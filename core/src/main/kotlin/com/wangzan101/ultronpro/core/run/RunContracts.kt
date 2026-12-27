@@ -9,35 +9,35 @@ import com.wangzan101.ultronpro.core.tool.Verb
     override fun toString(): String = value
 }
 
-/** Immutable opening information for one run. Subsequent steps will include capabilities, resource budgets, and approval snapshots. */
+/** Immutable start information for a single run. Next steps will supplement the capability, resource budget, and approval snapshot. */
 data class RunSpec(
     val id: RunId,
     val goal: String,
     val threadId: String,
     val priorTurns: List<Turn> = emptyList(),
     val provenance: RunProvenance = RunProvenance(),
-    /** null indicates default capabilities; sub-Run can give strict subsets. */
+    /** null indicates default capability; Sub-Run can be given a strict subset. */
     val capabilities: Set<String>? = null,
-    /** Conditional check Run only allows reading; web navigation is an exception as a preparatory action to obtain the read object. */
+    /** Condition check Run only allows reading; Web navigation is an exception for preparing to retrieve the read object. */
     val readOnly: Boolean = false,
     val parent: RunId? = null,
     val stepBudget: Int? = null,
     /**
-     * false: This time, instead of following the learned route (playback), hand it over to the model from the beginning. The route is only recorded on the mobile phone, so the evaluation runner is turned off when the mandatory web channel is evaluated;
-     * Product paths are always true.
+     * false: This time, instead of following the learned route (playback), leave it to the model from the start. The route only records the mobile method, so when reviewing forced web channels, the review runner turns it off;
+     * The product path is always true.
      */
     val replay: Boolean = true,
-    /** Subtasks dispatched in parallel from the same batch, the host allocates stateful resources to them separately. */
+    /** Subtasks distributed in parallel within the same batch are individually assigned stateful resources by the host. */
     val parallelChild: Boolean = false,
     val preauthorizedCallNumber: String? = null,
-    /** The data source Run only cares about this small application: the miniapp tool only recognizes this id and does not give miniapp_save; null is not limited. */
+    /** The data source Run only manages this small app: the miniapp tool only recognizes this ID and does not give it a miniapp_save; null is unlimited. */
     val miniappScope: String? = null,
-    /** The data source Run is for which data source in [miniappScope] is run: the written row source is recorded as `feed:<id>` (Design Draft §6), which is the same as the notification type data source is written directly. */
+    /** The Run for the data source is for which data source in [miniappScope]: the row source written in is recorded as `feed:<id>` (Design Draft §6), which is the same as the notification data source written directly. */
     val miniappFeed: String? = null,
     /**
-     * The person speaking is not the owner (other people in the group are @ULTRON-PRO, the owner did not let others use their mobile phones): This round is just chatting. Does not install any capabilities (mobile phone, browser, sandbox,
-     * External services...) General tools only keep the [GUEST_VERBS]s; touch master data (memory, information cards, skills, knowledge, previous records,
-     * The host does not put in the message, nor does it rotate from the host's memory or information.
+     * The speaker is not the owner (someone else in the group is @ULTRON-PRO, and the owner didn't let anyone use their phone): this round is just chatting. No abilities installed (phone, browser, sandbox,
+     * External services ......), general tools only keep the few items listed in [GUEST_VERBS]; Touch the owner's data (memory, data card, skills, knowledge, previous records,
+     * Notifications, settings, schedules) are not given. The host neither places the host's memories and information into the prompt nor learns from this round.
      */
     val guest: Boolean = false,
 ) {
@@ -46,20 +46,20 @@ data class RunSpec(
     }
 }
 
-/** The general tool that was returned to [RunSpec.guest]: wait for the end of the record, search for the web, read the web. It doesn't touch the owner's data. */
+/** [RunSpec.guest] The general tools given in that round are: Wait a moment, achievement ends if not completed, search web pages, read web pages. None of them touched the owner's data. */
 val GUEST_VERBS: Set<Verb> = setOf(
     Verb.Wait, Verb.EndNotDone,
     Verb.WebSearch, Verb.WebFetch,
 )
 
-/** Input sent to the run from this session. Cancel the control channel and will not wait in the interrupt queue. */
+/** Input sent from this conversation to the run. Canceling the control channel means you won't wait in the interjection queue. */
 sealed interface RunInput {
     /**
-     * The interjection is a supplement: Cancel the model request that is still waiting, and then ask again after the existing history (all the ones that have been done will be retained); the tool being executed will be completed as usual, and the results will be recorded.
-     * The wait ends early without losing anything if removed (see [waitOrSteer]).
+     * The interjection is supplementary: withdraw the model request that is still pending, and reask after the existing history (all previous requests are kept); The tools in progress are completed as usual, results are recorded,
+     * Removing it without losing anything ends early (see [waitOrSteer]).
      */
     data class Steer(val messageId: String, val text: String) : RunInput
-    /** Take the same path as [Steer] (the name of the old entrance). */
+    /** and [Steer] on the same path (the name of the old entrance). */
     data class Redirect(val messageId: String, val text: String) : RunInput
     data class Answer(val text: String, val askId: String? = null) : RunInput
     data class Confirm(val choice: ConfirmChoice, val askId: String? = null) : RunInput

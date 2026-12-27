@@ -30,9 +30,9 @@ import java.io.IOException
 import com.wangzan101.ultronpro.shell.IUltronProShell
 
 /**
- * The location of the built-in assistant Binder in the ULTRON-PRO process. The assistant submits Binder via [HandoffProvider], checks it here and accepts it;
- * Create one by [com.wangzan101.ultronpro.cap.phone.PhoneServices] (the assistant only recognizes one drop point in one process),
- * Both [BuiltinShellConnection] and the watchdog look at its [shell].
+ * The landing point of the built-in assistant Binder in the ULTRON-PRO process. The assistant handed over the Binder via [HandoffProvider], verified here, and accepted it;
+ * Create a copy from [com.wangzan101.ultronpro.cap.phone.PhoneServices] (the assistant only recognizes one drop point within a process),
+ * [BuiltinShellConnection] and watchdogs both watch its [[shell].
  */
 class HelperHub internal constructor(
     context: Context,
@@ -42,19 +42,19 @@ class HelperHub internal constructor(
     private val app = context.applicationContext
 
     private val _shell = MutableStateFlow<IUltronProShell?>(initialShell)
-    /** The assistant interface in hand now; it will return to null when the assistant process dies. */
+    /** The assistant interface in my hand now; When the helper process dies, it reverts to null. */
     val shell: StateFlow<IUltronProShell?> = _shell.asStateFlow()
 
     private val _restores = MutableStateFlow<HelperRestoreReport?>(null)
-    /** The assistant handed over the "ULTRON-PRO was pulled up after the murder" report (for diagnostic information); it was never pulled to null. */
+    /** Record of 'ULTRON-PRO pulled up after being killed' during assistant handover (for diagnostic information); If not pulled, it is null. */
     val restores: StateFlow<HelperRestoreReport?> = _restores.asStateFlow()
 
     private val handoffDiagnostics = HandoffDiagnostics()
 
-    /** Handover rejection for this startup attempt; does not contain password, binder, package path or specific UID. */
+    /** Refusal of handover in this initiation attempt; No passwords, binders, package paths, or specific UIDs. */
     val lastHandoffRejection: String? get() = handoffDiagnostics.lastRejection
 
-    /** Connect to the WebView debugging socket of this process through the assistant; if the assistant is not available, an IOException will be thrown, and if the assistant refuses or cannot connect, it will be null. */
+    /** The assistant connects to the WebView debug socket of this process; When the assistant is absent, it throws IOException; the assistant refuses or cannot connect as null. */
     fun openDevtoolsSocket(endpoint: String): ParcelFileDescriptor? {
         val sh = shell.value ?: throw IOException("phone helper is not running")
         return sh.openDevtoolsSocket(endpoint)
@@ -112,26 +112,26 @@ class HelperHub internal constructor(
     fun searchFiles(name: String?, extension: String?, after: Long, before: Long, results: Int, entries: Int, timeout: Int): Bundle =
         deviceFileCall { it.searchFiles(name, extension, after, before, results, entries, timeout) }
 
-    /** The caller must close the returned fd on success. */
+    /** On success, the caller must close the returned fd. */
     fun openFile(name: String): Bundle = deviceFileCall { it.openFile(name) }
 
-    /** The process token given to the assistant: Once the ULTRON-PRO process dies, the assistant will know from its death notification and remove the changes left by ULTRON-PRO. */
+    /** Process token given to the assistant: When the ULTRON-PRO process dies, the assistant receives its death notification and removes any changes left by ULTRON-PRO. */
     private val token = Binder()
     private val nonces: HandoffNonces by lazy { HandoffNonces(PrefsNonceStore(app), SystemClock::elapsedRealtime, System::currentTimeMillis) }
 
-    /** New helper prefix via adbd: This one-time password is given to the helper via the standard input of the exec stream. */
+    /** Started by adbd to the new assistant pre-tune: This one-time password is passed to the assistant via standard input via exec stream. */
     fun issueLaunchNonce(): String {
         handoffDiagnostics.launchStarted()
         return nonces.issueLaunch()
     }
 
-    /** The first time you have a one-off password for the "Culture Start" script (see [HandoffNonces.usbNonce]); the same [offer] is handed over. */
+    /** A one-time password to write into the "Start with Computer" script (see [HandoffNonces.usbNonce]); The handover moves are the same [offer]. */
     fun usbNonce(): String = nonces.usbNonce()
 
-    /** The number of times the password is invalidated as a whole (see [HandoffNonces.resets]) "Put it on a computer" script is rewritten with it. */
+    /** Number of times the password is completely invalidated (see [HandoffNonces.resets]): The "Start with Computer" script rewrites accordingly. */
     val nonceResets: StateFlow<Int> get() = nonces.resets
 
-    /** Unpairing: All passwords are invalidated (the assistant who is still alive will be rejected and exit next time), and the interface in hand is also released. */
+    /** Unpairing: All passwords are nullified (surviving assistants will be refused and exit the next handover), and the ports in your hand are also released. */
     fun forget() {
         nonces.clear()
         handoffDiagnostics.clear()
@@ -141,8 +141,8 @@ class HelperHub internal constructor(
     }
 
     /**
-     *Assistant to hand over. Only accept shell (uid 2000), the self-reported uid/pid is consistent with the caller, the current APK is running, and the password is correct;
-     * Call Binder again to confirm that it is indeed in the process of handover, and finally use the password and change it to the next one.
+     * The assistant came to hand it over. Only accept shell (uid 2000), self-report uid/pid matching the caller, running the current APK with the correct password;
+     * Call Binder again to confirm it is indeed in the handover process, then finally use the password and send the next one.
      */
     @Synchronized
     fun offer(extras: Bundle?, callingUid: Int, callingPid: Int): Bundle {
@@ -157,7 +157,7 @@ class HelperHub internal constructor(
         )?.let { return reject(callingUid, it) }
         val gate = nonces
         val nonce = extras?.getString(HelperHandoff.KEY_NONCE)
-        // I don't want to touch the other guy with the password
+        // If the password is incorrect, don't touch the binder given by the other party
         if (!gate.matches(nonce)) return reject(callingUid, HelperHandoff.Reject.BadNonce)
         val shell = IUltronProShell.Stub.asInterface(binder!!)
         val ids = runCatching { shell.identity() }.getOrNull()
@@ -170,7 +170,7 @@ class HelperHub internal constructor(
         } catch (e: Exception) {
             return reject(callingUid, HelperHandoff.Reject.NoBinder)
         }
-        // New assistant: the old one will be finished, and its death notice will be ignored because it's not the current one
+        // Replaced with a new assistant: the old one will be ended by the new one, and its death notification is ignored because it's not the current one
         handoffDiagnostics.clear()
         synchronized(deviceFilesLock) {
             _shell.value = shell
@@ -256,7 +256,7 @@ class HelperHub internal constructor(
             prefs.getString("resume", null), prefs.getString("launch", null), prefs.getLong("launchAt", 0),
             prefs.getString("usb", null), prefs.getLong("usbAt", 0),
         )
-        // Synchronize: ULTRON-PRO may be killed immediately after the assistant has received the new password
+        // Synchronized writing: After the assistant receives the new password, ULTRON-PRO may be killed immediately; new processes must recognize it
         override fun save(slots: NonceSlots) {
             prefs.edit().putString("resume", slots.resume).putString("launch", slots.launch).putLong("launchAt", slots.launchAt)
                 .putString("usb", slots.usb).putLong("usbAt", slots.usbAt).commit()
@@ -265,10 +265,10 @@ class HelperHub internal constructor(
 }
 
 /**
- * The internal assistant is to turn to the Binder entrance. To open to shell, exported is required in the list
- * (Shell has it, ordinary App does not), ordinary App can’t even get the provider; the real check is [HelperHub.offer].
- * The landing point is the part of the App ([PhoneServices.of]): the App object is constructed before the provider, but the handover call may arrive earlier than or at the same time as Application.onCreate;
- * Security relies on the fact that the passwords in UltronProApp.phone and [HelperHub] are synchronized and lazy (whoever comes first will build it, and it is only built once). [HelperHub.offer] itself is also locked, and does not rely on onCreate to run first.
+ * Built-in assistant handover to the binder's entry point. To open the shell, it is exported, and the list also requires INTERACT_ACROSS_USERS_FULL
+ * (Shells do, regular apps don't), regular apps can't even get providers; The real gatekeeping lies in [HelperHub.offer].
+ * The drop point is the part of the App ([PhoneServices.of]): the App object is constructed before the provider, but the handoff call may arrive earlier or simultaneously with Application.onCreate;
+ * Security depends on UltronProApp.phone and [HelperHub] with synchronized passwords in lazy (whoever arrives first, only once), and [HelperHub.offer] itself is locked, so it doesn't rely on onCreate to finish first.
  */
 open class HandoffProvider : ContentProvider() {
     override fun onCreate() = true

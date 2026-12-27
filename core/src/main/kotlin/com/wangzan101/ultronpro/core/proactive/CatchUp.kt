@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.core.proactive
 
 /**
- * Retrieve after unlocking: Notifications that are still in the notification bar will only be sent after the screen is locked (and after the function is turned on).
- * The messages sent before locking the screen have been collected in real time in the unlocked state; none of the backlog that existed before the function was turned on will be collected.
+ * Unlock and Charge Supplement: Notifications still in the notification bar, only sent after the lock screen (and after the feature is enabled).
+ * Messages sent before the lock screen have already been received in real time while unlocked; Not a single backlog item was collected before the feature was activated.
  */
 object CatchUp {
     fun select(active: List<NoticeRecord>, enabledAtMs: Long, lastLockedAtMs: Long): List<NoticeRecord> {

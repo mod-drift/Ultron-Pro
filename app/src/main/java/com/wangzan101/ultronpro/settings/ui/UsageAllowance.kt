@@ -26,15 +26,15 @@ import kotlinx.coroutines.withContext
 
 private val allowanceClient by lazy { ProviderAllowanceClient(ProviderStore.modelHttp) }
 
-/** The status of a balance query of a service provider: from loading to having value (or null if not found). */
+/** The status of a single balance query by a service provider: from loaded to a value (or found as null). */
 internal class AllowanceQuery internal constructor(source: AllowanceSource?) {
     var value: ProviderAllowance? by mutableStateOf(null)
     var loading: Boolean by mutableStateOf(source != null)
 }
 
 /**
- * Check the quota of this service provider by hanging on the combination: open the interface and run it. If the Key version ([revision]) has changed, it will be invalid and restarted; the list and key may have been updated, and the interface has not had time to reorganize, and the result has been [ProviderStore.matchesAllowanceConnection]
- * Landed after verification. If there is no query source ([source] is null), it will not run, and loading remains false.
+ * Check the service provider's limit on the portfolio: only run when opening the interface, the Key version ([revision]) has become invalid and restarted; When the list and keys may have been updated and the interface hasn't been reorganized yet, the result is [ProviderStore.matchesAllowanceConnection]
+ * Only after verification did it land. No query source ([source] is null) will not run, loading will remain false.
  */
 @Composable
 internal fun rememberAllowanceQuery(
@@ -48,13 +48,13 @@ internal fun rememberAllowanceQuery(
                     store.allowanceKey(provider, revision)?.takeIf { it.isNotBlank() }?.let { allowanceClient.query(source, it) }
                 }
             } catch (error: ModelError) {
-                UltronProLog.w("UltronProAllowance", "Failed to query service level (${source.name}, ${error.javaClass.simpleName})")
+                UltronProLog.w("UltronProAllowance", "Service provider quota query failed (${source.name},[${error.javaClass.simpleName})")
                 null
             } catch (_: IllegalArgumentException) {
-                UltronProLog.w("UltronProAllowance", "Invalid service provider ' s level request (${source.name})")
+                UltronProLog.w("UltronProAllowance", "Service provider quota request is invalid (${source.name})")
                 null
             }
-            // Lists and key versions may have been updated, but the interface has not been reorganized.
+            // The list and key versions may have been updated, but the interface hasn't been reorganized yet.
             if (store.matchesAllowanceConnection(provider, revision)) {
                 query.value = result
                 query.loading = false

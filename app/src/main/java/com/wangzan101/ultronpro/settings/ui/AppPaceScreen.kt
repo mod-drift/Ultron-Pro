@@ -64,7 +64,7 @@ import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 
-/** An App in the list; if [pace] is null, it follows the global. */
+/** An app in the list; [pace] is null means following the global. */
 internal data class AppPaceItem(
     val packageName: String,
     val label: String,
@@ -72,8 +72,8 @@ internal data class AppPaceItem(
 )
 
 /**
- * The apps installed on the mobile phone are divided into two groups: those that have been individually set when entering the page ([pinned]) are at the top, and the others are at the bottom, all arranged by name;
- * [query] Filter by name or package name. Apps that are not installed will not be listed even in the coverage list (the list will remain as is and will take effect after installation).
+ * Apps installed on the phone are divided into two groups: those already set separately when entering the page ([pinned]) are placed on top, and the rest are listed below, all sorted by name;
+ * [query] Filter by name or package name. Apps not installed are not listed even in the override table (they remain in the table and take effect once installed).
  */
 internal fun appPaceGroups(
     installed: List<Pair<String, String>>,
@@ -90,8 +90,8 @@ internal fun appPaceGroups(
 }
 
 /**
- * Serial merge and disk placement: the IO thread writes back the coverage table without blocking the main thread; only the latest copy is retained when continuous rapid changes are made.
- * And the last save will not be canceled midway when the page returns immediately.
+ * Serial merge and disk execution: writes back to the overlay table on the IO thread without blocking the main thread; During rapid continuous changes, only the latest copy is kept,
+ * Also, when the page returns immediately, the last save is not canceled midway.
  */
 internal class AppPaceSaver(
     private val persist: (Map<String, OperatingPace>) -> Unit,
@@ -114,9 +114,9 @@ internal class AppPaceSaver(
 }
 
 /**
- * Settings › Mobile phone operation › Operation rhythm: The above is the global three levels of all apps, and the following is by application settings: List the apps installed on the phone (icons, names, gears), click on a row to select
- * Follow the global / fast / standard / is like a human. Separately set up in a group above; internal careful App is "like a human" when first opened
- * (see [FeatureFlags.appPaceOverrides]). The groups are determined according to the time they come in, and the positions are not changed on the spot.
+ * Settings › Phone Controls › Operation Rhythm: The above shows the global three levels for all apps. Below is the app settings: list the apps installed on your phone (icon, name, mode), and select one line
+ * Follow the global / fast / standard / like a person. Individually set items are in the upper group; If you install the Carefully app built-in, it looks 'human' the first time you open it.
+ * (See [FeatureFlags.appPaceOverrides]) Group assignments are set when you enter; if changed, don't move positions on the spot.
  */
 @Composable
 fun AppPaceScreen(
@@ -136,7 +136,7 @@ fun AppPaceScreen(
     var editing by remember { mutableStateOf<AppPaceItem?>(null) }
     val state = rememberLazyListState()
 
-    // Open the page and read it in parallel (without initialization, the in-house careful App presets); the list of applications is only locally used and is not sent to any model
+    // When opening the page, it reads the app in parallel once (if not initialized, the built-in Careful App will be pre-installed); The native application manifest is for local use only and is not distributed to any model
     LaunchedEffect(flags) {
         val (loadedOverrides, loadedApps) = coroutineScope {
             val overridesDeferred = async(Dispatchers.IO) {
@@ -172,7 +172,7 @@ fun AppPaceScreen(
     val followName = stringResource(R.string.settings_pace_follow_global)
 
     LazyPage(stringResource(R.string.settings_pace), onBack, state) {
-        //The above is the global file for all Apps, and the following is set individually by application; if there is no separate setting, follow the global file.
+        // The top is the global file for all apps, and the bottom is set by app individually; If not set separately, follow the global setup
         label("global") { stringResource(R.string.settings_pace_all_apps) }
         card("global") {
             OperatingPace.entries.forEach { p ->
@@ -227,7 +227,7 @@ fun AppPaceScreen(
     }
 }
 
-/** An App: icon, name, and its gear on the right; click on the entire line to change. */
+/** An app: icon, name, with its level on the right; Pointing out the rectification and line correction. */
 @Composable
 private fun AppPaceRow(item: AppPaceItem, value: String, first: Boolean, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -245,7 +245,7 @@ private fun AppPaceRow(item: AppPaceItem, value: String, first: Boolean, onClick
         Spacer(Modifier.width(14.dp))
         Text(item.label, Modifier.weight(1f).padding(vertical = 11.dp), style = UltronProType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(12.dp))
-        // The name is the remaining width, with the slot on the right (RowValue itself with weight, even with the name); and the distance between the arrows is the end of the ListRow line
+        // The name fills the remaining width, and the gear is placed on the right side (RowValue also includes weight, so it is split evenly with the name); The spacing between the arrow and the ListRow is at the end of the row
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(value, style = UltronProType.Value, color = c.ink3, maxLines = 1)
             RowChevron()
@@ -253,7 +253,7 @@ private fun AppPaceRow(item: AppPaceItem, value: String, first: Boolean, onClick
     }
 }
 
-/** Change the gear of an App: At the top is its icon and name, choose one of four (Follow Global/Fast/Standard/Like Human), click to save. */
+/** Change an app's mode: at the top is its icon and name, choose one of four (follow global / fast / standard / like human), tap to save. */
 @Composable
 private fun AppPaceEditDialog(
     item: AppPaceItem,
@@ -302,7 +302,7 @@ private fun AppPaceEditDialog(
     )
 }
 
-/** The short name of the slot ( "Quick" without "Default"); it is used on the right side of the cell phone operating page and on the slot for single App. */
+/** Short names for gear levels ("fast" without "(default)"); Use it on the right side of the phone operation page and for individual app settings. */
 @Composable
 internal fun paceName(p: OperatingPace): String = stringResource(
     when (p) {
@@ -312,7 +312,7 @@ internal fun paceName(p: OperatingPace): String = stringResource(
     },
 )
 
-/** The name and description of the global slot ( "Quick" tape" (default) is a "fault"). */
+/** Name and description of global gear ('Fast' with '(default)'). */
 @Composable
 private fun paceLabel(p: OperatingPace): String = stringResource(
     when (p) {

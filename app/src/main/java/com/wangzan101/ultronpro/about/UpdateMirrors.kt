@@ -18,13 +18,13 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * A GitHub download mirror. [prefix] is like `https://ghfast.top/`, with the full address of prefix+ an official attachment address.
- * Users can change their name, address, order, add or delete; GitHub official is always ranked last and is not in this list.
+ * A GitHub download image. [prefix] is like '[https://ghfast.top/`, the full address is prefix + official attachment address.
+ * Users can change names, addresses, order changes, and add/delete; GitHub is always listed last and not on this list.
  */
 @Serializable
 data class UpdateMirror(val id: String, val name: String, val prefix: String)
 
-/** Update the mirroring settings: master switch and list of sequential attempts. */
+/** Updated image settings: main switch and sequential attempt list. */
 @Serializable
 data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<UpdateMirror> = emptyList()) {
     companion object {
@@ -32,14 +32,14 @@ data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<Update
     }
 }
 
-/** The reason why saving the image list failed. The interface only changes the list after the writing is successful. */
+/** Reason for failing to save the image list. The interface only changes the list after successful write. */
 enum class UpdateMirrorError { InvalidName, InvalidPrefix, Duplicate, TooMany, SaveFailed, Unreadable }
 
 /**
- * User-manageable update mirror list. Image download is enabled by default. Write [UpdateMirrors.PRESETS] once when the file does not yet exist;
- * When the file saved in the old version (without [DEFAULT_ON_KEY]) is read, the switch is turned on once and recorded. After the user turns it off again, it remains turned off.
- * Then the addition, delete, and sort the list is the list itself, and the upgrade of App does not cover the order that the user has changed.
- * When the file cannot be read, the original file will not be overwritten, and the user must explicitly restore the default file.
+ * List of updated mirrors managed by the user. Image download is enabled by default. Write [UpdateMirrors.PRESETS] once when the file does not exist;
+ * When reading files saved in older versions (without [DEFAULT_ON_KEY]), the switch is turned on once and recorded; after that, the user turns it off and it stays closed forever.
+ * Afterwards, users' additions, deletions, changes, and sorting are the list itself; upgrading the app won't erase the order in which users have changed.
+ * If it cannot be read, the original file is not overwritten; you must wait for the user to explicitly restore the default.
  */
 class UpdateMirrorStore(
     private val file: File,
@@ -54,7 +54,7 @@ class UpdateMirrorStore(
     val mirrors: StateFlow<List<UpdateMirror>> = _mirrors.asStateFlow()
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    /** The existing file cannot be read. No additions, deletions or modifications are allowed at this time to avoid using an empty list to cover up unread content. */
+    /** Existing files cannot be read. At this time, do not add, delete, or modify to avoid using empty lists to cover unread content. */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     @Synchronized
@@ -64,12 +64,12 @@ class UpdateMirrorStore(
         when (val read = read()) {
             Read.Missing -> {
                 val seeded = presets()
-                // If you cannot write, you can also put the preset in the memory: download and check the update will work and write the next change.
+                // If you can't write to it, put the preset in memory first: download and check for updates and it will still work, and you can write it next time you make changes.
                 write(true, seeded)
                 publish(true, seeded)
             }
             is Read.Ok -> if (read.defaultOnApplied) publish(read.enabled, read.mirrors) else {
-                // Default to open the old file before: Open once. Open it in the memory if you do not want to. Next change is written.
+                // By default, open old files before opening: open once. If you can't write to it, open it in memory first and write it next time you make changes.
                 write(true, read.mirrors)
                 publish(true, read.mirrors)
             }
@@ -82,7 +82,7 @@ class UpdateMirrorStore(
         }
     }
 
-    /** Download and check for updates: read the switch and list together to ensure they are set at the same time. */
+    /** Download and check for updates: toggle and list together to ensure the same setup is used. */
     @Synchronized
     fun snapshot(): MirrorSettings {
         ensureLoaded()
@@ -129,7 +129,7 @@ class UpdateMirrorStore(
         return commit(_enabled.value, _mirrors.value.filterNot { it.id == id })
     }
 
-    /** Sort by the complete ID list seen when dragging starts to avoid losing images during concurrent additions and deletions. */
+    /** Sort by the full ID list you see at the start of dragging to avoid losing mirrors during concurrent add/delete. */
     @Synchronized
     fun reorder(ids: List<String>): UpdateMirrorError? {
         guard()?.let { return it }
@@ -140,7 +140,7 @@ class UpdateMirrorStore(
         return if (reordered == current) null else commit(_enabled.value, reordered)
     }
 
-    /** Called when the user explicitly wants to return to the default; old files that cannot be read are also replaced here. */
+    /** Calls when the user explicitly wants to return to the preset; Old files that cannot be read are also replaced here. */
     @Synchronized
     fun resetDefaults(): UpdateMirrorError? = commit(_enabled.value, presets())
 
@@ -191,7 +191,7 @@ class UpdateMirrorStore(
         if (!parent.isDirectory && !parent.mkdirs()) return false
         return try {
             val json = storageJson.encodeToString(Stored(enabled, mirrors))
-            //Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left. If the target already exists, renaming will fail, and then it will be overwritten.
+            // Write temporary files first, then rename them; if you get killed halfway through, you won't leave a single file behind. Renaming if the target already exists will fail, and then overwrite again.
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
             file.isFile
         } catch (_: IOException) {
@@ -205,14 +205,14 @@ class UpdateMirrorStore(
         data object Failed : Read
     }
 
-    /** Use the host name for an empty name; if it is too long, return empty (the caller reports [UpdateMirrorError.InvalidName]). */
+    /** Empty names use the hostname; If too long, return empty (calling side report [UpdateMirrorError.InvalidName]). */
     private fun displayName(name: String, prefix: String): String? {
         val trimmed = name.trim()
         if (trimmed.codePointCount(0, trimmed.length) > UpdateMirrors.NAME_MAX) return null
         return trimmed.ifEmpty { UpdateMirrors.host(prefix) }
     }
 
-    /** Saved disc format: [defaultOnApplied] means "default open" has been valid for this file. */
+    /** Save format: [defaultOnApplied] indicates that "Default Open" has been applied to this file. */
     @Serializable
     private data class Stored(val enabled: Boolean, val mirrors: List<UpdateMirror>, val defaultOnApplied: Boolean = true)
 
@@ -228,15 +228,15 @@ class UpdateMirrorStore(
     }
 }
 
-/** Rules, defaults for mirror addresses, and a complete list of addresses to try for an update. */
+/** Mirror address rules, presets, and the complete list of addresses to attempt at one update. */
 object UpdateMirrors {
-    /** Any more will cause too many requests to be sent out at the same time for one check. */
+    /** Adding too much will cause too many requests to be sent out at once during a single check. */
     const val MAX = 8
     const val NAME_MAX = 40
 
     /**
-     * Default: 2026-11-15 Actual measurement service that can download ULTRON-PRO release attachments. The address only retains the protocol, host and path, and adds a slash at the end;
-     * The full download is `prefix + https://github.com/...`. The first two can also be used to check for updates (one walk API, one walk-up page).
+     * Preset: 2026-11-15 Tested service for downloading ULTRON-PRO release attachments. Only the protocol, host, and path are retained for the address, with a slash at the end;
+     * The full download link is 'prefix + https://github.com/...`。 The first two can also be used to check for updates (one via API, a publishing page).
      */
     val PRESETS = listOf(
         UpdateMirror("preset-gh-proxy", "GH-Proxy", "https://gh-proxy.com/"),
@@ -245,8 +245,8 @@ object UpdateMirrors {
     )
 
     /**
-     * Standardize the mirror addresses entered by the user `https://Host[:Port][/Path]/`:
-     * Only accepts HTTPS, without account password, query string and fragment; returns empty if it is illegal.
+     * Standardize the user's input image address to '[[[0]]][/path]/':
+     * Only HTTPS is accepted, without account passwords, query threads, or fragments; Returns empty when invalid.
      */
     fun normalizePrefix(raw: String): String? {
         val url = raw.trim().toHttpUrlOrNull() ?: return null
@@ -261,8 +261,8 @@ object UpdateMirrors {
     fun host(prefix: String): String = prefix.toHttpUrlOrNull()?.host.orEmpty()
 
     /**
-     * Complete addresses for an update to be tried in order: user mirrors (when enabled, in list order) are first, and GitHub official ones are always last.
-     * Only official addresses are available when mirroring is turned off or the list is empty.
+     * The full address of an update attempted in order: user mirrors (in list order when enabled) come first, GitHub official always last.
+     * When the mirror is closed or the list is empty, only the official address is available.
      */
     fun candidates(officialUrl: String, settings: MirrorSettings): List<String> = buildList {
         if (settings.enabled) settings.mirrors.forEach { add(it.prefix + officialUrl) }

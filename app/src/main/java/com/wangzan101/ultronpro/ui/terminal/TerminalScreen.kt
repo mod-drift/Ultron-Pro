@@ -86,7 +86,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** Entry to the terminal page: Open (or attach) the session of this workspace or dialog, and give the status to [TerminalScreen]. */
+/** Terminal page entry: Open (or attach) the session of this workspace or conversation, and hand over the status to [TerminalScreen]. */
 @Composable
 internal fun TerminalRoute(
     app: UltronProApp,
@@ -353,12 +353,12 @@ internal fun ExtraKeys(
             MorePanel(onKey = onKey, onChar = onChar, onCombo = onCombo)
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
         }
-        // Shortcut bar contains the reverse T arrow key, which is fixed from left to right, avoiding the RTL language with the left or right arrow mirror.
+        // The shortcut bar includes an inverted T arrow key, fixed from left to right to avoid mirroring the left and right arrows in RTL languages.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             BoxWithConstraints(
                 Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp).testTag("terminal-extra-keys"),
             ) {
-                // Lines under narrow screen or large fonts are rolled horizontally, key is kept to the minimum width and text is not squeezed.
+                // In narrow or large fonts, each line can be scrolled horizontally, keys remain at their minimum width, and text is not overcrowded.
                 val compact = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.15f
                 val slot: RowScope.() -> Modifier = {
                     if (compact) Modifier.width(CompactKeyWidth) else Modifier.weight(1f)
@@ -676,7 +676,7 @@ private fun RepeatableKey(
                                 val x = change.position.x
                                 val y = change.position.y
                                 if (x < 0f || y < 0f || x >= size.width || y >= size.height) {
-                                    // Finger slides out of key area: immediately stop the recurrence and this gesture does not trigger the key.
+                                    // Slide your finger out of the key area: Instant burst will stop; this gesture will no longer trigger the key.
                                     inside = false
                                     pressed = false
                                     repeatJob.cancel()

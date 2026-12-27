@@ -23,10 +23,10 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Local two-way recording of AI phones (#820, default level in settings). Recording two paths: each other 's voice (for voice services) and AI actually enters the sound of a line on the phone
- * (It will be invalidated when interrupted, and any not written in will not be recorded). The two channels are aligned according to the time after the call started, and silence is added where there is no sound; a two-channel WAV is synthesized after hanging up.
- * (Left channel partner, right channel AI, 16 kHz), block encryption is stored locally ([CallRecordings]).
- * The recording is only queued and written to the disk next to it: when the queue is full, this piece will be discarded and the call will not be blocked.
+ * Local two-way recording of AI calls (#820, disabled by default in settings). Record two channels: the other party’s voice (the one sent to the voice service) and the voice that AI actually writes into the uplink of the phone
+ * (If interrupted, it will be invalidated, and anything not written in will not be recorded). The two channels are aligned according to the time after the call started, and silence is added where there is no sound; a two-channel WAV is synthesized after hanging up.
+ * (Left channel counterpart, right channel AI, 16 kHz), block encryption is stored locally ([CallRecordings]).
+ * The recording is only queued and written to the disk next to it: when the queue is full, this block is discarded and calls are not blocked.
  */
 internal class CallRecorder(private val recordings: CallRecordings, private val id: String,
                             private val callerRate: Int, private val assistantRate: Int) {
@@ -38,12 +38,12 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
     private val callerRaw = File(recordings.dir, "$id.caller.tmp")
     private val assistantRaw = File(recordings.dir, "$id.ai.tmp")
 
-    /** The other side's frame, the moment it was read: the end of the frame is now. */
+    /** The other party's frame, the moment you finish reading it: the end of this frame is now. */
     fun caller(pcm: ByteArray, count: Int = pcm.size) {
         queue.trySend(Chunk(false, SystemClock.elapsedRealtimeNanos() - durationNs(count, callerRate), pcm.copyOf(count)))
     }
 
-    /** A piece of AI, the moment it starts to write the upward tone: This piece starts playing from now on. */
+    /** The piece of AI begins to write the upward tune at the moment: This piece starts broadcasting from now on. */
     fun assistant(pcm: ByteArray, count: Int, atNs: Long) {
         queue.trySend(Chunk(true, atNs, pcm.copyOf(count)))
     }
@@ -73,7 +73,7 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
 
     fun releaseRecording() = pending.close()
 
-    /** Original PCM16 all the way: add mute according to the time and then connect it, no going back to change. */
+    /** The original PCM16 all the way: add the mute according to the time and then connect it, don’t go back and change it. */
     private class Track(file: File, private val rate: Int) : Closeable {
         private val out = BufferedOutputStream(FileOutputStream(file), 64 * 1024)
         private var samples = 0L
@@ -96,14 +96,14 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
         const val TAG = "UltronProCallRecorder"
         /** 20 ms frame for about 20 seconds: it will not be lost even if the disk writing is slow for a while, if it is really stuck, it will be lost, and it will not block calls. */
         const val QUEUE_CHUNKS = 2_000
-        /** The silence can be supplemented for up to 10 minutes at a time, so that huge files will not be written when the clock is abnormal. */
+        /** The silence can be supplemented for up to 10 minutes at a time. Huge files will not be written when the clock is abnormal. */
         const val MAX_GAP_SAMPLES = 24_000L * 600
 
         fun durationNs(bytes: Int, rate: Int) = bytes / 2 * 1_000_000_000L / rate
     }
 }
 
-/** Sound recordings:`call-recordings/<Phone records id>.rec`,The contents are... WAV,Press blocks to encrypt with key in the key library;With the call log. */
+/** Recording file: 'call-recordings/<Call Records id>.rec', the content is WAV, encrypted by blocks with the key of the keystore; deleted together with the call record. */
 internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
     constructor(context: Context) : this(File(context.filesDir, "call-recordings"), KeystoreKeyCipher("ultronpro-call-recordings"))
 
@@ -111,7 +111,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
     private val pending = mutableMapOf<String, Pending>()
 
     inner class Pending internal constructor(internal val id: String) : AutoCloseable {
-        // Only read and write when holding lock. After deleting, you still have to wait for the release of the temporary file from the backstage.
+        // Read and write only while holding lock. After deletion, you still need to wait for the temporary file to be released in the background.
         internal var deleted = false
 
         fun save(callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) =
@@ -163,7 +163,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         val tmp = File(dir, "$id.rec.tmp")
         try {
             writeEncrypted(tmp, frames, callerRaw, callerRate, assistantRaw, assistantRate)
-            // This record was deleted (or replaced): No drop, finally deletes the temporary file
+            // This record was deleted (or replaced) during the writing process: do not save it to disk, delete the temporary file in finally
             synchronized(lock) {
                 if (!recording.deleted && pending[id] === recording) check(tmp.renameTo(file(id))) { "could not store recording" }
             }
@@ -191,7 +191,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         }
     }
 
-    /** Decrypt into a temporary WAV (put in the cache directory and delete after playing). Returns null if there is no recording. */
+    /** Decrypt it into a temporary WAV (put it in the cache directory and delete it after playing). Returns null if there is no recording. */
     fun decryptTo(id: String, target: File): File? {
         val source = file(id).takeIf { it.isFile } ?: return null
         DataInputStream(BufferedInputStream(FileInputStream(source))).use { input ->
@@ -206,7 +206,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         return target
     }
 
-    /** Read original PCM16, linear interpolation sampling according to output time; only read forward. */
+    /** Read raw PCM16, linearly interpolated samples according to output time; read forward only. */
     private class Resampler(file: File, private val rate: Int) : Closeable {
         private val input: InputStream = BufferedInputStream(FileInputStream(file), 64 * 1024)
         private var index = -1L
@@ -226,7 +226,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
             val pos = frame * rate
             val whole = pos / OUT_RATE
             while (index < whole + 1) next()
-            // index == whole + 1:prev is where whole, cur is the next one
+            // index == whole + 1:prev is at whole, cur is next
             val frac = (pos % OUT_RATE).toInt()
             return prev + (cur - prev) * frac / OUT_RATE
         }
@@ -234,7 +234,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         override fun close() = input.close()
     }
 
-    /** Every [BLOCK] byte encrypted as "Log + Secret"; the key library cannot encrypt the entire recording at one time. */
+    /** Every [BLOCK] byte is encrypted once, written as "length + ciphertext"; the keystore cannot encrypt the entire long recording at one time. */
     private class ChunkedOutput(stream: OutputStream, private val cipher: KeyCipher) : AutoCloseable {
         private val out = DataOutputStream(BufferedOutputStream(stream))
         private val pending = java.io.ByteArrayOutputStream(BLOCK)
@@ -266,12 +266,12 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         const val OUT_RATE = 16_000
         private const val BLOCK = 256 * 1024
 
-        /** Temporary files left behind when the process is killed during a call or synthetic recording; cleared when starting, leaving no unencrypted call audio. */
+        /** Temporary files left behind when the process is killed during a call or synthetic recording; it is cleared when it is started, leaving no unencrypted call audio. */
         fun cleanupTemp(dir: File) {
             dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
         }
 
-        /** WAV header for two-channel 16-bit [OUT_RATE], [frames] frames (4 bytes per frame). */
+        /** Binaural 16-bit WAV header for [OUT_RATE], [frames] frames (4 bytes per frame). */
         internal fun wavHeader(frames: Long): ByteArray = Pcm16.wavHeader((frames * 4).toInt(), OUT_RATE, 2)
     }
 }

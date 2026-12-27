@@ -40,28 +40,28 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * Distribution of notification data sources (Design Draft §9.2): After receiving a notification listener, hand it over here and process it one by one in the background——
+ * Distribution of notification data sources (design draft §9.2): After receiving a notification listener, hand it over here and process it one by one in the background——
  * Select the open notification class data source according to the package name and regular rules → Get the parameters (name the group; write ai, and if there are still columns that are not fetched, use the lightweight model to extract them once, and fill in the optional ones) → Write through the then action,
- * Source `feed:<Data sources id>`No, no, no, no. ask_ultronpro。
+ * Source note 'feed:<Data source id>', ask_ultronpro is not allowed.
  *
- * - [apps]: (small application id, current list, registration); leave empty when exiting and there is no open notification data source. Only look at data sources for [FeedState.enabled].
- * - The same notification (the same key and the same text) is only processed once; the most recent [SEEN_MAX] notifications are recorded and only stored in memory.
- * - The notification text is written by another App: first cut off to [MAX_TEXT] characters; the regular expressions are limited to [matchBudgetMs] (the regular expressions in the list may be catastrophically backtracked, see [match]),
- * If it times out, it will be treated as a miss; if it asks the model for the time limit [extractTimeoutMs], it will be treated as if it has not been retrieved if it times out, does not receive a reply, or if the reply is not JSON: if the required fields are not complete, leave this item blank, and if it is complete, just write it.
+ * - [apps]: (mini-application id, current list, registration); empty when exited and there is no open notification data source. See only data sources for [FeedState.enabled].
+ * - The same notification (the same key and the same text) will only be processed once; the most recent [SEEN_MAX] will be remembered and only stored in memory.
+ * - The text of the notification is written by another app: first cut it to [MAX_TEXT] characters; the regular expression is limited to [matchBudgetMs] according to the rules (the regular expression in the list may be catastrophically backtracked, see [match]),
+ * If it times out, it will be treated as a miss; if the model is asked to have a time limit of [extractTimeoutMs], it will be treated as if it has not been retrieved if it times out, does not receive a reply, or if the reply is not JSON: if the required fields are not complete, leave this item blank, and if it is complete, just write it down.
  *
- * [onPosted] only puts the notification into the queue and returns, without blocking the notification monitoring thread; when the queue is full, the earliest one is discarded (if there are too many at once, it is better to miss a few and not save memory).
+ * [onPosted] Just put the notification into the queue and return it, without blocking the notification monitoring thread; when the queue is full, discard the earliest one (if there are too many at once, it is better to miss a few and not save memory).
  */
 class NoticeFeedDispatcher(
     private val apps: () -> List<Triple<String, MiniAppManifest, MiniAppEntry>>,
     private val port: LocalMiniAppPort,
     private val extract: suspend (String) -> String?,
     private val scope: CoroutineScope,
-    /** ULTRON-PRO owns its own package name: notification does not count. */
+    /** ULTRON-PRO's own package name: Notifications sent by yourself are not counted. */
     private val ownPackage: String? = null,
     private val log: (String) -> Unit = {},
     private val matchBudgetMs: Long = MATCH_BUDGET_MS,
     private val extractTimeoutMs: Long = EXTRACT_TIMEOUT_MS,
-    /** Visible to VIPs (regular expressions are disabled); default is the same as [log]. */
+    /** Visible to VIPs (regex disabled); defaults to [log]. */
     private val warn: (String) -> Unit = log,
     /** Run the regular thread pool; change the test to one that can wait for it to finish. */
     private val matchers: Executor = MATCHERS,
@@ -70,13 +70,13 @@ class NoticeFeedDispatcher(
 
     private val queue = Channel<Pending>(QUEUE_MAX, BufferOverflow.DROP_OLDEST)
 
-    /** Notifications that have been processed (key + text summary), in order; only read and written in the coroutine of [queue]. */
+    /** Notifications that have been processed (key + text summary), in order; only read and write in the coroutine of [queue]. */
     private val seen = LinkedHashSet<String>()
 
     /**
      * The following three items are recorded according to (mini-application id, data source id, regular) and are only read and written in the queue coroutine:
-     * [stray] The match that was thrown away after timeout and may still be running; [overruns] The number of consecutive timeouts (cleared after running on time);
-     * [tooSlow] The connection times out [OVERRUNS_MAX] times and no longer matches in this process.
+     * [stray] The match that was dropped after timeout and may still be running; [overruns] The number of consecutive timeouts (cleared after running on time);
+     * [tooSlow] The connection has timed out [OVERRUNS_MAX] times, and there is no longer a match in this process.
      */
     private val stray = HashMap<String, FutureTask<*>>()
     private val overruns = HashMap<String, Int>()
@@ -90,7 +90,7 @@ class NoticeFeedDispatcher(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // If one is broken, it will not block the back.
+                    // If one fails, it won't block the back.
                     log("notice feed failed: ${e.javaClass.simpleName}")
                 }
             }
@@ -117,7 +117,7 @@ class NoticeFeedDispatcher(
             for (pair in feeds) {
                 val h = match(id, pair, p.pkg, text, manifest) ?: continue
                 val (feed, state) = pair
-                // The previous source may have waited for the model to confirm the source or configuration before sending the main text of the notification.
+                // The previous source may have waited for the model. Please confirm that this source is still the original configuration before sending the text of this notification.
                 if (apps().none { (appId, current, enabled) ->
                         appId == id && enabled.version == entry.version && enabled.feeds[feed.id] == state && feed in current.feeds
                     }
@@ -128,15 +128,15 @@ class NoticeFeedDispatcher(
                 if (result is ActionResult.Rejected) log("notice feed ${feed.id} of $id rejected: ${result.code}")
             }
         }
-        // No one of the sources is missing, so they don't have to take over
+        // Not a single data source hit is not recorded, so as not to occupy space.
         if (hit) remember(mark)
     }
 
     /**
-     * A data source for this notification: Regularly runs on the thread of [MATCHERS], and waits at most [matchBudgetMs] from the start of that thread; if it times out, it will be considered a miss.
-     * Andre's regular running in the original code, couldn't break it. The timeout was just a little short, so:
+     * A data source for this notification: Regularly runs on the thread [MATCHERS], and the maximum wait is [matchBudgetMs] from the start of that thread; if it times out, it will be a miss.
+     * Android's regex runs in the native code and cannot be interrupted. When it times out, it can only be discarded. Therefore:
      * - The same regular pattern is still running when it was dropped last time. This time, no more threads will be opened (each regular thread can throw at most one unfinished thread), and it will be considered a miss;
-     * - It will be deactivated in this process (warn) after the connection times out [OVERRUNS_MAX] times. Occasionally a slow time (the phone is busy, the notification is particularly long) does not count; it will be cleared after running once on time.
+     * - It will be deactivated (warn) in this process only after the connection times out [OVERRUNS_MAX] times. Occasionally a slow time (the phone is busy, the notification is particularly long) does not count; it will be cleared after running once on time.
      * Create another record with the regular rules changed (save a new version) and it will match as usual.
      */
     private fun match(appId: String, pair: Pair<FeedDecl, FeedState>, pkg: String, text: String, manifest: MiniAppManifest): NoticeHit? {
@@ -157,7 +157,7 @@ class NoticeFeedDispatcher(
         }
         matchers.execute(task)
         return try {
-            // The queue before the line goes up is not a deadline
+            // Queuing before the thread is started does not count towards the time limit.
             started.await(START_WAIT_MS, TimeUnit.MILLISECONDS)
             task.get(matchBudgetMs, TimeUnit.MILLISECONDS).also { overruns.remove(slow) }
         } catch (_: TimeoutException) {
@@ -180,8 +180,8 @@ class NoticeFeedDispatcher(
     }
 
     /**
-     * Parameters to be written: If ai is written and there are still columns that are not retrieved (required and optional fields are counted, [NoticeHit.missing]), the model will be asked to fill it in; if ai is not written, it will not be asked.
-     * If all the required fields are not filled in, they are null (do not write this item); if all the required fields are filled in, only the optional fields are not filled in (the model is not returned, and the response is not JSON). Write it as usual, and the optional fields are left blank.
+     * Parameters to be written: If ai is written and there are still columns that are not retrieved (both required and optional, [NoticeHit.missing]), the model will be asked to fill it in; if ai is not written, it will not be asked.
+     * If all the required fields are not filled in, they are null (do not write this item); if all the required fields are filled in, only the optional fields are not filled in (the model is not returned, and the response is not JSON). Still write it, and the optional fields are left blank.
      */
     private suspend fun complete(hit: NoticeHit, manifest: MiniAppManifest, text: String): NoticeHit? {
         val asIs = hit.takeIf { it.complete }
@@ -206,15 +206,15 @@ class NoticeFeedDispatcher(
     }
 
     companion object {
-        /** The maximum number of words in the notification text can be read. */
+        /** The text of the notification can only read this many words at most. */
         const val MAX_TEXT = 2_000
-        /** The maximum length of time a data source regex can run for a notification (calculated from the thread running the regex). The normal regex is at the millisecond level for 2,000 words, so relax it to avoid accidental damage when the phone is busy. */
+        /** How long can a data source regularizer run for a notification at most (calculated from the thread running the regularizer). The normal regex is at the millisecond level for 2,000 words, so relax it to avoid accidental damage when the phone is busy. */
         const val MATCH_BUDGET_MS = 1_000L
         /** It takes this many consecutive timeouts to deactivate a regular rule. */
         const val OVERRUNS_MAX = 3
-        /** The maximum length of time to wait for the regular thread to get up; after that, it will be counted into the time limit together with the queue. */
+        /** How long can you wait at most for the regular thread to get up? Once it is over, it will be counted into the time limit together with the queue. */
         private const val START_WAIT_MS = 5_000L
-        /** Ask the lightweight model how long it takes to wait for parameter replenishment. */
+        /** Ask how long it takes to wait for the lightweight model to add parameters. */
         const val EXTRACT_TIMEOUT_MS = 30_000L
         /** Remember the number of notifications handled. */
         const val SEEN_MAX = 500
@@ -223,7 +223,7 @@ class NoticeFeedDispatcher(
         private const val TAG = "MiniAppNotice"
 
         /**
-         * Run regular threads: open as many threads as you want and recycle them when idle; guard threads, the ones that are dropped after timeout do not prevent the process from exiting.
+         * Run regular threads: open as many threads as you want and recycle them when idle; daemon threads, the one that is dropped after timeout does not prevent the process from exiting.
          * Normal priority: The lowest priority cannot be ranked when the phone is busy, and normal regularity will also be counted as timeout.
          */
         private val MATCHERS = ThreadPoolExecutor(0, Int.MAX_VALUE, 30L, TimeUnit.SECONDS, SynchronousQueue()) { r ->
@@ -235,7 +235,7 @@ class NoticeFeedDispatcher(
         @Volatile private var instance: NoticeFeedDispatcher? = null
 
         /**
-         * The one in the process. It is built without reading the disk (the structure of the mini application runtime is just to lay out the objects), and reading the registration, list, and query model are all done in the background.
+         * The one in the process. It is built without reading the disk (the structure of the mini-application runtime is just to lay out the objects). Reading the registration, list, and querying the model are all done in the background.
          * When the main switch is turned off and there is no open notification data source, [apps] is left empty (design draft: notification distribution is not written when it is turned off);
          * Only small applications with open data sources are listed, and others are not read from the list.
          */
@@ -255,7 +255,7 @@ class NoticeFeedDispatcher(
         }
 
         /**
-         * One notification transferred from the notification monitor: Do not read your own notification; read the title and text in the background. Increase the monitoring thread, here only join the queue, no errors will be thrown out.
+         * A message transferred from notification monitoring: Do not read your own notification; read the title and text in the background. Increase the monitoring thread, here only join the queue, no errors will be thrown out.
          */
         fun post(context: Context, sbn: StatusBarNotification) {
             val pkg = sbn.packageName ?: return
@@ -264,7 +264,7 @@ class NoticeFeedDispatcher(
             get(context).enqueue(Pending(pkg, sbn.key ?: return) { noticeText(extras) })
         }
 
-        /** Title + line break + text (long text first); neither is null. */
+        /** Title + line break + text (long text first); none of them are null. */
         internal fun noticeText(title: CharSequence?, big: CharSequence?, text: CharSequence?): String? {
             val body = big?.takeIf { it.isNotBlank() } ?: text
             return listOfNotNull(title, body).map { it.toString().trim() }.filter { it.isNotEmpty() }
@@ -283,12 +283,12 @@ class NoticeFeedDispatcher(
             feedApps({ NoticeFeedListener.keepBound(app) }, { MiniApps.get(app).store.list() }, { MiniApps.get(app).store.manifest(it) })
 
         /**
-         * Small applications to look at for notification distribution: [on] (not exited, there is an open notification data source) If it is not established, it will be empty, and the registration will not be read;
-         * Otherwise list applets and manifests with open data sources.
+         * Small applications to look at for notification distribution: [on] (not exited, with open notification data source) If not established, it will be empty, and the registration will not be read;
+         * Otherwise lists applets and manifests that have open data sources.
          */
         internal fun feedApps(on: () -> Boolean, entries: () -> List<MiniAppEntry>,
             manifest: (String) -> MiniAppManifest): List<Triple<String, MiniAppManifest, MiniAppEntry>> {
-            // See if there are open notification data sources in memory (including withdrawal): no registration is read out for each notification
+            // First check whether there are any open notification data sources recorded in the memory (including exit): if not, just read and register each notification.
             if (!on()) return emptyList()
             return entries().filter { e -> e.feeds.values.any { it.enabled } }.mapNotNull { e ->
                 // The list of a small application cannot be read and does not block other things.

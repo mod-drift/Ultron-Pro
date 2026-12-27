@@ -38,7 +38,7 @@ class VoicePresetsTest {
         assertEquals(RealtimeProtocol.VolcDuplex, realtime.realtime?.protocol)
     }
 
-    @Test fun `volc accepts app id and token, and only what is ticked`() {
+    @Test fun `volc accepts app id and token and only what is ticked`() {
         val plan = VoicePresets.plan(VoicePreset.Volc(appId = "a", accessToken = "t", realtime = false))
         assertEquals("a", plan.credentials?.appId)
         assertEquals(listOf(VoiceCapability.STT), plan.refs.map { it.capability })
@@ -104,7 +104,7 @@ class VoicePresetsTest {
         }
     }
 
-    @Test fun `openai compatible refuses a query, fragment or user info instead of guessing what they mean`() {
+    @Test fun `openai compatible refuses a query fragment or user info instead of guessing what they mean`() {
         listOf("https://h/v1?key=k", "https://h/v1#x", "https://user:pw@h/v1", "http://u@192.168.1.5:8000").forEach { address ->
             val error = assertThrows(address, VoiceModelError.IncompleteConfig::class.java) {
                 VoicePresets.plan(VoicePreset.OpenAiCompatible("", address, "k", sttModel = "m"))
@@ -122,7 +122,7 @@ class VoicePresetsTest {
         assertEquals("compat:192.168.1.5", http.service.id)
     }
 
-    @Test fun `an openai compatible address with a path saves, and its key reads back`() {
+    @Test fun `an openai compatible address with a path saves and its key reads back`() {
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
         val store = store()
         val plan = VoicePresets.plan(VoicePreset.OpenAiCompatible("", "https://api.example.com/v1", "k", ttsModel = "speak"))
@@ -169,7 +169,7 @@ class VoicePresetsTest {
         assertEquals(setOf("speak", "listen"), catalog.state.value.models.filter { it.serviceId.startsWith("compat:") }.map { it.id }.toSet())
     }
 
-    @Test fun `an address without a port, or with the default one, keeps the service id it always had`() {
+    @Test fun `an address without a port or with the default one keeps the service id it always had`() {
         fun id(address: String) = VoicePresets.plan(VoicePreset.OpenAiCompatible("", address, "k", sttModel = "m")).service.id
         assertEquals("compat:api.example.com/v1", id("https://api.example.com/v1"))
         assertEquals("compat:api.example.com/v1", id("https://api.example.com:443/v1"))
@@ -178,7 +178,7 @@ class VoicePresetsTest {
         assertEquals("compat:api.example.com:8443", id("https://api.example.com:8443"))
     }
 
-    @Test fun `self hosted keeps the recognition language chosen, automatic by default`() {
+    @Test fun `self hosted keeps the recognition language chosen automatic by default`() {
         fun language(preset: VoicePreset.SelfHostedStt) = VoicePresets.plan(preset).models.single().stt?.language
         assertEquals("", language(VoicePreset.SelfHostedStt("192.168.1.5:10095")))
         assertEquals("yue", language(VoicePreset.SelfHostedStt("192.168.1.5:10095", com.wangzan101.ultronpro.voice.AsrLanguage.Cantonese)))

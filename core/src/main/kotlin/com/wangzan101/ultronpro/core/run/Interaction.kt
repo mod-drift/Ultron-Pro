@@ -1,14 +1,14 @@
 package com.wangzan101.ultronpro.core.run
 
-/** Questions are sent from AgentLoop and delivered by the current channel; answers are still only returned from RunInbox. */
+/** Questions are sent from AgentLoop and delivered through the current channel; The answer still only comes from RunInbox. */
 interface Interaction {
     suspend fun publish(ask: Delivery.Ask): DeliveryState
     fun resolved(askId: String)
-    /** Send questions to the message channel of the phone owner (not the card on the phone): Tasks (scheduled) that are not next to the phone can also ask the phone owner through this. */
+    /** Message channels for sending questions to the owner (not the SIM card on the phone): Tasks not next to the phone (scheduled) can also be asked through the device. */
     val remote: Boolean get() = false
 }
 
-/** The interface and notification for today is shown by the App subscription status and is considered visible when published. */
+/** Today's interface and notifications are displayed by the App Status subscription and are considered visible upon release. */
 object LocalInteraction : Interaction {
     override suspend fun publish(ask: Delivery.Ask) = DeliveryState.Delivered
     override fun resolved(askId: String) = Unit
@@ -18,10 +18,10 @@ class ChannelInteraction(
     private val outbox: Outbox,
     private val channel: Channel,
     private val peer: ChannelPeer,
-    /** The task of asking questions ([RunDeliveryIds]); bringing the back channel can match the questions with other information about this task. */
+    /** Task to ask ([RunDeliveryIds]); Once you bring it, the channel can match your question with other information about the task. */
     private val runKey: String? = null,
     override val remote: Boolean = false,
-    /** The question of confirmation is what it says in the channel (to tell the owner that he agreed to "1"); it was sent as it was when null was sent. */
+    /** How to confirm questions in the channel (tell the owner to reply with "1" agree); Issue as is when null. */
     private val confirmText: ((String) -> String)? = null,
 ) : Interaction {
     override suspend fun publish(ask: Delivery.Ask): DeliveryState {

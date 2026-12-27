@@ -9,25 +9,25 @@ import com.wangzan101.ultronpro.settings.ThemeAccent
 // Modified for ULTRON-PRO's obsidian, graphite, and electric-cyan visual identity.
 /**
  * ULTRON-PRO interface colors. Pages obtain colors through [UltronProTheme.colors].
- * Solid colors are only used for emphasis (main button, selection, switch, user message) and status (success, need you, error); icon blocks are always neutral.
+ * Solid colors are only used for emphasis (main button, check, toggle, user message) and status (success, need you, error); Icon blocks are always neutral.
  */
 @Immutable
 class UltronProColors(
     /** Page background. */
     val bg: Color,
-    /** Cards, groups. */
+    /** Cards, grouping. */
     val surface: Color,
-    /** Shallow fill: sub-button, segmented control bottom, code block bottom. */
+    /** Shallow fill: sub-button, section control bottom, code block bottom. */
     val fill: Color,
-    /** Three levels of text: main text, secondary text, and auxiliary text. */
+    /** Text Level 3: Main Text, Secondary, Auxiliary. */
     val ink: Color,
     val ink2: Color,
     val ink3: Color,
-    /** Between the main text and the auxiliary text: a word that is a little lighter than the main text (use it after inserting the small text). */
+    /** Between the main text and auxiliary text: slightly lighter than the main text (use it after the interjection is stored in small print). */
     val inkSoft: Color,
-    /** Separator. */
+    /** Divider. */
     val hair: Color,
-    /** Card stroke. */
+    /** Card outline. */
     val edge: Color,
     val accent: Color,
     val accentSoft: Color,
@@ -35,38 +35,38 @@ class UltronProColors(
     val onAccent: Color,
     val ok: Color,
     val okSoft: Color,
-    /** "You need": [warn] for text, [warnSolid] for dots, sides. */
+    /** "Need You": [warn] used for text, [warnSolid] for dots and strokes. */
     val warn: Color,
     val warnSolid: Color,
     val warnSoft: Color,
     val bad: Color,
     val badSoft: Color,
-    /** The bottom of the icon block. */
+    /** Bottom of the icon block. */
     val neutralSoft: Color,
     /** Assistant answer surface, distinct from the user's accent-tinted bubble. */
     val answer: Color,
-    /** Gray capsule, closed switch. */
+    /** Gray capsules, switches turned off. */
     val greySoft: Color,
-    /** The bottom and stroke of the floating glass (input field, button floating on the content). */
+    /** The bottom and stroke of the floating glass (input bar, button floating over content). */
     val glass: Color,
     val glassEdge: Color,
-    /** Card shadow; in dark colors, the card only relies on strokes and is transparent. */
+    /** Card shadows; In dark colors, cards rely only on the outline and are transparent. */
     val cardShadow: Color,
-    /** The shadow of the suspended element. */
+    /** Shadows of suspended elements. */
     val floatShadow: Color,
-    /** The round button of the switch. */
+    /** The round knob of the switch. */
     val thumb: Color,
     /**
-     * The colors classified in the chart (for example, one for each service provider) are taken in a fixed order; those that exceed are classified into [seriesOther].
-     * Only color the graphics, and use ink level 3 for all text.
+     * Colors categorized in the chart (for example, one per service provider) are selected in a fixed order; Exceeding the limit is assigned to [seriesOther].
+     * Only color the graphics; all text should use Ink Level 3.
      */
     val series: List<Color>,
     val seriesOther: Color,
-    /** The grid lines of the chart. */
+    /** Grid lines of the chart. */
     val grid: Color,
     val isDark: Boolean,
 ) {
-    /** Change to an accent color, leaving the rest unchanged; the transparency of the light base remains the same as the original (light color 10%, dark color 16%). */
+    /** Change to a high-accent color, leave everything else unchanged; The transparency of the light base remains the same as before (10% for light colors, 16% for dark colors). */
     fun withAccent(accent: Color, onAccent: Color) = UltronProColors(
         bg = bg, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
         accent = accent, accentSoft = accent.copy(alpha = if (isDark) 0x29 / 255f else 0x1A / 255f), onAccent = onAccent,
@@ -77,8 +77,8 @@ class UltronProColors(
     )
 
     /**
-     * The colour used for chat pages: the light-colored page is white, the answer for ULTRON-PRO is light-colored bubbles, and the user bubbles are light-colored and highlighted;
-     * The answer under dark color is a solid color one level lighter than the page. The solid color does not overlap the transparent black to avoid graying and dirty.
+     * Colors used for chat pages: the light bottom page is pure white, ULTRON-PRO's response is light gray solid bubble, and user bubbles are solid light accent colors;
+     * The answer for dark colors is solid color one level brighter than the page. Solid color does not overlap with transparent black, avoiding gray and dirtiness.
      */
     fun forChat(): UltronProColors {
         val page = if (isDark) bg else surface
@@ -108,7 +108,7 @@ class UltronProColors(
         grid = grid, isDark = isDark,
     )
 
-    /** User bubble bottom: light accent color pressed into solid color. */
+    /** Bottom of user bubbles: light accent colors pressed into solid colors. */
     val userBubble: Color
         get() = accent.copy(alpha = if (isDark) 0.24f else 0.09f).compositeOver(if (isDark) bg else surface)
 }
@@ -181,7 +181,7 @@ val DarkColors = UltronProColors(
     isDark = true,
 )
 
-/** Get the entire set of colors by shades and accent colors. Blue is [LightColors] / [DarkColors] itself; other colors only replace the three accent colors. */
+/** Choose the entire color set by shades and accents. Blue is the [LightColors] / [DarkColors] itself; For other colors, just change the three accent colors. */
 fun palette(dark: Boolean, accent: ThemeAccent): UltronProColors {
     val base = if (dark) DarkColors else LightColors
     if (accent == ThemeAccent.Blue) return base
@@ -190,8 +190,8 @@ fun palette(dark: Boolean, accent: ThemeAccent): UltronProColors {
 }
 
 /**
- * The value of the accent color in light/dark color, and the color of the text and icons above it.
- * The contrast of the text should not be lower than the default blue, and the contrast of the page background should not be lower than 3:1 (see `AccentPaletteTest`).
+ * Emphasis colors are valued under light/dark colors, along with the text and icon colors above them.
+ * The contrast of the text should not be lower than the default blue, and the contrast of the page background should not be less than 3:1 (see `AccentPaletteTest`).
  */
 fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
     ThemeAccent.Blue -> (if (dark) DarkColors else LightColors).let { it.accent to it.onAccent }
@@ -199,9 +199,9 @@ fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (a
     ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF9B3FD9) to Color.White
     ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFE0306A) to Color.White
     ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF0A8F8A) to Color.White
-    // The graphite in the dark is light ash, with dark words on it
+    // The graphite beneath the dark color is light gray, with dark characters on top
     ThemeAccent.Graphite -> if (dark) Color(0xFFE5E5EA) to Color(0xFF1C1C1E) else Color(0xFF3A3A3C) to Color.White
 }
 
-/** When it is not included in [UltronProTheme] (such as interface testing), press the light color. */
+/** When not packaged in [UltronProTheme] (such as interface testing), press light. */
 val LocalUltronProColors = staticCompositionLocalOf { LightColors }

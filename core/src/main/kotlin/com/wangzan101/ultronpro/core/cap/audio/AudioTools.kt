@@ -26,13 +26,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
 
-/** The App field on the music library approval card; not the real package name. */
+/** App field on the music library approval card; Not a real package name. */
 private const val MUSIC_CONFIRM_APP = "ultronpro:music"
 
 internal object AudioGenerate : AgentTool {
     override val capability: String get() = AUDIO
     override val verb = Verb.AudioGenerate
-    override val label = "Generate Voice"
+    override val label = "Generate speech"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -87,7 +87,7 @@ internal object AudioGenerate : AgentTool {
 internal class AudioSave(private val ask: Boolean) : AgentTool {
     override val capability: String get() = AUDIO
     override val verb = Verb.AudioSave
-    override val label = "Save Audio"
+    override val label = "Save audio"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -100,7 +100,7 @@ internal class AudioSave(private val ask: Boolean) : AgentTool {
 
     override fun available(ctx: ToolContext) = ctx[AudioCapability.KEY]?.let { it.port != null && it.saveEnabled } == true
 
-    /** Save is a step to the music library: default is always the user's consent. */
+    /** Saving is the step to switch to the music library: by default, the user must consent this time each time. */
     override fun approvalRisk(args: JsonObject): ApprovalRisk = if (ask) {
         ApprovalRisk(ActionRisk.Change, ask = ConfirmationRequest(
             IrrevAction.other, "", "Save audio to music library: ${nameOf(args)}", null, MUSIC_CONFIRM_APP,
@@ -154,7 +154,7 @@ private fun failure(e: Throwable): ToolExecution = when (e) {
     else -> fail("audio_failed", e.message?.take(300) ?: "Speech generation failed.")
 }
 
-/** Let ULTRON-PRO take the initiative to say something on this machine; it is not provided by default and will be provided after the user turns it on in the sound settings. */
+/** Let ULTRON-PRO proactively say something locally; By default, it is not provided; users only provide it after enabling it in the sound settings. */
 internal object Speak : AgentTool {
     override val capability: String get() = AUDIO
     override val verb = Verb.Speak

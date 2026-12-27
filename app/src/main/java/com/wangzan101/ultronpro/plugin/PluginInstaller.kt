@@ -9,7 +9,7 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.zip.ZipFile
 
-/** Code for the reason for the installation failure; the interface displays the corresponding text accordingly. */
+/** The reason for the installation failure is coded; the interface displays the corresponding text accordingly. */
 class PluginInstallException(
     val code: String,
     message: String? = null,
@@ -27,8 +27,8 @@ object PluginErrors {
 
 /**
  * Safely load the plugin zip into `files/plugins/<id>/`:
- * To prevent zip-slip/absolute path/backslash/excessive decompression, first decode `.staging`, verify it and then atomically swap it in;
- * When upgrading with the same ID, the old directory will be moved to `.trash` first. If the swap fails, it can be rolled back.
+ * To prevent zip-slip/absolute path/backslash/excessive decompression, first decompress to `.staging`, verify it and then atomically swap it in;
+ * When upgrading with the same ID, the old directory is first moved to `.trash`. If the swap fails, it can be rolled back.
  */
 class PluginInstaller(
     private val filesDir: File,
@@ -38,7 +38,7 @@ class PluginInstaller(
 ) {
     private val pluginsDir: File get() = File(filesDir, "plugins")
 
-    /** SAF Selected zip:Copy to Cache,- Go on. [installZip]. Copy/The resolution is all called the caller. IO Line up. */
+    /** SAF selected zip: copy to cache first, then go to [installZip]. Copying/parsing is all done on the caller's IO thread. */
     fun install(uri: Uri, resolver: ContentResolver): Result<PluginRecord> = runCatching {
         val dir = File(cacheDir, "plugin-install").apply { mkdirs() }
         val temp = File(dir, "${UUID.randomUUID()}.zip")
@@ -53,7 +53,7 @@ class PluginInstaller(
         }
     }
 
-    /** Entry for testing and internal use: directly install a local zip file. */
+    /** Entrance for testing and internal use: directly install a local zip file. */
     fun installZip(zip: File): Result<PluginRecord> = runCatching { installZipOrThrow(zip) }
 
     private fun installZipOrThrow(zip: File): PluginRecord {
@@ -135,7 +135,7 @@ class PluginInstaller(
         }
     }
 
-    /** Reject absolute paths, backslashes, drive letters, and `.`/`..` segments; return relative paths with the trailing `/` removed. */
+    /** Reject absolute paths, backslashes, drive letters, `.`/`..` segments; return relative paths with the trailing `/` removed. */
     private fun checkName(raw: String): String {
         if (raw.isEmpty() || raw.startsWith("/") || raw.startsWith("\\")) {
             throw PluginInstallException(PluginErrors.UNSAFE_PATH, "absolute path: $raw")

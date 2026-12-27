@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.core.screen.map
 
 /**
- * Final long image: Merge the screen/edge fragment grown in this run (the product of [ScreenMapBuilder.apply]) into the saved image according to the screen id.
- * Each App reads the old graph → [ScreenGraph.mergedWith] merge → write back; if the read or write fails, it will be thrown upward and guarded by the caller (design D4: failure does not affect the task).
+ * Finishing long image: Combine the screen/edge segments (products of [[ScreenMapBuilder.apply] generated during this run) into the saved image by screen ID.
+ * Each app reads old images → [ScreenGraph.mergedWith] merges → writes back; Read/write failures are thrown upward, guarded by the caller (design D4: failure does not affect the task).
  */
 object ScreenMapGrower {
     fun grow(store: ScreenMapStore, fragments: Map<String, ScreenGraph>) {

@@ -9,12 +9,12 @@ import kotlinx.serialization.json.put
 import java.io.Closeable
 import java.io.IOException
 
-/** The session is invalid or the connection is disconnected, and the request is not sent to the server: it can be safely resent after the reconnection handshake. */
+/** Session invalid or connection disconnected, request not delivered to the server: reconnect handshake and can be safely resent once. */
 class McpSessionLostException(message: String) : IOException(message)
 
 /**
- * A connected "disconnected" state,Three transmissions are shared:Read Cycle End(SSE The flow is cut.stdio Process exit)Or the session is invalid.(HTTP 404).
- * Mark the pending request first and then fail it; check the new request after it is placed in the waiting list and before sending it. If it is interrupted, it will not be sent, and it will not wait until timeout.
+ * A connection is marked in a "disconnected" state, shared by three types of transport: when a read loop ends (SSE stream disconnects, stdio process exits) or session failure (HTTP 404).
+ * Mark first and then make the pending request fail; After a new request is placed in the waiting table and before issuing, it checks once again. If it is interrupted, it will not be sent and will not wait until the time out.
  */
 internal class McpLinkState {
     @Volatile var lost: Throwable? = null
@@ -30,7 +30,7 @@ internal class McpLinkState {
     }
 }
 
-/** A transmission that can directly send JSON-RPC and report whether the connection is still alive; [ResilientMcpEndpoint] relies on it to determine when to reconnect. */
+/** Directly send JSON-RPC transmissions to report whether the connection is still alive; [ResilientMcpEndpoint] Use it to determine when to reconnect. */
 interface McpRpcEndpoint : McpEndpoint, Closeable {
     val alive: Boolean
     suspend fun rpc(method: String, params: JsonObject): JsonObject
@@ -46,10 +46,10 @@ interface McpRpcEndpoint : McpEndpoint, Closeable {
 }
 
 /**
- * Keep the connection available during the task: when the current connection is disconnected (read cycle ends, session expires), reconnect and handshake before sending;
- * When the request is found to be disconnected before being sent ([McpSessionLostException]), it will be resent after reconnecting.
- * Requests that have been sent and are disconnected while waiting for a reply will fail directly and will not be resent (the result is unknown to avoid repeated side effects).
- * The directory (tools/resources/prompts) follows the first connection, consistent with the convention of [McpEndpoint].
+ * Stay connected during tasks: If the current connection is disconnected (read loop ends, session invalidated), reconnect first to shake hands and then send again;
+ * If the request finds the connection is broken ([McpSessionLostException]) before issuing it, reconnect and resend once.
+ * Requests that have already been sent or disconnected while waiting for a reply fail directly and are not resent (result unknown, to avoid repeated side effects).
+ * The directory (tools/resources/prompts) follows the convention from the first connection and matches the convention of [McpEndpoint].
  */
 class ResilientMcpEndpoint(
     first: McpRpcEndpoint,
@@ -99,7 +99,7 @@ class ResilientMcpEndpoint(
     }
 }
 
-/** tools/call: The three transmissions are shared with [ResilientMcpEndpoint]; network and protocol errors become isError results and are not thrown into the task loop. */
+/** tools/call: Three types of transmission shared with [ResilientMcpEndpoint]; Network or protocol errors become isError results and are not thrown into task loops. */
 internal suspend fun mcpCallTool(
     tools: List<McpToolDescriptor>,
     name: String,

@@ -3,15 +3,15 @@ package com.wangzan101.ultronpro.core.learn.memory
 import java.text.Normalizer
 
 /**
- * The user himself said: "The opening, interposition and follow-up answer to this mission does not count his own words (screens, page description of the browser page, the answers to the ULTRON-PRO and attachments, etc.) and the answers to the question
- * Quoting his own words counts), notes when taking over and returning; plus his own words in previous rounds of the same conversation ([addEarlier]).
- * The `quote` and specific value of memory and skills must come from them (unify all half-widths, and compare after removing the leading and trailing blanks) - the words in the screen, web page, and tool results are not counted.
+ * Words from the user themselves: In this mission, the start, interjection, and follow-up questions contain his own words (excluding the screen, browser page descriptions, ULTRON-PRO responses, and attachment lines,
+ * Words he says count as he will), and notes when handing over the control; Plus his own words from the previous rounds of the same conversation ([addEarlier]).
+ * Memory and skill `quote` and specific values must come from these (uniform full-width and half-width comparison, with no blank at the beginning and end) — words in the screen, webpage, or tool results do not count.
  */
 class UserUtterances {
     private val texts = mutableListOf<String>()
-    /** The user's own words in the previous rounds of the same conversation, "Remember the address" can be quoted; no [all], automatic extraction and no duplicate of the task summary. */
+    /** In the previous rounds of the same conversation, the user's own words: "Remember the address just now" can be quoted; Do not enter [all]; automatic extraction and task summaries are not collected repeatedly. */
     private val earlier = mutableListOf<String>()
-    /** The only original words that can be quoted across rounds: the user in the previous round clearly confirmed the assistant’s suggestions/questions in the previous round. */
+    /** The only original quote that can be referenced across rounds: The previous round user clearly confirmed the suggestions/questions from the previous round assistant. */
     private var previousConfirmation: String? = null
 
     @Synchronized fun add(text: String) {
@@ -24,12 +24,12 @@ class UserUtterances {
 
     private fun said(): List<String> = texts + earlier
 
-    /** For users in this round; only use it for automatic extraction, and do not regard the previous rounds and the previous round of confirmation as this round again. */
+    /** For users in this round; Automatic extraction is also used exclusively; it doesn't treat previous rounds and previous confirmations as this one, repeating it again. */
     val all: List<String> @Synchronized get() = texts.toList()
 
     /**
-     * The only cross-cycle exception to registration. [confirmation] is the last round of user-specific words, and [proposal] is the answer of the assistant that was right next to it.
-     * Suggestions/questions and clear affirmations must be read from the original text (see [MemoryConfirmations] for each interface language); negations, error corrections, ordinary statements and earlier rounds will not be registered.
+     * The only exception to registration is the cross-wheel. [confirmation] is the user's own words from the previous round, and [proposal] is the assistant's response immediately following the previous round.
+     * Suggestions/questions and clear affirmations should be reflected in the original text (see [MemoryConfirmations]], terms in various interface languages); Negatives, corrections, ordinary statements, and earlier rounds are not registered.
      */
     @Synchronized fun addPreviousConfirmation(confirmation: String, proposal: String, proposalStatus: String) {
         previousConfirmation = null
@@ -40,7 +40,7 @@ class UserUtterances {
         previousConfirmation = text
     }
 
-    /** Cleared every time the task starts: What was said in the previous task does not count this time, and cross-round confirmation must be re-registered as above. */
+    /** Each time a task starts, clearing the area does not count as this time; cross-round confirmations must also be re-registered as previously stated in this mission. */
     @Synchronized fun clear() {
         texts.clear()
         earlier.clear()
@@ -48,26 +48,26 @@ class UserUtterances {
     }
 
     /**
-     * The specific values in [content] cannot be found in [quote] or what the user said this time: the values copied from the screen when the model is paraphrasing.
-     * Specific value = content within quotation marks, numbers (Chinese numbers, separated numbers are first unified into a string of Arabic numerals), English/numbers with more than 3 letters,
-     * Address clips (named place names with the first two words, such as "one platinum" for Zhang Jianglu; only two words, with the model not being rejected by mistake).
-     * The words in the logo (dove, li, park, city, number...) are the end or the beginning of many common words: "know" "city" is not the address
-     * When paraphrasing, changing the words to bring them out does not add up to the specific value ([ordinaryWord]).
-     * The first two sides of the project were compared to the first two, which were to remove the word "user" and "me" in order not to allow a third person to claim that the transposition itself caused a false rejection.
+     * The specific values in [content] are not found in [quote] or in what the user said this time: values copied from the screen during model paraphrasing.
+     * Specific value = content inside quotation marks, numbers (Chinese numerals, separated numbers first unified into a string of Arabic numerals), English/serial numbers with 3 or more letters,
+     * Address snippets (place name signs along with the first two characters, such as 'Zhangjiang Road' or 'Yipin Garden'; Only two characters are selected, and the model adds an extra area name to avoid mistaken rejection).
+     * Those with individual characters in the logo (road, neighborhood, garden, city, number, etc.) It is also the end or beginning of many common words: "to know," "park," "city" are not addresses,
+     * When paraphrasing, it is explained that they do not count as adding specific values ([ordinaryWord]).
+     * Compare the first two sides by removing "user (the)" and "I (the)" to avoid misleading rejection in the third-person referencing itself.
      *
-     * Limitations: Chinese names without quotation marks, unmarked names ( "to Wang Xiaoming"); such forms are viewed by users on the alert and result cards.
+     * Limitations: Chinese personal names without quotation marks and place names without markers are unrecognizable ("Sent to Wang Xiaoming"); This type relies on prompts and result cards for users to review.
      */
     @Synchronized fun unsupportedSpecifics(content: String, quote: String): List<String> =
         unsupportedSpecifics(content, quote, said())
 
     /**
-     * When modifying a memory, use: the same as [unsupportedSpecifics], in addition, the contents of [known] (the original content and keywords of the memory) also count——
-     * The exact value that comes from the original is not new. Users will not repeat the address, number, if they "make it simpler."
+     * When changing a memory line, use [unsupportedSpecifics], and also count what is present in [known] (the original content and keywords of that entry)—
+     * The exact values brought over as are not newly added. When "make that line simpler," users won't repeat the address or numbers.
      */
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
         unsupportedSpecifics(content, quote, said() + known)
 
-    /** memory_save Only when the quotation itself comes from the previous round of confirmation, the passage will be included in the specific value check; the rest will be checked according to what the user said. */
+    /** memory_save Only when the citation itself comes from the previous confirmation is that phrase allowed to participate in the specific value verification; The rest are verified according to what the user has said. */
     @Synchronized fun unsupportedMemorySpecifics(content: String, quote: String): List<String> {
         val base = said()
         val sources = if (matches(quote, base)) base else base + listOfNotNull(previousConfirmation)
@@ -86,9 +86,9 @@ class UserUtterances {
     private fun comparable(s: String) = PERSON.replace(NumberText.collapse(s), "")
 
     /**
-     * This part of the [PLACE] mission is actually a common word, not an address: the common word ( "know") ending with a single sign ( "Park" "cell phone") is a very common word, but it is a very common word for a single symbol
-     * The first one is the "city" in the "city" and "in" in the "in".
-     * The place where the name ends with these words ( "Phaoyang Park") is therefore not recognized; the address is usually also marked with a road name, a sign number, and those that are checked.
+     * [PLACE] The section that hit is actually a common word, not an address: common words ending with a single logo ('Know', 'Park', 'Phone number'),
+     * Or the logo character actually starts with the word behind ('The city' in 'city', 'Li' in 'inside').
+     * The place where the name ends with these words ("Chaoyang Park") is therefore unrecognizable; The address usually includes the street name and house number, which you can check.
      */
     private fun ordinaryWord(text: String, m: MatchResult): Boolean {
         val v = m.value
@@ -98,16 +98,16 @@ class UserUtterances {
         return "${v[2]}$next" in ORDINARY_STARTS
     }
 
-    /** Quotations of less than 2 words do not count: one or two words can be found in any sentence. Ordinary writing only recognizes this round. */
+    /** Citations with fewer than 2 words don't count: one or two words can be found in any sentence. Regular writing only recognizes the current round. */
     @Synchronized fun contains(quote: String): Boolean = matches(quote, said())
 
-    /** When modifying or deleting the memory, use the complete original words to check the context of the quotation, such as the negation before the quotation. */
+    /** When revising or deleting memories, use the full original words to check the context of the quote, such as negation before the quote. */
     @Synchronized internal fun matchingCurrentMessages(quote: String): List<String> =
         matchingMessages(quote, texts).toList()
 
     /**
-     * In which sentence of the current round the quotation falls, and which clauses are included in it (cut according to sentence reading): Each sentence is in one group; it is empty when there is no sentence in the current round that contains a quotation.
-     * "Don't remember my address, remember my tea" with the quote "Don't remember my address" on the first sentence, which says "Remember" cannot be lent.
+     * Which sentence does the quotation fall into in this round, and which clauses are placed under it (cut by sentence reading): each sentence is set in a group; In this round, not a single sentence containing a quote is empty.
+     * In 'Don't remember my address, remember I like to drink tea,' the phrase 'don't remember my address' is only used in the first half of the sentence—the second half of 'remember' cannot be lent to it.
      */
     @Synchronized internal fun quotedClauses(quote: String): List<List<String>> {
         val q = norm(quote)
@@ -130,7 +130,7 @@ class UserUtterances {
         return out
     }
 
-    /** memory_save also recognizes the last round of explicit acknowledgments that have been registered; assistant suggestions themselves are never quoteable user quotes. */
+    /** memory_save Recognize the previous round of clear confirmation as previously registered; The assistant's suggestions themselves are never quotable from the user's original words. */
     @Synchronized fun containsMemoryQuote(quote: String): Boolean =
         matches(quote, said() + listOfNotNull(previousConfirmation))
 
@@ -146,31 +146,31 @@ class UserUtterances {
 
     private companion object {
         const val MIN_QUOTE = 2
-        // Word reading (including Japanese commas, Arabic commas and question marks); English period only counts when the latter is empty or ends (dots in 3.5, example.com)
-        val CLAUSE_END = Regex("[,،、。;；!！?？؟\\n]|\\.(?=\\s|$)")
-        val QUOTED = Regex("[「『“\"]([^「」『』“”\"\n]+)[」』”\"]")
+        // Punctuation (including Japanese commas, Arabic commas, and question marks); English periods only count when the following is blank or at the end (dots in 3.5 and example.com do not count).
+        val CLAUSE_END = Regex("[,\u060c\u3001\u3002;\uff1b!\uff01?\uff1f\u061f\\n]|\\.(?=\\s|$)")
+        val QUOTED = Regex("[\u300c\u300e\u201c\"]([^\u300c\u300d\u300e\u300f\u201c\u201d\"\n]+)[\u300d\u300f\u201d\"]")
         val DIGITS = Regex("\\d+")
         val LATIN = Regex("[A-Za-z][A-Za-z0-9._-]{2,}")
-        val PLACE = Regex("\\p{IsHan}{2}(?:Sub-districts|Building|Square.|Apartment|Gardens.|Units|Road|Who?|The alley.|Do it.|Town|Village|No. No.|Building|Tong|Room|Sector|County|City|Province|Park|Zen|City|Dow|Lee.|Bay)")
-        val PERSON = Regex("The user's hyenas are givin' me")
-        // The word ends with a single sign in [PLACE], but not a place name. Only the symbol clearly belongs to the word itself
-        // The "long road" "land" is not accepted either:
-        // "Technology" "The Second Road" "Bow Mountain" is a real name
+        val PLACE = Regex("\\p{IsHan}{2}(?:\u5c0f\u533a|\u5927\u53a6|\u5e7f\u573a|\u516c\u5bd3|\u82b1\u56ed|\u5355\u5143|\u8def|\u8857|\u5df7|\u5f04|\u9547|\u6751|\u53f7|\u697c|\u680b|\u5ba4|\u533a|\u53bf|\u5e02|\u7701|\u56ed|\u82d1|\u57ce|\u9053|\u91cc|\u6e7e)")
+        val PERSON = Regex("\u7528\u6237\u7684|\u7528\u6237|\u6211\u7684|\u6211")
+        // Common words ending with a single marker in [PLACE] that are not place names. Only the logos clearly belong to the word itself: "Main Street," "Homeland," "Building Building," "Community"
+        // These types of places that are also genuine place name suffixes (Chang'an Avenue, Happy Homeland) are not accepted; it's better to reject them occasionally. "Yilu," "Malu," and "Mountain Areas" are also not accepted:
+        // "Keji 1st Road," "Second Road," and "Baoshan District" are all genuine place names
         val ORDINARY_ENDINGS = setOf(
-            "know", "taste", "channel", "channel", "channel", "authentic", "report", "could it be", "road", "idea", "routine", "way out", "sales",
-            "here", "there", "where", "home", "heart", "hand", "night", "house", "city", "kilometer",
-            "city", "supermarket", "city", "listing", "store", "night market", "park", "campus", "paradise", "orchard",
-            "Account", "Account number", "Model", "Numbering", "Signal", "Symbol", "Title", "Question mark", "- Alien", "Spell", "Cell phone number", "Micro-Communication", "Public ID", "Order number",
-            "region", "urban", "suburban", "upstairs", "downstairs", "saving", "reflection",
-            "Classroom", "Bedroom", "Bathroom", "Office", "Conference Room", "Laboratory", "Lounge", "Street", "Shopping", "Country", "Rural", "Town", "Township",
+            "\u77e5\u9053", "\u5473\u9053", "\u9891\u9053", "\u6e20\u9053", "\u901a\u9053", "\u5730\u9053", "\u62a5\u9053", "\u96be\u9053", "\u9053\u8def", "\u601d\u8def", "\u5957\u8def", "The way out", "Sales channels",
+            "Here", "There", "Where", "At home", "In my heart", "In my hand", "At night", "Inside the house", "In the city", "kilometers",
+            "City", "Supermarkets", "Cities", "Listed", "Store", "Night market", "Park", "Campus", "Paradise", "Orchards",
+            "Account", "Account", "Model", "Number", "Signal", "Symbol", "Title", "Question mark", "Nickname", "Slogan", "Mobile phone number", "WeChat ID", "Official WeChat account", "Order number",
+            "Region", "Urban area", "Suburbs", "Go upstairs", "Go downstairs", "Save", "Reflection",
+            "Classroom", "Bedroom", "Bathroom", "Office", "Meeting room", "Laboratory", "Lounge", "Going to the streets", "Shopping", "Countryside", "Rural areas", "Town", "Township",
         )
-        // The first two words and it was used as a place name by [PLACE]. The "roadway" "roadway" "town" and "village" etc
-        // The "People's Road" in the "People's Road" is true.
-        // None of the heads of provinces, cities, districts, towns, villages: the administrative divisions follow the name of the institution directly, the Nanjing City Civil Affairs Department, the Dynasty and the Sun Division
-        // The Li's Villagers Committee, which is the department of Guangdong, is to open up and see the "civilian" and "exceptional" and "village" and the real names are to be taken out as ordinary words
+        // Common words starting with a sign: the first two characters plus it are taken as place names by [PLACE]. Phrases like "On the road," "At the intersection," "On the street," or "In the village" follow the actual place name
+        // Directions are not accepted (the 'Renmin Road' in 'Shops on Renmin Road' is real).
+        // Anything starting with provincial, municipal, district, county, town, or village is not accepted: administrative divisions often follow directly with the institution name, such as "Nanjing Civil Affairs Bureau" or "Chaoyang District Branch."
+        // When split down from 'Guangdong Provincial Public Institution' and 'Lijia Village Committee,' it would be 'citizen,' 'distinguish,' 'shengshi,' and 'villager,' so the real place name would be mistaken for common words and omitted
         val ORDINARY_STARTS = setOf(
-            "city", "reason", "apology", "props", "moral", "inside", "inside", "inside",
-            "number", "title", "call", "stairs", "indoor", "outdoor", "pillar",
+            "City", "Reasoning", "Apologize", "Props", "Morality", "Inside", "Inside", "Inside",
+            "Number", "and was renowned for his reputation", "A call to action", "Stairs", "Inside", "Outdoors", "A pillar of the state",
         )
     }
 }

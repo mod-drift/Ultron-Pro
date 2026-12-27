@@ -2,10 +2,10 @@ package com.wangzan101.ultronpro.core.learn.memory
 
 import com.wangzan101.ultronpro.core.miniapp.PageValues
 
-/** Cross-session task summary retrieval: filter by keyword, App package name, and time range, and return the most relevant ones (the latest first). */
+/** Cross-session task summary search: filter by keyword, App package name, and time range, returning the most relevant items (newest first). */
 class TaskMemoryIndex(private val items: List<TaskMemory>) {
 
-    /** An entry in the first-level index: title, time, app/website used, one-sentence conclusion and number of steps. The original text of the steps is not given. */
+    /** One item in the first-level index: title, time, app/website used, one-sentence conclusion, and number of steps, without providing the original step. */
     data class Hit(
         val id: String,
         val goal: String,
@@ -16,7 +16,7 @@ class TaskMemoryIndex(private val items: List<TaskMemory>) {
         val steps: Int,
     )
 
-    /** [query] Search in the target, conclusion, and step labels (empty = no filtering); [app] filter by package name; [since] only those after (inclusive). */
+    /** [query] Find in the Goal, Conclusion, and Step tabs (empty = unfiltered); [app] Filter by package name; [since] As long as it is after (inclusive). */
     fun search(query: String, app: String?, since: Long?, limit: Int): List<TaskMemory> {
         val q = PageValues.plain(query).trim()
         val appKey = app?.trim()?.takeIf { it.isNotEmpty() }

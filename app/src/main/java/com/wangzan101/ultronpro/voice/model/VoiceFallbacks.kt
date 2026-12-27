@@ -7,15 +7,15 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * How to change the voice backup chain ([VoiceSelections.sttFallbacks] / [VoiceSelections.ttsFallbacks]). pure function,
- * [VoiceCatalogStore] and the interface are calculated according to it; the rules are the same as the fallback chain of the dialogue model ([com.wangzan101.ultronpro.settings.setFallback]).
+ * [VoiceCatalogStore] and the interface are counted according to it; the rules are the same as the backup chain of the dialogue model ([com.wangzan101.ultronpro.settings.setFallback]).
  */
 object VoiceFallbacks {
-    /** The maximum number of backups for a chain. The voice is spoken while waiting. If the chain is too long, it will take a long time at worst. */
+    /** A chain can have up to several backups. The voice is spoken while waiting. If the chain is too long, it will take a long time at worst. */
     const val MAX = 3
 
     /**
-     * Only the models that have been uploaded and recognized will be collected: after letting go, hand over the entire recording for transcription. If it fails, you can hand over the same recording to the next one.
-     * The flow recognition (and system recognition) of speaking while speaking is connected to the service during the speaking process. It cannot be changed in the middle, and it will not be used as the link head if it is not entered into the chain.
+     * Only the entire uploaded and recognized model will be collected: after letting go, hand over the entire recording for transcription. If it fails, the same recording can be handed over to the next one.
+     * The flow recognition (and system recognition) of speaking and speaking is connected to the service during the speaking process. It cannot be changed in the middle, and it is not the link head if it is not entered into the chain.
      */
     val UTTERANCE_STT_PROTOCOLS: Set<SttProtocol> = setOf(
         SttProtocol.AudioTranscriptions,
@@ -27,11 +27,11 @@ object VoiceFallbacks {
         SttProtocol.TencentSentence,
         SttProtocol.XfyunDictation,
         SttProtocol.BailianQwenAsr,
-        // The voice bag is also a whole spin-off: it's a chain, it's a cloud model
+        // The native voice package is also transcribed in its entirety after being released: it can be used as a link head or as a backup for cloud models.
         SttProtocol.OnDevice,
     )
 
-    /** Whether [model] can enter the backup chain of [capability] (also whether this chain can be hung behind it). There is no fallback chain for live calls. */
+    /** Can [model] enter the backup chain of [capability] (also can this chain hang behind it). There is no fallback chain for live calls. */
     fun eligible(model: VoiceModel, capability: VoiceCapability): Boolean = when (capability) {
         VoiceCapability.STT -> model.stt?.protocol in UTTERANCE_STT_PROTOCOLS
         VoiceCapability.TTS -> model.tts != null
@@ -60,7 +60,7 @@ object VoiceFallbacks {
     fun moved(chain: List<VoiceModelRef>, from: Int, to: Int): List<VoiceModelRef>? = movedFallbacks(chain, from, to)
 
     /**
-     * Clean up before saving: remove duplicates, remove link headers [primary] yourself, those with incorrect capabilities, [usable] that are no longer in the directory or cannot be linked, cut off to [MAX].
+     * Clean it up before saving: remove duplicates, remove the link header [primary] If you are not capable, [usable] say it is no longer in the directory or cannot enter the link, cut it to [MAX].
      */
     fun normalized(
         chain: List<VoiceModelRef>,
@@ -76,10 +76,10 @@ object VoiceFallbacks {
 }
 
 /**
- * After the voice step fails, should you change to the next one in the chain: This is the only place to judge. Error returned by the service provider ([ModelError], may be wrapped by the voice layer)
+ * After the voice step fails, should you change to the next one in the chain? This is the only place to judge. Error returned by the service provider ([ModelError], may be wrapped by the voice layer)
  * Give the same judgment to the dialogue model chain [FailoverPolicy.canFailover] (current limit, 5xx, network, authentication, quota, model is not... change;
- * If the content is rejected, the request is incorrect, or the reply cannot be parsed, it will not be changed). In the voice category: timeout, network, current limit, authentication, this model is not configured properly.
- * (Missing credentials, missing address), the engine on the device is not there, it is all about this model/account, change it; if the cancellation or reply cannot be parsed, do not change it.
+ * The content is rejected, the request is incorrect, and the reply cannot be parsed and will not be changed). In the voice category: timeout, network, current limiting, authentication, this model is not configured properly.
+ * (Missing credentials, missing address), the engine on the device is not there, it is all a matter of this model/account, change it; if the cancellation or reply cannot be parsed, do not change it.
  */
 object VoiceFailover {
     fun canTryNext(error: Throwable): Boolean {
@@ -101,9 +101,9 @@ object VoiceFailover {
     }
 
     /**
-     * Try in the order of [candidates]: first [resolve] (read the account number; if the backup is not configured, skip it directly, if the link head is not configured, throw it away as usual), and then [attempt].
-     * If [canTryNext] fails, it says to change, and [mayContinue] is still allowed (for example, streaming reading has not handed over the sound) before trying the next one;
-     * It is not possible to throw the error of the last request actually sent, only the configuration error will be thrown if it has not been sent.
+     * Try in the order of [candidates]: each first [resolve] (read the account number; skip the backup if it is not configured properly, throw it away if the link head is not configured properly), and then [attempt].
+     * If it fails, [canTryNext] says to change, and [mayContinue] is still allowed (for example, streaming reading has not yet handed over the voice) before trying the next one;
+     * It will not throw the error of the last request actually sent, and the configuration error will be thrown if it has not been sent.
      */
     suspend fun <C, M, T> run(
         candidates: List<C>,

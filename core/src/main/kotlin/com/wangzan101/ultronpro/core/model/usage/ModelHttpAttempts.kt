@@ -5,11 +5,11 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * The number of inference requests actually sent to the HTTP client in one logical model call.
- * Both compatible retries and outer retries within the adapter pass through the same counting point; they only exist in the coroutine context of the current call and are not accumulated across calls.
+ * The number of inference requests actually delivered to the HTTP client in a single logical model call.
+ * Both internal compatibility retries and outer retries of the adapter pass through the same counting point; Exists only in the current call's coroutine context and does not accumulate across calls.
  */
 internal class ModelHttpAttempts(
-    /** Called before the second and subsequent requests in the same logical call are sent (parameter: how many have been sent in this call); it will not be sent if it is thrown. */
+    /** Call before the second and subsequent requests in the same logical call (parameter: several have already been sent this time); If you throw it, don't post it. */
     private val beforeRetry: ((started: Int) -> Unit)? = null,
 ) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<ModelHttpAttempts>

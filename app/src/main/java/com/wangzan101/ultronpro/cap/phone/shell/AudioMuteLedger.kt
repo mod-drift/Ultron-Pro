@@ -4,9 +4,9 @@ import com.wangzan101.ultronpro.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * App muted by ULTRON-PRO → PLAY_AUDIO mode before muting, and falling into the file at the same time: the built-in assistant process was killed during muting,
- * After the phone restarts, this record will be used to restore the sound the next time it is started. When muted, it will be recorded and deleted after successful recovery; when file reading and writing fails, it will be returned and only recorded in the memory.
- * Only the packages in the record will be restored, and the values set by others will not be touched. The recorded key is [AppAudioKey]: a single item in another user.
+ * Apps muted by ULTRON-PRO → PLAY_AUDIO mode before mute, and files are also affected: built-in assistant processes are killed while muted,
+ * After restarting the phone, the next time you start it, use this record to restore the audio. Mute the recording and delete after successful recovery; When file read/write fails, it is rolled back and only recorded in memory.
+ * Only the packages in the records will be restored; no values set by others will be touched. The key of the record is [AppAudioKey]: a separate entry in another user.
  */
 class AudioMuteLedger(private val file: File?) {
     private val modes = LinkedHashMap<String, String>()
@@ -29,7 +29,7 @@ class AudioMuteLedger(private val file: File?) {
         if (modes.remove(packageName) != null) save()
     }
 
-    /** Restore each package in the record to [restoreMode];[write] will delete the record after returning true. If it fails, keep it and try again next time. Return whether all are restored. */
+    /** Restores each packet in the record to [restoreMode]; [write] Returns true to delete the record; if it fails, save it for next attempt. Returns whether all recovered. */
     fun restoreAll(write: (packageName: String, mode: String) -> Boolean): Boolean {
         packages().forEach { pkg -> if (write(pkg, restoreMode(modes.getValue(pkg)))) remove(pkg) }
         return modes.isEmpty()
@@ -50,23 +50,23 @@ class AudioMuteLedger(private val file: File?) {
         private val LINE = Regex("""([A-Za-z0-9_.]+(?:@[0-9]+)?) ([a-z_]+)""")
 
         /**
-         * PLAY_AUDIO mode written while silent. Using deny instead of ignore:ignore, App is still "playing" and still has audio focus
-         * Will take away the sound of the front-end App (#483/#228); deny its audio. The test is checked against this value without writing another literal.
+         * PLAY_AUDIO mode written while silent. Use deny instead of ignore: ignore only presses the sound, so the app still "plays" and still dominates the audio focus,
+         * Stealing the voice of the front-end app (#483/#228); Deny made the audio unable to play. Tests are checked according to this value, without writing a literal quantity.
          */
         const val MUTED_MODE = "deny"
 
         /**
-         * The write-back mode during recovery. It turns out that if it is clear that allow/ignore/deny, etc. are written back as they are; if it has not been set (parsed out default), write allow:
-         * The audio system in Android only recognizes PLAY_AUDIO as allow before playing sound. An explicit default will make the App silent all the time.
-         * The default value taken by the outdated system is allow, and `appops get` returns to "no settings" after allow.
-         * There are only two sources for default appearing in the record: it has not been set before muting, or the old version was written down after being written down. Changing it to allow will not cause any accidental damage.
+         * Mode of writeback during recovery. Originally, it was clear that it was allow/ignore/deny, etc., and rewritten as is; Write allow for those who haven't set (parsed to default):
+         * On Android, the audio system only recognizes PLAY_AUDIO as allowable before playing sound. The explicit default will cause the app to be silent all the time,
+         * The default value set to 'no setting' is allow, and after writing allow, `appops get` returns to 'Not set'.
+         * There are only two reasons why default appears in the record: it wasn't set before mute, or the old version was corrupted and then remembered. Changing both to allow won't cause accidental damage.
          */
         fun restoreMode(prior: String?): String = if (prior.isNullOrEmpty() || prior == "default") "allow" else prior
 
-        /** Output of `appops get <pkg> PLAY_AUDIO`: "PLAY_AUDIO: ignore; time=..." → "ignore"; "No operations." → null (not set). */
+        /** `appops get <pkg> PLAY_AUDIO` output: "PLAY_AUDIO: ignore; time=..." → "ignore"; "No operations." → null. */
         fun parseSetMode(output: String): String? = Regex("""PLAY_AUDIO:\s*([a-z_]+)""").find(output)?.groupValues?.get(1)
 
-        /** Distinguish between unset (default allow) and explicit default when reading back. */
+        /** Distinguish between unset (default allow) and explicit default during readback. */
         internal fun readMode(output: String): String? = parseSetMode(output)
             ?: Regex("""(?m)^Default mode: ([a-z_]+)$""").find(output)?.groupValues?.get(1)
             ?: "allow".takeIf { output.trim() == "No operations." }
@@ -80,16 +80,16 @@ class AudioMuteLedger(private val file: File?) {
 }
 
 /**
- * A silent key. PLAY_AUDIO is divided by "Paint + User": The original is the name of the package
- * The one (division, job information) in another user is "Papernamed @ User Number" and both are original values and recover each.
+ * A muted key. PLAY_AUDIO Split by "Package + User": the original one (the user list where ULTRON-PRO is located) is the package name,
+ * The one stored in the other user (alternate account, work profile) is "Package Name @ User Number"; both copies record their original values and restore them separately.
  */
 object AppAudioKey {
     private val KEY = Regex("""([A-Za-z0-9_.]+)(?:@([0-9]+))?""")
 
-    /** [user] If empty, it is the original share. */
+    /** [user] is emptiness is the original portion. */
     fun of(packageName: String, user: Int?): String = if (user == null) packageName else "$packageName@$user"
 
-    /** Retrieve (package name, user); the original user is empty. Unformatted is null. */
+    /** Detach back (package name, user); Originally, that user list was empty. Non-compliant format is null. */
     fun parse(key: String): Pair<String, Int?>? =
         KEY.matchEntire(key)?.destructured?.let { (pkg, user) -> pkg to user.takeIf { it.isNotEmpty() }?.toIntOrNull() }
 }

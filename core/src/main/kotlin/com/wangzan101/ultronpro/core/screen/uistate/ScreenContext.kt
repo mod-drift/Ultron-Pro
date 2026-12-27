@@ -20,38 +20,38 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * Interface status in the tool context: [Interfaces.attach] is put in at the beginning, and tools with interfaces (mobile phones, web pages, and the roll call screen in general tools) are taken from here.
- * The tool engine (core/tool) does not know these and only uses [com.wangzan101.ultronpro.core.tool.SurfaceLayer] on one side of the interface.
+ * Interface state in the tool context: Start by placing [Interfaces.attach] into the game, and tools with interfaces (phone, web, general tools, roll call screens) can be obtained from here.
+ * The tool engine (core/tool) does not recognize these and only uses it on the interface side of the interface through [com.wangzan101.ultronpro.core.tool.SurfaceLayer].
  */
 
-/** The interface state key in the tool context. */
+/** Interface state keys in the tool context. */
 internal val INTERFACES = CapabilityKey<Interfaces>("interfaces")
 
-/** The interface status of this task (the one put in at the beginning). */
+/** The interface state of this task (the copy placed at the start). */
 internal val ToolContext.interfaces: Interfaces get() = this[INTERFACES] ?: error("interfaces not attached")
 
-/** The interface status of the task of the dispatcher (used when executing the entry and playback based on screen reading). */
+/** The interface state of the distributor task (used when the execution entry and playback are determined by screen read). */
 internal val ToolDispatcher.interfaces: Interfaces get() = ctx.interfaces
 
-/** The screen reading status of each screen, according to the id of the ability. */
+/** The reading status of each screen is determined by the capability ID. */
 internal val ToolContext.sessions: Map<String, ScreenSession> get() = interfaces.sessions
 
-/** Which screen was operated recently. */
+/** Which screen have you been working on recently? */
 internal val ToolContext.focus: SurfaceFocus get() = interfaces.focus
 
-/** The screen reading status of the screen being operated at the moment (the distributor records the screen to which the tool belongs before each call, see [focus]). */
+/** At this moment, the screen reading status of the operating screen (the distributor records the tool's screen before each call, see [focus]). */
 internal val ToolContext.session: ScreenSession get() = sessions.getValue(focus.current.id)
 internal val ToolContext.screen: ScreenPort get() = session.screen
 
-/** The screen being operated at the moment. */
+/** The screen being operated at this moment. */
 internal val ToolContext.surface: Surface get() = focus.current
 internal val ToolContext.lastSnapshot: ScreenSnapshot? get() = session.lastSnapshot
 
-/** The point (@vN) found by find_visually on that screen at this moment; it will be cleared after any writing operation on that screen. */
+/** The point find_visually found on that screen now (@vN); Clear any write operations on that screen. */
 internal val ToolContext.located: LocateRegistry get() = session.located
 internal val ToolContext.locatedInfo: MutableMap<String, Located> get() = session.locatedInfo
 
-/** Viewed after the last write operation describe: The coordinate clicks during this period are treated as points obtained from the picture. */
+/** After writing the operation last time, I looked at describe: during this period, coordinate clicks are treated as points obtained from the diagram. */
 internal var ToolContext.described: Boolean
     get() = session.described
     set(v) { session.described = v }
@@ -59,21 +59,21 @@ internal val ToolContext.locator: Locator? get() = session.locator
 
 internal fun ToolContext.clearLocated() = session.clearLocated()
 
-/** The action result of the port is converted into the tool result: no change, being switched to another App, and the page not being quiet are all written in the prompt; failure is explained by the error code. */
+/** Port action results converted into tool results: no changes, switched to another app, or pages that haven't quieted down are all written as prompts; Failure is explained by error code. */
 internal fun ToolContext.action(r: ActionResult): ToolExecution = when (r) {
     is ActionResult.Ok -> {
-        // Cutting to other App (not target App to raise payment pages, etc.): payment declaration cancelled
+        // Switching to another app (such as a payment page opened by the target app itself): Payment declaration voided
         if (r.appSwitched != null && !r.switchedByTarget) refusedPay = null
         val hints = listOfNotNull(
             HINT_TAP_UNCHANGED.takeIf { r.changed == false && !reportsEffect && r.opened == null },
-            // It's on the user screen and it's moving back
+            // If it opens on the user's home screen and then moves back, clarify it with the sentence below, no longer saying it was switched away
             r.appSwitched?.takeIf { r.opened == null }?.let { switchHint(it, r.switchedByTarget) },
             HINT_NOT_SETTLED.takeIf { r.settled == false },
             r.coveredBy?.let { Feedback.format("covered_by", "pkg" to it) },
             r.opened?.let { openedHint(it) },
-            // The system asked on the user screen, leaving it to the user: not to say how
+            // The system asks questions on the user screen, leaving the choice for the user: if not specified, how to choose
             r.chooser?.takeIf { r.opened?.picker != true }?.let { Feedback.format("launch.chooser", "pkg" to it.packageName) },
-            // The other one, the other without warning; the one that's not
+            // What you want is to get another one without needing reminders; The offer wasn't the one I wanted, so honestly
             (r.opened?.inProfile ?: r.inProfile)?.takeIf { it == OpenedElsewhere.OTHER_PROFILE && r.requestedUser == null }?.let { Feedback["profile.other"] },
             r.requestedUser?.takeIf { r.profileUser != null && r.profileUser != it }?.let { wanted ->
                 if (r.inProfile == OpenedElsewhere.MAIN_PROFILE) Feedback["profile.main_not_requested"]
@@ -107,10 +107,10 @@ internal fun ToolContext.action(r: ActionResult): ToolExecution = when (r) {
 }
 
 /**
- * The action got App to the model when it went to the user screen: moved back and said to keep doing it on the TV1KT screen and not to light it again; the system asked on the user screen which one was open, and the system asked which one was open
- * It is said that it is left to the user to choose. Don’t click or choose for the user. The next action will wait until the user has finished choosing. If the user closed the issue and the user completed it personally, it is true;
- * Pop-up windows that require the user to handle by themselves (such as login verification) remain on the user screen, telling the user not to move them back and ask the user to click there; those that remain untouched on the user screen (the user is currently using them),
- * Say not to come again and ask the user to handle it.
+ * When the action opens the app on the user's home screen, it tells the model: If you move it back, say continue on the ULTRON-PRO screen, don't tap again; The system asks which one to open on the user screen,
+ * Say leave it to the user to choose, don't click again, don't choose for the user, and the next action will wait for the user to finish; If the user closed the issue or the user handled it themselves, then tell the truth;
+ * Leave pop-ups (such as login verification) that require users to handle them manually on the user screen, telling them not to move them back and asking them to click there; The ones left untouched on the user screen (currently in use),
+ * Say don't come again, ask the user to handle it.
  */
 internal fun openedHint(o: OpenedElsewhere): String {
     val app = o.app ?: o.packageName
@@ -125,8 +125,8 @@ internal fun openedHint(o: OpenedElsewhere): String {
 }
 
 /**
- * When the stable number is on, first translate the model number into a port number and then hand it over to [act]: the number has been retired and returns ref_expired, not executed;
- * The numbering of the old screen is still executed and marked relocated as usual in the latest screen. Also record the port number in the running record.
+ * When the stable number is active, first translate the model number into the port number and then hand it over to [act]: the number has been retired and returned to ref_expired, not executed;
+ * The numbering of the old screen continues to be executed as usual on the latest screen and is marked as relocated. Note the port number separately in the runtime log.
  */
 internal suspend fun ToolContext.withPortRef(ref: Pair<String, String>?, act: suspend (Pair<String, String>?) -> ToolExecution): ToolExecution {
     val st = session.stabilizer
@@ -141,8 +141,8 @@ internal suspend fun ToolContext.withPortRef(ref: Pair<String, String>?, act: su
         record = JsonObject(e.record + buildJsonObject { put("portRef", r.portRef); put("portSnapshotId", r.portSnapshotId) }))
 }
 
-/** The screen used for coordinate conversion: the most recent screen reading, the one that has not yet been read. */
+/** One screen used for coordinate conversion: the most recent screen read, read it before reading. */
 internal suspend fun ToolContext.lastOrSnapshot(): ScreenSnapshot = session.lastSnapshot ?: session.snapshot()
 
-/** Confirm that the declared app is verified according to the writing method of the current screen (the package name on the mobile phone, the site host name on the web page). */
+/** Confirm that the app you are declaring should be validated according to the current screen format (package name on mobile, site host name on webpage). */
 internal fun ToolContext.confirmTarget(app: String): String = surface.declaredTarget(app)

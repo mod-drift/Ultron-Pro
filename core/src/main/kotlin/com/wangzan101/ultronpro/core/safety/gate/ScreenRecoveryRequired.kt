@@ -1,4 +1,4 @@
 package com.wangzan101.ultronpro.core.safety.gate
 
-/** A lock screen cycle occurred during the waiting period: the prepared screen writing actions are arranged according to the old screen, and the current screen is reread before deciding what to do. */
+/** During the waiting period, a lock screen cycle occurred: the prepared screen writing actions were scheduled according to the old screen, so the current screen was reread first before deciding what to do. */
 class ScreenRecoveryRequired : Exception()

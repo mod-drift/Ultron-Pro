@@ -5,9 +5,9 @@ import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 
 /**
- * Placeholder recognition service: Android requires the default digital assistant to also register a recognition service before it can be listed as an optional assistant. ULTRON-PRO does not identify other apps.
- * Requesting to report error immediately; ULTRON-PRO does not use it for its own voice input (see `voice/SystemSpeech.kt`: Skip ULTRON-PRO itself when selecting the identification service).
- * The full name in the list cannot be changed.
+ * Placeholder recognition service: Android requires the default digital assistant to register one recognition service simultaneously before it is added to the optional assistant list. ULTRON-PRO does not recognize other apps,
+ * When a request arrives, report an error immediately; ULTRON-PRO's own voice input does not require it (see `voice/SystemSpeech.kt`: skipping ULTRON-PRO itself when selecting recognition services).
+ * The full name on the list cannot be changed.
  */
 class UltronProRecognitionService : RecognitionService() {
     override fun onStartListening(recognizerIntent: Intent?, listener: Callback) {

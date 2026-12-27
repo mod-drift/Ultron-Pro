@@ -64,8 +64,8 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.ultronpro.chat.ui.ChatCopy
 
 /**
- * Frequently used task page. Normally, just use it when you click on one: leave it to [onUse] to open a new dialogue and fill in the input box (if there is a blank to be filled in, pop up the fill-in-the-blank box first);
- * Retweet, delete, and reorder in the right-hand "edit" and edit it at one point.
+ * Frequently used tasks page. Usually, just use it when you click on one: leave it to [onUse] to open a new dialogue and fill in the input box (if there is a blank to be filled in, pop up the fill-in-the-blank box first);
+ * The order of changing, deleting and adjusting is in the "Edit" on the upper right. When editing, click on an item to change it.
  */
 @Composable
 fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUse: (String) -> Unit = {}) {
@@ -96,7 +96,7 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUs
     )
 
     val c = UltronProTheme.colors
-    // Use it at regular intervals; the top right "edit" after the dot is a change, and the deleted minus and drag handle
+    // Normally, click on an item to use it; click "Edit" on the upper right to change it. There is also a minus sign and drag handle for deletion.
     var editMode by rememberSaveable { mutableStateOf(false) }
     val canEdit = !unreadable && tasks.isNotEmpty()
     if (!canEdit && editMode) editMode = false
@@ -140,14 +140,14 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUs
                                 }
                                 val delete = { if (!reorder.busy) { deleteError = null; deleting = task } }
                                 when {
-                                    // Editing: Left minus sign delete, right hand drag
+                                    // Editing: delete with the minus sign on the left and drag with the handle on the right
                                     editMode -> Row(verticalAlignment = Alignment.CenterVertically) {
                                         MinusButton(delete)
                                         Box(Modifier.weight(1f)) {
                                             ListRow(null, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) { dragHandle() }
                                         }
                                     }
-                                    // Normal: line opening new conversations, filling in input boxes
+                                    // Normally: Click on a line to open a new conversation and fill in the input box
                                     else -> ListRow(UltronProIcons.Message, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) {
                                         RowChevron()
                                     }
@@ -315,7 +315,7 @@ internal fun RecommendedTaskDialog(store: RecommendedTaskStore, initial: Recomme
 
 }
 
-/** Deletion at the beginning of the line in edit mode: a white horizontal line in a black background circle. */
+/** Deletion at the beginning of the line in edit mode: a white horizontal line in a black circle. */
 @Composable
 private fun MinusButton(onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -342,7 +342,7 @@ private fun recommendationError(error: RecommendedTaskError): String = when (err
     RecommendedTaskError.Unreadable -> stringResource(R.string.recommendations_unreadable)
 }
 
-/** list, avoid a long hint to keep the entire page open; each time the blanks to be filled in are [name], with no brackets. */
+/** Show only one line in the list to avoid a long prompt word stretching the entire page; write [name] every time you want to fill in the blank, without showing curly brackets. */
 internal fun promptPreview(prompt: String): String {
     val flat = FillMarkers.plain(prompt).replace(Regex("\\s+"), " ").trim()
     val max = 60

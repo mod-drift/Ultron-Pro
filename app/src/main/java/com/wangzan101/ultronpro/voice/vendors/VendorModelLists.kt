@@ -110,7 +110,7 @@ internal object VendorModelLists {
     fun gemini(root: JsonElement): List<ListedModel> = entries(root).mapNotNull { model ->
         val id = model.first("name")?.removePrefix("models/") ?: return@mapNotNull null
         val methods = model["supportedGenerationMethods"].strings()
-        // embed / 2KT could not go without a model. generateContent, as the servicer himself said, not guess
+        // Models that can only embed / predict cannot generateContent. This is what the service provider said itself, not a guess.
         if (methods.isNotEmpty() && "generateContent" !in methods) return@mapNotNull null
         val n = id.lowercase()
         val caps = when {
@@ -176,7 +176,7 @@ internal object VendorModelLists {
 
     fun elevenLabsModels(root: JsonElement): List<ListedModel> = entries(root).mapNotNull { m ->
         val id = m.first("model_id") ?: return@mapNotNull null
-        // The service labels are not synthesized (only voice-changing) and are not on the speech list
+        // Those with service marks that cannot be synthesized (only voice changes, etc.) will not be put into the speaking list.
         if (m["can_do_text_to_speech"].bool() == false) return@mapNotNull null
         ListedModel(id, m.first("name") ?: id, TTS)
     }
@@ -250,7 +250,7 @@ internal object VendorModelLists {
             if (stated.any { "asr" in it || "speech-recognition" in it }) add(VoiceCapability.STT)
             if (stated.any { "tts" in it || "text-to-speech" in it }) add(VoiceCapability.TTS)
         }
-        // Service trademarks are capable, but they don't have any voice (text, image model) to go to the voice list
+        // The service mark has capabilities but does not have any voice capabilities (text, image models) will not be included in the voice list
         if (stated.isNotEmpty() && caps.isEmpty()) return@mapNotNull null
         ListedModel(id, m.first("name", "display_name") ?: id, caps)
     }
@@ -273,7 +273,7 @@ internal object VendorModelLists {
             val id = v.first("ShortName") ?: return@mapNotNull null
             Triple(id, v.first("Locale").orEmpty(), listOfNotNull(v.first("LocalName", "DisplayName"), v.first("Locale")).joinToString(" · "))
         }
-        // The voice row in the cell phone language, with the rest by area
+        // The timbre of the mobile phone language is ranked first, and the rest are ranked by region.
         val lang = locale.language.lowercase()
         return rows.sortedWith(compareBy({ !it.second.lowercase().startsWith("$lang-") }, { it.second }))
             .map { it.first to it.third.ifEmpty { it.first } }

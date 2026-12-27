@@ -7,29 +7,29 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Read the model reply of active ability (judgment, induction): only the last JSON value of the reply is recognized, which is the conclusion of the model.
- * Even if there were a subject like the answer in the previous (the thought, the repeat) notice, the notice was written by a third party and the recapitulation of the "the answer" could be injected.
- * Pure function; only recognizes standard JSON: without quotes, it can only be numbers, true, false, and null (kotlinx does not check this when reading the tree, check here separately),
- * A paragraph ending with `[n1, n2]` is not counted as an array.
+ * Read the model's response with active capability (judgment, induction): only recognize the last JSON value of the reply; that is the model's conclusion.
+ * Even if the previous (thinking process, restatement notification) contains an object resembling an answer, it doesn't count: the notification is written by a third party, and the paraphrased "answer" may be injected.
+ * Pure functions; Only standard JSON is recognized: only numbers, true, false, and null without quotes (kotlinx does not check this when reading the tree; it checks separately here).
+ * A segment ending with `[n1, n2]` does not count as an array.
  */
 internal object ReplyJson {
-    /** If the reply exceeds this length, it will not be read (the entire batch will fail). */
+    /** If the reply is this long, it won't be read (whole batch fails). */
     const val MAX_CHARS = 32_000
-    /** There are so many starting points when you find the end value, and it's impossible to read it. */
+    /** When finding the ending value, try at most this many starting points; if you have more, you won't be able to read it. */
     const val MAX_STARTS = 200
 
     private val strict = Json
 
     sealed interface Ending {
-        /** The reply ends with this JSON object or array (the outermost one). */
+        /** Return with this JSON object or array (the outermost one). */
         data class Value(val element: JsonElement) : Ending
-        /** The reply does not end with a JSON value (the last character is not `}` / `]`, or the ending paragraph cannot be read as a value). */
+        /** Replies do not end with a JSON value (the last word is not `}` / [`]`, or the ending paragraph cannot be read as a single value). */
         data object None : Ending
-        /** There are too many starting points, and I haven’t tried it all: I pretend I can’t read it. */
+        /** Too many starting points, not finished: when you can't read it. */
         data object GaveUp : Ending
     }
 
-    /** Remove the trail.,First line block tag(``` or ```json)And the end. ```,Go to the blank again. Both of you look at each other.(There's no sign of the beginning when you think about a piece of the code block.)。 */
+    /** Remove the leading and trailing spaces, mark the first line of code with the code block (''][[' or '[''json) and the trailing ''', then remove the spaces again. Look at both ends separately (first think of a paragraph before giving the code block, the beginning is unmarked). */
     fun normalise(raw: String): String {
         var s = raw.trim()
         if (s.startsWith(FENCE)) {
@@ -43,8 +43,8 @@ internal object ReplyJson {
     }
 
     /**
-     * The JSON value that ends with [text] ([normalise]): if it ends with `}`, it will find the outermost object that ends at the end; if it ends with `]`, it will find the outermost array.
-     * Try every `{` /K2KT from left to right, the first one "from it to the end is exactly one of these values"; the maximum number of [MAX_STARTS]s.
+     * [text] The JSON value ending with [[normalise]): When ending with `}`, find the outermost object that ends at the end; when ending with `]`, find the outermost array.
+     * Try each `{` / [`[` from left to right; the first one that says "from it to the end is exactly this value" is: Up to [MAX_STARTS] attempts.
      */
     fun ending(text: String): Ending {
         val open = when (text.lastOrNull()) {
@@ -67,7 +67,7 @@ internal object ReplyJson {
 
     private val NUMBER = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
-    /** Values without quotes are numbers, true, false, null. No recursion (the stack will not explode even if the nesting is deep). */
+    /** Values without quotes are numbers, true, false, or null. No recursion (deep nesting won't cause stack crash). */
     private fun standard(root: JsonElement): Boolean {
         val stack = ArrayDeque<JsonElement>()
         stack.addLast(root)

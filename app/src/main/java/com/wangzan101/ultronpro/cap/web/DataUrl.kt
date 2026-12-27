@@ -4,19 +4,19 @@ import java.io.ByteArrayOutputStream
 import java.util.Base64
 
 /**
- * data: Content in the URL: the type of header, followed by Base64 or percent-encoded text.
- * Before solving, first determine the upper limit according to the length (every 4 words in Base64 is 3 bytes, and each byte in percent encoding is at least 1 word). If it exceeds the limit, it will not be solved;
- * During the process of solving, check the solved size once every time you write a paragraph. Stop immediately if it exceeds the limit. Do not solve the entire content first and then reject it. Check the actual size again after solving.
- * Unsolvable (bad Base64, incomplete percent sign) gives [BAD].
+ * data: Content in the URL: type of header, followed by the main text encoded in Base64 or percent.
+ * Before solving, the upper limit is determined by length (Base64 counts 3 bytes for every 4 characters, and the percent sign encoding must have at least 1 character per byte); anything beyond this is unsolved;
+ * During the solution, after each section, check the size of the completed solution; if it exceeds the limit, stop immediately, and do not solve the entire content first before rejecting it; After solving the problem, verify the actual size again.
+ * If you can't solve (bad Base64, incomplete percent sign), give [BAD].
  */
 internal object DataUrl {
-    /** The same writing method as the reason recorded there. */
+    /** The same way as the reason recorded on the download side. */
     const val TOO_LARGE = WebDownloads.TOO_LARGE
     const val BAD = "bad_data_url"
 
-    /** The output buffer is reserved according to this number of words first, not according to the length of the main text in the URL (the maximum text length can be up to 60 MiB). */
+    /** Output buffer should be reserved for this many characters first, not the length of the main text in the URL (the maximum length of the main text can be 60 MiB). */
     private const val INITIAL_CAPACITY = 65_536
-    /** Unescaped ordinary characters are written in this number to avoid compiling a large UTF-8 temporary array for a long text. */
+    /** Unescaped plain words are written in so many sections as you don't have to create a large UTF-8 temporary array for a whole long body text. */
     private const val PLAIN_CHUNK = 8_192
 
     sealed interface Content {
@@ -29,7 +29,7 @@ internal object DataUrl {
     fun decode(url: String, maxBytes: Long): Content {
         val comma = url.indexOf(',')
         val header = if (comma < 0) "" else url.substring(0, comma)
-        // The protocol name case is possible (the downloading of a bug usually gives a data:); remove it from the re-pick type
+        // Protocol names can be in both case (download listeners usually send data:); Remove it and then take the type
         val meta = header.dropWhile { it != ':' }.drop(1)
         val mime = meta.substringBefore(';').ifBlank { null }
         val base64 = header.endsWith(";base64", true)
@@ -40,7 +40,7 @@ internal object DataUrl {
             if (base64) {
                 Base64.getDecoder().decode(if (comma < 0) "" else url.substring(comma + 1))
             } else {
-                // Read it directly from the entire web site, and not copy it again for the body
+                // Read directly from the entire website by scope, not copy the main text again
                 decodePayload(url, if (comma < 0) url.length else comma + 1, url.length, maxBytes)
             }
         } catch (_: TooLarge) {
@@ -52,12 +52,12 @@ internal object DataUrl {
         return Content.Ok(mime, bytes)
     }
 
-    /** When half of the solution exceeds the upper limit: [decode] is recorded as [TOO_LARGE] to distinguish it from bad content. */
+    /** If the solution exceeds the limit halfway: [decode] is recorded as [TOO_LARGE], distinguishing it from bad content. */
     private class TooLarge : Exception()
 
     /**
-     * Non-Base64 content: + and spaces are retained as they are, %HH directly gives a byte, unescaped Unicode is encoded in UTF-8.
-     * Starting from [from] and ending with [to] (exclusive) are the main text; check the size every time you write a paragraph, and stop immediately if it exceeds [maxBytes].
+     * Non-Base64 content: + and spaces are kept as is, %HH directly gives one byte, unescaped Unicode encoded as UTF-8.
+     * [from] to [to] (exclusive) is the main text; Size check every time you write a paragraph, and stop immediately if it exceeds [maxBytes].
      */
     private fun decodePayload(url: String, from: Int, to: Int, maxBytes: Long): ByteArray {
         fun hex(c: Char) = when (c) {
@@ -81,7 +81,7 @@ internal object DataUrl {
                 var i = start
                 while (i < end) {
                     var j = minOf(end, i + PLAIN_CHUNK)
-                    // Should the proxy pair be split? If split, the two halves will be encoded as ?
+                    // Proxy pair or not: If split, both halves are encoded separately as ?
                     if (j < end && Character.isHighSurrogate(url[j - 1]) && Character.isLowSurrogate(url[j])) j++
                     write(url.substring(i, j).toByteArray(Charsets.UTF_8))
                     i = j

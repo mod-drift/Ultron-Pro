@@ -3,9 +3,9 @@ package com.wangzan101.ultronpro.core.device.adb
 import javax.crypto.Cipher
 
 /**
- * adb old-fashioned authentication signature: the device uses `RSA_verify(NID_sha1, token, …)` to verify, that is, the token is treated as a SHA-1 digest,
- * According to the PKCS#1 v1.5 signature format (00 01 FF... 00 + DigestInfo prefix of SHA-1 + token), perform an RSA with the private key.
- * Manual padding and then using NoPadding, the results are the same on JVM and Android.
+ * Signature for adb legacy authentication: the device checks with `RSA_verify(NID_sha1, token, …)`, which treats the token as a SHA-1 summary,
+ * Signed in PKCS#1 v1.5 format (00 01 FF... 00 + SHA-1's DigestInfo prefix + token) is completed and then RSA is performed once with the private key.
+ * Manually patch in and then use NoPading; JVM and Android results are consistent.
  */
 object LegacyAuth {
     private val SHA1_PREFIX = byteArrayOf(

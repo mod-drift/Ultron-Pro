@@ -21,11 +21,11 @@ import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.put
 
-/** Convert a piece of audio in the workspace into text; read-only, do not move the screen. */
+/** Convert an audio segment in the workspace into text; Read-only, no screen moving. */
 internal object AudioTranscribe : AgentTool {
     override val capability: String get() = TRANSCRIBE
     override val verb = Verb.AudioTranscribe
-    override val label = "Convert Audio"
+    override val label = "Transcribe audio"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe

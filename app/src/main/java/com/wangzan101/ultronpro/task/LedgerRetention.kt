@@ -4,8 +4,8 @@ package com.wangzan101.ultronpro.task
 internal const val LEDGER_MAX_ENDED = 500
 
 /**
- * Keep all unended records and the most recent [maxEnded] ended records. The ledger only increases but does not decrease, causing each state change to rewrite larger and larger files;
- * The completed ones will be retained according to the insertion order of [records] and the old will be deleted. The just saved [justSaved] will be retained no matter where it is, so that the writing disk and memory will not diverge.
+ * Keeps all open records and the most recent [maxEnded] ended records. The ledger only increases but does not decrease, causing each state change to rewrite larger and larger files;
+ * The completed ones will be retained according to the insertion order of [records], and the newly saved [justSaved] will be retained no matter where it is, so that the writing disk and memory will not diverge.
  */
 internal fun <K, V> retainRecent(
     records: Map<K, V>,

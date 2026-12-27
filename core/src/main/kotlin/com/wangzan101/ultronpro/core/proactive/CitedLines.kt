@@ -6,22 +6,22 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The message of the day summarizes the readings shared at all levels: the model responded with a series of sentences, each of which must point to the entry on which it is based (id in this request), not to mention the one;
- * One of the quoted ids is not included in this request, so the entire sentence is omitted.
- * Only the JSON value ([ReplyJson]) that returns the end: `{"<key>":[…]}` or a single array; otherwise, too long to read.
- * The text of each sentence is cleaned according to the notification text method, and is cut to [maxLen] (the website address, order number, and phone number are left as they are);
- * Do not use the entire sentence that cannot pass the level of sensitive information ([LearnText.sensitive]: password, verification code, card number, etc., plus other names such as login code).
+ * The daily message summarizes the common reading methods at all levels: the model's response is a string of sentences, each pointing to the input entry it relies on (the ID in this request), and not pointing to the one it can't reach;
+ * The cited ID contains one ID that isn't from this request, so the whole sentence is rejected.
+ * Only the JSON value at the end of the reply ([ReplyJson]):`{"<key>":[…]}` or an array directly; Other writing styles or extremely long ones are hard to read.
+ * Each sentence should be cleaned according to the notification text, and cut to [maxLen] (URL, tracking number, and phone number kept as is);
+ * If you can't get past the sensitive information hurdle ([LearnText.sensitive]: password, verification code, card number, etc., plus login codes, etc.), don't use the whole sentence.
  */
 internal object CitedLines {
     /**
-     * [brief]: A summary given side by side with the sentence in the reply (only `{"<key>":[…],"brief":"…"}` is available; used to summarize the day, week, and month).
-     * It does not point to any input, so it is only left when it says the accepted sentences: none of them are accepted, or there are sentences that cannot pass the sensitive information level because they cannot explain the basis.
-     * And so it's lost. It's probably just too much. It's probably just missing in the summary. No, it's not.
+     * [brief]: An overview given side by side in a reply (only this is written in the `{"<key>":[…],"brief":"…"}`; Used for day, week, and month summaries).
+     * It does not point to any input, so it only stays when it says the sentences it accepts: not a single sentence is accepted, or some sentences cannot be passed because they cannot provide evidence or are sensitive information
+     * and so on, which were discarded ([NoteDrop.OverLimit] doesn't count—that's just because I wrote too much), and the summary might still include the discarded content, so don't use it. None, fail is null.
      */
     class Parsed(val lines: List<NoteSignal>, val dropped: Map<NoteDrop, Int>, val brief: String? = null)
 
     /**
-     * [idPrefix] plus the serial number is the id of the input item (`e1`..., `s1`...), a total of [count]; a maximum of [maxItems] sentences can be recognized at one time. Cannot be read as null.
+     * [idPrefix] plus the sequence number is the input entry ID(`e1`..., [`s1`...), totaling [count] entries; Recognize at most [maxItems] sentences at one time. Cannot be read as null.
      */
     fun parse(raw: String, key: String, idPrefix: String, count: Int, maxItems: Int, maxLen: Int): Parsed? {
         if (raw.length > ReplyJson.MAX_CHARS) return null
@@ -37,8 +37,8 @@ internal object CitedLines {
             }
             else -> return null
         }
-        // It gives something, but none of it is an object (e.g. [1,2,3]: The structure of the response is not right, it cannot be read -- it cannot be accepted as "not writing a single word"
-        // (In the paragraph-by-section summary, those who haven’t written a single sentence will mark the original text as done)
+        // If you give something but don't have a target (like [1,2,3]), the structure of the reply is off, you can't read it—you can't just accept it as 'not writing a single sentence.'
+        // (Section summarization: a batch that didn't write a single sentence would mark the original as 'done')
         if (items.isNotEmpty() && items.none { it is JsonObject }) return null
         val dropped = LinkedHashMap<NoteDrop, Int>()
         fun drop(d: NoteDrop) { dropped[d] = (dropped[d] ?: 0) + 1 }
@@ -48,7 +48,7 @@ internal object CitedLines {
             val o = e as? JsonObject ?: return@forEachIndexed drop(NoteDrop.Malformed)
             val ids = (o.field("ids") as? JsonArray).orEmpty()
                 .map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim()?.let { id -> index(id, idPrefix, count) } }
-            // The whole sentence is not justified by quoting part of the id: that was not in the request
+            // Cited an ID not in this request: Part of this sentence is unclear, so the whole sentence is 'no' (not just crossing out that ID)
             if (ids.any { it == null }) return@forEachIndexed drop(NoteDrop.UnknownId)
             val valid = ids.filterNotNull().distinct()
             if (valid.isEmpty()) return@forEachIndexed drop(NoteDrop.NoIds)

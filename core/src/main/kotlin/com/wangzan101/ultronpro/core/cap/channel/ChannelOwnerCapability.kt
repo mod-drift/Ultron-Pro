@@ -17,28 +17,28 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Deliver the task results to the outlet of the messaging channel (WeChat, Telegram, Discord, Slack) bound to the machine owner;
- * Binding verification, deduplication and real sending are all on the app side, core only recognizes this interface.
+ * Deliver task results to the message channels bound by the host (WeChat, Telegram, Discord, Slack) as an exit;
+ * Binding verification, deduplication, and actual sending are all on the app side; the core only recognizes this interface.
  */
 interface ChannelOwnerPort {
-    /** The ID of the channel that the owner has bound and can now receive messages; the first one is the default target when no channel is specified. */
+    /** The channel ID that the owner has bound and can now receive messages; The first is the default target when no channel is specified. */
     fun channels(): List<String>
 
-    /** When [channel] is empty, it is sent to the default channel; if an unbound channel is specified, the report will be unavailable. */
+    /** [channel] Send to the default channel when empty; Specify unbound channels and report as truthful but unusable. */
     suspend fun send(text: String, channel: String? = null): ChannelOwnerResult
 }
 
 /**
- * [Uncertain] is "transmitted without corroborating" and tells the model as if it failed, and does not automatically re-issue it
- * [message] is the truth shown to the model (reason for failure, reason for unavailability), and the result will be entered as it is.
+ * The ending of a single push. [Uncertain] is "handed over to the channel but no confirmation received," just like failing, truthfully telling the model, and no automatic resubmission allowed;
+ * [message] is the truth shown to the model (reasons for failure and unavailability), and the results are presented as-is.
  */
 data class ChannelOwnerResult(val status: Status, val message: String? = null) {
     enum class Status { Delivered, Uncertain, Failed, Unavailable }
 }
 
 /**
- * Main channel delivery capacity: the owner of the aircraft tied the channel, and the model should be sent to the model when the supplier is on the app side; the model should not be issued as a user-said decision.
- * When the port is empty, no tool or paragraph will appear (the assembly layer decides whether to install it or not based on this, see its anonymous Provider included in TaskTools).
+ * Channel push capability: When the owner binds the channel and the app side has a delivery export, it provides channel_send_owner to the model; Whether to release or not is decided by the model according to the user's words.
+ * When the port is empty, no tools or paragraphs are output (the assembly layer decides whether to install it accordingly; see the anonymous provider included in TaskTools).
  */
 internal class ChannelOwnerCapability(private val port: ChannelOwnerPort?) : Capability {
     override val id: String = CHANNEL_OWNER
@@ -63,11 +63,11 @@ internal class ChannelOwnerCapability(private val port: ChannelOwnerPort?) : Cap
     companion object {
         const val CHANNEL_OWNER = "channel_owner"
         const val SEND_OWNER = "channel_send_owner"
-        /** The upper limit (words) of the text being pushed at one time. The single length of each channel is divided by the channel itself. */
+        /** The maximum number of characters allowed to push the main text at once. The length of individual lines for each channel is divided by the channel itself. */
         const val TEXT_MAX = 4000
         val KEY = CapabilityKey<ChannelOwnerPort>(CHANNEL_OWNER)
 
-        /** Code of conduct: The tool is given with the system prompt word when it is supplied. */
+        /** Code of conduct: Tools are provided with system prompts when provided. */
         private const val SECTION_HEAD = "Owner channel push: the owner's messaging chat (WeChat, Telegram, Discord or Slack) can receive this task's result. " +
             "Use it only when the user asked to get the result or be told there, in any wording or turn. "
         private const val SECTION_TAIL =
@@ -79,7 +79,7 @@ internal class ChannelOwnerCapability(private val port: ChannelOwnerPort?) : Cap
     }
 }
 
-/** All tools with this capability; stateless, the port is entered into the tool context via [ChannelOwnerCapability.KEY] at task start. */
+/** The full tool of this ability; Stateless, port entered the tool context at the start of the task via [ChannelOwnerCapability.KEY]. */
 internal val channelOwnerAgentTools: List<AgentTool> = listOf(ChannelSendOwner())
 
 private class ChannelSendOwner : AgentTool {
@@ -98,7 +98,7 @@ private class ChannelSendOwner : AgentTool {
         listOf("text"),
     )
 
-    /** The tool is not available when the ability is not assembled (no export), double confirmation. */
+    /** If the capability is not in assembly (no exit), the tool is missing, double confirmation. */
     override fun available(ctx: ToolContext) = ctx[ChannelOwnerCapability.KEY] != null
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {

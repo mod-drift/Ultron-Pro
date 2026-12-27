@@ -10,12 +10,12 @@ enum class SkinBlur {
 }
 
 /**
- * Setting of background image (skin). The image itself is in `files/skin/` (see `ui/theme/SkinImage.kt`), here is just how to display it.
+ * Settings for background images (skins). The image itself is in `files/skin/` (see [`ui/theme/SkinImage.kt`), and here is just how to display it.
  *
- * - [version]:0 means there is no picture (solid color background). Every time a picture is changed, a new value is changed, and the interface re-reads the picture accordingly.
- * - [scrim]: The page background mask covering the image, the percentage, limited to [MIN_SCRIM]–[MAX_SCRIM], the text can be seen clearly.
- * - [focus]: The position exposed when the picture is cropped, -1 is the top, 0 is the center, and 1 is the bottom.
- * - When [accentFromImage] is opened and the color ([hue], hue 0–360) is obtained when importing, the accent color will follow the image and does not need to be selected in the settings.
+ * - [version]: 0 means no image (solid color background); each time the image is changed, a new value is replaced, and the interface reloads the image accordingly.
+ * - [scrim]: Page background mask overlaid on the image, percentage, limited to [MIN_SCRIM]–[[MAX_SCRIM], allowing text to be clearly read.
+ * - [focus]: The position shown during cropping: -1 at the top, 0 at the center, 1 at the bottom.
+ * - [accentFromImage] When opening and importing with a color ([[hue], hue 0–360), the accent color follows the image without needing to set the selected color.
  */
 data class SkinSpec(
     val version: Long = 0L,
@@ -27,7 +27,7 @@ data class SkinSpec(
 ) {
     val active: Boolean get() = version != 0L
 
-    /** At this moment, when you want to use the color of the picture as the accent color, it is its hue, otherwise it is null. */
+    /** At this moment, use the image's color as the accent color; otherwise, it is null. */
     val accentHue: Float? get() = hue.takeIf { active && accentFromImage }
 
     companion object {

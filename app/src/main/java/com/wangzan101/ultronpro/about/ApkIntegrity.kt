@@ -4,33 +4,33 @@ import com.wangzan101.ultronpro.download.DownloadUrls
 import java.io.File
 import java.security.MessageDigest
 
-/** Why is the update package rejected when it fails the verification? The interface gives different instructions based on this. */
+/** Why is the update package rejected if it fails verification? The interface provides different explanations according to this. */
 class ApkRejected(val reason: Reason) : Exception(reason.name) {
     enum class Reason {
-        /** The size and SHA-256 do not match, or the installation package cannot be read at all. */
+        /** Size, SHA-256 mismatch, or the installation package cannot be read at all. */
         Corrupt,
-        /** It is not ULTRON-PRO, or the version is not newer than the installed one. */
+        /** Not ULTRON-PRO, or the version is not newer than the installed version. */
         NotNewer,
-        /** The signing certificate is different from the installed ULTRON-PRO. */
+        /** The signature certificate is different from the installed ULTRON-PRO. */
         Signer,
     }
 }
 
 /**
- * The downloading address is only for the release of an attachment by HTTPS from the official warehouse. The subsequent jump (to GitHub attachment storage) is processed by the system download service, which we cannot control
- * Therefore, all downloaded files must be re-verified: size and SHA-256 (the release metadata has been verified), package name, version number, and signature certificate.
+ * Download URLs only accept HTTPS publishing attachments from official repositories. Subsequent redirects (to GitHub attachment storage) are handled by the system download service, which we cannot control.
+ * Therefore, all downloaded files are re-verified: size and SHA-256 (only verified after publishing metadata), package name, version number, and signature certificate.
  */
 internal object ApkIntegrity {
     fun requireOfficialUrl(url: String) = DownloadUrls.requireRelease(url, ".apk")
 
     /**
-     * The download address can only be an official attachment or "inline KK0KT user's prefix + official attachment address".
-     * The image itself is still trusted by the user; after downloading, the size, digest and signature are still verified, and the address is relaxed to prevent other packages from entering.
+     * The download link can only be the official release attachment, or the "built-in/user-added image prefix + official attachment address."
+     * The image itself remains trusted by the user; After downloading, the size, summary, and signature are still verified; the address is relaxed so other packages won't be allowed in.
      */
     fun requireTrustedDownloadUrl(url: String, officialUrl: String, mirrors: List<UpdateMirror>) =
         DownloadUrls.requireTrusted(url, officialUrl, mirrors, ".apk")
 
-    /** If the summary is given, it must be sha256 and consistent; other writing methods are not considered consistent and will not be ignored. */
+    /** If you give a summary, it must be sha256 and match; Other ways of writing don't quite match, so I won't let it go. */
     fun verify(file: File, size: Long?, digest: String?) {
         corruptUnless(file.isFile && file.length() > 0)
         if (size != null) corruptUnless(file.length() == size)
@@ -45,8 +45,8 @@ internal object ApkIntegrity {
     }
 
     /**
-     * The signing certificate of the new package (each certificate SHA-256) must be consistent with the installed one; when the new package is rotated for signature, the installed certificate must be in its signature history.
-     * The system installer will also block it. The reason for blocking it in advance is to give a clear prompt.
+     * The signing certificates for the new package (each certificate SHA-256) must match the installed ones; When a new package rotates signatures, the installed certificates must be included in its signature history.
+     * The system installer will also block it; pre-blocking here is to provide clear reminders.
      */
     fun requireSameSigner(installed: Set<String>, archive: Set<String>, archiveHistory: Set<String>) {
         if (installed.isEmpty() || archive.isEmpty()) throw ApkRejected(ApkRejected.Reason.Signer)

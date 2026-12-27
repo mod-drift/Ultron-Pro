@@ -18,12 +18,12 @@ import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 /**
- * "Use TailscaleOther Organiser:Subprocess [binary](companions/tailscale Compiled libultronts.so)Use user's own Tailscale Account
- * Get the public https address (Funnel), forward each request to the entrance that only listens on the local loopback, and then hand the entrance to [handler] - and the self-built gateway
- * Request to go through the same authentication gate. The child process does not recognize ULTRON-PRO and therefore does not accept its request: each request carries the [secret] given to it when it was started (unalways 403 if not correct).
+ * Remote connection "with Tailscale": subprocess [binary] (libultronts.so created by companions/tailscale) uses the user's own Tailscale account
+ * Obtain the public HTTPS address (Funnel), forward each request to the entry that only listens on the local loopback, and the entry is then passed to [handler]—and via a custom gateway
+ * Request to go through the same authentication door. If the subprocess does not recognize ULTRON-PRO, it will not accept its requests: each request carries the [secret] provided at startup (always 403).
  *
- * The events of the process (to log in, to open Funnel, and ready) become [state]; if the process exits unexpectedly, it will be restarted after a while, and the login status will remain in [stateDir].
- * [network] is the JSON of the current network (network card, default network card, DNS). Android does not allow the child process to read it by itself. It is given by the App and will be given when changing the network.
+ * Process events (login, Funnel launch, ready) become [state]; If a process unexpectedly exits, restart after a while, and the login status remains in [stateDir] without losing it.
+ * [network] is the current network JSON (network card, default network card, DNS). Android does not allow subprocesses to read it themselves; it is provided by the app and only when switching networks.
  */
 class TailscaleNode(
     private val binary: File,
@@ -36,13 +36,13 @@ class TailscaleNode(
     sealed interface State {
         data object Off : State
         data object Starting : State
-        /** Wait for the user to log in to Tailscale in the browser. */
+        /** and other users to log in to Tailscale in their browsers. */
         data class Login(val url: String) : State
-        /** After logging in, wait for the user to open Funnel on the Tailscale web page ([url] is that page; it is empty if it cannot be obtained). */
+        /** Once logged in, wait for the user to open the Funnel ([url] is the page on the Tailscale website; If you can't get it, it's empty). */
         data class Funnel(val url: String, val user: String) : State
-        /** [url] It's a Web address.(https://<Name>.<tailnet>.ts.net,No end slash)。 */
+        /** [url] is a public network address (<Name><tailnet>https://.. ts.net, without trailing slashes). */
         data class Ready(val url: String, val user: String) : State
-        /** The process reported an error or unexpectedly exited, and is retrying. */
+        /** Process error or unexpected exit and retrying. */
         data class Failed(val message: String) : State
     }
 
@@ -58,7 +58,7 @@ class TailscaleNode(
     private var job: Job? = null
     @Volatile private var network = "{}"
 
-    /** Start the process (it will not move if it is already running). */
+    /** Start the process (if it's running, it won't move). */
     @Synchronized fun start(network: String) {
         this.network = network
         if (job?.isActive == true) return
@@ -70,10 +70,10 @@ class TailscaleNode(
             while (true) {
                 val started = System.currentTimeMillis()
                 val code = try { runOnce(server.port) } catch (e: Exception) {
-                    // No way to get up (procedures are missing, no enforcement authority): as usual, once failed, try again in a few minutes
+                    // Cannot get up (program missing or lacking execution permission): Treat it as a failure as usual and try again after a while
                     onError(e); mutable.value = State.Failed(e.message ?: e::class.simpleName.orEmpty()); -1
                 }
-                if (code == null) return@launch // Stop or log in normally
+                if (code == null) return@launch // Normally stopped or logged out
                 if (mutable.value !is State.Failed) mutable.value = State.Failed("exit $code")
                 if (System.currentTimeMillis() - started > 60_000) backoff = 2_000L
                 delay(backoff)
@@ -82,7 +82,7 @@ class TailscaleNode(
         }
     }
 
-    /** Run the child process once until it exits; returning null means we stopped it. */
+    /** Run the subprocess once until it exits; Returning null means we caused it to stop. */
     private fun runOnce(port: Int): Int? {
         stateDir.mkdirs()
         val p = synchronized(this) {
@@ -90,14 +90,14 @@ class TailscaleNode(
             ProcessBuilder(binary.absolutePath).apply {
                 environment().putAll(mapOf("ULTRONPRO_TS_DIR" to stateDir.absolutePath, "ULTRONPRO_TS_UPSTREAM" to "127.0.0.1:$port",
                     "ULTRONPRO_TS_SECRET" to secret, "ULTRONPRO_TS_HOSTNAME" to hostname, "HOME" to stateDir.absolutePath))
-                // Keep a copy of the last log of the subprocess (entry, Funnel, certificate) and uncheck it; there is no Redirect.DISCARD on the Anjo
+                // The child process keeps its own logs (login, funnel, certificates) with the most recent one for troubleshooting; There is no Redirect.DISCARD on Android
                 redirectError(ProcessBuilder.Redirect.to(File(stateDir.parentFile, "tailscale.log")))
             }.start().also { proc ->
                 process = proc
                 stdin = proc.outputStream.bufferedWriter()
-                // The subprocess may exit immediately after the start (defunct configuration, faulty program) and the conduit may have broken:
-                // Writing the first line of web information cannot destroy this round, otherwise it cannot read the real error before it exits
-                // The state will become Broken pipe instead of it reporting message.
+                // The subprocess may exit immediately after starting (due to configuration failure or program errors), and the pipeline may already be disconnected:
+                // Writing the first line of network information must not cause this round to collapse, otherwise you won't read the actual error output before exiting.
+                // The status will change to Broken pipe instead of the message it reports.
                 send("{\"net\":$network}")
             }
         }
@@ -122,13 +122,13 @@ class TailscaleNode(
         }
     }
 
-    /** Changed network: Give the new network to the child process, which re-reads the network card and rebinds the connection. */
+    /** Switching networks: Hands the new network over to the child process, which reads the network card again and rebinds the connection. */
     @Synchronized fun networkChanged(network: String) {
         this.network = network
         send("{\"net\":$network}")
     }
 
-    /** Stop (the login status is retained and will be used next time). */
+    /** Stop (login status retained, will continue to use next time). */
     fun stop() {
         val p = synchronized(this) {
             job?.cancel(); job = null
@@ -139,7 +139,7 @@ class TailscaleNode(
         mutable.value = State.Off
     }
 
-    /** Exit Tailscale: Let the child process log out of the device from the account (don’t wait too long if it can’t connect), and then delete the login status of the machine. */
+    /** Exit Tailscale: Have the child process log out of the device from the account (if it can't connect, don't wait too long), then delete the login status on the machine. */
     fun logout() {
         val p = synchronized(this) {
             val p = process
@@ -158,19 +158,19 @@ class TailscaleNode(
     }
 
     private fun kill(p: Process) {
-        // Turn off stdin and it will retreat on its own; if it doesn’t retreat, it will be killed by force.
+        // Turn off stdin and it will exit automatically; If you do not retreat, then forcibly kill again
         runCatching { p.outputStream.close() }
         if (!p.waitFor(3, TimeUnit.SECONDS)) p.destroyForcibly()
     }
 
-    /** Local loopback entry: Only requests with [secret] are recognized, and the caller is replaced with the real public network address at the end of the Funnel. */
+    /** Local loopback entry: Only accepts requests carrying [secret], and the caller switches to the real public address on the Funnel side. */
     internal fun ingress(req: HttpRequest): HttpResponse {
         val given = req.header(HEADER_SECRET)
         if (given == null || !RemoteAccess.same(given, secret)) return HttpResponse.empty(403)
         val caller = req.header(HEADER_CALLER)?.takeIf { CALLER.matches(it) } ?: "?"
         val headers = req.headers - HEADER_SECRET - HEADER_CALLER
-        // Same as the gateway: the address of the other side is 0.0.0.0 (not a loop, USB token not recognized), source book relay-team caller
-        // This connection is a Tailscale that opens for each other: it turns off when the other gives up, as you can see
+        // Same as coming through the gateway: the other party's address is recorded as 0.0.0.0 (not a loopback, USB token not recognized), and the source is recorded as relay| caller
+        // The local loopback connection is opened by Tailscale for the other party: when the other party gives up, it closes and still sees it
         return handler(HttpRequest(req.method, req.path, headers, req.body, ANY, req.query, source = "relay|$caller", watch = req.watch))
     }
 
@@ -182,7 +182,7 @@ class TailscaleNode(
         private const val HEADER_CALLER = "x-ultronpro-caller"
         private val CALLER = Regex("[0-9A-Fa-f.:]{2,45}")
         private val ANY = InetAddress.getByAddress(byteArrayOf(0, 0, 0, 0))
-        /** The subprocess is connected to 127.0.0.1; Andre's getLoopbackAddress() is given to ::1, so it's written dead. */
+        /** The child process is connected to 127.0.0.1; Android's getLoopbackAddress() gives ::1, so it's written in a dead end. */
         private val LOOPBACK = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         private val json = Json { ignoreUnknownKeys = true }
     }

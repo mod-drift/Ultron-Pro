@@ -8,10 +8,10 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The maximum length of time the phone can hold a call to another AI without replying (waiting for a reply from ULTRON-PRO, waiting for important new developments): determined by the phone, and learned according to the actual conditions of each client.
- * Each client has different upper limits for one call, and its model is not known, so the other party is not allowed to guess: use [START_MS] when giving up without seeing it;
- * I saw it give up when the connection was shut down, then I swung to the former 3/4, leaving a balance of the network and forwarding
- * Next time read from Cursor. It is recorded in [file], so there is no need to learn it again when changing processes; when [file] is null, it is only recorded in the memory.
+ * For other AI calls, the phone can hold on for as long as it doesn't reply (waiting for ULTRON-PRO to respond or important new developments): set by the phone, learning according to each client's actual situation.
+ * Each client has different limits for a single call, and their models are unknown, so they don't let others guess: if you've never seen it give up, use [START_MS];
+ * I've seen how long it abandons (connection is closed), then grabs to the previous three-quarters, leaving room for network and forwarding. Giving up without losing anything: ULTRON-PRO as usual,
+ * Next time, let's see how to connect with the cursor. Record it in [file], so you don't need to learn it again when switching processes; [file] is recorded only in memory when null.
  */
 class ClientHolds(private val file: File? = null) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -20,10 +20,10 @@ class ClientHolds(private val file: File? = null) {
         file?.takeIf { it.isFile }?.let { runCatching { json.decodeFromString(serializer, it.readText()).toMutableMap() }.getOrNull() } ?: mutableMapOf()
     }
 
-    /** How long can this client (who [key] recognizes) hold a call at most. */
+    /** How long can this client ([key] recognize who it is) hold at most per call? */
     @Synchronized fun holdMs(key: String): Long = gaveUpAfter[key]?.let { minOf(START_MS, it * 3 / 4) } ?: START_MS
 
-    /** This client gave up on a call to wait [afterMs]: note the most recent one, and the next one will be shorter than it. */
+    /** This client gave up on one call after waiting for [afterMs]: note the most recent time, then hold it shorter than it. */
     @Synchronized fun gaveUp(key: String, afterMs: Long) {
         if (afterMs <= 0) return
         gaveUpAfter[key] = afterMs
@@ -36,7 +36,7 @@ class ClientHolds(private val file: File? = null) {
     }
 
     companion object {
-        /** I have never seen how long a client lasts before giving up: it is shorter than the upper limit of common clients (starting from 30 seconds), and it is enough for the front desk to finish a sentence. */
+        /** I've never seen a client hold for long when giving up: shorter than the usual client limit (starting at 30 seconds), and enough for the front desk to finish a sentence. */
         const val START_MS = 20_000L
     }
 }

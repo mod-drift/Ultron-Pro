@@ -10,10 +10,10 @@ import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.CMD_TIMEO
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.COMMAND_OUTPUT_MAX
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.READER_JOIN_MS
 
-// Assistant services: execution of orders and unlocking
+// Assistant service: executing commands and unlocking
 internal fun ShellService.commandResult(code: Int, output: String) = Bundle().apply { putInt("exitCode", code); putString("output", output) }
 
-/** Run `sh -c` as shell, merge output, limited time and length; put ULTRONPRO_DISPLAY_ID when [displayId] is not empty. */
+/** Run `sh -c` as a shell, merge output, time and duration limit; [displayId] Insert ULTRONPRO_DISPLAY_ID when not empty. */
 internal fun ShellService.exec(command: String, displayId: Int?): Bundle {
     fun result(code: Int, output: String) = commandResult(code, output)
     if (command.isBlank() || command.length > 4_000) return result(-1, "Invalid command length.")
@@ -28,7 +28,7 @@ internal fun ShellService.exec(command: String, displayId: Int?): Bundle {
     val finished = process.waitFor(CMD_TIMEOUT_S, TimeUnit.SECONDS)
     if (!finished) process.destroyForcibly()
     reader.join(READER_JOIN_MS)
-    // The threads are not finished by then, and only what is read
+    // When reading threads, if they haven't finished reading (if there are descendants occupying the pipeline), only what has already been read will be fetched
     val kept = collector.snapshot().first
     val output = String(kept, Charsets.UTF_8) + if (kept.size >= COMMAND_OUTPUT_MAX) "\n[output truncated]" else ""
     return result(if (finished) process.exitValue() else -1, output)
@@ -37,8 +37,8 @@ internal fun ShellService.exec(command: String, displayId: Int?): Bundle {
 internal fun ShellService.exec(vararg cmd: String): Int = sh(*cmd).first
 
 /**
- * Run a shell command and return (exit code, output); timeout returns -1.
- * Output is read in a separate thread, and stuck commands will not block the binder thread forever.
+ * Run a shell command and return (exit code, output); Timeout returns -1.
+ * Output is read on a separate thread; stuck commands do not block the binder thread forever.
  */
 internal fun ShellService.sh(vararg cmd: String): Pair<Int, String> {
     val p = try {

@@ -1,48 +1,48 @@
 package com.wangzan101.ultronpro.core.learn.knowledge
 
 /**
- * The name and name of the manufacturer are different
- * So here just remember the type and how people say it; which one is on this phone, ask the system ([AppKindLookup]) or compare the App name on the phone.
+ * Apps users often refer to by "type" (calculator, memo, camera, ......). Each manufacturer has its own name and bag name,
+ * So here we only record the types and how people describe them; Which device is on this phone? Ask the system ([AppKindLookup]) or compare the app name on the phone.
  */
 enum class AppKind(val words: List<String>) {
     CALCULATOR(listOf("Calculator", "Computer", "calculator")),
     CALENDAR(listOf("Calendar", "Calendar", "Calendar", "calendar")),
     CAMERA(listOf("Camera", "Camera", "camera")),
-    CLOCK(listOf("Alarm clock", "Alarm clock", "Clock", "Time", "Second", "alarm clock", "stopwatch")),
-    GALLERY(listOf("Album", "Album", "Library", "Tuco", "gallery")),
-    CONTACTS(listOf("Address Books", "Cannot initialise Evolution's mail component", "Other Organiser", "Other Organiser", "contacts")),
-    DIALER(listOf("Dial", "Dial", "Call", "Call", "dialer")),
-    MESSAGES(listOf("Text message", "SMS", "sms")),
-    EMAIL(listOf("Mail", "Can not open message", "Mailbox", "Can not open message", "email")),
+    CLOCK(listOf("Alarm clock", "Alarm clock", "Clock", "Clock", "Stopwatch", "alarm clock", "stopwatch")),
+    GALLERY(listOf("Photo album", "Photo album", "Gallery", "Gallery", "gallery")),
+    CONTACTS(listOf("Address book", "Address book", "Contact", "Contact", "contacts")),
+    DIALER(listOf("Dial", "Dial", "Make a call", "Make a call", "dialer")),
+    MESSAGES(listOf("Text messages", "Text", "sms")),
+    EMAIL(listOf("Mail", "Mail", "Email", "Email", "email")),
     BROWSER(listOf("Browser", "Browser", "browser")),
-    MAPS(listOf("Maps", "Map")),
+    MAPS(listOf("Map", "Map")),
     MUSIC(listOf("Music", "Music", "music")),
-    FILES(listOf("Document management", "File Management", "file manager")),
-    NOTES(listOf("Memorandum", "Organisation", "Notebook", "Notebook", "Sign", "Sign", "Notes", "Notes", "memo", "notes")),
-    WEATHER(listOf("Weather", "Organisation", "weather")),
-    RECORDER(listOf("Sound recordings", "Record", "voice recorder")),
+    FILES(listOf("File management", "File management", "file manager")),
+    NOTES(listOf("Memorandum", "Memorandum", "Notebook of events", "Notebook", "Note", "Note", "Notes", "Note", "memo", "notes")),
+    WEATHER(listOf("Weather", "Weather", "weather")),
+    RECORDER(listOf("Recording", "Recording", "voice recorder")),
 }
 
-/** The name of the App package registered by the system on this phone and responsible for a certain type of application (default application, role, capable of receiving such actions); if not found, it is empty. */
+/** The name of the app package registered by the system on this phone responsible for a certain category (default app, role, and one capable of handling such actions); If not found, it is empty. */
 fun interface AppKindLookup {
     suspend fun holders(kind: AppKind): List<String>
 }
 
 /**
- * At the beginning, find out the apps installed on the phone that the user may be referring to in this sentence, and hand them to the model as candidates (sparing the round of listing all apps first).
- * Only give candidates, do not decide for the model, do not open; if they are not suitable or there are too many, they will not be given, the model will still be listed by itself.
+ * At the start, identify the apps installed on the phone that the user's sentence might refer to, and hand them over as candidates to the model (skipping the round where you list all apps first).
+ * Only for candidates, not for models, and no opening; If none match or too often don't provide it, the model will still be listed by itself.
  *
- * On both levels, the rule of "does this word mean a App" is shared:
- * 1. The complete display name of an installed App appears in the words;
- * 2. There is a certain type of statement ([AppKind]) in the conversation: this type of App is registered in the system, plus the name of the display itself, this type of statement App (for example, "a memo" and the phone is called "notes".
+ * Two layers, sharing a set of rules about whether this phrase counts as 'an app':
+ * 1. The full display name of an installed app appears in the message;
+ * 2. A certain type of statement appears in the speech ([AppKind]): This type of app registered by the system, plus the display name, is itself an app with this kind of description (for example, "Memo Record," called "Note" on phone).
  *
- * Rules.:Long name first.("Whispering" doesn't count.);The kind of thing that follows one. App Behind the name.(At most, the middle is "in".)Not really.("The Little Red Book" says "The Little Red Book.");
- * The English word requires word boundaries; the overly broad display name (such as " set up" camera) is not counted by name and is given to the class level.
+ * Rules: Long names take priority (the "WeChat" in "WeChat Reading" does not count); category statements that follow immediately after an app's name (at most containing words like "inside") do not count ("Xiaohongshu notes" refers to Xiaohongshu);
+ * English words need word boundaries; Overly generic display names (like "Settings" or "Camera") are not counted by display name; they are assigned to the category layer.
  */
 object AppCandidates {
     data class Candidate(val label: String, val pkg: String, val kind: AppKind?)
 
-    /** If there are more than this number of candidates in a category, it will be considered uncertain and will not be given. */
+    /** If there are more candidates than this number in Category 1, it's considered uncertain and not given. */
     internal const val MAX_PER_KIND = 3
     internal const val MAX_TOTAL = 5
     private const val HEADER = "Installed apps the request may refer to (matched from this phone's app names and the system's default apps; " +
@@ -51,7 +51,7 @@ object AppCandidates {
     private data class Span(val start: Int, val end: Int, val label: String?, val pkg: String?, val kind: AppKind?)
 
     /**
-     * [installed] is (package name, display name); [covered] is a package name that has been given elsewhere (app knowledge channel line) and will not be given repeatedly.
+     * [installed] is (package name, display name); [covered] The package name has already been given elsewhere (the App knowledge channel line), so it is not given twice.
      */
     suspend fun resolve(
         text: String, installed: List<Pair<String, String>>, lookup: AppKindLookup?, covered: Set<String> = emptySet(),
@@ -59,11 +59,11 @@ object AppCandidates {
     ): List<Candidate> {
         val t = text.lowercase()
         val labels = installed.filter { it.second.trim().length >= 2 }
-        // Too broad to show a name for an inappropriate name
+        // If the display name is too vague, don't use it as a name; leave that passage for the category layer ('Create a new note' and search under the 'Note' category)
         val named = labels.filter { it.second.trim().lowercase() !in GENERIC_LABELS }
-        // All possible count segments: name of App, name of other (knowledge entry)
+        // All potentially countable fragments: names of installed apps, names recognized elsewhere (knowledge articles), and descriptions of types
         val raw = mutableListOf<Span>()
-        // The length of the clip is calculated by writing in lowercase (in individual letters, longer, e.g. Turkish İ)
+        // The length of the segment is calculated as it is written in lowercase (some letters become longer after lowercase, such as the Turkish İ).
         named.forEach { (pkg, label) ->
             val term = label.trim().lowercase()
             occurrences(t, term).forEach { raw += Span(it, it + term.length, label.trim(), pkg, null) }
@@ -71,14 +71,14 @@ object AppCandidates {
         otherNames.map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
             .forEach { n -> occurrences(t, n).forEach { raw += Span(it, it + n.length, null, null, null) } }
         AppKind.entries.forEach { k -> k.words.forEach { w -> w.lowercase().let { term -> occurrences(t, term).forEach { raw += Span(it, it + term.length, null, null, k) } } } }
-        // Long priority; specific App names over description
+        // Longer ones are preferred; Similarly, the specific app name precedes the category description
         val accepted = mutableListOf<Span>()
         for (s in raw.sortedWith(compareBy({ -(it.end - it.start) }, { it.pkg == null }, { it.start }))) {
             if (accepted.any { it.start < s.end && s.start < it.end }) continue
             accepted += s
         }
-        // The type statement is right behind a App name ( "The Little Red Book" in the "Big Red Book" in the "Book in the Little Red Book") and it says something from the App
-        // Two Apps, each one of them
+        // The category description follows the app name immediately after the app ("Xiaohongshu notes" or "notes in Xiaohongshu"), referring to the content within that app;
+        // The two apps have their own names next to each other ("Taobao JD Price Comparison").
         val kept = accepted.filter { s ->
             s.kind == null || accepted.none { it.kind == null && it.end <= s.start && t.substring(it.end, s.start).let { gap -> gap.length <= 2 && gap.all { c -> c in INSIDE } } }
         }
@@ -103,7 +103,7 @@ object AppCandidates {
         return out.values.filter { it.pkg !in covered }.take(MAX_TOTAL)
     }
 
-    /** A row for the model; no candidate is null. */
+    /** A line for the model; No candidate is null. */
     fun line(candidates: List<Candidate>): String? {
         if (candidates.isEmpty()) return null
         return HEADER + candidates.joinToString(" | ") { c ->
@@ -127,17 +127,17 @@ object AppCandidates {
         }
     }
 
-    /** The words "in a App": when it's in the middle of a App name and type expression, the type statement is still that App thing. */
-    private const val INSIDE = "Middle upper"
+    /** The words "in a certain app": when sandwiched between the app name and the category description, the category description still refers to the content within that app. */
+    private const val INSIDE = "The middle of the inner is the upper part"
 
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
 
-    /** Too broad, often used as a display for common words in words: not by the name of the display ( "set an alarm clock" is not to set). */
+    /** Too vague, often used as a regular word in speech: not counted by display name ('setting an alarm' doesn't mean setting it up). */
     private val GENERIC_LABELS = setOf(
-        "Settings", "Settings", "settings", "Camera", "Camera", "camera", "Telephone", "Phone", "phone", "Information", "Message", "messages", "Documentation", "File", "files",
-        "Cell phone", "Cell phone", "Music", "Music", "music", "Video", "Video", "videos", "Theme", "Theme", "themes", "Tools", "tools", "Health", "health",
-        "calendar", "calendar", "calendar", "clock", "clock", "clock", "weather", "weather", "weather", "notes", "notes", "notes", "album", "photo album", "gallery",
-        "mail", "mail", "email", "map", "map", "maps", "calculator", "computer", "calculator", "recorder", "browser", "browser", "browser",
-        "Contacts", "Contacts", "contacts", "Address Book", "SMS", "store", "App Market", "App Store", "Wallet", "wallet", "Search", "search",
+        "Settings", "Settings", "settings", "Camera", "Camera", "camera", "Phone", "Telephone", "phone", "Information", "Message", "messages", "Documents", "File", "files",
+        "mobile phone", "Cell phones", "Music", "Music", "music", "Video", "Video", "videos", "Theme", "Theme", "themes", "Tools", "tools", "Health", "health",
+        "Calendar", "Calendar", "calendar", "Clock", "Clock", "clock", "Weather", "Weather", "weather", "Notes", "Note", "notes", "Photo album", "Photo album", "gallery",
+        "Mail", "Mail", "email", "Map", "Map", "maps", "Calculator", "Computer", "calculator", "Tape recorder", "Browser", "Browser", "browser",
+        "Contact", "Contact", "contacts", "Address book", "Text messages", "store", "App marketplace", "App Store", "Wallet", "wallet", "Search", "search",
     )
 }

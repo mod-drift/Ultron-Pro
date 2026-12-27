@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.settings.ui.models.refresh
 
-/** Conversations and projects: open, switch, create, jump, delete, archive, rename, pin. */
+/** Conversations and projects: Open, switch, create, jump, delete, archive, rename, pin. */
 internal class ChatConversationOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val _jump = session._jump
@@ -39,10 +39,10 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     private val workspaceResolver = vm.workspaceResolver
 
     /**
-     * Switch to a certain conversation (you can switch even if the task is running): load its history; if it has a task running, let the service display that task and connect its current status.
+     * Switch to a dialogue (even if the quest is running): load its history; If it has a running task, let the service display that task and pick up its current state.
      */
     fun switchTo(requested: String) {
-        // The sub-dialogue does not show the user: the one that it belongs to, regardless of the number from the place
+        // Sub-conversations are not shown to users: regardless of where the number comes from, it is replaced with the chat it belongs to
         val conversationId = store.shownConversation(requested)
         if (conversationId == _ui.value.conversationId || conversationId in deleting) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
@@ -53,7 +53,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val past = session.saved(conversationId)
         val exchanges = vm.desking?.withPendingReplies(conversationId, past) ?: past
         liveIndex = -1
-        // The dialogue without mandates and the process of taking over tasks; input only resumes the dialogue on targets in its own draft.
+        // Dialogues without tasks do not carry progress for taking over other tasks; Input content only restores the target conversation's own draft.
         _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = exchanges, projectId = session.projectFor(conversationId))) }
         vm.refreshMainModel()
         session.markCurrent(CurrentChat.Open(conversationId))
@@ -62,8 +62,8 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     }
 
     /**
-     * Open a conversation and jump to the specified message. When already in this conversation, only jump will be set and no reload will be performed;
-     * When it cannot be opened (for example, the conversation is being deleted), the jump will not be left. The caller can use [ChatUi.conversationId] to determine whether it is successful.
+     * Open a conversation and jump to the specified message. When already in this dialogue, only redirects are set, no reloading;
+     * If it cannot be opened (for example, if a conversation is being deleted), the jump will not be retained. The caller can use [ChatUi.conversationId] to check if successful.
      */
     fun openConversationAt(requested: String, target: ChatTarget) {
         val id = store.shownConversation(requested)
@@ -71,7 +71,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         if (_ui.value.conversationId == id) _jump.value = ChatJump(id, target, ++jumpSerial)
     }
 
-    /** Clear the request after the chat page scrolls to the target; do not clear it by mistake when a new request comes during the period. */
+    /** Scroll to the target chat page and clear the request; When new requests come in the meantime, don't make mistakes. */
     fun consumeJump(jump: ChatJump) {
         _jump.update { if (it == jump) null else it }
     }
@@ -84,7 +84,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
 
     fun projectDeleteImpact(projectId: String): ProjectDeleteImpact = projectDeletionImpact(projectId)
 
-    /** Delete the project and all its member conversations and shared workspace `p-<projectId>`. */
+    /** Delete the project and all its member conversations and shared workspaces `p-<projectId>`. */
     fun deleteProject(projectId: String) {
         val members = store.projectConversationIds(projectId, activeConversations.value)
         val draftMembers = drafts.value.filterValues { it.projectId == projectId }.keys
@@ -116,9 +116,9 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** Switch to a certain conversation; while the foreground conversation of the task sub-conversation is still there, open the chat to which it belongs. */
+    /** Switch to a conversation; While the frontend conversation of a task sub-dialogue is still active, open the chat it belongs to. */
     fun openConversation(requested: String) {
-        // The sub-conversation used by ULTRON-PRO to do one thing is not shown to the user (notifications, small screens, and old links may point to it): open the chat to which it belongs
+        // The sub-chat used by ULTRON-PRO for a task is not shown to the user (notifications, mini-screens, old links may all point to it): open the chat it belongs to
         val id = store.shownConversation(requested)
         if (_ui.value.conversationId == id) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
@@ -130,7 +130,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val validProject = projectId?.takeIf { projectStore == null || projectStore.get(it) != null }
         vm.drafting.cancelPendingSharedDraft()
         session.keepDraft()
-        // Other tasks may still be running: first give a new dialogue number, and its status will not be considered as such
+        // Other tasks might still be running: first assign a new dialogue number, so its status won't be treated as that dialogue
         lingerJob?.cancel()
         vm.live.parkLive()
         liveIndex = -1
@@ -138,18 +138,18 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         workspaceResolver?.setDraftProject(fresh, validProject)
         _ui.update { it.rebuildForConversation(conversationId = fresh, projectId = validProject) }
         vm.refreshMainModel()
-        // I haven't said a word yet: a new conversation card on the capsule
+        // Haven't spoken yet: The capsule contains a new dialogue card (number to be decided after being spoken, see begin)
         session.markCurrent(CurrentChat.Fresh)
     }
 
-    /** Check whether there are any tasks running or queued for this conversation on the screen at the moment. */
+    /** On the screen, this conversation shows whether there is a task running or queuing at this moment. */
     fun currentRunning(): Boolean = _ui.value.conversationId?.let { it in activeConversations.value } == true
 
-    /** What will happen if you delete [id]: The confirmation pop-up window in the sidebar will indicate that the task will be stopped and the scheduled task will be deleted. */
+    /** What happens when deleting [id]: The sidebar confirmation popup clearly states that the task will be stopped and scheduled tasks deleted. */
     fun deleteImpact(id: String): DeleteImpact = deletionImpact(id)
 
     /**
-     * Delete conversation [id] (confirmed by the user in the sidebar): Remove it from the sidebar on the spot; the conversation on the screen will be replaced with a new empty conversation.
+     * Delete conversation [id] (user confirmed in sidebar): Remove from sidebar on the spot; If it's the dialogue on the screen, replace it with a new empty dialogue.
      * Stop tasks, delete scheduled tasks, and delete files in the background (see `ConversationDeleter`).
      */
     fun deleteConversation(id: String) {
@@ -161,8 +161,8 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     }
 
     /**
-     * The user deletes [ids] at once after multiple selections in the sidebar: remove them from the sidebar on the spot, and then delete them one by one in the background.
-     * When deleting, [deleteBatch] says how many items there are in total, how many items have been deleted, and how many items have failed. The sidebar displays the progress and results accordingly.
+     * Users delete [ids] in the sidebar after multiple selections: remove them from the sidebar on the spot, then delete them one by one in the backend.
+     * When deleting, [deleteBatch] shows how many entries there are, how many items were deleted, and how many failed entries were recorded; the sidebar displays progress and results accordingly.
      */
     fun deleteConversations(ids: Collection<String>) {
         deleteConversations(ids, report = true)
@@ -183,7 +183,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         scope.launch {
             var done = 0
             var failed = 0
-            // One item cannot be deleted (storage read and write failure, etc.) does not block the following ones; finally, tell the truth about the several failures.
+            // One cannot delete (such as storage, read/write failures, etc.) and does not block the rest; Finally, to be honest, I will say a few failures
             targets.forEach { id ->
                 try {
                     deviceImports[id]?.join()
@@ -204,22 +204,22 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** The user renames the conversation [id] in the sidebar: replace it with [title] (remove the blank spaces at both ends; do not change the empty ones). The title created later will not cover it up again. */
+    /** Users rename the conversation [id] in the sidebar: replace it with [title] (remove both ends of the blank space; Empty ones remain unchanged). The title you have picked up afterward won't be overwritten again. */
     fun renameConversation(id: String, title: String) {
         if (id in _deleted.value) return
         runCatching { store.rename(id, title) }
     }
 
-    /** Pin or unpin conversation [id] in the sidebar. */
+    /** Pinned or unpinned dialog in the sidebar [id]. */
     fun setPinned(id: String, pinned: Boolean) {
         if (id in _deleted.value) return
         runCatching { store.setPinned(id, pinned, clock()) }
     }
 
     /**
-     * Archive conversation [id] in the sidebar: retracted from the list, the content, workspace, and scheduled tasks will not move.
-     * When the conversation on the screen is archived, first confirm that the conversation can be changed now, and then change it to a new empty conversation (keep the draft and continue using it after canceling the archive).
-     * Conversations with running or scheduled tasks are not archived and return false.
+     * Archived dialogue in sidebar [id]: Collapse from list; content, workspace, and scheduled tasks remain unchanged.
+     * When archiving the dialogue on the screen, first confirm that you can now switch dialogues, then switch to a new blank dialogue (keep the draft, unarchive and continue using it).
+     * Conversations running or scheduled for tasks are not archived and return false.
      */
     fun archiveConversation(id: String): Boolean {
         if (id in _deleted.value || id in deleting) return false
@@ -227,29 +227,29 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val current = _ui.value.conversationId == id
         if (current && session.busy()) return false
         val ok = runCatching { store.setArchived(id, true, clock()) }.getOrDefault(false)
-        //Archive first and then change: When switching to a new conversation, the sidebar is reread, and the original one is no longer in the list.
+        // Archive first, then switch: When switching to a new conversation, reread the sidebar; the original one is no longer in the list
         if (ok && current) newConversation()
         return ok
     }
 
-    /** Unarchive the conversation [id] in the sidebar; it returns to its original position (the top one returns to the top). */
+    /** Cancel archived dialogue in the sidebar [id]; It returns to its original position (pinned to the top again). */
     fun unarchiveConversation(id: String) {
         if (id in _deleted.value) return
         runCatching { store.setArchived(id, false) }
     }
 
-    /** Multi-select recovery in the archive view: unarchive one by one; skip the deleted ones. */
+    /** Multiple Restore in Archive View: Unarchive one by one; Skip deleted ones. */
     fun unarchiveConversations(ids: Collection<String>) {
         ids.filter { it !in _deleted.value }.forEach { runCatching { store.setArchived(it, false) } }
     }
 
     /**
-     * Archive after multiple selections in the normal sidebar [ids]: unsaved first-round drafts, running ones, deleted ones, skipped ones currently being viewed
-     * (The current conversation archive needs to be replaced with a new conversation, and it is not changed quietly in batches). Return actual archived several.
+     * Archive after selecting multiple options in the normal sidebar [ids]: Skip drafts of the first round that are not saved, those currently running, deleted, and currently viewing
+     * (The current dialogue archive needs to be replaced with a new one; do not quietly change it in the batch folder.) Return several actual archives.
      */
     fun archiveConversations(ids: Collection<String>): Int {
         val current = _ui.value.conversationId
-        // Consistent with the basis for judging saved conversations in the sidebar, you cannot just look at the ID: unsent drafts also have IDs.
+        // This matches the sidebar's criteria for judging saved conversations; you can't just look at the ID: unsent drafts also have IDs.
         val savedIds = store.list(includeArchived = true).mapTo(mutableSetOf()) { it.id }
         return ids.count { id ->
             id in savedIds && id != current && id !in _deleted.value && id !in deleting && id !in activeConversations.value &&
@@ -257,7 +257,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** The dialogue on the screen has been deleted: it no longer has its task, and is replaced by a new empty dialogue. */
+    /** The dialogue on the screen was deleted: no longer tasked with it, replaced with a new empty dialogue. */
     private fun startOver(id: String) {
         draftStateChanged = true
         vm.drafting.cancelPendingSharedDraft()
@@ -270,7 +270,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         val fresh = store.newConversation()
         _ui.update { it.rebuildForConversation(conversationId = fresh) }
         vm.refreshMainModel()
-        // The screen is replaced with a new empty conversation: the one that the capsules will not be deleted
+        // The screen switched to a new empty dialogue: the capsule no longer deleted
         session.markCurrent(CurrentChat.Fresh)
     }
 }

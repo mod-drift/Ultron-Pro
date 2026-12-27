@@ -10,34 +10,34 @@ import com.wangzan101.ultronpro.core.tool.ToolContext
 
 internal const val ROOT = "root"
 
-/** Here. root Port of the running command:Already root The phone's on the phone. The user has turned on "Absolutely." UltronPro Implementation root Command when App Give,Or you won't.(And the tools are not registered.)。 */
+/** Port for running commands as root: On a rooted phone, when the user enables "Allow ULTRON-PRO to execute root commands," the app provides it; otherwise, it is not provided (the tool does not register it). */
 interface RootPort {
-    /** Run [command] as root, up to [timeoutMs]. Will block and switch to the IO thread by itself. */
+    /** Run [command] as root, at most [timeoutMs]. It will block, so it switches to the IO thread itself. */
     suspend fun run(command: String, timeoutMs: Long): RootRun
 }
 
-/** The end of a root command. */
+/** The ending of a root command. */
 sealed interface RootRun {
     /**
-     * ran away. [stdout] and [stderr] can keep up to 1 MB each, and any excess will be discarded and included in [droppedBytes]; [timedOut]: The time limit is over.
+     * He ran away. [stdout], [[stderr] Each can retain up to 1 MB; any excess is discarded and counted toward [droppedBytes]; [timedOut]: The time limit has ended.
      */
     data class Done(
         val exitCode: Int, val timedOut: Boolean, val stdout: String, val stderr: String, val droppedBytes: Long, val durationMs: Long,
     ) : RootRun
 
-    /** su rejected (the user revoked authorization in the root manager). */
+    /** su denied (user revoked authorization in root manager). */
     data object Denied : RootRun
 
-    /** su did not reply. */
+    /** Su didn't reply. */
     data object NoAnswer : RootRun
 
-    /** su cannot be found on the phone. */
+    /** I can't find su on my phone. */
     data object Unavailable : RootRun
 }
 
 /**
- * root command: a tool [RootRunCommand]. It is installed only when the user opens it and the App provides a port; it does not move the screen and does not close it (there is only one tool).
- * Ask the user first when asking for commands that will change things (tools are declared by parameters, see [RootRunCommand.approvalRisk]).
+ * root command: a tool [RootRunCommand]. Only when the user opens it and the app provides the port will it be installed; No screen moving, no stowing (only one tool).
+ * When commands that modify something, first ask the user (tools declare by parameters, see [RootRunCommand.approvalRisk]).
  */
 internal class RootCapability(val port: RootPort) : Capability {
     override val id = ROOT

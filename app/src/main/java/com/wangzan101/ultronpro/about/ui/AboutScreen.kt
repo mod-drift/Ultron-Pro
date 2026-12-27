@@ -74,14 +74,14 @@ import com.wangzan101.ultronpro.memory.ui.Link
 import com.wangzan101.ultronpro.ui.DiagnosticsSheet
 import com.wangzan101.ultronpro.ui.MarkdownText
 
-/** The bottom panel clicked on on the About page. */
+/** About the bottom panel opened on the page. */
 private enum class AboutSheet { Update, Changelog, Feedback, Group, Diagnostics }
 
 /**
  * ULTRON-PRO identity and version information, followed by updates, project links and license details.
- * Downloads the line, updates the record), a contact and project card; a data description, license and author in the bottom line. The mirror switch and list is on the " Download Line " page.
- * All external links are handed over to [onOpenUrl] (system browser); the manual check results are not prompted until the results of the manual check arrive ([UpdateState.manualRounds] has changed).
- * [diagnostics] writes diagnostic information (the preview of the "replicating diagnostic information" point in the feedback panel is on the back desk).
+ * Download routes, update records), one contact and project card; A line at the bottom of the page denotes data, licenses, and authors. The toggle and list of mirrors are on the "Download Line" page.
+ * All external links are handed over to [onOpenUrl] (system browser); The manual check results are only prompted when they have changed ([UpdateState.manualRounds] has changed).
+ * [diagnostics] Write diagnostic information (when clicking "Copy Diagnostic Info" in the feedback panel to open preview, it will be adjusted in the background thread).
  */
 @Composable
 fun AboutScreen(
@@ -106,7 +106,7 @@ fun AboutScreen(
     val c = UltronProTheme.colors
     val context = LocalContext.current
     var sheet by rememberSaveable { mutableStateOf<AboutSheet?>(null) }
-    // After the "check for update" round results: new, direct popup notes, no hint
+    // After clicking "Check for Updates," wait for the result of this round: if there's a new version, a description pops up directly; if not, just a prompt
     var waitingRound by remember { mutableIntStateOf(-1) }
     LaunchedEffect(update.manualRounds) {
         if (waitingRound >= 0 && update.manualRounds > waitingRound) {
@@ -225,7 +225,7 @@ private fun Hero(versionName: String, build: String, beta: Boolean) {
     }
 }
 
-/** Value at the end of the line: circle, red dot plus text, or a normal value. */
+/** Value at the end of the line: circle, red dot with text, or a normal paragraph. */
 @Composable
 internal fun RowScope.TrailingValue(v: AboutCopy.CheckValue) {
     if (v.spinner) {
@@ -236,14 +236,14 @@ internal fun RowScope.TrailingValue(v: AboutCopy.CheckValue) {
     v.text?.let { RowValue(it, if (v.highlight) ValueTone.Link else ValueTone.Plain) }
 }
 
-/** The little red dot when there is a new version. */
+/** The small red dot from the new version. */
 @Composable
 internal fun UpdateDot(modifier: Modifier = Modifier) {
     Box(modifier.size(8.dp).background(UltronProTheme.colors.bad, CircleShape).testTag("update-dot"))
 }
 
 
-// ---------- Bottom panel ----------
+// ---------- Bottom Panel ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -252,7 +252,7 @@ private fun AboutSheetFrame(title: String, sub: String?, tag: String, onDismiss:
     UltronProSheet(
         onDismissRequest = onDismiss,
     ) {
-        // The panel is too high to roll in its entirety, and the buttons below always work
+        // If the panel content is too high (low screen, large font), the whole screen can roll, but the buttons below are always within reach
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp).testTag(tag),
@@ -264,7 +264,7 @@ private fun AboutSheetFrame(title: String, sub: String?, tag: String, onDismiss:
     }
 }
 
-/** Update instructions (Markdown), shallow bottom, scroll in the box when too long. */
+/** Update notes (Markdown), scroll inside the box when shallow or too long. */
 @Composable
 private fun NotesBox(notes: String) {
     val c = UltronProTheme.colors
@@ -325,7 +325,7 @@ private fun FeedbackOption(icon: ImageVector, title: String, sub: String, first:
 }
 
 /**
- * Contact author panel: The author's micro-credit 2D code, with long presses or buttons to store in the album. The two-dimensional code tops about one third of the screen, and the buttons are visible on a common phone without rolling.
+ * Contact the author panel: the author's WeChat QR code, long-press or button to save it to the album. QR codes can occupy up to about one-third of the screen, and it's common to see buttons on phones without scrolling.
  */
 @Composable
 internal fun GroupSheet(onSave: () -> Unit, onDismiss: () -> Unit) {

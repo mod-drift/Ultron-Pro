@@ -180,7 +180,7 @@ internal fun ExportConversationDialog(
 
     val all = exportPreview?.candidates.orEmpty()
     val pdf = format == "pdf"
-    // PDF puts attachments and screenshots directly into the page without zipping
+    // PDF Arrange attachments and screenshots directly into the page without zipping
     val bundle = !pdf && exportPreview?.let { (attachments && it.fileAssets) || (screens && it.screenAssets) } == true
 
     fun request(): ExportRequest? {
@@ -222,7 +222,7 @@ internal fun ExportConversationDialog(
                 ) { p -> handler.post { progress = p } }
                 outcome = result
             } catch (e: CancellationException) {
-                // User cancels; runtime only clears this temporary saving.
+                // The user cancels; the runtime only cleans up this temporary cache.
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -250,7 +250,7 @@ internal fun ExportConversationDialog(
                     formatId = request.format,
                 ) { p -> handler.post { progress = p } }
             } catch (e: CancellationException) {
-                // runtime clears undelivered temporary directories when canceling or leaving the panel.
+                // When canceling or leaving the panel, the runtime cleans up the staging directory that has not yet been delivered.
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -279,7 +279,7 @@ internal fun ExportConversationDialog(
     val canExport = selected.isNotEmpty() && all.isNotEmpty() && pending == null
     val finished = outcome != null || failure != null
 
-    // Press HTML to print the system first (with attachments, screenshots); print interface to take over and turn off this dialogue box
+    // First press HTML to temporarily save (with attachments and screenshots), then arrange the version and send it to the system for printing; after the printing interface takes over, close this dialog box
     fun printPdf() {
         val request = request() ?: return
         val activity = context.findActivity() ?: return
@@ -304,7 +304,7 @@ internal fun ExportConversationDialog(
                     return@launch
                 }
             } catch (e: CancellationException) {
-                // User Cancel
+                // User cancels
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             }
@@ -561,7 +561,7 @@ internal fun ExportConversationDialog(
     DisposableEffect(previewResult) {
         val current = previewResult
         onDispose {
-            // The value of effect when created must be released; a new preview after reorganization cannot be cleaned for the old value.
+            // The value when the effect was created must be released; the new preview after reorganization cannot clean up the old value.
             (current as? ExportPreview.Html)?.release()
         }
     }
@@ -580,7 +580,7 @@ private fun exportFormatLabel(id: String): String = stringResource(
 @Composable
 internal fun ExportPreviewDialog(
     preview: ExportPreview,
-    // Tabs go in the format selected by the user, guess by the type of content that is not previewed: PDF is also previewed in HTML.
+    // The tags follow the format selected by the user, not the content type of the preview: PDF also uses HTML preview.
     formatId: String = when (preview) {
         is ExportPreview.Html -> "html"
         is ExportPreview.Text -> preview.formatId

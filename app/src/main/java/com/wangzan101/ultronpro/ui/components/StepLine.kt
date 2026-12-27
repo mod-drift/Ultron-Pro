@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.ultronpro.ui.theme.UltronProColors
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-/** The status of the previous point in the vertical line step: completed is a gray point, current is a blue point with aperture, pause is an orange point, and error is a red point. */
+/** The status of a dot on the vertical step: Completion is a gray dot, current is a blue dot with a halo, pause is an orange dot, and an error is a red dot. */
 enum class StepState { Done, Current, Paused, Failed }
 
 private fun StepState.color(c: UltronProColors) = when (this) {
@@ -35,8 +35,8 @@ private fun StepState.halo(c: UltronProColors) = when (this) {
 }
 
 /**
- * One step in the vertical line step: a thin line of 1.5dp on the left goes through each step, and the dots are drawn at [dotY] height (aligned with the center line of the first line of text);
- * The line of the first step starts from the point and the line of the last step ends at the point. The lines between steps are continuous. The content is placed on the right and can have multiple lines.
+ * Step in the vertical step: a thin 1.5dp line on the left runs through each step, dotted at the height of [dotY] (aligned with the centerline of the first line of text);
+ * The line of the first step starts at a point and ends at the last step, with lines between steps continuous. The content is placed on the right side, allowing for multiple lines.
  */
 @Composable
 fun StepItem(

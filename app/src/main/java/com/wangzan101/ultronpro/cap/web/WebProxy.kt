@@ -12,28 +12,28 @@ import com.wangzan101.ultronpro.core.net.NetProxy
 import com.wangzan101.ultronpro.core.net.ProxyAddress
 
 /**
- * The network proxy of the built-in browser (all WebViews in this process) takes the same address as Settings › Network Proxy.
- * Only the "agent over" ([ProxyController]) of Anjo can be represented by App alone
- * If it is not supported, or the proxy is SOCKS with account and password (the browser kernel does not support SOCKS authentication), the browser will connect directly and it will be stated on the settings page.
- * The local machine and LAN addresses are still directly connected; when the HTTP proxy asks for an account and password, it is answered by [credentialsFor] (see `WebTab`).
+ * The built-in browser (all WebViews in this process) uses the same network proxy as the settings › Network Proxy.
+ * Android's WebView can only be proxied for apps if it supports "proxy overlay" (androidx.webkit's [ProxyController]);
+ * If the proxy is not supported or the proxy is SOCKS with account and password (the browser engine does not support SOCKS authentication), the browser connects directly, and the settings page specifies.
+ * Local and LAN addresses remain directly connected; When the HTTP proxy requests the account password, the answer is [credentialsFor] (see `WebTab`).
  */
 object WebProxy {
-    /** The current situation on the browser side. */
+    /** The current situation on the browser's side. */
     enum class Mode {
-        /** No proxy (or the proxy is only used by the container): direct connection. */
+        /** No proxy set up (or proxy only for containers): direct connection. */
         Off,
-        /** The browser uses the proxy. */
+        /** Browser proxy usage. */
         Applied,
-        /** This phone's WebView doesn't support a separate agent: a direct company. */
+        /** This phone's WebView does not support setting a proxy separately: Direct Connection. */
         Unsupported,
-        /** The SOCKS proxy browser with account and password cannot be used: direct connection. */
+        /** The SOCKS proxy browser with account and password is unusable: direct connection. */
         SocksWithCredentials,
     }
 
     private const val TAG = "UltronProWebProxy"
     @Volatile private var overridden = false
 
-    /** Determines how the browser connects based on the current settings (pure function, easy for testing). */
+    /** The browser connection is decided by the current settings (pure functions, convenient for testing). */
     fun mode(address: ProxyAddress?, supported: Boolean): Mode = when {
         address == null -> Mode.Off
         !supported -> Mode.Unsupported
@@ -41,22 +41,22 @@ object WebProxy {
         else -> Mode.Applied
     }
 
-    /** The proxy rule writing method recognized by the browser kernel. SOCKS Some kernels only recognize `socks://`, try `socks5://` first. */
+    /** The syntax of proxy rules recognized by the browser. Some SOCKS kernels only recognize `socks://`, so try `socks5://` first. */
     fun rules(address: ProxyAddress): List<String> {
         val host = if (address.host.contains(':')) "[${address.host}]" else address.host
         return if (address.socks) listOf("socks5://$host:${address.port}", "socks://$host:${address.port}")
         else listOf("http://$host:${address.port}")
     }
 
-    /** WebView does not support setting up a separate proxy; the query itself will load the WebView and put it in the background thread. */
+    /** Does WebView support separate proxy setup? The query itself loads the WebView and runs it in the background thread. */
     fun supported(): Boolean = runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) }.getOrDefault(false)
 
-    /** The situation on the browser side at this moment (WebView will be loaded and placed in the background thread for adjustment). */
+    /** The current browser situation (WebView is loaded and placed in the background thread). */
     fun mode(): Mode = NetProxy.shared.current().let { mode(it, it != null && supported()) }
 
     /**
-     * Set up (or remove) the proxy for the WebView of this process according to the current settings. Do nothing (no WebView is loaded for this) if neither proxy nor proxy is set.
-     * Do it on the main thread; can be called from any thread.
+     * Set (or uninstall) the proxy for this process's WebView according to the current settings. No proxy, no outdated setup, nothing done (no loading WebView for this).
+     * Do it on the main thread; Can be called from any thread.
      */
     fun apply(context: Context) {
         val address = NetProxy.shared.current()
@@ -86,7 +86,7 @@ object WebProxy {
         }
     }
 
-    /** Browser asks for account passwords: the current HTTP agent answers, and the other hosts (the website ' s own login box) do not answer. */
+    /** When the browser asks for your account password: only the current HTTP proxy will answer; other hosts (the website's own login box) will not answer. */
     fun credentialsFor(host: String?): Pair<String, String>? {
         val p = NetProxy.shared.current() ?: return null
         if (p.socks || !p.hasCredentials || host == null) return null
@@ -95,7 +95,7 @@ object WebProxy {
     }
 }
 
-/** The main document of each label can be replaced up to three times; the next navigation will count again, and there is no need to close the label after changing the settings. Only used on the main thread. */
+/** The main document of each label can substitute for the answer up to three times; The next navigation recount, and after changing the settings, you don't need to turn off the tag. Only used on the main thread. */
 internal class WebProxyAuth {
     private var answers = 0
 

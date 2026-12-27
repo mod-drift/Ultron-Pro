@@ -12,24 +12,24 @@ import java.net.SocketTimeoutException
 import java.net.URLDecoder
 
 /**
- * The local small service called by the login callback (shared with ChatGPT and OpenRouter login): only bind 127.0.0.1 (other devices cannot connect), and the system selects an idle port. Browser jumps back after logging in
- * `http://127.0.0.1:<Port>/auth/callback?…`(Or in writing. localhost),Read parameters here,Finish the login.(Change of tokens, check.)Turn back to the results.;The time browser that's made.
- * Have been waiting for this connection. Other paths (such as browser icons) return 404. Only receive one callback; [close] when used up or given up.
+ * Local mini-service for login callbacks (shared with ChatGPT or OpenRouter): Only bind 127.0.0.1 (other devices cannot connect), and the system selects a free port. Browser redirects after logging in
+ * `[[[0]]]>/auth/callback?…` (Or write localhost), read the parameters here, complete the login (token exchange, verification), then return the result to another page; During the process, the browser side
+ * I've been waiting for this connection. Other paths (such as icons that browsers casually request) return to 404. Only one pullback was collected; Use it or give it up [close].
  */
 class LoopbackCallback private constructor(private val server: ServerSocket) : Closeable {
     val port: Int get() = server.localPort
 
-    // Get the radio debugging port and get the machine out of your own ear
+    // When finding wireless debugging ports, scan the local machine; don't scan your own monitor
     init { OwnListeningPorts.add(server.localPort) }
     val redirectUri: String get() = redirectUri(HOST)
 
-    /** The callback address is written as [host](`127.0.0.1` or `localhost`, both refer to the local machine): some services only recognize one of these writing methods. */
+    /** The callback address is written as [host](`127.0.0.1` or [`localhost`, both referring to the local machine): some services only recognize one of these ways. */
     fun redirectUri(host: String): String = "http://$host:$port$PATH"
 
     /**
-     * Waiting for callback, up to [timeoutMs]; timeout is null. After receiving the callback, first call [page] (can be suspended: complete the login inside),
-     * The web page it gives is returned to the browser, so the final result can be written on the web page. Return immediately when the coroutine is canceled (the connection is closed).
-     * [accept] If the callback is not recognized (such as the state does not match: it was not initiated by this login), it will return 400, and then wait.
+     * Wait for a pullback, at most [timeoutMs]; Timeout is null. After receiving the callback, first adjust [page] (can suspend it: complete login inside),
+     * The webpage it produces is then sent back to the browser, so the final result can be written on the webpage. Immediately return when the coroutine is canceled (connection closed).
+     * [accept] Unrecognized callbacks (e.g., state mismatch: not initiated by this login) 400, next, etc.
      */
     suspend fun await(
         timeoutMs: Long,
@@ -45,7 +45,7 @@ class LoopbackCallback private constructor(private val server: ServerSocket) : C
                 s.soTimeout = READ_TIMEOUT_MS
                 val reader = s.getInputStream().bufferedReader(Charsets.ISO_8859_1)
                 val requestLine = try { reader.readLine() } catch (e: IOException) { null } ?: return@use
-                // Read the header of the request
+                // Read the request header
                 while (true) {
                     val line = try { reader.readLine() } catch (e: IOException) { null }
                     if (line.isNullOrEmpty()) break
@@ -57,7 +57,7 @@ class LoopbackCallback private constructor(private val server: ServerSocket) : C
                     respond(s.getOutputStream(), 404, "Not Found", "text/plain", "Not Found")
                     return@use
                 }
-                // The transliteration is not the echo
+                // Escaping bad (such as a single % %) is treated as not the current pullback
                 val params = runCatching { parseQuery(target.substringAfter('?', "")) }.getOrNull()
                 if (params == null || !accept(params)) {
                     respond(s.getOutputStream(), 400, "Bad Request", "text/plain", "Bad Request")
@@ -92,7 +92,7 @@ class LoopbackCallback private constructor(private val server: ServerSocket) : C
         private const val POLL_MS = 300
         private const val READ_TIMEOUT_MS = 5_000
 
-        /** Open a monitor; when [port] is 0, it is selected by the system. */
+        /** Enable a monitor; [port] is selected by the system when it is 0. */
         fun open(port: Int = 0): LoopbackCallback = LoopbackCallback(ServerSocket(port, 4, InetAddress.getByName(HOST)))
 
         fun parseQuery(query: String): Map<String, String> = query.split('&').filter { it.isNotEmpty() }.associate { kv ->

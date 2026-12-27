@@ -48,17 +48,17 @@ import com.wangzan101.ultronpro.memory.ui.Link
 import com.wangzan101.ultronpro.core.cap.phone.OperatingPace
 
 /**
- * Settings › Mobile phone operation: Finished on one page, no longer divided into two pages; lines that are not needed to be read under normal circumstances are not retained. From top to bottom:
- * - Status card: Accessibility, built-in assistant, and system version are combined to tell which path is connected when ready to write; if there is a problem, tell where it is broken, and give the same repair button as the setting homepage.
- * - Connection method: Write which one to use in one line, click to open several paths - wireless debugging (write the pairing status, click to re-pair), start with computer (click to display the command),
- * Shizuku (click on authorization or watch the tutorial), root (only appears if the phone is rooted). It is not connected, or it is expanded by default when searching for wireless debugging/Shizuku.
- *   Shizuku is not selected: priority is given to the installation and authorization, and the wireless debugging is not returned. The off-lined system is wireless debugged, Shizuku, and it is not set here.
- * - When doing things: application access, folder access, operation rhythm; the following sentence talks about pocket mode (always on, no switch).
- *   The payment is always made first, and there is no longer an "autonomous model".
- * - When the screen is turned off and locked: see ScreenOffSetup.kt.
- * - A card at the bottom of the page: Automatically skip opening screen ads (effective when you open the app yourself), compatibility self-check.
- * Keep online items (turn on accessibility for me, not subject to power saving restrictions, automatically restore after restart, automatically turn on wireless debugging) are always on without switching them on;
- * Permissions for mobile phone data are automatically completed after connection and do not occupy a single line.
+ * Settings › Mobile Operation: One page is finished, no more secondary pages; Normally, you don't need to look at it, but it doesn't stay permanently. From top to bottom:
+ * - Status card: accessibility, built-in assistant, and system version combined to explain which path is connected to the ready scripture; If there's a problem, write where it's broken, and use the same repair button as the homepage settings.
+ * - Connection method: Write which cable to use per line, click to open and open several routes — wireless debugging (write pairing status, click to repair), start from computer (click to display commands),
+ *   Shizuku (clicked authorization or watched tutorials), root (only appeared when the phone had root). If you don't connect, or search for wireless debugging / Shizuku when you enter, it expands by default.
+ *   Shizuku is not selectable: Once installed and authorized, priority is given to use; if unused, it is returned for wireless debugging. Disconnect and do wireless debugging in the system, but I won't include it here.
+ * - When working: app access, folder access, operation rhythm; Next is the pocket mode (always on, no switch).
+ *   Payment is always asked first, with no more 'autonomous mode.'
+ * - When the screen is off and locked: see ScreenOffSetup.kt.
+ * - One card at the bottom of the page: automatically skips splash screen ads (effective when you open the app yourself), compatibility self-check.
+ * Keep the online settings (enable accessibility for me, not limited by power-saving restrictions, automatically resume after restart, automatically enable wireless debugging) to stay on without switching;
+ * Once the phone's data permissions are connected, they are automatically filled in without taking up a single line.
  */
 @Composable
 fun PhoneOpsScreen(
@@ -67,35 +67,35 @@ fun PhoneOpsScreen(
     onProblem: (Problem) -> Unit,
     onBack: () -> Unit,
     onRefreshShizuku: () -> Unit = {},
-    /** Wireless debugging line: Click to re-pair. */
+    /** Wireless debugging line: Click to repair. */
     onRepair: () -> Unit = {},
     rootPresent: Boolean = false,
-    /** The commands and copyings that are shown after the "computer starts" is being expanded. */
+    /** Expand "Start with Computer" and display commands and copy. */
     usbCommand: String = "",
     onCopyUsbCommand: () -> Unit = {},
     onGrantShizuku: () -> Unit = {},
     onOpenShizukuGuide: () -> Unit = {},
     onOpenRoot: () -> Unit = {},
-    /** "Auto-jump-open-screen ad": When you open App, ULTRON-PRO skips through the barrier; it is not shown when you are empty. */
+    /** "Automatically skip splash screen ads": When you open the app yourself, ULTRON-PRO will smoothly skip it for you; Not displayed when empty. */
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
-    /** The selected folder, hide the entry when null is passed. */
+    /** Selected folder, hide entry when passing null. */
     folders: List<String>? = null,
     onOpenFolders: () -> Unit = {},
-    /** The end of the page, "Compatibility Self-censorship", is here to run when mobile phones are not working well. */
+    /** Bottom of the page 'Compatibility Self-Check': If your phone doesn't work well, run it here. */
     onOpenSelfCheck: () -> Unit = {},
-    /** The application access line: several Apps (0 does not write); is not shown when you are empty. */
+    /** "App Access" line: several apps disabled (0 not written); Not displayed when empty. */
     blockedApps: Int? = null,
     onOpenAppAccess: () -> Unit = {},
-    /** The "self-contained mode" in "doing business" (defaultly open): pays, calls, unloading and emptying without asking first; it is not shown when it is empty. Andre 12 is also shown below (channels, timed tasks are used). */
+    /** "Autonomous Mode" in "When Doing Things" (enabled by default): when enabled, you pay, make calls, uninstall and clear without first asking; Not displayed when empty. It also appears on Android 12 and below (channels and scheduled tasks still work). */
     autonomous: Boolean? = null,
     onAutonomous: (Boolean) -> Unit = {},
-    /** Operational rhythm in "Doing something": write global slots on the right, click on the operating rhythm page; not shown when you are empty. */
+    /** Operation rhythm in "When Doing Things": on the right, write the global mode, click to open the operation rhythm page; Not displayed when empty. */
     operatingPace: OperatingPace? = null,
     onOpenPace: () -> Unit = {},
-    /** When the cell phone has distance and light sensors, the "doing business" goes on and goes on and on in the pocket mode. */
+    /** When the phone has distance and light sensors, under 'When working,' you can say pocket mode (always on). */
     pocketAvailable: Boolean = false,
-    /** The "Close and Lock " group (automatic unlocking, battery, precise alarm clock) is placed below the connection; the following is also shown below Andrey 12, which is the only means by which the alarm will ring on time. */
+    /** One set of "Screen Off and Lock Screen" (auto unlock, battery, precise alarm), listed under connection methods; Android 12 and below also show alerts, so notifications still ring on time. */
     screenOff: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -104,7 +104,7 @@ fun PhoneOpsScreen(
     PageScaffold(stringResource(R.string.settings_phone_ops), onBack, scrollState = scrollState) {
         val modern = status.sdkInt >= Prerequisites.MIN_SDK
         PhoneOpsStatusCard(status, check.problems, onProblem)
-        // The following mobile phone operations are not available (state card specified), unlisted connection, application access and screen opening ads
+        // Phones below Android 12 cannot perform operations (status card already specified), connection methods, app access, and splash screen ads are not listed
         if (modern) {
             Spacer(Modifier.height(12.dp))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
@@ -115,7 +115,7 @@ fun PhoneOpsScreen(
             operatingPace.takeIf { modern }, onOpenPace, modern && pocketAvailable,
         )
         screenOff?.invoke()
-        // Combine several items that are rarely changed into one card without creating a new group title.
+        // Several items that are rarely changed are combined into one card, without creating a separate group title
         val splash = if (modern) onSplashSkip else null
         if (splash != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
             var first = true
@@ -140,7 +140,7 @@ fun PhoneOpsScreen(
     }
 }
 
-/** The group "Doing Business" is: application access, folder access (which Apps can touch on the phone, which folders), autonomy mode, operational rhythm, and the next sentence, pocket mode. */
+/** "When doing things" group: app access, folder access (which apps and folders the ULTRON-PRO can access), autonomous mode, operation rhythm, and the following section covers pocket mode. */
 @Composable
 private fun WorkRows(
     blockedApps: Int?, onOpenAppAccess: () -> Unit,
@@ -193,8 +193,8 @@ private fun WorkRows(
 }
 
 /**
- * Connection method: Write in one line which road is connected at the moment. Click to open several roads to activate the built-in assistant. Write the status of each on this phone on the right.
- * When not connected, or search for wireless debugging from the search/repair button, Shizuku will be expanded by default when it comes in. Root only appears if the phone is rooted.
+ * Connection method: One line indicates which path connects the phone at this moment, then tap to open several paths to launch the built-in assistant, and on the right side, write the status of each on the phone.
+ * When not connected, or when searching for wireless debugging via the search/repair button, or when Shizuku enters, it expands by default. root only appears when the phone has root.
  */
 @Composable
 private fun ConnectionRows(
@@ -227,7 +227,7 @@ private fun ConnectionRows(
             bottomBreathingSpace = 0.dp,
             headerModifier = Modifier.testTag("phone-connection"),
         ) {
-        // The point is to re-match: pairing is the same thing, not two lines
+        // Clicking means rematching: pairing status and rematching are the same thing, not separated by two lines
         ListRow(
             UltronProIcons.Globe, stringResource(R.string.phone_transport_wireless), onClick = onRepair,
             modifier = Modifier.testTag("phone-wireless").focusHighlightTarget(SettingsFocusKey.WIRELESS),
@@ -238,7 +238,7 @@ private fun ConnectionRows(
                     paired -> stringResource(R.string.phone_wireless_paired)
                     else -> stringResource(R.string.phone_wireless_not_paired)
                 },
-                // When the assistant is connected, it doesn't matter if he's not equipped to debug
+                // When the assistant is connected via another route (USB, Shizuku, root), wireless debugging without pairing is not a problem
                 if (paired || helper == BuiltinShellStatus.Running) ValueTone.Plain else ValueTone.Bad,
             )
             RowChevron()
@@ -252,12 +252,12 @@ private fun ConnectionRows(
                 UsbStartCard(status.helperRestart, usbCommand, onCopyUsbCommand)
             }
         }
-        // Shizuku is running but not ready (probably not authorized), so there is a problem
+        // Shizuku was running but not ready (probably without authorization), which is why the problem was calculated
         val bad = !shizuku.ready && shizuku.running
         ListRow(
             UltronProIcons.Shield, stringResource(R.string.phone_shizuku_group),
             tone = if (shizuku.ready) TileTone.Ok else if (bad) TileTone.Bad else TileTone.Neutral,
-            // You want to authorize, you get it, you open it, you get it, you get it
+            // If you want to authorize, then grant it; if installed, open it; if not, watch the tutorial
             onClick = if (installed) onGrantShizuku else onOpenShizukuGuide,
             modifier = Modifier.testTag("phone-shizuku-status").focusHighlightTarget(SettingsFocusKey.SHIZUKU),
         ) {
@@ -291,8 +291,8 @@ private fun ConnectionRows(
 }
 
 /**
- * The status card on the top of the mobile phone operation page: First, let’s talk about the problems that block the operation of the mobile phone (the system is too old, built-in assistant, accessibility), and secondly, it is just a reminder (cutting apps may steal the focus);
- * The "Cellphone" is not used to "work" or "the way." The statement and fix buttons are the same as the one set on the top of the front page ([StatusCopy.banner]).
+ * Status card at the top of the phone operation page: first mention issues blocking phone operation (system too old, built-in assistant, accessibility), then just reminders (switching apps might steal focus);
+ * None of them just say "can operate this phone" and which road to take. The description and repair buttons are the same as those at the top of the settings homepage ([StatusCopy.banner]).
  */
 @Composable
 private fun PhoneOpsStatusCard(status: SystemStatus, problems: List<Problem>, onProblem: (Problem) -> Unit) {
@@ -317,7 +317,7 @@ private fun PhoneOpsStatusCard(status: SystemStatus, problems: List<Problem>, on
     }
 }
 
-/** The inner assistant is connected by which road at this point (cell phone operating page status card): Shizuku is ready to go, or it's going to start; it's not going to write. */
+/** The built-in assistant is currently connected via which path (used for status cards on the phone's control page): Shizuku is ready and goes; otherwise, watch how it is built; You might not write at all. */
 @Composable
 internal fun helperChannel(status: SystemStatus): String? = when {
     status.shizuku.ready -> stringResource(R.string.phone_transport_shizuku)

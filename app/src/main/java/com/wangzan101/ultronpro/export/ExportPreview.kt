@@ -22,7 +22,7 @@ sealed interface ExportPreview {
     ) : ExportPreview {
         private val released = AtomicBoolean(false)
 
-        /** Called when closing the preview or leaving the panel; repeated releases will not accidentally delete the directory for subsequent previews. */
+        /** Called when closing the preview or leaving the panel; repeated releases will not accidentally delete directories for subsequent previews. */
         fun release() {
             if (released.compareAndSet(false, true)) directory.deleteRecursively()
         }

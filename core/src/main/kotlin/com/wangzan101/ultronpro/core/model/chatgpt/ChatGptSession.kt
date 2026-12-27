@@ -12,8 +12,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Login of a ChatGPT account: [clientId], verified identity ([sub], [email]) and token given during registration.
- * The entire copy is encrypted and saved in the form of API Key. After logging out, the token is cleared ([signedIn] is false), the registration and identity are retained, and the same client_id is used when logging in again.
+ * Login to a ChatGPT account: register the provided [clientId], verified identity ([[sub], [email]), and token.
+ * The entire copy is encrypted and stored using an API Key. After logging in, the token is cleared ([signedIn] is false), registration and identity remain, and the same client_id is used again when logging in.
  */
 @Serializable
 data class ChatGptSession(
@@ -28,7 +28,7 @@ data class ChatGptSession(
 ) {
     val signedIn: Boolean get() = accessToken.isNotEmpty() || refreshToken.isNotEmpty()
 
-    /** The user agreed to use the package quota to call. */
+    /** The user agreed to call using the package quota. */
     val planUsage: Boolean get() = ChatGptAuth.PLAN_SCOPE in scopes
 
     fun signedOut() = copy(accessToken = "", refreshToken = "", idToken = "", expiresAtMs = 0)
@@ -44,9 +44,9 @@ data class ChatGptSession(
 }
 
 /**
- * Access token used when calling: If it is about to expire (less than [refreshAheadMs]) or is rejected (fresh of [BearerToken.get]), use the refresh token to exchange for a new one.
- * The new refresh token is saved together with the access token ([save]). Only one is being exchanged at the same time (the refresh token will be invalidated once it is exchanged, and concurrent exchanges will override each other).
- * The refresh token is no longer available: clear the token and throw [ModelError.SignInExpired] (you need to log in again); if there is a temporary error on the network or server, throw it as usual and keep the token.
+ * The access token used for calling: if it is about to expire (before [[refreshAheadMs]) or is rejected ([[BearerToken.get]'s fresh), use the refresh token to replace it with a new set.
+ * The new refresh token and access token are saved together ([save]). At the same time, only one token is swapping (refresh tokens become void after one change, and concurrent swaps will override each other).
+ * Refresh tokens are no longer usable: clear the token, toss [ModelError.SignInExpired] (requires re-login); If the network or server encounters an error, the token is discarded as usual, and the token is kept.
  */
 class ChatGptTokens(
     private val auth: ChatGptAuth,
@@ -84,7 +84,7 @@ class ChatGptTokens(
                     save(s.signedOut())
                     throw ModelError.SignInExpired()
                 }
-                // Client configuration is not equal: retrying is useless, but not tokens are invalid, not clear
+                // Client configuration is unequal: Retrying doesn't work, but it's not a token failure or clarity
                 throw ModelError.Auth()
             }
             is TokenResult.Failed -> throw r.error
@@ -93,10 +93,10 @@ class ChatGptTokens(
 }
 
 /**
- * Go through the login process: Open the local callback → [openBrowser] Open the authorization page → Wait for the callback → Check → Change the token → Verify the ID token → See if the package quota has been granted.
- * After the callback is completed in the next few steps (at most [finishTimeoutMs]), the result web page is returned to the browser: [page] If null is received, it is a success, otherwise it is the cause of failure.
- * [clientId] has been registered before (null for the first time, handed over by [onRegistered] after successful registration, and should be saved before changing the token);
- * [previous] is the last login (used to bring ID token and email, eliminating the need to select an account). Throws [SignInException] on failure.
+ * Log in once: Open local callback → [openBrowser] Open the authorization page → Wait for the callback → Verify → Exchange token → Verify ID token → Check if the package limit has been granted.
+ * After rolling back to the next few steps (at most [finishTimeoutMs]), the resulting webpage is returned to the browser: [page] Receiving a null means success; otherwise, it is the cause of failure.
+ * [clientId] is previously registered (first time is null; after successful registration, hand over [onRegistered], and should be saved before token exchange);
+ * [previous] is the last login (used to bring ID tokens and emails, omitting account selection). Failed throw [SignInException].
  */
 suspend fun signInWithChatGpt(
     auth: ChatGptAuth,
@@ -124,7 +124,7 @@ suspend fun signInWithChatGpt(
     return outcome!!.getOrThrow()
 }
 
-/** In the few steps after completing the callback, at most [timeoutMs]: timeout cannot be counted; other exceptions are classified as [SignInException]; cancellation is thrown out as usual. */
+/** After completing the callback, the next few steps at most [timeoutMs]: timeout counts as unreachable; All other exceptions are classified as [SignInException]; Cancel and throw it out as usual. */
 private suspend fun finishSignIn(timeoutMs: Long, block: suspend () -> ChatGptSession): Result<ChatGptSession> = try {
     Result.success(withTimeout(timeoutMs) { block() })
 } catch (e: TimeoutCancellationException) {

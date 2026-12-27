@@ -31,14 +31,14 @@ data class DiscordAccount(
 
 @Serializable
 private data class DiscordState(
-    /** The most recent user message in each conversation: quote it when replying, and let the reply hang under that message. */
+    /** The most recent user message in each conversation: reference it when replying and hang the reply below that message. */
     val recentSources: Map<String, String> = emptyMap(),
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
     val dmHistoryCursor: String? = null,
 )
 
-/** Discord account (encrypted) and inbox record (pending + confirmed message id). */
+/** Discord account (encrypted) and inbox records (pending + confirmed message ID). */
 class DiscordStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -55,7 +55,7 @@ class DiscordStore internal constructor(
     private var state = readState()
 
     init {
-        // Unlock to UCC, old single channel authorization file no longer used
+        // Unlocking is now managed by the unified switch of "Mobile Operation", and the old single-channel authorization file is no longer used.
         runCatching { File(dir, "unlock.json").delete() }
     }
 
@@ -64,7 +64,7 @@ class DiscordStore internal constructor(
 
     @Synchronized fun current(): DiscordAccount? = _account.value
 
-    /** If the owner or robot is changed, start over from an empty inbox; rebind the same account to retain unprocessed messages. */
+    /** If the owner or robot changes, start over from an empty inbox; Rebinding the same account retains unprocessed messages. */
     @Synchronized fun saveAccount(account: DiscordAccount) {
         val previous = _account.value
         if (previous == null || previous.ownerUserId != account.ownerUserId || previous.botUserId != account.botUserId) {
@@ -86,7 +86,7 @@ class DiscordStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /** It is bound, opened and private correspondence between the owners, or the one in the group where the switch is still being taken. */
+    /** It is bound and open, and it is the owner's private message conversation, or the group chat switch is still open to the party in the group. */
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
         if (!acc.enabled || peer.channelId != DiscordChannel.ID) return false
@@ -97,7 +97,7 @@ class DiscordStore internal constructor(
         }
     }
 
-    /** Only the bound owner is in his own private message conversation, messages in the group are not counted. */
+    /** This only works if the bound owner is in his own private message conversation, not messages in the group. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         if (peer == null || peer.group != null || !accepts(peer)) return false
         return isOwner(peer.peerId, peer.threadId)
@@ -130,7 +130,7 @@ class DiscordStore internal constructor(
 
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
 
-    /** The largest message number left in the owner ' s personal letter does not advance the private mail to collect it. */
+    /** The largest message number in the owner's private message that has been traded will not be processed for private message supplementation. */
     @Synchronized fun catchUpCursor(): String? = state.dmHistoryCursor
 
     @Synchronized fun acknowledge(messageId: String, privateMessage: Boolean = false) {
@@ -167,7 +167,7 @@ class DiscordStore internal constructor(
         val lastDm = _account.value?.let { saved.recentSources["${it.ownerUserId}:${it.dmChannelId}"] }
             ?.takeIf { it in saved.acknowledgedMessages }
         val privateIds = saved.pending.filter { it.peer.group == null }.map { it.messageId } + listOfNotNull(lastDm)
-        // The older confirmation records are not sourced; the old replenishment starting point is maintained when no closed personal correspondence is found, avoiding the re-opening of tasks.
+        // Older confirmation records have no source; If you can't find a private message that has already been traded, keep the old catch-up starting point to avoid replaying the task.
         saved.copy(dmHistoryCursor = privateIds.maxWithOrNull(MESSAGE_ORDER)
             ?: (saved.acknowledgedMessages + saved.pending.map { it.messageId }).maxWithOrNull(MESSAGE_ORDER))
     }.getOrElse { DiscordState() }

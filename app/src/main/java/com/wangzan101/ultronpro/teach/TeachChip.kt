@@ -31,8 +31,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * The same window as the suspension capsule, which is accessible, does not apply for notification rights or for "shows the upper layers of other applications".
- * Returns false if it cannot be added. This interface belongs to ULTRON-PRO itself and will be lost in the track.
+ * A strip stuck above the screen during capture and pause. It uses an accessible floating layer, the same type of window as the floating capsule, and does not apply for notification permissions, nor does it request to "display above other apps."
+ * Returns false if it cannot be added. This interface, which belongs to ULTRON-PRO, will be lost in the trajectory.
  */
 class TeachChip(
     private val onPause: () -> Unit,
@@ -45,7 +45,7 @@ class TeachChip(
 
     fun visible(): Boolean = window?.isOpen == true
 
-    /** Must be called on the main thread. Only the text is changed when it is already displayed. */
+    /** Must be called on the main thread. When already displayed, only change the copy. */
     fun show(target: TeachPhase): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) return false
         if (target != TeachPhase.Recording && target != TeachPhase.Paused) {

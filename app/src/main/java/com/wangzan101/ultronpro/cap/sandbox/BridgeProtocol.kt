@@ -12,12 +12,12 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** One-line reply; when [close] is true, the connection will be disconnected after replying. */
+/** One-line reply; If [close] is true, the connection is disconnected after the reply is completed. */
 class BridgeReply(val json: String, val close: Boolean = false)
 
 /**
- * The protocol between the `ultronpro` command and ULTRON-PRO in the sandbox: one JSON request `{"token","method","params"}` per line, and one JSON reply per line.
- * The mobile phone method only transfers the action entry of the current task; the command process cannot directly contact the virtual screen.
+ * Protocol between the sandbox command `ultronpro` and ULTRON-PRO: one JSON request per line `{"token","method","params"}`, one JSON reply per line.
+ * Mobile methods only redirect to the action entry point of the current task; The command process cannot directly access the virtual screen.
  */
 object BridgeProtocol {
     const val MAX_REQUEST = 64 * 1024
@@ -29,7 +29,7 @@ object BridgeProtocol {
         data object End : Line
     }
 
-    /** Read one line (without newlines); no more reading will occur if it exceeds [max] bytes. The half line without a newline at the end is considered complete. */
+    /** Read one line (excluding line breaks); If it exceeds [max] bytes, it will no longer be read. Half-lines without a line break at the end are considered the end. */
     fun readLine(input: InputStream, max: Int = MAX_REQUEST): Line {
         val buf = ByteArrayOutputStream()
         while (true) {
@@ -42,8 +42,8 @@ object BridgeProtocol {
     }
 
     /**
-     * [progress] returns false to indicate that this time it was discarded by current limiting; [share] receives the sandbox path and optional save name, and throws [SandboxError] on failure;
-     * [info] gives the ULTRON-PRO version, whether it is connected to the Internet, etc. Incorrect token, request is not a JSON object, or is too large: return an error and disconnect.
+     * [progress] Returning false means the flow was restricted; [share] Receives sandbox path and optional save name, fails to throw [SandboxError];
+     * [info] Provides ULTRON-PRO version, whether it is networked, etc. Token incorrect, request not JSON object, or too large: returns an error and disconnects.
      */
     suspend fun handle(
         line: String, token: String,
@@ -51,7 +51,7 @@ object BridgeProtocol {
         share: suspend (String, String?) -> String,
         info: () -> JsonObject,
         phone: (suspend (String, JsonObject) -> JsonObject)? = null,
-        /** Unexpected failures are left to ULTRON-PRO to record its own logs; only error codes are returned to the sandbox. */
+        /** Unexpected failures are left to ULTRON-PRO to keep a log; Only error codes are returned to the sandbox. */
         onError: (Throwable) -> Unit = {},
     ): BridgeReply {
         if (line.toByteArray(Charsets.UTF_8).size > MAX_REQUEST) return error("too_large", close = true)
@@ -99,8 +99,8 @@ object BridgeProtocol {
     }
 
     /**
-     * A line of words on the task card: remove control characters and format characters (zero-width characters, rewriting direction characters, etc., which can make the displayed words inconsistent with the actual words)
-     * and line/paragraph separators, truncated to [MAX_PROGRESS] by code point (without splitting surrogate pairs).
+     * A line of text on the task card: remove control and format characters (zero-width characters, rewrite direction characters, etc., to cause the displayed characters to mismatch the actual characters)
+     * and line/segment separators, and cut each code point to [MAX_PROGRESS] (without splitting the proxy pair).
      */
     internal fun cleanProgress(s: String): String {
         val out = StringBuilder()
@@ -123,7 +123,7 @@ object BridgeProtocol {
     }.toString(), close)
 }
 
-/** Progress will be missed at most once per [intervalMs], and excess will be discarded. */
+/** Each [intervalMs] can be released at most once; any excess is discarded. */
 class ProgressGate(private val intervalMs: Long = 1_000, private val now: () -> Long = System::currentTimeMillis) {
     private var last = Long.MIN_VALUE
 

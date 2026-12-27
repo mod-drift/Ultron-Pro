@@ -31,14 +31,14 @@ import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.TASK_INFO
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.USER_CURRENT
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.sameCopy
 
-// Assistant services: start-up applications, links and sharing, system actions, splits and multiple users, home page
+// Assistant services: app launch, links and sharing, system actions, alternate and multi-user, home pages
 /**
- * Call IActivityTaskManager.startActivityAsUser([ShellService.startActivityAsUser]) with the shell package name, with [options] (which screen it falls on).
- * If the system accepts (result >= 0), it is true; when it is rejected, record the result code ([what] indicates which time it was started) and return false. Thrown when the interface is unavailable, and the caller will fall back to another way.
+ * Named with the shell package name IActivityTaskManager.startActivityAsUser([[ShellService.startActivityAsUser]), with [options] (which screen it falls on).
+ * The system receives (result > = 0) as true; When rejecting, note the result code ([what] indicates which startup it was initiated), and return false. When the interface is unavailable, it is thrown and the caller returns to another path.
  */
 /**
- * Go to [displayId] to launch ActivityOptions. When the main screen is off, wake up the group where the ULTRON-PRO screen is located first (see [DisplayAwake.beforeUse]),
- * Otherwise, the app will fall on the sleeping screen and cannot be clicked after it is launched.
+ * ActivityOptions for initiating to [displayId]. When the main screen is off, first wake up the group where the ULTRON-PRO screen is located (see [DisplayAwake.beforeUse]),
+ * Otherwise, the app will fall on the sleeping screen and won't be able to tap after launching.
  */
 internal fun ShellService.launchOptions(displayId: Int): ActivityOptions {
     awake.beforeUse(displayId)
@@ -57,9 +57,9 @@ internal fun ShellService.startAsShell(intent: Intent, resolvedType: String?, op
 }
 
 /**
- * Occupancy check before startup: [onMain] is true (user is using it on the main screen) → [START_IN_USE_ON_MAIN]; [packages] on another screen of ULTRON-PRO
- * (When [userId] is not empty, only look at that user) → [START_IN_USE_BY_OTHER]; None of them are null.
- * [START_ERROR] when the task status cannot be clearly seen: It is better not to start than to risk disturbing the user.
+ * Pre-boot occupancy check: [onMain] is true (user uses it on the home screen)→ [START_IN_USE_ON_MAIN]; [packages] On another screen of the ULTRON-PRO
+ * ([userId] When not empty, only look at the user list)→ [START_IN_USE_BY_OTHER]; None of them are null.
+ * When the task status is unclear, it is [START_ERROR]: better not to start than to risk disturbing the user.
  */
 internal inline fun ShellService.inUseCode(packages: Collection<String>, displayId: Int, userId: Int? = null, onMain: () -> Boolean): Int? = try {
     when {
@@ -72,24 +72,24 @@ internal inline fun ShellService.inUseCode(packages: Collection<String>, display
     START_ERROR
 }
 
-/** Among these packages that can receive links or system actions, one has tasks on the home screen (see [ShellLinks.inUse] for rules). */
+/** Among these packages that can receive links or system actions, one has a task on the home screen (see [ShellLinks.inUse]). */
 internal fun ShellService.linkInUseOnMain(packages: List<String>): Boolean =
     ShellLinks.inUse(packages, tasksOn(Display.DEFAULT_DISPLAY).flatMap(::packagesOf).toSet())
 
 /**
- * Start [packageName] in the user share [userId] (see [startApp]); only look at this share (package name + user) for occupation.
- * [userId] is started as it was when ULTRON-PRO was used by its own user (USER_CURRENT, package manager's access); other users start by checking the access in that user's first contact
- * Start with that user again, and return to `am start --user` when the interface is unavailable.
+ * Start [1] (see [startApp]) in the [userId] user; Occupy only this one (package name + user).
+ * [userId] is the original way when ULTRON-PRO is a user-installed user (USER_CURRENT, entry provided by the package manager); Other users first check the startup entry in that user list,
+ * Then start with that user, and if the interface is unavailable, it will return `am start --user`.
  */
 internal fun ShellService.start(displayId: Int, packageName: String, userId: Int): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     inUseCode(listOf(packageName), displayId, userId) { inUseOnMainScreen(packageName, userId) }?.let { return it }
-    // The task left behind from the last task is still behind the main screen: move the whole thing back and continue on that page without opening another one and starting from the beginning.
+    // The quest left from the last time is still behind the main screen: move the whole thing back, continue on that page, don't start a new one, start over
     if (resumeKept(displayId, packageName, userId)) return START_OK
     val intent = launchIntent(packageName, userId) ?: return START_NOT_FOUND
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val options = launchOptions(displayId).toBundle()
-    // The other user's first path to the desktop opening the icon: some systems start with another "which one to open" and the desktop is not
+    // Another user first takes the path to open the desktop icon: some systems first display "Which one to open with" when starting a program, but not the desktop path
     val component = intent.component
     if (userId != myUser && component != null && startAsLauncher(component, userId, options)) return START_OK
     val ok = try {
@@ -104,14 +104,14 @@ internal fun ShellService.start(displayId: Int, packageName: String, userId: Int
 }
 
 /**
- * Open the launch page [component] in another user [userId] like a desktop:ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
- * interface on the back), with the same [options] (boot into the ULTRON-PRO screen). On the system side, press the calling party to check whether that user can be accessed: the shell has cross-user permissions.
- * The package name also matches your uid. If the interface does not exist or is rejected (throws an error), false is returned, and the caller changes to startActivityAsUser.
+ * Open another copy of the start page in user [[userId], just like on the desktop: ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
+ * The rear interface), with the same [options] (the screen that boots to ULTRON-PRO). The system checks whether it can touch that user by calling it: the shell has cross-user permissions,
+ * The package name also matches its own UID. If the interface is missing or rejected (thrown by error) and returns false, the caller switches to startActivityAsUser.
  */
 internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int, options: Bundle): Boolean = try {
     val la = launcherApps ?: throw IllegalStateException("no launcherapps service")
     val user = UserHandle.getUserHandleForUid(userId * PER_USER_RANGE)
-    // Andre 11 rises: (caller, callingPackage, callingFeatureId, component, sourceBounds, opts, user); sooner than ever
+    // From Android 11: (caller, callingPackage, callingFeatureId, component, sourceBounds, opts, user); Earlier, there was no callingFeatureId
     val m = la.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size in 6..7 && ComponentName::class.java in it.parameterTypes }
     val args: Array<Any?> = if (m.parameterTypes.size == 7) arrayOf(null, ShellContext.SHELL_PACKAGE, null, component, null, options, user)
     else arrayOf(null, ShellContext.SHELL_PACKAGE, component, null, options, user)
@@ -123,8 +123,8 @@ internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int,
 }
 
 /**
- * Open [packageName] with a intent:ULTRON-PRO user who owns the package manager's access; other users check the user's startup page
- * (Hidden interface queryIntentActivitiesAsUser, if not, ask `cmd package query-activities --user`). If not found, it is null.
+ * Open intent:ULTRON-PRO for [packageName] and enter the package manager within its own user; Check that user's homepage in other users
+ * (Hide the queryIntentActivitiesAsUser interface; if not possible, ask `cmd package query-activities --user`). Not found as null.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.launchIntent(packageName: String, userId: Int): Intent? {
@@ -143,7 +143,7 @@ internal fun ShellService.launchIntent(packageName: String, userId: Int): Intent
     return Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(pkg, cls))
 }
 
-/** These packages contain tasks on another screen of ULTRON-PRO (not [displayId]): that is the App being used by other tasks. When [userId] is not empty, only look at that user. */
+/** These packages contain tasks on another screen of ULTRON-PRO (not [displayId]): those are apps used by other tasks. [userId] When not empty, only look at the user list. */
 internal fun ShellService.onOtherOwnDisplay(packages: Collection<String>, displayId: Int, userId: Int? = null): Boolean {
     val others = synchronized(displays) { displays.keys.toSet() } - displayId
     if (others.isEmpty()) return false
@@ -151,18 +151,18 @@ internal fun ShellService.onOtherOwnDisplay(packages: Collection<String>, displa
     return allTasks().any { t -> displayField.getInt(t) in others && packages.any { isCopy(t, it, userId) } }
 }
 
-/** The task is the share of [packageName] in the user of [userId] (see [sameCopy] for rules). */
+/** The task is the [packageName] in the [userId] user (see rules in [sameCopy]). */
 internal fun ShellService.isCopy(task: Any, packageName: String, userId: Int?): Boolean =
     sameCopy(packagesOf(task), runCatching { TASK_INFO.getField("userId").getInt(task) }.getOrNull(), packageName, userId)
 
-/** [restartApp] acts on the share in the user [userId]: only see the tasks of this share, only end the process in this user, and the other copy installed in other users will not be moved. */
+/** [restartApp] works on the part of the user in the [userId]: only the tasks in that user, only the processes in that user, and the other in other users remain unchanged. */
 internal fun ShellService.restart(displayId: Int, packageName: String, userId: Int): Int = synchronized(launchLock) {
-    // Screens (including the main screen) that are not built by yourself will not move, let alone end the process first.
+    // Screens you didn't create yourself (including the main screen) should be left untouched, and the process must not be terminated first
     if (!ownDisplay(displayId)) return START_ERROR
     val decision = try {
-        // The other task is using it on the other screen: never end its process
+        // Other tasks are being used on another screen of the ULTRON-PRO: never ending its process
         if (onOtherOwnDisplay(listOf(packageName), displayId, userId)) return START_IN_USE_BY_OTHER
-        // To start from the top: The last job left behind the main screen was left by ULTRON-PRO. Turn it off, not the user's status
+        // Start from the beginning: the last task left behind the main screen was left by ULTRON-PRO itself. Close it first, so it doesn't count as a user's status
         dropKept(packageName, userId)
         val displayField = TASK_INFO.getField("displayId")
         val taskDisplays = allTasks().filter { isCopy(it, packageName, userId) }.map { displayField.getInt(it) }
@@ -184,8 +184,8 @@ internal fun ShellService.restart(displayId: Int, packageName: String, userId: I
 }
 
 /**
- * Users of this mobile phone can read the original Android UserInfo / UserProperties (hide interface reflection): tag, type, data group, whether it is running, quiet mode,
- * Whether to share media with the current user and hide it from other apps. The user list that cannot be read is null; the single item that cannot be read is left blank (calculated as unsatisfactory, see [AppCopies]).
+ * Users of this phone can read (hide interface reflections) by using the Android default UserInfo / UserProperties: tags, types, data groups, whether running, silent mode,
+ * Whether to share media with the current user and whether to hide it from other apps. User list cannot be read as null; Leave blanks for items that cannot be read (count as not satisfactory, see [AppCopies]).
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.users(): List<AppCopies.User>? {
@@ -194,7 +194,7 @@ internal fun ShellService.users(): List<AppCopies.User>? {
     val list = (runCatching { um.javaClass.getMethod("getAliveUsers").invoke(um) }.getOrNull()
         ?: runCatching { um.javaClass.getMethod("getUsers").invoke(um) }.getOrNull()) as? List<*> ?: return null
     val info = Class.forName("android.content.pm.UserInfo")
-    // System name for tag (the same UserInfo.flagsToString with system custom tags) used by the system; read dumpsys user when reflection is not working
+    // The system gives the tag its own name (the same UserInfo.flagsToString used by dumpsys user, including the system-defined tag); If reflection fails, read dumpsys user
     val flagsToString = runCatching { info.getMethod("flagsToString", Int::class.javaPrimitiveType) }.getOrNull()
     val dumped by lazy { sh("dumpsys", "user").takeIf { it.first == 0 }?.second?.let(AppCopies::parseDumpsys).orEmpty() }
     return list.filterNotNull().map { u ->
@@ -218,26 +218,26 @@ internal fun ShellService.users(): List<AppCopies.User>? {
             mediaShared = prop("isMediaSharedWithParent") as? Boolean,
             hidden = (prop("getProfileApiVisibility") as? Int)?.let { it == PROFILE_API_VISIBILITY_HIDDEN },
             flagNames = names,
-            // parentId from dumpsys is a reference group (not written by itself or "not in the group"); read together
+            // The parentId in dumpsys is the data group (written only when not itself or "not in the group"); Read it and bring it along with you
             parentId = group.takeIf { it != id && it != AppCopies.NO_PROFILE_GROUP } ?: if (flagsToString == null) dumped[id]?.parentId else null,
         )
     }
 }
 
-/** The result of flagsToString (such as "CLONED_PROFILE|FULL|INITIALIZED", some versions have curly brackets) is split into names. */
+/** The result of flagsToString (e.g., "CLONED_PROFILE|). FULL| INITIALIZED", some versions use curly brackets) to split into a name. */
 internal fun ShellService.flagNames(s: String): List<String> = s.trim('{', '}', ' ').split('|', ' ', ',').map(String::trim).filter(String::isNotEmpty)
 
 /**
- * Opens the KK1KT compatibility self-check page ([SystemIntents.OWN_PAGE_CLASS]) as shell to this screen, the same path as [startApp]
- * (startActivityAsUser has setLaunchDisplayId, if not, return `am start --display`). That page is only for those with INTERACT_ACROSS_USERS_FULL
- * The caller is open (shell yes, normal App no); the start-up of shell is not restricted by the background start-up page. The package name must be ULTRON-PRO itself, and none of the other components will be open.
+ * As a shell, open the ULTRON-PRO compatibility self-check page ([SystemIntents.OWN_PAGE_CLASS]) to this screen, taking the same path as [startApp].
+ * (startActivityAsUser with setLaunchDisplayId, if not possible, returns `am start --display`). That page only applies to those holding INTERACT_ACROSS_USERS_FULL
+ * Caller side open (shell available, regular apps do not); Shell startup is not restricted by background startup pages. The package name must be ULTRON-PRO's own; no other components should be opened.
  */
 internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
     val component = intent.component ?: return START_INVALID_LINK
     val mine = runCatching { context.packageManager.getPackagesForUid(allowedUid)?.toList() }.getOrNull().orEmpty()
-    // Only ULTRON-PRO is transferred to this service; package name is rechecked (only class name is recognized if ULTRON-PRO 's package name cannot be traced)
+    // Only ULTRON-PRO can access this service; Package name verification again (if ULTRON-PRO package name cannot be found, only the class name is recognized)
     if (component.className != SystemIntents.OWN_PAGE_CLASS || (mine.isNotEmpty() && component.packageName !in mine)) return START_INVALID_LINK
-    // Every time we start a page from the top: the old page is cleared with its mission. The new one must be on top of the ULTRON-PRO screen
+    // Each time, you open a page from the beginning: the old page and its tasks are cleared, and the new one is always at the top of the ULTRON-PRO screen
     val page = Intent().setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     val options = launchOptions(displayId).toBundle()
     val ok = try {
@@ -250,11 +250,11 @@ internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
 }
 
 /**
- * Pages that can receive [intent], (package name, complete class name). If the system interface cannot be found on this side, ask the system service instead (see [ActivityQuery]); if neither is possible, it will be null.
- * [type] is the data type of the intent (to be given separately in the command).
+ * Pages that can accept [intent], (package name, full class name). If the system interface cannot be found on this side, it should instead ask the system service (see [ActivityQuery]); If none work, it is null.
+ * [type] is the data type of intent (to be provided separately in the command).
  */
 internal fun ShellService.activitiesFor(intent: Intent, type: String?): List<Pair<String, String>>? = try {
-    // It's not working without a page check
+    // Pages that haven't been exported can be found but won't launch (when searching with package names, they will mix in, like Taobao's search results pages): Assume no one has taken it
     context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
         .filter { it.activityInfo.exported }
         .map { it.activityInfo.packageName to it.activityInfo.name }
@@ -269,14 +269,14 @@ internal fun ShellService.packagesOf(task: Any): List<String> = listOf("baseActi
     (TASK_INFO.getField(it).get(task) as? ComponentName)?.packageName
 }
 
-/** Implementation of [ShellService.startView]. */
+/** [ShellService.startView] implementation. */
 internal fun ShellService.launchView(displayId: Int, action: String?, uri: String?, packageName: String?): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     ShellLinks.refuse(action, uri, packageName)?.let { return it }
     val intent = Intent(action ?: Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     uri?.let { intent.data = Uri.parse(it) }
     packageName?.let { intent.setPackage(it) }
-    // Web-based links to declared pages open without touching the internal pages of App
+    // Web-based links are only handed over to pages that declare that they can be accessed from the link and do not touch the app's internal pages
     if (action == null) intent.addCategory(Intent.CATEGORY_BROWSABLE)
     val candidates = activitiesFor(intent, null) ?: return START_ERROR
     if (candidates.isEmpty()) return START_UNRESOLVED
@@ -296,7 +296,7 @@ internal fun ShellService.launchView(displayId: Int, action: String?, uri: Strin
     if (ok) START_OK else START_ERROR
 }
 
-/** Implementation of [ShellService.startShare]. */
+/** [ShellService.startShare] implementation. */
 internal fun ShellService.launchShare(displayId: Int, packageName: String, text: String): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     val intent = ShareIntent.of(packageName, text)
@@ -314,7 +314,7 @@ internal fun ShellService.launchShare(displayId: Int, packageName: String, text:
     if (ok) START_OK else START_ERROR
 }
 
-/** Implementation of [ShellService.startShareFile]. */
+/** [ShellService.startShareFile] implementation. */
 internal fun ShellService.launchShareFile(displayId: Int, packageName: String, uri: String, mime: String, text: String): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
     val target = Uri.parse(uri)
@@ -333,10 +333,10 @@ internal fun ShellService.launchShareFile(displayId: Int, packageName: String, u
     if (ok) START_OK else START_ERROR
 }
 
-/** Implementation of [ShellService.startSystemAction]. */
+/** [ShellService.startSystemAction] implementation. */
 internal fun ShellService.launchSystemAction(displayId: Int, intent: Intent, asUltronPro: PendingIntent?): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
-    // ULTRON-PRO own compatible self-check page: Open directly to this screen as shell
+    // ULTRON-PRO's own compatibility self-check page: open directly to this screen as a shell
     if (intent.component?.className == SystemIntents.OWN_PAGE_CLASS) return startOwnPage(displayId, intent)
     if (!SystemIntents.allowed(intent.action, intent.dataString)) return START_INVALID_LINK
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -353,7 +353,7 @@ internal fun ShellService.launchSystemAction(displayId: Int, intent: Intent, asU
     }
     if (asShell) return START_OK
     if (asUltronPro == null) return START_ERROR
-    // Anzor 14 from PendingIntent sent a message to allow it to start the page from the backstage
+    // Starting from Android 14, the sender of a PendingIntent must explicitly state that it is allowed to launch the page from the background
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
     }

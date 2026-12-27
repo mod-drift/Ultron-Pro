@@ -51,7 +51,7 @@ class VoiceCallCopyTest {
     }
 
     @Test
-    fun `The front desk report says one word.,The text is blocked to the limit.`() {
+    fun `The front desk report says one word The text is blocked to the limit`() {
         assertEquals("The one that was booked, it's done: two at 7:00", deskReportSpeech(DeskReport(DeskEvent.Succeeded("t1", "Two at 7:00"), "Booking the papers")))
         assertEquals("The one that ordered the dailies, asking you: What time is it?", deskReportSpeech(DeskReport(DeskEvent.NeedsAnswer("t1", "What time is it?", null), "Booking the papers")))
         // Only the lines are cut by protocol; neither chat nor front desk
@@ -60,7 +60,7 @@ class VoiceCallCopyTest {
     }
 
     @Test
-    fun `The typographical list returns to the local area.`() {
+    fun `The typographical list returns to the local area`() {
         fun result(status: String) = buildJsonObject { put("status", status) }
         assertEquals("Processing", typedDeskResult(result("started")))
         assertEquals("Processing", typedDeskResult(result("queued")))

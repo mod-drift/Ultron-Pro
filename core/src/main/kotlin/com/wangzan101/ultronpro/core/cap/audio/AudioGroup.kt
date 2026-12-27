@@ -2,7 +2,7 @@ package com.wangzan101.ultronpro.core.cap.audio
 
 import com.wangzan101.ultronpro.core.tool.AgentTool
 
-/** Audio set: synthesize a sentence into a file, save the workspace audio into the music library, and let ULTRON-PRO take the initiative to say a sentence. Saving/speaking is only available with user permission. */
+/** Audio group: Combine a paragraph into a file, save workspace audio to the music library, and let ULTRON-PRO proactively say something. Save/speak is only available with user permission. */
 internal object AudioGroup {
     val tools: List<AgentTool> = listOf(AudioGenerate, AudioSave(ask = true), Speak)
 

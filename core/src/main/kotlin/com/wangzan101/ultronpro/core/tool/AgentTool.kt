@@ -7,21 +7,21 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The tool itself declares what it will do to the outside world.
- * Read: read-only (reading the screen, reading web pages, checking memory, reporting failure), read-only calls can be made directly;
- * Write: Change the screen, page or sandbox, only through the execution entry;
- * External: In addition to changing the interface, it is also possible to issue, pay, and submit according to the target element (the determination of irreversibility depends on its target).
+ * Read: read-only (screen read, web page reading, memory check, failure report, etc.), read-only calls can be performed directly;
+ * Write: Change the screen, page, or sandbox, and can only be accessed through the execution portal;
+ * External: In addition to changing the interface, it may also send, pay, or submit according to the target element (irreversible determination depends on its target).
  */
 enum class Risk { Read, Write, External }
 
-/** Entry tool: [Opens] is called to expand its group; [Alone] is sufficient for single use (listing Apps, reading the text of a URL), and the call does not expand. */
+/** Entry Tool: [Opens] Expand the set after calling; [Alone] Alone is enough (list the app, read the main text of a URL), do not expand the call. */
 enum class Entry { Opens, Alone }
 
-/** Can it be done at the same time as other calls? Default is one at a time. */
+/** Can it be done simultaneously with other calls; By default, one at a time. */
 enum class Concurrency { Serial, ParallelSafe }
 
 /**
- * What action the tool does. Where judgments are made based on actions (guarding, cropping, routes, batches, model division of labor...) all look at it, not the tool name;
- * On-screen actions and screen reading each have a tool with the same verb on several interfaces.
+ * What actions does the tool do? Areas where judgment is made by action (guarding, cropping, route, batch, model division of labor......) Look at it all, not the tool name;
+ * Actions on the screen and screen reading each have tools with the same verb in several interfaces.
  */
 enum class Verb {
     Observe, ListElements, Query, Collect, PhoneRun, DoEach, PhoneFind, PhoneExtract, PhoneDialog, PhoneEvent, PhoneGesture, PhoneCommand, Screenshot, ViewPastScreens, ViewUserScreen, Describe, FindVisually, Diagnose,
@@ -48,25 +48,25 @@ enum class Verb {
     SelfOpenBrowser, SelfSearch, SelfSites, SelfLogin, SelfConfirmLogin, SelfFavorites, SelfUserPage,
 }
 
-/** Tool declarations retrieved by name. */
+/** Tool declarations found by name. */
 interface ToolInfo {
     val name: String
     val verb: Verb
-    /** The ability to id; the core's own tool is null. */
+    /** Id of the assigned capability; The core's own tool is null. */
     val capability: String?
-    /** Can enter multiple steps (do_steps) at once. */
+    /** Can be placed in multiple steps at once (do_steps). */
     val batchable: Boolean
-    /** Remember and play back the experience route. */
+    /** Remember the experience route and replay it. */
     val routable: Boolean
-    /** The statement on the interface; the tool name is displayed when it is not available. */
+    /** Interface terms; Display the tool name if not available. */
     val label: String?
-    /** In the sandbox. `ultronpro phone <Operation>` It's a good thing.(Cellular ability, text.);The rest were rejected. */
+    /** The 'ultronpro phone <Operation>' in the sandbox can adjust it (phone capability, result is text); All others are rejected. */
     val sandboxCallable: Boolean get() = false
 }
 
 /**
- * Search tool declarations by name; unknown names are null. [former] Recognize the name before the name change as the current name (used when reading old running records, see LegacyNames);
- * [names] Only the currently registered names.
+ * Search tool declarations by name; Unrecognized names are null. [former] Recognize the name before the rename as the current one (used when reading old runtimes, see LegacyNames);
+ * [names] Only the currently registered name is available.
  */
 class ToolIndex(tools: Collection<ToolInfo>, private val former: (String) -> String? = { null }) {
     private val byName: Map<String, ToolInfo> = tools.associateBy { it.name }
@@ -77,17 +77,17 @@ class ToolIndex(tools: Collection<ToolInfo>, private val former: (String) -> Str
 
     fun verb(name: String?): Verb? = get(name)?.verb
 
-    /** The name of the tool that performs this action: [capability]. If it is given, only the one with that capability (the group whose core tool is null) will be found. If it is not given, the first registered one will be taken. */
+    /** The tool name for this action: [capability] Only looks for the ability when given (the core tool is null); if not given, register first. */
     fun nameOf(verb: Verb, capability: String? = null): String? =
         byName.values.firstOrNull { it.verb == verb && (capability == null || it.capability == capability) }?.name
 
-    /** Screen capability What is the name of the tool that performs the same action in [from] that set [to]; if not, it is null. */
+    /** Screen ability: What is the name of the tool that performs the same action in the [[from] set; Not null. */
     fun counterpart(name: String, to: String): String? = get(name)?.let { nameOf(it.verb, to) }
 }
 
 /**
- * A tool: definition (name, description, parameters) + declared risk + execution. New tool = Add an implementation and register it in the corresponding capability. The distributor does not know the specific tool.
- * The states are all in [ToolContext], and the tool itself is stateless.
+ * A tool: define (name, description, parameters) + declare risk + execute. New tool = Add an implementation and register it in the capability; the distributor does not recognize the specific tool.
+ * The state is all in [ToolContext], and the tool itself is stateless.
  */
 internal interface AgentTool : ToolInfo {
     val def: ToolDef
@@ -95,87 +95,87 @@ internal interface AgentTool : ToolInfo {
     override val batchable: Boolean get() = false
     override val routable: Boolean get() = false
     override val label: String? get() = null
-    /** (b) Unmoved screen (sandbox category): but lock the level and do not go into the screen guard, the result is that the file is not a screen image. */
+    /** Unmoving screen (sandbox type): However, in locking the screen level and not entering the screen guard, the resulting image is a file, not the screen image. */
     val offScreen: Boolean get() = false
     val risk: Risk
     /** A read tool may have an optional write mode; that invocation must use the execution entry point. */
     fun readOnly(args: JsonObject): Boolean = readOnly
-    /** Non-interface capabilities can directly declare approval risks; interface tools are still judged based on the target and current observation. */
+    /** Non-interface capabilities can directly declare approval risks; Interface tools still judge by target and current observation. */
     val approvalRisk: ApprovalRisk? get() = null
-    /** The approval risk declared according to the parameters of this call (some calls of the same tool require it, and some do not, such as the root command); the default is the same as [approvalRisk]. */
+    /** Declare approval risks based on the parameters used this time (some require the same tool to be called, others not to use, such as the root command); Default is the same as [approvalRisk]. */
     fun approvalRisk(args: JsonObject): ApprovalRisk? = approvalRisk
     val concurrency: Concurrency get() = Concurrency.Serial
-    /** Irreversible judgment depends on what to look at the target of this call; the tool of External must be given, and the rest is null (no judgment). */
+    /** Irreversibility determination: What to use to view the target of this call; External tools must be provided; the rest are null (no penalty). */
     val gateTarget: GateTarget? get() = null
-    /** If you don’t move the interface, the actions inside it will be returned one by one through the execution entrance (page script): However, the lock screen level cannot be called as a read-only call. */
+    /** If you don't move the interface, the actions inside are returned one by one through the execution entry (page script); however, lock-screen levels cannot be called as read-only. */
     val composite: Boolean get() = false
     /**
-     * The actions inside each have their own execution entry and time limit (page script, do_each, sandbox command), or there is another complete task cycle (subagent):
-     * The outer layer no longer covers the total time limit of single-step actions ([com.wangzan101.ultronpro.core.action.OriginPolicy.actionCapMs]), otherwise the normal long container will be cut off.
+     * Actions inside each go through execution entry points, time limits (page scripts, do_each, sandbox commands), or inside another complete task loop (sub-agent):
+     * The outer layer no longer has a total time limit for single-step action ([com.wangzan101.ultronpro.core.action.OriginPolicy.actionCapMs]), otherwise the normal long container will be broken.
      */
     val boundedInside: Boolean get() = composite
     /**
-     * The power group offers the entrance when it's in the room.(See [ToolGroups]):Short notes for the collection.(prompts/entries/<Toolname>.md),expand and then replace the full text.
-     * Not the entry is null.
+     * The entry point provided when the ability group is stored (see [ToolGroups]): When retracted, use a short description (prompts/entries/<Tool name>.md), then expand and switch back to the full text.
+     * Not an entry is null.
      */
     val entry: Entry? get() = null
-    /** A general tool that does not belong to any ability and is only provided when the groups with screens are expanded (takeover, reporting obstacles, and reviewing the screen). */
+    /** It does not belong to any ability, and is only available as a general tool when deploying the groups with screens (taking over, reporting obstacles, reviewing screens). */
     val withScreens: Boolean get() = false
     /**
-     * If you cancel the call, nothing will be lost (just wait, or just ask to see the diagram model, without moving the interface): cancel as soon as the user interrupts,
-     * The result is reported as [com.wangzan101.ultronpro.core.run.SKIPPED_FOR_NEW_MESSAGE], the model reads this sentence first, and adjusts it again if needed.
+     * Calls that remove and leave nothing (just waiting, or only ask about the image model or the interface): withdraw as soon as the user interjects,
+     * The result is [com.wangzan101.ultronpro.core.run.SKIPPED_FOR_NEW_MESSAGE], the model reads this sentence first, and adjusts it again if needed.
      */
     val yieldsToSteer: Boolean get() = false
 
     override val name: String get() = def.name
-    /** The definition sent to the model; according to this task, there are several screens and additional parameter tools (surface) to cover it. */
+    /** Definition sent to the model; For this task, several screens and additional parameters are used to overwrite it. */
     fun def(ctx: ToolContext): ToolDef = def
-    /** Indicate which file it comes from (prompts/tools/<file>.md); the default name is the same, if several tools share a template, write it separately. */
+    /** Specify which file it comes from (prompts/tools/<file>.md); By default, the same name is used; when multiple tools share a template, it is written separately. */
     val promptFile: String get() = name
     val description: String get() = def.description
-    /** The JSON schema of the parameters (the one sent to the model). */
+    /** The JSON schema of the parameter (the one sent to the model). */
     val params: String get() = def.spec().parametersJsonSchema
 
     /**
-     * Which screen this call works on (the id of the screen capability): the screen tool is your own; it refers to which screen is determined by the parameters of the general tool to see the parameters; the rest are null (unchanged).
-     * Based on this, the distributor remembers which screen it is operating on before calling.
+     * This call targets which screen (screen capability ID): Screen Tools are on your own; It refers to which screen is determined by parameters using a general tool to view parameters; The rest are null (unchanged).
+     * The distributor then notes which screen it is operating on before calling.
      */
     fun aimAt(o: JsonObject): String? = capability
 
-    /** Whether this task can be called (depends on the configuration: whether there is a graph model, skill catalog, web port...). */
+    /** Can this task be called (check configuration: whether there is a graph model, skill directory, web portal, ......). */
     fun available(ctx: ToolContext): Boolean = true
 
-    /** Whether to enter the tool list sent to the model at this time; the default is the same as [available]. */
+    /** Whether to include the list of tools sent to the model at this moment; Default is the same as [available]. */
     fun offered(ctx: ToolContext): Boolean = available(ctx)
 
     suspend fun execute(a: Args, ctx: ToolContext): ToolExecution
 
-    /** The screen after the action is included in the result after success (when the screen with the action is on), the main model that can view the picture is attached with an additional frame. */
+    /** After success, the result shows the screen after the action (when the action screen is on), and the main model that can view the image is attached to an additional frame. */
     val showsScreenAfter: Boolean get() = false
 
     /**
-     * Actions that change the interface (click, enter, clear, key, return, slide...): The distributor looks at the screen (element table + picture) before and after the action,
-     * Write the actual effect into the effect field of the result (see ActionEffect on the interface status side). Only reads the screen, no other actions are taken.
+     * Change interface actions (click, input, clear, key, back, swipe......): The distributor glances at the screen before and after each action (element table + screen),
+     * Write the actual effect into the effect field of the result (see ActionEffect on the interface state side). Read-only screen, no additional actions performed.
      */
     val reportsEffect: Boolean get() = false
 
-    /** Enter the action list (actions that will change or go to in mobile phones, web pages, and sandboxes); when [wideTarget] is used, the object will be longer. */
+    /** Entering the action list (actions that change or go to in mobile, web, sandbox); [wideTarget] The object is kept longer. */
     val logged: Boolean get() = false
     val wideTarget: Boolean get() = false
-    /** The object written in the action list; when writing the name of the element by number, get the latest screen read of this screen from [ctx]. */
+    /** Objects listed in the action list; To write the name of an element by number, retrieve the most recent screen read from [ctx]. */
     fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = null
-    /** The input text written in the action list (only when it is confirmed that it is not a password box). */
+    /** Input text written in the action list (only when confirmed it is not a password box). */
     fun logTyped(o: JsonObject, r: ToolExecution): String? = null
 
     /**
-     * The model in the result may be referenced in the final answer, and no other observations are given when executing (which web page is opened, the output of the command...); the distributor combines them with the results in the result
-     * [ToolExecution.observations] are recorded together with the verification materials. [log] contains a small amount of status across tools (listed App names, written files).
+     * In the results, the model may reference or execute without additional observations (which webpage was opened, command output, ......); The distributor puts them into the results
+     * [ToolExecution.observations] Record it together in the verification materials. [log] shows a small number of cross-tool statuses (listed app names, written files).
      */
     fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> = emptyList()
 }
 
-/** Tools that will change the status of the screen and page: to pass the lock screen/pause level. Following the stated risks, non-moving screen and page scripts are not among them. */
+/** Tools that change screen or page states: to pass lock screens or pause levels. Released by the risk of a statement, the screen is not moving with the page script included. */
 internal val AgentTool.writesScreen: Boolean get() = risk != Risk.Read && !offScreen && !composite
 
-/** Can read-only calls be made: read-only, move the screen (there are guards for those that don’t move the screen), and not page scripts. */
+/** Can read-only calls be used: read-only, screen movement (if screen is not moved, there are guards), not page scripts. */
 internal val AgentTool.readOnly: Boolean get() = risk == Risk.Read && !offScreen && !composite

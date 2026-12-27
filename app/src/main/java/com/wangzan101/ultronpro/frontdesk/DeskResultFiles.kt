@@ -11,11 +11,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * A file for a task handed to the user (recorded by its sub-session in the latest round, see [DeskNotifier.taskOutput]), used in two places by the front desk:
- * When the user asks for the details of the result, the frontend reads the entire text document ([documents]); then when a new task is assigned as a result of this result, these files are put into the workspace of the new task ([carry]).
+ * A file assigned to a user for a task (the most recent subsession is recorded in [DeskNotifier.taskOutput]), and two places used by the front end:
+ * When users ask for detailed results, the front desk reads the entire text document ([documents]); Then, when assigning a new task as a result, place these files into the new task's workspace ([[carry]).
  */
 internal object DeskResultFiles {
-    /** Read the document to the front desk in text; for other documents (pictures, table files, compressed packages...) only give names. */
+    /** Documents read to the front desk by text; Others (images, table files, compressed files, ......) Only give names. */
     private val TEXT = setOf("md", "markdown", "txt", "csv", "tsv", "json", "html", "htm", "xml", "yaml", "yml", "log")
 
     fun documents(context: Context, conversations: ConversationStore, taskId: String): List<DeskDocument> =
@@ -26,7 +26,7 @@ internal object DeskResultFiles {
             DeskDocument(f.name, text)
         }
 
-    /** Copy the files given to the user by [sourceTask] to [child], return the drop (sandbox path, bytes); skips that cannot be read. */
+    /** Copy the file assigned to the user with task [sourceTask] into /workspace/inbox/ in [child], and return the stored (sandbox path, bytes); Skip the unreadable parts. */
     suspend fun carry(context: Context, conversations: ConversationStore, sourceTask: String, child: String): List<Pair<String, Long>> {
         val files = DeskNotifier.taskOutput(conversations, sourceTask).files
         if (files.isEmpty()) return emptyList()

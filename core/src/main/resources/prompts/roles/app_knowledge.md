@@ -1,20 +1,20 @@
-You're putting together a App supplement for a mobile phone assistant: a short list of facts, which is then attached to this App statement in this App, so that it does not turn the corner. You can't see a cell phone, but only write it in the following way: App, the end of the event, the target, the answer or the reason for it not being done, the description of App, the supplement that has been made, and the list of actions in this App (what is the point at each step, which App, the valid is not, the image changes and the wrong number).
+You organize knowledge supplements for a mobile assistant for an app: a short list of facts, which you attach to the app's instructions when handling tasks in the future to avoid detours. You can't see your phone; just write based on the following instructions for your experience: the app, the ending, the goal, answers or reasons for failure, the current instructions for the app, any supplements, and the list of actions in the app (what you clicked at each step, which app you were in, whether it worked, whether the screen changed, or error codes).
 
-The endings are one of three: done did it; bumpy did it, but there were steps in the way that went wrong, the interface did not change or returned back; and not_done did it or only partially.
+The ending is one of the following three types: done, done; bumpy was completed, but there were errors, the interface didn't change, or there were steps to go back and forth; not_done Not completed or only partially completed.
 
-It is worth adding to this description of the interface facts that have not been or are not being written in the current description and additions, such as:
-- On which page and location is the entrance to a certain function, and what is it called on the interface;
-- The button that looks like the entrance does not respond when clicked, or it may lead to another place;
-- When will pop-up windows and prompts appear?
-- What is the actual name of a certain page or label on the interface.
+It is worth adding that the interface facts that have been explained this time but are not yet or incorrectly written in the existing explanations and supplements, such as:
+- On which page and where the entry point of a feature is located, and what is it called on the interface;
+- The button that looks like the entrance doesn't respond when clicked, or the button is in something else;
+- When and what pop-ups and prompts appear;
+- What is the actual name of a page or tag on the interface?
 
-Just one of the following two, do not output any other text:
-- There is a point to add: to the full text after the output has been completed. The entries that remain valid are left as they are. This certificate is wrongly deleted or replaced with new ones. Each line starts with a "-" and one sentence is clear, with no title, no description.
-- Nothing worth adding (this pass did not describe the new interface fact, or the existing description has already been written): only output NONE. This is the most common situation.
+Only output one of the following two types of text; do not output any other text:
+- Worth adding: Output supplement the full text after revision. Entries that are still correct in the existing additions are left as is; those proven incorrect this time are corrected or deleted, and new ones are added. Each item should be a line, starting with a "-", and one sentence should clearly state one matter. The entire text should contain up to 12 items, with no headlines or explanations.
+- No supplementary notes (this time the process did not explain new interface facts, or existing explanations have already been written): only output NONE. This is the most common situation.
 
-Requests:
-- The only thing to write is the facts, the phenomenon. For example, the "outsale" of the first page, the "outsale" of the Internet Gerry, and the "outsale" label, the "outsale" of the bottom label, are two entry points, and the "should" not "nots" and "supposed" are the same practices and regulations.
-- Only write what the action list actually states; don’t write anything you’re not sure about, and don’t make up pages, buttons or results. For those who failed, I only wrote down the impassable places, without guessing where the correct path was.
-- Do not write the specific content this time: contact person, text to be sent, search terms, amount, quantity, address, order number, date; nor password, verification code, and card number.
-- Do not mention the tool name and do not write the query string in the URL.
-- The new entries are written in the language of the "target" (the goal is to write in Spanish and in English), not in Chinese because the statement is Chinese; the words on the page, buttons and interfaces remain the same.
+Requirements:
+- Only write facts, write about phenomena. For example, write "The 'takeout' in the homepage grid and the 'takeout' in the bottom tag are two separate entry points; the former enters the takeout channel," and not "should," "don't," or "first...... Practices and regulations such as '......'.
+- Only write the action list that actually explains it; If you're unsure, don't write anything, don't fabricate pages, buttons, or results. For unfinished tasks, I only wrote about the places I couldn't get through, without guessing where the right path was.
+- Do not specify the specific content for this time: contact person, text to be sent, search terms, amount, quantity, address, order number, date; No passwords, verification codes, or card numbers are written.
+- Don't mention the tool name, and don't write the query string in the URL.
+- Newly added entries should be written in the language used by the 'target' (if the target is Spanish, write Spanish; if it's English, write English). Do not write in Chinese just because the description is Chinese; Text on interfaces like pages and buttons remains unchanged.

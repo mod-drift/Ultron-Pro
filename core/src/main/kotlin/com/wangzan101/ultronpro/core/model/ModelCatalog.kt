@@ -17,12 +17,12 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- *A model listed by the service provider. If the capability field is null, it means that the interface is not provided, and the caller will use its own initial value. I won’t guess here.
+ * A model listed by the service provider. If the capability field is null, it means the interface is not provided; the caller uses its own initial value, so I won't guess here.
  *
- * Some service providers use different interface protocols for models under a Key. The protocol and address (`api` table) are written for each model in the list.
- * [endpoint] is the one that ULTRON-PRO will say. When calling this model, select the adapter and address according to it; when it is null, select the interface type of the service provider.
- * [unsupportedApis] is a protocol name that is stated but not mentioned by ULTRON-PRO: such a model call must fail and will not be selected (see [usable]).
- * [chat] is the interface, it does not say that it is a dialogue model (`type` is chat / embedding / rerank..., or whether there is text in the output modal); if it does not say, it is null.
+ * Some service providers use different interface protocols for models under one Key, listing the protocol and address for each model (`api` table).
+ * [endpoint] is the one ULTRON-PRO will mention; when calling this model, select the adapter and address accordingly; When null, according to the service provider's interface type.
+ * [unsupportedApis] is a protocol name that ULTRON-PRO does not mention: such a model call will inevitably fail and will not be selected (see [usable]).
+ * [[chat] is whether the interface says it is a dialogue model (`type` is chat / embedding / rerank..., or whether the output mode contains text); It wasn't said to be null.
  */
 data class ListedModel(
     val id: String,
@@ -34,23 +34,23 @@ data class ListedModel(
     val endpoint: ModelEndpoint? = null,
     val unsupportedApis: List<String> = emptyList(),
     val chat: Boolean? = null,
-    /** The thinking gear clearly given by the service provider; null means unknown, and the empty list means there is no optional gear. Keep the order of service providers. */
+    /** The service provider's clearly defined thinking level; null means unknown, and an empty list means no selectable tiers. Preserve the order of service providers. */
     val reasoningEfforts: List<String>? = null,
     /**
-     * The service provider specifies the thinking methods accepted by this model (those supported in the Anthropic list `capabilities.thinking.types`,
-     * Such as `adaptive`, `enabled`, `disabled`); null means not said.
+     * The service provider specifies the way of thinking this model accepts (the types supported in the Anthropic list `capabilities.thinking.types`,
+     * For example, `adaptive`, `enabled`, `disabled`); null means he didn't say anything.
      */
     val thinkingTypes: List<String>? = null,
     /**
-     * The interface specifies which protocols this model can use (some aggregation services are given with `supported_endpoints`, such as `/chat/completions`,
-     * `/messages`);null means not said. Calling with an interface type that is not among them must fail, see [ModelProtocol.ofPath].
+     * The interface specifies which protocols this model can follow (some aggregation services use `supported_endpoints`, such as `/chat/completions`,
+     * `/messages`); null means he didn't say anything. Calling with an interface type not included in it will inevitably fail, see [ModelProtocol.ofPath].
      */
     val protocols: List<ModelProtocol>? = null,
 ) {
     val usable: Boolean get() = endpoint != null || unsupportedApis.isEmpty()
 }
 
-/** The interface protocol recognized by the `api` table in the model list; [wire] is the key name in the table. */
+/** Interface protocols recognized by the `api` table in the model list; [wire] is the key's name. */
 enum class ModelProtocol(val wire: String) {
     /** OpenAI Chat Completions, called by [OpenAiCompatModel]. */
     ChatCompletions("chat-completions"),
@@ -58,18 +58,18 @@ enum class ModelProtocol(val wire: String) {
     Messages("messages"),
     /** Gemini generateContent, called by [GeminiModel]. */
     GenerateContent("generate-content"),
-    /** OpenAI Responses, called by [ResponsesModel]. Ranked last: the same model has also written the first few, so the first few are still used. */
+    /** OpenAI Responses, called by [ResponsesModel]. Last of the lineup: the same model also includes the previous ones, so continue to use the first few as usual. */
     Responses("responses");
 
     companion object {
         fun of(wire: String?): ModelProtocol? = entries.firstOrNull { it.wire == wire }
 
         /**
-         * Recognize the protocol by endpoint path: Some aggregation services use `supported_endpoints` to determine which endpoints each model can reach (`/chat/completions`,
-         * `/messages`、`/responses`、`/v1beta/models/{Model}:generateContent`),Write path only without protocol name. null。
+         * Protocol recognition by endpoint path: Some aggregation services use `supported_endpoints` to specify which endpoints each model can traverse ([`/chat/completions`,
+         * '/messages', ['/responses', ['/v1beta/models/{model}:generateContent'), only the path is written, not the protocol name. Cannot recognize as null.
          *
-         * Only recognizes the Gemini generation endpoint of `…:generateContent`: bare `/models` (or `/v1/models`, `/provider/v1/models`)
-         * It is the end point of a column model, and it is not a matter of moving, and it is a matter of saying that "can produce" would allow a model that should not be tried to be tried once, so it is better to be unrecognized.
+         * Only recognize `…:generateContent` Gemini generation endpoints: bare `/models` (or `/v1/models`, `/provider/v1/models`)
+         * It lists the model's endpoints; listing them doesn't mean they can be manipulated. If you judge 'can generate' the model you shouldn't have tested, it's better not to recognize it.
          */
         fun ofPath(path: String?): ModelProtocol? {
             val p = path?.trim()?.trimEnd('/')?.lowercase() ?: return null
@@ -85,14 +85,14 @@ enum class ModelProtocol(val wire: String) {
 }
 
 /**
- * An interface specified separately by a model: protocol, address given in the list ([baseUrl], which is the root of this protocol, such as `…/anthropic/v1`),
- * And the compatible interface places the thinking content in the field ([reasoningField], such as `reasoning_content`; not mentioned as null).
+ * An interface specified individually by a model: protocol, address given in the list ([baseUrl], which is the root of the protocol, e.g., `…/anthropic/v1`),
+ * and which field the compatibility interface places the thought content ([reasoningField], such as `reasoning_content`; It was not said to be null).
  */
 data class ModelEndpoint(val protocol: ModelProtocol, val baseUrl: String, val reasoningField: String? = null) {
     /**
-     * Base URL passed to the adapter. The adapter itself connects to the version path: [AnthropicModel] connects to `/v1/messages`, [GeminiModel] connects to
-     * `/v1beta/models/…`, so remove the paragraph at the end of the list address to avoid duplication; Chat Completions only connects to `/chat/completions`,
-     * Responses only connects to `/responses` and is used as is.
+     * Base URL passed to the adapter. The adapter itself connects to the version path: [AnthropicModel] to `/v1/messages`, [[GeminiModel] to the version
+     * `/v1beta/models/…`, so remove the segment at the end of the list address to avoid duplication; Chat Completions only accepts `/chat/completions`,
+     * Responses only takes `/responses`, used as-is.
      */
     val adapterBaseUrl: String
         get() {
@@ -105,24 +105,24 @@ data class ModelEndpoint(val protocol: ModelProtocol, val baseUrl: String, val r
         }
 }
 
-/** Why the column model failed; [text] is the reason for people to see. */
+/** Why column models fail; [text] is the reason people see it. */
 enum class ListFailure(val text: String) {
-    BadUrl("The interface address is not correct. Start with http:// or https://"),
-    Auth("API Key invalid or not authorized"),
-    /** The pasted Key contains characters that cannot be placed in the HTTP header. The request was not sent. */
-    IllegalKey("API Key contains unserviceable characters, please paste only the key itself"),
-    Quota("The account level is exhausted"),
-    RateLimited("Requesting too often. Please try again later"),
-    Network("Not connected to this address. Check the network and interface"),
-    ProxyUnreachable("No network agent connected to or the agent not forwarding this request; please check settings"),
-    ProxyAuth("Network agent rejected account number or password. Check settings"),
+    BadUrl("The interface address is incorrect and should start with http:// or https://"),
+    Auth("API Key is invalid or lacks permission"),
+    /** The pasted Key contains characters that cannot fit into the HTTP header. The request was not issued. */
+    IllegalKey("API Key contains unusable characters; please paste only the key itself"),
+    Quota("Account limit has been exhausted"),
+    RateLimited("Requests are too frequent, please try again later"),
+    Network("If you cannot reach this address, please check the network and interface addresses"),
+    ProxyUnreachable("Unable to connect to the network agent, or the agent did not forward the request; Please check Settings › Network Proxy"),
+    ProxyAuth("The network proxy has rejected the account or password; please check Settings › Network Proxy"),
     NotSupported("This service does not provide a list of models"),
-    Server("There's been a temporary error in the service. Please try again later"),
-    BadResponse("The contents returned are not clear. Check the interface address and the interface type"),
+    Server("Service is temporarily incorrect; please try again later"),
+    BadResponse("If the returned content is unclear, please check the interface address and interface type"),
     ;
 
     companion object {
-        /** The request was not sent: The problem with the agency section is to be honest, and the others cannot be connected. */
+        /** Request not sent: The issue with the proxy section is honest; other issues are not connected. */
         fun of(e: Throwable): ListFailure = when ((e as? ModelError.Proxy)?.failure) {
             ProxyFailure.Unreachable -> ProxyUnreachable
             ProxyFailure.AuthFailed -> ProxyAuth
@@ -132,7 +132,7 @@ enum class ListFailure(val text: String) {
 }
 
 sealed interface ModelListResult {
-    /** [fromCatalog]: This company cannot list models. [models] is the list of models built in ULTRON-PRO (see [ModelFacts.listed]). */
+    /** [fromCatalog]: This brand cannot list models; [models] is the built-in model list for this brand in ULTRON-PRO (see [ModelFacts.listed]). */
     data class Ok(val models: List<ListedModel>, val fromCatalog: Boolean = false) : ModelListResult
     data class Failed(val reason: ListFailure, val detail: String = "") : ModelListResult {
         val message: String get() = if (detail.isEmpty()) reason.text else "${reason.text}($detail)"
@@ -140,21 +140,21 @@ sealed interface ModelListResult {
 }
 
 /**
- * The following is a list of the available models from the public "list model" interface:
- * - OpenAI compatible: `GET {base}/models` (Bearer). Only return the id truthfully; with `context_length`,
- * `architecture.input_modalities`, `supported_parameters` and other fields (some aggregation services will provide) the ability to fill in.
- * Also recognize another way of writing: `capabilities.tools.supported`, `capabilities.reasoning.supported`, `limit.context`,
- *   `modalities.input` (with a `image/…` that is visible), and a `api` table given to the address by agreement (see [ListedModel.endpoint]).
- * The `models` table is listed using the ChatGPT account: the name is in `slug`, the display name is in `display_name`, only the `visibility` is `list`, and the order of the server is maintained;
- * Give `input_modalities`, `context_window`, `supported_reasoning_levels` the correct implementation.
- * - Anthropic:`GET {base}/v1/models`, press `after_id` to turn the page; `max_input_tokens` is the context,
- * `capabilities.image_input` / `capabilities.thinking` is for picture viewing and reasoning. Does not give tool call information.
- * Thinking levels are filled in `capabilities.effort` and `capabilities.thinking.types` item by item (see [anthropicEfforts]).
- * - Gemini:`GET {base}/v1beta/models`, press `pageToken` to turn pages; only those that can `generateContent` are left,
- * `inputTokenLimit` is context, `thinking` is reasoning. It does not provide tool calling and image viewing information, nor does it provide thinking gear.
+ * Use the publicly available "List Models" interface from various vendors to retrieve available models:
+ * - OpenAI compatible: `GET {base}/models` (Bearer). Returns only the actual ID of the id; with `context_length`,
+ *   `architecture.input_modalities`, [`supported_parameters` (some aggregation services provide them) to fill in the capability.
+ *   Also recognize another form of writing: `capabilities.tools.supported`, [`capabilities.reasoning.supported`, `limit.context`,
+ *   `modalities.input` (If you have `image/…`, you can view the diagram), and the `api` table assigned to addresses according to the protocol (see [ListedModel.endpoint]).
+ *   The list for ChatGPT accounts is `models`]: names in `slug`, display names in [`display_name`, leaving only `visibility` as `list`, maintaining server order;
+ *   Provided `input_modalities`, [`context_window`, [`supported_reasoning_levels` as filled.
+ * - Anthropic: `GET {base}/v1/models`, press `after_id` to turn the page; `max_input_tokens` is the context,
+ *   `capabilities.image_input` / [`capabilities.thinking` is for looking at the picture and reasoning. Do not call information to the tool.
+ *   Think levels should be filled in item by item `capabilities.effort` and `capabilities.thinking.types` (see [anthropicEfforts]).
+ * - Gemini: `GET {base}/v1beta/models`, press `pageToken` to turn the page; Only those that can `generateContent` are retained,
+ *   `inputTokenLimit` is the context, `thinking` is the reasoning. No tool calls, image viewing information, or thinking gear settings.
  */
 class ModelCatalog(private val http: OkHttpClient) {
-    // Each request from a different method, headers:, is headed (see [ClientHeaders]); the head of Key is added here
+    // Headers for each method: each request has a header (see [ClientHeaders]); The Key's head is added here by itself
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun openAiCompat(baseUrl: String, apiKey: String?, headers: Map<String, String> = emptyMap()): ModelListResult = run {
@@ -178,7 +178,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         val base = endpoint(baseUrl.trim().trimEnd('/').removeSuffix("/v1"), "/v1/models") ?: return@run badUrl()
         val all = mutableListOf<ListedModel>()
         var after: String? = null
-        // Some of the transit gateways do not recognize `limit` or simply do not have a column model interface, go back to a general 400: remove the parameters and ask again, or 400, as if it did not support the column model and allow users to fill it in hand-written
+        // Some relay gateways don't recognize `limit` or simply don't have a column model interface, instead returning a general 400: remove the parameters and ask again, or just pretend 400 doesn't support column models and let users fill in manually
         var limit = true
         repeat(MAX_PAGES) {
             val url = base.newBuilder().apply { if (limit) addQueryParameter("limit", "1000") }
@@ -222,7 +222,7 @@ class ModelCatalog(private val http: OkHttpClient) {
     }
 
     private fun openAiModel(o: JsonObject): ListedModel? {
-        // ChatGPT account line model (`models` table) with a name in `slug`, a name displayed in `display_name`, only `visibility` for list
+        // When using a ChatGPT account to list models ([`models` table), the name is in [`slug`, the display name is in [`display_name`, leaving only `visibility` as the list
         o.str("visibility")?.let { if (it != "list") return null }
         val id = (o.str("id") ?: o.str("slug"))?.takeIf { it.isNotBlank() } ?: return null
         val arch = o["architecture"] as? JsonObject
@@ -236,7 +236,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         val caps = o["capabilities"] as? JsonObject
         val modalIn = ((o.obj("modalities")?.get("input") ?: o["input_modalities"]) as? JsonArray)
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        // The list of DeepSeek is written in `effort.supported_levels` (there is also `default_level`, which is not used here)
+        // The DeepSeek list is written in `effort.supported_levels` (there is also `default_level`, which is not used here)
         val reasoningLevels = (o["supported_reasoning_levels"] ?: caps?.obj("reasoning")?.get("effort")
             ?: o.obj("effort")?.get("supported_levels")) as? JsonArray
         val efforts = reasoningLevels?.mapNotNull { level ->
@@ -244,12 +244,12 @@ class ModelCatalog(private val http: OkHttpClient) {
                 ?.trim()?.takeIf { it.isNotEmpty() }
         }?.distinct()
         val api = o.obj("api")
-        // Some of the polymer services don't give `api` tables, and use `supported_endpoints` to write about the endpoints that this model can take
+        // Some aggregation services do not provide a `api` table, but instead use `supported_endpoints` to write which endpoints the model can reach
         val protocols = (o["supported_endpoints"] as? JsonArray)
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(ModelProtocol::ofPath) }
             ?.distinct()
             ?.takeIf { it.isNotEmpty() }
-        //A model may write several protocols: Take the first one in the order of Chat Completions, Messages, generateContent, and Responses
+        // A model might write several protocols: in the order of Chat Completions, Messages, GenerateContent, Responses, and the first one that will be spoken
         val endpoint = api?.let { a ->
             ModelProtocol.entries.firstNotNullOfOrNull { p ->
                 val e = a.obj(p.wire) ?: return@firstNotNullOfOrNull null
@@ -260,7 +260,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         return ListedModel(
             id = id,
             displayName = (o.str("name") ?: o.str("display_name")).orEmpty(),
-            // Some gateways are only for reflection parameters, and there are no toolss at this time.
+            // Some gateways only list thinking parameters; if you don't list tools, it doesn't mean tool calls are not supported.
             toolCalls = caps?.obj("tools")?.bool("supported") ?: caps?.bool("tools")
                 ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls")
                 ?: params?.takeUnless { it.all(::isReasoningParam) }?.let { "tools" in it },
@@ -277,7 +277,7 @@ class ModelCatalog(private val http: OkHttpClient) {
             chat = when (o.str("type")?.lowercase()) {
                 in CHAT_TYPES -> true
                 in NON_CHAT_TYPES -> false
-                // The only ones who come out are not talking models; the only ones who do not write down words
+                // Dialogue models that only produce images and sounds are not dialogue models; Written text is not recorded separately
                 else -> outputs?.takeIf { "text" !in it }?.let { false }
             },
         )
@@ -303,9 +303,9 @@ class ModelCatalog(private val http: OkHttpClient) {
     }
 
     /**
-     * Optional thinking gear for Anthropic model: only given when it accepts adaptive thinking (`adaptive`, the gear is set to `output_config.effort`),
-     * The gears are the supported levels marked in `capabilities.effort`; turning off thinking (`disabled`) is also accepted, with a `none` in front.
-     * Only accept budget thinking (`enabled` + `budget_tokens`) or no level, there is no optional level.
+     * Optional thinking levels for the Anthropic model: only when it accepts adaptive thinking (`adaptive`, with the gear set to [`output_config.effort`),
+     * The level is the one marked with the supported levels in `capabilities.effort`; Also accepts turning off thinking ([`disabled`), adding a stop `none` in front.
+     * Only budget-based thinking (`enabled` + [`budget_tokens`) or no tier is accepted; no selectable tiers are available.
      */
     private fun anthropicEfforts(effort: JsonObject?, types: List<String>): List<String> {
         val levels = effort?.takeIf { it.bool("supported") == true }?.supportedKeys().orEmpty()
@@ -314,7 +314,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         return listOfNotNull("none".takeIf { "disabled" in types }) + levels
     }
 
-    /** `{"a":{"supported":true},"b":{"supported":false},"supported":true}` is marked with supported subkeys: `[a]`. */
+    /** `{"a":{"supported":true},"b":{"supported":false},"supported":true}` indicates supported subterms: `[a]`. */
     private fun JsonObject.supportedKeys(): List<String> = keys.filter { (this[it] as? JsonObject)?.bool("supported") == true }
 
     private fun geminiModel(o: JsonObject): ListedModel? {
@@ -387,7 +387,7 @@ class ModelCatalog(private val http: OkHttpClient) {
 
     private class Failure(val result: ModelListResult.Failed) : Exception(result.message)
 
-    /** Failure to return 400 for known reasons (see the last file of [failureFor]). */
+    /** Cannot be classified into 400 for known reasons (see the last tier of [failureFor]). */
     private fun Result<JsonObject>.isBadRequest(): Boolean = (exceptionOrNull() as? Failure)?.result?.let {
         it.reason == ListFailure.BadResponse && (it.detail == "HTTP 400" || it.detail.startsWith("HTTP 400:"))
     } == true
@@ -411,15 +411,15 @@ class ModelCatalog(private val http: OkHttpClient) {
 
     private fun failureFor(status: Int, body: String): ModelListResult.Failed = when {
         status == 401 -> ModelListResult.Failed(ListFailure.Auth)
-        // 403 with insufficient_quota means that the quota is exhausted, not that the Key is invalid; maintain the same order as [ModelHttp.openAiError] (quantity precedes 403).
+        // 403 with insufficient_quota means credit limit is exhausted, not invalid key; Maintain the same order as [ModelHttp.openAiError] (credit before 403).
         status == 402 || body.contains("insufficient_quota") -> ModelListResult.Failed(ListFailure.Quota)
-        // Gemini returns 400 INVALID_ARGUMENT for invalid Key, the reason is written in the content
+        // Gemini returns 400 INVALID_ARGUMENT for invalid keys, and the reason is written in the content
         ModelHttp.isGeminiInvalidKey(status, body) -> ModelListResult.Failed(ListFailure.Auth)
         status == 429 -> ModelListResult.Failed(ListFailure.RateLimited)
         status == 404 || status == 405 || status == 501 -> ModelListResult.Failed(ListFailure.NotSupported)
         status in 500..599 -> ModelListResult.Failed(ListFailure.Server, "HTTP $status")
         status == 403 -> ModelListResult.Failed(ListFailure.Auth)
-        // None of the above: bring the original language from the service to JSON; no JSON (reverse agent's HTML page) only leave a status code
+        // It cannot be classified into any of the above: bring the original words from the server-side JSON; Non-JSON (reverse proxy HTML pages) only retain the status code
         else -> ModelListResult.Failed(
             ListFailure.BadResponse,
             "HTTP $status" + ModelAccessErrors.jsonDetail(body).let { if (it.isEmpty()) "" else ": $it" },
@@ -431,8 +431,8 @@ class ModelCatalog(private val http: OkHttpClient) {
     private fun illegalKey() = ModelListResult.Failed(ListFailure.IllegalKey)
 
     /**
-     * Construct the request. When the header value cannot be put into OkHttp, null is returned and [IllegalArgumentException] is not allowed to escape.
-     * (The original text with the header in that unusual message).
+     * Construct request. If the header cannot fit into OkHttp, it returns null to prevent [IllegalArgumentException] from escaping
+     * (The original text with the head in that abnormal message.)
      */
     private fun buildRequest(build: () -> Request): Request? = try {
         build()
@@ -449,11 +449,11 @@ class ModelCatalog(private val http: OkHttpClient) {
     private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }
 
     private companion object {
-        /** Page turning upper limit: prevent the server from always giving the next page. */
+        /** Page Turn Limit: Prevents the server from continuously switching to the next page. */
         const val MAX_PAGES = 10
-        /** `capabilities.effort` of Anthropic is arranged alphabetically; interfaces are drawn from shallow to deep, unrecognized last rows. */
+        /** Anthropic `capabilities.effort` is arranged alphabetically; Interfaces are sorted from shallow to deep, with unrecognized ones placed last. */
         val EFFORT_ORDER = listOf("low", "medium", "high", "xhigh", "max")
-        /** How to write the `type` item in the list: it is a dialogue model, and it is not (vector, rearrangement, drawing, speech, review). */
+        /** The way to write the `type` item in the list: is for the dialog model and is not (vector, rearrangement, drawing, speech, review). */
         val CHAT_TYPES = setOf("chat", "llm", "language", "text", "vlm", "code")
         val NON_CHAT_TYPES = setOf(
             "embedding", "embeddings", "rerank", "reranker", "image", "images", "video", "audio", "tts", "stt", "asr",

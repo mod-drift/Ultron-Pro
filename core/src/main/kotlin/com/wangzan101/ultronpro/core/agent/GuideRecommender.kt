@@ -17,25 +17,25 @@ import com.wangzan101.ultronpro.core.tool.Verb
 internal const val SKILL_INDEX_HEADER = "All skills you have, one line each (when one fits this task, read its full text with skill_read before acting on it):"
 internal const val KNOWLEDGE_INDEX_HEADER = "App and website knowledge you can refer to (read the full text with knowledge_read when needed):"
 private const val RECOMMEND_COUNT = 3
-/** The description of each skill in the index is cut to this length first; the full description skill_search and skill_read are still used. */
+/** Each skill description in the index is cut down to this length; Full descriptions skill_search and skill_read are still used. */
 internal const val INDEX_DESCRIPTION_CHARS = 200
-/** Budget (words) for the skill index when the context size is not known. */
+/** I don't know how much of the context the skill index budget (word). */
 internal const val INDEX_DEFAULT_BUDGET = 8000
 private const val INDEX_MIN_DESCRIPTION = 60
 
 /**
- * Index at the beginning of the task (write it once in the start context and do not change it in the middle):
- *App/site knowledge is searched according to the task text, and the original method is used (the first 3 items are taken together with the skills, and only the knowledge is left);
- * Skills are not selected, as shown in the budget - the top-up, the ULTRON-PRO's own personal skills are in the second place, the plugin skills, the imported skills are in the last place, each line (id, display name, description),
- * Whether to use it and which copy to use will be determined by the model according to the description. If you want to use it, use skill_read to read the full text.
- * Budget ([budget]) only takes care of this first layer: the description is first cut off to [INDEX_DESCRIPTION_CHARS] characters; if it exceeds, it will be truncated proportionally; if it exceeds, it will be kept in the above order.
- * Write a sentence at the end. There are still a few that are not listed. Use skill_search to find them. The original text marked that import skills that can only be called manually will not be indexed.
+ * Index at the start of the task (written once in the context at the start, not changed midway):
+ * App/site knowledge is searched by task text, following the original method (selecting the first 3 items together with skills, leaving only knowledge);
+ * Skills are not picky, listed by budget—built-in first, ULTRON-PRO's personal skills second, plugin skills, imported skills, and last, each by name, one line per file (ID, display name, description).
+ * Whether to use it and which copy to use is determined by the model based on the description; if needed, read the full text yourself in skill_read.
+ * Budget ([budget]) only covers this first layer: the description should first be cut off to the word [INDEX_DESCRIPTION_CHARS]; If exceeded, cut the length proportionally; Still super players are left in the order above,
+ * At the end, write a sentence about how many copies are still unlisted, use skill_search to find them. The original text marked import skills that can only be called manually and are not indexed.
  */
 internal object GuideRecommender {
     fun id(info: GuideInfo) = "${info.kind}:${info.name}"
     fun line(info: GuideInfo) = "- ${id(info)}(${info.display}):${info.description}"
 
-    /** Knowledge and skills are each listed under their own heading; neither is null. Personal skills are only in use and trial (see [GuideCatalog.items]). */
+    /** Knowledge and skills are listed under their respective headings; Neither is null. Personal skills are only in use and trial (see [GuideCatalog.items]). */
     fun index(catalog: GuideCatalog, task: String, contextTokens: Int? = null): String? {
         val knowledge = catalog.find(task, limit = RECOMMEND_COUNT, minScore = RECOMMEND_MIN_SCORE).filter { it.kind in KNOWLEDGE_KINDS }
         val skills = catalog.items.filter { it.kind in SKILL_KINDS && it.indexed }.sortedWith(compareBy({ rank(it) }, { it.name }))
@@ -46,11 +46,11 @@ internal object GuideRecommender {
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
-    /** Budget of skill index (words): about 2% of the context (about 3 words per token), when the context is not known [INDEX_DEFAULT_BUDGET]. */
+    /** Skill index budget (words): about 2% of the context (about 3 words per token), if the context is unknown [INDEX_DEFAULT_BUDGET]. */
     fun budget(contextTokens: Int?): Int =
         contextTokens?.takeIf { it > 0 }?.let { (it * 0.02 * 3).toInt().coerceAtLeast(4000) } ?: INDEX_DEFAULT_BUDGET
 
-    /** Built-in > ULTRON-PRO own personal skills > Plug-in skills > Imported skills. */
+    /** Built-in > ULTRON-PRO's own personal skills > plugin skills > imported skills. */
     private fun rank(info: GuideInfo): Int = when {
         info.kind == KnowledgeIndex.SKILL -> 0
         info.kind == PERSONAL_KIND && !info.imported -> 1
@@ -76,10 +76,10 @@ internal object GuideRecommender {
 
     private fun line(info: GuideInfo, limit: Int): String {
         val d = info.description.replace(Regex("\\s+"), " ").trim()
-        return "- ${id(info)}(${info.display}):" + if (d.length > limit) d.takeWhole(limit - 1) + "…" else d
+        return "- ${id(info)}(${info.display}):" + if (d.length > limit) d.takeWhole(limit - 1) + "\u2026" else d
     }
 
-    /** skill_read gives the skill name when a personal skill is successfully read. */
+    /** skill_read When successfully reading a personal skill, the skill name is given. */
     fun viewedPersonal(verb: Verb?, content: JsonObject): String? {
         if (verb != Verb.SkillRead || content["ok"] != JsonPrimitive(true)) return null
         if ((content["kind"] as? JsonPrimitive)?.contentOrNull != PERSONAL_KIND) return null

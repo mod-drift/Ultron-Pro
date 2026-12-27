@@ -2,47 +2,88 @@
   "manifest": {
     "schema": 1,
     "name": "Ledger",
-    "description": "Record daily expenses, summary by category and month",
-    "forUltronPro": "The user says how much it costs and what it buys, and \"take a note\"; and asks how it costs, and how it is budgeted.",
+    "description": "Record daily expenses and summarize them by category and month",
+    "forUltronPro": "When users say how much they spent or what they bought, they use 'Record a Record'; When asking about expenses or budget, use 'summary'. The amount is measured in yuan.",
     "tables": {
       "entries": {
         "columns": {
-          "amount": {"type": "money", "required": true},
-          "category": {"type": "enum", "values": ["dining", "transportation", "shopping", "other"], "default": "other"},
-          "note": {"type": "text"},
-          "at": {"type": "time", "default": "now"}
+          "amount": {
+            "type": "money",
+            "required": true
+          },
+          "category": {
+            "type": "enum",
+            "values": [
+              "Eat",
+              "Transportation",
+              "Shopping",
+              "Others"
+            ],
+            "default": "Others"
+          },
+          "note": {
+            "type": "text"
+          },
+          "at": {
+            "type": "time",
+            "default": "now"
+          }
         }
       }
     },
     "actions": {
-      "add": {"title": "note", "kind": "insert", "table": "entries"},
-      "remove": {"title": "delete", "kind": "delete", "table": "entries"},
+      "add": {
+        "title": "Make a note",
+        "kind": "insert",
+        "table": "entries"
+      },
+      "remove": {
+        "title": "Delete",
+        "kind": "delete",
+        "table": "entries"
+      },
       "summary": {
         "title": "Summary",
         "kind": "aggregate",
         "table": "entries",
-        "groupBy": ["category"],
-        "sum": ["amount"],
-        "filters": {"from": "at >=", "to": "at <="}
+        "groupBy": [
+          "category"
+        ],
+        "sum": [
+          "amount"
+        ],
+        "filters": {
+          "from": "at >=",
+          "to": "at <="
+        }
       }
     },
     "feeds": [
       {
         "id": "bank",
-        "title": "Automatic accounting of bank deduction notices",
-        "on": {"notification": {"apps": [], "match": "(Expenditure|Consumption|Deduction)\\D*(?<amount>\\d+(\\.\\d+)?) yuan"}},
+        "title": "Bank debit notifications are automatically booked",
+        "on": {
+          "notification": {
+            "apps": [],
+            "match": "(Expenses|Consumption|Deductions)\\D*(? <amount>\\d+(\\.\\d+)?) Yuan"
+          }
+        },
         "then": "add",
-        "fill": {"category": "Other"}
+        "fill": {
+          "category": "Others"
+        }
       }
     ],
-    "uses": ["ai"],
+    "uses": [
+      "ai"
+    ],
     "ui": "ui/index.html"
   },
   "files": [
     {
       "path": "ui/index.html",
-      "content": "<!doctype html>\n<html lang=\"zh\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Account books</title>\n  <link rel=\"stylesheet\" href=\"https://lib.ultronpro.local/1/ultronpro-ui.css\">\n  <script src=\"https://lib.ultronpro.local/1/ultronpro-ui.js\"></script>\n</head>\n<body>\n  <ultronpro-stat label=\"This month's expenses\" format=\"money\"\n    query=\"SELECT coalesce(sum(amount), 0) / 100.0 FROM entries WHERE at >= strftime('%s', 'now', 'localtime', 'start of month', 'utc') * 1000\"></ultronpro-stat>\n  <ultronpro-form table=\"entries\" action=\"add\" fields=\"amount,category,note\"></ultronpro-form>\n  <ultronpro-chart kind=\"pie\" x=\"category\" y=\"total\"\n    query=\"SELECT category, sum(amount) / 100.0 AS total FROM entries WHERE at >= strftime('%s', 'now', 'localtime', 'start of month', 'utc') * 1000 GROUP BY category\"></ultronpro-chart>\n  <ultronpro-list delete=\"remove\" item=\"{{category}} · {{amount}} Dollar · {{note}}\"\n    query=\"SELECT _id, _source, category, amount / 100.0 AS amount, note FROM entries ORDER BY at DESC LIMIT 100\"></ultronpro-list>\n</body>\n</html>\n"
+      "content": "<!doctype html>\n<html lang=\"zh\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title> ledger </title>\n  <link rel=\"stylesheet\" href=\"https://lib.ultronpro.local/1/ultronpro-ui.css\">\n  <script src=\"https://lib.ultronpro.local/1/ultronpro-ui.js\"></script>\n</head>\n<body>\n  <ultronpro-stat label=\"Monthly Expenses\" format=\"money\"\n    query=\"SELECT coalesce(sum(amount), 0) / 100.0 FROM entries WHERE at >= strftime('%s', 'now', 'localtime', 'start of month', 'utc') * 1000\"></ultronpro-stat>\n  <ultronpro-form table=\"entries\" action=\"add\" fields=\"amount,category,note\"></ultronpro-form>\n  <ultronpro-chart kind=\"pie\" x=\"category\" y=\"total\"\n    query=\"SELECT category, sum(amount) / 100.0 AS total FROM entries WHERE at >= strftime('%s', 'now', 'localtime', 'start of month', 'utc') * 1000 GROUP BY category\"></ultronpro-chart>\n  <ultronpro-list delete=\"remove\" item=\"{{category}} · {{amount}} yuan · {{note}}\"\n    query=\"SELECT _id, _source, category, amount / 100.0 AS amount, note FROM entries ORDER BY at DESC LIMIT 100\"></ultronpro-list>\n</body>\n</html>\n"
     }
   ],
-  "note": "New ledger"
+  "note": "Create a new ledger"
 }

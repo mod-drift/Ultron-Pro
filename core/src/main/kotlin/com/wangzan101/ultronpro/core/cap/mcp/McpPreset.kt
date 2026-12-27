@@ -119,8 +119,8 @@ object McpCatalogParser {
     }
 
     /**
-     * Loose parsing: Directory-level errors (JSON structure, format version) still fail; single damaged or duplicate IDs are skipped by default, and available items are retained.
-     * For use by directory loads packaged with the app - one piece of bad data does not block remaining entries.
+     * Lenient parsing: Directory-level errors (JSON structure, format versions) still fail; Preset skips for single corrupted or duplicate IDs, retaining available items.
+     * Loaded with the directory packaged with the app—one bad piece of data does not block the rest.
      */
     fun parseLenient(text: String): McpCatalog {
         val catalog = try {

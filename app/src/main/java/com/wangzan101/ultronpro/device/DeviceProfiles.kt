@@ -10,10 +10,10 @@ import java.util.concurrent.TimeUnit
 object DeviceProfiles {
     private const val PROPERTY_TIMEOUT_MS = 500L
 
-    /** Only reads the manufacturer and brand, does not read the system properties, and can also be used on the main thread. */
+    /** It only looks at the manufacturer and brand, and does not read the system properties. It can also be used on the main thread. */
     val family: VendorFamily by lazy { DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT) }
 
-    /** The complete file with system skin and version; the getprop process needs to be started for the first time and fetched in the background thread. */
+    /** A complete file with system skin and version; the getprop process needs to be started for the first time and fetched in the background thread. */
     val current: DeviceProfile by lazy {
         DeviceProfile.resolve(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT, Build.DISPLAY, Build.VERSION.INCREMENTAL, ::readProperty)
     }

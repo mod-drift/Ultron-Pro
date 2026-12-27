@@ -14,9 +14,9 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
- * Use system mDNS (NsdManager) to find the port published by adbd on this machine. Only the result of recognizing that the address belongs to the local network card,
- * Other mobile phones in the same LAN will also announce services with the same name. After getting the port, the caller connects to 127.0.0.1.
- * Wait for a while after finding the first one [SETTLE_MS] Collect several records published at the same time (old invalid records and new ones may be returned together), and parse them one by one (the old system only parses one at a time).
+ * Use system mDNS (NsdManager) to find the port published by the local adbd. Only the address is recognized as belonging to the local network card,
+ * Other phones on the same LAN will also announce services with the same name. After obtaining the port, the caller connects to 127.0.0.1.
+ * After finding the first one, wait a bit longer [SETTLE_MS] to collect the simultaneously published entries (old invalid records and new possible ones will be returned together), and analyze each one (the old system only parses one at a time).
  */
 class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
@@ -53,7 +53,7 @@ class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
         return ports.toList()
     }
 
-    /** When parsing a service, if it is local, the port will be given; if the parsing fails or it is not local, it will be null. */
+    /** Parsing a service, if it is local, provide the port; Parsing failed or not native to null. */
     private suspend fun resolve(info: NsdServiceInfo): Int? = resolver.resolve { done ->
         val listener = object : NsdManager.ResolveListener {
             override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) { done.complete(null) }
@@ -93,7 +93,7 @@ internal class NsdPortResolver {
     private var pending: CompletableDeferred<Int?>? = null
 
     suspend fun resolve(resolvePort: suspend (CompletableDeferred<Int?>) -> Int?): Int? = lock.withLock {
-        // Stopping discovery does not stop parsing. Give the previous callback some time before issuing a new request.
+        // Stopping discovery will not stop parsing. Give the previous one a little time to pull back, then send a new request afterward.
         withTimeoutOrNull(CALLBACK_GRACE_MS) { pending?.join() }
         val result = CompletableDeferred<Int?>()
         pending = result

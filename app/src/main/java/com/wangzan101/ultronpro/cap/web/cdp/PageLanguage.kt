@@ -8,18 +8,18 @@ import kotlinx.serialization.json.put
 import java.util.Locale
 
 /**
- * In which language the web page is requested. When the user selects the interface language in ULTRON-PRO, the web page also follows this requirement (Accept-Language request header,
- * The kernel also lets navigator.language(s) follow it); it does not move when following the system, and the kernel sends the string given by the system.
- * Set the acceptLanguage of `Emulation.setUserAgentOverride`: the desktop version is added to the desktop identity ([withLanguage]),
- * The mobile version needs to be replaced with one that copies the default mobile phone identity, only with additional language coverage ([mobileOverride]). UA and UA-CH remain unchanged.
- * The Intl format of JS does not change (`Emulation.setLocaleOverride` is a copy of the entire rendering process, each label rushes to set it, and it is removed when a label is disconnected), and it still depends on the system.
+ * The webpage requests in which language. When the user selects the interface language in ULTRON-PRO, the webpage also uses this Accept-Language header,
+ * The kernel also has navigator.language(s) follow it); When following the system, stay still; the kernel sends the string given by the system.
+ * By using acceptLanguage [`Emulation.setUserAgentOverride`, the desktop version is added to the desktop identity ([[withLanguage]),
+ * The mobile version should be replaced with a copy of the default phone identity, only adding language overlay ([mobileOverride]), with UA and UA-CH unchanged.
+ * The JS Intl format remains unchanged (`Emulation.setLocaleOverride` is a copy of the entire rendering process; tags compete to be set, and if one tag breaks, it is removed), still following the system system.
  */
 object PageLanguage {
     /**
-     * Language labels (completed, like en-Latn-US) are the corresponding list of languages: the language of the region is "Language-area, language"
-     * The text system does not write (many of the websites only read "languages-regions"); no area is available.
-     * Only give the list, do not write the q value: The kernel sets navigator.languages according to this list at the same time, and adds the q value to the request header one by one. If you write it, it will be repeated.
-     * The Android Locale for several languages such as Indonesian is the old code (in), and the website recognizes the current code (id), which should be changed before writing.
+     * Language tags (completed like en-Latn-US) correspond to the language list: with region in it, write "language-region, language",
+     * No writing system (many websites only recognize "language-region"); No region, only the language is written. Other languages are not added later.
+     * Only provide the list, do not write the q value: The kernel sets navigator.languages for this list and adds q values to each item in the request header; writing this will be duplicated.
+     * Android's Locale for Indonesia and several other languages uses old code (in), while the website recognizes the current code (id), which is swapped before writing.
      */
     fun acceptLanguage(tag: String): String {
         val l = Locale.forLanguageTag(tag)
@@ -27,14 +27,14 @@ object PageLanguage {
         return if (l.country.isEmpty()) lang else "$lang-${l.country},$lang"
     }
 
-    /** Add language to a UA coverage; return as is when [acceptLanguage] is null (follow the system). */
+    /** Add language to a UA overlay; [acceptLanguage] returns as is when null (follow system). */
     fun withLanguage(override: JsonObject, acceptLanguage: String?): JsonObject =
         if (acceptLanguage == null) override else JsonObject(override + ("acceptLanguage" to JsonPrimitive(acceptLanguage)))
 
     /**
-     * `Emulation.setUserAgentOverride` parameter for mobile version. When following the system, the UA is empty, that is, the override is cancelled, and the identity returns to the default identity in the WebView settings;
-     * Copy the default identity when the language is selected: [defaultUa] is the default UA of WebView, [metadata] is the default UA-CH (like CDP) obtained before changing the settings.
-     * When the system cannot obtain the default UA-CH (old WebView), only UA is provided. At this time, the UA-CH read on the page may be incomplete.
+     * The mobile version `Emulation.setUserAgentOverride` parameter. When following the system, it is an empty UA, meaning override is revoked and the default identity returned to WebView settings;
+     * When a language is selected, the default identity is copied: [defaultUa] is the default UA for WebView, [metadata] is the default UA-CH (like CDP) obtained before changing settings.
+     * If the system cannot obtain the default UA-CH (the old WebView), it only uses UA, so the page may not read all UA-CHs.
      */
     fun mobileOverride(defaultUa: String, metadata: JsonObject?, acceptLanguage: String?): JsonObject = buildJsonObject {
         if (acceptLanguage == null || defaultUa.isEmpty()) {

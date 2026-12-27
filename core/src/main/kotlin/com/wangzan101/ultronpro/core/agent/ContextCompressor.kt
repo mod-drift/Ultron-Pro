@@ -17,7 +17,7 @@ import kotlinx.serialization.json.contentOrNull
 import com.wangzan101.ultronpro.core.tool.ToolIndex
 import com.wangzan101.ultronpro.core.tool.Verb
 
-/** [estimate]: Rough estimate (uncalibrated) of the token of [messages], which will be used to compare with the actual usage after it is issued. [rewritten]: Whether the request prefix has been rewritten this time. */
+/** [estimate]: Token of [[messages] is roughly estimated (uncalibrated), used for comparison with actual usage after issuance. [rewritten]: Did you rewrite the request prefix this time? */
 data class Compressed(
     val messages: List<Message>,
     val foldedSteps: Int,
@@ -26,66 +26,66 @@ data class Compressed(
 )
 
 /**
- * The request is partitioned by cache: Area 0 system prompts and tools (unchanged within the task) → Area 1 deployment context (only written once) → Area 2 history (only appended) → Area 3 tail
- * (The result of this step, screen, runtime status). The service provider caches by prefix, so messages that have been sent are usually sent again as they are.
+ * Request partitioned by cache: Zone 0 System Prompts and Tools (unchanged within task) → Zone 1 Opening Context (write once) → Zone 2 History (append only) → Zone 3 Tail
+ * (Result, screen, and runtime status of this step). The service provider caches messages by prefix, so messages sent are always reposted as usual.
  *
- * Only compress once when the size of the entire request ([UsageMeter]: the latest actual usage + subsequent estimates) exceeds the trigger point ([ContextLimits.trigger]):
- * First shorten the old results and images before the most recent [keepRecent] tool round-trips
- * ([HistoryPruner.prune]) More than folding these trips into a definitive summary of "pre-steps" (non-modular model); mission originals, interventions, references,
- * There is no compromise in the back and forth between surrender and questioning. The compression should be below [ContextLimits.target] (if it cannot be compressed, use the smallest level that can be compressed),
- * Subsequent requests = the result of this compression + subsequent appended messages, only appended until the trigger point is crossed again (at least one more [ContextLimits.margin] will be added after compression).
- * Round trip deletion of the entire segment, the pairing of the call and the result is always complete.
- * Only a copy is returned, the entire history of the caller remains unchanged. An example of a task; status is separated by context size.
+ * Compress only once when the total request size ([[UsageMeter]: last actual usage + estimate after that) exceeds the trigger point ([[ContextLimits.trigger]):
+ * First, shorten the old results and old images before the most recent [keepRecent] tool goes back and forth
+ * ([HistoryPruner.prune]), and then fold these round-trips into a deterministic summary of the "previous steps" (without adjusting the model); Original Tasks, Interjections, Reference Materials,
+ * Return and inquiry are indispensable. Compression should be below [ContextLimits.target] (if you can't press it, use the smallest level you can),
+ * Subsequent requests = result of this compression + subsequent append messages, only append until the trigger point is crossed again (at least one more [ContextLimits.margin]).
+ * Entire segments are deleted back and forth, and the call and result are always paired completely.
+ * Only the copy is returned, and the caller's full history remains unchanged. One task, one instance; Status is recorded separately by context size.
  *
- * Each step of the summary is a line of action ending, and the following is a description of the following and the main points that are read out (extracts from the text in the tool results)
- * The sum of the key points does not exceed the total budget ([noteBudget]) determined by the context. Long tasks such as page-by-page collection and price comparison can still be read after being folded.
- * [diffScreens]: Action result with difference screen (inlineScreen).
+ * In the summary, write a line for each fold called "Action → Ending," followed by what the model says and the key points read (excerpts from the tool results).
+ * The total points combined should not exceed the total budget determined by context size ([noteBudget]), and long tasks like page by page collection and price comparison can still be seen after folding.
+ * [diffScreens]: Action results with inlineScreen (inlineScreen).
  */
 class ContextCompressor(
-    /** Check the action performed by the called tool name. */
+    /** Search the actions performed by the name of the invoked tool. */
     private val tools: ToolIndex,
     private val keepRecent: Int = 12,
     private val diffScreens: Boolean = false,
     private val triggerOverride: Int? = null,
-    /** Triggered by round number: When the round trip of the living tool exceeds [keepRecent] + [foldEvery], the earliest one is folded into the summary (null=not by round number, only by size, that is, the current situation). */
+    /** Triggered by rounds: When the live tool goes back and forth more than [keepRecent] + [[foldEvery], the earliest summary is folded into the summary (null = not by turn, only by size, i.e., current state). */
     private val foldEvery: Int? = null,
-    /** The response limit ([Capabilities.maxOutputTokens]) specified in the model information; the setting of the output in the context is based on it; see [ContextLimits.of]. */
+    /** Model data specifies the upper limit for replies ([Capabilities.maxOutputTokens]); The reserved output for the context is calculated accordingly, see [ContextLimits.of]. */
     private val maxOutput: Int? = null,
 ) {
-    /** The "real / rough estimate" ratio: smooth updates ([TokenEstimate.calibrated]) every time you return with a measure; only when you compress, and to what level, do not change the content. */
+    /** "True/Rough Estimate" ratio: Smoothly updated each time the amount is used ([TokenEstimate.calibrated]); Only decide when to compress and to which level, without altering the content that has been posted. */
     private var observed: Double? = null
     /**
-     * Estimate the ratio of the multiplication. The actual usage is only used to increase this conservative lower limit, and subsequent increments are not underestimated:
-     * The usage of ordinary prompt words is low, which does not mean that the punctuation-dense JSON appended later will have the same character/token ratio.
+     * Estimate the ratio of multiplication. The actual usage is only used to raise this conservative lower limit, not to estimate the incremental amount below:
+     * A low amount of regular prompt words does not mean that the punctuation-dense JSON added later has the same character-to-token ratio.
      */
     internal val scale: Double get() = observed?.coerceAtLeast(UNCALIBRATED_SCALE) ?: UNCALIBRATED_SCALE
 
-    /** The last compression: the beginning of the complete history it covers [covered], the compressed [base] (rough estimate [estimate]); [aggressive]: compressed according to the model to report the super long level. */
+    /** Last compression: The full history it covered was the beginning of [covered], compressed into [base] (roughly estimated [estimate]); [aggressive]: Pressed according to the model for the extra long range. */
     private class View(val covered: List<Message>, val base: List<Message>, val folded: Int, val aggressive: Boolean) {
         val estimate = TokenEstimate.of(base)
     }
     private val views = HashMap<Int, View>()
 
-    /** After a request is sent: [estimated] is the rough estimate of the request (including fixed overhead), [actual] is the input token reported by the service provider. */
+    /** After a request is sent: [estimated] is the rough estimate of the request (including fixed overhead), [actual] is the input token for the service provider's report. */
     fun calibrate(estimated: Int, actual: Int) {
         observed = TokenEstimate.calibrated(observed, estimated, actual)
     }
 
-    /** New task: Clear compression status (retain calibration ratio, same model). */
+    /** New task: Clear compressed state (keep calibration ratios on the same model). */
     fun forget() = views.clear()
 
     private fun tokens(ms: List<Message>) = TokenEstimate.of(ms) * scale
 
-    /** The message that will actually be sent after the last compression (complete history without compression); the caller calculates the current context size based on this. */
+    /** The message that will actually be sent after the last compression (if not compressed, the entire history is complete); The caller calculates the current context size accordingly. */
     fun current(history: List<Message>, contextTokens: Int): List<Message> =
         sent(valid(views[contextTokens], history), history)
 
     /**
-     * [currentTokens]: The size of the entire request (including fixed overhead, see [UsageMeter]); when null, add [current] plus [fixedOverhead] for full estimation. Compression does not occur until the trigger point is crossed.
-     * [aggressive]: The model has reported that the context is too long, no estimation is performed, and only the most recent [AGGRESSIVE_KEEP] round-trips are pressed (only appended after that).
-     * [fixedOverhead]: Estimates of the parts (basic prompt words, tool definitions) that must be sent every time but are not in [history] (without multiplying the ratio);
-     * Only used when estimating the entire request and calculating how much the message can occupy. The trigger point itself does not deduct it.
-     * [maxImages]: The maximum number of images the service provider can receive in one request (the images that have been sent are usually not replaced with placeholders, and the earliest ones will be replaced if they exceed this limit).
+     * [currentTokens]: Size of the entire request (including fixed overhead, see [UsageMeter]); null is estimated as [current] plus [fixedOverhead] total. Only after passing the trigger point does it compress.
+     * [aggressive]: The model has reported that the context is too long. If you don't look at the estimate, just keep the most recent [AGGRESSIVE_KEEP] round-trip press once (after that, only add again).
+     * [fixedOverhead]: Estimate (unmultiplied ratio) of parts that are sent each time but not in [history] (basic prompts, tool definitions);
+     * It is only used to estimate the entire request and calculate how much messages can occupy; the trigger point itself does not deduct it.
+     * [maxImages]: The service provider can accept up to a number of images per request (previously sent images are usually not replaced with placeholders; only after exceeding that amount is replaced with the earliest image).
      */
     fun compress(
         history: List<Message>,
@@ -100,13 +100,13 @@ class ContextCompressor(
         val view = valid(last, history)
         val sent = sent(view, history)
         val size = currentTokens ?: UsageMeter.of(sent, fixedOverhead, scale)
-        // Return: at least one margin after compression, and no more than every step of history without a trigger point; no more than every step of the available window, no more than every step of the process
+        // Backdrop: After compression, add at least one margin before pressing again. If the history is below the trigger point, it won't be compressed at every step; But if you don't go beyond the available window, you have to press every step you take
         val trigger = view?.let {
             maxOf(limits.trigger, UsageMeter.estimate(it.estimate + fixedOverhead, scale) + limits.margin).coerceAtMost(limits.usable)
         } ?: limits.trigger
         val compact = (last != null && view == null) || (aggressive && view?.aggressive != true) || size > trigger
-        // (a) Wheel trigger: only for historical length control. The size is not excessive, the model is not overstated, only the first excess round and round is translated into summary (see [foldEvery]);
-        // The size of / follows the same steps as the one below. The compression returns to the keepRecent wheel, and only adds it until it is fully replenished (serve, not press every step).
+        // Round Trigger: Only to control the length of history. If the size has not yet exceeded and the model has not reported an overtime, only the earliest overdue round-trip is folded into the summary (see [foldEvery]);
+        // Size/Extra Long continue to walk down the stairs as usual. After compression, the history returns to the keepRecent wheel, then only adds until enough foldEvery wheels are accumulated before folding again (serrated edges, not pressed every step).
         val roundOver = foldEvery != null && toolRounds(sent) > keepRecent + foldEvery
         if (!compact && !roundOver) return Compressed(HistoryPruner.limitImages(sent, maxImages), view?.folded ?: 0)
         val next = if (compact) compact(history, limits, fixedOverhead, aggressive) else foldToRecent(history, limits)
@@ -115,8 +115,8 @@ class ContextCompressor(
     }
 
     /**
-     * The model reports that the context is too long: press the first level again from the complete history (the history has become longer since the last hard press and the press is heavy).
-     * If the pressed one is smaller than the one just sent, replace it and return true (the caller resends it accordingly); if it is the same size, it means that it cannot be pressed, so return false.
+     * The model reported the context as extremely long: pressing the full history hard and pressing it again (after the last heavy press, the history gets longer and the other is also heavily pressed).
+     * Only the smaller one pressed out than the one just sent is replaced and returns true (the caller retransmits this accordingly); If the size is the same, it means it can't be pressed anymore, returns false.
      */
     fun overflow(history: List<Message>, contextTokens: Int, fixedOverhead: Int = 0): Boolean {
         val current = sent(valid(views[contextTokens], history), history)
@@ -126,19 +126,19 @@ class ContextCompressor(
         return true
     }
 
-    /** Use the history covered by compression only if it has not been changed; otherwise (it will not happen in the normal process) re-compress. */
+    /** The compressed overwrite section of history was not altered before it was reused; Otherwise (which will not happen during normal processes) repress. */
     private fun valid(v: View?, history: List<Message>) = v?.takeIf { it.covered.size <= history.size && history.subList(0, it.covered.size) == it.covered }
 
-    /** Always copy: The history of the caller will be added later. */
+    /** Always a copy: the caller's history will be appended later. */
     private fun sent(view: View?, history: List<Message>) =
         if (view == null) history.toList() else view.base + history.subList(view.covered.size, history.size)
 
     /**
-     * One compression, from light to heavy, choose the first one so that the entire request is compressed below [ContextLimits.target] (if it cannot be compressed, take the heaviest one):
-     * Only shorten the old results before the most recent [keepRecent] round trip → fold them into the summary → leave only the most recent round trip as is, and shorten the rest before folding them,
-     * The round trips left as they are are [keepRecent], [AGGRESSIVE_KEEP], and 1 time. When the model reports an excessive length, it starts from [AGGRESSIVE_KEEP].
-     * When the heaviest level of the entire request still exceeds [ContextLimits.usable] (the latest result itself is too large), shorten the large results starting from the latest until they can fit.
-     * The comparison is the message estimate: the target and available windows are first deducted from the fixed overhead (the same ratio), and the fixed overhead is only calculated this time.
+     * One compression, from light to heavy, selecting the first one that pushes the entire request below [ContextLimits.target] (none can get the heaviest one):
+     * Shorten only the old results before the most recent [keepRecent] round trips→ then fold them into the summary→ Keep only the most recent round trip as is, and shorten the rest before folding.
+     * The original round trips are [keepRecent], [AGGRESSIVE_KEEP], and 1 time. When the model reports an over-extremity, it starts from [AGGRESSIVE_KEEP].
+     * If the heaviest level of the entire request still exceeds [ContextLimits.usable] (the most recent result itself is too large), shorten the large result from the latest until it can be dropped.
+     * The comparison is about message estimation: the target and available window first deduct fixed overhead (same ratio), and fixed overhead counts only this one.
      */
     private fun compact(history: List<Message>, limits: ContextLimits, fixedOverhead: Int, aggressive: Boolean): View {
         val overhead = UsageMeter.estimate(fixedOverhead, scale)
@@ -160,46 +160,46 @@ class ContextCompressor(
             if (tokens(c.messages) <= target) break
         }
         if (tokens(chosen.messages) > window) chosen = chosen.copy(messages = HistoryPruner.shrinkOversized(chosen.messages) { tokens(it) <= window })
-        // Copy: When nothing is down, chosen may be the one that's going to add to the caller's history
+        // Instance: When nothing is cut, chosen might be the caller's additional history
         return View(history.toList(), chosen.messages.toList(), chosen.foldedSteps, aggressive)
     }
 
-    /** Just to control the number of rounds: the size is not exceeded, the model is not reported to be too long, the earliest exceeded round trip is folded into the summary, and the most recent [keepRecent] ones are left as they are (no shortening of the entire segment according to the target, nor changing to a higher gear). */
+    /** Just to control the number of rounds: if the size is not over and the model is not reported as over-length, the earliest over-time round-trip is folded into the summary, keeping the closest [keepRecent] as is (no shortening of the entire segment as targeted, nor switching to a more aggressive file). */
     private fun foldToRecent(history: List<Message>, limits: ContextLimits): View {
         val pruned = HistoryPruner.prune(history, tools, HistoryPruner.Cut(keepRecent))
         val folded = fold(pruned, history, keepRecent, aggressive = false, noteBudget(limits))
         return View(history.toList(), folded.messages.toList(), folded.foldedSteps, aggressive = false)
     }
 
-    /** The number of round-trips for tool calls initiated by the model in a message (the collapsed summary does not count if there are no tool calls). */
+    /** Number of round trips initiated by model initiators in a message (collapsed summary does not include tool calls, not counted). */
     private fun toolRounds(ms: List<Message>) = ms.count { it.role == Role.Assistant && it.parts.any { p -> p is Part.ToolCall } }
 
-    /** The total character budget for the "reading points" in the fold summary: follows the compression target (only a small part of it, compression is on the way), and there are ceilings for large windows. */
+    /** Total character budget for "key points read" in the collapsed summary: follows the compression target (only a small portion, compression can still be compressed), and the large window has an upper limit. */
     private fun noteBudget(limits: ContextLimits) = (limits.target / NOTE_TARGET_SHARE).coerceIn(0, NOTE_BUDGET_MAX)
 
-    /** [full]: Unshortened complete history (corresponding to [pruned] one by one), the key points are taken from here; [notes]: The total character budget of the key points. */
+    /** [full]: The complete history that has not been shortened (corresponding to [pruned] article by article), key points taken from here; [notes]: Total character budget for bullet points. */
     private fun fold(pruned: List<Message>, full: List<Message>, keep: Int, aggressive: Boolean, notes: Int): Compressed {
-        // A round trip = one assistant message and the messages after it and before the next assistant message; the previous one is the beginning (task original words, standards, etc.)
+        // A round trip = an assistant message and the message before the next assistant message; The previous ones are the beginnings (original task words, standards, etc.)
         val starts = pruned.indices.filter { pruned[it].role == Role.Assistant }
         if (starts.isEmpty()) return Compressed(pruned, 0)
         val toolStarts = starts.filter { i -> pruned[i].parts.any { it is Part.ToolCall } }
         if (toolStarts.size <= keep) return Compressed(pruned, 0)
         val cut = toolStarts[toolStarts.size - keep]
-        // (a) Action from screen: the last full reading screen before the folding of the boundary is intact, with most of the differences left being followed by it (the difference between readings has been changed to place at shorter times; the discount is applied when the pressure is severe and the dispenser is subsequently fully distributed);
+        // Action with built-in screen: Before folding the boundary, the most recent full-screen reading does not fold; most of the difference left behind is followed by it (the difference between them was replaced by placeholder when shortened; When compressed hard, it is still folded, and the distributor then distributes the full amount);
         val rounds = starts.mapIndexed { k, start -> pruned.subList(start, starts.getOrElse(k + 1) { pruned.size }) }
         val screenRounds = rounds.map(::screenKind)
         val before = starts.count { it < cut }
-        // When you left the screen on the way to and from the border, you could see it
+        // When the screen in the back-and-forth is understandable (see selfcontained), the full volume in front of the boundary is unusable
         val anchor = if (aggressive || !diffScreens || selfContained(pruned.subList(cut, pruned.size))) -1
             else (0 until before).lastOrNull { screenRounds[it] == ScreenKind.FULL } ?: -1
 
         val out = ArrayList<Message>(pruned.subList(0, starts.first()))
-        // The main budget is divided equally into folding steps; only the most recent steps are written when more steps are not divided by [NOTE_STEP_MIN]
+        // Key points of the budget are evenly divided among the folding steps; When there are so many steps that each step is less than [NOTE_STEP_MIN], only write key points for the most recent steps
         val calls = (0 until before).count { rounds[it].first().parts.firstActionCall() != null }
         val perStep = if (calls == 0) 0 else (notes / calls).coerceIn(NOTE_STEP_MIN, NOTE_STEP_MAX)
         val noted = if (calls == 0) 0 else minOf(calls, notes / perStep)
         var ordinal = 0
-        // Each successive round trip is summarized in the same place as the previous segment; the intermediate round is separated
+        // Each consecutive folded round trip receives a summary and places it in the original position of that segment; The round trip retained in the middle separates the segments
         var block: MutableList<String>? = null
         var blockAt = 0
         var folded = 0
@@ -210,8 +210,8 @@ class ContextCompressor(
         starts.takeWhile { it < cut }.forEachIndexed { k, start ->
             val end = starts.getOrElse(k + 1) { pruned.size }
             val round = pruned.subList(start, end)
-            // At most one action can be executed in one round, but the task_progress mistakenly written as a call may be ranked before it:
-            // If you want to keep it, you can fold it with the user's answer.
+            // At most one action per round, but the task_progress mistakenly written as a call may be placed before it:
+            // Decide whether to keep the action based on the actual execution; otherwise, the round along with the user's response will be discarded.
             val call = round.first().parts.firstActionCall()
             val withNote = call != null && ordinal++ >= calls - noted
             if (tools.verb(call?.name) in PINNED_VERBS || (anchor >= 0 && k >= anchor && screenRounds[k] != ScreenKind.NONE)) {
@@ -234,7 +234,7 @@ class ContextCompressor(
 
     private enum class ScreenKind { NONE, FULL, DIFF }
 
-    /** Is there any screen in the result of this round: the complete element list of observe/list_elements or if screen.full is true, the full amount will be counted, and the remaining screen will be counted as the difference. */
+    /** Whether the results of this round include screens: complete list of elements in observe/list_elements or screen.full counts as true, and all other screens as differences. */
     private fun screenKind(round: List<Message>): ScreenKind {
         val verbs = round.flatMap { it.parts }.filterIsInstance<Part.ToolCall>().associate { it.id to tools.verb(it.name) }
         var kind = ScreenKind.NONE
@@ -251,8 +251,8 @@ class ContextCompressor(
     }
 
     /**
-     * The screens in [kept] are understandable without relying on earlier screen reading: there is at least one screen that has not been shortened, and the base of each difference (`base`) is also included.
-     * According to the base pair, the respective difference chains of the mobile phone and the web page are counted; the screen shortened to a placeholder is not counted (the model cannot see its content).
+     * The screens in [kept] can be understood without earlier screen reading: at least one screen has not been shortened, and the benchmark for each difference (`base`) is also included.
+     * If you set the base for correct, the difference chains for both the phone and the website are counted correctly; Screens shortened to placeholders do not count (the model cannot see its contents).
      */
     private fun selfContained(kept: List<Message>): Boolean {
         val ids = HashSet<String>()
@@ -272,13 +272,13 @@ class ContextCompressor(
 
     private fun notice(text: String) = Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.Notice, SUMMARY_SOURCE, text))), Author.UltronPro)
 
-    /** What the model said this round. */
+    /** This round of model speech. */
     private fun said(round: List<Message>): String? =
         round.first().parts.filterIsInstance<Part.Text>().joinToString(" ") { it.text }.replace('\n', ' ').trim().takeIf { it.isNotEmpty() }
 
     /**
-     * The key points left after one step of folding (no more than [budget] characters): what the model said in this step, and the text read in the successful tool result of this step
-     * (Page text, text on the screen, command output...; positioning fields such as numbers and coordinates are not counted). None are empty.
+     * Key points left after one step folding (no more than [budget] characters): what the model says at this step, and the text read in the tool's successful result
+     * (Main text on the page, text on the screen, command output......; Positioning fields such as number and coordinates are not counted). None of them are empty or time-free.
      */
     private fun note(round: List<Message>, budget: Int): List<String> {
         val out = ArrayList<String>(2)
@@ -305,7 +305,7 @@ class ContextCompressor(
             is JsonPrimitive -> if (e.isString) e.content.replace('\n', ' ').trim().takeIf { t -> t.length >= 2 && t.any(Char::isLetterOrDigit) }?.let(out::add)
             is JsonArray -> e.forEach { collectText(it, key, out) }
             is JsonObject -> {
-                // Table of elements ([ScreenElementTable]): Listed as field
+                // Element list on the screen ([ScreenElementTable]): Fields are recognized by column name
                 val columns = (e["columns"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull }
                 val rows = e["rows"] as? JsonArray
                 if (columns != null && rows != null) rows.forEach { row -> (row as? JsonArray)?.forEachIndexed { i, v -> collectText(v, columns.getOrNull(i), out) } }
@@ -316,7 +316,7 @@ class ContextCompressor(
 
     private fun cut(s: String, limit: Int) = if (s.length <= limit) s else s.takeWhole(limit) + "…"
 
-    /** The context retained with the round when folded (references, skills, etc., see [ContextKind.pinned]). */
+    /** Context preserved by each turn when folding (references, skills, etc., see [ContextKind.pinned]). */
     private fun isPinnedContext(m: Message) = ContextBuilder.kindOf(m)?.pinned == true
 
 
@@ -325,8 +325,8 @@ class ContextCompressor(
         val result = round.firstNotNullOfOrNull { m ->
             m.parts.firstNotNullOfOrNull { (it as? Part.ToolResult)?.takeIf { r -> r.callId == call.id } }
         }
-        // The screen leaves a screen number and folds it back with view_past_screens
-        // The screen (screen) that writes the results of the operation also has a screen number; the image number attached to the action without the screen is on the top of the result
+        // Screen readers leave screenshot numbers and can still be viewed with view_past_screens after folding
+        // The screen with the operation result record also has a screenshot number; When no screen is present, the screen number attached after the action is displayed at the top of the results
         val shot = result?.let { parse(it.content) }?.let { o -> if (tools.verb(call.name) in OBSERVATIONS) o["screenshotId"] else (o["screen"] as? JsonObject)?.get("screenshotId") ?: o["screenshotId"] }
             ?.let { it as? JsonPrimitive }?.contentOrNull?.let { " #$it" }.orEmpty()
         return "Step $step ${clip(call.name)}$target$shot → ${outcome(result)}"
@@ -336,13 +336,13 @@ class ContextCompressor(
         r ?: return NO_RESULT
         val obj = parse(r.content)
         if (obj == null) {
-            // Not JSON: If you can recognize the error code when an error occurs, write the error code
+            // Not JSON: If an error code is recognized when an error occurs, write the error code
             val code = r.content.trim().takeIf { CODE.matches(it) }
             return if (r.isError) code ?: FAILED else APPLIED
         }
         fun s(k: String) = (obj[k] as? JsonPrimitive)?.contentOrNull
         return when {
-            // Only recognize the wrong code; description text is long and short, and not summarized
+            // Only error codes are recognized; The explanatory text can be long or short, without a summary
             r.isError || (obj["ok"] as? JsonPrimitive)?.booleanOrNull == false -> (s("error") ?: s("reason"))?.takeIf { CODE.matches(it) } ?: FAILED
             (obj["changed"] as? JsonPrimitive)?.booleanOrNull == false -> UNCHANGED
             else -> APPLIED
@@ -374,7 +374,7 @@ class ContextCompressor(
         private const val SUMMARY_SOURCE = "earlier steps"
         const val AGGRESSIVE_KEEP = 6
         /**
-         * Estimated multiplication ratio when there is no actual dosage to calibrate. A rough estimate is that English and JSON are often too small (the tokenizer cuts them into smaller pieces). It is better to press them earlier than to press them too long first and then press them hard.
+         * When there is no actual usage available, estimate the ratio of the product to be calibrated. Roughly speaking, English and JSON are often undercut (the word splitter is even more fragmented), so it's better to press it earlier than to press it hard after being too long.
          */
         const val UNCALIBRATED_SCALE = 1.2
         private const val APPLIED = "applied"
@@ -382,20 +382,20 @@ class ContextCompressor(
         private const val FAILED = "failed"
         private const val NO_RESULT = "no result"
         private const val TARGET_LIMIT = 20
-        /** Total budget of points (chars) = compression target (token) divided by it, up to [NOTE_BUDGET_MAX]. */
+        /** Key point total budget (characters) = compression target (token) divided by it, up to [NOTE_BUDGET_MAX]. */
         private const val NOTE_TARGET_SHARE = 10
         private const val NOTE_BUDGET_MAX = 12_000
-        /** The upper and lower limits of each step (characters). */
+        /** The upper and lower limits (characters) of each key point in each step. */
         private const val NOTE_STEP_MIN = 80
         private const val NOTE_STEP_MAX = 600
         private const val SAID_LIMIT = 200
-        /** Fields such as positioning, numbering, and ending: they are not the content read and do not enter the main points. */
+        /** Fields like positioning, numbering, and ending: if not the content you read, you won't get to the point. */
         private val NOTE_SKIP_KEYS = setOf(
             "ok", "changed", "error", "reason", "recoverable", "exitCode", "snapshotId", "screenshotId", "base", "full",
             "ref", "id", "resourceId", "bounds", "class", "className", "role", "columns", "nextOffset", "imageId",
         )
         private val CODE = Regex("[a-z][a-z0-9_:]{0,63}")
-        /** The results of return, follow-up and confirmation (whether the answer is a tool result or a subsequent user message) are retained in the entire section. */
+        /** The results of returns, follow-ups, and confirmations (whether the answer was a tool result or a subsequent user message) are retained in full. */
         private val OBSERVATIONS = setOf(Verb.Observe, Verb.ListElements)
         private val PINNED_VERBS = setOf(Verb.HandToUser, Verb.AskUser, Verb.RequestConfirmation)
         private val TARGET_KEYS = listOf("target", "text", "package", "query", "direction", "key", "name", "ref", "seconds")

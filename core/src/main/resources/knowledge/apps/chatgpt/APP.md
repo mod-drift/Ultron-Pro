@@ -2,32 +2,32 @@
 name: chatgpt
 display: ChatGPT
 packages: ["com.openai.chatgpt"]
-aliases: ["chatgpt", "ChatGPT"]
+aliases: ["ChatGPT", "chatgpt", "OpenAI"]
 open: ChatGPT
-description: OpenAI Official dialogue AI:
+description: OpenAI's official conversational AI: text Q&A, voice conversation, and multimodal image recognition
 ---
 ## What is it?
-ChatGPT Yes. OpenAI It's officially launched. AI Assistant App,Package Name `com.openai.chatgpt`
+ChatGPT is an AI assistant app officially launched by OpenAI, with the package name `com.openai.chatgpt`. Provides natural language conversation, text creation, code solving, image recognition, and real-time voice communication.
 
 ## Interface
-The main interface is extremely simple,Mainly divided into three major regions:
-- **Top Bar**:Two-wire Hamburger menus on the left(Click to expand the side history session list and settings),In the middle is the current model to switch capsules.("and it's like, "ChatGPT),New Dialog Icon on the Right Top Right(Pen icon)
-- **Side drawer.(Sidebar)**:Slide out of left, (New Chat),Inter-time grouping of historical session titles,
-- **Dialogue main window**:The middle is a Q & A.(User question bubble to right,ChatGPT )
-- **Bottom Input Bar**:Include '+& Attach button(Photos, albums, uploading documents or searching)Headphone icon(Enter live advanced voice mode Advanced Voice Mode), text input box 'Send Messages (Message)* And the right hand to send arrows up.
+The main interface is extremely simple and mainly divided into three main areas:
+- **Top Top Bar**: On the left are two horizontal hamburger menus (click to expand the side history session list and settings), in the middle is the current model switch capsule (such as "ChatGPT" or a specific model identifier), and on the right is the new conversation icon (pen icon) in the upper right corner.
+- **Sidebar**: Slids out from the left, with a search chat history box and "New Chat" at the top. The middle group lists history session titles by time, and at the bottom are personal account information and settings gears.
+- **Main Conversation Window**: The center is the Q&A flow (user question bubbles are placed on the right, ChatGPT replies on the left, with copy, retry, read aloud, and review legends).
+- **Bottom input bar**: includes the "+" additional buttons (take photos, select images from the album, upload documents, or search), headset icon (to enter real-time Advanced Voice Mode), text input box "Send Message," and an upward arrow button on the right.
 
-## Functions
-- **Launching a new dialogue and a transition to history**:
--
-- Open the left drawer.,
+## Features
+- **Initiate a new dialogue and switch history**:
+  - Tap the pen icon in the upper right corner to clear the current interface and start a new topic.
+  - Open the left drawer, click the target title in the history list to return to past sessions and continue asking questions.
 - **Enter and ask questions**:
-- Type problem at bottom of input box,(Stop Generating Icons),
-- **Multimodular Photo Recognition**:
-- + (Camera), (Photos),
-- **Advanced voice mode (Voice Mode)**:
-- Click headphone icon to enter full-screen animated ball mode,No typed direct to mics in this mode AI ,×
+  - Type the question in the bottom input box and click the send arrow on the right. During generation, this button turns into a black block (stop generating icon). Clicking it interrupts the answer.
+- **Multimodal Image Recognition**:
+  - Click the "+" on the left side of the input box to select "Camera" to take a live photo, or select "Photos" to select a saved screenshot, then send it with instructions in the input box.
+- **Advanced Voice Mode**:
+  - Tap the headset icon to enter full-screen voice animation ball mode, where you can talk to AI in real time via microphone without typing. Tap the circle at the bottom to mute the microphone, then tap the "×" at the bottom right to exit voice mode and return to text chat.
 
-## Known phenomena
-- **Advanced Full Screen**:Text interface is overshadowed by black animation background after entering voice mode,×
-- **Model Line Limit Tip**:If advanced thinking models or unpaid accounts are used frequently,,
-- **Login Status Validation**: Google Apple ,
+## Known Phenomena
+- **Advanced Full-Screen Voice Coverage**: After entering voice mode, the text interface is covered by a black animated background. You must click "×" to exit before text reading resumes.
+- **Model Limit Reminder**: If you frequently use advanced thinking models or unpaid accounts, the interface may display "This model's limit has been reached, and you have been switched to a normal model."
+- **Login Status Verification**: When opening for the first time or when the authorization expires, a pop-up will appear saying "Continue using Google," "Sign in with Apple," or enter your email. This is part of standard login security verification.

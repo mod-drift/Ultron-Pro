@@ -28,16 +28,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
 /**
- * Read-only shell entry: the computer is running with authorized ADB
+ * Read-only shell entry: The computer runs with authorized ADB
  * `CLASSPATH=<ULTRON-PRO base.apk> app_process /system/bin com.wangzan101.ultronpro.shell.ScreenInspectMain`
- * (Stable entrance, only go here; CLI only recognizes the full name),
- * The standard output prints a line of JSON (the window and control tree of each display screen, each window with `display_id`).
+ * (Stable entrance, only turn here; CLI only recognizes the full name),
+ * Standard output is a single line of JSON (windows and control trees for each display, each window with `display_id`).
  *
- * Only runs under shell identity (uid 2000). `UiAutomation` always uses [UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES] to connect:
- * The default connection (flags = 0, which is the `uiautomator dump` that comes with the system) will disconnect ULTRON-PRO and other accessibility services.
- * If the connection method with flags cannot be obtained, it will report `unsupported` and will never fall back to the default connection. No clicking, no input, no changing settings;
- * The password box does not output text and description, and there is an upper limit on the number and depth of controls (see [ScreenInspectTree]). The entire process takes no more than [WATCHDOG_MS].
- * Do not write logs: the screen content only appears in this line of output.
+ * Runs only under shell identity (uid 2000). `UiAutomation` is always joined with [UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES]:
+ * The default connection (flags = 0, which is the system's built-in `uiautomator dump`) will disconnect other accessibility services like ULTRON-PRO.
+ * If you cannot obtain a connection method with flags, it will notify you of `unsupported`, and never roll back to the default connection. No clicking, no input, no changes to settings;
+ * Password boxes do not output text or descriptions, and there are limits on the number and depth of controls (see [ScreenInspectTree]). The entire process does not exceed [WATCHDOG_MS].
+ * Do not write logs: screen content only appears in this line of output.
  */
 @Keep
 object ScreenInspect {
@@ -51,7 +51,7 @@ object ScreenInspect {
             finish(failure("shell_required"), 2)
         }
         val done = AtomicBoolean(false)
-        // When the binder call is stuck (the system is busy and the application does not respond), it will exit on time without leaving the process.
+        // When binder calls get stuck (system busy, application not responding), it also exits on time without leaving any process
         Thread {
             try {
                 Thread.sleep(WATCHDOG_MS)
@@ -64,14 +64,14 @@ object ScreenInspect {
         val result = try {
             inspect(thread.looper)
         } catch (e: Throwable) {
-            // Anomalous text may be on screen content, only class; a system that is not available is LinkageError and cannot be read
+            // Abnormal text may include screen content and only report categories; Some systems show LinkageError when a method is missing, which is also considered unreadable
             failure("screen_unavailable")
         } finally {
             thread.quitSafely()
         }
         val ok = (result["status"] as? JsonPrimitive)?.content == "ok"
         if (done.compareAndSet(false, true)) finish(result, if (ok) 0 else 1)
-        // The guard dog is out first
+        // The watchdog has already taken the initiative to strike and is now exiting
         Thread.sleep(Long.MAX_VALUE)
     }
 
@@ -86,7 +86,7 @@ object ScreenInspect {
             try {
                 access.connect(automation)
             } catch (e: Exception) {
-                // Another UiAutomation is being linked or systematically rejected; without replacing it with default connections that would suppress accessibility services
+                // Another UiAutomation is connected, or the system is rejecting; Do not replace with default connection retries that suppress accessibility services
                 return failure("connect_failed")
             }
             automation.serviceInfo = automation.serviceInfo.apply {
@@ -97,12 +97,12 @@ object ScreenInspect {
             try {
                 automation.waitForIdle(IDLE_MS, IDLE_TIMEOUT_MS)
             } catch (e: TimeoutException) {
-                // The interface that has been moving will also read the current appearance.
+                // The constantly moving interface also reads the current state as it is
             }
             val budget = InspectBudget()
             val displays = windowsByDisplay(automation)
             val windows = buildJsonArray {
-                // Focused, active windows read first, and the rest are blocked when the total budget is insufficient
+                // The window that gets focus and activity reads first; when the total budget is insufficient, the remaining windows are cut off
                 val all = displays.flatMap { (displayId, list) -> list.map { displayId to it } }
                 for ((displayId, window) in ScreenInspectTree.windowOrder(all, { it.second.isFocused }, { it.second.isActive })) {
                     add(window(displayId, window, budget))
@@ -123,7 +123,7 @@ object ScreenInspect {
         }
     }
 
-    /** Starting from Android 11 (API 30), there is a public getWindowsOnAllDisplays, which can read the virtual screen of ULTRON-PRO; earlier, there was only the default screen. */
+    /** Starting from Android 11 (API 30), there is a public getWindowsOnAllDisplays feature, which can read the virtual screen of ULTRON-PRO; Earlier, only the default screen was available. */
     private fun windowsByDisplay(automation: UiAutomation): List<Pair<Int, List<AccessibilityWindowInfo>>> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val all = automation.windowsOnAllDisplays
@@ -143,7 +143,7 @@ object ScreenInspect {
             put("bounds", ScreenInspectTree.bounds(intArrayOf(rect.left, rect.top, rect.right, rect.bottom)))
             put("active", window.isActive)
             put("focused", window.isFocused)
-            // Window itself counts in the total output; leave only window information after over, without reading control tree
+            // The window itself is also included in the total output; If exceeded, only window information is left and the control tree is not read
             val room = budget.charge(ScreenInspectTree.NODE_OVERHEAD + ((title as? JsonPrimitive)?.contentOrNull?.length ?: 0))
             val tree = if (room) window.root?.let { ScreenInspectTree.node(A11yInspectNode(it), budget) } else null
             put("root", tree ?: JsonNull)
@@ -158,20 +158,20 @@ object ScreenInspect {
     private fun finish(result: JsonObject, code: Int): Nothing {
         println(result.toString())
         System.out.flush()
-        // The binder thread and HandlerThread of app_process will not end by themselves
+        // app_process's binder thread and HandlerThread do not end on their own
         exitProcess(code)
     }
 }
 
 /**
- * Create a [UiAutomation] in the shell process and connect it with flags. The system does not provide a public construction method for the shell process.
- * These are all hidden APIs, which are detected one by one according to capabilities. If they are missing, the entire API will be unavailable (reported as `unsupported` by the caller), and other connection methods will not be changed:
- * - `android.app.UiAutomationConnection` parameterless constructor, `android.app.IUiAutomationConnection`: starting from Android 4.3 (API 18);
- * - `UiAutomation(Looper, IUiAutomationConnection)`: Starting from API 18, the shell packaging of `uiautomator` in AOSP is built like this (it is in the source code of Android 10–15,
- *Real devices of each version still need to be accepted); if you can’t find it, try `UiAutomation(Context, IUiAutomationConnection)` added by Android 14 (API 34),
- * The main thread of Context is replaced by our [Looper] (the connection callback is queued on this thread, and the main thread that is not running cannot be used);
- * - `connect(int flags)`: Starting from Android 7.0 (API 24); ULTRON-PRO has a minimum API of 29, which is normally available; `connect()` without parameters will never be adjusted when it is not available (it will suppress the accessibility service);
- * - `disconnect()`: since API 18.
+ * Create a [UiAutomation] in the shell process and connect it with flags. The system does not provide a public constructor for shell processes,
+ * These are all hidden APIs, tested one by one by capability; if missing, the entire API becomes unusable (reported by the caller as `unsupported`), and no other connection methods are used:
+ * - `android.app.UiAutomationConnection` Parameterless construction, `android.app.IUiAutomationConnection`: Android 4.3 (API 18) onward;
+ * - `UiAutomation(Looper, IUiAutomationConnection)`: Starting from API 18, the shell wrapper for `uiautomator` in AOSP is built like this (all in the source code for Android 10–15,
+ *   All versions of the actual machine still require acceptance); If you can't find the `UiAutomation(Context, IUiAutomationConnection)` added on Android 14 (API 34),
+ *   The main thread of context is replaced with our [Looper] (the connection callback is arranged on this thread, and you cannot use a main thread that is not running);
+ * - `connect(int flags)`: Android 7.0 (API 24) and later; ULTRON-PRO has a minimum API of 29, which is normal; When not available, absolutely do not tune the unparameter [`connect()` (which will suppress accessibility services);
+ * - `disconnect()`: API 18 and above.
  */
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
 private class UiAutomationAccess(
@@ -181,8 +181,8 @@ private class UiAutomationAccess(
     private val disconnect: java.lang.reflect.Method?,
 ) {
     fun create(looper: Looper): UiAutomation {
-        // app_process has no default main Looper. The accessibility client of Android 16 also needs to use it in the connection callback.
-        // The Looper constructor is used to be ready. The echo itself is still running on the HandlerThread.
+        // app_process No default primary Looper. The accessibility client in Android 16 also requires it in connection callbacks,
+        // Even if you are using the Looper constructor, you must prepare it first. The callback itself is still running on the incoming HandlerThread.
         @Suppress("DEPRECATION")
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         val instance = connection.getConstructor().newInstance()
@@ -218,7 +218,7 @@ private class UiAutomationAccess(
     }
 }
 
-/** Pass [AccessibilityNodeInfo] to [ScreenInspectTree]. */
+/** Give [AccessibilityNodeInfo] to [ScreenInspectTree]. */
 internal class A11yInspectNode(private val info: AccessibilityNodeInfo) : InspectNode {
     override val packageName: CharSequence? get() = info.packageName
     override val className: CharSequence? get() = info.className
@@ -234,6 +234,6 @@ internal class A11yInspectNode(private val info: AccessibilityNodeInfo) : Inspec
     override val childCount: Int get() = info.childCount
     override fun child(index: Int): InspectNode? = info.getChild(index)?.let(::A11yInspectNode)
 
-    @Suppress("DEPRECATION") // API 33 recovery is empty; earlier systems are to be recovered
+    @Suppress("DEPRECATION") // From API 33, reclamation is an empty operation; Earlier systems need to be recycled
     override fun release() = info.recycle()
 }

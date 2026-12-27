@@ -14,12 +14,12 @@ import com.wangzan101.ultronpro.core.tool.ToolContext
 import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 
 /**
- * Linux sandbox: commands, skill scripts, workspace files. Provide tools when the device supports it (the tool call will wait for it when the running environment is not ready);
- * It is not a screen operation, but it is a lock screen level, and it does not enter the screen guard. It is handled separately by [SandboxGuard].
+ * Linux sandbox: commands, skill scripts, workspace files. Tools are provided when the device supports (if the runtime environment is not ready, tool calls will wait);
+ * Not screen controls, but lock screen levels and do not enter screen guard; managed separately by [SandboxGuard].
  */
 internal class SandboxCapability(
     private val port: SandboxPort?,
-    /** The workspace of this task (conversation ID or `p:<projectId>`). */
+    /** Workspace for this task (Conversation ID or `p:<projectId>`). */
     private val workspace: () -> String,
     visionEnabled: Boolean,
     onCommand: (String) -> Unit,
@@ -27,14 +27,14 @@ internal class SandboxCapability(
     onPreparing: () -> Unit,
     onScript: ((String) -> Unit)?,
     folderAccess: Boolean = false,
-    /** The maximum cumulative running time of the sandbox command in this task (Settings > Working gear); the default is 30 minutes. */
+    /** The maximum cumulative running time for sandbox commands in this task (Set › Mode for Work); Default is 30 minutes. */
     private val budgetMs: Long = SANDBOX_BUDGET_MS,
 ) : Capability {
     override val id = SANDBOX
 
     val runner = port?.let { SandboxTools(it, workspace, visionEnabled, onCommand = onCommand, onProgress = onProgress, onPreparing = onPreparing, onScript = onScript, folderAccess = folderAccess) }
 
-    /** The device supports sandbox (tools have been provided, may still be prepared). */
+    /** Device support sandbox (tools are provided and may still be in preparation). */
     fun available(): Boolean = runner?.available() == true
 
     override val folds = true
@@ -50,10 +50,10 @@ internal class SandboxCapability(
 
     override fun tools(): List<AgentTool> = SandboxGroup.tools
 
-    /** This time, bring the files in the workspace (the attachment line says the path under /workspace/): expand the sandbox group at the beginning. */
+    /** This time, I brought files from the workspace (the attachment line says the path under /workspace/): I started by opening a sandbox group. */
     override fun preload(task: String): Boolean = available() && "${SandboxPaths.WORKSPACE}/" in task
 
-    /** Not given when the sandbox group is closed. */
+    /** The sandbox group is kept and not given when it is stored. */
     override fun sections(env: PromptEnv): List<String> {
         if (!env.isOpen(id) || SandboxGroup.tools.none { it.name in env.offered }) return emptyList()
         val p = port?.takeIf { available() }
@@ -84,7 +84,7 @@ internal class SandboxCapability(
         ctx[KEY] = this
     }
 
-    /** Task end: All background commands of this task are stopped. */
+    /** Mission ended: All background commands for this task will be stopped. */
     override fun onTaskEnd(ctx: ToolContext) {
         runner?.jobs?.stopAll()
     }
@@ -94,7 +94,7 @@ internal class SandboxCapability(
     companion object {
         val KEY = CapabilityKey<SandboxCapability>(SANDBOX)
 
-        /** Sandbox: Indicate whether the network is connected at this time ([network]: Users ' Networking Settings); add a separate sentence when the project shared workspace and the operating environment are not ready. */
+        /** Sandbox section: specify whether the user is currently connected to the internet ([network]: user's network settings); Add a note when the project shared workspace and runtime environment are not yet ready. */
         fun section(status: SandboxStatus, network: Boolean, sharedWorkspace: Boolean = false): String = buildString {
             append(Prompts.capability(SANDBOX).replace("{{network}}", if (network) NETWORK_ON else NETWORK_OFF))
             if (sharedWorkspace) append("\n- ").append(SHARED_WORKSPACE)
@@ -107,11 +107,11 @@ internal class SandboxCapability(
         const val PREPARING = "The environment is still being set up in the background. The first tool call waits for it (up to about two minutes); if it is still not ready, the tool says so."
 
         const val NETWORK_ON = "on. The user allowed the sandbox to use the network; anything you send out leaves the phone, so only fetch what the task needs."
-        const val NETWORK_OFF = "off. Commands cannot reach the internet (no pip/npm/apk installs, no downloads). If the task really needs the network, tell the user they can turn on \"Allow scripts to go online\" (Allow scripts to be connected) in ULTRON-PRO's settings."
+        const val NETWORK_OFF = "off. Commands cannot reach the internet (no pip/npm/apk installs, no downloads). If the task really needs the network, tell the user they can turn on \"Allow scripts to go online[\" (Allow scripts to go online) in ULTRON-PRO's settings."
     }
 }
 
-/** The sandbox execution of this task; null if there is no sandbox. */
+/** Sandbox execution for this task; No sandbox is null. */
 internal val ToolContext.sandboxRunner: SandboxTools? get() = this[SandboxCapability.KEY]?.runner
 
 internal fun ToolContext.sandboxAvailable(): Boolean = this[SandboxCapability.KEY]?.available() == true

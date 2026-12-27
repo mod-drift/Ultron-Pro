@@ -43,12 +43,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * A web page tag: a WebView plus its loading status. The desktop version of the web page is opened by default, and you can switch back to the mobile version by pressing the site (see [WebDevtools]).
- * Must be created in the main thread; [assetLoaders] is only used for web pages that come with apps such as local fixtures (one for each domain name).
- * When the system supports multiple configurations, use an independent web configuration named ultronpro (cookies and storage are separated from other WebViews in the system).
- * The permission application for the page (positioning, camera, microphone, MIDI, protected media) is silently rejected by default; the user will be asked by the interface for tags that the user sees.
- * Links to the App will not be jumped; downloads will not be accepted at the moment.
- * The page-bulb box (alert/confirm/prompt, exit page confirmation) does not pop up the system dialogue box and records the return of [dialogs] and so on (or the browser page for the user).
+ * A webpage tag: a WebView plus its loading status. By default, the desktop version opens the webpage, and by clicking the site, you can switch back to the mobile version (see [WebDevtools]).
+ * Must be created on the main thread; [assetLoaders] Only for local fixtures on the webpages that come with these apps (one per domain).
+ * When the system supports multiple configurations, a standalone web configuration called ultronpro is used (cookies and storage are separated from other WebViews in the system).
+ * Permission requests for pages (positioning, camera, microphone, MIDI, protected media) are silently rejected by default; The label users themselves view is asked by the interface.
+ * Skip to app links; Downloads are not being accepted for now.
+ * Page pop-up (alert/confirm/prompt, exit page confirmation) does not show system dialogs; instead, reply from agents such as [dialogs] (or the user's own browser page).
  */
 @SuppressLint("SetJavaScriptEnabled")
 class WebTab(
@@ -56,91 +56,91 @@ class WebTab(
     val id: String,
     ownerTaskId: String,
     private val assetLoaders: List<WebViewAssetLoader> = emptyList(),
-    /** The DevTools session entry for this label; the default is the one in the process. */
+    /** This tab is the DevTools session entry; By default, it is the part in the process. */
     val devtools: WebDevtools = WebDevtools.of(context),
 ) {
-    /** The tag pool receives what happens on the tag. All are called back on the main thread. */
+    /** The label pool receives what happens on the label. All are pullbacks on the main thread. */
     interface Listener {
         fun onPageFinished(tab: WebTab) {}
         fun onCrashed(tab: WebTab) {}
         fun onExternalLink(tab: WebTab, link: ExternalLink) {}
-        /** The page needs to open a new window; return true to indicate that it has been accepted (hand the WebView of the new tab to [resultMsg]). */
+        /** The page should open a new window; Returning true means it has been received (handing over the WebView with the new tag to [resultMsg]). */
         fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean = false
-        /** The page needs to close its own window (window.close()). */
+        /** The page should close its own window (window.close()). */
         fun onCloseWindow(tab: WebTab) {}
-        /** The page triggers downloading (only saves, does not open or install). */
+        /** The page triggered the download (save only, do not open or install). */
         fun onDownload(tab: WebTab, url: String, userAgent: String, contentDisposition: String?, mime: String?) {}
-        /** The page address, title or loading progress has changed (refresh the address bar and progress bar for visible tags). */
+        /** Page address, title, or loading progress have changed (refresh the address bar and progress bar for visible tags). */
         fun onPageChanged(tab: WebTab) {}
-        /** The main document starts to change to a new page (not just address changes, page jumps). */
+        /** The main document begins to switch to a new page (not just address changes or in-page navigation). */
         fun onNavigationStarted(tab: WebTab) {}
-        /** The page pops up, record it in [dialogs] and wait for a reply. */
+        /** A pop-up box appeared on the page; I recorded it in [dialogs] and waited for a reply. */
         fun onDialog(tab: WebTab) {}
-        /** Received the favicon of the current page. */
+        /** Received the site icon for the current page. */
         fun onIcon(tab: WebTab, icon: Bitmap) {}
-        /** The user needs to select a file when viewing the tag: the system selector is popped up from the interface, and [callback] receives the selected file (cancel to null). Return true to continue. */
+        /** For the label the user wants to select: the system selector will pop up in the interface, and [callback] will receive the selected file (unmarked as null). Returning true means to continue. */
         fun onFileChooser(tab: WebTab, callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean = false
-        /** The tags viewed by the user themselves require a camera, microphone, etc.: the user is asked by the interface, and [request] is agreed or rejected by the interface. Return true to continue. */
+        /** Tags the user themselves see require camera, microphone, etc.: the interface asks the user, and the interface agrees or rejects. Returning true means to continue. */
         fun onPermissionRequest(tab: WebTab, request: PermissionRequest): Boolean = false
         fun onPermissionRequestCanceled(tab: WebTab, request: PermissionRequest) {}
-        /** Positioning of tags viewed by the user: the interface asks the user, [callback] the interface responds. Return true to continue. */
+        /** Tags the user is viewing themselves should be positioned: the interface asks the user, and the interface responds with [callback]. Returning true means to continue. */
         fun onGeolocationRequest(tab: WebTab, origin: String?, callback: GeolocationPermissions.Callback): Boolean = false
         fun onGeolocationPermissionsHidePrompt(tab: WebTab) {}
-        /** If the webpage wants to play the video in full screen: the interface covers the [view] on the entire screen, and keeps the callback, and hands it to the caller when exiting. Return true to continue. */
+        /** To play video in full screen on a webpage: the interface covers [view] across the entire screen, leaving the callback open and handing it over to the caller when exiting. Returning true means to continue. */
         fun onFullscreen(tab: WebTab, view: View, callback: WebChromeClient.CustomViewCallback): Boolean = false
-        /** The web page needs to exit full screen. */
+        /** Webpage must exit full screen. */
         fun onExitFullscreen(tab: WebTab) {}
     }
 
     /**
-     * web_upload is the file that is placed here first and is to be handed over to the page file selection box (the content:// address of the workspace file);
-     * Take it away once when the selection box pops up. If there are no documents to be submitted, the selection box is directly canceled. Only read and write on the main thread.
+     * web_upload The files placed here first to be sent to the page file selection box (the content:// address of the workspace file);
+     * Pick once when the selection box pops up. If there are no documents to be submitted, the checkbox is cleared directly. Only read and write on the main thread.
      */
     var pendingUpload: List<Uri>? = null
 
-    /** The number of times the selection box was popped up on the page but there were no pending documents (cancelled). */
+    /** Number of times the page popped up a checkbox but no pending files (canceled). */
     var choosersRefused: Int = 0
         private set
 
-    /** This label belongs to a task (the user ' s own browser page is its own number); the user closes the page to which the task is lent, and the task is replaced by the task. */
+    /** Which task does this tag belong to (the user's own browser page is its own number); When a user closes the page borrowed to a task, the task is accepted and changed to that task. */
     var ownerTaskId: String = ownerTaskId
         internal set
 
     val view: WebView = WebView(context)
 
-    /** The page popup that waits for a reply on this label. */
+    /** This tab shows a pop-up on the page waiting for a reply. */
     val dialogs = PageDialogs()
 
     var listener: Listener? = null
 
-    /** The proxy authentication retry limit of the current main document (only moved on the main thread). */
+    /** The agent authentication retry quota for the current main document (only on the main thread). */
     private val proxyAuth = WebProxyAuth()
 
     /** Whether the main document is loading. Only read and write on the main thread. */
     var loading: Boolean = false
         private set
 
-    /** The loading progress of the main document (0–100). Only read and write on the main thread. */
+    /** Load progress of the main document (0–100). Only read and write on the main thread. */
     var progress: Int = 0
         private set
 
-    /** Whether the latest [load] has waited until the loading is completed (including the error page); the timeout is false. */
+    /** Did the most recent [load] wait for loading to complete (including error pages); Timeout is false. */
     var lastLoadFinished: Boolean = false
         private set
 
-    /** The latest HTTP error status of the main document (4xx/5xx); if it cannot be obtained or there is no error, it is null. */
+    /** HTTP error status of the most recent main document (4xx/5xx); Cannot be obtained or no error is null. */
     var httpErrorStatus: Int? = null
         private set
 
-    /** The error code given by the browser when the main document was not opened last time (such as net::ERR_NAME_NOT_RESOLVED); if it is opened or there is no error, it is null. */
+    /** The error code the browser gave when the main document was not opened most recently (e.g., net::ERR_NAME_NOT_RESOLVED); Enabled or no error is null. */
     var mainFrameError: String? = null
         private set
 
-    /** During the latest [load], the page became a download (the main document is a file). */
+    /** During the most recent [load] period, the page changed to download (the main document is a file). */
     var loadBecameDownload: Boolean = false
         private set
 
-    /** The latest blocked app link; cleared at the beginning of [load]. */
+    /** The most recent app link that was stopped; [load] Clear at the start. */
     var lastExternalLink: ExternalLink? = null
         private set
 
@@ -148,22 +148,22 @@ class WebTab(
     @Volatile var destroyed: Boolean = false
         private set
 
-    /** This is true after the rendering process crashes or is recycled by the system. The tag can no longer be used and will be reopened by the upper layer. */
+    /** If the rendering process crashes or is reclaimed by the system, it returns to true, and the tag can no longer be used and is reopened by the higher-level platform. */
     @Volatile var crashed: Boolean = false
         private set
 
-    /** The rendering process did not crash by itself, but was recovered by the system to free up memory ([crashed] is true at the same time). */
+    /** The rendering process did not crash itself; it was reclaimed by the system to free up memory ([crashed] and set to true). */
     @Volatile var reclaimed: Boolean = false
         private set
 
     private var pending: CompletableDeferred<Boolean>? = null
-    // After launching the new load, wait until it has its own onPageStarted to recognize onPageFinished. The last scheduled return of the late navigation is not counted
+    // After starting a new load, it must wait for its own onPageStarted before recognizing onPageFinished; a late completion callback from the last navigation does not count
     private var armed = false
     private var mainFrameFailed = false
     private var mainUrl: String? = null
 
     init {
-        // Configure to be set before WebView does anything else
+        // Configure settings before WebView does anything else
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             ProfileStore.getInstance().getOrCreateProfile(PROFILE)
             WebViewCompat.setProfile(view, PROFILE)
@@ -182,12 +182,12 @@ class WebTab(
             @Suppress("DEPRECATION")
             saveFormData = false
             setGeolocationEnabled(false)
-            // New window handed to tab pool via onCreateWindow; script cannot open a window without user operations
+            // The new window is handed over to the tag pool via onCreateWindow; Scripts cannot open windows automatically without user intervention
             setSupportMultipleWindows(true)
             javaScriptCanOpenWindowsAutomatically = false
         }
         devtools.prepare(this, context)
-        // Third party Cookie closed (decided); follow-up site required separate
+        // Third-party cookie closure (ruling); If there are future stations that need to be assigned separately
         cookieManager().setAcceptThirdPartyCookies(view, false)
         view.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -195,7 +195,7 @@ class WebTab(
 
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
-                // Jump App links (intent:, custom protocol, application store) do not jump; only the master document tells the tab pool (silently stopped in the subframe)
+                // Do not jump to app links (intent:, custom protocols, app store); Only the main document tells the tag pool (silence in the subframe is blocked).
                 WebUrlPolicy.external(url)?.let { link ->
                     if (request.isForMainFrame) {
                         lastExternalLink = link
@@ -244,8 +244,8 @@ class WebTab(
                 }
             }
 
-            // The network agent wants the account code: only the HTTP agent in the setup network agent, and then the answer is no more
-            // The site's own login box is not filled in here
+            // When a network proxy asks for account and password: only answer the HTTP proxy in Settings › Network Proxy. If you answer a few times and still ask (account and password are incorrect), then stop answering;
+            // The website's own login box is not filled here
             override fun onReceivedHttpAuthRequest(v: WebView, handler: HttpAuthHandler, host: String?, realm: String?) {
                 val credentials = proxyAuth.credentialsFor(host)
                 if (credentials == null) {
@@ -255,7 +255,7 @@ class WebTab(
                 handler.proceed(credentials.first, credentials.second)
             }
 
-            // There's no question of continuing the certificate
+            // If there is a problem with the certificate, it will not proceed
             override fun onReceivedSslError(v: WebView, handler: SslErrorHandler, error: SslError) {
                 handler.cancel()
                 if (error.url == mainUrl) {
@@ -264,7 +264,7 @@ class WebTab(
                 }
             }
 
-            // Returning true is not linked to the entire App killed; tags are disabled and destroyed by label pool
+            // Returning true prevents the entire app from being killed; Labels are voided and destroyed by the label pool
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
                 UltronProLog.w(TAG, "renderer gone for tab $id crashed=${detail.didCrash()}")
                 crashed = true
@@ -299,7 +299,7 @@ class WebTab(
                 if (icon != null) listener?.onIcon(this@WebTab, icon)
             }
 
-            // Page Blink: return if recorded (return to true for self-processing, system does not pop) and do not take the interface line; the script stops before answering
+            // Page pop-ups: Record them and return them (returning true means handling it yourself; the system won't pop up the box), does not occupy interface threads; The script on the previous page is paused
             override fun onJsAlert(v: WebView, url: String?, message: String?, result: JsResult): Boolean =
                 held(PageDialog.ALERT, message, null, result)
 
@@ -312,7 +312,7 @@ class WebTab(
             override fun onJsBeforeUnload(v: WebView, url: String?, message: String?, result: JsResult): Boolean =
                 held(PageDialog.BEFORE_UNLOAD, message, null, result)
 
-            // Users may not see this label and do not agree on behalf of user points; user-viewed tabs are asked by interface
+            // Users may not see this tag and may not click agree on their behalf; The label users view themselves is asked by the interface
             override fun onPermissionRequest(request: PermissionRequest) {
                 if (listener?.onPermissionRequest(this@WebTab, request) == true) return
                 request.deny()
@@ -331,8 +331,8 @@ class WebTab(
                 listener?.onGeolocationPermissionsHidePrompt(this@WebTab)
             }
 
-            // File selection box: agent first put the pre-positioned workspace file (take-out and clear); user-reader 's tab-interface system selection
-            //Full-screen video: the side that is given to the visible label covers the entire screen; exit immediately if no one picks up the video
+            // File selection box: agent first uses web_upload to pre-set workspace files (remove and clear); The user can view the label interface and pop up the system selector
+            // Full-screen video: Assign the visible label side to cover the entire screen; If no one answers, they immediately withdraw
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 if (listener?.onFullscreen(this@WebTab, view, callback) == true) return
                 callback.onCustomViewHidden()
@@ -342,7 +342,7 @@ class WebTab(
                 listener?.onExitFullscreen(this@WebTab)
             }
 
-            // File Selection Box: Hand web_upload only the pre-positioned workspace file and remove it; cancel without, not click the system selection
+            // File selection box: Only submit web_upload Pre-placed workspace files, remove them and clear immediately; If not, cancel it; the system selector won't pop up
             override fun onShowFileChooser(v: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 val files = pendingUpload
                 pendingUpload = null
@@ -357,13 +357,13 @@ class WebTab(
                 return true
             }
         }
-        // The download is not accepted yet, and will be taken over by the download module.
-        //The download is handed over to the tag pool (dropped into the workspace); the file is not opened or installed.
+        // Downloads are temporarily not accepted; the download module takes over
+        // Downloads are handed over to the tag pool (which falls into the workspace); Files do not open or install
         view.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
             val l = listener
             if (l == null) Log.i(TAG, "download ignored on tab $id: ${url.take(80)}")
             else l.onDownload(this, url, userAgent.orEmpty(), contentDisposition, mimetype)
-            // The navigation that was waiting for loading was turned into a download: the page was not loaded, and not waiting for time to be overloaded
+            // The navigation waiting to load changed to download: the page stopped loading and didn't have to wait for a timeout
             if (pending != null) {
                 loadBecameDownload = true
                 loading = false
@@ -372,7 +372,7 @@ class WebTab(
         }
     }
 
-    /** Note down the page pop-up box; the reply is handed to the browser in the main thread (JsResult can only be returned once). */
+    /** Record the page pop-ups; Replies are passed to the browser on the main thread (JsResult can only be recalled once). */
     private fun held(kind: String, message: String?, defaultText: String?, result: JsResult): Boolean {
         val text = message.orEmpty().take(PageDialog.MAX_MESSAGE)
         dialogs.open(PageDialog(kind, text, defaultText?.take(PageDialog.MAX_MESSAGE)), object : DialogReply {
@@ -385,7 +385,7 @@ class WebTab(
         })
         Log.i(TAG, "page dialog $kind held on tab $id")
         listener?.onDialog(this)
-        // Loaded bullet frame: Page stopped here, loaded and waiting no longer until time was out
+        // Loading pop-up box: The page has stopped here, and the loading wait no longer takes timeout
         if (pending != null) finish(true)
         return true
     }
@@ -396,7 +396,7 @@ class WebTab(
         armed = false
     }
 
-    /** Open the URL and wait for the main document to load; timeout, main document error, or HTTP 4xx/5xx returns false. Only http/https URLs are accepted. */
+    /** Open the website and wait for the main document to load; Timeout, master document error, or HTTP 4xx/5xx return false. Only http/https URLs are accepted. */
     suspend fun load(url: String, timeoutMs: Long = 20_000): Boolean = withContext(Dispatchers.Main) {
         if (crashed) return@withContext false
         WebUrlPolicy.checkNavigable(url)?.let {
@@ -404,7 +404,7 @@ class WebTab(
             lastLoadFinished = false
             return@withContext false
         }
-        // Set the desktop table before the first navigation
+        // Set up the desktop version simulation before the first navigation (if you can't connect, wait at most a short time, then open it as usual).
         devtools.beforeLoad(this@WebTab, url)
         if (crashed || destroyed) return@withContext false
         finish(false)
@@ -415,8 +415,8 @@ class WebTab(
         val done = CompletableDeferred<Boolean>()
         pending = done
         loading = true
-        // ULTRON-PRO is going to open a web site, and it is going to be a page at this moment: the main document is like a browser "upload" asking the server (no change back to 304, use the cache) and it is going to be a new one
-        // Do not treat old copies without a valid date as new ones; images and scripts on the page will be cached as usual
+        // ULTRON-PRO opens a website URL, and what you need is the current page: the main document is like a browser "refreshing" it first asks the server (if you haven't changed it, it returns to 304, still using the cache),
+        // Don't treat old copies without expiration dates as new; Images and scripts on the page are cached as usual
         view.loadUrl(url, REVALIDATE)
         val ok = withTimeoutOrNull(timeoutMs) { done.await() }
         lastLoadFinished = ok != null
@@ -429,8 +429,8 @@ class WebTab(
     }
 
     /**
-     * Pause the video and audio in the page: both the main document and the same-origin iframe are paused (a cross-origin iframe cannot enter its document).
-     * Use it when the label is still there but there is no place to turn off its sound on the interface (leave the browser page); when you come back, it will not continue playing by itself and requires the user to click again. Called by the main thread.
+     * Pause video and audio on the page: pause both the main document and the source iframe (cross-source iframes cannot access its documentation).
+     * Used when the tab is still in place but there is nowhere to turn off its sound on the interface (when leaving the browser page); After returning, it won't continue streaming by itself; users need to click again. Main thread call.
      */
     fun pauseMedia() {
         if (destroyed) return
@@ -452,7 +452,7 @@ class WebTab(
     companion object {
         private const val TAG = "UltronProWebTab"
         private const val PROFILE = "ultronpro"
-        /** Pause the video and audio in the page: the main document and the same-origin iframe, at most 4 levels down; the cross-origin read document will be thrown, and it will be returned after catching it. */
+        /** Pause video and audio on the page: main document and iframe from the same source, up to 4 layers down; Cross-source document reading will be discarded and returned as soon as it is caught. */
         private const val PAUSE_MEDIA = "(function(){function p(w,d){var m,i,f;try{m=w.document.querySelectorAll('video,audio')}catch(e){return}" +
             "for(i=0;i<m.length;i++){try{m[i].pause()}catch(e){}}if(d<=0)return;" +
             "f=w.document.querySelectorAll('iframe');for(i=0;i<f.length;i++){try{if(f[i].contentWindow)p(f[i].contentWindow,d-1)}catch(e){}}}" +
@@ -460,8 +460,8 @@ class WebTab(
         private val REVALIDATE = mapOf("Cache-Control" to "max-age=0")
 
         /**
-         * Cookie library where web page login data is located: When supporting multiple configurations, it is configured by ultronpro, otherwise it is the default. Called by the main thread.
-         * When multiple configurations are not supported, it is shared with any other WebView in the App process: there must be no other WebView in the App to handle website login, otherwise the login status will be mixed together.
+         * Cookie library containing webpage login data: Ultronpro is configured when multiple configurations are supported; otherwise, it is the default. Main thread call.
+         * When multi-configuration is not supported, it can be shared with any other WebView in the app process: no other WebView in the app can handle website logins, otherwise login states will be mixed.
          */
         fun cookieManager(): CookieManager =
             if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -470,7 +470,7 @@ class WebTab(
                 CookieManager.getInstance()
             }
 
-        /** Web storage (localStorage, IndexedDB, etc.) with the same configuration as [cookieManager]. Called by the main thread. */
+        /** Web storage (localStorage, IndexedDB, etc.) configured in the same configuration as [cookieManager]. Main thread call. */
         fun webStorage(): WebStorage =
             if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
                 ProfileStore.getInstance().getOrCreateProfile(PROFILE).webStorage

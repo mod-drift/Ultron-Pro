@@ -11,7 +11,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
-/** The purpose for which a call is issued. [key] is recorded in storage; unrecognized keys (written in later versions) are read as [Other]. */
+/** What purpose is a single call for? Memory [key]; Unrecognized keys (written in later versions) are pronounced as [Other]. */
 enum class UsagePurpose(val key: String) {
     Main("main"), Vision("vision"), Light("light"), Other("other"), Proactive("proactive");
 
@@ -26,16 +26,16 @@ enum class UsagePurpose(val key: String) {
     }
 }
 
-/** Whose model does it belong to and for what purpose is it built: bring it as is when recording the usage. [providerName] is the name of the service provider when building the model (the service provider will be retained even if it is deleted). */
+/** Whose model is it and for what purpose: record usage as is. [providerName] is the name of the service provider when creating the model (the service provider deleted it but kept it). */
 data class UsageSource(
     val providerId: String, val providerName: String, val model: String, val purpose: UsagePurpose,
-    /** The service provider that took the model valued it (see [Tariffs]); there was no price for null. */
+    /** This model follows service provider pricing (see [Tariffs]); No price item is null. */
     val tariff: Tariff? = null,
 )
 
 /**
- * The result of a logical call: [usage] is null, which means that the service provider did not report the usage (or the call failed), and the token is not evaluated.
- * [httpAttempts] is the number of requests for reasoning actually made this time; the two-parameter form is reserved for observers who do not care about the number of requests.
+ * Result of a logical call: [usage] is null, indicating the provider did not report usage (or call failed), and does not estimate tokens.
+ * [httpAttempts] is the number of inference requests actually issued during this call; The two-parameter form is reserved for observers who do not care about the number of requests.
  */
 fun interface UsageSink {
     fun record(source: UsageSource, usage: Usage?)
@@ -44,16 +44,16 @@ fun interface UsageSink {
 }
 
 /**
- * Add measurement to the model: every time [ChatModel.complete] (and the paragraph-by-paragraph section) ends, a token will be recorded. If it is successful, a token will be recorded.
- * Each HTTP request resent by the adapter for compatible services is counted, and the final reply token is only recorded once; local failures that do not send requests are not counted as HTTP requests.
- * Transparent to the caller: the name and capabilities remain the same, exceptions are thrown as they are, and callbacks are made as usual. The original model supports text by paragraph, and the set one also supports it.
- * Errors in the accounting itself will not affect the call.
+ * Apply metrics to the model: record a stroke at the end of each [ChatModel.complete] (and the segment of the text), and if successful, record tokens with usage data.
+ * Each HTTP request resent by the adapter for the compatible service counts as a count, and the token for the final reply is recorded only once; Local failures without sending requests are not considered HTTP requests.
+ * Transparent to callers: name and ability remain unchanged, exceptions are thrown as is, and each paragraph of text is recalled as usual; The original model supports paragraph by text and overlay support.
+ * Errors in the accounting itself do not affect the call.
  */
 fun ChatModel.metered(
     source: UsageSource, sink: UsageSink,
     /**
-     * Adjusted before the adapter sends another request in the same call (compatible with retry and resend after refreshing the token), the second parameter is the number of requests that have been sent in this call——
-     * They will not be recorded into the ledger until the end of this call. The caller who sets the upper limit on the number of times will have to add them himself. If it is thrown, it will not be sent again, and this call ends with this error.
+     * Before the adapter sends another request in the same call (compatibility retry, refreshing the token and resending it), the second parameter is the number of requests already sent in this call—
+     * They are only recorded in the ledger after the call ends, and only calls with a limit on the number of calls must be added themselves. If you throw it, it won't be sent again; this call ends with this error.
      */
     beforeRetry: (UsageSource, Int) -> Unit = { _, _ -> },
     beforeCall: (UsageSource) -> Unit = {},
@@ -75,7 +75,7 @@ private open class MeteredModel(
         counted(system, messages, tools) { inner.complete(system, messages, tools) }
 
     protected suspend fun counted(system: String, messages: List<Message>, tools: List<ToolSpec>, call: suspend () -> ModelReply): ModelReply {
-        // Called in one operation, also recorded in this operation (see RunUsageTally)
+        // Calls made during a single run are also recorded under the name of this run (see RunUsageTally).
         val context = currentCoroutineContext()
         val tally = context[RunUsageTally]
         val conversation = context[ConversationMeter]

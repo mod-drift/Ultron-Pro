@@ -64,9 +64,9 @@ import com.wangzan101.ultronpro.settings.ui.models.refresh
 import com.wangzan101.ultronpro.ui.ToolLabels
 
 /**
- * The status of the chat interface. The step list comes from what was actually done (activities) in the running event; if the progress row is the model step,
- * Only show status while waiting for model. When the input box is sent, it is handed over to the front desk of this session (see [DeskChatOps]), and the tasks sent by the front desk run in their respective sub-sessions.
- * Only one instance is used for the entire process, and the steps of the running task are still there when the interface is closed and reopened.
+ * The status of the chat interface. The step list comes from the actual actions (activities) in the running event; If the progress line is the model step,
+ * Only the status is displayed while waiting for the model. Messages sent in the input box are handed over to the front desk of the session (see [DeskChatOps]), and tasks sent by the front desk run within their respective subsessions.
+ * The entire process uses only one instance; when the interface is closed and reopened, the steps of the task still remain.
  */
 class ChatViewModel(
     internal val scope: CoroutineScope,
@@ -74,115 +74,115 @@ class ChatViewModel(
     internal val takeoverStage: StateFlow<Takeover.Stage>,
     internal val actions: TaskActions,
     internal val store: ConversationStore,
-    /** Replace the package name with the App display name (used to confirm the card). */
+    /** Change the package name to the app's display name (for confirmation cards). */
     internal val appLabel: (String) -> String = { it },
     /**
-     * Whether the current task has a virtual screen. The screen is not created until you open the app for the first time. Tasks that have not been created on the screen (pure dialogue, answering without a mobile phone) do not produce picture-in-picture.
-     * Questions and answers and confirmations are in the chat card.
+     * Does the current task have a virtual screen? The screen only creates it the first time I open the app; tasks that haven't created a screen (pure dialogue, answerable without a phone) don't show picture-in-picture.
+     * Q&A and confirmations are all available on chat cards.
      */
     internal val screenOpen: StateFlow<Boolean> = MutableStateFlow(false),
     /**
-     * The running record number of the task that just ended, the service writes it before reporting the end; when the end status is received, it hangs on the question and answer.
-     * The card contains "viewing" and then it's not changed to the one that's closed.
+     * The operation record number of the recently completed task should be written down by the service before the report ends; When receiving the end status, it is attached to the Q&A section,
+     * The card shows a "View Process." After that, it changed without altering the one that had already ended.
      */
     internal val endedRunId: StateFlow<String?> = MutableStateFlow(null),
     /**
-     * The running record number of the task that is running in the conversation (it is available at the beginning of the task; it is null if it has not yet been assigned). Taken by conversation, same as [endedRunIds]
-     * It's not about the "showing" of the service: it's probably something else in parallel. Hang it on while running, and the "run" can be opened on the spot.
+     * The number of the running mission in the dialogue (it appears at the beginning of the task; Before the distribution is reached, it is null). Selected by dialogue, same as [endedRunIds].
+     * Don't look at the service's external "displayed tasks": when in parallel, that might be another conversation. Attach it while running, and the "Run Process" can be activated immediately.
      */
     internal val liveRunId: (conversationId: String) -> String? = { null },
-    /** The running record number of the most recently completed task in each conversation; if given, take it according to the conversation where the card is located, not the one above (it only refers to the task being displayed). */
+    /** The run record number of the most recently completed task for each conversation; If given, click the dialogue where the card is located; don't use the one above (it only follows the displayed tasks). */
     internal val endedRunIds: StateFlow<Map<String, String?>>? = null,
-    /** Tasks in service display: (dialogue, status), write both together; the interface recognizes the status according to the dialogue it brings, and the status of other dialogues does not come in. */
+    /** Tasks in service display: (dialogue, status), written together; The interface recognizes the status of the dialogue it brings in; other dialogue states are not entered. */
     internal val shownTask: StateFlow<Pair<String, TaskState>?> = MutableStateFlow(null),
-    /** The dialog where the running or queued task is located. */
+    /** The conversation where the task is running or queued. */
     internal val activeConversations: StateFlow<List<String>> = MutableStateFlow(emptyList()),
-    /** The original words of the task that the dialogue is running; used when switching to and then displaying. */
+    /** The dialogue is the original words of the running task; Used when switching to display again. */
     internal val runGoal: (String) -> String? = { null },
-    /** The status of the task being run in this conversation (regardless of who is displayed by the service at the moment); after switching away, lean on it and continue to remember the steps of the question and answer. */
+    /** The conversation is about the current task and its own status (regardless of who the service is showing at this moment); After cutting, I used it to keep track of the Q&A steps. */
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
-    /** The task that the conversation is running has its own takeover progress; the question card of the main chat is used to draw the takeover button for a thing that is being done. */
+    /** The dialogue is about the task taking over progress itself; The main chat question card is used to draw the takeover button for an ongoing task. */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
-    /** The initiator recorded in the running record (`RunOrigin` lower case name, if initiated on the mobile phone, it is null); press it on the dialog page to write the source above the bubble. Read on the IO thread. */
+    /** The initiator recorded in the runtime record (lowercase `RunOrigin`, null for initiation on mobile phones); Talk page Write the source above the bubble by clicking it. Read on the IO thread. */
     internal val runOrigin: suspend (runId: String) -> String? = { null },
-    /** Memory and skill tips added after the mission is completed, according to the run number. */
+    /** Memory and skill prompts added after completing the task, numbered according to the run. */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
     internal val learning: LearningActions? = null,
-    /** The memory entries at this point (read from encrypted storage); the text and the "used" content of the hints are now taken from here and are not contained in the dialogue files. */
+    /** Current memory entries (read from encrypted storage); The prompt text and the content of the "used" content are taken from here; the conversation file does not contain any content. */
     internal val memoryItems: StateFlow<List<MemoryItem>> = MutableStateFlow(emptyList()),
-    /** Whether the sandbox is ready. */
+    /** Is the sandbox ready? */
     internal val sandboxReady: StateFlow<Boolean> = MutableStateFlow(false),
-    /** File exported by the current task; cleared by the service when the task starts. */
+    /** Files exported from the current task; Tasks are cleared by the service at the start. */
     internal val sharedFiles: StateFlow<List<SharedFile>> = MutableStateFlow(emptyList()),
-    /** Audio generated by the current task and left in the workspace; cleared by the service when the task starts. */
+    /** Audio generated by the current task and left in the workspace; Tasks are cleared by the service at the start. */
     internal val generatedAudios: StateFlow<List<com.wangzan101.ultronpro.core.agent.GeneratedAudio>> = MutableStateFlow(emptyList()),
-    /** The graph generated by the current task and left in the workspace; cleared by the service when the task starts. */
+    /** Graphs of the current task generated and left in the workspace; Tasks are cleared by the service at the start. */
     internal val generatedPhotos: StateFlow<List<com.wangzan101.ultronpro.core.agent.GeneratedPhoto>> = MutableStateFlow(emptyList()),
-    /** The video generated by the current task and left in the workspace; cleared by the service when the task starts. */
+    /** Videos generated by the current task and left in the workspace; Tasks are cleared by the service at the start. */
     internal val generatedVideos: StateFlow<List<com.wangzan101.ultronpro.core.agent.GeneratedVideo>> = MutableStateFlow(emptyList()),
-    /** The mini-applications stored in the current task and the batches written to the mini-applications; cleared by the service when the task starts. */
+    /** The small application stored in the current task, several batches written to the small application; Tasks are cleared by the service at the start. */
     internal val generatedMiniApps: StateFlow<List<com.wangzan101.ultronpro.core.miniapp.MiniAppMark>> = MutableStateFlow(emptyList()),
-    /** Copies the selected file (content URI string) into inbox/ in the conversation workspace. */
+    /** Copy the selected file (content URI string) into the inbox/ of the dialog workspace. */
     internal val importAttachments: suspend (conversationId: String, uris: List<String>) -> ImportResult = { _, _ -> ImportResult(emptyList(), emptyList()) },
-    /** Read out the name, size and whether it is a photo of the selected file (content URI string); the work of reading the disk is placed in the background thread by the caller. */
+    /** Read the name, size, and whether the selected file (content URI string) is a photo; The disk read activity is placed by the caller to the background thread. */
     internal val describeAttachments: suspend (uris: List<String>) -> List<PendingAttachment> = { uris -> uris.map { PendingAttachment(it, it.substringAfterLast('/'), 0L) } },
-    /** The statement of the tool in the step line. */
+    /** The description of the tool in the step line. */
     internal val toolLabels: ToolLabels = ToolLabels(),
-    /** Display what the task actually did (the activity in the running event). */
+    /** The tasks shown are actually done (activities in the running event). */
     internal val activities: StateFlow<List<RunEvent.Activity>> = MutableStateFlow(emptyList()),
-    /** Displays the interrupts received and whereabouts of the task in progress. */
+    /** The interjections received and destinations of the displayed tasks. */
     internal val steers: StateFlow<List<SteerNote>> = MutableStateFlow(emptyList()),
-    /** When the call is waiting for the host to reply, the next sentence sent in the conversation is handed over to the call (returns true, and does not open the task and does not interrupt); if it is not waiting, it returns false. */
+    /** During the call, when waiting for the owner to reply, the next sentence sent in that conversation is passed on to the call (returns true, no task opening or interrupting); Returns false without waiting. */
     internal val ownerAnswer: (conversationId: String, text: String) -> Boolean = { _, _ -> false },
-    /** The queuing queue of the entire process; only the items in the current conversation that have not been taken away by the service are taken here. */
+    /** Queue for the entire process; Here, only items in the current conversation that have not yet been taken by the service are taken. */
     private val followUps: StateFlow<List<QueuedFollowUp>> = MutableStateFlow(emptyList()),
-    /** The number of times you are writing your account after you stop; the round below shows "what you're doing..." */
+    /** The runs (run numbers) that are currently being written after stopping; Under that round, it shows "Organizing what has been done...". */
     internal val summarizing: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
-    /** Clock (milliseconds) to calculate elapsed time. */
+    /** Clock (milliseconds) for counting time. */
     internal val clock: () -> Long = System::currentTimeMillis,
-    /** What happens if you delete a conversation (see `ConversationDeleter.impact`). */
+    /** What happens if you delete a dialogue (see `ConversationDeleter.impact`). */
     internal val deletionImpact: (String) -> DeleteImpact = { DeleteImpact(runningTask = false, schedules = 0) },
-    /** Deletes a conversation and everything belonging to it (see `ConversationDeleter.delete`). */
+    /** Delete a conversation and everything that belongs to it (see `ConversationDeleter.delete`). */
     internal val removeConversation: suspend (String) -> Unit = {},
-    /** The page that you left in the back of the office after the end of the mission (up to one page in the world); the dialogue page shows a line below the round from which it comes, with the top column saying "1 web pages are kept in the backstage". */
+    /** The page that remains running in the background after the task ends (up to one page globally); The conversation page displays a line below the round it came from, with the top bar stating "Backend maintains 1 webpage." */
     val keptPage: StateFlow<KeptPage?> = MutableStateFlow(null),
-    /** The first one, the one that was in the movie, was to shut down the page (the user ordered "Closed" on the line). */
+    /** Close the page you have left (the user clicks "Close" on that line). */
     private val closeKept: () -> Unit = {},
-    /** When branching, copy the inbox/(attachment) of the source conversation workspace and the generated audio, pictures, and videos (out/audio, out/images, out/video); without injection, only the round will be copied. */
+    /** Copy the source dialogue workspace's inbox/ (attachments) and generated audio, images, and videos (out/audio, out/images, out/video) when branching; If not injected, just copy the round. */
     internal val branchWorkspace: BranchWorkspace? = null,
-    /** Branch title: Add a localization suffix after the source title or the first sentence (truncated if too long); the default is as is. */
+    /** Branch title: Add a localized suffix after the source title or first sentence (truncate if too long); Default as is. */
     internal val branchTitle: (String) -> String = { it },
-    /** The system shares the persistence of drafts; the internal image file name becomes the content address of this App provider. */
+    /** Systematic sharing of draft persistence; The internal image file name becomes the content address of the app provider. */
     internal val sharedDrafts: SharedDraftStore? = null,
     internal val sharedDraftUri: (SharedDraftAttachment) -> String = { it.fileName },
     /** Where to read and write conversation records and copy branches. */
     internal val io: CoroutineContext = Dispatchers.IO,
-    /** Do not open another task when learning from the user, nor record this sentence as having started. */
+    /** When learning from the user, do not start a new task, nor remember this sentence as having started. */
     internal val teaching: () -> Boolean = { false },
     internal val onTeachingBlocked: () -> Unit = {},
-    /** Read an answer aloud; not done when no sound model is configured. */
+    /** Read a response; Do not perform if the sound model is not configured. */
     private val speakText: suspend (String) -> Unit = {},
     private val stopVoice: () -> Unit = {},
     private val voicePlayback: StateFlow<com.wangzan101.ultronpro.voice.VoicePlayback> =
         MutableStateFlow(com.wangzan101.ultronpro.voice.VoicePlayback.Idle),
     private val voiceReady: StateFlow<Boolean> = MutableStateFlow(false),
-    /** Each completed answer is automatically read aloud; default is off. */
+    /** Automatically read aloud every completed answer; Default off. */
     internal val autoRead: StateFlow<Boolean> = MutableStateFlow(false),
-    /** Play a piece of audio in the workspace (conversation number, path); not done by default. */
+    /** Play an audio segment in the workspace (dialogue number, path); By default, it is not done. */
     private val playAudio: suspend (String, String) -> Unit = { _, _ -> },
-    /** Use the system player to open a video in the workspace (conversation number, path); not done by default. */
+    /** Open a video in the workspace (dialogue number, path) with the system player; By default, it is not done. */
     private val playVideo: suspend (String, String) -> Unit = { _, _ -> },
-    /** Get the first frame of a video in the workspace as the cover (conversation number, path); if not available, it will be null. */
+    /** Take the first frame of a video in the workspace as the cover (dialogue number, path); Null when not retrieved. */
     private val videoPosterLoader: suspend (String, String) -> android.graphics.Bitmap? = { _, _ -> null },
     private val voiceFailed: (String) -> Unit = {},
-    /** Project grouping list and project deletion entry; when it is null, it will only be displayed as a normal conversation. */
+    /** Project grouping list and deletion entry points; Display only as normal conversation when null. */
     internal val projectStore: ProjectStore? = null,
     internal val projectDeletionImpact: (String) -> ProjectDeleteImpact = { ProjectDeleteImpact(0, 0, 0) },
     internal val removeProject: suspend (String) -> Unit = {},
     internal val workspaceResolver: WorkspaceResolver? = null,
-    /** Read-only directory of the main model of the dialogue; model entry is not displayed when not injected (old test/preview). */
+    /** Read-only directory of the main dialog; Model entry does not appear when not injected (old test/preview). */
     internal val mainModels: MainModelCatalog? = null,
-    /** Chat to the front desk: The typed words are handed over to the front desk of this conversation, and the assigned tasks are hung as cards; if they are not given (only in the test), the tasks will be started directly. */
+    /** Chat at the front desk: type and hand over to the front desk of the conversation, and assign tasks as cards; If not given (only in testing), just start the quest as usual. */
     desk: DeskChatDeps? = null,
 ) {
     internal val session = ChatSession(this)
@@ -196,7 +196,7 @@ class ChatViewModel(
     internal val desking: ChatDesk? = desk?.let { ChatDesk(this, session, it) }
     internal val pendingReplyTitles: StateFlow<Map<String, String>> = desking?.pendingTitles ?: MutableStateFlow(emptyMap())
 
-    /** Connect to the front desk of this conversation; null when the front desk is not connected, or this is a dialogue of a subtask sent by the front desk (still speak directly to the task, see [ChatDesk.handles]). */
+    /** The front desk who takes over this conversation; If the conversation is not answered by the front desk or this is a subtask sent by the front desk, it is null (still speak directly to the task, see [ChatDesk.handles]). */
     internal fun deskFor(conversationId: String?): ChatDesk? = desking?.takeIf { it.handles(conversationId) }
     private var autoReadKey by session::autoReadKey
     private val _ui = session._ui
@@ -207,7 +207,7 @@ class ChatViewModel(
     private val _branchCopy = session._branchCopy
     private val _deleteBatch = session._deleteBatch
 
-    /** Project grouping list; if it is empty or not injected, the project grouping will not be displayed. */
+    /** List of project groups; Do not display item groups when empty or not injected. */
     val projects: StateFlow<List<Project>> = projectStore?.projects ?: MutableStateFlow(emptyList())
     private val _collapsedProjects = MutableStateFlow<Set<String>>(emptySet())
     val collapsedProjects: StateFlow<Set<String>> = _collapsedProjects.asStateFlow()
@@ -219,10 +219,10 @@ class ChatViewModel(
     /** The user closes the page left in the background on the conversation page. */
     fun closeKeptPage() = closeKept()
 
-    /** Talk state; answer the following "Read / Stop" by clicking on it. */
+    /** Speaking state; Answer: Click the "Read Aloud/Stop" button below to display it. */
     val voice: StateFlow<com.wangzan101.ultronpro.voice.VoicePlayback> get() = voicePlayback
 
-    /** Is there any available sound model? If not, the reading entrance will not be displayed. */
+    /** Whether there are available sound models; Do not display the reading entry when not present. */
     val canSpeak: StateFlow<Boolean> get() = voiceReady
 
     fun speak(text: String) = launchPlayback { speakText(text) }
@@ -241,19 +241,19 @@ class ChatViewModel(
 
     fun stopSpeaking() = stopVoice()
 
-    /** Play the audio generated in this round; read from the workspace of the task sub-session [owner] when reporting to the front desk. */
+    /** Play the audio generated in this round; Read from the workspace of the task subsession [owner] during the frontend report. */
     fun playAudio(path: String, owner: String? = null) {
         val id = owner ?: _ui.value.conversationId ?: return
         launchPlayback { playAudio.invoke(id, path) }
     }
 
-    /** Use the system player to open a video generated in this round; the file is in the workspace of the [owner] conversation (it is a task sub-session when reporting to the front desk), and null is the current conversation. */
+    /** Open a video generated from this round with the system player; The file is in the workspace of the [owner] conversation (a task subsession when reported by the front end), and null is the current conversation. */
     fun playVideo(path: String, owner: String? = null) {
         val id = owner ?: _ui.value.conversationId ?: return
         scope.launch { playVideo.invoke(id, path) }
     }
 
-    /** The cover of the video card (first frame); if not available, returns null. */
+    /** The cover of the video card (first frame); Cannot retrieve null. */
     suspend fun loadVideoPoster(path: String, owner: String? = null): android.graphics.Bitmap? {
         val id = owner ?: _ui.value.conversationId ?: return null
         return videoPosterLoader(id, path)
@@ -262,7 +262,7 @@ class ChatViewModel(
     val ui: StateFlow<ChatUi> = _ui.asStateFlow()
     val jump: StateFlow<ChatJump?> = _jump.asStateFlow()
 
-    /** The selection of unmaterialized conversations is saved by the process-level [ConversationStore]; it is written to the side file only when the first sentence is accepted. */
+    /** Selections for unmaterialized dialogues are saved by process-level [ConversationStore]; Only when the first sentence is accepted is it written into the adjacent file. */
     private val materializedMainChoices = mutableSetOf<String>()
 
     internal fun refreshMainModel() {
@@ -300,7 +300,7 @@ class ChatViewModel(
         _ui.update { it.copy(mainModel = model) }
     }
 
-    /** The selection only affects the next task; the executing task continues to use the model snapshot frozen at startup. */
+    /** Choosing to affect only the next task; The task in progress continues to use the model snapshot frozen at startup. */
     fun chooseMainModel(choice: ModelChoice?) {
         val catalog = mainModels ?: return
         if (choice != null && catalog.usable(choice) == null) return
@@ -308,7 +308,7 @@ class ChatViewModel(
         updateSettings { it.copy(main = choice) }
     }
 
-    /** The thinking gear of this dialogue main model; null follows the global setting. It also only affects the next mission. */
+    /** This dialogue is the main model's thinking level; null follows the global setting. Again, it only affects the next mission. */
     fun chooseReasoningEffort(effort: String?) {
         if (mainModels == null) return
         updateSettings { it.copy(effort = effort) }
@@ -325,12 +325,12 @@ class ChatViewModel(
         refreshMainModel()
     }
 
-    /** Read the valid choices at this moment when constructing the model at the front end; the first sentence choices that have not yet been placed are also included. */
+    /** Reads the effective selection at this moment when constructing the front-end model; The first sentence selection for unplaced trades is also included. */
     internal fun effectiveMainModelChoice(id: String?): ModelChoice? =
         if (store.hasPendingMainChoice(id)) store.pendingMainChoice(id)
         else id?.let { runCatching { store.settings(it).main }.getOrNull() }
 
-    /** Bind the selection when the draft number is determined; move back to the null key after rejection by the front desk. */
+    /** Select binding when draft numbering is determined; After foreground rejection, move back to the null key. */
     internal fun bindPendingMainModel(id: String) = store.movePendingMainChoice(null, id)
 
     internal fun unbindPendingMainModel(id: String) = store.movePendingMainChoice(id, null)
@@ -346,7 +346,7 @@ class ChatViewModel(
 
     internal fun clearUnnumberedMainChoice() = store.clearPendingMainChoice(null)
 
-    /** Drafts that have not yet sent the first sentence can also be retrieved from the sidebar; conversations that already have history will use the original title from the sidebar. */
+    /** Drafts that haven't been sent for the first sentence yet can also be retrieved from the sidebar; Conversations with existing history retain their original titles from the sidebar. */
     val draftConversations = combine(drafts, _ui) { saved, current ->
         val all = saved + listOfNotNull(current.conversationId?.let { it to current.draft() }).toMap()
         all.filterValues { it.hasContent }.map { (id, draft) ->
@@ -361,22 +361,22 @@ class ChatViewModel(
     val branchCopy: StateFlow<BranchCopyResult?> = _branchCopy.asStateFlow()
 
     /**
-     * A dialog shown to the user when there are tasks running or queued → A dialog where the tasks running under its name are located. The sub-conversation sent by the front desk is counted under the name of the chat to which it belongs.
-     * The subconversation itself does not appear in the sidebar and top prompts (see [ConversationStore.shownConversation]).
+     * Conversations with tasks running or queued for users → Conversations where tasks run under its name are located. Sub-chats sent out by the front desk count under the chat name they belong to,
+     * Sub-dialogues themselves do not appear in the sidebar or top tips (see [ConversationStore.shownConversation]).
      */
     val runningByShown: StateFlow<Map<String, List<String>>> = activeConversations.map { active ->
         active.groupBy(store::shownConversation)
     }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
-    /** The dialogue is being held outside the screen and is being run or queued (the top is "another n mission in progress"). */
+    /** Conversations on the screen with tasks running or queued besides this one (top "N other tasks in progress"). */
     val otherRunning: StateFlow<List<String>> = combine(runningByShown, _ui.map { it.conversationId }.distinctUntilChanged()) { byShown, current ->
         byShown.keys.filter { it != current }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
         scope.launch { shownTask.collect { t -> if (t != null) live.onShown(t.first, t.second) } }
-        // Line: Show only the items of the current conversation, clearly queued, which have not been removed by the service; fallback is indicated by the line SteerState.Next through the interpolation.
-        // And the whole ChatUi combination (not just conversationId): The line is to be replaced when / is recreated, even if the number is the same.
+        // Queue bar: only shows the current conversation, clearly queued, and items that have not yet been taken by the service; fallback is represented by the line SteerState.Next in the interspersed line.
+        // Combined with the entire ChatUi (not just conversationId): When switching conversations or rebuilding ChatUis, even if the number does not change, the queue must be restored.
         scope.launch {
             combine(followUps, _ui) { list, ui ->
                 val id = ui.conversationId
@@ -385,27 +385,27 @@ class ChatViewModel(
                 }
             }.collect { queued -> _ui.update { if (it.queued == queued) it else it.copy(queued = queued) } }
         }
-        // No matter who saves this dialogue on the screen (suspended capsule, timed task, here), fill in the saved copy.
+        // No matter who saved this dialogue on the screen (Floating Capsule, Timed Quest, here), add the saved copy accordingly
         scope.launch {
             store.changes.collect { id ->
                 if (id == _ui.value.conversationId) {
-                    // This happens every time the task is running: the entire conversation JSON is read and parsed in the background, and returned to the main thread only for merging
+                    // When the task is running, it happens once every save cycle: the entire dialogue JSON is read and parsed in the background, and only merging is done back to the main thread
                     val records = kotlinx.coroutines.withContext(io) { session.savedRecords(id) }
                     if (id == _ui.value.conversationId) {
                         live.syncSaved(id, session.saved(records))
                         refreshMainModel()
                     }
                 }
-                // There's another one in there: re-list
+                // Deleted conversations are being saved again: relisted
                 if (id in _deleted.value && id !in deleting && store.turns(id).isNotEmpty()) _deleted.update { it - id }
             }
         }
-        // In parallel, we'll only screen the progress of the mission of this dialogue
+        // In parallel, only the progress of the task in this dialogue is shown on the screen
         scope.launch {
             takeoverStage.collect { s -> if (session.ownTask()) _ui.update { it.copy(takeoverStage = s) } }
         }
-        // Only the criteria that are newly listed in the job: the old value at the time of subscription may be the previous task
-        // Is there a screen as it is in each mission: in parallel, only the task of this dialogue is closed?
+        // Only recognize new criteria listed during task in-progress: the old value at subscription may belong to the previous task
+        // Whether the screen and state are the same as each task's own one: when running in parallel, only the task for the current dialogue on the screen is received.
         scope.launch { screenOpen.collect { if (it && session.ownTask()) live.onScreenOpened() } }
         scope.launch { sandboxReady.collect { r -> _ui.update { it.copy(attachEnabled = r) } } }
         scope.launch { sharedFiles.collect { if (session.ownTask()) live.onSharedFiles(it) } }
@@ -417,11 +417,11 @@ class ChatViewModel(
         scope.launch { runNotes.collect { notes -> _ui.update { ui -> ui.copy(exchanges = ui.exchanges.map { session.withNotes(it, notes) }) } } }
         scope.launch { activities.collect { if (session.ownTask()) live.onActivities(it) } }
         scope.launch { steers.collect { if (session.ownTask()) live.onSteers(it) } }
-        // The task is registered into the task list (the original words can be retrieved) may be later than its first state: the question and answer followed at that time will be supplemented with the original words.
+        // Task registration to the task list (original words can be retrieved) may be later than its first status: the Q&A that followed at that time fills in the original text
         scope.launch { activeConversations.collect { live.fillGoal() } }
         scope.launch { summarizing.collect { set -> _ui.update { ui -> ui.copy(exchanges = ui.exchanges.map { session.withSummarizing(it, set) }) } } }
         mainModels?.let { catalog -> scope.launch { catalog.changes.collect { refreshMainModel() } } }
-        // The sharing of the annexes is privately owned and can be restored; only the one for the current dialogue is placed in the input box, while the rest is left in the respective drafts.
+        // Shared attachments have private copies that can be restored; Only put the current dialogue into the input box, leaving the rest in their respective drafts.
         sharedDrafts?.readAll()?.forEach { draft ->
             drafts.update { it + (draft.conversationId to ComposerDraft(input = draft.text,
                 attachments = session.sharedAttachments(draft), sharedDraft = draft)) }
@@ -438,11 +438,11 @@ class ChatViewModel(
 
     val deleteBatch: StateFlow<DeleteBatch?> = _deleteBatch.asStateFlow()
 
-    /** Operating App or website (most recently, object-related); topbar subtitle "working ... " . Used when not. */
+    /** Apps or websites currently in operation (recent events with objects); The top bar subtitle "In progress ..." is used. Null when not available. */
     fun livePlace(ex: Exchange): String? =
         ex.activities.lastOrNull { !it.target.isNullOrBlank() }?.target?.let { where(it, appLabel) }
 
-    /** The original words of the running task of the dialogue; the one in the sidebar "in progress" that has not been stored in the dialogue list is used as title. */
+    /** The dialogue is the original words of the running task; Use the 'In Progress' sidebar for the one not yet saved to the conversation list as the title. */
     fun runningGoal(conversationId: String): String? = runGoal(conversationId)
 
     // ChatSession
@@ -455,10 +455,10 @@ class ChatViewModel(
     fun switchTo(conversationId: String) = chats.switchTo(conversationId)
     fun openConversationAt(id: String, target: ChatTarget) = chats.openConversationAt(id, target)
 
-    /** The voice call record of this conversation (used to draw the start and end lines of the call on the chat page); if there is no conversation, it is empty. */
+    /** The voice call record for this conversation (used to draw call start and end lines on the chat page); No dialogue is empty. */
     fun calls(conversationId: String?): kotlinx.coroutines.flow.Flow<List<com.wangzan101.ultronpro.chat.ConversationCall>> =
         conversationId?.let(store::observeCalls) ?: kotlinx.coroutines.flow.flowOf(emptyList())
-    /** The front desk has several things that are very well-titled ( "The Dialogue"); nothing is not well-behaved. */
+    /** Several items assigned by the front desk are each given a pre-arranged title (used for "the matter in this conversation"); If it's not properly built, it's not inside. */
     suspend fun deskTaskTitles(ids: List<String>): Map<String, String> =
         kotlinx.coroutines.withContext(io) { ids.mapNotNull { id -> store.title(id)?.let { id to it } }.toMap() }
     fun consumeJump(jump: ChatJump) = chats.consumeJump(jump)
@@ -492,7 +492,7 @@ class ChatViewModel(
     internal fun importDeviceAttachments(conversationId: String, paths: List<String>, copy: suspend (String, String) -> com.wangzan101.ultronpro.core.workspace.DeviceFileImport) = attaching.importDeviceAttachments(conversationId, paths, copy)
     fun libraryTargetConversation(): String = attaching.libraryTargetConversation()
 
-    /** The number of the current conversation; if it is still blank, it occupies the next line when creating a new conversation (the chat page stops at this line), which is used for calls to enter the current conversation. */
+    /** The number of the current session; Or when a new conversation is blank, it occupies the next entry line (stop at this one on the chat page), used for calls and similar entries that need to be entered into the current conversation. */
     fun claimConversation(): String = session.draftConversation()
     fun planLibraryAttachments(conversationId: String, sources: List<LibraryFileHandle>): LibraryAddPlan? = attaching.planLibraryAttachments(conversationId, sources)
     fun addLibraryAttachments(conversationId: String, items: List<LibraryStaged>, overLimit: Int = 0): LibraryMergeResult = attaching.addLibraryAttachments(conversationId, items, overLimit)
@@ -552,29 +552,29 @@ class ChatViewModel(
     fun reopenPip() = sending.reopenPip()
     fun togglePipSound() = sending.togglePipSound()
 
-    /** Let the service display the task [taskId] sent by the front desk (its dialogue number is the task number): the screen of the small window changes accordingly, and the dialogue on the screen remains unchanged. */
+    /** Let the service display the task sent by the front desk [taskId] (its dialogue number is the task number): the small window screen changes accordingly, but the dialogue on the screen remains unchanged. */
     fun showDeskScreen(taskId: String) = actions.show(taskId)
 
-    /** The sound switch in the small window of the task sent by the front desk. */
+    /** The task sent by the front desk was the sound switch in the small window. */
     fun togglePipSoundIn(taskId: String) = actions.togglePipSoundIn(taskId)
 
     // ChatDesk
-    /** Whether the chat page is on the screen or not: When the chat page is on the screen, the front desk will say a sentence on the page for the report in the background, and when it is not there, it will be handed over to Doudi (write back the conversation and send notifications). */
+    /** Chat page on screen: When present, the front end will say a message on the page for backend reports; when absent, the backend will provide backups (write back to the conversation, send notifications). */
     fun pageShown(shown: Boolean) { desking?.pageShown(shown) }
 
-    /** The person sent by the front desk is asking a question, and the user clicked [words] on the question card. */
+    /** The front desk sent a question to ask a question, and the user clicked [words] on the question card. */
     fun answerDeskTask(taskId: String, words: String) { desking?.answer(taskId, words) }
 
-    /** The stop key of the input box: Stop everything you are doing in this session - tasks that are run directly, if the front desk has not finished replying, and everything sent by the front desk. */
+    /** Stop button in the input box: Stop everything in this conversation—tasks that run directly, messages left unanswered by the front desk, and every task sent out by the front desk. */
     fun stopAll() {
         if (ui.value.composer == ComposerMode.Busy) cancel()
         desking?.stopAll()
     }
 
-    /** Stop one piece dispatched by the front desk. */
+    /** Stopped the one sent by the front desk. */
     fun cancelDeskTask(taskId: String) { desking?.cancel(taskId) }
 
-    /** When the thing you are doing ([taskId], that is, the conversation it is running in) requires you to take action, the button on the question card: only acts on this thing; the stop is still through ULTRON-PRO. */
+    /** When you need to do something ([taskId] that is, the dialogue it runs) to take action, the button on the question card is: only for this one; Stopping is still done via ULTRON-PRO. */
     internal fun deskNeedOps(taskId: String) = NeedOps(
         cancel = { cancelDeskTask(taskId) }, resume = { actions.resumeIn(taskId) }, takeOver = { actions.takeOverIn(taskId) },
         handBack = { actions.handBackIn(taskId) }, finishedMyself = { actions.finishedMyselfIn(taskId) }, skip = { actions.skipIn(taskId) },

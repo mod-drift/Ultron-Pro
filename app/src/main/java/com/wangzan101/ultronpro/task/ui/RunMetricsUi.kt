@@ -49,7 +49,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 import com.wangzan101.ultronpro.settings.ui.UsageCopy
 
-/** Description of running summary and running statistics. The token number is written in the same way as the Token usage page ([UsageCopy.tokens]). */
+/** Operation summary and operation statistics. The number of tokens is written in the same way as the Token usage page ([UsageCopy.tokens]). */
 object RunMetricsCopy {
     val MODEL: String get() = tr(R.string.metrics_model)
     val OBSERVE: String get() = tr(R.string.metrics_observe)
@@ -66,7 +66,7 @@ object RunMetricsCopy {
     val RANGES: List<Int?> = listOf(10, 30, 100, null)
     val RANGE_LABELS get() = listOf(tr(R.string.metrics_last_10), trPlural(R.plurals.metrics_runs, 30), trPlural(R.plurals.metrics_runs, 100), tr(R.string.usage_all))
 
-    /** Length: Within one minute to 0.1 seconds ( "3.2 " , "45 " ), up to "2 time, 13 second " , and more than one hour to "1 hour, 5 " . */
+    /** Duration: within one minute to 0.1 seconds ("3.2 seconds" and "45 seconds"), upwards "2 minutes 13 seconds", and more than one hour "1 hour 5 minutes". */
     fun duration(ms: Long): String {
         val t = ms.coerceAtLeast(0)
         if (t < 59_950) {
@@ -78,7 +78,7 @@ object RunMetricsCopy {
         return tr(R.string.duration_h_m, s / 3600, s % 3600 / 60)
     }
 
-    /** The line at the top of the time line is: "2 minutes 13 seconds and models return to 14 times KK3KT 10,000 Token first feedback 3.2 seconds." */
+    /** The line at the top of the timeline: "A total of 2 minutes and 13 seconds · 14 times back and forth with the model · 86,000 Tokens · 3.2 seconds for the first feedback." */
     fun summaryLine(m: RunMetrics): String = listOfNotNull(
         tr(R.string.metrics_total, duration(m.totalMs)),
         trPlural(R.plurals.metrics_round_trips, m.modelCalls),
@@ -86,7 +86,7 @@ object RunMetricsCopy {
         m.firstFeedbackMs?.let { tr(R.string.metrics_first_feedback_at, duration(it)) },
     ).joinToString(" · ")
 
-    /** Elapsed time and proportion of total time. */
+    /** time and proportion of total time. */
     fun share(ms: Long, totalMs: Long): String =
         if (totalMs <= 0) duration(ms) else "${duration(ms)} · ${UsageCopy.percent(ms.toDouble() / totalMs)}"
 
@@ -107,7 +107,7 @@ object RunMetricsCopy {
         add(tr(R.string.metrics_observe_act) to tr(R.string.metrics_observe_act_value, m.observeCalls, m.actCalls))
     }
 
-    /** Rows for running statistics. */
+    /** Run statistics on each row. */
     fun statsRows(s: RunStats): List<Pair<String, String>> = listOf(
         tr(R.string.metrics_counted) to trPlural(R.plurals.metrics_n_runs, s.runs),
         tr(R.string.metrics_success_rate) to tr(R.string.metrics_success_value, UsageCopy.percent(s.successRate), s.succeeded, s.runs),
@@ -117,7 +117,7 @@ object RunMetricsCopy {
         tr(R.string.metrics_avg_tokens) to UsageCopy.tokens(s.avgTokens.roundToLong()),
     )
 
-    /** Time direction: The sum of each item accounts for the total duration. */
+    /** Where time goes: The sum of each item accounts for the total duration. */
     fun splitRows(s: RunStats): List<Pair<String, String>> = listOf(
         MODEL to UsageCopy.percent(ratio(s.modelMs, s.totalMs)),
         OBSERVE to UsageCopy.percent(ratio(s.observeMs, s.totalMs)),
@@ -131,7 +131,7 @@ object RunMetricsCopy {
     private fun ratio(a: Long, b: Long) = if (b <= 0) 0.0 else a.toDouble() / b
 }
 
-/** A line knot on the top of the Viewing process; click on the extension time to go, token and step number. */
+/** A summary line at the top of "View Process"; click to expand the time direction, token and number of steps. */
 @Composable
 fun RunMetricsSummary(m: RunMetrics) {
     val c = UltronProTheme.colors
@@ -146,7 +146,7 @@ fun RunMetricsSummary(m: RunMetrics) {
     if (open) RunMetricsCopy.breakdown(m).forEach { (k, v) -> ListRow(null, k) { RowValue(v) } }
 }
 
-/** Developer options › Running statistics: Read the last few times from the summary storage and calculate the average and median; you can copy or share the summaries of these times into JSON. */
+/** Developer options › Run statistics: Read the last few times from the summary storage and calculate the average and median; you can copy or share the summaries of these times into JSON. */
 @Composable
 fun RunStatsScreen(store: RunMetricsStore, onBack: () -> Unit) {
     val context = LocalContext.current

@@ -5,9 +5,9 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
 /**
- * A group of system resources that live and die together (virtual screen, web page display, etc.): Use [acquire] to build, register on the spot after building, and release in the reverse order of registration when [close].
- * The "Current caller" is hung up at intervals, and the mission is cancelled at that time, and nothing is left behind; there is no space for a registered section.
- * Any thread is available; each resource is only put once, [close] can be adjusted repeatedly.
+ * A set of system resources that live and die together (virtual screens, web page displays, etc.): build with [acquire], register on the spot after setup, and release [[close] in reverse order of registration.
+ * There is a pause between 'after building and returning to the caller to record the field,' and the task is canceled at that moment, so no one remembers to place the created items; If you register it in the same section under construction, there's no gap.
+ * Any thread is available; Each resource is placed only once, and [close] can be recalled.
  */
 class ResourceScope {
     private class Entry(val context: CoroutineContext, val release: () -> Unit)
@@ -17,8 +17,8 @@ class ResourceScope {
     private var closed = false
 
     /**
-     * Adjust [create] in [context], register immediately after creation, and also adjust [release] in [context] at the end.
-     * Even if the task is canceled after it is built (cancellation is thrown when handed back), the resources have been returned to the scope. The ones created when the scope is closed are immediately discarded and [IllegalStateException] is thrown.
+     * In [context], set [create], register immediately after construction, and when finishing, also set [release] in [context].
+     * After creation, even if the task is canceled (canceled at return thrown), the resource is scoped. When the scope is closed, immediately discard the created ones and discard [IllegalStateException].
      */
     suspend fun <T> acquire(context: CoroutineContext, release: (T) -> Unit, create: suspend () -> T): T =
         withContext(context) {
@@ -31,7 +31,7 @@ class ResourceScope {
             made
         }
 
-    /** Release all in the reverse order of registration; failure to release one will not affect the others, and the first error will be thrown after the release. Uninterrupted by cancellation. */
+    /** Release all in reverse order of registration; If one cannot be released, it does not affect the rest; after finishing, the first mistake is thrown. No cancellation interruptions allowed. */
     suspend fun close() {
         val todo = synchronized(lock) {
             closed = true

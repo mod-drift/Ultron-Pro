@@ -19,15 +19,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** The interface form of the picture service. When saving a name, you can only add it later and cannot change or delete it. Only the old settings can be read back. */
+/** The interface form of the image service. Save the name, you can only add it later, not rename or delete it; only old settings can be read back. */
 enum class ImageProtocol(val wire: String) {
     /** OpenAI Images: `/images/generations` and `/images/edits`. */
     OpenAiImages("openai-images"),
 
-    /** Gemini image model: generateContent + responseModalities. */
+    /** Gemini Image Model: generateContent + responseModalities. */
     GeminiImage("gemini-image"),
 
-    /** For each company’s own drawing interface, see [com.wangzan101.ultronpro.core.model.ImageDialect]. */
+    /** For each company's own output interface, see [com.wangzan101.ultronpro.core.model.ImageDialect]. */
     DashScope("dashscope-image"),
     Seedream("ark-seedream"),
     Zhipu("zhipu-images"),
@@ -35,7 +35,7 @@ enum class ImageProtocol(val wire: String) {
     MiniMax("minimax-image"),
     Xai("xai-images");
 
-    /** The ones that are not OpenAI/Gemini, issued by [com.wangzan101.ultronpro.core.model.VendorImageModel]. */
+    /** Not OpenAI/Gemini ones, posted by [com.wangzan101.ultronpro.core.model.VendorImageModel]. */
     val dialect: com.wangzan101.ultronpro.core.model.ImageDialect?
         get() = when (this) {
             OpenAiImages, GeminiImage -> null
@@ -52,19 +52,19 @@ enum class ImageProtocol(val wire: String) {
     }
 }
 
-/** The service and model selected by the user for image generation. [providerId] is the service provider id that has been added, or [ImageService.id] that was previously added on the image page. */
+/** Users generate selected services and models for images. [providerId] is the added service provider ID, or a previously added [ImageService.id] on the picture page. */
 data class ImageChoice(val providerId: String, val model: String, val protocol: ImageProtocol)
 
 /**
- * Services previously added only for pictures: services and transfer stations that only provide raw pictures. If you do not enter the dialogue service provider list, the Key will be encrypted and stored separately.
- * No new ones are added now, old data can still be read and deleted; the id starts with `image-service-` and is separated from the service provider id.
+ * Previously, services added only for images: services and transit stations that only handled raw images. Do not enter the chat service provider list; keys are encrypted and stored separately.
+ * No new additions are added now; old data can still be read and deleted; The id starts with `image-service-`, which is separate from the service provider ID.
  */
 data class ImageService(val id: String, val name: String, val baseUrl: String, val protocol: ImageProtocol)
 
 /**
- * Image-related settings exist in the [FeatureFlags] setting. A key and a piece of JSON; if they cannot be read, they will be used as the default value.
- * The selection of the service and the filling of the model generate pictures; [choice] is "no" for null.
- * Changing pictures is always provided, each task has a maximum of [MAX_PER_TASK] pictures, and saving photo albums is determined by the user in the conversation, and is no longer a setting.
+ * Image-related settings exist in the [FeatureFlags] settings, one key, a segment of JSON; If it cannot be read, it is always treated as the default value.
+ * Select a service and fill in the model to generate an image; [choice] is null means "not used."
+ * Editing images are always provided, each task can be up to [MAX_PER_TASK] photos, and album saving is something users can say in conversations, but none of these are any longer set.
  */
 data class ImageSettingsState(
     val choice: ImageChoice? = null,
@@ -94,7 +94,7 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
 
     fun serviceKey(id: String): String? = keys.get(id)
 
-    /** What can the service/model selected this time do: Provide it according to the interface, and it will always be provided when the picture is changed. */
+    /** What the service/model I chose this time can do: provide according to the interface, and continuously provide image modifications. */
     fun capabilities(): ImageCapabilities? {
         val choice = _state.value.choice ?: return null
         choice.protocol.dialect?.let { return it.capabilities(choice.model) }
@@ -158,7 +158,7 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
 
     companion object {
         private const val KEY = "image_settings"
-        /** JSON for "service to id → Key" with a backup to decrypt and reencrypt the [com.wangzan101.ultronpro.backup.BackupPrefs] registration item by item. */
+        /** The JSON of the "Service ID → Key ciphertext" is decrypted and re-encrypted item by item according to the registration of [com.wangzan101.ultronpro.backup.BackupPrefs]. */
         internal const val KEYS_KEY = "image_service_keys"
 
         fun get(context: Context) = ImageModelSettings(

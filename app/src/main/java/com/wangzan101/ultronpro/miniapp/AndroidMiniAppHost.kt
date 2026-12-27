@@ -25,7 +25,7 @@ import java.io.File
 
 /**
  * What the small application port requires the App to do (design draft §7.5): ask_ultronpro is sent into the dialogue of the small application binding
- * (If it has not been bound, open a new one and bind it); ai adjusts the lightweight model (the main model is not configured); the script runs in the sandbox workspace `miniapp-<id>` dedicated to small applications, limited to 60 seconds.
+ * (If it has not been bound, open a new one and bind it); ai adjusts the lightweight model (the main model is not equipped); the script runs in the sandbox workspace `miniapp-<id>` dedicated to small applications, limited to 60 seconds.
  */
 class AndroidMiniAppHost(context: Context) : MiniAppHost {
     private val app = context.applicationContext
@@ -47,7 +47,7 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
         return reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.trim()
     }
 
-    /** The same analysis as [model] (lightweight model, not equipped with the main model): its read timeout plus margin for one request. */
+    /** The same analysis as [model] (lightweight model, not equipped with main model): its read timeout plus margin for one request. */
     override fun aiQuietMs(appId: String): Long {
         val providers = ProviderStore.get(app)
         val read = if (providers.modelFor(ModelRole.Light) != null) providers.readTimeoutMsFor(ModelRole.Light)
@@ -57,7 +57,7 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
 
     /**
      * Change the entire scripts/ in the version directory into the workspace (along with [file] itself, in case it is not under scripts/), enter and write
-     * `/workspace/.ultronpro/miniapp-input.json`，`python3 <Script> <Input>`;timeout, non-zero exits, from port to port script_failed。
+     * '/workspace/.ultronpro/miniapp-input.json', 'python3 <Script> <Input>'; timeout and non-zero exit are all thrown, and the port changes to script_failed.
      */
     override suspend fun script(appId: String, file: File, input: String): String {
         val sandbox = AndroidSandbox(app, SandboxState.get(app))
@@ -71,7 +71,7 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
         sandbox.tree.shared {
             withContext(Dispatchers.IO) {
                 val ws = dirs.workspace(WorkspaceKey.Conversation(workspace)).apply { mkdirs() }
-                // The script left behind in the old version: every time you replay it
+                // Scripts left over from the old version will not be retained: press this version to replay each time
                 runCatching { dirs.gate.deleteTree(ws, SCRIPTS) }
                 val copies = pkg.resolve(SCRIPTS).walkTopDown().filter { it.isFile }.map { it.relativeTo(pkg).invariantSeparatorsPath }.toSet() + script
                 copies.forEach { rel -> dirs.gate.replace(ws, rel, pkg.resolve(rel).readBytes()) }
@@ -99,7 +99,7 @@ class AndroidMiniAppHost(context: Context) : MiniAppHost {
         /** Design Draft §7.5: Script actions are limited to 60 seconds. */
         const val SCRIPT_TIMEOUT_MS = 60_000L
 
-        /** How long to wait at most when the running environment is still being prepared (first unpacking). */
+        /** The maximum amount of time to wait while the running environment is still being prepared (first unpacking). */
         const val READY_WAIT_MS = 120_000L
 
         /** The output tail brought back on failure. */

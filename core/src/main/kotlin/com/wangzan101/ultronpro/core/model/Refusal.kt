@@ -5,26 +5,26 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * The UCR of "debated content" is different: fluent, non-flux, whole response, wrong frame is all here, and is all in [ModelError.ContentRefused].
- * The rejected reply was not accepted even if it was accompanied by a text or a call: it was cut half, and it was wrong to deliver or execute it; the empty reply could not be asked again as "no words".
+ * Unified recognition of "content rejected": Different schools have different interpretations; stream, non-stream, entire replies and error frames are all recognized here and all are submitted as [ModelError.ContentRefused].
+ * Rejected replies are not accepted, even if they include a fragment of text or are called: they are half-cut and are neither properly handed over nor executed; Empty replies shouldn't be treated as "nothing said" and asked again.
  *
- * - Gemini: `promptFeedback.blockReason`, or the candidate `finishReason` is one of [GEMINI_FINISHES] (dialogue, drawing, reading aloud in the same group).
- * - Chat Completions:`finish_reason = content_filter`, or there is `refusal` in message/increment; the code of HTTP error or error frame is one of [ERROR_CODES].
+ * - Gemini: `promptFeedback.blockReason`, or candidate `finishReason` is one of [GEMINI_FINISHES] (in the same group as dialogue, raw images, and reading aloud).
+ * - Chat Compliance: `finish_reason = content_filter`, or messages containing `refusal`; The code for HTTP error or error frames is one of [ERROR_CODES].
  * - Anthropic:`stop_reason = refusal`。
- * - Responses: There is a `refusal` block in the output, or `incomplete_details.reason = content_filter`.
+ * - Responses: The output contains `refusal` blocks, or `incomplete_details.reason = content_filter`.
  */
 object Refusal {
     val GEMINI_FINISHES = setOf("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY")
     const val CHAT_FINISH = "content_filter"
     const val ANTHROPIC_STOP = "refusal"
-    /** OpenAI compatible interface (including Azure) uses HTTP 400 or error frame to report the error code when the content is rejected. */
+    /** Error code when content is rejected via HTTP 400 or error frames on OpenAI-compatible interfaces (including Azure). */
     val ERROR_CODES = setOf("content_filter", "content_policy_violation")
 
-    /** The hint in the Gemini response (whole or one frame) is blocked: `promptFeedback.blockReason`. */
+    /** Prompt word blocked in Gemini replies (entire or frame): `promptFeedback.blockReason`. */
     fun geminiBlocked(root: JsonObject): Boolean =
         ((root["promptFeedback"] as? JsonObject)?.get("blockReason") as? JsonPrimitive)?.contentOrNull != null
 
-    /** If [refused] is true, throw [ModelError.ContentRefused]. */
+    /** [refused] If true, throw [ModelError.ContentRefused]. */
     fun check(refused: Boolean) {
         if (refused) throw ModelError.ContentRefused()
     }

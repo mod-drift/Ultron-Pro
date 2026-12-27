@@ -68,33 +68,33 @@ internal fun abilityName(a: Ability): String = stringResource(
     },
 )
 
-/** "To be used to talk to, to come out, to listen to, to say." */
+/** "Can be used for: chat · Image Output · Listen · Say. */
 @Composable
 internal fun abilityLine(list: List<Ability>): String =
     stringResource(R.string.vendor_can, list.map { abilityName(it) }.joinToString(" · "))
 
-/** The things that the Key of the added chat service provider can be used for: those with the same Key for table and chat; if you can’t identify which company it is, it will only be counted as chat (if you can draw a picture, it will be counted separately). */
+/** What the added chat service provider's Key can do: the same key as the chat server; If you can't identify which company, it's just chat (if you can produce pictures, that's counted separately). */
 internal fun Provider.keyAbilities(): List<Ability> = Vendors.of(this)?.let { v -> v.abilities.filter(v::sharesKey) }
     ?: listOfNotNull(Ability.Chat, Ability.Image.takeIf { canGenerateImages() })
 
 /**
- * From other pages (photos, video pages, "more service providers" who can do this), the server catalogue of the model page is requested to be opened and sifted as well.
+ * From other pages (image or video pages, the "More Service Providers That Can Do This") request to open the service provider directory on the model page and filter accordingly.
  * Remove this item when the model page appears.
  */
 object VendorDirectoryRequest {
-    /** If [vendor] is not empty, directly open the Key form for this vendor, otherwise open the directory and filter by [ability]. */
+    /** [vendor] is not empty. If not empty, open the key form for that family directly; otherwise, open the directory and press [ability] to filter it. */
     data class Ask(val ability: Ability, val vendor: String? = null)
 
     val pending = MutableStateFlow<Ask?>(null)
 }
 
 /**
- * Under a certain use page, "can do it, not answer it": the table is for [ability], the unadded number of homes, and the number of people who have ordered to fill in Key.
+ * Under a specific usage page, under "Can do but not yet connected": For those that can be done [ability] but haven't been added yet, click and go directly to fill in the key.
  */
 @Composable
 internal fun UnconnectedVendors(
     ability: Ability, providers: List<Provider>, onAsk: (VendorDirectoryRequest.Ask) -> Unit,
-    /** Several companies that do not rely on chat service providers (Keling, which only does video): Can you accept it on this page? Have you already received it? */
+    /** A few that don't rely on chat service providers (those who only do videos are flexible): Can you connect on this page? Have you already done it? */
     ownKeyPage: (Vendor) -> Boolean = { false }, added: (Vendor) -> Boolean = { false },
 ) {
     val missing = Vendors.offering(ability).filter { v ->
@@ -109,14 +109,14 @@ internal fun UnconnectedVendors(
     }
 }
 
-/** Already connected service providers: chat service provider, separately connected voice account, search service with Key filled in. */
+/** Already connected service providers: chat service providers, separately connected voice accounts, search services with keys. */
 internal class AddedVendors(val providers: List<Provider>, val voice: VoiceCatalogSnapshot?, val search: WebSearchConfig?) {
-    /** Separately connected voice account (excluding the one for this mobile phone and the one borrowing the key from the chat service provider). */
+    /** Voice accounts connected separately (excluding those on this phone or those borrowing chat service providers' keys). */
     val voiceServices = voice?.services.orEmpty().filter {
         it.account is VoiceAccount.VoiceOwned && it.id != SttSelectionController.SYSTEM_STT_SERVICE.id
     }
 
-    /** The completed search service (the chat row can already be represented and is no longer in a separate column). */
+    /** The completed search service (the chat line can already be represented is not listed separately). */
     val searches = search?.entries.orEmpty().filter { (p, e) ->
         (e.apiKey.isNotBlank() || (p.needsEndpoint && e.endpoint.isNotBlank())) &&
             Vendors.bySearch(p).let { v -> v == null || providers.none { Vendors.of(it) == v } }
@@ -128,9 +128,9 @@ internal class AddedVendors(val providers: List<Provider>, val voice: VoiceCatal
 }
 
 /**
- * The service provider page: it lists all the providers that are connected, and each family writes about what this Key can do and what it works for
- * The list of "Additional Service Providers" is distributed directly below, without any further pages.
- * The built-in listening and speaking functions of this phone are listed at the top; chat service providers, separately connected voice accounts, and keyed search services are listed next.
+ * "Service Provider" page: lists all accepted service providers, with each clearly stating what the key can be used for and what tasks it is assigned to;
+ * Below, directly open the "Add Service Provider" directory, no need to go to another page.
+ * The phone's built-in listening and speaking are listed at the top; Chat service provider, separately connected voice account, search service with a key, and so on.
  */
 @Composable
 internal fun VendorProvidersSection(
@@ -138,7 +138,7 @@ internal fun VendorProvidersSection(
     directory: VendorDirectoryActions, initialFilter: VendorFilter = VendorFilter.All,
 ) {
     GroupCard {
-        // There's no chat service provider: first, why do you answer?
+        // Not a single chat service provider exists: first explain why you should take it, then "add service provider"
         if (ui.providers.isEmpty()) {
             ListRow(null, stringResource(R.string.vendor_empty), ModelSetupCopy.LEAD, first = true, modifier = Modifier.testTag("vendor-empty"))
         } else ListRow(UltronProIcons.Phone, stringResource(R.string.vendor_device), abilityLine(listOf(Ability.Listen, Ability.Speak)),
@@ -169,7 +169,7 @@ internal fun VendorProvidersSection(
     com.wangzan101.ultronpro.ui.components.FooterNote(ModelsCopy.KEY_NOTE)
 }
 
-/** Directory filtering: all, chat, picture, video, voice (listening and listening in real time), search. */
+/** Directory filtering: all, chat, image output, video, voice (real-time listening and speaking), search. */
 enum class VendorFilter(val abilities: Set<Ability>) {
     All(Ability.entries.toSet()), Chat(setOf(Ability.Chat)), Image(setOf(Ability.Image)), Video(setOf(Ability.Video)),
     Voice(VOICE), Search(setOf(Ability.Search));
@@ -196,7 +196,7 @@ internal fun filterName(f: VendorFilter): String = when (f) {
     VendorFilter.Search -> abilityName(Ability.Search)
 }
 
-/** Where to go after clicking on a store in the directory: if there is a chat preset, go to fill in the Key form, if there is only voice, go to the voice account, and if there is only search, go to the web search. */
+/** After clicking a store in the directory, go to the list: if there is a chat preset, fill out the Key form; if there is only voice, go to the voice account; if only search is available, go to the webpage. */
 class VendorDirectoryActions(
     val pick: (Vendor) -> Unit,
     val signIn: () -> Unit,
@@ -205,23 +205,23 @@ class VendorDirectoryActions(
 )
 
 /**
- * The list of "Add service providers": search by name and screen below; each family writes what it can do and has already taken the "taken".
- *Account login, local model, and custom interface are small buttons in the row below to filter, and only those that are useful for this filtering ability are listed:
- * There are three types of chat, and there is only a custom interface for picture output (OpenAI compatible relay can also output pictures), but there is no video, voice, or search.
- * When searching, this line closes and if you cannot find it, give a line "Custom interface".
+ * "Add Service Provider" directory: search by name at the top, filter by what you can do below; Each company clearly states what they can do, and marks the accepted items as "received."
+ * Account login, local model, and custom interface are the small buttons below for filtering, listing only the capabilities needed for this filter:
+ * Chat has all three features, but image output only requires a custom interface (OpenAI-compatible relays can also generate images), but video, voice, and search engines are not.
+ * When searching, this line is collapsed; if not found, a line of "custom interface" is given.
  */
 @Composable
 internal fun VendorDirectoryContent(added: AddedVendors, initial: VendorFilter, actions: VendorDirectoryActions) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(initial) }
-    // Bring in filtering from other pages (such as picture page → picture): even when the directory is already open, switch to this filtering
+    // Bringing in filters from other pages (e.g., image page → Pictures): Even when the table of contents is open, switch to this filter
     androidx.compose.runtime.LaunchedEffect(initial) {
         filter = initial
         query = ""
     }
     SearchField(query, { query = it }, stringResource(R.string.vendor_search_hint), Modifier.padding(top = 4.dp, bottom = 10.dp),
         onClear = { query = "" })
-    // Scratch line line and slide when you can't get it out
+    // Filter a row to arrange it, and when you can't place it, slide horizontally
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -260,12 +260,12 @@ internal fun VendorDirectoryContent(added: AddedVendors, initial: VendorFilter, 
     }
 }
 
-/** Three connection methods other than service providers in the directory; [abilities] are things that can be used to do after connection, and determine which filter it will appear under. */
+/** Three types of connection methods other than service providers listed in the directory; [abilities] is what can be done in the future, deciding under which filter to appear. */
 private enum class OtherWay(val abilities: Set<Ability>) {
     SignIn(setOf(Ability.Chat)), Local(setOf(Ability.Chat)), Custom(setOf(Ability.Chat, Ability.Image))
 }
 
-/** Small buttons with three spaces in a row: icon plus name; when there are less than three, they are also arranged one-third wide and do not fill up a row. */
+/** A small button with three compartments per line: icon plus name; If there are fewer than three, arrange them at one-third of the width; do not fill a full row. */
 @Composable
 private fun OtherWaysRow(ways: List<OtherWay>, actions: VendorDirectoryActions, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

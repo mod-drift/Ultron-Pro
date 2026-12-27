@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.core.run
 
-/** Minimal persistence record of running status. After the operation is interrupted, you will only be notified and allowed to rerun, and will not resume running from the screen. */
+/** Minimum persistent record of running state. After interruption, only notify and allow restart; do not resume from the middle of the screen. */
 data class StoredRun(
     val id: RunId,
     val threadId: String,
@@ -11,37 +11,37 @@ data class StoredRun(
     val roundInProgress: Boolean = false,
     val triggerWindowKey: String? = null,
     val runSucceeded: Boolean? = null,
-    /** The reply address and inbound number of non-native tasks; old records will still be restored as local tasks by default. */
+    /** Reply addresses and inbound numbers for non-local tasks; Old records are restored as local tasks even when defaulted. */
     val channelPeer: ChannelPeer? = null,
     val channelMessageId: String? = null,
-    /** The original words of the conversation that are shown to others and recorded; the [goal] of the condition check run is the generated check target, and the original text of the conditions written by the user is stored here. */
+    /** Showing people and recording the original words of dialogue; The [goal] of the condition check run is the generated check target, which stores the original condition text written by the user. */
     val userText: String? = null,
-    /** The number of the persistent queue entry; this is used to prevent registered runs from being requeued for execution during recovery. */
+    /** Number of persistent queue items; During recovery, this prevents registered runs from being re-queued for execution. */
     val followUpId: String? = null,
-    /** The number of the detailed running record; after the process is interrupted, it will only be read to generate an account, and the tool call will not be replayed accordingly. */
+    /** Detailed operation record number; After the process is interrupted, it only reads the output and generates the instructions, without replaying the tool call accordingly. */
     val recordId: String? = null,
     /**
-     * Run the persistent generation of this conversation when it was created (enqueued) (see the epoch of the app module ConversationStore).
-     * Each time a conversation is deleted, the generation number is increased by one. Check it when finishing and restoring the write-back: the deleted conversation will no longer be written back in the round of writing after the expiration date.
-     * Old records do not have this item and are treated as 0 (conversations that have never been deleted are also 0).
+     * Run the persistent generation of this conversation when creating (teaming) (see epoch in the app module ConversationStore).
+     * If a conversation is deleted once, add one generation to the next generation. When finishing or rewriting, check: the cycle written after running expires will not rewrite deleted conversations.
+     * Old records do not have this item and treat it as 0 (conversations that have never been deleted are also 0).
      */
     val epoch: Long = 0,
 )
 
 interface RunStore {
     /**
-     * Keep a record. All realizations are made according to the "take over" agreement (in [putTakingOver]): newly registered timed running (not yet in the account book with this number, with triggerWindowKey)
-     * In the same write, replace the records that have not started in the same period ([neverStartedScheduled]), that is, the handover records left before dispatch and the old runs queued before restarting.
-     * Two things are placed together: if killed midway, the ledger will either still have the old one (redistributed according to the queue during recovery), or it will be a new run, and there will not be no entries at all.
+     * Keep a record. All implementations follow the "takeover" convention (uniformly write [putTakingOver]): Scheduled execution of newly registered entries (this number is not yet in the ledger, with triggerWindowKey)
+     * In the same write, records that have not yet started in the same time period ([neverStartedScheduled]) are replaced by handover records left before dispatch, or old runs queued before restart.
+     * Two things were done together: if they were killed midway, the ledger would either be the old one (reassigned as queued when restored), or it was already running anew, so there wouldn't be none at all.
      */
     fun save(record: StoredRun)
     fun get(id: RunId): StoredRun?
     fun all(): List<StoredRun>
 
     /**
-     * When the process is restarted or the task service is destroyed, interrupts are marked one by one, and the tool call cannot be run silently again. [live] contains the runs that are still running at the moment, so don’t move them.
-     * The scheduled operation ([neverStartedScheduled]), which has not yet started, remains intact: it did nothing, and was handed over to the fixed side for re-issuance in the original time slot or for "failed".
-     * Both opportunities (restarting the aftermath and destroying the task service) pass here, and the rules are only written here.
+     * When processes restart or task services are destroyed, each interrupt is marked one by one; you cannot silently run the tool call again. [live] is still running at this moment, so don't touch them.
+     * Scheduled runs that have not yet started ([neverStartedScheduled]) are not moved: it has done nothing and is handed over to the timing side to redistribute or indicate "failed to start" according to the original time slot.
+     * Both timing (reboot and aftermath, quest service destruction) go through here; the rules are only listed here.
      */
     fun interruptUnfinished(live: Set<RunId> = emptySet()): List<StoredRun> {
         val interrupted = all().filter {
@@ -53,15 +53,15 @@ interface RunStore {
 }
 
 /**
- * This time, the scheduled task was only queued and did not start execution. The process was recycled or restarted before it started.
- * It did nothing: it was not "interrupted" at the time of restart, without suggesting results to be confirmed, and was reissued by the fixed side in the same time frame.
+ * This time, the scheduled task just got queued and never started executing; the process was reclaimed or restarted before it even started.
+ * It did nothing: rebooting does not count as a "interrupt," no result prompt to be confirmed, and the timer side reissues according to the original time slot.
  */
 val StoredRun.neverStartedScheduled: Boolean
     get() = phase == RunPhase.Queued && triggerWindowKey != null
 
 /**
- * The takeover convention of [RunStore.save]: [record] is a newly registered scheduled runtime, first remove the records that have not started in the same period, and then put [record].
- * The records that were replaced have done nothing and have no replies. They only occupy the ledger, so they are deleted directly. Each implementation calls it in its own write.
+ * [RunStore.save] takeover convention: [[record] is a newly registered scheduled run by first removing records that have not started in the same time period, then placing them in [record].
+ * The replaced record shows nothing was done or responded to, only occupying the ledger, so it was simply removed. Each implementation calls it in its own write.
  */
 fun MutableMap<RunId, StoredRun>.putTakingOver(record: StoredRun) {
     val key = record.triggerWindowKey

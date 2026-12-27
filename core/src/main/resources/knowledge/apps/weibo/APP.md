@@ -2,15 +2,15 @@
 name: weibo
 display: Weibo
 packages: ["com.sina.weibo"]
-aliases: ["weibo", "Weibo"]
+aliases: ["Weibo", "Weibo", "weibo"]
 sites: ["weibo.com"]
 open: Weibo
 pace: careful
-description: Weibo:Hotspots and Postboards
+description: Weibo: Hot topics and original posts
 ---
 ## What is it?
-Weibo is a social platform.,Package Name `com.sina.weibo` `weibo.com`
+Weibo is a social platform, and the package name is `com.sina.weibo`. Website knowledge can be found in `weibo.com`.
 
-## Functions
-- **Search**:Sort by heat,
-- **Title**:,
+## Features
+- **Search**: Sort by popularity and also specify date windows.
+- **Original Post**: includes author, posting time, shares, comments, likes, and original words. Reposts, comments, and likes reflect the level of dissemination, not the number of people with the same problem.

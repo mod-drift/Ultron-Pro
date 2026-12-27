@@ -43,11 +43,11 @@ private data class SlackState(
     val incoming: List<SlackIncoming> = emptyList(),
     /** Socket event and history interface are deduplicated according to ts. */
     val seenTs: List<String> = emptyList(),
-    /** conversations.history only adds the owner’s top-level private messages, and the cursor only follows these messages. */
+    /** conversations.history only adds the owner's top-level private messages, and the cursor only follows these messages. */
     val dmHistoryCursor: String? = null,
 )
 
-/** Slack account (encrypted) and inbox record (pending + confirmed event id). */
+/** Slack account (encrypted) and inbox history (pending + confirmed event id). */
 class SlackStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -64,7 +64,7 @@ class SlackStore internal constructor(
     private var state = readState()
 
     init {
-        // Unlock to UCC, old single channel authorization file no longer used
+        // Unlocking is now managed by the unified switch of "Mobile Operation", and the old single-channel authorization file is no longer used.
         runCatching { File(dir, "unlock.json").delete() }
     }
 
@@ -73,7 +73,7 @@ class SlackStore internal constructor(
 
     @Synchronized fun current(): SlackAccount? = _account.value
 
-    /** If the owner or application is changed, start over from an empty inbox; rebind the same account to retain unprocessed messages. */
+    /** If you change the owner or application, start over from an empty inbox; rebind the same account to retain unprocessed messages. */
     @Synchronized fun saveAccount(account: SlackAccount) {
         val previous = _account.value
         if (previous == null || previous.ownerUserId != account.ownerUserId || previous.botUserId != account.botUserId) {
@@ -95,7 +95,7 @@ class SlackStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /** It is bound, opened and private correspondence between the owners, or the one in the group where the switch is still being taken. */
+    /** It is bound and open, and it is the owner's private message conversation, or the group chat switch is still open to the party in the group. */
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
         if (!acc.enabled || peer.channelId != SlackChannel.ID) return false
@@ -106,7 +106,7 @@ class SlackStore internal constructor(
         }
     }
 
-    /** Only the bound owner is in his own private message conversation, messages in the group are not counted. */
+    /** This only works if the bound owner is in his own private message conversation, not messages in the group. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         if (peer == null || peer.group != null || !accepts(peer)) return false
         return isOwner(peer.peerId, peer.threadId)
@@ -134,11 +134,11 @@ class SlackStore internal constructor(
 
     @Synchronized internal fun incoming(): List<SlackIncoming> = state.incoming
 
-    /** The same disk write replaces the original event with a prepared message, and delivery can continue when restarting. */
+    /** At the same time, the original event is replaced by a prepared message, and delivery can be continued when restarting. */
     @Synchronized internal fun prepare(incoming: SlackIncoming, pending: PendingChannelMessage, account: SlackAccount): Boolean {
         if (current() != account || !accepts(pending.peer) || incoming !in state.incoming) return false
         val key = peerKey(pending.peer)
-        // The reply from the channel is in the news column of the @ULTRON-PRO, without screenshot
+        // Replies in the channel are hung in the message bar of the @ULTRON-PRO message and do not refresh the screen.
         val threadTs = incoming.message.threadTs ?: incoming.message.ts.takeIf { pending.peer.group != null && it.isNotBlank() }
         val threads = if (threadTs.isNullOrBlank()) state.recentThreads - key else state.recentThreads + (key to threadTs)
         writeState(state.copy(incoming = state.incoming - incoming, pending = state.pending + pending, recentThreads = threads))
@@ -187,7 +187,7 @@ class SlackStore internal constructor(
         val dm = saved.incoming.map { it.message }.filter {
             it.channelId == _account.value?.dmChannelId && (it.threadTs == null || it.threadTs == it.ts) && it.ts.isNotBlank()
         }.map { it.ts }.reduceOrNull { a, b -> if (slackTsAfter(b, a)) b else a }
-        // ts, which had been processed in the old books, had no source and had used the original replenishment starting point to avoid re-opening historical tasks.
+        // The ts that have been processed in the old ledger have no source of storage, and the original starting point for supplementary collection will be used to avoid replaying historical tasks.
         saved.copy(dmHistoryCursor = dm ?: saved.seenTs.reduceOrNull { a, b -> if (slackTsAfter(b, a)) b else a })
     }.getOrElse { SlackState() }
 

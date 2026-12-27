@@ -18,8 +18,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.capsule.CapsuleController.Companion.IME_SHRINK_JUMP_DP
 
-// Capsules: loading, turning history and timing of free conversations
-/** Click the idle icon: first read which conversation the user is in at the moment ([loadIdle]), and then expand it (return to read by [updateThread]). */
+// Capsule: loading, browsing history and timed fade-out of idle conversations
+/** Click on the idle icon: first read which conversation the user is in at the moment ([loadIdle]), and then expand it (back to [updateThread] to read). */
 internal fun CapsuleController.openIdle(): Job =
     scope.launch {
         idle = loadIdle()
@@ -28,23 +28,23 @@ internal fun CapsuleController.openIdle(): Job =
     }
 
 /**
- * The conversation that the idle card follows: the one where the user is in the App. If there is no record, the most recent one will be followed (see [CapsuleIdle]); if there is no record, a new conversation will be opened.
- * Do not guess according to the time of the conversation file: the newly opened conversation does not have a file yet, the guess is the previous one.
+ * The conversation that the idle card continues: the one where the user is in the App, if there is no record, then the most recent one (see [CapsuleIdle]); if there is no record, open a new conversation.
+ * Guessing not based on the time of the conversation file: the newly opened conversation does not have a file yet, the guess is the previous one.
  */
 internal suspend fun CapsuleController.loadIdle(): CardView.Chat = withContext(Dispatchers.IO) {
     runCatching {
         val store = ConversationStore.shared(context)
         val recent = store.list().firstOrNull()?.let { CardView.Chat(it.id, title = it.title?.let(ScreenCopy::plain)) }
         CapsuleIdle.chat(store.currentChat(), recent) { id ->
-            // Same as the sidebar: user name or first sentence
+            // Same as sidebar: name or first sentence given by the user
             (store.title(id) ?: store.turns(id).firstOrNull()?.userText)?.let(ScreenCopy::plain)
         }
     }.getOrElse { CardView.Chat(null) }
 }
 
 /**
- * Back and forth of dialogue cards: read from the beginning after changing the dialogue (read the most recent [CapsuleThreads.PAGE] round first); reread the recorded rounds when the tasks in this dialogue appear, end, and are removed.
- * (The dialogue will only be recorded in the round after the task is completed); the rest of the time will only be rearranged according to the current task (the answer will be longer). Clear it when it is not a dialogue card.
+ * The back and forth of dialogue cards: read from the beginning after changing the dialogue (read the most recent [CapsuleThreads.PAGE] turn first); reread the recorded turns when the tasks in this dialogue appear, end, and are removed.
+ * (The dialogue will only be recorded in the round after the task is completed); at other times, it will only be rearranged according to the current task (the words in the answer will be longer). Clear it when it is not a dialogue card.
  */
 internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<CapsuleRun>) {
     val id = chat?.target
@@ -54,7 +54,7 @@ internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<Cap
         past = null
         threadMark = null
         shownTurns = CapsuleThreads.PAGE
-        // New conversation with free cards: empty back and forth
+        // New dialogue for idle cards: back and forth is empty
         thread = if (chat != null) ChatThread(emptyList()) else null
         return
     }
@@ -72,7 +72,7 @@ internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<Cap
     rebuildThread()
 }
 
-/** Arrange back and forth according to the noted rounds and the tasks in the card at the moment; leave the notes blank until they are read. */
+/** Arrange back and forth according to the noted turns and the tasks in the card at the moment; leave the notes blank until they are read. */
 internal fun CapsuleController.rebuildThread() {
     val id = threadOf ?: return
     val p = past ?: return
@@ -81,7 +81,7 @@ internal fun CapsuleController.rebuildThread() {
     thread = pastTitle?.let { built.copy(title = it) } ?: built
 }
 
-/** The recorded rounds of the background reading conversation [id], together with the apps and websites that have been operated in those rounds to be sorted out (read from the running record, remember the ones that have been read), and rearrange after reading. */
+/** The rounds recorded in the background reading conversation [id], together with the apps and websites that have been operated in those rounds to be queued (read from the running record, and the ones read are recorded), will be rearranged after reading. */
 internal fun CapsuleController.loadPast(id: String) {
     threadJob?.cancel()
     val known = HashMap(placesOf)
@@ -100,12 +100,12 @@ internal fun CapsuleController.loadPast(id: String) {
     }
 }
 
-/** Apps and websites that have been operated during that run; empty when the records have been cleared or cannot be read (treated as pure chat). Adjusted in background thread. */
+/** Apps and websites that have been operated at that time; when the records have been cleared or cannot be read, they will be empty (treated as pure chat). Adjusted in background thread. */
 internal fun CapsuleController.placesIn(runId: String): List<String> = runCatching {
     CapsuleThreads.places(runRecords.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
 }.getOrDefault(emptyList())
 
-/** Scroll to the top: Go forward multiple [CapsuleThreads.PAGE] rounds (read the apps they have operated on first). */
+/** Scrolled to the top: Go forward multiple rows of [CapsuleThreads.PAGE] rounds (read the apps they have operated on first). */
 internal fun CapsuleController.loadEarlier() {
     val id = threadOf ?: return
     val p = past ?: return
@@ -114,7 +114,7 @@ internal fun CapsuleController.loadEarlier() {
     loadPast(id)
 }
 
-/** Follow the input method on the user screen: pop up, pick up, and reset when you are height. The card is only set as the highest in this round, and does not change repeatedly with the candidate line when typing (see [cardImeTop]). */
+/** Follow the input method on the user's screen: pop up, collapse, and reset when it becomes taller. The cards are only placed in the highest form in this round and do not change repeatedly with the candidate lines when typing (see [cardImeTop]). */
 internal fun CapsuleController.watchIme(service: ScreenAccessibility) {
     imeJob?.cancel()
     imeJob = scope.launch {
@@ -126,7 +126,7 @@ internal fun CapsuleController.watchIme(service: ScreenAccessibility) {
     }
 }
 
-/** Count again when the model says it is done (in other words, shrink and disappear after completion). */
+/** Calculate again when the model says it is done (in other words, shrink and disappear after completion). */
 internal fun CapsuleController.schedule(at: Long?) {
     tick?.cancel()
     tick = at?.let { t ->
@@ -137,7 +137,7 @@ internal fun CapsuleController.schedule(at: Long?) {
     }
 }
 
-/** Encountered: Recover immediately and restart the time from now on. */
+/** Encountered: Restore immediately and restart the timer from now on. */
 internal fun CapsuleController.wake() {
     lastActive = System.currentTimeMillis()
     fade()
@@ -149,11 +149,11 @@ internal fun CapsuleController.fade() {
     val idleFor = if (lastActive == 0L) CapsuleFade.IDLE_MS else (System.currentTimeMillis() - lastActive).coerceAtLeast(0L)
     val wantHidden = CapsuleEdge.hidden(last?.hideAtEdge == true, v.kind, v.pill, v.needCount,
         expanded || arcOpen || capturing, dragging, talk.active, note != null, idleFor)
-    // (a) Scrap: let a single flashback (open=false) start with a single flashback, and finish with a [finishTuck] moving window and a half-round of the next frame;
-    // And then you wake up again and put it back
+    // Collapse: First let one play once and close the animation (open=false of [OverlayMotion]). After playing, move the window to [finishTuck] and change the semicircle in the next frame;
+    // If you wake up again during the process of folding it (click it, drag it, or a new item comes), put the animation back.
     if (tucking && !wantHidden) tucking = false
     if (tuckPending && !wantHidden) {
-        // The window is moving back to the docking position, not half the circle
+        // I woke up at the frame just before changing the semicircle: the window moved back to the docking position without changing the semicircle.
         tuckJob?.cancel()
         tuckPending = false
         place()
@@ -173,8 +173,8 @@ internal fun CapsuleController.fade() {
 }
 
 /**
- * After the animation is closed, one of them has faded to the point of being invisible. First move the window outside the screen (there is nothing on this frame),
- * **The next frame** will be changed to semicircle ([commitTuck]): the semicircle will be on the real edge as soon as it comes out, and will not flash at the docking position first.
+ * After closing the animation effect, one of them has faded to the point of being invisible. First move the window outside the screen (there is nothing on this frame),
+ * **The next frame** will be changed to a semicircle ([commitTuck]): the semicircle will be on the real edge as soon as it comes out, and will not flash at the docking position first.
  * The window size remains unchanged (the semicircle and the star share the same window, see [CapsuleEdge.tuckedOffset]).
  */
 internal fun CapsuleController.finishTuck() {
@@ -183,7 +183,7 @@ internal fun CapsuleController.finishTuck() {
     tuckPending = true
     place()
     tuckJob?.cancel()
-    // The floats don't get the next frame, and they're not gonna stop at "one is faded, half a circle is not out."
+    // Even if the floating layer cannot receive the next frame, it must be changed: it cannot always stop at "the star has faded and the semicircle has not come out yet"
     tuckJob = scope.launch {
         delay(CapsuleController.TUCK_COMMIT_MS)
         commitTuck()
@@ -206,7 +206,7 @@ internal fun CapsuleController.commitTuck() {
     place()
 }
 
-/** Only close the screen for the unfolded thing; stop when one thing is changed or folded. */
+/** Only close the screen for the unfolded thing; stop when another thing is changed or folded. */
 internal fun CapsuleController.watchPreview(key: String?) {
     if (key == previewKey) return
     previewKey = key
@@ -223,7 +223,7 @@ internal fun CapsuleController.watchPreview(key: String?) {
     }
 }
 
-/** Cards on the page left running in the background: collect the displayed screen (the same as the small screen of the task card). */
+/** Cards on the page that are left running in the background: close the displayed screen (the same as the small screen of the task card). */
 internal fun CapsuleController.watchKept(id: Long) {
     val key = "kept:$id"
     if (key == previewKey) return

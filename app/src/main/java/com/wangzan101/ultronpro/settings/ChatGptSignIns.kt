@@ -10,26 +10,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** For the latest login failure, only the diagnostic information is used: time, type of cause, server error code, and a short description (desensitized). */
+/** The most recent login failed only provides diagnostic information such as: time, category of reason, server-side error code, and a short description (anxious). */
 data class ChatGptSignInFailureRecord(val atMs: Long, val kind: String, val code: String?, val detail: String)
 
-/** This login is which. The front desk service and interface are rebuilt using it to avoid showing the login as ChatGPT. */
+/** Which company is this time registered? When rebuilding front-end services and interfaces, it relies on it to avoid displaying other users' logins as ChatGPT. */
 enum class SignInTarget { None, ChatGpt, Xai, OpenRouter }
 
-/** The device code login shows the user code, verification page and when it will expire. The device code itself is not here. */
+/** The device code login shows the user code, the verification page, and when it expires. The device code itself is not here. */
 data class DevicePrompt(val userCode: String, val openUrl: String, val expiresAtMs: Long = 0)
 
 /**
- * The result of an account login (xAI, OpenRouter): success is the saved service provider ID, failure is the reason shown to the user.
- * Put it in [ChatGptSignIns] instead of the interface status: the interface may be rebuilt during login, and the result will be handed over to the interface you are in at that time.
+ * Result of one account login (xAI, OpenRouter): success is the stored service provider ID; failure is the reason shown to the user.
+ * Placed in [ChatGptSignIns] instead of the interface state: During login, the interface may be rebuilt, and the result depends on the interface that was present at that time.
  */
 data class AccountOutcome(val target: SignInTarget, val providerId: String? = null, val failure: String? = null)
 
 /**
- * Use the account to log in (ChatGPT, xAI, OpenRouter) in the process. Login requires the user to enter their password in an external browser and pass two-step verification. During this period, ULTRON-PRO is in the background:
- * Run in the scope [scope] of the App (the interface is rebuilt and retreated to the background continuously), and [keepAlive] is called at the beginning to support the process (foreground service,
- * To prevent the process from being frozen and no one to answer the local callback); if it cannot get up, just remember one sentence and log in as usual. The front desk service looks at [running], and when it returns to false, it stops itself.
- * So success, failure, cancellation, overtime, and so, only once at the same time, [cancel] gives up (the "cancellation" on the notification also goes here).
+ * Log in with your account (ChatGPT, xAI, OpenRouter) in the process section. Login requires the user to enter a password in an external browser and complete two-step verification. During this time, ULTRON-PRO runs in the background:
+ * Running within the app's scope [scope] (interface reconstruction and backlog to background are continuous), and at startup, the process is supported by [keepAlive] (front-end service,
+ * to avoid process freezing and local callbacks without anyone responding); If it can't get up, just remember one sentence: log in as usual. The front desk service watches [running], then stops automatically when it becomes a false one,
+ * So success, failure, cancellation, and timeout will all stop. There is only one login at a time; [cancel] Give up (the "cancel" on the notification also goes here).
  */
 class ChatGptSignIns(
     private val scope: CoroutineScope,
@@ -42,19 +42,19 @@ class ChatGptSignIns(
 
     private var job: Job? = null
 
-    /** The latest failure (see [recordFailure]); only in memory. */
+    /** Most recent failure (see [recordFailure]); Only in memory. */
     @Volatile var lastFailure: ChatGptSignInFailureRecord? = null
         private set
 
-    /** The latest login failure for other accounts (xAI, OpenRouter) indicates that the account has also been desensitized. */
+    /** Other accounts (xAI, OpenRouter) failed their most recent login; This indicates that it has also been desensitized. */
     @Volatile var lastAccountFailure: ChatGptSignInFailureRecord? = null
         private set
 
-    /** Which company is in progress; not [SignInTarget.None] when logging in. */
+    /** Which company is currently underway; Not [SignInTarget.None] at login. */
     @Volatile var target: SignInTarget = SignInTarget.None
         private set
 
-    /** The text on the front desk notification; if empty, use the two sentences from ChatGPT. */
+    /** Text on front-end notifications; If empty, use those two sentences from ChatGPT. */
     @Volatile var noticeTitle: String? = null
         private set
 
@@ -62,7 +62,7 @@ class ChatGptSignIns(
         private set
 
     private val _device = MutableStateFlow<DevicePrompt?>(null)
-    /** Device code login is displaying the user code; it will be cleared after the login is completed. It continues to display after the interface is rebuilt. */
+    /** Device code login user code currently displayed; Clear it after logging in. After the interface is rebuilt, it continues to display with it. */
     val device: StateFlow<DevicePrompt?> = _device.asStateFlow()
     val devicePrompt: DevicePrompt? get() = _device.value
 
@@ -71,7 +71,7 @@ class ChatGptSignIns(
     }
 
     private val _outcome = MutableStateFlow<AccountOutcome?>(null)
-    /** The result of the latest account login, after the interface is displayed [consumeOutcome]. */
+    /** The result of the most recent account login, when displayed, the interface shows [consumeOutcome]. */
     val outcome: StateFlow<AccountOutcome?> = _outcome.asStateFlow()
 
     fun finishAccount(o: AccountOutcome) {
@@ -82,7 +82,7 @@ class ChatGptSignIns(
         _outcome.compareAndSet(o, null)
     }
 
-    /** To start a login, run [block]; if it is not opened once during running, return false. */
+    /** Start a login and run [block]; There was once a time when running but not open, returning to the false spot. */
     fun start(
         target: SignInTarget = SignInTarget.ChatGpt,
         noticeTitle: String? = null,
@@ -97,7 +97,7 @@ class ChatGptSignIns(
         _outcome.value = null
         _running.value = true
         runCatching(keepAlive).onFailure { log("sign-in keep-alive could not start", it) }
-        // There is no exception handling in the App scope: only the leaked exceptions are recorded to prevent the process from crashing.
+        // The app's scope has no exception handling: only leaked exceptions are recorded, preventing process crashes
         val j = scope.launch {
             try {
                 block()
@@ -132,7 +132,7 @@ class ChatGptSignIns(
         lastFailure = ChatGptSignInFailureRecord(now(), e.reason.name, e.code, detail)
     }
 
-    /** Failed to log in to the subscription account. Just write down the category and error code, and then go through the desensitization again. */
+    /** Subscription account login failed. Only note the category and error code, indicating another mask process. */
     fun recordAccountFailure(provider: String, reason: String, code: String?) {
         val detail = Diagnostics.sanitize(listOfNotNull(reason, code).joinToString(": ")).take(MAX_DETAIL)
         lastAccountFailure = ChatGptSignInFailureRecord(now(), provider, code, detail)

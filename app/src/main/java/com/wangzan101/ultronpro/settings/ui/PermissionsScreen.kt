@@ -43,14 +43,14 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import kotlinx.coroutines.launch
 
 /**
- * Settings › Permissions: ULTRON-PRO The system permissions that should always be turned on are placed on this page. In each line, write what they are used for, whether they are turned on or not, click to turn them on.
- * The internal assistant is connected with it to open the ULTRON-PRO ([SystemPermissions.grantViaHelper]); it cannot open the request box for the bomb system or open the corresponding settings page of the system.
- * When the function page lacks permission, only a prompt will appear. Click to jump to the corresponding line here (openPermission of SettingsScreen).
+ * Settings › Permissions: The system permissions that ULTRON-PRO always keeps on are placed on this page. Each line shows what it is used for and whether it is enabled or not, and then clicks to open it.
+ * When the built-in assistant is connected, it opens the ULTRON-PRO ([SystemPermissions.grantViaHelper]); Unable to open the system request box or open the corresponding system settings page.
+ * When the function page lacks permissions, only a prompt appears; clicking it jumps to the corresponding line (openPermission in SettingsScreen).
  */
 @Composable
 internal fun PermissionsScreen(
     status: SystemStatus, onBack: () -> Unit, scrollState: ScrollState? = null,
-    /** The same set of fixes for notifications on the settings homepage (request permissions, open system settings for the type of notifications that have been turned down), see [notificationsFix]. */
+    /** Notification settings on the homepage are the same set of fixes (requesting permissions, enabling the type of notifications that were downgraded), see [notificationsFix]. */
     onFix: (Fix) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -61,7 +61,7 @@ internal fun PermissionsScreen(
     val scope = rememberCoroutineScope()
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         reads++
-        // The system no longer (rejected twice) requests to return to "no": open the application information page and let the user open it
+        // When the system no longer rejects the message (twice rejected), the request is directly replied with "Not given": Open the app information page and let the user open it themselves
         if (result.isNotEmpty() && result.values.any { !it }) openFirst(context, appDetails(context))
     }
 
@@ -69,7 +69,7 @@ internal fun PermissionsScreen(
         when (p) {
             SystemPermission.Accessibility -> openFirst(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             SystemPermission.Notifications -> onFix(notificationsFix(status))
-            // Limited to change in battery pages with details; remaining list of "Battery optimization" to system standard
+            // If restricted, change it on the battery page of the app details; The rest are removed from the system's standard "Battery Optimization" list
             SystemPermission.Battery ->
                 if (row.level == PermissionLevel.Off) openFirst(context, appDetails(context))
                 else openFirst(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails(context))
@@ -82,7 +82,7 @@ internal fun PermissionsScreen(
 
     fun open(row: PermissionRow) {
         val p = row.permission
-        // The page that opened the system was on, so it could be closed there; the categories that were opened when they didn't pop up were notified
+        // If it's open, click the 'Open System' page. If you want to close it, you can close it there; There are several types of notifications that open when not popping up, and the one that is lowered is open
         if (row.level == PermissionLevel.On) return fallback(p, row)
         busy = p
         scope.launch {
@@ -134,7 +134,7 @@ private fun PermissionListRow(row: PermissionRow, first: Boolean, busy: Boolean,
     }
 }
 
-/** Sets the first page with "Rights" on the right: all write "All Open" and several write to process. */
+/** On the homepage, on the right side of the "Permissions" line: all enabled and written as "All enabled"; if missing, write a few items to handle. */
 @Composable
 internal fun permissionsSummary(status: SystemStatus): Pair<String, ValueTone> {
     val context = LocalContext.current
@@ -178,7 +178,7 @@ private fun SystemPermission.purpose(): Int = when (this) {
 private fun appDetails(context: Context) =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
-/** Try the system standard setting pages in sequence, and stop when you open one. */
+/** Try the system standard settings page one by one, then stop. */
 private fun openFirst(context: Context, vararg intents: Intent) {
     for (intent in intents) {
         try {

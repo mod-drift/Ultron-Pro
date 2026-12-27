@@ -8,10 +8,10 @@ import com.wangzan101.ultronpro.memory.MemoryRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Sets the number of "memory" "skills" lines at the end of the first page: several (on you, preferences, practices) and several skills. */
+/** Set the number at the end of the two lines of "Memory" and "Skills" on the home page: how many things have been memorized (about you, preferences, practices), and how many skills there are. */
 data class MemorySummary(val memories: Int, val skills: Int)
 
-/** Read once in the background when entering the page (and when [refresh] changes); it is null before reading. */
+/** When entering the page (and when [refresh] changes), it is read once in the background; it is null before reading. */
 @Composable
 fun rememberMemorySummary(runtime: MemoryRuntime, refresh: Any? = null): State<MemorySummary?> = produceState<MemorySummary?>(null, runtime, refresh) {
     value = withContext(Dispatchers.IO) { runCatching { runtime.summary() }.getOrNull() }

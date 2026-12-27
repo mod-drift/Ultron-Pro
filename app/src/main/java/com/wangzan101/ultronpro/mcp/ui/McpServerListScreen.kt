@@ -60,8 +60,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Rough classification of the directory: 25 subdivision keys are merged into about 10 rough categories, stdio (running on this machine) is a separate category.
- * The rough category only determines which classification page to place; the breakdown of key remains in the directory data without affecting the connection.
+ * Coarse classification of directories: 25 sub-keys are merged into about 10 coarse classes, with stdio (running locally) as a separate class.
+ * For bold categories, only 'which category page to place the service on' is decided; The subdivision key remains in the directory data and does not affect the connection.
  */
 internal object McpCategory {
     const val ALL = "all"
@@ -76,7 +76,7 @@ internal object McpCategory {
     const val MAPS = "maps"
     const val LOCAL = "local"
 
-    /** Classify capsule sequence (without "all" and it is fixed at the top). */
+    /** Classification of capsule order (excluding "all," fixed at the front). */
     val order = listOf(AI, DATA, DEV, COMM, PROD, DESIGN, CLOUD, WEB, MAPS, LOCAL)
 
     private val fineToCoarse = mapOf(
@@ -124,8 +124,8 @@ internal object McpCategory {
 }
 
 /**
- * Settings › MCP Server: All in one page. From top to bottom: one sentence description → Customized MCP server → Added (it will only appear after adding it, each row of switches and status, click to manage)
- * • Service directory (search, filter by rough category, click a lead connection). [testing] is "testing" on the line that is on the server when true is on.
+ * Settings › MCP Server: A Page Explained. Top to bottom: One-sentence explanation → Custom MCP server → Added (only appears after adding, toggles and statuses on each line, click to manage)
+ * → Service directory (search, filter by coarse category, click to enter a guided link). [testing] When set to true, the line on the server running is "Testing."
  */
 @Composable
 fun McpServerListScreen(
@@ -308,7 +308,7 @@ private fun CategoryChips(categories: List<String>, selected: String, onSelect: 
     }
 }
 
-/** When a card is split into lazy-loaded rows, the rounded corners of each row: the first row is rounded at the top, and the last row is rounded at the bottom. */
+/** When a card is split into rows for lazy loading, the rounded corners of each row are: first row top rounded, last row bottom rounded. */
 @Composable
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = if (LocalPlainList.current) 22.dp else UltronProRadius.Card

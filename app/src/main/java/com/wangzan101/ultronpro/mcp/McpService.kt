@@ -12,15 +12,15 @@ import com.wangzan101.ultronpro.i18n.tr
 import com.wangzan101.ultronpro.task.TaskService
 
 /**
- * Foreground service while the computer connection is open: just to keep the process alive in the background and the port always open; the received tasks are still handed over to [TaskService] for running.
- * The mission service will be out of service without a mission, so the listening is not in it. The permanent notice only shows "ULTRON-PRO is running" and does not contain technical details.
- * It will be rebuilt (START_STICKY) after being recycled by the system; exit on the spot if the switches are turned off. StopWithTask=false in the list: slide away from recent tasks
- * ULTRON-PRO only ends the interface and does not stop monitoring (the computer connection must always be available in the background, and sliding the window does not mean closing the computer connection).
+ * Frontend service while the computer is connected: only to keep processes alive in the background and ports always open; The received tasks are still assigned to [TaskService] to run.
+ * The task service will exit automatically when there are no tasks, so monitoring is not included in it. The persistent notification only shows "ULTRON-PRO is running normally," without technical details.
+ * After being recovered by the system, it will be rebuilt (START_STICKY); Turn off all the switches and exit on the spot. stopWithTask=false in the list: Slides from recent tasks
+ * ULTRON-PRO only ends the interface and does not stop listening (the computer connection must remain in the background; swiping the window does not mean closing the connection).
  *
- * The computer also uses this service when turning on and off USB through USB debugging: it is open to the public in the list, but the caller is required to have
- * INTERACT_ACROSS_USERS_FULL. The shell has this permission, but ordinary apps cannot get it (it only gives system signatures and installers, and adb cannot grant it).
- * Therefore, only `adb shell am start-foreground-service` initiated as a shell can be used; ULTRON-PRO itself is not restricted.
- * Starting from the foreground service method: Apps running in the background starting from Android 12 generally cannot open foreground services by themselves, but startup initiated by shell is not limited to this.
+ * The service also applies when a computer is debugged via USB to turn USB on or off: it is listed and open to the public, but the caller must hold it
+ * INTERACT_ACROSS_USERS_FULL。 The shell has this permission, but regular apps can't get it (only for system signatures and installers; adb can't grant it either).
+ * So only `adb shell am start-foreground-service` can be initiated as a shell; ULTRON-PRO is self-limiting.
+ * Frontend service method: Starting with Android 12, background apps generally cannot enable frontend services themselves, but shell-initiated startups are exempt.
  */
 class McpService : Service() {
     private val runtime get() = (application as UltronProApp).mcp
@@ -31,7 +31,7 @@ class McpService : Service() {
         TaskService.ensureChannels(this)
         val applied = runCatching { McpModes.apply(intent?.action, runtime.settings, runtime.usb, runtime.relaySettings, runtime.tailscaleSettings) }
             .onFailure { UltronProLog.w("UltronProMcp", "could not update computer access settings", it) }.isSuccess
-        // After startForegroundService, you must enter the foreground as soon as possible, even if you are about to exit; if the system does not allow you to enter the foreground, exit to prevent the process from crashing
+        // After startForegroundService, you must enter the foreground as soon as possible, even if you have to exit immediately; If the system doesn't allow you to enter the foreend, exit immediately to prevent the process from crashing
         val foreground = enterForeground(
             NOTIFICATION_ID,
             onFailure = { UltronProLog.w("UltronProMcp", "computer access service could not enter the foreground", it) },
@@ -65,7 +65,7 @@ class McpService : Service() {
     }
 
     companion object {
-        /** Staggered with task notification (slot number, result number segment). */
+        /** Offset from task notifications (slot number, result number segment). */
         private const val NOTIFICATION_ID = 30_001
     }
 }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The life cycle control of a task and user interaction (cancellation, takeover, question and answer, confirmation, closing). The corresponding functions in the original TaskRun are moved here as a whole.
+ * The life cycle of a task controls user interaction (cancellation, takeover, question and answer, confirmation, closing). The corresponding functions in the original TaskRun are moved here as a whole.
  * TaskRun transient fields that need to be read/written are injected via lambda.
  */
 internal class TaskRunControl(
@@ -50,7 +50,7 @@ internal class TaskRunControl(
             t != null -> scope.launch { t.cancel() }
             running != null -> inbox.cancel()
             else -> {
-                // Just released from the team, the program hasn't been up yet: cancel it when it's up
+                // Cancellation when the coroutine has just been released from the team and has not yet been hung up: Cancel immediately when hung up
                 setCancelRequested(true)
                 job()?.cancel()
             }
@@ -61,7 +61,7 @@ internal class TaskRunControl(
         val g = gate() ?: return
         val wasOnPage = g.userOnPagePending
         g.resume()
-        // The kind of pause that users operate on the page: the cycle may not have reached the level (suspecting), re-show it as it is, no longer writing the pause
+        // The kind of pause that the user operates on the page: the loop may not have reached the level yet (still thinking about it), and it will be redisplayed according to its current state, and it will no longer say pause.
         if (wasOnPage) loop()?.state?.value?.takeIf { it is TaskState.Running }?.let(publish)
     }
 
@@ -71,7 +71,7 @@ internal class TaskRunControl(
     fun skip(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.skip(waitKey) } } }
     fun putAside(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.putAside(waitKey) } } }
 
-    /** Answer a question; call [tooLate] when no longer waiting (answer after timeout, already answered) to tell the user that this answer is useless. */
+    /** Answer a question; when you are no longer waiting (answer after timeout or have already answered), call [tooLate] to tell the user that this answer is useless. */
     fun answer(text: String, tooLate: () -> Unit) {
         if (loop() == null) return
         if (state._state.value is TaskState.WaitingInput) scope.launch {
@@ -84,16 +84,16 @@ internal class TaskRunControl(
     suspend fun answerFromChannel(text: String, askId: String): Boolean =
         inbox.send(RunInput.Answer(text, askId)) == InputReceipt.Accepted
 
-    /** The owner of the aircraft in the channel returned the consent to wait (the "1" agreed, otherwise not); the question number was checked through the channel. */
+    /** The owner of the machine in the channel replied with the waiting approval ("1" agrees, others disagree); the question number has been verified by the channel. */
     suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean =
         inbox.send(RunInput.Confirm(choice, askId)) == InputReceipt.Accepted
 
-    /** The new command replaces the unanswered ordinary question; the old task is ended by canceling, and the queued new command is executed subsequently. */
+    /** The new command replaces the unanswered general question; the old task is ended by canceling, and the queued new command is executed subsequently. */
     fun cancelAsk(askId: String): Boolean = loop()?.cancelInput(askId) == true
 
     val activeAsk: Delivery.Ask? get() = loop()?.activeAsk
 
-    /** Notification and card buttons all carry the declaration [key] they belong to; clicking on old notifications and old cards that have been replaced does not count. */
+    /** The notification and card buttons all carry the declaration [key] to which they belong; clicking on old notifications and old cards that have been replaced does not count. */
     fun confirm(choice: ConfirmChoice, key: Int?) {
         val running = loop()
         val waiting = state._state.value as? TaskState.WaitingConfirmation
@@ -103,8 +103,8 @@ internal class TaskRunControl(
     }
 
     /**
-     * The final state of the task: [execute] is written after the completion, without [publish]. Regardless of whether it is you or not, first record the running number of this time.
-     * Under your own conversation name ([TaskService.endedRunIds]), press the conversation button when the interface receives the end status; also write [TaskService.endedRunId] when it is displayed.
+     * The final state of the task: [execute] is written after the completion, without going through [publish]. Regardless of whether it is you or not, first record the running number of this time.
+     * Under your own dialogue name ([TaskService.endedRunIds]), press the dialogue button when the interface receives the end status; also write [TaskService.endedRunId] when it is displayed.
      */
     fun end(end: TaskState) = synchronized(service.taskState.shownLock) {
         service.taskState._endedRunIds.value = service.taskState._endedRunIds.value + (conversationId to state._runId.value)

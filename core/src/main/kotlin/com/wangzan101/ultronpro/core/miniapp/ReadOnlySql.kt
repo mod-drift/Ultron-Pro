@@ -5,12 +5,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Query results rendered to the model: [text] first row name, followed by one row per row; [shown] items enter [text], totaling [total] items. */
+/** Query results rendered to the model: [text] first row column name, followed by one line after another; [shown] entered [text], totaling [total]. */
 data class RenderedRows(val text: String, val shown: Int, val total: Int, val truncated: Boolean)
 
 /**
- * Read-only SQL pre-checking and result rendering.
- * Inspection is only the first step: the real write failure is guaranteed by the read-only connection. Here we are responsible for giving understandable reasons for rejection as early as possible.
+ * Read-only SQL precheck and result rendering.
+ * Checking is only the first hurdle: if you really can't write it, read-only connections guarantee it. Here, you're responsible for providing an understandable reason for rejection as early as possible.
  */
 object ReadOnlySql {
     private val FORBIDDEN = Regex(
@@ -21,25 +21,25 @@ object ReadOnlySql {
     private const val INTERNAL = "_ultronpro_"
     private const val MAX_VALUE_CHARS = 200
 
-    /** null means it can be executed; otherwise it is an error code multiple_statements / not_select / forbidden_keyword / internal_table. */
+    /** null means executable; Otherwise, error codes multiple_statements / not_select / forbidden_keyword / internal_table. */
     fun check(sql: String): String? {
-        // Text, identifier or block comment is not closed: statement is incomplete and not released
+        // If literal quantity, identifier, or block comment is not enabled: the statement itself is incomplete and will not be approved
         val scanned = strip(sql) ?: return "not_select"
         val code = scanned.code.trim().removeSuffix(";").trimEnd()
         if (';' in code) return "multiple_statements"
         val first = FIRST_WORD.find(code)?.value?.uppercase()
         if (first != "SELECT" && first != "WITH") return "not_select"
         if (FORBIDDEN.containsMatchIn(code)) return "forbidden_keyword"
-        // The quotes also count: SQLite recognizes '_ultronpro_log', '_ultronpro_log' as a token, and pragma_table_info ('_ultronpro_log') can read structures;
-        // Textually, _ultronpro_ (e. g. LIKE '%_ultronpro_%') is rejected. Accepted, not a note
+        // The content in quotes also counts: SQLite recognizes '_ultronpro_log' and '_ultronpro_log' as table names, and pragma_table_info('_ultronpro_log') can also read structures;
+        // Literally, write _ultronpro_ (e.g., LIKE '%_ultronpro_%') and then reject it, which is acceptable, but comments do not count
         if ((listOf(code) + scanned.quoted).any { INTERNAL in it.lowercase() }) return "internal_table"
         return null
     }
 
-    /** [code] is the statement after removing comments, single-quote literals, and double-quote identifiers (replaced with spaces); [quoted] is the content in single and double quotes. */
+    /** [code] is the statement after removing comments, single quote literals, and double quote identifiers (all replaced with spaces); [quoted] is the content inside single and double quotes. */
     private class Scanned(val code: String, val quoted: List<String>)
 
-    /** Remove `--` line comments, block comments, single quote literals and double quote identifiers according to SQLite lexicon (two quotes are escaped); if there are any, null is returned. */
+    /** According to SQLite's lexical, remove `--` line comments, block comments, single-quote literals, and double-quoted identifiers (double quotes combined are escaping); Returns null if not closed. */
     private fun strip(sql: String): Scanned? {
         val code = StringBuilder(sql.length)
         val quoted = mutableListOf<String>()
@@ -49,7 +49,7 @@ object ReadOnlySql {
             when {
                 c == '-' && sql.startsWith("--", i) -> {
                     val end = sql.indexOf('\n', i)
-                    // The line notes are left at the end of the line
+                    // Line comments are left until the end of the line, keeping the line breaks themselves
                     i = if (end < 0) sql.length else end
                     code.append(' ')
                 }
@@ -89,8 +89,8 @@ object ReadOnlySql {
     }
 
     /**
-     * Render into a compact table: the first column name is connected with ` | `, and then one row per row; the maximum number is [maxRows] rows, and the entire section does not exceed [maxTokens] tokens.
-     * A single value exceeding 200 by word-break plus `…`; a line-breaker of the value is `\n` without disrupting a line.
+     * Render to a compact table: first row column names are connected by ` | `, followed by one row per line; Up to [maxRows] lines, with the entire segment not exceeding [maxTokens] tokens.
+     * If a single value exceeds 200 characters, truncate and add `…`; Write line breaks in values as `\n`, without shuffling one line by line.
      */
     fun render(rows: ActionResult.Rows, maxRows: Int = 50, maxTokens: Int = 2_000): RenderedRows {
         val header = rows.columns.joinToString(" | ")
@@ -99,7 +99,7 @@ object ReadOnlySql {
         var shown = 0
         for (row in rows.rows.take(maxRows)) {
             val line = "\n" + row.joinToString(" | ") { cell(it) }
-            // The cumulative estimate will only be slightly higher than the full estimate and will not exceed the budget
+            // The line-by-line incremental estimate will only be slightly higher than the overall estimate and will not exceed the budget
             val cost = TokenEstimate.of(line)
             if (tokens + cost > maxTokens) break
             text.append(line)
@@ -110,7 +110,7 @@ object ReadOnlySql {
         return RenderedRows(text.toString(), shown, total, truncated = shown < total)
     }
 
-    /** JSON null displays as empty; strings, numbers, and Boolean display the content itself; objects and arrays display compact JSON. */
+    /** JSON null shows as empty; Strings, numbers, and booleans display the content itself; Objects and arrays display compact JSON. */
     private fun cell(v: JsonElement): String {
         val raw = when (v) {
             is JsonNull -> ""
@@ -120,7 +120,7 @@ object ReadOnlySql {
         val flat = raw.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
         if (flat.length <= MAX_VALUE_CHARS) return flat
         var cut = MAX_VALUE_CHARS
-        // I'm not gonna split a proxy into two
+        // Don't split a proxy pair in half
         if (flat[cut - 1].isHighSurrogate()) cut--
         return flat.substring(0, cut) + "…"
     }

@@ -7,14 +7,14 @@ import com.wangzan101.ultronpro.core.screen.uistate.AppProfiles
 import com.wangzan101.ultronpro.core.screen.uistate.UserProfile
 import com.wangzan101.ultronpro.shell.IUltronProShell
 
-/** Ask the built-in assistant: another App that can be opened (installed in another user such as a clone or work profile). */
+/** Ask the built-in assistant: Another app that can be opened (installed in another user account like a sockpuppet or work profile). */
 internal object AppCopyReader {
-    /** The user where ULTRON-PRO is located: the original App is here; the other users have another copy. */
+    /** Users of ULTRON-PRO: The original app was here; Other users have a different version. */
     val myUser: Int get() = android.os.Process.myUid() / 100_000 // UserHandle.PER_USER_RANGE
 
     /**
-     * The built-in assistant determines which copies can be used by users (see [AppCopies] for rules), then checks what is installed in those copies, and matches them with the [apps] that the current user can open;
-     * The name is given by the system in `pm list users` (depending on the system language). If not asked, it is null, and if there is no other copy, it is empty.
+     * The built-in assistant determines which versions users can use (see rules [AppCopies]), then checks what is installed in those versions to match the [apps] that the current user can access;
+     * The name is given by the system in `pm list users` (according to the system language). If you can't ask, it's null; if there's no other part, it's empty.
      */
     fun read(shell: IUltronProShell, apps: List<Pair<String, String>>): List<AppCopy>? {
         val ids = shell.appCopyUsers()?.getIntArray(ShellService.KEY_COPY_USERS) ?: return null

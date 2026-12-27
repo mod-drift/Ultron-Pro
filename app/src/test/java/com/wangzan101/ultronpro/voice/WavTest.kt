@@ -11,7 +11,7 @@ class WavTest {
     private fun ascii(b: ByteArray, off: Int) = String(b, off, 4, Charsets.US_ASCII)
 
     @Test
-    fun `One second. 16k Mono-coding 44 Byte Add 32000 Byte Data`() {
+    fun `One second 16k Mono-coding 44 Byte Add 32000 Byte Data`() {
         val wav = Wav.encode(ShortArray(16000))
         assertEquals(44 + 32000, wav.size)
         val buf = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
@@ -37,7 +37,7 @@ class WavTest {
     }
 
     @Test
-    fun `Mute is the same length and zero data.`() {
+    fun `Mute is the same length and zero data`() {
         val wav = Wav.silence(1000)
         assertEquals(44 + 32000, wav.size)
         assertTrue(wav.drop(44).all { it == 0.toByte() })
@@ -68,7 +68,7 @@ class WavTest {
     }
 
     @Test
-    fun `The other blocks don't cross when they're too long.`() {
+    fun `The other blocks don't cross when they're too long`() {
         val wav = Wav.encode(shortArrayOf(5))
         val junk = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
             .put("JUNK".toByteArray(Charsets.US_ASCII)).putInt(-8).array()

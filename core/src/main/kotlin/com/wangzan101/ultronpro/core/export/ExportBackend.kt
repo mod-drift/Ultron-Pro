@@ -13,7 +13,7 @@ data class ExportProgress(
     val bytesWritten: Long = 0,
 )
 
-/** The backend writes entries to the temporary directory; the path is verified by [ExportNames.entryPath]. */
+/** The backend writes entries into the temporary directory; The path is validated by [ExportNames.entryPath]. */
 interface ExportSink {
     fun open(path: String): OutputStream
 }
@@ -27,9 +27,9 @@ class DirectoryExportSink(private val root: File) : ExportSink {
     }
 }
 
-/** A formatting renderingr; searching for a format number to determine which backend is determined by the map of the caller. */
+/** A type of renderer; Checking which backend by format number is determined by the caller's mapping. */
 interface ExportBackend {
-    /** The main file written out is `document.<extension>`. */
+    /** The primary file written is `document.<extension>`. */
     val extension: String
 
     suspend fun render(

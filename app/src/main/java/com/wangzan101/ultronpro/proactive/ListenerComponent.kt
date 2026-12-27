@@ -6,17 +6,17 @@ import android.content.Context
 import android.content.pm.PackageManager
 
 /**
- * Enable notification listening component [NoticeListenerService]. The active capability and the notification data source of the mini-application share this listener (the same notification usage right).
- * Both sides are only activated here and everyone is not used: it is defaulted to be disabled in the list (no one uses either, no ULTRON-PRO in the system 'notification right' list) and it is not used in the list
- * Enable it when you want to use it for the first time; no longer deactivate it after that - as soon as the component is deactivated on the real machine (Android 16), the system will take back the right to use notifications.
- * Turning off one side will take away the right to use the other side, and opening it again requires the user to re-authorize.
+ * Notification of the activation of the listening component [NoticeListenerService]. Proactive capabilities and the notification data source of the mini-app share this one listener (same notification usage rights),
+ * Both sides are only enabled here, and no one deactivates them: the default list is disabled (for those who haven't used either of these methods, ULTRON-PRO is not listed in the system's "Notification Usage Rights").
+ * Activate it the first time you need it; After that, it will not be disabled—once the Android 16 component is disabled, the system revokes notification usage rights,
+ * If you close one side, you take away the usage rights on the other side, and when you open it again, you have to authorize again.
  */
 object ListenerComponent {
     private const val TAG = "UltronProProactive"
 
     fun of(context: Context): ComponentName = ComponentName(context.applicationContext, NoticeListenerService::class.java)
 
-    /** Enable it before it is enabled; only log if it fails. */
+    /** Activating before it even starts; Failure is logged only. */
     fun enable(context: Context) {
         val component = of(context)
         val pm = context.applicationContext.packageManager

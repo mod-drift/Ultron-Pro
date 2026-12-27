@@ -13,12 +13,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** The request from the gateway is not a closed screen: it's a switch that's "phone-operated when the lock is locked" only. */
+/** Whether the gateway requests can turn on the screen or unlock is not set here: only check the switch "Phone operation › Lock screen." */
 data class RelayConfig(val enabled: Boolean = false, val gateway: String? = null) {
     val paired get() = gateway != null
 }
 
-/** The gateway address and device credentials are saved atomically in full encrypted form. The status stream only retains non-secret fields; it will be closed if it cannot be read. */
+/** The gateway address and device credentials are fully encrypted atomically stored. The state stream only retains non-secret fields; If you cannot understand it, close it. */
 class RelaySettings(private val dir: File, private val cipher: KeyCipher) {
     private val file = File(dir, "remote-relay.bin")
     private val mutable = MutableStateFlow(runCatching { read()?.let { config(it) } }.getOrNull() ?: RelayConfig())

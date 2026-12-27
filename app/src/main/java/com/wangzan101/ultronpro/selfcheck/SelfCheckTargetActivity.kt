@@ -25,13 +25,13 @@ import com.wangzan101.ultronpro.cap.phone.shell.SystemIntents
 import java.lang.ref.WeakReference
 
 /**
- * The page where the compatibility self-test operates on the ULTRON-PRO virtual screen: a counting button, an input box, a scrollable row, a row of numbers that keep jumping, and a horizontal bar that changes color back and forth.
- * (The image is changing so that the virtual screen won't move in seconds.) It says this is the ULTRON-PRO's own test page.
+ * The compatibility self-check page operated on the ULTRON-PRO virtual screen: a count button, an input box, a scrollable row, a line of numbers that keeps jumping, and a color-changing bar
+ * (The screen keeps changing, so you can see if the virtual screen stops moving after a few seconds.) The page states that this is ULTRON-PRO's own test page.
  *
- * Exported in the manifest, but the caller is required to hold INTERACT_ACROSS_USERS_FULL (available in shell and system, but not available in ordinary apps), without intent-filter:
- * Only opened to the ULTRON-PRO screen as a shell by the built-in assistant by component name (see [intent]).
- * If you open the home screen (screen number is 0), turn it off immediately so as not to disturb the user. Controls use ordinary View and resource ids;
- * The text is taken according to the App language ([tr]). On the self-test side, press the same text to identify the control (controls with words during screen reading do not have resource ids).
+ * Exported from the list, but requires the caller to have the INTERACT_ACROSS_USERS_FULL (both shell and system have it, but ordinary apps cannot), and no intent-filter:
+ * Only the built-in assistant opens the ULTRON-PRO screen by component name as a shell (see [intent]).
+ * If it opens to the main screen (screen number 0), close it immediately and do not disturb the user. Controls use standard View and resource IDs;
+ * Text is taken in the App language ([tr]), and on the self-check side, use the same text to recognize controls (controls with text during screen reading do not include resource IDs).
  */
 class SelfCheckTargetActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
@@ -65,13 +65,13 @@ class SelfCheckTargetActivity : Activity() {
         setContentView(content())
     }
 
-    // Once again, start at the top: count zero, empty input frames, roll back to the top
+    // When opening again, start from the beginning: count reset to zero, input box empty, roll back to top
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setContentView(content())
     }
 
-    // Just jump as you can
+    // If you see it, it keeps jumping (the page on the virtual screen may not get focus, so it doesn't count as onResume).
     override fun onStart() {
         super.onStart()
         main.removeCallbacks(ticker)
@@ -111,7 +111,7 @@ class SelfCheckTargetActivity : Activity() {
         column.addView(Button(this).apply {
             id = R.id.selfcheck_button
             text = tr(R.string.selfcheck_target_button)
-            // Buttons are shown in full writing by theme, and the reading screen changes the same: the text is shown as written
+            // By default, buttons are displayed in all caps by theme, so what the screen reader reads changes as written
             isAllCaps = false
             setOnClickListener {
                 taps++
@@ -145,12 +145,12 @@ class SelfCheckTargetActivity : Activity() {
 
         @Volatile private var current: WeakReference<SelfCheckTargetActivity>? = null
 
-        /** The intent used to open this page: indicates the component, a single task, and does not enter the recent task. */
+        /** The intent used to open this page indicates a component, a single task, and does not enter recent tasks. */
         fun intent(context: Context): Intent = Intent()
             .setClassName(context.packageName, SystemIntents.OWN_PAGE_CLASS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-        /** Self-test end or cancel: turn off if it is still on. Main thread adjustment. */
+        /** Self-test ends or cancels: Turn off if it is still on. Main thread adjustment. */
         fun finishOpen() {
             current?.get()?.finish()
             current = null

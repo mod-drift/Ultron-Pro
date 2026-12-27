@@ -6,10 +6,10 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 
 /**
- * adb only connects to the local machine itself: 127/8, IPv6 loopback, or the address on the local network card.
+ * adb only connects to the local machine: 127/8, IPv6 loopback, or the address on the local network card.
  *
- * The domain name is not handed over to the system for resolution here. Except for the precise `localhost` (which can have a trailing dot and is fixedly mapped to 127.0.0.1), only numeric literals are accepted;
- * Parsing, checking and subsequent Socket actually use the same [InetAddress], there is no gap between parsing the original string after verification.
+ * Here, the domain name is not assigned to system resolution. Except for the exact `localhost` (which can have a trailing dot and fixed mapping to 127.0.0.1), only digital literals are accepted;
+ * Parsing, verifying, and subsequently using the same [InetAddress] is used, with no gap to parse the original string after verification.
  */
 object AdbHosts {
     private val LOOPBACK4 = byteArrayOf(127, 0, 0, 1)
@@ -20,7 +20,7 @@ object AdbHosts {
         val addresses: List<InetAddress>,
     )
 
-    /** Returns the address that has been verified as the local machine; domain names, illegal literals, and addresses of other machines all return null. No DNS is used throughout the process. */
+    /** Returns the address that has been verified as local; Domain names, illegal literals, and addresses of other machines all return null. No DNS is used at all. */
     fun ownAddress(host: String): InetAddress? {
         val interfaces = runCatching {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map {
@@ -30,7 +30,7 @@ object AdbHosts {
         return ownAddress(host, interfaces)
     }
 
-    /** Returns the parsed address that can be directly handed over to Socket. The caller cannot use the original host to create [InetSocketAddress]. */
+    /** Returns a resolved address that can be directly passed to the socket; the caller cannot create [InetSocketAddress] from the original host. */
     fun ownSocketAddress(host: String, port: Int): InetSocketAddress? =
         ownAddress(host)?.let { InetSocketAddress(it, port) }
 
@@ -44,7 +44,7 @@ object AdbHosts {
 
     private fun sameAddress(target: InetAddress, local: InetAddress): Boolean {
         if (!target.address.contentEquals(local.address)) return false
-        // Literals without scope are matched by address; those with scope must fall on the same network card, and cannot be released with another network card with the same address.
+        // Literals without scope are matched by address; The one you bring must be on the same network card; you cannot use another network card with the same address to let you through.
         return target !is Inet6Address || local !is Inet6Address || target.scopeId == 0 || target.scopeId == local.scopeId
     }
 
@@ -57,13 +57,13 @@ object AdbHosts {
         if (host.startsWith('[') || host.endsWith(']')) {
             if (!host.startsWith('[') || !host.endsWith(']') || host.length < 3) return null
             host = host.substring(1, host.length - 1)
-            // The square brackets are IPv6 fonts, which are not general packagings of any string.
+            // Square brackets are IPv6 literal notation, not universal wrappers for arbitrary strings.
             if (':' !in host || '[' in host || ']' in host) return null
         }
         return if (':' in host) parseIpv6(host, interfaces) else parseIpv4(host)?.let { InetAddress.getByAddress(null, it) }
     }
 
-    /** Strict four-segment decimal; does not shrink write, hexadecimal, octal or IPv4 represented by an integer. */
+    /** Strictly four-segment decimal system; IPv4 without contracting letters, hexadecimal, octal, or a single integer representation. */
     private fun parseIpv4(host: String): ByteArray? {
         val parts = host.split('.')
         if (parts.size != 4) return null
@@ -89,7 +89,7 @@ object AdbHosts {
             else -> interfaces.firstOrNull { it.name == zone }?.index ?: return null
         }
         val bytes = ipv6Bytes(address) ?: return null
-        // IPv4-mapped IPv6 is unified into IPv4 to ensure that 127/8 will not be bypassed by the 16-byte representation when compared with the local network card.
+        // IPv4-mapped IPv6 is unified into IPv4, ensuring that 127/8 and local network cards are less likely to be bypassed by 16-byte representations.
         if (isIpv4Mapped(bytes)) {
             if (scope != 0) return null
             return InetAddress.getByAddress(null, bytes.copyOfRange(12, 16))
@@ -100,7 +100,7 @@ object AdbHosts {
     private fun isIpv4Mapped(bytes: ByteArray): Boolean =
         (0 until 10).all { bytes[it] == 0.toByte() } && bytes[10] == 0xff.toByte() && bytes[11] == 0xff.toByte()
 
-    /** Expand IPv6 by yourself to prevent InetAddress.getByName from going through system name resolution even for inputting malformed numbers. */
+    /** Expand IPv6 yourself to avoid InetAddress.getByName from going through system name resolution even for incorrect numeric inputs. */
     private fun ipv6Bytes(address: String): ByteArray? {
         if (address.isEmpty()) return null
         val halves = address.split("::")
@@ -136,7 +136,7 @@ object AdbHosts {
         return out
     }
 
-    /** Returns 16-bit groups; embedded IPv4 occupies two groups at the end. */
+    /** Returns a 16-bit group; Embedded IPv4 at the end occupies two groups. */
     private fun ipv6Groups(text: String, allowIpv4: Boolean): List<Int>? {
         if (text.isEmpty()) return emptyList()
         val parts = text.split(':')

@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-/** WeChat runtime for single account, private chat text and pictures. The independent front-end service is responsible for monitoring and survival, and tasks still only enter TaskService. */
+/** WeChat runtime for single accounts, private chats, text, and images. Listening survivalization is handled by an independent front-end service, and tasks remain only in TaskService. */
 class WechatRuntime(
     context: Context,
     val store: WechatStore,
@@ -50,7 +50,7 @@ class WechatRuntime(
     override fun saveEnabled(enabled: Boolean) = store.setEnabled(enabled)
     override fun ownerPeer() = store.account()?.let { ChannelPeer(WechatChannel.ID, it.ownerId, "") }
     override fun clearBinding() = store.clear()
-    /** WeChat must have the context token left by the owner’s most recent message before it can be actively sent. */
+    /** WeChat requires the context token left by the owner's most recent message to proactively send messages. */
     override fun ownerDeliveryPeer() = store.boundOwnerPeer()
     override fun isRevoked(e: Exception) = e is WechatHttpException && (e.httpCode == 401 || e.httpCode == 403)
 
@@ -66,7 +66,7 @@ class WechatRuntime(
 
     suspend fun startLogin(): WechatQrStart = withContext(Dispatchers.IO) { api.startLogin() }
 
-    /** When the caller cancels, it will only stop waiting for this scan and will not affect the monitoring of the bound account. */
+    /** When the caller cancels, only the current scanning wait is suspended, without affecting the monitoring of the bound account. */
     suspend fun awaitLogin(qrcode: String): WechatAccount? {
         require(qrcode.isNotBlank()) { "Missing QR code key" }
         while (currentCoroutineContext().isActive) {
@@ -76,7 +76,7 @@ class WechatRuntime(
                 store.saveAccount(account)
                 store.setEnabled(true)
                 owners.bind(ChannelPeer(WechatChannel.ID, account.ownerId, ""))
-                // Long rounds of inquiries from old accounts must be cancelled here; new requests begin with empty account tags.
+                // Long polling for old accounts must be canceled here; New requests start from the cursor of the cleared account.
                 restartMonitor()
                 ensureRunning()
                 return account

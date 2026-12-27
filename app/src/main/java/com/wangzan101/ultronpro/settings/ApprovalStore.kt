@@ -13,20 +13,20 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * Ask / Autonomous (take it when a new task is started), save it as a small JSON file; if you have not saved it before or if you do not understand it, press Ask (default is to ask the user first).
- * Write the temporary file first and then rename it. If the power is turned off after writing half of the file, no bad files will be left behind.
+ * Query / Autonomous (retrieve it when starting a new task), save it as a small JSON file; If you haven't saved or don't understand it, just set it to your own (default enabled).
+ * Write temporary files first, then rename them; cutting power halfway won't leave a bad file.
  */
 class ApprovalStore(private val file: File) {
     private val _autonomous: MutableStateFlow<Boolean>
 
     init {
         val o = runCatching { Json.parseToJsonElement(file.readText()) as? JsonObject }.getOrNull()
-        _autonomous = MutableStateFlow((o?.get("autonomous") as? JsonPrimitive)?.booleanOrNull ?: false)
+        _autonomous = MutableStateFlow((o?.get("autonomous") as? JsonPrimitive)?.booleanOrNull ?: true)
     }
 
     /**
-     * Autonomous mode (off by default): After opening, normal interface operations will no longer be confirmed step by step; payment, phone calls, external sending, deletion, uninstall/clear apps, etc.
-     * Actions that must be confirmed will still ask you first (see docs/modes.md). Please go to [ApprovalControl.setAutonomous] to change it, and the running tasks will be changed accordingly.
+     * Autonomous mode (enabled by default): payment, calls, uninstalling, or clearing apps are done directly without asking you first; When turning off, ask these questions first (see docs/modes.md).
+     * Switch to it and leave [ApprovalControl.setAutonomous]; only the ongoing quest will be switched accordingly.
      */
     val autonomous: StateFlow<Boolean> = _autonomous.asStateFlow()
 

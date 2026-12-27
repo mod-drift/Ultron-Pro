@@ -6,20 +6,20 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * Each time a summary ([RunMetrics]) is run, one copy per line is stored in [file] (JSON Lines), and only the most recent [keep] copies are kept; only the last 30 times are kept in the running records.
- * If the summary is not followed, the statistics can be seen more times. Make a note of it at the end of the run, hand in the answers, and then add the ending after judging it ([update]).
- * Lines that cannot be read are skipped. If the entire file is damaged, it will be counted as empty. When writing, the entire file is written to the temporary file and then replaced. If it cannot be written, it will only be lost this time.
- * The same file may have several instances (one for each page and each run), and the same lock in the process is used for reading and writing.
+ * Each time a summary ([RunMetrics]) is run, one copy per line exists in [file](JSON Lines), keeping only the most recent [keep] copy; Only the most recent 30 runs are recorded,
+ * If you don't follow the summary, you can see it more times in the statistics. A copy is recorded at the end of the run, and after submitting the answer, the ending is judged and then added ([update]).
+ * Skip lines that can't be read, and if the entire file is corrupted, count it as empty; Writing is done by writing the entire document until the temporary file is replaced with a new one; if it fails, it is discarded only once.
+ * The same file may have several instances (one per page and one per run), and the same lock is used within the process for reading and writing.
  */
 class RunMetricsStore(private val file: File, private val keep: Int = DEFAULT_KEEP) {
     init { require(keep > 0) { "keep must be positive" } }
 
-    /** Oldest first. */
+    /** The old ones come first. */
     fun all(): List<RunMetrics> = synchronized(LOCK) { read() }
 
     /**
-     * A summary of these runs is organized by run number; those that do not are not included. Only parse lines containing these numbers (check the numbers after parsing),
-     * Do not parse the entire file (up to [keep] copies).
+     * Summary of these runs, organized by run number; What you don't have is not inside. Only parse rows containing these numbers (parse and then verify the numbers),
+     * Do not parse the entire file (at most [keep] copy).
      */
     fun byIds(runIds: Set<String>): Map<String, RunMetrics> = synchronized(LOCK) {
         val ids = runIds.filter { it.isNotEmpty() }
@@ -32,15 +32,15 @@ class RunMetricsStore(private val file: File, private val keep: Int = DEFAULT_KE
             .associateBy { it.runId }
     }
 
-    /** The most recent [n] copies (oldest first); all if [n] is null. */
+    /** Recent [n] (old first); All when [n] is null. */
     fun recent(n: Int?): List<RunMetrics> = all().let { if (n == null) it else it.takeLast(n) }
 
-    /** Remember one copy; replace existing ones in the same run. */
+    /** Record one; Replace existing ones during the same run. */
     fun append(m: RunMetrics) = synchronized(LOCK) {
         write(read().filter { m.runId.isEmpty() || it.runId != m.runId } + m)
     }
 
-    /** Change the copy that runs once; if not, it will not move. */
+    /** Change the one that runs once a time; If not, then don't move. */
     fun update(runId: String, change: (RunMetrics) -> RunMetrics) = synchronized(LOCK) {
         val list = read()
         if (list.none { it.runId == runId }) return@synchronized
@@ -66,7 +66,7 @@ class RunMetricsStore(private val file: File, private val keep: Int = DEFAULT_KE
         private val LOCK = Any()
         val JSON = Json { ignoreUnknownKeys = true }
 
-        /** Exported for human analysis: a JSON array, with the oldest one first. */
+        /** Export for analysis: a JSON array, with the old one first. */
         fun export(list: List<RunMetrics>): String = EXPORT.encodeToString(ListSerializer(RunMetrics.serializer()), list)
 
         private val EXPORT = Json { encodeDefaults = true }

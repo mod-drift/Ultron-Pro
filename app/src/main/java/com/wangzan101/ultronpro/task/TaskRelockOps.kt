@@ -18,15 +18,15 @@ import com.wangzan101.ultronpro.task.TaskService.Companion.RELOCK_POLL_TRIES
 import com.wangzan101.ultronpro.task.TaskService.Companion.RELOCK_POLL_MS
 import com.wangzan101.ultronpro.task.TaskService.Companion.cancel
 
-//Task service: unlocking during the task and re-locking after the end
-/** A task-driven unlock is completed: take the home screen interaction count at this moment as the baseline, and hang up a permanent reminder (see [startUnlockGuard]). */
+// Mission service: unlocking during the mission and re-locking after the mission ends
+/** A task-driven unlocking is completed: take the home screen interaction count at this moment as the baseline, and hang up a permanent reminder (see [startUnlockGuard]). */
 internal fun TaskService.noteTaskUnlock() = taskRelock.unlocked(
     com.wangzan101.ultronpro.cap.phone.a11y.ScreenAccessibility.mainInteractionCount())
 
 /**
  * Called when the task is finished ([ignore] is the one being finished). There are other tasks occupying or waiting for the mobile phone seat (those who only chat do not need to wait); only after letting them go will the decision be made:
- * Locked → Closed; cannot be locked (accessibility is no longer available, or there is still one page left) → Warning; the user moved the home screen during the waiting period → wait for a period of free time before cutting;
- * Otherwise, it will be locked back through global action and polled to wait for system confirmation. If it is not confirmed twice, it will be replaced by a permanent warning.
+ * Locked → Closed; Unable to lock (no barrier, or one page left) → Warning; The user moved the home screen during the waiting period → Wait for a period of free time before cutting;
+ * Otherwise, it will be locked back through global actions and polled to wait for system confirmation. If it is not confirmed twice, it will be replaced by a permanent warning.
  */
 internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = relockMutex.withLock {
     val keyguard = getSystemService(android.app.KeyguardManager::class.java)
@@ -51,7 +51,7 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
         TaskRelock.Decision.LOCK -> Unit
     }
     repeat(2) {
-        // A new mission has been launched in the gap of the retest, or the user has moved his cell phone: this time the lock is in the back and the decision is re-opened
+        // If a new task comes during the retry interval, or the user moves the phone: this time the lock will be given up and the decision will be made again.
         when (decision()) {
             TaskRelock.Decision.NONE -> { clearUnlockGuardIfSafe(); return@withLock }
             TaskRelock.Decision.WAIT -> return@withLock
@@ -76,7 +76,7 @@ internal fun TaskService.systemLockConfirmed(keyguard: android.app.KeyguardManag
     keyguard.isKeyguardLocked && (!keyguard.isKeyguardSecure || keyguard.isDeviceLocked)
 
 /**
- * Permanent reminder that hangs during unlocking: if the task is interrupted or the process is gone, it will remain in the notification bar to remind the user to check the lock screen.
+ * A permanent reminder that hangs during unlocking: if the task is interrupted or the process is gone, it will remain in the notification bar to remind the user to check the lock screen.
  * When the notification cannot be sent (permissions and channels are closed), the lockback obligation cannot be established, and the caller will not unlock it accordingly.
  */
 internal fun TaskService.startUnlockGuard(): Boolean {
@@ -99,7 +99,7 @@ internal fun TaskService.clearUnlockGuardIfSafe() {
     if (!taskRelock.hasPending()) runCatching { getSystemService(NotificationManager::class.java).cancel(ID_RELOCK) }
 }
 
-/** Lockback failed to confirm: the resident warning with the same number has been replaced before the user saw it. */
+/** The lockback failed to be confirmed: the resident warning with the same number has been replaced before the user saw it. */
 internal fun TaskService.notifyRelockFailed() {
     ensureChannels(this)
     runCatching {
@@ -112,7 +112,7 @@ internal fun TaskService.notifyRelockFailed() {
     }
 }
 
-/** After unlocking fails, wait for the user to manually unlock: send a reminder that you can click back to the conversation ([status] is a status code without credentials). */
+/** After the unlocking fails, the user will wait for manual unlocking: send a reminder to click back to the conversation ([status] is a status code without credentials). */
 internal fun TaskService.notifyUnlockRecoveryNeeded(conversationId: String, status: String) {
     ensureChannels(this)
     val safeStatus = status.takeIf { it.matches(Regex("[a-z_]{1,50}")) }.orEmpty()
@@ -127,6 +127,6 @@ internal fun TaskService.notifyUnlockRecoveryNeeded(conversationId: String, stat
     }
 }
 
-/** The keystroke was rejected by the system when unlocking (the assistant lacks injection permission): Make it clear that the input was not entered and it does not count as a wrong input, and press the switch to be turned on in the developer options named by the manufacturer. */
+/** When unlocking, the keystroke is rejected by the system (the assistant lacks injection permission): Make it clear that the input is not entered and it does not count as a wrong input, and press the switch to be turned on in the developer options named by the manufacturer. */
 internal fun unlockKeysRefusedMessage(): String =
     tr(R.string.device_unlock_keys_refused, tr(com.wangzan101.ultronpro.cap.phone.setup.ShellGrantHints.hintFor()))

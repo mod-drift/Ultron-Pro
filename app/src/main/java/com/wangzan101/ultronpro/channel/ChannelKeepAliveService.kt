@@ -13,15 +13,15 @@ import com.wangzan101.ultronpro.i18n.tr
 import com.wangzan101.ultronpro.task.TaskService
 
 /**
- * Keep-alive front-end service of the remote channel: only keep the long connection of the channel in the foreground, and the task will still run in [TaskService].
- * Each channel only gives the registration id, notification number, closing action and three sentences of notification text; the start and stop rules are all here:
- * - Stop when you cannot enter the front desk, the channel is not bound or not opened ([ChannelRuntime.sync] is false), and returns START_NOT_STICKY;
- * - The notification uses the unified small icon and task progress notification channel of the application. Click the notification to return to the application.
+ * The keep-alive front-end service of the remote channel: only the long connection of the channel is left in the foreground, and the task still runs in [TaskService].
+ * Each channel only gives the registration ID, notification number, closing action and three sentences of notification text; the start and stop rules are all here:
+ * - Stop when you cannot enter the front desk, the channel is not bound or opened ([ChannelRuntime.sync] is false) and returns START_NOT_STICKY;
+ * - Notifications use the unified small icon and task progress notification channel of the application. Click the notification to return to the application.
  */
 abstract class ChannelKeepAliveService : Service() {
-    /** Channel id in [RemoteChannels]. */
+    /** The channel id in [RemoteChannels]. */
     protected abstract val channelId: String
-    /** Notification number staggered from other front-end services that may be open at the same time. */
+    /** A notification number that is staggered from other front-end services that may be open at the same time. */
     protected abstract val notificationId: Int
     protected abstract val turnOffAction: String
     protected abstract val titleRes: Int

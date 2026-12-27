@@ -31,7 +31,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.voicecall.VoiceCallState
 
-/** The one that has not yet ended (retrying during communication, connecting, error, etc.); if there is no one or it has been hung up, it is null. Follow the session state changes. */
+/** The one that has not yet ended (retry on communication, connection, error, etc.); if there is no or has been hung up, it is null. Follow the session state changes. */
 @Composable
 fun VoiceCallController.liveCall(): VoiceCallHolder? {
     val call = (stage as? VoiceCallStage.InCall)?.call ?: return null
@@ -40,8 +40,8 @@ fun VoiceCallController.liveCall(): VoiceCallHolder? {
 }
 
 /**
- * When the page was not above, a green note on all the pages, "Returning call," and timing, called back to the page.
- * It occupies the status bar, and the following pages start from below it.
+ * When the call page is not at the top, there is a green bar at the top of all pages: "Call in progress·Return to call" and the timer. Click to return to the call page.
+ * It occupies the status bar, and the following pages start below it.
  */
 @Composable
 fun VoiceCallBar(call: VoiceCallHolder, onClick: () -> Unit) {

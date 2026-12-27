@@ -58,7 +58,7 @@ class CapsuleTileService : TileService() {
                 if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(
                     this, 7410, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 else {
-                    // There is no PendingIntent version below 34, so you can only use the old interface
+                    // There is no PendingIntent version below 34, so you can only use the old interface.
                     @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                     startActivityAndCollapse(intent)
                 }

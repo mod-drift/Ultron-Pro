@@ -16,7 +16,7 @@ import com.wangzan101.ultronpro.diag.UltronProLog
 
 private const val FOCUS_DISPLAY = "ultronpro-screen-off-focus"
 
-/** Only provides a blank window on the temporary screen, does not display content, and does not accept touches. */
+/** Only a blank window is provided on the temporary screen, with no content displayed or touch. */
 class ScreenOffFocusActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,9 +30,9 @@ class ScreenOffFocusActivity : Activity() {
 }
 
 /**
- * Android 16 may not have the focus window after the home screen goes out. AOSP AccessibilityController will skip window updates for all screens at this time.
- * The task screen cannot grab the focus (the user has to continue working after turning on the screen), so a temporary small screen is used to provide the focus window while the screen is off.
- * All tasks are shared, the main screen is lit or the last screen is closed. The change of status is processed in the assistant main line.
+ * After the Android 16 home screen turns off, there may be no focus window. At this point, the AOSP AccessibilityController skips window updates for all screens.
+ * The task screen cannot compete for focus (users must continue working after the screen is on), so a temporary small screen is used to provide a focus window during screen off.
+ * All tasks are shared; when the main screen lights up or the last task screen closes, it is destroyed. State changes are handled serially by the main thread of the assistant.
  */
 internal class ScreenOffFocus(private val shell: ShellService) {
     private val main = Handler(Looper.getMainLooper())
@@ -60,7 +60,7 @@ internal class ScreenOffFocus(private val shell: ShellService) {
             focus = null
             old?.close()
         } else if (focus == null) {
-            // When additional virtual screens are not supported, the original task screen will still be retained, and compatibility will be judged by the actual screen reading results.
+            // When additional virtual screens are not supported, the original task screen is retained, and compatibility is judged based on actual screen reading results.
             focus = runCatching { open() }
                 .onFailure { UltronProLog.w(ShellService.TAG, "screen-off focus unavailable", it) }.getOrNull()
         }

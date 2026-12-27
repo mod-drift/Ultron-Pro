@@ -51,11 +51,11 @@ import com.wangzan101.ultronpro.settings.ui.models.ModelIdStyle
 import com.wangzan101.ultronpro.settings.ui.models.Page
 import com.wangzan101.ultronpro.settings.ui.models.listed
 
-/** Set the status of the page test connection: [testing], the button cannot be rotated in a circle, and [error] is the reason for failure. */
+/** Set the status of the page to try to connect: [testing], the button cannot be clicked in a circle, [error] is the reason for the failure. */
 data class LiveProbeUi(val testing: Boolean = false, val error: String? = null)
 
 /**
- * The line in the "Speeching Voice Service": It does not set out an outdated point into the settings page; it is used in the circle after setting a point, and "set" is used to change it on the right.
+ * A line in "Voice service while speaking": If it is not set, click it to enter the settings page; after it is set, click the circle to use it, and go to "Settings" on the right to change it.
  * Beanbao, self-built Fun-ASR, and Bailian all look like this.
  */
 @Composable
@@ -85,12 +85,12 @@ internal fun LiveServiceRow(
     )
 }
 
-/** The "Thousands of Real Time Voice Recognition" page contains three sub-pages: Self-Building Services, Beijing, Singapore. */
+/** There are three tabs on the "Qianwen Real-time Speech Recognition" settings page: self-built service, Bailian Beijing, and Bailian Singapore. */
 enum class FunAsrTab { Local, Beijing, Singapore;
     val region: BailianRegion? get() = when (this) { Local -> null; Beijing -> BailianRegion.Beijing; Singapore -> BailianRegion.Singapore }
 
     companion object {
-        /** When opening, stop at the one currently being used (or last used). */
+        /** When opening, stop at the one you are currently using (or last used). */
         fun of(choice: SpeechChoice?): FunAsrTab = when (choice) {
             is SpeechChoice.Bailian -> if (choice.region == BailianRegion.Singapore) Singapore else Beijing
             else -> Local
@@ -98,14 +98,14 @@ enum class FunAsrTab { Local, Beijing, Singapore;
     }
 }
 
-/** The post breaks and line words "self-building" "Break Beijing" "Break Singapore" are used to describe the "Break Singapore" in the post. */
+/** The pagination labels and lines say: "Self-built", "Bai Lian·Beijing", "Bailian·Singapore". */
 internal fun funAsrTabName(tab: FunAsrTab): String = when (tab) {
     FunAsrTab.Local -> tr(R.string.speech_funasr_tab_local)
     FunAsrTab.Beijing -> tr(R.string.speech_bailian_tab, tr(R.string.speech_bailian_beijing))
     FunAsrTab.Singapore -> tr(R.string.speech_bailian_tab, tr(R.string.speech_bailian_singapore))
 }
 
-/** The saved content of each page of the settings page: the address of the self-built service, whether there is a saved Key in each region, the last model and the business space ID. */
+/** The saved content of each page on the settings page: the address of the self-built service, whether there is a saved key in each region, the last model and the business space ID. */
 data class FunAsrSaved(
     val url: String? = null,
     val keys: Set<BailianRegion> = emptySet(),
@@ -115,10 +115,10 @@ data class FunAsrSaved(
     val languages: Map<BailianRegion, AsrLanguage> = emptyMap(),
 )
 
-/** The pixmap page "Connect and Use" is handed over: Key is used to maintain stored content for empty expressions; [workspace] is regulated by empty serial General Access Points. */
+/** Submitted in the "Connect and Use" page of Bailian: If the Key is empty, it means the existing one will be used; [workspace] has been standardized, and an empty string uses a universal access point. */
 data class BailianInput(val key: String, val model: String, val region: BailianRegion, val workspace: String, val language: AsrLanguage = AsrLanguage.Auto)
 
-/** Identifies language arguments. */
+/** Identify language utterances. */
 internal fun asrLanguageName(language: AsrLanguage): String = tr(
     when (language) {
         AsrLanguage.Auto -> R.string.speech_asr_language_auto
@@ -130,7 +130,7 @@ internal fun asrLanguageName(language: AsrLanguage): String = tr(
     },
 )
 
-/** "Recognition of Language" group: an optional capsule, default automatic. */
+/** "Recognition language" group: a row of optional capsules, automatic by default. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
@@ -144,7 +144,7 @@ private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Uni
     }
 }
 
-/** The line "Recognition of Language" is the same as the other "specify only a few" items in the settings. */
+/** "Language Recognition" line: Click on the radio option, the same as the other "Recognize only a few files" items in the settings. */
 @Composable
 internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
     var picking by remember { mutableStateOf(false) }
@@ -165,9 +165,9 @@ internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Un
 }
 
 /**
- * The "Turn of Time Voice Recognition" set-up page: three separate pages at the top -- self-building, Baining Beijing, Baining Singapore, each of the settings.
- * Build yourself:Filling service address(Only "Major":Press on port "%1" wsDefault port completion)- I'm not a girl.:API Key(One per region,Saved not to fill back,Leave room for continuation.)And models.
- * "Connect and use" starts over and over again (no audio), and it is saved and selected.
+ * The settings page of "Qianwen Real-time Speech Recognition": the three tabs at the top are side by side - self-built, Bailian·Beijing, Bailian·Singapore, each with its own settings.
+ * Self-built: fill in the service address (when writing only "host:port", press ws and complete the default port). Bailian: API Key (one copy for each region, existing ones will not be backfilled, leave blank and will be used) and model.
+ * "Connect and use" first go through the opening sequence once (no audio is sent), then save and use it after you have passed it.
  */
 @Composable
 fun FunAsrSetupPage(
@@ -187,7 +187,7 @@ fun FunAsrSetupPage(
         )
         when (val region = tab.region) {
             null -> LocalFunAsr(saved.url, saved.localLanguage, probe, onSaveLocal)
-            // Rebuild the whole area when changing the area, enter the box without taking the word from one area to the other
+            // When changing regions, the entire block is rebuilt. The input box does not bring the words from one region to another.
             else -> androidx.compose.runtime.key(region) {
                 BailianFunAsr(
                     region, region in saved.keys, saved.models[region] ?: BailianProtocol.DEFAULT_MODEL, saved.workspaces[region].orEmpty(),
@@ -206,7 +206,7 @@ private fun LocalFunAsr(savedUrl: String?, savedLanguage: AsrLanguage, probe: Li
     var language by remember { mutableStateOf(savedLanguage) }
     val url = FunAsrProtocol.normalize(address)
     PageIntro(tr(R.string.speech_funasr_setup_hint))
-    // How to deploy the two models is written in the warehouse document; if there is no application that can open the web page, openUri will throw an error, and nothing will be done at this time
+    // How to deploy the two models is written in the warehouse document; if there is no application that can open the web page, openUri will throw an error and nothing will be done.
     val context = androidx.compose.ui.platform.LocalContext.current
     Text(
         tr(R.string.speech_funasr_deploy_guide),

@@ -20,10 +20,10 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
-/** OAuth failed; message with only error category/code, no token or response body. */
+/** OAuth failed; The message only carries the error category/code, without the token or response body. */
 class McpOAuthException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** Random value for an OAuth login. [redirectUri] is the native callback address. */
+/** A random value for one OAuth login. [redirectUri] is the local callback address. */
 data class McpOAuthAttempt(
     val state: String,
     val verifier: String,
@@ -32,7 +32,7 @@ data class McpOAuthAttempt(
     val challenge: String get() = Pkce.challenge(verifier)
 }
 
-/** Endpoint of the authorization server (RFC 8414 / RFC 9728 discovery results). */
+/** Endpoints of the authorized server (RFC 8414 / RFC 9728 findings). */
 data class McpOAuthServer(
     val authorizationEndpoint: HttpUrl,
     val tokenEndpoint: HttpUrl,
@@ -41,10 +41,10 @@ data class McpOAuthServer(
     val scope: String? = null,
 )
 
-/** The public client obtained by dynamic registration (RFC 7591). */
+/** Dynamically register the obtained public client (RFC 7591). */
 data class McpOAuthRegistration(val clientId: String, val clientSecret: String?)
 
-/** Encrypts the stored token; only tokenEndpoint, clientId and refreshToken are required when refreshing. */
+/** Encrypted stored tokens; Only tokenEndpoint, clientId, and refreshToken are needed for refresh. */
 @Serializable
 data class McpOAuthTokens(
     val accessToken: String,
@@ -60,10 +60,10 @@ data class McpOAuthTokens(
 }
 
 /**
- * OAuth 2.1 client for MCP (RFC 9728 Resource Metadata → RFC 8414 Authorization Server Metadata → RFC 7591 Dynamic Registration → PKCE Authorization Code).
+ * MCP's OAuth 2.1 client (RFC 9728 Resource Metadata → RFC 8414 Authorization Server Metadata → RFC 7591 Dynamic Registration → PKCE Authorization Code).
  *
- * Only public clients: `token_endpoint_auth_method=none` when registering, the key will not be saved (some servers will still give the client_secret as it is).
- * All endpoints must be HTTPS; HTTP for native/private addresses is only accepted for testing and localhost development. Tokens are only entered into memory/encrypted storage, not logs.
+ * Only open clients: register `token_endpoint_auth_method=none`, do not save the key (some servers still provide client_secret, which is kept as-is).
+ * All endpoints must be HTTPS; HTTP for local/private addresses is only accepted during testing and localhost development. Tokens are only stored in memory/encrypted storage, not in logs.
  */
 class McpOAuth(
     private val http: OkHttpClient,
@@ -76,7 +76,7 @@ class McpOAuth(
         .followSslRedirects(false)
         .build()
 
-    /** Discover the authorization server from the MCP server address; if there is no resource metadata, return to the server origin. */
+    /** Discover authorized servers from MCP server addresses; Return to server homogens when resource metadata is missing. */
     suspend fun discover(serverUrl: HttpUrl): McpOAuthServer {
         val resourceMetadata = fetchMetadata(
             listOfNotNull(
@@ -106,7 +106,7 @@ class McpOAuth(
         return McpOAuthServer(authorization, token, registration, resource, scopes)
     }
 
-    /** Dynamically register public clients; redirect URI uses native callbacks. */
+    /** Dynamically register public clients; Redirect URI is called back natively. */
     suspend fun register(server: McpOAuthServer, redirectUri: String, clientName: String = "ULTRON-PRO"): McpOAuthRegistration {
         val endpoint = server.registrationEndpoint ?: throw McpOAuthException("oauth_registration_unsupported")
         requireSafeEndpoint(endpoint)
@@ -144,7 +144,7 @@ class McpOAuth(
         .apply { server.scope?.let { addQueryParameter("scope", it) } }
         .build().toString()
 
-    /** Exchange authorization code for token. */
+    /** Exchange the authorization code for tokens. */
     suspend fun exchange(
         server: McpOAuthServer,
         registration: McpOAuthRegistration,
@@ -163,7 +163,7 @@ class McpOAuth(
         return readTokens(postForm(server.tokenEndpoint, form), registration, server.tokenEndpoint, resource)
     }
 
-    /** Use refresh token to exchange for a new access token; when the server does not give a new refresh token, the old one will be used. */
+    /** Exchange the refresh token for the new access token; If the server does not issue a new refresh token, it will continue to use the old token. */
     suspend fun refresh(tokens: McpOAuthTokens): McpOAuthTokens {
         val refresh = tokens.refreshToken?.takeIf { it.isNotBlank() } ?: throw McpOAuthException("oauth_refresh_missing")
         val endpoint = tokens.tokenEndpoint.toHttpUrlOrNull()?.also(::requireSafeEndpoint)
@@ -180,7 +180,7 @@ class McpOAuth(
         return next.copy(refreshToken = next.refreshToken ?: refresh)
     }
 
-    /** If the user refuses or the callback has an error: only the state that matches the state will be recognized. */
+    /** User rejects or callbacks with errors: only state matches correctly. */
     fun readCallbackError(params: Map<String, String>, attempt: McpOAuthAttempt): McpOAuthException? {
         val state = params["state"]
         if (state != attempt.state) return McpOAuthException("oauth_state_mismatch")
@@ -189,7 +189,7 @@ class McpOAuth(
         return McpOAuthException("oauth_denied_" + (params["error"]?.take(40) ?: "no_code"))
     }
 
-    /** Get the authorization code in the callback; state must match. */
+    /** Retrieve the authorization code from the callback; state must match. */
     fun readCode(params: Map<String, String>, attempt: McpOAuthAttempt): String {
         if (params["state"] != attempt.state) throw McpOAuthException("oauth_state_mismatch")
         return params["code"]?.takeIf { it.isNotBlank() } ?: throw McpOAuthException("oauth_no_code")
@@ -224,9 +224,9 @@ class McpOAuth(
     }
 
     /**
-     * Authorize the server metadata address to try in the MCP sequence. When issuer is a path (e.g. `https://auth.example.com/tenant1`), you can read the text of the text
-     * RFC 8414 inserts well-known between the host and the path, OpenID is inserted similarly first, and then OIDC Discovery is connected after the path;
-     * When there is no path, it is two places on the root.
+     * Authorize server metadata addresses according to MCP specifications in order. When issuer has a path (such as 'https://auth.example.com/tenant1`),
+     * RFC 8414 inserts well-known between the host and the path, with OpenID first inserted similarly, then connected to the path via OIDC Discovery;
+     * Without a path, these are two spots on the root.
      */
     private fun authServerMetadataUrls(issuer: HttpUrl): List<HttpUrl> {
         val path = issuer.encodedPath.trimEnd('/')
@@ -254,7 +254,7 @@ class McpOAuth(
         return null
     }
 
-    /** When the resource metadata is not well-known, search for `resource_metadata` from the WWW-Authenticate of 401 according to MCP specifications. */
+    /** When the resource metadata is not well-known, look for [[[0] in the 401 WWW-Authenticate according to the MCP specification. */
     private suspend fun probeResourceMetadata(serverUrl: HttpUrl): JsonObject? {
         val response = try {
             executeRaw(

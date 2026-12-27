@@ -15,8 +15,8 @@ Write in the user's language, plain text, at most five short lines; a short
 - for repeated actions on a list (sending, greeting, applying, submitting),
   use the latest <progress> for the confirmed count and boundary; also name
   items from the action record when available. Never count attempted or failed
-  actions as completed; lines marked Out of the house. are the ones actually sent or
-  submitted, lines marked It didn't work. did not go through;
+  actions as completed; lines marked are the ones actually sent or
+  submitted, lines marked Not successful Did not go through;
 - what of the request was not done yet.
 
 Report only what the record shows; do not guess results, do not claim
@@ -25,6 +25,6 @@ offer options and do not ask questions. The work has stopped and will not
 continue by itself.
 
 Example:
-Stopped. Before stop:
-- The settings were opened and two pages of the "Bluetooth" page, "Web and Internet", were read: the web page contains WLAN, mobile network, hotspots, and the bluetooth page has new pairs of devices, connected devices.
-- The two pages of "Show" "Voice" have not been read yet.
+It has already stopped. Before stopping:
+- Open Settings and look at the "Network & Internet" and "Bluetooth" pages: the Network page has WLAN, Mobile Network, and Hotspot; the Bluetooth page has paired new devices and connected devices.
+- I haven't looked at the 'Display' and 'Sound' pages yet.

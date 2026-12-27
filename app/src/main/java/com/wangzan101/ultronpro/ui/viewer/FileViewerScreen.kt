@@ -125,21 +125,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
-/** The text class and Markdown can read up to this many bytes, and only the first part will be displayed after more. */
+/** Text classes and Markdown can read up to this many bytes; any more only shows the first part. */
 private const val TEXT_CAP = 1 shl 20
 
-/** The longest side of the image to be decoded. If it exceeds the longest side, it will be reduced proportionally to prevent the large image from filling up the memory. */
+/** The longest edge of image decoding is scaled proportionally beyond this to avoid large images taking up memory. */
 private const val IMAGE_MAX_SIDE = 4096
 
-/** The number of lines of each text paragraph: Long text is put into the lazy loading list in segments, and only the visible paragraphs are arranged. */
+/** Number of lines per paragraph: long text is placed in a lazy loading list in segments, with only the visible paragraphs arranged. */
 private const val LINES_PER_CHUNK = 200
 
-/** When jumping to the hit point, leave a little space above so that you can see the context. */
+/** When jumping to the hit, leave a little space above to see the context. */
 private val FindTopMargin = 8.dp
 
 private val MonoText = UltronProType.Hint.copy(fontFamily = FontFamily.Monospace)
 
-/** The content read in; the PDF is not here, it is read and drawn page by page. */
+/** The content you read; PDF is not here; it reads and draws page by page. */
 private sealed interface Loaded {
     data class Text(val text: String, val truncated: Boolean) : Loaded
     data class Html(val html: String) : Loaded
@@ -147,9 +147,9 @@ private sealed interface Loaded {
 }
 
 /**
- * File View Page: The top bar is returned, file name and "Share" "Open with other applications"; below is the text displayed by [kind].
- * Text and Markdown can also be searched within the page and the full text can be copied with one click. The entrance is in the top bar.
- * [kind] is only a word for null (none of the types here) and gives "opening with other applications".
+ * File viewing page: Top bar for Return, File Name, and "Share" or "Open with Other Apps"; Press [kind] below to display content.
+ * Text and Markdown can also be searched within pages and copied with one click, with entry in the top bar.
+ * When [kind] is null (a type not recognized here), just say one sentence and say "Open with another app."
  */
 @Composable
 fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Unit) {
@@ -161,10 +161,10 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
         find.close()
         focus.clearFocus()
     }
-    // When searching for open keys close the search bar instead of exiting the view page
+    // When Find is enabled, the Back key will first close the search bar instead of exiting the view page
     BackHandler(enabled = find.active, onBack = closeFind)
 
-    // PDF uses its own loader; other types can be read here. Only by searching and copying in the top bar will you know if there is any content available.
+    // PDF runs its own loader; Read the other types here carefully; only by searching and copying in the top bar can you see if content is available
     val loaded by produceState<Result<Loaded>?>(null, uri, kind) {
         if (kind == null || kind == ViewerKind.Pdf) return@produceState
         value = withContext(Dispatchers.IO) { runCatching { load(context, uri, kind) } }
@@ -182,7 +182,7 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
                     })
                     BarIconButton(UltronProIcons.Copy, stringResource(R.string.viewer_copy), { copyText(context, name, text, truncated) })
                 }
-                // The document that was put in the conversation ( "download" of the phone not yet in the phone):
+                // Files placed in conversations (not yet on the phone as "downloads"): an additional "Save to phone"
                 if (com.wangzan101.ultronpro.chat.KeptFiles.isKept(context, uri)) {
                     BarIconButton(UltronProIcons.Download, stringResource(R.string.viewer_save_to_phone), { FileViewer.saveToPhone(context, uri, name) })
                 }
@@ -224,7 +224,7 @@ private fun load(context: Context, uri: Uri, kind: ViewerKind): Loaded = when (k
         },
     )
     else -> {
-        // Read one byte more to determine if it was cut; decoded when cut in the middle of a multi-byte character will be replaced by a substitute without prejudice to the previous contents
+        // Read an extra byte to check if it was truncated; When intercepted between multibyte characters, decoding is replaced with an alternate character without affecting the previous content
         val bytes = open(context, uri).use { input ->
             val buf = ByteArray(TEXT_CAP + 1)
             var n = 0
@@ -242,9 +242,9 @@ private fun load(context: Context, uri: Uri, kind: ViewerKind): Loaded = when (k
 }
 
 private fun open(context: Context, uri: Uri) =
-    context.contentResolver.openInputStream(uri) ?: error("It's not open")
+    context.contentResolver.openInputStream(uri) ?: error("Cannot open $uri")
 
-/** Put the text into the clipboard; say it when it is too long to fit, and don’t pretend that the copy was successful; tell the truth when only part of the file has been read. */
+/** Put text into the clipboard; If it's too long to let go, say something—don't pretend to copy successfully; Even when only part of the document is read, it is truthful. */
 private fun copyText(context: Context, name: String, text: String, truncated: Boolean) {
     val copied = runCatching {
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(name, text))
@@ -257,9 +257,9 @@ private fun copyText(context: Context, name: String, text: String, truncated: Bo
     Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
 }
 
-// ---------- Search bar ----------
+// ---------- Find bar ----------
 
-/** In-page search bar: automatically search after input, display the number/total number, previous, next, close. */
+/** In-page search bar: Automatically searches after input, showing the number of locations, previous, next, and closed. */
 @Composable
 private fun ViewerFindBar(find: FindState, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val c = UltronProTheme.colors
@@ -322,15 +322,15 @@ private fun FindAction(icon: ImageVector, label: String, tag: String, onClick: (
     ) { Icon(icon, label, Modifier.size(17.dp), tint = UltronProTheme.colors.ink3) }
 }
 
-/** Background color of the hit point: use solid color for the current point, and lighter colors for the rest. */
+/** Base color at the hit: use solid color for the current spot, lighter for the rest. */
 private fun findColors(c: UltronProColors): Pair<Color, Color> =
     c.warnSolid.copy(alpha = if (c.isDark) 0.45f else 0.32f) to c.warnSolid
 
-// ---------- Various types of content ----------
+// ---------- Various Content ----------
 
 /**
- * Markdown: Lazy loading in chunks (large files are no longer queued at once), using the same parser and chunk style as in the conversation.
- * Finds the hit mark of the time, and "next place" rolls to the block in the time.
+ * Markdown: Load by block lazy (large files are not queued all at once), using the same parser and block style as in the conversation.
+ * When searching, mark the hit area by color; "Next" roll to the block where the hit is located.
  */
 @Composable
 private fun MarkdownView(l: Loaded.Text, find: FindState) {
@@ -364,8 +364,8 @@ private fun MarkdownView(l: Loaded.Text, find: FindState) {
 }
 
 /**
- * Equal width, selectable; put into the lazy loading list in sections by line, and only the visible part of long files will be arranged. Long lines are automatically wrapped.
- * Find the color mark of the hit point; when jumping to a certain place, first scroll to the paragraph where it is located, and then move to that line according to the text layout result.
+ * Equal width, selectable; Insert the list into the lazy loading list by line segments, and only list the visible parts of long files. Long lines automatically fold lines.
+ * Locate the color of the hit; When jumping to a certain location, first scroll to the paragraph it is in, then move to that line according to the text layout results.
  */
 @Composable
 private fun PlainTextView(l: Loaded.Text, find: FindState) {
@@ -376,7 +376,7 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
     val current = finds.hits.getOrNull(find.index)
     val list = rememberLazyListState()
     val layouts = remember { mutableStateMapOf<Int, TextLayoutResult>() }
-    // The layout results are only used to target the line in the line of command when searching, and then they are released, so that the entire file is not kept in memory
+    // The formatting results should only be used to align with the line you hit during searching; after checking, release them to avoid leaving the entire file's formatting in memory indefinitely
     LaunchedEffect(find.active) { if (!find.active) layouts.clear() }
     val density = LocalDensity.current
     val (soft, strong) = findColors(c)
@@ -384,7 +384,7 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
         val hit = current ?: return@LaunchedEffect
         val item = hit.chunk + if (l.truncated) 1 else 0
         list.scrollToItem(item)
-        // The section may be higher than the screen (or at the end of the document, not rolling at the top): when this section is ready, then move to the line of life where it is in the eye
+        // The segment may be taller than the screen (or at the end of the file, not rolling to the top): wait for this segment to be arranged, then move it to the line that hits the viewport
         val layout = withTimeoutOrNull(1_000) { snapshotFlow { layouts[hit.chunk] }.filterNotNull().first() } ?: return@LaunchedEffect
         val box = runCatching { layout.getBoundingBox(hit.range.first) }.getOrNull() ?: return@LaunchedEffect
         val itemTop = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == item }?.offset ?: 0
@@ -408,14 +408,14 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
     }
 }
 
-/** Mark [ranges] with a background color; use a dark color for [focused] so that you can easily see where you are currently parked. */
+/** Base color for [ranges]; [focused] That spot is darkened to show where the current stop is. */
 private fun String.withFind(ranges: List<IntRange>, focused: IntRange?, soft: Color, strong: Color): AnnotatedString =
     if (ranges.isEmpty()) AnnotatedString(this) else buildAnnotatedString {
         append(this@withFind)
         ranges.forEach { addStyle(SpanStyle(background = if (it == focused) strong else soft), it.first, it.last + 1) }
     }
 
-/** Web page: a new WebView, the script is opened, can be zoomed in and out with two fingers, and typeset according to the wide viewport; click the link and let the system process it. */
+/** Webpage: A new WebView, script opened, two-finger zoom, layout by wideview; Point links are handed over to the system for processing. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun HtmlView(html: String) {
@@ -437,7 +437,7 @@ private fun HtmlView(html: String) {
     )
 }
 
-/** Picture: Fill the visible area (proportionally), zoom with two fingers, drag with one finger after zooming in, double-click to zoom in or restore. */
+/** Image: Fill the visible area (proportionally), zoom with two fingers, drag with one finger after zooming in, double-click to enlarge or restore. */
 @Composable
 private fun PictureView(bitmap: Bitmap) {
     val zoom = remember { Zoom() }
@@ -453,7 +453,7 @@ private fun PictureView(bitmap: Bitmap) {
 
 // ---------- PDF ----------
 
-/** Open PDF: The original size of each page is read first (used for typesetting), and the pages are drawn one by one (the renderer can only open one page at the same time). */
+/** Open PDF: Read the original size of each page first (for layout and space reservation), then draw pages one by one (renderer can only open one page at a time). */
 private class PdfDoc(private val fd: ParcelFileDescriptor) {
     private val renderer = PdfRenderer(fd)
     private val lock = Mutex()
@@ -471,7 +471,7 @@ private class PdfDoc(private val fd: ParcelFileDescriptor) {
         }
     }
 
-    /** Wait until you finish drawing the page in hand before closing it. */
+    /** Wait until the page in your hand is finished, then close it. */
     fun close() {
         CoroutineScope(Dispatchers.IO).launch {
             lock.withLock {
@@ -482,13 +482,13 @@ private class PdfDoc(private val fd: ParcelFileDescriptor) {
     }
 }
 
-/** PDF:Lines of pages by screen,Only visible pages.(Slided Page Retrieval Bitmap);Double-finger scale column;Bottom3 / 12」。 */
+/** PDF: Pages are arranged in a single column by screen width, with only visible pages drawn (sliding pages reclaim bitmaps); Double-finger zoom to the entire column; Bottom "3/12". */
 @Composable
 private fun PdfView(uri: Uri, openElsewhere: () -> Unit) {
     val context = LocalContext.current
     val doc by produceState<Result<PdfDoc>?>(null, uri) {
         val opened = withContext(Dispatchers.IO) {
-            runCatching { PdfDoc(context.contentResolver.openFileDescriptor(uri, "r") ?: error("It's not open")) }
+            runCatching { PdfDoc(context.contentResolver.openFileDescriptor(uri, "r") ?: error("Cannot open $uri")) }
         }
         value = opened
         try { awaitCancellation() } finally { opened.getOrNull()?.close() }
@@ -527,7 +527,7 @@ private fun PdfPages(doc: PdfDoc) {
     }
 }
 
-/** The page where the center line of the viewport is located. */
+/** The page where the viewport center line is located. */
 private fun currentPage(list: LazyListState): Int {
     val info = list.layoutInfo
     val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
@@ -546,7 +546,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
             if (widthPx <= 0) return@produceState
             val b = runCatching { doc.render(index, widthPx) }.getOrNull() ?: return@produceState
             value = b
-            // Slide out the list or size changed: remove first and then recycle, so that the interface does not draw a map of the recovered bits
+            // If the sliding list or size changes: remove first and then recycle; don't let the interface draw the reclaimed bitmap
             try { awaitCancellation() } finally { value = null; b.recycle() }
         }
         bitmap?.let { b ->
@@ -558,7 +558,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
 
 // ---------- Zoom ----------
 
-/** Zoom and pan status: 1 to 5 times, pan does not exceed the magnified side. */
+/** Zoom and pan states: 1 to 5x, panning does not exceed the magnified edge. */
 private class Zoom {
     var scale by mutableFloatStateOf(1f)
     var offset by mutableStateOf(Offset.Zero)
@@ -577,8 +577,8 @@ private class Zoom {
 }
 
 /**
- * Two-finger zooming and panning; when [panWithOneFinger] is true, you can also drag with one finger after zooming in.
- * Get it first in the first round of the event. If you scroll the list with two fingers, you will not receive it. You can still scroll with one finger.
+ * Double-finger zoom and pan; When set to true, you can drag with one finger after zooming in.
+ * Get it in the first round of events; after two fingers, scroll the list and you won't get it; just one finger will roll as usual.
  */
 private fun Modifier.zoomable(zoom: Zoom, panWithOneFinger: Boolean): Modifier = this
     .pointerInput(zoom) {

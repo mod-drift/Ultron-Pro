@@ -22,7 +22,7 @@ import com.wangzan101.ultronpro.calls.CallRuntime.Tracked
 import com.wangzan101.ultronpro.calls.CallRuntime.Work
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.TOKEN
 
-// Telephones running: status release, prefix and call determination
+// Phone runtime: status release, preconditions and call determination
 internal fun CallRuntime.publish() {
     dtmf.invalidate()
     val config = settings.state.value
@@ -247,7 +247,7 @@ internal suspend fun CallRuntime.readSims() {
     }
 }
 
-// Take the SIM subscription number by phone account; the earlier system cannot be read as no SIM.
+// Android 11 is required to get the SIM subscription number according to the calling account; earlier systems cannot read it, so it is considered that there is no optional SIM.
 internal fun CallRuntime.subscription(handle: PhoneAccountHandle): Int? =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else runCatching {
         telephony?.createForPhoneAccountHandle(handle)?.subscriptionId?.takeIf { it >= 0 }

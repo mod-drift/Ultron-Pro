@@ -29,19 +29,19 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Failed to connect to external MCP server (network, HTTP, JSON-RPC or protocol mismatch). The message does not contain the token/request header. */
+/** Failed to connect to external MCP server (network, HTTP, JSON-RPC, or protocol mismatch). The message does not contain tokens/request headers. */
 class McpClientException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * Minimal Streamable HTTP client for external MCP server (2025-03-26).
+ * Minimum Streamable HTTP client for external MCP server (2025-03-26).
  *
- * [connect] completes initialize / notifications/initialized / tools/list, and then [tools] returns to the directory at the start of the game,
- * [call] only sends tools/call. The directory is frozen upon connection, consistent with the convention of [McpEndpoint].
+ * [connect] completes initialize / notifications/initialized / tools/list, then [tools] returns the directory at startup,
+ * [call] Only send tools/call. The directory is frozen on connection, consistent with the convention of [McpEndpoint].
  *
- * Do not automatically retry delivered tools/call (the result is unknown to avoid repeated side effects); throw [McpSessionLostException] when the session fails (404),
- * Resent by [ResilientMcpEndpoint] after re-handshaking. Network, HTTP non-2xx, JSON-RPC errors are all converted to
- * [McpResult.isError] or [McpClientException] are not thrown outside the task loop.
- * Custom headers such as tokens are only placed in the request and no logs are written.
+ * Do not automatically retry delivered tools/calls (results unknown, avoid repeated side effects); Session Failure (404) Throw [McpSessionLostException],
+ * Resent after reshaking hands with [ResilientMcpEndpoint]. Network, HTTP non-2xx, and JSON-RPC errors are all converted to
+ * [McpResult.isError] or [McpClientException], not thrown outside the task loop.
+ * Custom headers like tokens are only placed in the request, without writing logs.
  */
 class HttpMcpEndpoint private constructor(
     override val serverId: String,
@@ -60,8 +60,8 @@ class HttpMcpEndpoint private constructor(
     @Volatile private var lastHeaders: Map<String, String>,
 ) : McpRpcEndpoint {
     private val json = Json { ignoreUnknownKeys = true }
-    // MCP endpoints should not rely on redirects to jump; disable redirects to avoid taking requests (including authentication headers) to other hosts.
-    // timeoutSec for reading timeout following server, without using shared client reading timeout, or slow tool failure earlier
+    // MCP endpoints should not be redirected to redirects; Avoid redirecting to prevent requests (including authentication headers) from being taken to other hosts.
+    // Read timeouts follow the server's timeoutSec and do not use the shared client's read timeouts; otherwise, the slow tool will fail prematurely
     private val client = http.newBuilder().readTimeout(timeoutSec.toLong(), TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build()
     private val link = McpLinkState()
@@ -71,7 +71,7 @@ class HttpMcpEndpoint private constructor(
     override fun resources(): List<McpResourceDescriptor> = resources
     override fun prompts(): List<McpPromptDescriptor> = prompts
 
-    /** Close the session (if the server gives a session number); failure is ignored. */
+    /** Close the session (if the server has given the session number); Failure ignores. */
     override fun close() {
         link.markLost(IOException("MCP connection closed"))
         val sid = sessionId ?: return
@@ -81,7 +81,7 @@ class HttpMcpEndpoint private constructor(
                 .header("MCP-Session-Id", sid)
                 .header("MCP-Protocol-Version", protocolVersion)
                 .build()
-            // Close unblocked caller (set page / closes); failed to ignore
+            // Disable non-blocking callers (settings page/task end); Failure ignores
             client.newCall(request).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) = Unit
                 override fun onResponse(call: Call, response: Response) = response.close()
@@ -99,7 +99,7 @@ class HttpMcpEndpoint private constructor(
             put("params", params)
         }
         val response = post(body.toString())
-        // Request with session number returned to 404 = service has lost this session and the request has not been processed; tags are broken and hand-shakes are handed over to the upper level and re-deal
+        // Request with session number 404 = The server has abandoned this session, and the request was not processed; The mark is broken, handed over to the higher-ups for a reshake and reissue
         if (response.code == 404 && sessionId != null) {
             link.markLost(IOException("MCP session expired"))
             throw McpSessionLostException("MCP session expired (HTTP 404) for $method")
@@ -121,7 +121,7 @@ class HttpMcpEndpoint private constructor(
             .header("Accept", "application/json, text/event-stream")
             .header("MCP-Protocol-Version", protocolVersion)
         sessionId?.let { builder.header("MCP-Session-Id", it) }
-        // Request header (including OAuth tokens) is now available every time the token expires when the task is long and the host is refreshed according to the established logic
+        // Request header (including OAuth token) is fetched each time: If the task is very long, the token expires and is refreshed by the host according to existing logic
         val current = headers().also { lastHeaders = it }
         current.forEach { (k, v) -> if (!k.equals("Content-Type", true) && !k.equals("Accept", true)) builder.header(k, v) }
         val request = builder.post(body.toRequestBody(JSON_MEDIA)).build()
@@ -156,7 +156,7 @@ class HttpMcpEndpoint private constructor(
         return sseMessages(body)
     }
 
-    // The service sent the request with method, which is separate from our request number; neither result nor error has been answered
+    // Requests with method are from the server, and their IDs and requests are independent of our request; There is neither result nor error, nor is it a reply
     private fun JsonObject.matchesId(id: Long): Boolean =
         "method" !in this && ("result" in this || "error" in this) &&
             (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
@@ -165,8 +165,8 @@ class HttpMcpEndpoint private constructor(
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * Connect and read the tool directory. The returned endpoint has been initialized; on failure, [Result.failure] contains [McpClientException].
-         * The name/version in [clientInfo] is only used for initialize and does not participate in authentication.
+         * Connect and read the tool directory. The returned endpoint has been initialized; On failure, [Result.failure] is [McpClientException].
+         * The name/version in [clientInfo] is only used for initialization and does not participate in authentication.
          */
         suspend fun connect(
             serverId: String,
@@ -181,11 +181,11 @@ class HttpMcpEndpoint private constructor(
         ): Result<HttpMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")
             require(timeoutSec in 1..600) { "timeoutSec must be 1..600" }
-            // Each request is now the head of the request; handshake is the moment
+            // Take the request header for each request; Handshake at this moment
             val source: suspend () -> Map<String, String> = headerSource ?: { headers }
             @Suppress("NAME_SHADOWING") val headers = source()
             val ids = AtomicLong(0)
-            // initialize does not carry session and version headers; its reply gives the session number and negotiated version, and is carried with every subsequent request
+            // initialize does not include session or version headers; Its reply provides the session number and the negotiated version, and then includes every subsequent request
             var session: String? = null
             var negotiated: String? = null
             val request: suspend (String, JsonObject) -> JsonObject = { method, params ->
@@ -293,7 +293,7 @@ class HttpMcpEndpoint private constructor(
 
 private val JSON_MEDIA = "application/json".toMediaType()
 
-/** OkHttp’s asynchronous call is wrapped into a cancelable suspend; the underlying call is canceled when cancelled. */
+/** OkHttp asynchronous call packets are cancelable suspends; Cancel the underlying call when canceling. */
 internal suspend fun Call.await(timeoutSec: Int): Response = suspendCancellableCoroutine { continuation ->
     timeout()?.timeout(timeoutSec.toLong(), TimeUnit.SECONDS)
     continuation.invokeOnCancellation { cancel() }
@@ -308,7 +308,7 @@ internal suspend fun Call.await(timeoutSec: Int): Response = suspendCancellableC
     })
 }
 
-/** SSE long connection cannot set a timeout for the entire call (the stream will be cut off after a period of time); it only waits for the response header, and subsequent timeouts are controlled by the protocol layer. */
+/** SSE long connections cannot have a timeout for entire calls (the stream will be cut off after a certain period); Only wait for the response header; subsequent timeouts are controlled by the protocol layer. */
 internal suspend fun Call.awaitStream(): Response = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }
     enqueue(object : Callback {

@@ -50,64 +50,64 @@ import java.util.concurrent.ConcurrentHashMap
 import com.wangzan101.ultronpro.cap.web.WebOwner
 
 /**
- * DevTools session entry for each web page tag. It is null when the connection cannot be made (the system does not support it, it is blocked, or the label is closed).
- * The caller returns the injection script. All tabs default to the desktop version, which is the new baseline and does not depend on sessions: when there is no session, the WebView settings
- * Desktop UA, UA-CH (when supported) and wide viewports still take effect, but the simulation layer (viewport width, navigator.platform) is missing.
+ * DevTools session entry for each web tab. If it cannot connect (system not supported, blocked, tag closed), it is null,
+ * The caller's approach to reverting the injection script. All tabs default to the desktop version, which is the new baseline and does not depend on sessions: when there are no sessions, they are in the WebView settings
+ * Desktop UA, UA-CH (when supported), and wide view port still work, but the simulation layer (viewport width, navigator.platform) is missing.
  *
- * Even the method is sequentially done and the result is remembered: `webview_devtools_remote_<pid>`, which is directly linked to the process; it is denied by the [relay] proxy company (inline assistant, shell identity; fed by assembly layers); it is not possible.
- * There is usually one copy in the process (given by the App, see [of]); the test can create one by itself. Changing the session source and connection method will only affect itself.
- * The first time each tag is used, write down the tag, find it one by one and remember the targetId. After that, keep using this session; disconnect and reconnect once, and if it fails, the tag will be downgraded (try again after a while).
+ * Chain method: try and remember the results in order: directly connect to the `webview_devtools_remote_<pid>`] of this process; If rejected, go through [relay] proxy (built-in assistant, shell identity; provided by the assembly layer); If none of it works, then there is none.
+ * Usually one in the process (provided by the App, see [of]); You can create your own test by changing the conversation source, and even the method only affects you.
+ * The first time each label is used, the tag is written, and each target is found and the targetId is remembered, then this session is used continuously; If it breaks and reconnects, if that doesn't work, the label will be downgraded (try again after a while).
  *
- * The desktop version of the web page is also here: as soon as the label is created, change the WebView setting to desktop UA (a fallback when the DevTools cannot be connected) and inject the identity patch at the beginning of the document.
- * After the session is connected, use simulation to replace UA-CH, viewport, touch and pointer together with the desktop (see [DesktopProfile]); all the mobile sites memorized by site are returned to the default.
- * When the user selects the interface language in ULTRON-PRO, both versions of the web page are requested in that language (see [PageLanguage]); it does not change when following the system.
+ * The desktop version of the webpage is also here: once the tab is created, set the WebView to desktop UA (a fallback when DevTools cannot connect) and start injecting identity patches into the documentation.
+ * After the session is connected, the simulation uses to replace UA-CH, viewport, touch, and pointer together with the desktop (see [DesktopProfile]); Reset all saved mobile sites by site back to default.
+ * When users select the interface language in ULTRON-PRO, both versions of the webpage request in that language (see [PageLanguage]); Stay still when following the system.
  */
 class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     enum class Route { Unknown, Direct, Relay, None }
 
-    /** For testing: only use direct connection / only use proxy connection / treat as unable to connect; null means automatic. After making the change, adjust [resetRoute]. */
+    /** For testing: only direct connection / only proxy connection / treat as if connection fails; null means automatic. After changing it, the key is [resetRoute]. */
     @Volatile var forceRoute: Route? = null
 
     private val _route = MutableStateFlow(Route.Unknown)
-    /** The latest detected connection method; Unknown has not been tested yet. */
+    /** The most recently detected consecutive method; Unknown hasn't been tested yet. */
     val route: StateFlow<Route> = _route.asStateFlow()
 
     private val _available = MutableStateFlow(false)
-    /** DevTools (for diagnostics and interfaces) can now be used. */
+    /** Now DevTools (for diagnostics and interfaces) is available. */
     val available: StateFlow<Boolean> = _available.asStateFlow()
 
     @Volatile var provider: (WebTab) -> CdpSession? = this::cached
 
-    /** Already connected session; start connecting in the background before it is connected and return null first. No blocking, any thread can be adjusted. */
+    /** Sessions that have already been connected; Before connecting, it starts in the background and returns null. No blocking, adjustable for any thread. */
     fun session(tab: WebTab): CdpSession? =
-        // The session from which the source was changed (test-made, etc.) also uses the video imitation of this label to convert the Input coordinates
+        // If the source is changed (such as test self-prepared ones), the input coordinates must be simulated according to the viewport of this label
         provider(tab)?.also { s -> links[tab]?.let { s.inputScale = it.inputScale } }
 
-    /** Wait for the session to be linked (up to [timeoutMs]); it is not connected to null. Do not wait where you hold the main thread. */
+    /** Wait for the conversation to be connected (at most [timeoutMs]); If the connection fails, it is null. Do not adjust where the main thread is waiting. */
     suspend fun awaitSession(tab: WebTab, timeoutMs: Long = ATTACH_TIMEOUT_MS): CdpSession? {
         val link = links[tab] ?: return null
         return bounded(timeoutMs) { attach(link) }
     }
 
-    /** This tag now uses the mobile version of the web page. */
+    /** This tag is now used on the mobile web page. */
     fun isMobile(tab: WebTab): Boolean = links[tab]?.mobile ?: false
 
-    /** The DevTools target id of this tag; it is null if it has not been connected. */
+    /** The DevTools target ID of this tag; If you haven't connected, it's null. */
     fun targetId(tab: WebTab): String? = links[tab]?.targetId
 
-    // ---------- Label life cycle (WebTab adjustment) ----------
+    // ---------- Label Lifecycle (WebTab Tone) ----------
 
-    /** The label has just been created (main thread): open the debugging interface, change to the desktop version of WebView settings, and turn off the X-Requested-With header. */
+    /** Tag just created (main thread): Open the debugging interface, switch to the desktop version of WebView settings, and disable the X-Requested-With header. */
     fun prepare(tab: WebTab, context: Context) {
         val st = tab.view.settings
         init(context, st)
         val link = Link(tab)
         links[tab] = link
-        // View is resized (replaced host display, access to takeover interface): desktop-based visual scaling and focus
+        // The view size has been changed (host display and entry/exit takeover interface): the desktop version's viewport scaling is recalculated
         tab.view.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
             if (r - l != or - ol || b - t != ob - ot) onViewResized(link)
         }
-        // REQUESTED_WITH_HEADER_ALLOW_LIST is a public constant of androidx.webkit, lint falsely reports that it is visible inside the library
+        // REQUESTED_WITH_HEADER_ALLOW_LIST is a public constant in androidx.webkit, and lint is falsely reported as visible inside the library
         @Suppress("RestrictedApi")
         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
             runCatching { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(st, emptySet()) }
@@ -117,20 +117,20 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         link.acceptLanguage = chosenAcceptLanguage()
     }
 
-    /** Before loading the main document (main thread, can be suspended): Select the mobile version or desktop version according to the target website, and try to connect the session and set up the simulation before the first navigation. */
+    /** Before loading the main document (main thread, can be suspended): Choose either the mobile or desktop version according to the target website, and try to connect the session and set up the simulation before the first navigation. */
     suspend fun beforeLoad(tab: WebTab, url: String) {
         val link = links[tab] ?: return
         val mobile = wantsMobile(link, url) ?: false
         val changed = link.mobile != mobile
         if (changed) switchMode(link, mobile)
-        // User has changed the ULTRON-PRO language halfway: the already opened tag is changed before the next main document is loaded (reset simulation here, this page is requested by the new language)
+        // The user switched the ULTRON-PRO language midway: the open tab was swapped before the next main document load (this resets the emulation; this page will be requested by the new language).
         chosenAcceptLanguage().let { lang ->
             if (lang != link.acceptLanguage) {
                 link.acceptLanguage = lang
                 link.configured = null
             }
         }
-        // Connections and simulations are done backstage, and at most a little while: load as you like at the point (this page is followed by the back path set by WebView, linked and replaced)
+        // Connection and simulation are done in the background, but wait at most a short time: when the time comes, it loads as usual (on this page, first follow the WebView backtrack settings, connect and then switch).
         bounded(BEFORE_LOAD_WAIT_MS) {
             val s = attach(link)
             if (s != null && link.configured != link.mobile) link.lock.withLock { configure(link, s) }
@@ -138,15 +138,15 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         }
     }
 
-    // In a separate program, callers wait until the ceiling is up, and they don't slow down reading and writing
+    // Run in independent coroutines, and the caller exits once the limit is reached, avoiding being held back by blocked read/write content
     private suspend fun <T> bounded(timeoutMs: Long, block: suspend () -> T?): T? {
         val job = scope.async { block() }
         return withTimeoutOrNull(timeoutMs) { job.await() }
     }
 
     /**
-     * The main document starts loading (main thread): when you click on the link and jump to another version of the website, change it and reload it.
-     * Not for web pages (about:blank, etc.).
+     * Main document starts loading (main thread): Click a link, switch to another version of the website, and reload again.
+     * Not a webpage (about:blank, etc.) that is immobile.
      */
     fun onPageStarted(tab: WebTab, url: String?) {
         val link = links[tab] ?: return
@@ -162,35 +162,35 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * This label specifies which version of each site ([policy] hosts, returns to true for mobile) and no longer reads the one that you remember by clicking on (Agent);
-     * Set to null to get that copy back. Only affects this tag and will take effect the next time the main document is loaded (the current page is reloaded by the caller). Called by the main thread.
+     * This tab determines which version each website uses ([policy] hostname, returns true for mobile version), no longer looking at the site memorized (Agent);
+     * Set to null to revert to that one. Only this one tag is affected, and it takes effect the next time the main document loads (the current page is reloaded by the caller). Main thread call.
      */
     fun setModePolicy(tab: WebTab, policy: ((String?) -> Boolean)?) {
         links[tab]?.policy = policy
     }
 
     /**
-     * This label is viewed and clicked by the user (the label in the browser page): the desktop version does not include viewport simulation, and the page can be zoomed in and out with two fingers (see [DesktopProfile.viewportCall]).
-     * Effective the next time the session is configured. Called by the main thread.
+     * This tab is viewed and tapped by the user (tab on the browser page): the desktop version does not add viewport simulation, and the page can be scaled with two fingers (see [DesktopProfile.viewportCall]).
+     * Effective at the next configuration session. Main thread call.
      */
     fun setHandOperated(tab: WebTab) {
         links[tab]?.handOperated = true
     }
 
-    /** Whether to use the mobile version when opening the Agent label [host] (press the one remembered by the site; click the default desktop version when no label has been created). */
+    /** When opening the Agent tab [host], do you need the mobile version (the one remembered by site); No tags are set to the default desktop version when created). */
     fun agentWantsMobile(host: String?): Boolean = modes?.isMobile(host) ?: false
 
-    // Labels their own rules first; not read in null without just clicking on the site
+    // Label your own rules first; If not, check the one you remember by site; if you haven't loaded it yet, it's null
     private fun wantsMobile(link: Link, url: String): Boolean? {
         val host = WebUrlPolicy.host(url)
         link.policy?.let { return it(host) }
         return modes?.isMobile(host)
     }
 
-    /** This view should be hung on the host display of the desktop viewport size (use the desktop version for the label). Unknown views are false. */
+    /** This view should hang on the host display at the size of the desktop viewport (the tab is the desktop version). The unrecognized view is false. */
     fun wantsDesktopHost(view: WebView): Boolean = links.values.firstOrNull { it.tab.view === view }?.let { !it.mobile } ?: false
 
-    //Main thread: Switch the two-layer settings, and switch the view hanging on the host to the display of the corresponding size
+    // Main thread: Switch between the two layers of settings, and switch the view hanging on the host to the corresponding display size
     private fun switchMode(link: Link, mobile: Boolean) {
         link.mobile = mobile
         applySettings(link.tab.view.settings, mobile)
@@ -199,8 +199,8 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * Main thread: The desktop version injects the identity patch ([DesktopProfile.identityScript]) at the beginning of each document (including frames), and the mobile version removes it.
-     * The system does not support document injection at the beginning, which is replaced by Page.addScriptToEvaluateOnNewDocument on the session (see [configure]).
+     * Main thread: The desktop version injects an identity patch ([DesktopProfile.identityScript]) at the start of each document (including frames), and the mobile version removes it.
+     * The system does not support replacing documents with Page.addScriptToEvaluateOnNewDocument on the session when document injection begins (see [configure]).
      */
     private fun applyIdentityScript(link: Link) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
@@ -223,24 +223,24 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         }
     }
 
-    /** Tag closed: disconnect the session and forget about it. */
+    /** Tag off: disconnect the conversation, forget it. */
     fun release(tab: WebTab) {
         val link = links.remove(tab) ?: return
         link.session?.let { s -> scope.launch { s.close() } }
         link.session = null
     }
 
-    /** Note whether the site uses the mobile version or the desktop version; the current page will be reloaded by the caller ([beforeLoad] will be changed before loading). */
+    /** Note whether the site is used on mobile or desktop; The current page must be reloaded by the caller ([beforeLoad] will be switched before loading). */
     fun setSiteMode(host: String, mobile: Boolean) {
         modes?.set(host, mobile)
     }
 
-    /** For testing: Change back to the real session source (when other tests have changed [provider] but not changed back). */
+    /** For testing: switch back to the real session source (when other tests have changed [provider] but not back). */
     fun resetProvider() {
         provider = this::cached
     }
 
-    /** For testing: Forget the detected connection method and retest next time. */
+    /** Test use: forget the detected combo and try again next time. */
     fun resetRoute() {
         path = null
         directFailed = false
@@ -255,32 +255,32 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         @Volatile var session: CdpSession? = null
         @Volatile var targetId: String? = null
         @Volatile var mobile = false
-        /** This label has its own version of the rules (see [setModePolicy]); the one that you remember when you click on the site for null. */
+        /** This tag has its own version rules (see [setModePolicy]); The one remembered by site when null. */
         @Volatile var policy: ((String?) -> Boolean)? = null
-        /** Labels operated by the user (see [setHandOperated]): do not add viewport simulation. */
+        /** User-operated tags (see [setHandOperated]): No viewport emulation. */
         @Volatile var handOperated = false
-        /** In which language the web page is requested (the value of Accept-Language); null means following the system and not covering it. Create tags and select the ULTRON-PRO language before each master document is loaded. */
+        /** The webpage requests the webpage in which language (Accept-Language value); null means follow the system and do not overwrite. Create tags and retrieve them in the ULTRON-PRO language before each main document loads. */
         @Volatile var acceptLanguage: String? = null
-        /** The version that has been set on the session; null means it has not been set yet. */
+        /** Versions already set on the session; null means it hasn't been set yet. */
         @Volatile var configured: Boolean? = null
         @Volatile var degradedAt = 0L
         @Volatile var loadedBeforeAttach = false
         @Volatile var everAttached = false
-        /** The ratio of Input domain coordinates to CSS pixels under the current simulation (see [CdpSession.inputScale]). */
+        /** The ratio of input field coordinates to CSS pixels in the current simulation (see [CdpSession.inputScale]). */
         @Volatile var inputScale = 1.0
-        /** The devicePixelRatio (how many view pixels each CSS pixel of WebView occupies) of the page without viewport simulation, and the display where the view is when measuring it. */
+        /** When emulating without viewports, the page's devicePixelRatio (how many view pixels per CSS pixel in the WebView) and the display where the view is located when measuring it. */
         @Volatile var baseDpr: Double? = null
         @Volatile var baseDprDisplay = -1
-        /** Viewport emulation has been set up on this session; set the devicePixelRatio read on the subsequent page. */
+        /** Viewport simulation is already set up on this session; Set the devicePixelRatio read by the later page. */
         @Volatile var metricsSet = false
         @Volatile var emulatedDpr: Double? = null
-        /** Desktop identity patch injected at the beginning of the document (main thread active); null for mobile version. */
+        /** Desktop identity patch (main thread activation) injected at the start of the document; Null on mobile versions. */
         var identityScript: ScriptHandler? = null
-        /** The system does not support the same patch number registered on this session when the document starts to be injected. */
+        /** The system does not support the number of the same patch registered on this session when the document begins injection. */
         @Volatile var sessionScriptId: String? = null
     }
 
-    /** A connection method. */
+    /** A single method of connection. */
     private class Path(val route: Route, val transport: CdpTransport)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -294,7 +294,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     @Volatile private var desktopUa: String? = null
     @Volatile private var desktopMetadata: UserAgentMetadata? = null
     @Volatile private var defaultMetadata: UserAgentMetadata? = null
-    /** The default mobile identity of WebView (UA-CH in the form of UA and CDP): When the language is selected in the mobile version, it will be copied and only the language will be changed. */
+    /** WebView's default mobile identity (UA and CDP-like UA-CH): When the mobile version selects a language, it copies it and only changes the language. */
     @Volatile private var defaultUa: String = ""
     @Volatile private var defaultMetadataJson: JsonObject? = null
     @Volatile private var appContext: Context? = null
@@ -315,7 +315,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         this.defaultUa = defaultUa
         val (major, full) = DesktopProfile.version(defaultUa) ?: ("120" to "120.0.0.0")
         val metadataOk = WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)
-        // Get your core, UA-CH, and switch it back to the mobile site before you change the settings for the first time
+        // Before the first adjustment, use the kernel's own UA-CH, then switch back to the mobile site
         val probe = if (metadataOk) runCatching { WebSettingsCompat.getUserAgentMetadata(st) }.getOrNull() else null
         val engine = probe?.brandVersionList?.map { Brand(it.brand, it.majorVersion, it.fullVersion) }
         val brands = DesktopProfile.brands(engine, major, full)
@@ -338,15 +338,15 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * The Accept-Language corresponding to the language selected by the user in ULTRON-PRO; the following system is null. The label is first completed according to the common writing method of ICU.
-     * (en → en-Latn-US) is then written as a request header.
+     * The Accept-Language corresponding to the language selected by the user in ULTRON-PRO; Follow the system as null. Label first complete according to common ICU spellings
+     * (en → en-Latn-US) and then written as the request header.
      */
     private fun chosenAcceptLanguage(): String? {
         val tag = appContext?.let { runCatching { AppLanguage.current(it).tag }.getOrNull() } ?: return null
         return PageLanguage.acceptLanguage(ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).toLanguageTag())
     }
 
-    // Backward level: UA, UA-CH (when supported), wide view. Simulation is followed by simulation (language only is authentic, see reloading in [attach])
+    // Fallback layer: UA, UA-CH (when supported), wide-view port. After connecting to simulation, the simulation is the final reference (only simulation can be set in the language; see reload in [attach]).
     private fun applySettings(st: WebSettings, mobile: Boolean) {
         st.userAgentString = if (mobile) null else desktopUa
         st.useWideViewPort = !mobile
@@ -382,20 +382,20 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         }
         if (s == null) {
             link.degradedAt = SystemClock.elapsedRealtime()
-            // The proxy connection path may have been broken (the assistant is gone): recheck next time
+            // The path to dailian might have already been cut off (the assistant is gone): retest next time
             if (p.route == Route.Relay) invalidate(p)
             return null
         }
         link.session = s
         link.degradedAt = 0L
         link.configured = null
-        // No simulation on new session (WebView canceled when disconnected)
+        // No emulation on the new session (WebView was revoked when disconnected)
         link.metricsSet = false
         link.sessionScriptId = null
         runCatching { configure(link, s) }.onFailure { UltronProLog.w(TAG, "emulation on tab ${tab.id}: ${it.message}") }
         if (!link.everAttached && link.loadedBeforeAttach && (!link.mobile || link.acceptLanguage != null)) {
-            // The page is loaded (out of the tag, first page does not wait for the session, etc.) before the simulation is completed: reload the page by desktop or the selected language.
-            // There is no language item in the WebView settings. Only simulation can change the request header, so the mobile version must also reload when the language is selected.
+            // The page loads before the simulation is set (such as pop-up tabs, the first page not having a session), so reload it once in the desktop version or the selected language.
+            // There is no language option in the WebView settings; only the simulation can change the request header, so the mobile version must also reload when selecting the language
             withContext(Dispatchers.Main) { if (!tab.destroyed) tab.view.reload() }
         }
         link.everAttached = true
@@ -406,7 +406,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     private suspend fun configure(link: Link, s: CdpSession) {
         val mobile = link.mobile
         if (mobile) {
-            // Following system timespace UA is the uncovering back to the WebView settings (reverted default); copying default identity when language is selected, changing only language
+            // Follow system spacetime UA to undo override and return to WebView settings (reset to default); When selecting a language, it copies the default identity and only changes the language
             s.send("Emulation.setUserAgentOverride", PageLanguage.mobileOverride(defaultUa, defaultMetadataJson, link.acceptLanguage), timeoutMs = CALL_TIMEOUT_MS)
             s.send("Emulation.clearDeviceMetricsOverride", timeoutMs = CALL_TIMEOUT_MS)
             link.metricsSet = false
@@ -418,14 +418,14 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
                 link.sessionScriptId = null
             }
         } else {
-            // Use host 's default desktop viewer size when unset
+            // Before formatting, use the host's default desktop viewport size
             val (size, display) = withContext(Dispatchers.Main) {
                 val v = link.tab.view
                 (if (v.width > 0 && v.height > 0) v.width to v.height else DesktopProfile.HOST_WIDTH to DesktopProfile.HOST_HEIGHT) to (v.display?.displayId ?: -1)
             }
             val (w, h) = size
             desktop?.let { s.send("Emulation.setUserAgentOverride", PageLanguage.withLanguage(it, link.acceptLanguage), timeoutMs = CALL_TIMEOUT_MS) }
-            // Touch, pointer and suspension: each one is fired alone, the one that is not recognized by the kernel is not the other
+            // Touch, pointer, and hover: each is sent separately; the one not recognized by the kernel does not affect the others
             for ((m, p) in DesktopProfile.emulationCalls()) {
                 runCatching { s.send(m, p, timeoutMs = CALL_TIMEOUT_MS) }.onFailure { Log.i(TAG, "$m not applied on tab ${link.tab.id}: ${it.message}") }
             }
@@ -440,7 +440,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             DesktopProfile.viewportCall(hand, w, h, fit).let { (m, p) -> s.send(m, p, timeoutMs = CALL_TIMEOUT_MS) }
             link.metricsSet = !hand
             link.emulatedDpr = if (hand) null else readDpr(s)
-            // The coordinates of the Input domain after scaling explain by the view (DIP) before scaling: caller to CSS pixels as usual, multiply the dispatch
+            // After scaling, the coordinates of the Input field are interpreted according to the pre-scaled view (DIP): the caller still gives CSS pixels and multiplies them when sending
             s.inputScale = fit ?: 1.0
             link.inputScale = s.inputScale
             Log.i(TAG, if (hand) "tab ${link.tab.id} desktop identity without viewport emulation (hand-operated)" else "tab ${link.tab.id} desktop viewport fitted to ${w}x$h view px (scale $fit)")
@@ -449,8 +449,8 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * How many view pixels does WebView occupy per CSS pixel without emulation. It depends on the display density recognized by WebView. The display may change when the view is changed.
-     * So press the display mark; when you want the weight, cancel the simulation first, and then take the value read on the page when you leave the simulation.
+     * Without emulation, each CSS pixel in the WebView occupies several view pixels. It depends on the display density recognized by the WebView; changing the view may change the display,
+     * So press the display to record; When you want weight, first remove the simulation, and wait until the value read on the page is removed from the simulation before retrieving it.
      */
     private suspend fun baseDpr(link: Link, s: CdpSession, display: Int): Double {
         link.baseDpr?.takeIf { link.baseDprDisplay == display }?.let { return it }
@@ -482,13 +482,13 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             val tab = link.tab
             if (links[tab] !== link || tab.destroyed || tab.crashed || link.session !== s) return@launch
             link.session = null
-            // Every breakout line is reconnected; it's not connected to this label, so try again in a while
+            // Reconnect each time the wire is disconnected; If you can't connect to this tag, downgrade, try again after a while
             delay(RECONNECT_BACKOFF_MS)
             if (attach(link) == null) UltronProLog.w(TAG, "tab ${tab.id} lost its devtools session and could not reconnect: degraded")
         }
     }
 
-    /** Known targetId: Directly connect back (the correspondence between the label and the target remains unchanged across navigations). If the target is gone, it is null. */
+    /** Known targetId: Directly links back (the tag and target correspond across navigation without change). The target is gone for null. */
     private suspend fun reopen(p: Path, targetId: String): CdpSession? {
         val t = CdpDiscovery.list(p.transport, socketName, timeoutMs = DISCOVERY_TIMEOUT_MS).firstOrNull { it.id == targetId } ?: return null
         val ws = t.webSocketDebuggerUrl ?: return null
@@ -518,7 +518,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         return null
     }
 
-    // Handshakes have ceilings, and the handshakes that are stuck don't keep locks on labels
+    // Handshakes have limits (to point level), and stuck handshakes won't keep the tag locked indefinitely
     private suspend fun connect(p: Path, webSocketUrl: String): CdpSession? =
         try {
             CdpSession.connect(p.transport, socketName, CdpDiscovery.webSocketPath(webSocketUrl), handshakeTimeoutMs = CONNECT_TIMEOUT_MS)
@@ -529,7 +529,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             null
         }
 
-    /** Write the tag in the current document of the tag (executed by the main thread) and wait for it to complete. */
+    /** Write the tag (executed by the main thread) in the current document and wait for it to finish. */
     private suspend fun mark(tab: WebTab, marker: String): Boolean {
         val done = CompletableDeferred<Boolean>()
         withContext(Dispatchers.Main) {
@@ -579,7 +579,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     companion object {
         private const val TAG = "UltronProDevtools"
         private const val ATTACH_TIMEOUT_MS = 3_000L
-        /** The upper limit of the waiting session before the first navigation: you cannot delay opening the webpage for too long if you cannot connect. */
+        /** Maximum waiting session before first navigation: If you can't connect, you can't delay opening the webpage for too long. */
         private const val BEFORE_LOAD_WAIT_MS = 2_500L
         private const val PROBE_TIMEOUT_MS = 2_000L
         private const val DISCOVERY_TIMEOUT_MS = 3_000L
@@ -589,12 +589,12 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         private const val RECONNECT_BACKOFF_MS = 500L
         private const val DPR_SETTLE_MS = 500L
         private const val DPR_POLL_MS = 50L
-        /** Retry the downgraded label after so long (the assistant may have started again). */
+        /** The downgrade tag has been so long ago and I'll try again (the assistant might have started again). */
         private const val DEGRADED_RETRY_MS = 60_000L
-        /** It took so long to test again after the proxy connection test failed (the assistant may not have gotten up yet). */
+        /** After failing the substitute link test, I only tested again after so much time (the assistant might not have gotten up yet). */
         private const val RELAY_RETRY_MS = 15_000L
 
-        /** The copy in the process (given by App). */
+        /** The one in the process (provided by the app). */
         fun of(context: Context): WebDevtools = WebOwner.of(context).webDevtools
     }
 }

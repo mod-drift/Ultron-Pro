@@ -11,10 +11,10 @@ object UltronProLinks {
     const val NEW_ISSUE = "$REPO/issues/new"
     const val X = "https://x.com/wangzan101"
     const val X_HANDLE = "@wangzan101"
-    /** Check for updates only on the GitHub release page (no login required, limited number of times per hour). */
+    /** Check for updates only on GitHub publishing pages (no login, hourly limit allowed). */
     const val LATEST_RELEASE_API = "https://api.github.com/repos/mod-drift/Ultron-Pro/releases/latest"
 
-    /** Pre-fill in the device and version information of the problem template when giving feedback. */
+    /** Pre-fill the device and version information of the issue template when giving feedback. */
     data class Device(
         val manufacturer: String,
         val model: String,
@@ -24,10 +24,10 @@ object UltronProLinks {
         val build: String,
     )
 
-    /** Issue template .github/ISSUE_TEMPLATE/bug_report.yml; The warehouse closes blank issues, and feedback must be directed to the template. */
+    /** Issue template .github/ISSUE_TEMPLATE/bug_report.yml; If the repository has closed the blank issue, feedback must point to the template. */
     const val BUG_TEMPLATE = "bug_report.yml"
 
-    /** Pre-fill the fields of the question template (the key is the field id in the template): ULTRON-PRO version, model, and Android version. */
+    /** Pre-fill fields for the question template (the key is the field ID in the template): ULTRON-PRO version, model, Android version. */
     fun issueFields(d: Device): Map<String, String> {
         return linkedMapOf(
             "ultron-version" to "${d.versionName} (${d.build})",
@@ -36,7 +36,7 @@ object UltronProLinks {
         )
     }
 
-    /** Create the address of a new question: Open the question template and prefill the fields; parameters are URL-encoded (spaces are written as %20). */
+    /** Create the address of the new question: open the question template and pre-fill the fields; Parameters are encoded by URL (write %20 in spaces). */
     fun issueUrl(d: Device): String =
         "$NEW_ISSUE?template=$BUG_TEMPLATE&" + issueFields(d).entries.joinToString("&") { (k, v) -> "$k=${encode(v)}" }
 

@@ -18,21 +18,21 @@ import java.io.File
 import java.io.InputStream
 import java.util.UUID
 
-/** Results of batch importing system shared files: successfully copied drafts and single failure reasons. */
+/** Results of batch import of system shared files: successfully copied drafts and individual failure reasons. */
 data class SharedDraftImportResult(
     val draft: SharedDraft,
     val failures: List<AttachmentFailure> = emptyList(),
 )
 
-/** Copies system-shared files to the private draft directory, without relying on URI authorization that is still valid later. */
+/** Copy system-shared files to a private draft directory without relying on URI authorizations that remain valid later. */
 class SharedDraftImporter(private val context: Context, private val store: SharedDraftStore) {
     suspend fun attachment(text: String, uri: Uri, declaredType: String?): SharedDraft? =
         attachments(text, listOf(uri), declaredType)?.draft
 
     /**
      * Copy one or more external content URIs to the private draft directory.
-     * - Returns a draft and a single failure list when at least one file is copied successfully; returns null if all fails.
-     * - When canceled midway, all copied private copies will be deleted and no orphan files will be left.
+     * - Returns a draft and a list of individual failures when at least one file is successfully copied; All failed, returned null.
+     * - When canceling midway, delete all copied private copies without leaving orphan files.
      */
     suspend fun attachments(text: String, uris: List<Uri>, declaredType: String?): SharedDraftImportResult? {
         if (text.length > SharedDraftStore.MAX_TEXT_CHARS || uris.isEmpty()) return null
@@ -55,7 +55,7 @@ class SharedDraftImporter(private val context: Context, private val store: Share
                 SharedDraftImportResult(SharedDraft("", text, succeeded), failures)
             }
         } catch (e: CancellationException) {
-            // withContext may also be canceled at the moment when the copy is just completed and the results have not yet been handed over to the interface; these copies have not yet been bound to the draft and cannot be left.
+            // withContext may also be canceled at the moment replication is complete and the result has not yet been submitted to the interface; These copies haven't been bound to the draft yet, so they can't be kept.
             copiedFiles.forEach { it.delete() }
             throw e
         } catch (e: Exception) {
@@ -76,7 +76,7 @@ class SharedDraftImporter(private val context: Context, private val store: Share
             if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
                 return SingleOutcome.Failed(AttachmentFailure(Attachments.safeName(fallbackLabel), AttachmentFailureReason.IO_ERROR))
             }
-            // Android cross-user URI can be "User-id @ provider".
+            // The authority for an Android cross-user URI can be "User Number@Provider."
             val authority = uri.authority.orEmpty().substringAfterLast('@')
             if (authority.isBlank() || authority == context.packageName || authority.startsWith("${context.packageName}.")) {
                 return SingleOutcome.Failed(AttachmentFailure(Attachments.safeName(fallbackLabel), AttachmentFailureReason.IO_ERROR))
@@ -164,7 +164,7 @@ class SharedDraftImporter(private val context: Context, private val store: Share
 
 internal class SharedDraftCopyException(val reason: AttachmentFailureReason, message: String) : IllegalStateException(message)
 
-/** Bounded copy: Each block is checked for cancellation and space; no half-temporary files are left behind on failure or cancellation. */
+/** Bounded replication: each block checks cancellation and space; Do not leave a single temporary document in case of failure or cancellation. */
 internal object SharedDraftCopy {
     suspend fun copy(
         input: InputStream,

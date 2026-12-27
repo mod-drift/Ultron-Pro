@@ -1,20 +1,20 @@
 package com.wangzan101.ultronpro.core.model
 
 /**
- * One group's policy. v1 achieves [Failover]; [Weighted], [LeastLatency], [CostFirst] leave the interface
- * Selection and recording can already be run, and the interface will be gradually released.
+ * A group's policy. v1 implements [Failover]; [Weighted], [[LeastLatency], [[CostFirst] leave the interface first,
+ * Selection and recording can now run, and the interface is gradually being released.
  */
 enum class GroupStrategy(val wire: String) {
-    /** In order of priority, the next one will be used only if the previous one fails. */
+    /** Priority order is used, with the next used only if the previous fails. */
     Failover("failover"),
 
-    /** The new conversation is assigned a member by weight and then stuck; it is not polled on every request. */
+    /** Assign a member to a new conversation by weight, then stick it; Not polled on a per-request basis. */
     Weighted("weighted"),
 
-    /** Select based on recent success rate and delay; members with few samples retain a little exploration. */
+    /** Select based on recent success rate and delay; Members with fewer samples should keep a bit of exploration. */
     LeastLatency("least-latency"),
 
-    /** Select according to the cost bracket filled in by the user; members without cost data are ranked later. */
+    /** Select according to the cost tier provided by the user; Members without expense data are listed at the back. */
     CostFirst("cost-first");
 
     companion object {
@@ -23,23 +23,23 @@ enum class GroupStrategy(val wire: String) {
 }
 
 /**
- * A member of the group. [configId] points to the id of [com.wangzan101.ultronpro.settings.ProviderConfig];
- * Group membership will prevent this configuration from being deleted by `ProviderStore.prune`.
+ * A member of the group. [configId] Ids pointing to [com.wangzan101.ultronpro.settings.ProviderConfig];
+ * Group members will prevent this configuration from being deleted by `ProviderStore.prune`.
  */
 data class GroupMember(
     val configId: String,
-    /** The smaller the priority, the higher the precedence; the same priority is in the order of the member list. */
+    /** The smaller the earlier; Same priority is listed in member order order. */
     val priority: Int = 0,
-    /** 1..100, only used by [GroupStrategy.Weighted]. */
+    /** 1..100, only [GroupStrategy.Weighted] is used. */
     val weight: Int = 1,
     val enabled: Boolean = true,
-    /** Overwrites the reflection slot for the selected role; null follows the role. Members ignore when they do not support it. */
+    /** Cover the character's chosen thinking tier; null follows the character. Ignore if members do not support it. */
     val reasoningEffort: String? = null,
-    /** Only [GroupStrategy.CostFirst] is used: the smaller, the cheaper; null means the user has not filled it out. */
+    /** Only [GroupStrategy.CostFirst] uses: the smaller the cheaper; null means the user did not fill in the blank. */
     val costRank: Int? = null,
 )
 
-/** Limit; v1 does not read, v2 connects. */
+/** Quota; v1 is not read, v2 is connected. */
 data class GroupLimits(
     val requestsPerMinute: Int? = null,
     val maxConcurrent: Int? = null,
@@ -48,25 +48,25 @@ data class GroupLimits(
 )
 
 /**
- * Model group: A group of specific models, press [strategy] to choose one to answer. The order of [members] is the order on the interface;
- * Actually look at [GroupMember.priority] first. Groups cannot be grouped.
+ * Model Group: A specific set of models. Choose one by pressing [strategy] to answer. The order of [members] is the order on the interface;
+ * Let's actually look at [GroupMember.priority]. Groups cannot be grouped.
  */
 data class ModelGroup(
     val id: String,
     val name: String,
     val strategy: GroupStrategy = GroupStrategy.Failover,
     val members: List<GroupMember> = emptyList(),
-    /** Try to fix the same conversation to one member to protect the prefix cache; enabled by default. */
+    /** The same conversation should be fixed to a member as much as possible to protect the prefix cache; Enabled by default. */
     val sticky: Boolean = true,
-    /** v3: Allow toolless, read-only parallel racing; disabled by default. */
+    /** v3: Allows tool-free, read-only parallel racing; Default off. */
     val raceReadOnly: Boolean = false,
     val limits: GroupLimits = GroupLimits(),
 ) {
     val enabledMembers: List<GroupMember> get() = members.filter { it.enabled }
 
     /**
-     * Whether this group can be selected for a certain purpose. The main model requires all members to support tool calling; viewing pictures requires at least one member to be able to read pictures;
-     * Lightweight is not mandatory (lightSteps will not be enabled by itself when the tool is not supported). [capsOf] If the configuration cannot be obtained, it will be regarded as unsatisfactory.
+     * Can this group be selected for a specific purpose? The main model requires all staff to support tool calls; At least one member must be able to view the picture;
+     * Lightweight is not enforced (lightSteps itself will not be enabled when the tool is not supported). [capsOf] If no configuration is obtained, it is counted as not met.
      */
     fun usableFor(role: ModelRole, capsOf: (String) -> Capabilities?): Boolean {
         val caps = enabledMembers.mapNotNull { capsOf(it.configId) }
@@ -79,16 +79,16 @@ data class ModelGroup(
     }
 }
 
-/** Stable identity of members: by service provider + model name, not by configuration id (the configuration will change if it is deleted and rebuilt). */
+/** Members' stable identities: by service provider + model name, not by configuration ID (deleting configuration will change if rebuilt). */
 data class MemberKey(val providerId: String, val model: String) {
     override fun toString(): String = if (providerId.isEmpty()) model else "$providerId/$model"
 }
 
-/** The request for members this time; calculated by ModelCaller based on the actual request. */
+/** This time, the request is made to the members; Calculated by ModelCaller based on actual requests. */
 data class ModelNeed(
     val toolCalls: Boolean = false,
     val vision: Boolean = false,
     val images: Int = 0,
-    /** Estimated entire request token (message + fixed overhead), used to filter out members whose window is too small. */
+    /** Estimated total request tokens (message + fixed overhead), used to filter out members with windows that are too small. */
     val estimatedTokens: Int = 0,
 )

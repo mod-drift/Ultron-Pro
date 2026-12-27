@@ -33,20 +33,20 @@ import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.UNZOOM_STEPS
 import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.UNZOOM_SETTLE_MS
 import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.PINCH_PROBE
 
-// Web screen: page snapshots, dialogue box snapshots, element positioning and visual scaling
+// Web screen: page reading snapshots, dialog snapshots, element positioning, and viewport zoom
 internal fun WebScreen.ready(): Ready {
     val tab = currentTab() ?: return Ready.Fail(ActionResult.Failed(if (crashedTab() != null) TAB_CRASHED else NO_TAB))
     if (tab.crashed) return Ready.Fail(ActionResult.Failed(TAB_CRASHED))
-    // Users are running this page in the takeover interface: Agent cannot move it simultaneously
+    // The user is operating this page in the takeover interface: the Agent cannot move it simultaneously
     if (pool?.isLocked(tab.id) == true) return Ready.Fail(ActionResult.Failed(HANDED_OVER))
-    // Page stopped when the frame was hanging, and no point was left or typed: respond first
+    // When the page pop-up is hanging, the page freezes, and clicking or typing doesn't land on the page: reply first
     if (tab.dialogs.current != null) return Ready.Fail(ActionResult.Failed(DIALOG_OPEN))
     return Ready.Tab(tab)
 }
 
-/** When [fuse] is true and the tag has a DevTools session, element fusion is performed; screen reading for verification and obstacle determination is not performed to keep it fast. */
+/** [fuse] is true and performs element fusion in DevTools sessions with tags; Avoid screen reading for verification and obstacle judgment; keep it fast. */
 internal suspend fun WebScreen.read(tab: WebTab, key: String?, id: String, fuse: Boolean = false): Snap {
-    // Page scripts stop while the frame is hanging, reading pages only wait until time is out: only the frame
+    // When the popup is hanging, the page script stops, and reading the page will only wait for a timeout: only popups are reported
     tab.dialogs.current?.let { d -> return dialogSnap(tab, id, d) }
     val s = script(tab)
     val urlBefore = url(tab)
@@ -69,7 +69,7 @@ internal suspend fun WebScreen.read(tab: WebTab, key: String?, id: String, fuse:
     return Snap(id, tab, key, snapshot, locators(snapshot.elements), scale, mut)
 }
 
-/** Element fusion; when DevTools times out or an error occurs, it is null (note the reason), and the result of the page script is used to read the screen. */
+/** Element fusion; DevTools times out or errors are null (note the reason), and the screen reads the result of the page script. */
 internal suspend fun WebScreen.fused(tab: WebTab, s: PageScript, session: CdpSession, key: String?, id: String, snapshot: ScreenSnapshot, scale: Double, mut: Long): Snap? {
     val outcome = try {
         ElementProbe(session).enrich(snapshot, s.refNodesExpression(key), scale)
@@ -84,7 +84,7 @@ internal suspend fun WebScreen.fused(tab: WebTab, s: PageScript, session: CdpSes
     }
     if (BuildConfig.DEBUG) Log.d(TAG, "element fusion $id: ${outcome.stats}")
     val r = outcome.result
-    // Page moved during the supplement: as it is marked
+    // During the information supplement, the page moved again: 'Mark truthfully.'
     val moved = s.mutationCount() != mut
     val out = snapshot.copy(
         elements = r.elements,
@@ -107,7 +107,7 @@ internal fun WebScreen.emptySnapshot(tab: WebTab?) = ScreenSnapshot(
     width = host.width, height = host.height, hasWindow = false,
 )
 
-// The context is the most recent named element in the traversal sequence to prevent elements with the same name elsewhere from being misidentified.
+// Context is the element with the nearest name in the traversal order, preventing elements with the same name from elsewhere from being mistakenly recognized by others
 internal fun WebScreen.locators(elements: List<UiElement>): List<ElementLocator> {
     var last: String? = null
     return elements.map { e ->
@@ -117,12 +117,12 @@ internal fun WebScreen.locators(elements: List<UiElement>): List<ElementLocator>
     }
 }
 
-/** The current label is borrowed (in the user interface, not on the web page display). */
+/** The current tag is borrowed (in the user's interface, not on the webpage). */
 internal fun WebScreen.borrowed(tab: WebTab): Boolean = pool?.isExternal(tab.id) == true
 
 /**
- * What the borrowed label looks like now: draw the view itself into a picture (one-to-one correspondence with the view pixels, click on the coordinates to apply), without the interface (dialog panel) covering it.
- * It is null when the view has not been typeset.
+ * The borrowed label looks like this at the moment: the view itself is drawn into a single image (corresponding one-to-one with the view pixels, used for clicking to coordinate images), without the interface overlaid on it (the dialog panel).
+ * The view is null before formatting.
  */
 internal suspend fun WebScreen.viewFrame(tab: WebTab): android.graphics.Bitmap? = withContext(Dispatchers.Main) {
     val v = tab.view
@@ -133,8 +133,8 @@ internal suspend fun WebScreen.viewFrame(tab: WebTab): android.graphics.Bitmap? 
 }
 
 /**
- * The user has zoomed in on the borrowed label with two fingers: retract the entire page and read the screen again. The page script reports the coordinates according to the layout viewport. After zooming in, only one part is visible.
- * If the coordinates of the numbers are not retracted, they will not fit on the screen. If it is not zoomed in, do nothing; if it cannot be zoomed in (the page is not zoomed in, etc.), it will be read as usual.
+ * Users have double-fingered magnification on borrowed labels: zoom in to the entire page and then read the screen. The page script is arranged according to the coordinates of the viewport report; when zoomed in, only one part is visible,
+ * If you don't retract the numbered coordinates, the screen will not match. Do nothing when not enlarged; If it can't be reincarnated (page prohibition or similar), it reads as usual.
  */
 internal suspend fun WebScreen.unzoom(tab: WebTab) {
     if (!pinched(tab)) return
@@ -145,7 +145,7 @@ internal suspend fun WebScreen.unzoom(tab: WebTab) {
     }
 }
 
-// The visible piece is narrower than the layout or is moved: users zoom in
+// The visible part (the visual viewport) is narrower than the layout viewport, or has been moved away: the user has zoomed in
 internal suspend fun WebScreen.pinched(tab: WebTab): Boolean {
     val raw = kotlinx.coroutines.withTimeoutOrNull(UNZOOM_SETTLE_MS * 4) {
         kotlinx.coroutines.suspendCancellableCoroutine<String?> { c ->

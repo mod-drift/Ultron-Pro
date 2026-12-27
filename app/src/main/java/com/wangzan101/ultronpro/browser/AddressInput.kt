@@ -3,11 +3,11 @@ package com.wangzan101.ultronpro.browser
 import com.wangzan101.ultronpro.core.cap.web.WebUrlPolicy
 
 /**
- * A sentence entered in the address bar and homepage search box → the URL to be opened.
- * - Open it as it is with `://` (whether it can be opened is determined by [WebUrlPolicy.checkNavigable]);
- * - localhost, IPv4, IPv6 in square brackets (can include port and path), add http://;
- * - Like a domain name (English letters, numbers, and hyphens separated by dots, the last paragraph is at least two letters or starts with xn--, and can include ports and paths), add https://;
- * - For the rest (including spaces, Chinese, only one word, email, etc.), use [engine] to search, and Bing will be the default.
+ * A sentence entered in the address bar and homepage search box → the URL to open.
+ * - Open the `://` as is (whether it can be opened depends on [[[1]]);
+ * - localhost, IPv4, and IPv6 (which can include ports and paths) in square brackets http://;
+ * - For domain names (English letters, numbers, hyphens separated by dots, with the last paragraph starting with at least two letters or xn-- and can include port and path), add https://;
+ * - For others (including spaces, Chinese, single word, email, etc.), search with [engine], default to Byes.
  */
 object AddressInput {
     private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
@@ -17,7 +17,7 @@ object AddressInput {
     private val IPV6 = Regex("^\\[[0-9A-Fa-f:.]+]$")
     private val PORT = Regex("^\\d{1,5}$")
 
-    /** null when the input is empty (only blank). */
+    /** Input is null when empty (only blank). */
     fun resolve(input: String, engine: SearchEngineSpec = SearchEngine.Bing): String? {
         val s = input.trim()
         if (s.isEmpty()) return null
@@ -34,11 +34,11 @@ object AddressInput {
 
     fun search(query: String, engine: SearchEngineSpec = SearchEngine.Bing): String = engine.searchUrl(query)
 
-    /** When the URL is a search result page of a search engine in [engines], it is the search word, otherwise it is null. */
+    /** If the URL is the search results page of a search engine in [engines], it is a search word; otherwise, it is null. */
     fun searchQuery(url: String, engines: List<SearchEngineSpec> = SearchEngine.entries): String? =
         SearchEngineSpec.match(url, engines)?.second
 
-    /** The host name and port from the beginning to the first / ? #; if there are characters such as @ that do not resemble the host name, it is null. */
+    /** From the beginning to the first / ? # Hostname and port; If it contains characters like @ that don't resemble a hostname, it is considered null. */
     private fun authority(s: String): Pair<String, String?>? {
         val auth = s.substringBefore('/').substringBefore('?').substringBefore('#')
         if (auth.isEmpty() || '@' in auth) return null

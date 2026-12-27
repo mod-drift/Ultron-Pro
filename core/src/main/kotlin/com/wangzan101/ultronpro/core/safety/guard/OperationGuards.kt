@@ -15,32 +15,32 @@ import kotlin.math.floor
 enum class Severity(val wire: String) { Warn("warn"), Stop("stop") }
 
 /**
- * Guard code: Click it to identify the sender, stop instructions, stuck reminders, and timeline labels. [wire] is the name written into the tool results and running records, which remains unchanged.
+ * Guard codes: Recognize the sender, stop instructions, stuck reminders, and timeline tags. [wire] is the name of the input tool result and run record, unchanged.
  */
 enum class GuardCode(val wire: String) {
-    /** The action has no effect (the interface remains unchanged after the action). */
+    /** Actions have no effect (the interface remains unchanged after moving). */
     NoProgress("no_progress"),
     /** Return to the same interface state. */
     SameState("same_state"),
-    /** Circles between two or three interface states. */
+    /** Circling between two or three interface states. */
     StateCycle("state_cycle"),
-    /** Multiple consecutive actions have not reached the new state (only remind, not stop). */
+    /** Multiple consecutive actions without reaching the new state (only reminders, no stops). */
     NoNewState("no_new_state"),
-    /** Read repeatedly when the page has not changed. */
+    /** Read repeatedly when the page remains unchanged. */
     ReadLoop("read_loop"),
-    /** The tool fails continuously. */
+    /** Tool fails continuously. */
     TooManyFailures("too_many_failures"),
-    /** Repeating the same command in the sandbox still fails (see SandboxGuard). */
+    /** The same command in the sandbox repeated as is still failed (see SandboxGuard). */
     SandboxLoop("sandbox_loop");
 
     companion object {
-        /** Press [wire] to recognize; if not recognized (written in an older or newer version), it is null. */
+        /** to recognize [wire]; Does not recognize (written in older or newer versions) as null. */
         fun of(wire: String?): GuardCode? = entries.firstOrNull { it.wire == wire }
     }
 }
 
 /**
- * A conclusion from the guard. Reminder ([Severity.Warn]) with [nudge]: a paragraph that explains where the jam is and provides several ways out (sent to the model); there is no stop.
+ * A conclusion from the guards. Reminder ([Severity.Warn]) with [[nudge]: A paragraph explaining where the stucks are and how many ways out there are (sent to the model); No one has stopped it.
  */
 data class GuardVerdict(val code: GuardCode, val severity: Severity, val evidence: JsonObject, val nudge: String? = null) {
     fun toJson(): JsonObject = buildJsonObject {
@@ -49,7 +49,7 @@ data class GuardVerdict(val code: GuardCode, val severity: Severity, val evidenc
     }
 }
 
-/** Stable serialization after key sorting so that parameter order does not affect the signature. */
+/** Stable serialization after key sorting ensures that parameter order does not affect signatures. */
 private fun stable(e: JsonElement): String = when (e) {
     is JsonObject -> e.keys.sorted().joinToString(",", "{", "}") { "${JsonPrimitive(it)}:${stable(e[it]!!)}" }
     is JsonArray -> e.joinToString(",", "[", "]") { stable(it) }
@@ -60,7 +60,7 @@ private fun num(e: JsonElement?): Double? = (e as? JsonPrimitive)?.takeIf { !it.
 
 private val SWIPE_KEYS = listOf("startX", "startY", "endX", "endY")
 
-/** Action signature: Ignore reason, coordinates are rounded to 50, and only the direction of sliding is recorded. */
+/** Action signature: Ignore reason, coordinate to the nearest 50, swipe only remembers direction. */
 fun actionSignature(tool: String, args: JsonObject): String {
     val n = args.toMutableMap()
     n.remove("reason")
@@ -80,38 +80,38 @@ fun actionSignature(tool: String, args: JsonObject): String {
 }
 
 /**
- * One operational guard per mission. Only when the action really has no effect, repeated reading without new content, or the tool fails continuously will it be reminded and finally stopped.
- * Identical clicks/scrolls and already-seen interface fingerprints do not in themselves indicate stagnation; new pages or reads clear the no-progress count.
+ * Each mission is assigned one Operation Guard. Only prompt and ultimately stop when the action truly has no effect, no new content is reread repeatedly, or the tool repeatedly fails.
+ * The same click/scroll and the fingerprint of the interface you have seen do not necessarily mean stagnation; New pages or content reads will clear the No Progress count.
  */
 class OperationGuards(private val stepBudget: Int? = null) {
 
     private var frameId: String? = null
     private var frameHash: Long? = null
     private var acted = false
-    /** The last action has been recorded as "no effect" by the actual effect it reported: the subsequent interface is no longer duplicated by fingerprints. */
+    /** The previous action was marked as "effective" based on its actual effect: the next interface no longer repeats fingerprint recording. */
     private var effectNoted = false
 
-    /** The number of consecutive actions that have no effect. */
+    /** Number of consecutive actions without effect. */
     private var unchanged = 0
     private var unchangedWarnedAt = 0
-    /** In the same round with no effect, there are several times when the tree cannot read the operation position; scrolling alone does not use this evidence to stop early. */
+    /** In the same round of ineffect, there were several times when the tree couldn't read the operation position; Scroll alone to the end without borrowing this evidence to stop early. */
     private var treeBlindActions = 0
 
     /** Each interface state visited (element table fingerprint). */
     private val seenStates = HashSet<Long>()
-    /** The number of times to return to each state and the threshold that has been reminded since the last time you visited the new state. */
+    /** Since the last time you entered a new state, the number of times you have returned to each state and the threshold you have been reminded of. */
     private val visits = HashMap<Long, Int>()
     private val visitsWarnedAt = HashMap<Long, Int>()
-    /** The states seen successively (adjacent ones are different), the most recent ones. */
+    /** The states seen sequentially (with different adjacent ones), and the most recent ones. */
     private val trail = ArrayDeque<Long>()
     private var cycleWarnedAt = 0
-    /** Several actions have been taken since the last time the new state was reached. */
+    /** Since the last time I entered the new state, I have performed a few movements. */
     private var sinceNewState = 0
     private var sinceNewWarnedAt = 0
 
-    /** The count of the task; every time the screen changes [epoch], it is incremented by one, and the count data read in each section is invalid. */
+    /** Task count; Each time the screen changes, [epoch] increments by one; the data counted for each reading paragraph is now void. */
     private val reads = GuardScope(canStop = true)
-    /** Remember what you have read across pages; do not treat old content as new task progress when returning to the same page. */
+    /** Remember what you've read across pages; When returning to the same page, old content is not treated as new progress in the task. */
     private val taskReads = HashSet<Long>()
     private var epoch = 0
 
@@ -125,7 +125,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
     var progressVersion: Long = 0
         private set
 
-    /** The reminder attaches where the card is (guard.<code>, fill in [count]) and the way out; the stop is not attached. */
+    /** Reminders include where the card is (guard.<code> The entry filled in [count]) and the way out; Those who call for a halt do not attach it. */
     private fun verdict(code: GuardCode, severity: Severity, evidence: JsonObject, count: Int, waysOut: Boolean = true, period: Int? = null): List<GuardVerdict> {
         val nudge = if (severity == Severity.Warn) listOfNotNull(
             if (period != null) Feedback.format(LEADS.getValue(code), "count" to count, "states" to period) else Feedback.format(LEADS.getValue(code), "count" to count),
@@ -138,7 +138,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
 
     private fun <T> ArrayDeque<T>.pushCapped(v: T, cap: Int = 10) { addLast(v); if (size > cap) removeFirst() }
 
-    /** An action that will change the interface is done. */
+    /** An action that changes the interface is about to be done. */
     fun noteAction() {
         acted = true
         effectNoted = false
@@ -146,11 +146,11 @@ class OperationGuards(private val stepBudget: Int? = null) {
     }
 
     /**
-     * The actual effects of the action are reported (kind for effect, see core.uistate.EffectKind): no_effect has "no effect" once, and the action is not effective
-     * If there is an obvious change, if you change the app or change the page, then start from scratch; if there are any minor changes, you will also need to start from scratch.
-     * If there are two [treeBlind] ineffectiveness in the same round, be reminded first, and stop when the total number reaches three times: there is no visible change in the screen.
-     * You can neither use the control tree to check the hidden state, nor should you keep trying changing coordinates. When there was only one empty tree evidence, I still took the ordinary stairs.
-     * The lack of results in the previously unrelated rolling is not supported by the "injection of non-responsible" .
+     * The actual effect of the action report (effect kind, see core.uistate.EffectKind): no_effect Record "No effect" once,
+     * If it clearly changes, changes apps, or changes pages, start over; Small local changes are also recalculated from scratch.
+     * If there are two [treeBlind] in the same round without effect, it will be reminded first, and if the total number of times reaches three, it will stop: even the screen shows no visible change.
+     * You shouldn't use the control tree to check the hidden state, nor should you keep trying coordinates. When there was only one empty tree evidence, he still took the regular stairs,
+     * Do not treat previously unrelated scrolling or other ineffective actions as evidence of "injection not responding."
      */
     fun effect(kind: String, treeBlind: Boolean = false): List<GuardVerdict> {
         effectNoted = true
@@ -182,8 +182,8 @@ class OperationGuards(private val stepBudget: Int? = null) {
     }
 
     /**
-     * The model has an interface (reading the interface, or the action results), and [hash] is its fingerprints. Only if the interface is the same after moving, it is not working
-     * (If the action has already reported the effect, it will not be repeated); simply watching it repeatedly does not count. Which state is reached after the action is also used to check back to the same state, go around in circles, and never reach a new state.
+     * The model receives an interface (read the interface or the result of an action), and [hash] is its fingerprint. Only "the interface remains the same after moving" is considered ineffective
+     * (Actions that have already been applied will not be recorded repeatedly); Simply repeating it doesn't count. After the movement, you can see which state you reach to see how you return to the same state, circle around, or never reach the new state.
      */
     fun frame(id: String, hash: Long): List<GuardVerdict> {
         if (frameId == id) return emptyList()
@@ -207,12 +207,12 @@ class OperationGuards(private val stepBudget: Int? = null) {
         if (didAct && !noted) {
             if (same) { unchanged += 1; out += noProgress() } else resetNoEffect()
         }
-        // The old interface cannot prove failure by itself, but merely reminds the model to assess whether there is a new content or a new route.
+        // The old interface itself cannot prove failure; it only prompts the model to evaluate whether there is new content or a change of route.
         if (didAct) out += noNewState()
         return out
     }
 
-    /** Return to a state that has been reached after the action. When going in a circle, it is said by [cycle], which will not be repeated here. */
+    /** After the action, return to a state that has already been reached. Said by [cycle] while in circles, no repeat here. */
     private fun arrived(hash: Long): List<GuardVerdict> {
         val n = (visits[hash] ?: 1) + 1
         visits[hash] = n
@@ -237,10 +237,10 @@ class OperationGuards(private val stepBudget: Int? = null) {
     }
 
     /**
-     * Reading the screen/reading the webpage/webpage script at one time: reading repeatedly when the screen does not change and no effective operations are performed, and no new things can be read (the thing you are looking for is not on this page).
-     * If [fresh] is true, it means that you have read content that you have not read before (such as reading the entire page and changing the starting point), and it does not count as re-reading.
-     * It doesn’t matter if you change the tool or read the script: the page has not changed, the answer is what is existing on the page.
-     * [window] If given, it will be counted separately (read in one call of the page script), and the count of the task will not move.
+     * Reading the screen at once/reading web pages/web scripts: Repeatedly reading without changing the screen or performing effective operations, but nothing new can be found (the item you are looking for is not on this page).
+     * [fresh] True means you have read content you haven't read before (e.g., reading the entire page and changing the starting point), so it's not considered a reread.
+     * Switching tools and scripts counts: the page hasn't changed, the answer is the current content on the page.
+     * [window] Counts are counted separately within it (read in a single call to the page script), but not the count of the task.
      */
     fun read(tool: String, fresh: Boolean, window: GuardScope = reads, fingerprint: Long? = null): List<GuardVerdict> {
         if (fresh) {
@@ -257,13 +257,13 @@ class OperationGuards(private val stepBudget: Int? = null) {
         }, n)
     }
 
-    /** Is this read result the first time it has been read since the last change of the screen. */
+    /** Is this the first time I've read the result since the last change in the image? */
     fun firstSeen(fingerprint: Long, window: GuardScope = reads): Boolean {
         window.sync(epoch)
         return window.seen.add(fingerprint)
     }
 
-    /** The screen has changed (or a valid operation has been performed): previously read counts are no longer counted (all read counts are invalidated together). */
+    /** The screen changes (or an effective operation is performed): previously read counts are no longer counted (all read counts are voided together). */
     fun pageChanged() {
         epoch += 1
     }
@@ -301,10 +301,10 @@ class OperationGuards(private val stepBudget: Int? = null) {
 
     private companion object {
         const val NO_EFFECT = "no_effect"
-        /** Remember the recent status (enough to see the longest circle safety net). */
+        /** Record the most recent states (enough to see the longest circle safety net). */
         const val TRAIL_KEEP = 64
 
-        /** The sentence at the beginning of each reminder saying where the card is (prompts/feedback/tools.md). The guards of the sandbox are a separate matter, not here. */
+        /** The sentence at the beginning of each reminder that says where the stuck is: (prompts/feedback/tools.md). The sandbox guards are handled separately, not here. */
         val LEADS = mapOf(
             GuardCode.NoProgress to "guard.no_progress", GuardCode.SameState to "guard.same_state",
             GuardCode.StateCycle to "guard.state_cycle", GuardCode.NoNewState to "guard.no_new_state", GuardCode.ReadLoop to "guard.read_loop",
@@ -314,8 +314,8 @@ class OperationGuards(private val stepBudget: Int? = null) {
 }
 
 /**
- * Count of a section of reading: the number of times the result fingerprint has been read and the page that has not changed has been read again.
- * When [canStop] is false, the maximum number of reminders is that the task will not be stopped. The read count is invalidated and recalculated when the screen changes ([OperationGuards.pageChanged]).
+ * Count of one-segment reads: fingerprints of results read and the number of times pages remain unchanged.
+ * [canStop] is false at most when the reminder is not aborted. The read count is voided and recounted when the screen changes ([OperationGuards.pageChanged]).
  */
 class GuardScope(val canStop: Boolean) {
     internal val seen = HashSet<Long>()

@@ -18,8 +18,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Mobile phone implementation of audio capability: model call directly uses [model]; the synthesis result is written into `out/audio/` through the workspace file gate;
- * To save the music library, use [AudioExporter] (MediaStore Music/ULTRON-PRO, no storage permission is required).
+ * Mobile implementation of audio capabilities: model calls are directly made using [model]; The synthesis result is written to `out/audio/`] through the workspace file gate;
+ * Save Music Library to [AudioExporter] (MediaStore Music/ULTRON-PRO, no storage permission required).
  */
 class AndroidAudioPort(
     private val context: Context,

@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.cap.sandbox
 import android.content.Context
 import com.wangzan101.ultronpro.core.workspace.SandboxTree
 
-/** The status of the sandbox in the process and the tree lock: given by the App, the settings page, installation, and Agent see the same copy. */
+/** The sandbox's state in the process is the same as the tree lock: provided by the App, and the settings page, installation, and Agent see the same copy. */
 interface SandboxOwner {
     val sandboxState: SandboxState
     val sandboxTree: SandboxTree

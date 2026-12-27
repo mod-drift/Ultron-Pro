@@ -13,8 +13,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * A personality: name, introduction, a set of options and a prompt text. The options and text are spelled into the system prompt words by [com.wangzan101.ultronpro.core.prompt.PersonaPrompt],
- * Fixed header and tail are written in code. Personality carries no tools, powers, memories, or models, nor does it participate in their selection.
+ * A personality: name, bio, a set of options, and a text prompt. Options and body text are splintered into the system prompt by [com.wangzan101.ultronpro.core.prompt.PersonaPrompt],
+ * Fixed heads and tails are written by code. Personalities carry no tools, permissions, memories, or models, nor do they participate in their choices.
  */
 @Serializable
 data class Persona(
@@ -22,22 +22,22 @@ data class Persona(
     val name: String,
     val description: String = "",
     val prompt: String,
-    /** The option selected on the interface; if there is no such item in the old file, it will be the default value. */
+    /** Options selected on the interface; If this item is not present in the old file, all are default values. */
     val style: PersonaStyle = PersonaStyle.DEFAULT,
-    /** Title: The assistant’s self-proclaimed name; leaving it blank is the default ULTRON-PRO. Cleaned by [PersonaPrompt.nickname] before entering the prompt word. */
+    /** Title: the assistant's self-designation; Empty is the default ULTRON-PRO. Before entering the prompt, clean with [PersonaPrompt.nickname]. */
     val nickname: String = "",
-    /** +1 for each save; v1 only retains the latest text, old revisions are not retained. */
+    /** +1 per save; v1 only retains the latest main text; old revisions are not kept. */
     val revision: Int = 1,
     val createdAt: Long = 0,
     val updatedAt: Long = 0,
-    /** v1 does not ship built-in examples; fields are reserved for future release with the package. */
+    /** v1 does not send built-in examples; Fields reserved for later release with the package. */
     val builtin: Boolean = false,
 )
 
-/** The self-title of this set: the cleaned title, if not filled in, it is ULTRON-PRO. */
+/** This set of self-designations: 'cleaned' designation, but if not filled, it's ULTRON-PRO. */
 val Persona.assistant: String get() = PersonaPrompt.nickname(nickname)
 
-/** This set actually changes nothing: the options are all default, there are no instructions, and the title is also default. */
+/** This setup actually changes nothing: all options are by default, no commands, and the way you address them is also by default. */
 val Persona.changesNothing: Boolean
     get() = style.isDefault && prompt.isBlank() && assistant == PersonaPrompt.DEFAULT_NICKNAME
 
@@ -45,19 +45,19 @@ val Persona.changesNothing: Boolean
 private data class PersonaFile(
     val version: Int = 1,
     val personas: List<Persona> = emptyList(),
-    /** The ID of the currently used set selected in the settings; if not, it is null (the old file does not have this item, which means it is not in use). */
+    /** The ID you selected and currently use in settings; Not null (the old file didn't have this item, so it was not used). */
     val active: String? = null,
 )
 
 /**
- * Personal Settings:`files/settings/personas.json`Atom writing, with a version number,Save the original file when you can't read it. `.bad-<Time>` and as empty list.
- * The list of people is not only a list of people, but also a list of the "[activeId]s in use" that was selected in the settings; it was dropped in the same disk as the list
- * Therefore, it will not be used to point to a personality that is no longer there.
- * Does not contain keys and is not encrypted; one copy of the same process is given by [com.wangzan101.ultronpro.UltronProApp].
+ * Personality setting: `files/settings/personas.json`. Atomic write with version number; if unreadable, save the original file as '.bad-<Time>' and leave it as an empty list.
+ * Besides the personality list, also remember to select the "current set" in the settings ([activeId]); It and the list fall together on the same tray,
+ * So it does not appear with a personality that no longer exists.
+ * No keys, no encryption; One copy of the same process, given by [com.wangzan101.ultronpro.UltronProApp].
  */
 class PersonaStore(private val dir: File) {
     private val file = File(dir, "personas.json")
-    // coerceInputValues: Unknown values ​​in the options (future versions, manually modified files) are read by default to prevent the entire file from being regarded as a bad file.
+    // coerceInputValues: Values unknown in the options (future versions, manually modified files) are read by default, preventing the entire file from being treated as corrupt
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
     private val _personas: MutableStateFlow<List<Persona>>
     private val _activeId: MutableStateFlow<String?>
@@ -70,13 +70,13 @@ class PersonaStore(private val dir: File) {
 
     val personas: StateFlow<List<Persona>> = _personas.asStateFlow()
 
-    /** The id of the currently used set selected in the settings; it is not selected, or the selected set has been deleted and is null. */
+    /** The set of IDs selected in the settings and currently in use; The set that was not selected or selected was deleted and marked as null. */
     val activeId: StateFlow<String?> = _activeId.asStateFlow()
 
-    /** The set in use; not null (ULTRON-PRO speaks as usual). */
+    /** The same set he was using; No null (ULTRON-PRO speaking as usual). */
     fun active(): Persona? = get(_activeId.value)
 
-    /** Select a set ([id] must be in the list), or pass null to return the one that is not in use. Returns true if written. */
+    /** Select one set ([id] must be in the list), or pass null to the unused one. Returns true when written in. */
     @Synchronized fun setActive(id: String?): Boolean {
         if (id != null && get(id) == null) return false
         if (id == _activeId.value) return true
@@ -100,8 +100,8 @@ class PersonaStore(private val dir: File) {
     }
 
     /**
-     * Change the one you are currently using and write it down on the spot. If it is not in use yet, use [defaultName] to create a new set and set it as in use (write to the disk at the same time).
-     * Users do not have to "build one personality" before they change; but they do not do anything when they change (options are all default, commands are empty, names are default), so they do not leave a set of empty.
+     * Change to the same set you use, then write it down on the spot. If not in use, create a new set with [defaultName] and set it as active (same drive write).
+     * Users don't need to "create a persona" before adjusting; But if after making changes nothing changes (all options are default, commands are empty, salutation is by default), don't create it, so as not to leave a blank set.
      */
     @Synchronized fun editActive(defaultName: String, change: (Persona) -> Persona): Result<Persona> = runCatching {
         val current = active()
@@ -115,7 +115,7 @@ class PersonaStore(private val dir: File) {
         created
     }
 
-    /** Create a new set of all defaults and set it to be in use: the user creates a new set for immediate adjustment. The all default set will not change the appearance of ULTRON-PRO. */
+    /** Create a fully default set and set it as active: users create new ones to adjust immediately; the fully default set will not cause ULTRON-PRO to change. */
     @Synchronized fun create(name: String): Result<Persona> = runCatching {
         val now = System.currentTimeMillis()
         val persona = Persona(name = name.trim(), prompt = "", createdAt = now, updatedAt = now)
@@ -132,7 +132,7 @@ class PersonaStore(private val dir: File) {
     @Synchronized fun update(persona: Persona): Result<Persona> = runCatching {
         validate(persona)
         val existing = _personas.value.firstOrNull { it.id == persona.id } ?: error("persona not found")
-        // The content is unchanged, the revision numbers are not increased
+        // If the content hasn't changed, don't write or increase the revision number (click the currently selected file on the interface).
         if (persona.copy(revision = existing.revision, createdAt = existing.createdAt, updatedAt = existing.updatedAt, builtin = existing.builtin) == existing) {
             return@runCatching existing
         }
@@ -146,7 +146,7 @@ class PersonaStore(private val dir: File) {
         next
     }
 
-    /** Copy one with the name given by the interface (the "copy" is not the same in the languages), which is too long; the copy is not in use. */
+    /** Make a copy, with the interface naming it (the term "copy" varies by language); if it's too long, just cut it off; What is copied is not actually used. */
     @Synchronized fun duplicate(id: String, name: (String) -> String = { "$it (copy)" }): Result<Persona> = runCatching {
         val source = get(id) ?: error("persona not found")
         val now = System.currentTimeMillis()
@@ -164,7 +164,7 @@ class PersonaStore(private val dir: File) {
         val existing = get(id) ?: return false
         if (existing.builtin) return false
         val next = _personas.value.filterNot { it.id == id }
-        // The same thing that was used: to clear the used disk in the same disk
+        // Deleting is exactly the same method you use: clearing out the ones you use in the same writing drive
         return runCatching { save(next, _activeId.value.takeIf { it != id }); true }.getOrDefault(false)
     }
 
@@ -194,10 +194,10 @@ class PersonaStore(private val dir: File) {
         return runCatching {
             val stored = json.decodeFromString<PersonaFile>(file.readText())
             val personas = stored.personas.filter { ID.matches(it.id) }
-            // The set that must still be on the list
+            // The ones you use must point to the set still in the list (manually edited files and old versions with idle IDs are all ignored).
             Loaded(personas, stored.active?.takeIf { id -> personas.any { it.id == id } })
         }.getOrElse {
-            // Keep the old files that you can't read, don't be covered by the next time they're saved
+            // Keep old files you can't understand—don't overwrite them next time you save them
             runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameBad, dedupe = false) }
             Loaded(emptyList(), null)
         }
@@ -205,7 +205,7 @@ class PersonaStore(private val dir: File) {
 
     companion object {
         const val MAX_DESCRIPTION = 160
-        /** You can save up to this many sets; it is enough without making the list unreadable. */
+        /** At most, I can store so many sets; It's sufficient, but not so bad that the list becomes unreadable. */
         const val MAX_PERSONAS = 20
         private val ID = Regex("[A-Za-z0-9_-]{1,64}")
 

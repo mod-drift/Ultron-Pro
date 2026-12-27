@@ -4,14 +4,14 @@ import com.wangzan101.ultronpro.core.device.DeviceAccess
 import java.net.InetAddress
 import java.net.InetSocketAddress
 
-/** A little bit of movement displayed on the settings page: how many clients have been connected recently and when was the last request. */
+/** A slight movement displayed on the settings page: how many clients have recently connected to it, and when the last request was. */
 data class RemoteActivity(val recentClients: Int = 0, val lastRequestAtMs: Long? = null)
 
 /**
- * Combined entrance for computer connection: sharing HTTP monitoring and authentication, common task API and MCP are connected to the same [RemoteTaskService] in parallel.
- * Only listen to [port];[allowAllInterfaces]. When it is false, it only binds the local loopback 127.0.0.1 (connected and tested via USB computer). When it is true, it binds all network cards.
- * But only connections with private addresses at both ends (LAN, private network) are accepted, and connections from the public network are disconnected on the spot.
- * [token] recognizes connections from anywhere; [loopbackToken] only recognizes connections from the local machine (the computer comes in through `adb forward` and it is a loopback).
+ * Computer connection combined entry point: shared HTTP listening and authentication, regular task APIs and MCP are connected in a single [RemoteTaskService].
+ * Listen only to [port]; [allowAllInterfaces] If set to false, only the local loopback 127.0.0.1 (via USB computer connection and testing) will be bound; if set to true, all network cards will be bound.
+ * But it only accepts connections with private addresses at both ends (LAN or private network), and the public network is immediately disconnected.
+ * [token] Recognize any connection from anywhere; [loopbackToken] Only recognizes loops coming from the local machine (computers entering via `adb forward` are loopbacks).
  */
 class RemoteHost(
     tasks: RemoteTasks,
@@ -25,10 +25,10 @@ class RemoteHost(
     device: DeviceAccess? = null,
     history: RemoteHistory? = null,
     records: RunExportSource? = null,
-    /** Parallel MCP entry (McpEndpoint of core/mcp); when null, only task API. When passing [endpoints] it should also carry the same one. */
+    /** Parallel MCP entry (core/mcp McpEndpoint); When null, only task APIs exist. When you pass [endpoints], it must also bring the same one. */
     protocol: ProtocolEndpoint? = null,
     private val endpoints: RemoteEndpoints = RemoteEndpoints(tasks, serverVersion, clock, device, history, records, protocol = protocol),
-    /** The token issued to each AI ([TokenClients.grantFor]); when it is null, only [token] and [loopbackToken] are recognized. */
+    /** Tokens issued to each AI ([TokenClients.grantFor]); When null, only [token] and [[loopbackToken] are recognized. */
     grants: ((String) -> String?)? = null,
 ) {
     private val access = RemoteAccess(token, clock, loopbackToken = loopbackToken, protocol = protocol, grants = grants)
@@ -39,7 +39,7 @@ class RemoteHost(
 
     fun handle(req: HttpRequest): HttpResponse = access.handle(req, endpoints::handle)
 
-    /** Start listening; throw an exception when the port is occupied and the binding fails. */
+    /** Start monitoring; Throws exception when binding fails such as port occupation. */
     fun start() {
         val s = MiniHttpServer(bindAddress(allowAllInterfaces, port), ::handle, accept = { local, remote ->
             RemoteAccess.privateAddress(local) && RemoteAccess.privateAddress(remote)
@@ -57,7 +57,7 @@ class RemoteHost(
         const val RECENT_MS = 10 * 60_000L
 
         /**
-         * Listening address: all network cards, or only IPv4 loopback 127.0.0.1. Loopback hardcoded into IPv4: `InetAddress.getLoopbackAddress()` on Android may give ::1,
+         * Addresses to listen on: All network cards, or only IPv4 loopback 127.0.0.1. Loopback is written as IPv4: on Android `InetAddress.getLoopbackAddress()` may give ::1,
          * And `adb forward` is connected to 127.0.0.1.
          */
         fun bindAddress(allowAllInterfaces: Boolean, port: Int): InetSocketAddress =

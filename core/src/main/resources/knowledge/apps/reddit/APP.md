@@ -2,40 +2,40 @@
 name: reddit
 display: Reddit
 packages: ["com.reddit.frontpage"]
-aliases: ["reddit", "Reddit"]
+aliases: ["Reddit", "reddit", "Red Di"]
 open: Reddit
-description: Community Forum:
+description: Community forums: Sections, posting, voting, comment replying, and private messages
 ---
 ## What is it?
-Reddit It's a global community forum and content convergence. App,Package Name `com.reddit.frontpage`(Subreddit,Prefix `r/`)Organizations,(Karma)
+Reddit is a global community forum and content aggregation app, named `com.reddit.frontpage`. Content is organized by subreddit (prefix `r/`), where users build community reputation (Karma) through posting, likes, polls, comments, and follow-up interactions.
 
 ## Interface
-The bottom navigation contains five labels.:"Pretty Page (Home) (Communities)+ (Create Post) (Chat)"Inboxes (Inbox)
-- **Home Page**:Home (Self-selected Attention)Popular (Hot.)Watch (Video Stream);(`r/...`)/(Upvote/Downvote)
-- **Community List**: (Custom Feeds)Join (Add)The button.
-- **Poster Details Page**:Click on the card to enter,Full post text or wide media above,There's sorting switches down there.(BestTopNewControversial),,(Reply)
-- **Post Editor**:+Select a community,Select Bar Below the Post Type(Text Text Images Video Link Poll),Centered with Titles and Text Boxes,Add tags and flair(Tab)and NSFWSpoiler Switch,Next / Post
+The bottom navigation includes five tabs: "Home," "Communities," "+ (Create Post)," "Chat," and "Inbox."
+- **Home**: At the top left, you can switch between "Home (Choose Follow)", "Popular", and "Watch (Video Stream)"; On the right are the search magnifier and personal avatar. Post cards display the section name (`r/...`), poster, posting time, title, body or image/video, upvote/downvote button, total comments, and shares.
+- **Community List**: You can view "Recently Visited," "Joined Communities," and "Custom Feeds." At the top of each section, you'll find a section banner, introduction, number of members, and a "Join" button.
+- **Post Details Page**: Click the card to enter. The top is the full post body or full-width media, the bottom has sorting switches (Best, Top, New, Controversial), and the bottom half is a multi-level nested comment tree. Each comment has a folded vertical line to the left, with likes, downvotes, replies below, and shares.
+- **Posting Editor**: Click the '+' in the bottom bar to enter. At the top is the section selector "Select a community," below is the post type selection bar (Text, Images, Video, Link, Poll), the middle is the title and body box, below is "Add tags and flair" as well as NSFW and Spoiler switches, and the upper right corner is the "Next / Post" publishing button.
 
-## Functions
-- **Browse and applaud voting (Upvote/Downvote)**:
-- The post and the comment are accompanied by arrows and arrows.:Click Up Arrow(Upvote)Orange approval.;Click Down Arrow(Downvote)Purple is against it.;
-- **Sending the entire process (Create a Post)**:
-- +,Select a community
-- Title (Title);
-- **Add Required Fill Flair Tab**:Many plates make labelling mandatory,If the top right cornerNext"or "Post* And it's not gonna be a little gray *,Click firstAdd tags and flair*Select one from the list of slides out of the bottom(Like DiscussionNews Wait.)"and a little bit."ApplyOther Organiser,button will only be activated.
-- Post
-- **Poster comments and level responses (Comment & Reply)**:
-- **Comment Post**:Add a comment,Point blue paper plane on the right./
-- **Reply to others' comments**:Reply (Reply),Write and send in the popup response box,
-- **Collapse Comment Tree**:The comment itself or its subordinates can be folded into one line by touching the body of the comment or by long means,
-- **Accumulation Karma (Honorary Score) and the way and the way in which**:
-- Reddit Score divided into the score of the address(Post Karma)Score with comment(Comment Karma)
-- New cumulative points first to the low participation threshold.(Like `r/AskReddit`, `r/casualiama`, `r/aww`)(Press Rising or Hot Sort) Upvote,
-- **Search Field**:
-- First page search is a global search;After entering the specific plate,Prefix display for search bar `r/Board Name`,The search is limited to historical posts and comments in the current community.
+## Features
+- **Views and Upvote/Downvotes**:
+  - Both posts and comments have up and down arrows: clicking the upvote arrow turns orange to indicate support; Click the downvote arrow to turn purple to oppose; Click the highlighted arrow again to revoke the vote.
+- **Create a Post Process**:
+  - Click the "+" bar at the bottom, then search for and select the target section under "Select a community" at the top.
+  - Enter the required "Title"; Type the body, add images, or paste external links according to the selected type.
+  - **Add Required Flair Tags**: Many sections require labeling. If the "Next" or "Post" in the upper right corner is grayed out and unclickable, you need to click "Add tags and flair" to select one (such as Discussion, News, etc.) from the sliding tab list at the bottom, then click "Apply" to apply.
+  - Click "Post" in the top right corner to send it.
+- **Post main post comments and tiered replies (Comment & Reply)**:
+  - **Comment Posts**: Enter your content in the permanent "Add a comment" text box at the bottom of the post details page, then click the blue paper airplane/arrow on the right to appear.
+  - **Reply to others' comments**: Click the arrowed "Reply" button below a specific comment card, then write and send in the pop-up reply box to generate a nested tree reply.
+  - **Collapse Comment Tree**: Tap or long-press the comment body to collapse the comment and all its subordinate sub-replies into one line, making it easy to quickly skip to the next standalone main comment.
+- **Ways and Operations to Accumulate Karma (Reputation Points)**:
+  - Reddit Points are divided into Post Karma and Comment Karma.
+  - New accounts should first accumulate points in the popular sector with a low entry barrier (such as `r/AskReddit`, `r/casualiama`, `r/aww`). Write constructive, highly resonant comments under active discussion posts (sorted by Rising or Hot) to get Upvotes, or share high-quality graphic content in sections that allow new users.
+- **Search Scope**:
+  - Homepage search is site-wide and global; After entering a specific section, the search bar prefix shows `r/Sector name`, and searches are limited to the current community's historical posts and comments.
 
-## Known phenomena
-- **Residues of Status**:If you last quit in a post or in a deep comment area,←
-- **Adults and drama mask (NSFW / Spoiler)**:Default Goss fuzzy content involving sensitivity or extreme,The card has a "18+"or "Spoiler"Identification,Click in the middleYes / ViewThe blogger says that the government is not going to allow the government to do so.
-- **New number and Karma Threshold**:Strict Board()Number of days or minimum number of registered days Karma  AutoModerator Automotive removal of robots,And Inbox
-- **Rating and notification of bullet windows**:Rate Reddit,Not nowNo thanks
+## Known Phenomena
+- **Status Residual**: If you stayed on a post or deep comment section last time, reopening it will directly return to that post. Press the "←" button at the top left to return to the upper section or homepage.
+- **Adult and Spoiler Content Masking (NSFW / Spoiler)**: Content involving sensitive or spoilers is default to Gaussian blur. The card is marked with "18+" or "Spoiler"; you must click the middle "Yes / View" to confirm to remove the blur.
+- **New Account and Karma Threshold**: Strict sectors (such as specific trades, questions, or technical sections) have registration days or minimum Karma filtering rules. If you don't meet the requirements, your post will be automatically removed by the AutoModerator bot, and you'll send a private message in Inbox explaining why.
+- **Rating and notification pop-ups**: Frequently pops up in-app guidance cards like "Rate Reddit" and "Enable notifications"; you need to close them by clicking "Not now" or "No thanks."

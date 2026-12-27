@@ -2,7 +2,7 @@ package com.wangzan101.ultronpro.core.general
 
 import com.wangzan101.ultronpro.core.tool.AgentTool
 
-/** General Tools(Which screen does not belong to?):Wait、Look back.、Ask User、Confirm.、Hand over to user、Addressing obstacles、It's over.、Learning knowledge and skills、Write skills as required by users、Memory、Check the records of the rounds before this conversation.。By the order in which the model is sent。 */
+/** General tools (not on any screen): waiting, review, ask the user, confirm, hand over to the user, handle obstacles, complete the achievement not completed, check knowledge and skills, write down skills as requested by the user, remember, check records from previous rounds of this conversation. In the order they are sent to the model. */
 internal object GeneralGroup {
     val tools: List<AgentTool> = listOf(
         Wait, ViewPastScreens, ViewUserScreen, AskUser, RequestConfirmation, HandToUser, HandleObstacle, EndNotDone,

@@ -26,14 +26,14 @@ data class ApkDownloadState(
 }
 
 /**
- * Manual direct download is handed over to the system; the task number is saved and can still be queried, canceled or installed after the process is restarted. The method is called on the IO thread.
- * The files are placed in the external exclusive directory of this application (other apps cannot read or write), and only one is left at a time; they will be cleared after changing versions, deleting, and installing.
- * Automatic downloads and manual downloads via proxy are performed in-process by ULTRON-PRO in order to bind to Wi-Fi or use an application proxy ([ProxiedApkDownload]).
+ * Manual direct download to the system; Save task numbers, allowing you to query, cancel, or install after process restart. The method is called on the IO thread.
+ * Files are placed in the app's external dedicated directory (which other apps cannot read or write), leaving only one at a time; Replace versions, delete them, and clean them after installation.
+ * Automatic downloads and manual downloads via proxy are performed by ULTRON-PRO within the process to bind Wi-Fi or use application proxies ([[ProxiedApkDownload]).
  */
 class ApkUpdater(
     private val context: Context,
     private val net: NetProxy = NetProxy.shared,
-    /** Current mirroring settings; taken once when downloading starts, changing switches or order during downloading will not affect this time. */
+    /** Current mirror settings; Downloading once at the start of the download; changing the switch or order during the download does not affect this time. */
     private val mirrorSettings: () -> MirrorSettings = { MirrorSettings.OFF },
 ) {
     private val manager = context.getSystemService(DownloadManager::class.java)
@@ -41,14 +41,14 @@ class ApkUpdater(
     private val directory: File get() = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
         ?: error("external files unavailable"), "updates")
     private val file: File? get() = prefs.getString("file", null)?.let { File(directory, it) }
-    /** This one is downloaded by ULTRON-PRO itself. */
+    /** This copy was downloaded by ULTRON-PRO itself. */
     private val viaApp: Boolean get() = prefs.getBoolean("viaApp", false)
 
     @Synchronized
     fun state(release: ReleaseInfo): ApkDownloadState =
         if (prefs.getString("url", null) != release.apkUrl) ApkDownloadState() else recorded()
 
-    /** The current status of the download task noted down; if the task cannot be found in the system, it is considered a failure. */
+    /** The current status of the downloaded task; The system couldn't find this task as a failure. */
     private fun recorded(): ApkDownloadState {
         if (viaApp) return file?.let(proxied::state) ?: ApkDownloadState(DownloadPhase.Failed)
         val id = prefs.getLong("id", -1)
@@ -68,7 +68,7 @@ class ApkUpdater(
     }
 
     @Synchronized
-    /** Automatic downloads pass into the current Wi-Fi, manual downloads use the system default network. */
+    /** Automatically download to the current Wi-Fi; manual download retains the system's default network. */
     fun download(release: ReleaseInfo, wifi: Network? = null) {
         val official = requireNotNull(release.apkUrl)
         ApkIntegrity.requireOfficialUrl(official)
@@ -76,18 +76,18 @@ class ApkUpdater(
         val sources = UpdateMirrors.candidates(official, settings)
         sources.forEach { ApkIntegrity.requireTrustedDownloadUrl(it, official, settings.mirrors) }
         val proxy = net.proxyFor(Uri.parse(official).host.orEmpty())
-        // The "identity" that was downloaded was always the official address: mirror switches or sequences changed, and the same package that had been finished was not re-refined.
-        // The "suspension" is not in transit: the system downloader is sometimes stuck in the pause without automatic recovery, and then the more downloads are cancelled, giving the user a manual continuation.
+        // The download "identity" is always the official address: if the mirror switch or order changes, you don't need to re-download the same package you already downloaded.
+        // "Pause" is not considered in-transit: Sometimes the system downloader gets stuck on pause and does not automatically resume; clicking download again cancels the restart, giving the user a manual resume.
         if (prefs.getString("url", null) == official && state(release).phase in
             listOf(DownloadPhase.Downloading, DownloadPhase.Ready)) return
         cancel()
         val folder = directory
         check(folder.mkdirs() || folder.isDirectory)
-        // The old documents that were left behind when the records were lost were also removed, and only this time were the documents left in the catalogue.
+        // When processes are killed or records are lost, all old files left behind are also cleared; only this one remains in the directory.
         folder.listFiles()?.forEach { it.delete() }
-        // The background cleanup of remove may be later than the next download, and the file name of the old task cannot be reused.
+        // Remove background cleanup may be later than the next download and cannot reuse the filenames of old tasks.
         val target = File(folder, "update-${UUID.randomUUID()}.apk")
-        // The mirror may be more than one, but it has to be changed one by one in a mission; the system downloader can't do it, so the lens is opened by ULTRON-PRO itself.
+        // There may be more than one mirror, and you have to replace them one by one in a single task; The system downloader can't do this, so when the image is enabled, ULTRON-PRO downloads it by itself.
         if (wifi != null || proxy != null || sources.size > 1) {
             check(prefs.edit().putBoolean("viaApp", true).putString("url", official).putString("file", target.name).commit()) { "could not save download" }
             proxied.start(sources, target, wifi) {
@@ -99,7 +99,7 @@ class ApkUpdater(
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle("ULTRON-PRO ${release.version}")
             .setMimeType("application/vnd.android.package-archive")
-            // Only the notification is shown in the download: the notification after completion opens the installation package directly by bypassing the following verification.
+            // Only show notifications during downloads: After completion, the notification will bypass the verification below and open the installation package directly, so no notifications are left behind.
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationUri(Uri.fromFile(target))
         val id = manager.enqueue(request)
@@ -119,7 +119,7 @@ class ApkUpdater(
         check(prefs.edit().clear().commit())
     }
 
-    /** After it has been installed (or a newer version is installed), the downloaded installation package is useless: clear it at startup. Downloading, paused, or failed downloads will be handled by the About page. */
+    /** Once installed (or with an updated version), the installed package is useless: clear it at startup. Downloading, paused, or failed are left for about page handling. */
     @Synchronized
     fun dropInstalled() {
         val target = file ?: return
@@ -130,7 +130,7 @@ class ApkUpdater(
     }
 
     /**
-     * Only accept complete attachments of this application, higher versions, and the same signature; if they fail, delete the file and throw [ApkRejected].
+     * Only accept the full attachments of this app, later versions, and the same signature; If it fails, delete the file and throw it away [ApkRejected].
      * The system installer will then verify the signature again and ask the user to confirm.
      */
     @Synchronized
@@ -168,12 +168,12 @@ class ApkUpdater(
     @Suppress("DEPRECATION")
     private fun installedInfo(flags: Int): PackageInfo = context.packageManager.getPackageInfo(context.packageName, flags)
 
-    /** Current signing certificate; some systems do not provide signingInfo when reading the installation package, and return the old field signatures. */
+    /** Current signature certificate; Some systems do not provide signingInfo when reading the installation package, returning the old signature field. */
     @Suppress("DEPRECATION")
     private fun PackageInfo.signers(): Set<String> =
         (signingInfo?.apkContentsSigners ?: signatures).orEmpty().map { ApkIntegrity.sha256(it.toByteArray()) }.toSet()
 
-    /** Rotated signed packages carry history certificates; there is no history when there are multiple signers. */
+    /** Bags with rotating signatures carry historical certificates; There is no history when multiple signers are present. */
     private fun PackageInfo.signerHistory(): Set<String> {
         val info = signingInfo ?: return emptySet()
         if (info.hasMultipleSigners()) return emptySet()
@@ -181,7 +181,7 @@ class ApkUpdater(
     }
 
     private companion object {
-        /** Only one update is downloaded during the process. */
+        /** Only one update is downloaded within the process. */
         val proxied by lazy {
             ProxiedApkDownload(NetProxy.shared.client(OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS)))
         }

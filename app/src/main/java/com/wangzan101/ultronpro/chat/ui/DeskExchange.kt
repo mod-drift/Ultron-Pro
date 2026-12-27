@@ -38,9 +38,9 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.launch
 
 /**
- * The front desk round is in the line of the dialogue (in prototype form): the user ' s words (the reporting round is not), the front desk ' s words (the same as the other answers, with a tool label on top).
- * Each task dispatched by the front desk in this round has a task card ([deskTaskCards]) under the reply. The progress and tasks you need to handle are all in the card; when reporting files exported with tasks, there is a row of file cards below.
- * Row key is consistent with [chatItemKeys].
+ * The front desk one round in the dialogue is a few lines (based on the prototype): user comments (which round was reported without one), front desk replies (light gray blocks like other answers, with a small tool tag at the top).
+ * The tasks sent out by the front desk this round are shown on a task card ([deskTaskCards]) under the reply, with progress and tasks you need to handle on the card; When reporting files exported with tasks, the following line of file cards is present.
+ * The row key matches [chatItemKeys].
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
@@ -58,9 +58,9 @@ internal fun LazyListScope.deskExchange(
         JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) }
     }
     deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
-    // Report the files from the line with the backstage mission.(Save to Download/UltronPro* And I'm not gonna let you go *),Same file card as under the mission card.
-    // The line of reporting is a small, written application with a back-office mission: a small application card and "Recorded..."
-    // The charts and audio videos in the report are read from the working area of the task session. The images and videos cited in the text are not painted again.
+    // The report line with the file exported from the background task (saved to "Download/ULTRON-PRO") will appear as the file card below the task card
+    // Report the small application created and written in that line with the backend task: just like the task card below, the mini-application card and "Recorded..." will appear below. Revoke"
+    // Images and audio/video in the report are read from the task subsession's workspace. The images and videos already cited in the main text will not be redrawn.
     val owner = ex.deskRef ?: conversationId
     if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm, owner) }
     val photos = ex.deskPhotos
@@ -76,10 +76,10 @@ internal fun LazyListScope.deskExchange(
 }
 
 /**
- * (b) Backstage: light gray, short typed, long covered; three points in the block, " Thinking" and long (endlined);
- * After finishing speaking, the `/workspace/...` pictures and files (drawn pictures and tables made) quoted in the reply are arranged under the block, which is the same as the answer on the task card;
- * The report of that round (if there is no user) is the original result of the background task. The file is in the workspace of the sub-session of that task. Click it to read.
- * In the round that ends without saying anything (only orders are sent), the entire line is not drawn.
+ * Front desk reply: Light gray blocks, short ones with wide text, long ones to cover the area; Add three dots to the 'thinking' block and add 'thinking' to speak while you speak (with a cursor at the end);
+ * After speaking, the referenced `/workspace/...` diagrams and files (drawn diagrams, tables made) are listed below the block, matching the answer on the task card;
+ * The report round (if there are no users) is the original result of the backend task. The file is in the workspace of that task subsession, so click it to read it.
+ * The round that ended without saying a word (only assigned orders) was left blank.
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
@@ -114,7 +114,7 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
     }
 }
 
-/** The following is a list of three points of the grey area that have been set up and "thinking." */
+/** Before he could speak: three undulating dots in the gray block plus the phrase "Thinking about it." */
 @Composable
 private fun Thinking(reduceMotion: Boolean) {
     val c = UltronProTheme.colors
@@ -124,7 +124,7 @@ private fun Thinking(reduceMotion: Boolean) {
     }
 }
 
-/** The front desk is thinking: three small dots that rise and fall in sequence; they remain still when the animation is turned off. */
+/** The receptionist thought: three small dots rising and falling in sequence; Freezes when the animation is off. */
 @Composable
 private fun ThinkingDots(reduceMotion: Boolean) {
     val c = UltronProTheme.colors
@@ -148,7 +148,7 @@ private fun ThinkingDots(reduceMotion: Boolean) {
     }
 }
 
-/** Pictures and videos drawn under the front line: Remember this round, remove those already referenced with `/workspace/...` in the reply body (those have been drawn under the reply). */
+/** Below the front desk line, the images and videos drawn: for this round, remove those already cited with `/workspace/...` in the reply body (those already highlighted below the reply). */
 internal val Exchange.deskPhotos: List<com.wangzan101.ultronpro.core.agent.GeneratedPhoto> get() = notInReply(photos, deskReply) { it.path }
 internal val Exchange.deskVideos: List<com.wangzan101.ultronpro.core.agent.GeneratedVideo> get() = notInReply(videos, deskReply) { it.path }
 

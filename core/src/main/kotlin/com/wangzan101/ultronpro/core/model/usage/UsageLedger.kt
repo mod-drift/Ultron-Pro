@@ -28,10 +28,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-/** The ownership of a grid: which service provider, which model, and which purpose. */
+/** Ownership of a single slot: which service provider, which model, which purpose. */
 data class UsageKey(val providerId: String, val model: String, val purpose: UsagePurpose)
 
-/** The accumulated number in one grid: input (including cache hits), output, cache hit tokens, actual HTTP request times, among which there is no number corresponding to the final usage. */
+/** The total in one grid: the tokens that were input (including cache hits), output hits, cache hits, and the actual number of HTTP requests, without the final usage count. */
 data class UsageCounts(
     val input: Long = 0,
     val output: Long = 0,
@@ -57,10 +57,10 @@ data class UsageCounts(
     }
 }
 
-/** [hour] is the UTC hourly bucket: the hour since 1970-01-01T00:00Z. */
+/** [hour] is the hour of the UTC hourly bucket: starting from 1970-01-01T00:00Z. */
 data class UsageRow(val hour: Long, val key: UsageKey, val counts: UsageCounts)
 
-/** The entire contents of the ledger at this moment; [providerNames] is the name of each service provider at the time of its latest accounting (the service provider will retain it even if it is deleted). */
+/** The entire content of the ledger at this moment; [providerNames] is the name of each service provider at the most recent accounting (the service provider deleted it but kept it). */
 data class UsageSnapshot(val rows: List<UsageRow>, val providerNames: Map<String, String>) {
     companion object {
         val EMPTY = UsageSnapshot(emptyList(), emptyMap())
@@ -68,12 +68,12 @@ data class UsageSnapshot(val rows: List<UsageRow>, val providerNames: Map<String
 }
 
 /**
- * The local token usage ledger is accumulated based on UTC hours. If local midnight falls within the hour, a separate slot for usage after midnight will be used in the daily budget.
- * The local time zone is now available ([zone]): the cell phone changes the time zone when the process is not out, and the breakup and "Today" are counted in the new time zone.
+ * The local token usage ledger is accumulated in UTC hours. If local midnight falls within hours, usage after midnight is saved in a separate slot for daily budget.
+ * Local time zone is taken on time each time ([zone]): If the phone changes the time zone before the process exits, subsequent breakdowns and "today" are counted as the new time zone.
  *
- * Accounting ([record]) only adds one entry to the memory, and it is safe for multiple threads to record at the same time; after changes, [flushDelayMs] will be written out in full by a background thread
- * (Write the temporary file first and then rename it. A power outage will not destroy the original file during writing). When the process is killed, at most the last few seconds will be lost.
- * Only keep the most recent [keepDays] days, older ones are discarded when reading in and writing out. When the file cannot be read (is damaged), the ledger will be restarted as an empty account.
+ * Bookkeeping ([record]) only adds one entry to memory, and multiple threads simultaneously are safe; After changes, the entire [flushDelayMs] is written by a background thread
+ * (Write temporary files first, then rename them; if power cuts halfway through, the original file won't be corrupted). When a process is killed, at most the last few seconds are lost.
+ * Only the most recent [keepDays] days are retained, and earlier ones are discarded during reads and writes. If the file cannot be read (corrupted), it is treated as an empty ledger and restarted.
  */
 class UsageLedger(
     private val file: File,
@@ -98,7 +98,7 @@ class UsageLedger(
     }
 
     private val _version = MutableStateFlow(0L)
-    /** Add one for each entry; the interface will re-count according to it. */
+    /** Add one for each stroke; The interface recounts the data with it. */
     val version: StateFlow<Long> = _version.asStateFlow()
 
     init {
@@ -108,7 +108,7 @@ class UsageLedger(
     override fun record(source: UsageSource, usage: Usage?) = record(source, usage, httpAttempts = 1)
 
     override fun record(source: UsageSource, usage: Usage?, httpAttempts: Int) {
-        // When local packages fail and no request is made, running records are still logically called, but there are no countable times or token in the volume book.
+        // If the local package fails and no requests are ever made, the run log still counts as logical calls, but the usage ledger has no countable counts or tokens.
         if (httpAttempts <= 0 && usage == null) return
         val at = now()
         val hour = Math.floorDiv(at, HOUR_MS)
@@ -133,16 +133,16 @@ class UsageLedger(
         UsageSnapshot(hours.map { (c, n) -> UsageRow(c.hour, c.key, n) }, HashMap(names))
     }
 
-    /** The reported inputs and outputs of active capabilities in the current local calendar day, totaled by each service provider. */
+    /** Active capabilities report inputs plus outputs on the current local calendar day, totaled by all service providers. */
     fun proactiveTokensToday(): Long = tokensToday { it.purpose == UsagePurpose.Proactive }
 
-    /** The number of requests actually issued by the active capability in the current local calendar day, totaled by each service provider; when the service provider does not report the usage, the number of Tokens is 0, rely on it to protect the bottom line. */
+    /** The actual number of requests sent by the proactive capability on the current local calendar day, totaling all service providers; When service providers don't report usage, the token count is zero, relying on it to cover the gap. */
     fun proactiveCallsToday(): Long = today({ it.purpose == UsagePurpose.Proactive }) { it.calls }
 
-    /** Input and output of the grid selected by [key] in the current local calendar day. */
+    /** Input plus output of the cell selected by [key] on the current local calendar day. */
     private fun tokensToday(key: (UsageKey) -> Boolean): Long = today(key) { it.input + it.output }
 
-    /** In the current local calendar day, [amount] is taken from each grid selected by [key] and then totaled. */
+    /** In the current local calendar day, the cells selected in [key] are taken from each cell and then summed. */
     private fun today(key: (UsageKey) -> Boolean, amount: (UsageCounts) -> Long): Long {
         val z = zone()
         val today = Instant.ofEpochMilli(now()).atZone(z).toLocalDate()
@@ -155,7 +155,7 @@ class UsageLedger(
         }
     }
 
-    /** If there are any changes that have not been written out, write them out on the spot (the background thread adjusts them regularly; it can also be adjusted directly before testing and exiting). When writing fails, keep the changes and write again next time. */
+    /** Any changes that haven't been written are written on the spot (backend threads schedule adjustments; You can also directly adjust it before testing and exiting). If you fail, save the changes and write them next time. */
     fun flush() {
         synchronized(writeLock) {
             val text = synchronized(lock) {

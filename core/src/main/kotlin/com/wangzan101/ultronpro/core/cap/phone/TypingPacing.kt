@@ -8,20 +8,20 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 
 /**
- * The rhythm of typing into the input box (pure logic, without touching the input box): People type one word at a time, and the Chinese, Japanese and Korean characters are displayed on the screen one by one through the input method.
- * The speed varies from word to word, and there is an occasional pause after punctuation and spaces. [plan] Arrange a paragraph of words into a series of increasingly longer prefixes and how long to wait before each paragraph;
- *The last paragraph is always the full text.
+ * Typing rhythm into the input box (purely logical, no touching the input box): People type character by character, Chinese, Japanese, and Korean characters appear on the screen one word at a time through the input method,
+ * The speed between words varies, and after punctuation and spaces, pauses occasionally. [plan] Arrange a paragraph into a string of longer and longer prefixes and specify how long to wait before each paragraph;
+ * The last paragraph is always the full text.
  *
- * - A random section of Latin letters, numbers, punctuation, etc. [Limits.latinMs]; each Chinese, Japanese and Korean character, etc. [Limits.cjkMs],
- * Several consecutive ones ([Limits.cjkGroup]) appear on the screen together;
- * - There is a chance ([Limits.pauseChance], doubled after punctuation and spaces) to pause more after each paragraph [Limits.pauseMs];
- * - When there are many words, several words will be combined into one paragraph, up to [Limits.maxSteps] paragraphs; when the total duration exceeds [Limits.maxTotalMs], each paragraph will be shortened proportionally, and long messages will not be typed for several minutes.
- * - Do not split a single word: surrogate pairs, combined diacritics, variant selectors, and zero-width concatenated expression sequences are counted as one with the previous word.
+ * - A randomly selected segment from Latin letters, numbers, punctuation marks, and each character [Limits.latinMs]; Each character in Chinese, Japanese, and Korean scripts, etc. [Limits.cjkMs],
+ *   Several connected ([Limits.cjkGroup]) appear on screen together;
+ * - After each paragraph, there is an opportunity to pause multiple times ([Limits.pauseChance], with punctuation and spaces doubled);
+ * - When there are many characters, several characters are combined into a paragraph, up to [Limits.maxSteps] segments; If the total duration exceeds [Limits.maxTotalMs], each segment is proportionally shortened, and long messages will not last a few minutes.
+ * - Do not split a character: proxy pairs, combination diacritics, variant selectors, and zero-width connection emoticon sequences all count as one character in the preceding one.
  *
- * [Instant] writes the full text at once, without waiting ( "Quick" , test, without rhythm caller using it).
+ * [Instant] Write the entire text at once, without waiting ("fast," testing, or for callers who do not require rhythm).
  */
 class TypingPacing(private val random: Random?, val limits: Limits = Limits()) {
-    /** Duration in milliseconds. */
+    /** Duration: milliseconds. */
     data class Limits(
         val latinMs: LongRange = 60L..170L,
         val cjkMs: LongRange = 160L..380L,
@@ -32,20 +32,20 @@ class TypingPacing(private val random: Random?, val limits: Limits = Limits()) {
         val maxTotalMs: Long = 6_000L,
     ) {
         companion object {
-            /** Limiting the slow-to-be-browsing of App (all App when it comes to like-man): Plays slower, stops more slowly, and has long messages up to 12 seconds. */
+            /** Apps that limit browsing speed (and all apps when "human"): type slower, pause more, and long messages up to 12 seconds. */
             val CAREFUL = Limits(
                 latinMs = 90L..230L, cjkMs = 220L..520L, pauseChance = 0.1, pauseMs = 500L..1_400L, maxSteps = 60, maxTotalMs = 12_000L,
             )
         }
     }
 
-    /** One paragraph: After waiting for [delayMs], the input box will contain the first [end] UTF-16 units of the full text. */
+    /** Paragraph: After [delayMs], the input box will show the first [end] UTF-16 units of the entire text. */
     data class Step(val end: Int, val delayMs: Long)
 
     /** Rhythmic (not [Instant]). */
     val paced: Boolean get() = random != null
 
-    /** Arrange [text] into paragraphs; [Instant] and empty string only have one paragraph (full text, varying). */
+    /** Arrange [text] into segments; [Instant], and when empty, there is only one paragraph (full text, unequal). */
     fun plan(text: String): List<Step> {
         val r = random ?: return listOf(Step(text.length, 0))
         val units = units(text)
@@ -54,7 +54,7 @@ class TypingPacing(private val random: Random?, val limits: Limits = Limits()) {
         val steps = mutableListOf<Step>()
         var i = 0
         while (i < units.size) {
-            //Chinese, Japanese and Korean characters are displayed on the screen one word at a time according to the input method (several consecutive words, not spanning to other words); when there are many words, at least one word per paragraph
+            // Chinese, Japanese, and Korean characters are displayed one word at a time by input method (several connected characters do not cross into other characters); If there are many words, at least per word paragraph
             val group = if (isCjk(text, units[i])) {
                 val want = Pace.pick(r, limits.cjkGroup)
                 var k = 1
@@ -78,15 +78,15 @@ class TypingPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     /**
-     * The rhythm used for this input box: the password box ([secret]) is not segmented (the original text cannot be read, and half the words cannot be checked); the web page box ([web]) that requires pasting to receive the input
-     * Not segmented (the written words cannot be received by the App). These two types are still written once ([Instant]), and the rest follow this rhythm.
+     * The rhythm used for this input box: password box ([secret]) without paragraphs (cannot read back the original text, cannot verify half a passage); You need to paste to receive the input web page box ([web])
+     * No segmentation (the app cannot receive the text you write). These two types are written at once as usual ([Instant]], and the rest follow this rhythm.
      */
     fun forField(web: Boolean, secret: Boolean): TypingPacing = if (web || secret) Instant else this
 
     /**
-     * Press [plan] to write the prefix of [text] into [field] section by section, and leave the full section to the caller (write the entire section and read it back for verification), and wait until the last section is paused before returning.
-     * Read back and check after writing the first paragraph: the box does not accept half a word (the readback does not match or cannot be read out) or stops immediately when writing cannot be entered and returns false. The caller still writes the full text at once.
-     * Returns true when all prefixes are written; returns false when nothing is written when not segmented ([Instant], only one word).
+     * Write the [1] prefix into [field] one by one, leaving the entire paragraph for the caller (write the whole paragraph and read back for verification). After the pause in the last paragraph, return.
+     * After writing the first paragraph, read back to verify: If the box does not accept half-sections (read back incorrectly, cannot be read) or cannot be written, it immediately stops and returns false. The caller writes the entire text at once as usual.
+     * Returns true after writing all prefixes; If not segmented ([Instant], only one character), nothing is written and returns false.
      */
     suspend fun leadIn(field: TextField, text: String, sleep: suspend (Long) -> Unit = { delay(it) }): Boolean {
         val steps = plan(text)
@@ -108,10 +108,10 @@ class TypingPacing(private val random: Random?, val limits: Limits = Limits()) {
         /** Write the entire text at once. */
         val Instant = TypingPacing(null)
 
-        /** Like the rhythm of human typing; [random] can be replaced with a fixed seed (test). */
+        /** The rhythm of a person typing; [random] Can be replaced with fixed seeds (testing). */
         fun human(random: Random = Random.Default, limits: Limits = Limits()) = TypingPacing(random, limits)
 
-        /** The starting point (UTF-16 subscript) of each word in [text]: the sequence of surrogate pairs, additional symbols, variant selectors, zero-width concatenation and the previous word count as one. */
+        /** The starting point of each word in [text] (UTF-16 subscript): proxy pair, diacritic, variant selector, zero-width join sequence, and the preceding word count as one. */
         internal fun units(text: String): List<Int> {
             val out = mutableListOf<Int>()
             var i = 0

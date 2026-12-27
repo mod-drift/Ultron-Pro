@@ -61,7 +61,7 @@ class VendorProtocolsTest {
         assertThrows(ModelError.Server::class.java) { VendorTts.parseVolc("""{"code":40000001,"message":"bad"}""") }
     }
 
-    @Test fun `volc body carries speaker, pcm 24k and speech rate`() {
+    @Test fun `volc body carries speaker pcm 24k and speech rate`() {
         val body = obj(VendorTts.volcBody("Hello", "zh_female_vv_uranus_bigtts", 1.5f))
         assertEquals("zh_female_vv_uranus_bigtts", body.path("req_params", "speaker").string())
         assertEquals("pcm", body.path("req_params", "audio_params", "format").string())
@@ -140,7 +140,7 @@ class VendorProtocolsTest {
         assertEquals(6, decoded.samples.size)
     }
 
-    @Test fun `a wait that runs out of time is a timeout error, cancelling the caller stays a cancellation`() = runBlocking {
+    @Test fun `a wait that runs out of time is a timeout error cancelling the caller stays a cancellation`() = runBlocking {
         val thrown = assertThrows(ModelError.Network::class.java) {
             runBlocking { VendorHttp.within(50, "wait") { delay(60_000); "late" } }
         }
@@ -175,7 +175,7 @@ class VendorProtocolsTest {
         }
     }
 
-    @Test fun `socket open that times out is a timeout error, not a cancellation`() {
+    @Test fun `socket open that times out is a timeout error not a cancellation`() {
         withSilentServer { url ->
             val thrown = assertThrows(ModelError.Network::class.java) {
                 runBlocking { VendorHttp.openSocket(url, OkHttpClient(), timeoutMs = 200) }

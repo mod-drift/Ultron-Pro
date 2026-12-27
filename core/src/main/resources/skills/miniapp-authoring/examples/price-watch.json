@@ -1,68 +1,115 @@
 {
   "manifest": {
     "schema": 1,
-    "name": "Price Tracking",
-    "description": "I'm gonna look at the prices of a few commodities, check out the current prices, and I'm gonna show you how they work",
-    "forUltronPro": "Users want to use \"plus\" when prices are down for a particular commodity; check prices when prices are moving; and \"take the price\" when looking at current prices.",
+    "name": "Price monitoring",
+    "description": "Monitor the prices of a few items, regularly check the current price, and chart price trends",
+    "forUltronPro": "When users want to target a product for a price reduction, they use 'Add Product'; When asking about price trends, check prices; After checking the current price, use 'record price'. The amount is measured in yuan.",
     "tables": {
       "products": {
         "columns": {
-          "name": {"type": "text", "required": true},
-          "url": {"type": "text"},
-          "target": {"type": "money"}
+          "name": {
+            "type": "text",
+            "required": true
+          },
+          "url": {
+            "type": "text"
+          },
+          "target": {
+            "type": "money"
+          }
         }
       },
       "prices": {
         "columns": {
-          "product": {"type": "ref", "ref": "products", "required": true},
-          "price": {"type": "money", "required": true},
-          "at": {"type": "time", "default": "now"}
+          "product": {
+            "type": "ref",
+            "ref": "products",
+            "required": true
+          },
+          "price": {
+            "type": "money",
+            "required": true
+          },
+          "at": {
+            "type": "time",
+            "default": "now"
+          }
         }
       }
     },
     "actions": {
-      "add_product": {"title": "Add Product", "kind": "insert", "table": "products"},
-      "remove_product": {"title": "No more watching", "kind": "delete", "table": "products"},
-      "record_price": {"title": "record price", "kind": "insert", "table": "prices"},
+      "add_product": {
+        "title": "Add goods",
+        "kind": "insert",
+        "table": "products"
+      },
+      "remove_product": {
+        "title": "No more scrutiny",
+        "kind": "delete",
+        "table": "products"
+      },
+      "record_price": {
+        "title": "Record the price",
+        "kind": "insert",
+        "table": "prices"
+      },
       "history": {
-        "title": "Price Trend",
+        "title": "Price trends",
         "kind": "query",
         "table": "prices",
-        "filters": {"product": "product =", "from": "at >="},
+        "filters": {
+          "product": "product =",
+          "from": "at >="
+        },
         "orderBy": "at asc",
         "limit": 1000
       },
       "lowest": {
-        "title": "lowest price",
+        "title": "Lowest price",
         "kind": "aggregate",
         "table": "prices",
-        "groupBy": ["product"],
-        "min": ["price"],
-        "max": ["at"]
+        "groupBy": [
+          "product"
+        ],
+        "min": [
+          "price"
+        ],
+        "max": [
+          "at"
+        ]
       },
       "check_now": {
-        "title": "Watch it now",
+        "title": "Go check it out now",
         "kind": "ask_ultronpro",
-        "goal": "Open the URL of each product in the products table one by one, look at the current price, use miniapp_run to adjust record_price and write it down (fill in the _id of the product for product, and fill in the dollar for price)"
+        "goal": "Open each product URL in the Products table one by one, check the current price, and use miniapp_run to adjust record_price (product fill in the _id, price fill in yuan)"
       }
     },
     "feeds": [
       {
         "id": "daily",
-        "title": "Look at the current price twice a day",
-        "on": {"schedule": {"dailyAt": ["09:00", "21:00"]}},
-        "goal": "Open the URL of each product in the products table one by one to see the current price",
+        "title": "Check the current price twice a day",
+        "on": {
+          "schedule": {
+            "dailyAt": [
+              "09:00",
+              "21:00"
+            ]
+          }
+        },
+        "goal": "Open the URLs of each item in the Products table one by one to check the current price",
         "then": "record_price"
       }
     ],
-    "uses": ["task"],
+    "uses": [
+      "task"
+    ],
     "ui": "ui/index.html"
   },
   "files": [
     {
       "path": "ui/index.html",
-      "content": "<!doctype html>\n<html lang=\"zh\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Price stakeout</title>\n  <link rel=\"stylesheet\" href=\"https://lib.ultronpro.local/1/ultronpro-ui.css\">\n  <script src=\"https://lib.ultronpro.local/1/ultronpro-ui.js\"></script>\n</head>\n<body>\n  <ultronpro-form table=\"products\" action=\"add_product\" fields=\"name,url,target\"></ultronpro-form>\n  <ultronpro-ask action=\"check_now\" params=\"{}\"></ultronpro-ask>\n  <ultronpro-list delete=\"remove_product\" item=\"{{name}} · {{price}}{{target}}\"\n    query=\"SELECT p._id, p._source, p.name, CASE WHEN p.target IS NULL THEN '' ELSE ' · I wanted to wait. ' || printf('%.2f', p.target / 100.0) || ' Dollar' END AS target, coalesce((SELECT 'Current price ' || printf('%.2f', q.price / 100.0) || ' Dollar' FROM prices q WHERE q.product = p._id ORDER BY q.at DESC LIMIT 1), 'I haven't seen the price yet.') AS price FROM products p ORDER BY p._id\"></ultronpro-list>\n  <h3>Recent price trends for commodities</h3>\n  <ultronpro-chart kind=\"line\" x=\"at\" y=\"price\"\n    query=\"SELECT at, price / 100.0 AS price FROM prices WHERE product = (SELECT max(_id) FROM products) ORDER BY at\"></ultronpro-chart>\n  <h3>Minimum price for each commodity</h3>\n  <ultronpro-chart kind=\"bar\" x=\"name\" y=\"low\"\n    query=\"SELECT p.name, min(q.price) / 100.0 AS low FROM prices q JOIN products p ON p._id = q.product GROUP BY q.product ORDER BY p._id\"></ultronpro-chart>\n</body>\n</html>\n"
+      "content": "<!doctype html>\n<html lang=\"zh\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title> price monitoring </title>\n  <link rel=\"stylesheet\" href=\"https://lib.ultronpro.local/1/ultronpro-ui.css\">\n  <script src=\"https://lib.ultronpro.local/1/ultronpro-ui.js\"></script>\n</head>\n<body>\n  <ultronpro-form table=\"products\" action=\"add_product\" fields=\"name,url,target\"></ultronpro-form>\n  <ultronpro-ask action=\"check_now\" params=\"{}\"></ultronpro-ask>\n  <ultronpro-list delete=\"remove_product\" item=\"{{name}} · {{price}}{{target}}\"\n    query=\"SELECT p._id, p._source, p.name, CASE WHEN p.target IS NULL THEN '' ELSE ' · Waiting for ' || printf('%.2f', p.target / 100.0) || ' Yuan' END AS target, coalesce((SELECT 'Current Price ' || printf('%.2f', q.price / 100.0) || ' Yuan' FROM prices q WHERE q.product = p._id ORDER BY q.at DESC LIMIT 1), 'Haven't seen the price yet') AS price FROM products p ORDER BY p._id\" ></ultronpro-list>\n  <h3> the price trends of recently added goods are </h3>\n  <ultronpro-chart kind=\"line\" x=\"at\" y=\"price\"\n    query=\"SELECT at, price / 100.0 AS price FROM prices WHERE product = (SELECT max(_id) FROM products) ORDER BY at\"></ultronpro-chart>\n<h3> the lowest price </h3> recorded for each product\n  <ultronpro-chart kind=\"bar\" x=\"name\" y=\"low\"\n    query=\"SELECT p.name, min(q.price) / 100.0 AS low FROM prices q JOIN products p ON p._id = q.product GROUP BY q.product ORDER BY p._id\"></ultronpro-chart>\n</body>\n</html>\n"
     }
   ],
-  "note": "New price tracking"
+  "note": "New price monitoring is required"
 }

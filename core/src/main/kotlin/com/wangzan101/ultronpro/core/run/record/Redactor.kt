@@ -9,8 +9,8 @@ import kotlinx.serialization.json.booleanOrNull
 import com.wangzan101.ultronpro.core.tool.Verb
 
 /**
- * Run records de-sensitization:Word entered in password box、Like API Key \"and the string shall be recorded as `***`。
- * If the caller is not sure if the target is a password box, it should be handled as if(I'd rather keep it in mind.)。
+ * Run record anonymization: All characters entered in the password box and strings resembling API keys are recorded as `***`.
+ * If the caller is unsure whether the target is a password box, they should handle it as yes (better to keep it underrecord).
  */
 object Redactor {
     const val MASK = "***"
@@ -18,17 +18,17 @@ object Redactor {
     private val SK_KEY = Regex("""\bsk-[A-Za-z0-9_\-]{16,}""")
     private val BEARER = Regex("""\bBearer\s+[A-Za-z0-9._~+/=\-]{8,}""")
     private val GOOGLE_KEY = Regex("""\bAIza[0-9A-Za-z_\-]{30,}""")
-    /** Google Authentication for new format Key:`AQ.` Start,A long line in the back. base64url Character。 */
+    /** Google's new authentication key: starting with `AQ.`, followed by a long string of base64url characters. */
     private val GOOGLE_AUTH_KEY = Regex("""\bAQ\.[0-9A-Za-z_\-]{20,}""")
     private val GITHUB_TOKEN = Regex("""\bgh[pousr]_[A-Za-z0-9]{20,}""")
 
-    /** [secretField]:Port reports this entry is for the password box.。 */
-    /** [verb]:Actions by the Caller(The tools you don't know are: null)。 */
+    /** [secretField]: Port report that the target entered this time is the password box. */
+    /** [verb]: The action performed by the calling tool (unrecognized tool is null). */
     fun args(verb: Verb?, argsJson: String, secretField: Boolean): String {
         if (verb == Verb.MemorySave || verb == Verb.MemoryEdit) return maskFields(argsJson, MEMORY_ARGS)
         if (verb == Verb.Script) return script(argsJson)
         if (verb == Verb.PhoneCommand) return maskFields(argsJson, setOf("command"))
-        // Most of the words sifted at the notice were the names of the people in the notice.、Session Name:Just like the original.
+        // When reading the notification, the phrases screened are mostly names of people or conversation names in the notice: just like the original text read, I don't remember them
         if (verb == Verb.NoticesRead) return maskFields(argsJson, setOf("query"))
         if (verb == Verb.PhoneRun) return phoneRun(argsJson)
         if (verb != Verb.TypeText || !secretField) return text(argsJson)
@@ -36,12 +36,12 @@ object Redactor {
             Json.parseToJsonElement(argsJson) as? JsonObject
         } catch (e: SerializationException) {
             null
-        } ?: return MASK // I can't figure it out, I can't remember the whole thing.,I'd rather lose the message.
+        } ?: return MASK // If you can't parse it, forget the whole paragraph—better to lose information
         val masked = if ("text" in o) JsonObject(o + ("text" to JsonPrimitive(MASK))) else o
         return text(masked.toString())
     }
 
-    /** The input in the conditional cell phone command could be a password.,Type the entire field。 */
+    /** The input in the conditional mobile command might be a password, and the entire paragraph is coded by field. */
     private fun phoneRun(argsJson: String): String {
         val o = try { Json.parseToJsonElement(argsJson) as? JsonObject } catch (e: SerializationException) { null } ?: return MASK
         val commands = o["commands"] as? JsonArray ?: return text(argsJson)
@@ -54,8 +54,8 @@ object Redactor {
     }
 
     /**
-     * web_script Source code for:The words to be entered in the script may be written in any form(Here. ultronpro.type、Save Variables First、Collapse),
-     * and type_text And I don't know if it's a password box.,We'll do it all the way.:Every string in the source code is coded.,Only quote type(Template String `${…}` Location)。
+     * web_script source code: the words to be entered in the script can be written in any form (hand over to ultronpro.type, first store variables, concatenate),
+     * Just like type_text, if it's unclear if it's a password box, just treat it as yes: every string literal in the source code is encoded, leaving only the quotation mark type (template strings are left at the `${…}` position).
      */
     private fun script(argsJson: String): String {
         val o = try { Json.parseToJsonElement(argsJson) as? JsonObject } catch (e: SerializationException) { null } ?: return MASK
@@ -72,21 +72,21 @@ object Redactor {
 
     private val NOTICE_TEXT_FIELDS = setOf("chat", "sender", "text")
 
-    /** Tool results before running logs:The contents of memory、Note written by user when returned(Numbering、Type)。 */
+    /** Before tool results enter the operation record: the content of memory and any notes written by the user when returning them are omitted (numbers and types are recorded as well). */
     fun result(verb: Verb?, content: JsonObject): JsonObject = when (verb) {
         Verb.MemorySearch -> (content["memories"] as? JsonArray)?.let { arr ->
             JsonObject(content + ("memories" to JsonArray(arr.map { m ->
                 (m as? JsonObject)?.let { if ("content" in it) JsonObject(it + ("content" to JsonPrimitive(MASK))) else it } ?: JsonPrimitive(MASK)
             })))
         } ?: content
-        // Read the original notice and the sentence that it wrote without running records(This is only for two days.,We can't keep records.):Time、App、Note the number
+        // The original text of the notification you read and the sentences written according to it are not entered into the running log (the device only keeps it for two days, so you can't use the record to keep it for too long): keep track of the time, apps, and number of entries
         Verb.NoticesRead -> JsonObject(content.mapValues { (k, v) ->
             if ((k == "items" || k == "notes") && v is JsonArray) JsonArray(v.map { item ->
                 (item as? JsonObject)?.let { o -> JsonObject(o.mapValues { (f, x) -> if (f in NOTICE_TEXT_FIELDS) JsonPrimitive(MASK) else x }) } ?: JsonPrimitive(MASK)
             }) else v
         })
-        // Call the alarm.(history_read Mark notice)It's something else. App Original text of the notification:and notices_read The same unreading logs read
-        // (Rounds、Status、Time.)。If you don't cover up,,I'll check the round back on the mission.,The original notice is in the exportable records.
+        // The notification alert round (history_read marked as notice) is the original text of another app's notification: just like what notices_read read, it doesn't enter the runtime
+        // (Record the round, status, and time.) If you don't hide it, check that round in the quest later, and the original notification text will be saved in the exportable record
         Verb.HistoryRead -> noticeOutcomeMasked(content).let { top ->
             (top["turns"] as? JsonArray)?.let { arr ->
                 JsonObject(top + ("turns" to JsonArray(arr.map { t -> (t as? JsonObject)?.let(::noticeOutcomeMasked) ?: t })))
@@ -110,25 +110,25 @@ object Redactor {
     }
 
     private val STRING_LITERAL = Regex("""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
-    /** Template string ${…}:Expression is not a word,Keep your position.,Back and forth type。 */
+    /** The ${...} expression in the template string is not literal; leave the position intact, and encode the characters before and after. */
     private val TEMPLATE_HOLE = Regex("""\$\{[^}]*\}""")
     private val MEMORY_ARGS = setOf("content", "quote", "keywords")
 
-    /** One-time code and something like that.。 */
-    private val CODE_WORD = Regex("""Authentication|Verify|Dynamic Code|Dynamic Password|Confirm code.|Security code|Text message|Password|(?i:\b(?:code|otp|passcode|pin|2fa)\b)""")
-    /** 4–8 Bit Numbers,You can separate a single space or hyphen from a single hyphen(「4 8 2 9 1 3」「482-913」)。 */
+    /** Words like one-time codes. */
+    private val CODE_WORD = Regex("""\u9a8c\u8bc1|\u6821\u9a8c\u7801|\u52a8\u6001\u7801|\u52a8\u6001\u5bc6\u7801|\u786e\u8ba4\u7801|\u5b89\u5168\u7801|\u77ed\u4fe1|\u53e3\u4ee4|(?i:\b(?:code|otp|passcode|pin|2fa)\b)""")
+    /** 4–8 digits with a single space or hyphen in between. */
     private val CODE_DIGITS = Regex(
-        """(?<![\d.¥$€£])(?<!\d,)(?<![¥$€£] )\d(?:[ \-]?\d){3,7}(?!\d)(?!\.\d)(?!,\d{3}(?!\d))""" +
-            // Follow the unit.、Year、Money is the amount.,Not code.
-            """(?!\s*(?:Year|Dollar|Blocks|Angle|min|Hours|sec|Oh, my God.|Month|Day|No. No.|Number of times|individual|People|Annex|Article|Rice|Kilometres|Kilometres|grams|Kilometres|kg|- What?|tons|degrees|℃|°|%|‰|[¥$€£]|(?i:km|kg|mb|gb|kb|ms|cm|mm|mah|rmb|usd|cny)\b))""",
+        """(?<![\d.\u00a5$\u20ac\u00a3])(?<!\d,)(?<![\u00a5$\u20ac\u00a3] )\d(?:[ \-]?\d){3,7}(?!\d)(?!\.\d)(?!,\d{3}(?!\d))""" +
+            // After that, the unit is the quantity, year, and currency, not the code
+            """(?!\s*(?:\u5e74|\u5143|\u5757|\u89d2|\u5206\u949f|\u5c0f\u65f6|\u79d2|\u5929|\u6708|\u65e5|\u53f7|\u6b21|\u4e2a|\u4eba|\u4ef6|\u6761|\u7c73|\u516c\u91cc|\u5343\u7c73|\u514b|\u516c\u65a4|\u5343\u514b|\u65a4|\u5428|\u5ea6|\u2103|\u00b0|%|\u2030|[\u00a5$\u20ac\u00a3]|(?i:km|kg|mb|gb|kb|ms|cm|mm|mah|rmb|usd|cny)\b))""",
     )
-    /** There's a few words between code and words.(It's all in the way.)。 */
+    /** At most a few words (either side counts) between the code and such words. */
     private const val CODE_WINDOW = 24
 
     /**
-     * Tracking data sent out.([com.wangzan101.ultronpro.core.run.trace.TracePayload])♪ Through it ♪:[text] Yes, I do. Key Outside,The one-time code is covered.——
-     * Back and forth. [CODE_WINDOW] It's in one word.「Authentication」「Text message」「code」It's a word. 4–8 Bit Numbers。
-     * Evidence books(Verification、Stay on the plane.)Without it.:Keep the authentication code as it is.,User Ask「What's the authentication code?」It's just time to prove it.。
+     * The tracking data sent out ([com.wangzan101.ultronpro.core.run.trace.TracePayload]) passes through it: [[text] Besides the recognized Key, the one-time code is also covered—
+     * Within [CODE_WINDOW] characters, there are 4–8 digits for words like "verification," "SMS," or "code."
+     * The evidence ledger (for verification, kept locally) does not go through it: the captcha is kept as is, and only when the user asks "What is the captcha?" can it be verified.
      */
     fun evidence(s: String): String {
         val t = text(s)
@@ -146,14 +146,14 @@ object Redactor {
         return BEARER.replace(out, "Bearer $MASK")
     }
 
-    // ---------- Web web network data ----------
+    // ---------- Web Network Data ----------
 
     data class Network(val url: String?, val body: String?, val headers: Map<String, String>?)
 
     /**
-     * Web web network data(Address、Reply Body、Head)We'll pass it before we leave the network records.:Hand over to the model.、Into the evidence.、All the logs are the same.。
-     * Name is a documented search parameter、JSON/Table Fields、The value of the head is recorded as `***`(- I'm not sure.:author、keyword Not really.);
-     * OAuth Back in the jump. code、state Cover it up.;Besides, JWT、Long and thin.(Case Letters with Numbers)Threads、[text] Yes, I do. Key Cover it up.。
+     * Web network data (address, response text, header) must be passed through it before leaving the network records: handed over to the model, entered for verification evidence, and entered into the operation records—all in the same copy.
+     * Query parameters with names like credentials, JSON/form fields, and header values are recorded as `***` (judged by word: author and keyword do not count);
+     * Cover both code and state in OAuth jumpbacks; Additionally, JWTs, long and miscellaneous strings (letters and numbers in both case and case), and [text] recognizable keys are also covered.
      */
     fun network(url: String? = null, body: String? = null, headers: Map<String, String>? = null): Network = Network(
         url = url?.let { values(maskUrl(it), slash = false) },
@@ -162,8 +162,8 @@ object Redactor {
     )
 
     /**
-     * Read Scripts、Site command read data from page(JSON):Same set of rules as the text of the web response.(Fields by Name、JWT、Long, mixed string.、Key),
-     * It's just a long line of slash-and-slash.(It's often got a web site.,We'll split up the sections.)。
+     * Read scripts and site commands Data read from the page (JSON): same rules as the network response body (credential name fields, JWT, long and miscellaneous strings, Key),
+     * It's just a long thread that doesn't cross slashes (results often include URLs, so you can look at each segment of the path separately).
      */
     fun pageData(s: String): String = values(maskBody(s), slash = false)
 
@@ -176,7 +176,7 @@ object Redactor {
     private val CASE_BOUNDARY = Regex("(?<=[a-z0-9])(?=[A-Z])")
     private val WORD_SPLIT = Regex("[^A-Za-z0-9]+")
 
-    /** Name unwritten.(Ellipse、Underline、Hyphenation)There's a verb behind it.。 */
+    /** Names are broken down by word (hump, underscore, hyphen) and then have words that act like credentials. */
     internal fun secretName(name: String): Boolean {
         val words = name.split(WORD_SPLIT).flatMap { it.split(CASE_BOUNDARY) }.map { it.lowercase() }.filter { it.isNotEmpty() }
         return words.any { it in SECRET_WORDS } || words.joinToString("") in SECRET_COMPOUNDS
@@ -185,7 +185,7 @@ object Redactor {
     private val OAUTH_MARKERS = setOf("state", "redirect_uri", "client_id", "code_verifier")
     private val OAUTH_RESULTS = setOf("code", "state")
 
-    /** In a query string or clip a=b&c=d:Cover up by the value of the name.;Yeah. OAuth Back jumps.(Yes. state Wait.,And... code Or evidence.)- Put it on. code、state Cover it up.。[bareKey]:Single key It's a piece of evidence.。 */
+    /** In the query string or fragment, a=b&c=d: the credential name value is obscured; For example, OAuth bounces (with state, etc., and with code or credentials) that also cover the code and state. [bareKey]: A single key is also considered a credential. */
     private fun maskParams(q: String, bareKey: Boolean): String {
         val parts = q.split('&')
         val names = parts.map { it.substringBefore('=').lowercase() }
@@ -223,7 +223,7 @@ object Redactor {
     private val LONG_WITH_SLASH = Regex("""[A-Za-z0-9_\-+/=]{32,}""")
     private val LONG = Regex("""[A-Za-z0-9_\-+=]{32,}""")
 
-    /** Value JWT、Long, mixed string.、Known Formats Key。I don't know if I'm gonna cross the slash.(We'll split up the sections.)。 */
+    /** JWT in the value, a long and complex string, a key in a known format. Do not cross slashes in the address (view each segment of the path separately). */
     private fun values(s: String, slash: Boolean): String {
         var out = JWT.replace(s, MASK)
         out = (if (slash) LONG_WITH_SLASH else LONG).replace(out) { m ->

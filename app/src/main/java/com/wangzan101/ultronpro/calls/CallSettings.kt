@@ -92,8 +92,8 @@ class CallSettings(
     }
 
     /**
-     * After the first AI call, ask "Are the two voices sound normal?": only once each installation is installed.
-     * Returns true to indicate that it is time to ask this time (and has been remembered to ask).
+     * After the first AI call is over, ask "Is the sound on both sides normal?": This question is only asked once per installation.
+     * Returning true indicates that it is time to ask (and has been remembered to ask).
      */
     @Synchronized
     internal fun claimAudioCheck(): Boolean =
@@ -137,12 +137,12 @@ class CallSettings(
             incomingScope = (prefs.getString("incoming_scope", null)?.let { name ->
                 IncomingScope.entries.find { it.name == name } ?: IncomingScope.LIST
             } ?: when {
-                // The early version only contains a list of allow_all:'s settings, with new defaults that have never been saved
+                // Earlier versions only saved allow_all: the inheritance list that has been saved, and the new default (unknown number) is used for those that have never been saved.
                 prefs.getBoolean("allow_all", false) -> IncomingScope.ALL
                 prefs.contains("allow_all") -> IncomingScope.LIST
                 else -> defaults.incomingScope
             }).let { scope ->
-                // The old version of the default "list only" never filled out a number: it was an old default, not a user's choice, by a new default (a strange number). This version was stored once
+                // The default of the old version is "Only answer the list" and the number has never been filled in: that is the old default value, not the user's choice, press the new default (unknown number). This version has been saved since it was saved once.
                 val emptyOldDefault = scope == IncomingScope.LIST && !prefs.contains(SCOPE_CHOSEN) &&
                     prefs.getStringSet("allowlist", emptySet()).isNullOrEmpty()
                 if (emptyOldDefault) defaults.incomingScope else scope
@@ -158,7 +158,7 @@ class CallSettings(
                 .take(CallPolicy.MAX_ALLOWED_NUMBERS).toSet(),
             autoAnswerPausedUntilMs = prefs.getLong("auto_answer_paused_until_ms", 0L)
                 .takeIf { it > System.currentTimeMillis() },
-            //The maximum call duration of AI is set by ULTRON-PRO (not released); if other values have been set before, the default will be used.
+            // The maximum call duration of AI is set by ULTRON-PRO (not released); if other values have been set before, the default will be used.
             maxCallSeconds = CallPolicy.DEFAULT_SECONDS,
             audioMode = prefs.getString("audio_mode", null)?.let(CallAudioMode::valueOf) ?: defaults.audioMode,
             credentialsConfigured = runCatching { readLegacyCredentials() }.getOrNull() != null,

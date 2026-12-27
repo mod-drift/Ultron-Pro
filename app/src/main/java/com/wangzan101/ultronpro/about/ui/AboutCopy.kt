@@ -6,7 +6,7 @@ import com.wangzan101.ultronpro.about.CheckStatus
 import com.wangzan101.ultronpro.about.UltronProLinks
 import com.wangzan101.ultronpro.about.UpdateState
 
-/** The text of the page, as well as the "Check Update" line, the setting of the first page, the "ULTRON-PRO" line, the hint on the sidebar entry. */
+/** About the page text, the "Check for Updates" line, the settings homepage "About ULTRON-PRO" line, and how to display the prompts on the sidebar entry. */
 object AboutCopy {
     val TITLE: String get() = tr(R.string.settings_about)
     val TAGLINE: String get() = tr(R.string.about_tagline)
@@ -65,11 +65,11 @@ object AboutCopy {
     fun available(version: String): String = tr(R.string.about_available, version)
     fun updateTitle(version: String): String = tr(R.string.about_update_title, version)
 
-    /** Current 0.1.0 Beta · 2026-11-05 Release;Only the current version is written when the date of release is unknown. */
+    /** "Current 0.1.0 Beta · Published on 2026-11-05"; When the release date is unknown, only the current version is written. */
     fun updateSub(current: String, beta: Boolean, date: String?): String =
         tr(R.string.about_current, current + if (beta) " $BETA" else "") + (date?.let { tr(R.string.about_released_on, it) } ?: "")
 
-    /** Check for updates on the right: a new version with red dots is being searched; no one has ever checked for anything. */
+    /** Right side of the "Check Updates" line: Checking in circle, new version number with red dot, checked once for results; Never checked and wrote nothing. */
     data class CheckValue(val text: String?, val dot: Boolean = false, val spinner: Boolean = false, val highlight: Boolean = false)
 
     fun checkValue(s: UpdateState): CheckValue = when {
@@ -80,7 +80,7 @@ object AboutCopy {
         else -> CheckValue(null)
     }
 
-    /** Sets the first page on the right of the line "ULTRON-PRO": there is a new version of "x to update" with a red dot, or the current version number. */
+    /** On the homepage under "About ULTRON-PRO," on the right side: if there is a new version, write "x" with a red dot; otherwise, write the current version number. */
     fun settingsValue(updateVersion: String?, versionName: String): CheckValue =
         if (updateVersion != null) CheckValue(available(updateVersion), dot = true, highlight = true)
         else CheckValue(versionName.takeIf { it.isNotEmpty() })

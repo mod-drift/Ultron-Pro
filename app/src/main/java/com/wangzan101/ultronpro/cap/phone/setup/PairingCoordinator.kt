@@ -34,34 +34,34 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The whole process of pairing: find the pairing window, read the pairing code ([PairingCodeReader]) by yourself when it is open without any obstacles,
- * If it cannot be read, pop up the notification of the input box, hand the code to the built-in assistant [control], and display the result.
- * Follow the process, not the interface (the ULTRON-PRO interface is no longer in the foreground when the user looks at the pairing code in the system settings): Create a copy by [com.wangzan101.ultronpro.cap.phone.PhoneServices].
+ * The entire pairing process: find the pairing window, read the matching code yourself when Barrier-Free is open ([PairingCodeReader]),
+ * If you can't read it, pop up a notification with the input box, hand the code to the built-in assistant [control], and display the result.
+ * Follow the process, not the interface (when the user checks the pairing code in system settings, the ULTRON-PRO interface is no longer in the foreground): create a copy by [com.wangzan101.ultronpro.cap.phone.PhoneServices].
  */
 class PairingCoordinator(context: Context, private val control: BuiltinShellControl) {
     private val app = context.applicationContext
-    /** Actions such as pairing, retrying, and unpairing are also run here: they must be completed even when the interface is closed. */
+    /** Actions like pairing, retrying, and unpairing are also handled here: you have to finish them even when the interface is closed. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var watch: Job? = null
     private val deadline = SlidingDeadline(WINDOW_MS) { SystemClock.elapsedRealtime() }
-    /** What is displayed on the notification at this moment; check it before reminding again. If it has been changed to something else (such as just filling in the code), the old one will not be played again. */
+    /** Displayed on the notification at this moment; Reminder again, check before checking: if you have already switched to another one (like just filled in a code), it won't play the old one. */
     @Volatile private var shown: PairingNotice? = null
     private val _repairing = MutableStateFlow(false)
-    /** The user has requested "rematching" and the new pair has not yet started: the assistant has to wait for the new pair even if he is running. */
+    /** If the user clicks "rematch" and the new pairing hasn't started yet, the assistant will have to wait for the new pairing even if it's running. */
     val repairing: StateFlow<Boolean> = _repairing
     /**
-     * The ‘symmetry’ is the only time that the [submit] has been able to get a new “symmetry” in the last two years.
-     * The notification will no longer pop up an error or input box in the state before filling in the code, nor will the tracking end at this time, see [PairingNotice.follow].
+     * After entering the code, before pairing starts (from [[submit] until [[pair] changes the status to "Pairing"): during this period, notifications will always be "Pairing."
+     * Notifications no longer pop up errors or input boxes as they were before entering the code, nor do they end tracking at this point. See [PairingNotice.follow].
      */
     @Volatile private var submitted = false
-    /** Distinguish between the guide actually paired this time and the paired assistant reconnecting on its own. */
+    /** Distinguish between the actual paired wizard and the assistant that has already been paired and reconnects automatically. */
     @Volatile private var pairingAttempted = false
 
     fun startRepair() { _repairing.value = true }
 
     fun cancelRepair() { _repairing.value = false }
 
-    /** Start with a matchup: the waiting for rematching (in case the old state in operation is pre-finished) and the waiting for the code ([submitted]) is over once the state is "working". */
+    /** Start pairing: Once the status changes to "Pairing," the waiting for re-pairing ends (to avoid being preemptively marked as complete by the old running state) and waiting after entering the code ([submitted]). */
     suspend fun pair(code: String, port: Int?) = coroutineScope {
         Log.i(TAG, "pairing with ${if (port != null) "port $port" else "the found port"}")
         pairingAttempted = true
@@ -82,7 +82,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         }
     }
 
-    /** Start looking at the matching; if you are already looking, the time limit will be recalculated from now on [WINDOW_MS] instead of starting over again (to avoid being notified and starting from the beginning). */
+    /** Start watching the pairing; If you're already watching, reset the time limit from now [WINDOW_MS], without repeating it (to avoid the notification restarting from the beginning). */
     fun begin() = begin(discover = true)
 
     @Synchronized
@@ -98,20 +98,20 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         watch = scope.launch {
             val reader = launch { PairingCodeReader.run(app, control, this@PairingCoordinator) }
             val notices = launch {
-                // The three were sent to combine by a coordinated process, not necessarily in the order of change (first "in the process of matching" may be later): each time, the value is the current.
-                // Inverse reading by writing: pair to write "Pairing" and clear repairing and submitted
+                // Each of the three items is sent into the combine by a coroutine, and the order of delivery may not be the order of change (the "pairing" changed first may arrive later): each time is calculated based on the current value.
+                // Read in reverse order by write: pair first writes "pairing," then clears repairing and submitted
                 combine(control.status, control.pairingDiscovery, _repairing) { _, _, _ ->
                     val pending = submitted
                     val r = _repairing.value
                     val status = control.status.value
-                    // The engine retains the port to which the reply is received before the wrong state of the pair is published.
+                    // Before publishing the status of a pairing code error, the engine reserves the port where the reply is received.
                     val discovery = control.pairingDiscovery.value
                     PairingNotice.follow(status, discovery, r, pending)
                 }
                     .distinctUntilChanged()
                     .onEach { (notice, done) -> Log.i(TAG, "notice ${notice?.let { it::class.simpleName } ?: "none"} (discovery ${control.pairingDiscovery.value}, status ${control.status.value})${if (done) "; done" else ""}") }
                     .transformWhile { emit(it.first); !it.second }
-                    // The change of status takes away the ejection and reminder that it is not yet in place
+                    // Once the state changes, you can discard any pop-ups or reminders that haven't reached the right time
                     .collectLatest { notice ->
                         if (notice == null) return@collectLatest
                         post(notice)
@@ -136,7 +136,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         }.onFailure { UltronProLog.w(TAG, "could not return to ULTRON-PRO after pairing", it) }
     }
 
-    /** Send [notice]; if no one pays attention to it, it will be played again after a while. There is an upper limit on the number of times. */
+    /** Issue [notice]; If no one pays attention, play again after a while, with a limit on the number of times. */
     private suspend fun post(notice: PairingNotice) {
         delay(PairingNotice.delayBefore(notice, autoRead = ScreenAccessibility.instance.value != null))
         show(notice)
@@ -171,8 +171,8 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
     }
 
     /**
-     * Not a 6 bit number refilled in place, not tried, returned to null; right away, replace it with "in pairing" before entering a box is rounded
-     * Return this pairing (notify the other party to wait for it to finish before ending the broadcast, see [PairingCodeInput]).
+     * The code entered in the notification or guide page. If it's not a 6-digit number, it prompts you to refill it on the spot, don't try, and return null; If yes, immediately switch to "Pairing" to avoid the input box spinning in circles,
+     * Return to this pairing (notify the other side to wait for it to finish before ending the broadcast, see [PairingCodeInput]).
      */
     fun submit(raw: String, port: Int?): Job? {
         val code = PairingCode.normalize(raw)
@@ -189,14 +189,14 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
 
     private companion object {
         const val TAG = "UltronProPairing"
-        /** The pairing window is open for a limited time; if it has not been matched for so long since the last [begin], it will not be searched again, and it will start again next time [begin]. */
+        /** The pairing window is open for a limited time; If it hasn't been matched for so long since the last [begin], don't look again; next time [begin] will start again. */
         const val WINDOW_MS = 10 * 60_000L
     }
 }
 
 /**
- * Notify the placement point of the input box. The system may freeze the ULTRON-PRO in the background: unfreeze it first when receiving the broadcast, and may freeze it immediately as soon as the broadcast ends.
- * Pairing stopped halfway. Therefore, wait until the pairing is completed (or at most [HOLD_MS]) before ending the broadcast. During this time, the process is considered to be processing the broadcast and will not be frozen in the background.
+ * Drop point of the notification input box. The system may freeze the ULTRON-PRO in the background: when receiving a broadcast, it first unfreezes; once the broadcast ends, it may freeze immediately,
+ * The pairing stopped halfway. So wait until pairing is complete (or at most [HOLD_MS]) before ending the broadcast. During this time, the process is considered processing the broadcast and will not be frozen as a background event.
  */
 open class PairingCodeInput : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -215,7 +215,7 @@ open class PairingCodeInput : BroadcastReceiver() {
     }
 
     private companion object {
-        /** The shortest 10 seconds are not completed, so leave a spare. Enough to find a pair of ports (5 seconds); the subsequent connection is frozen later, and the match is already recorded. */
+        /** If the broadcast does not end within 10 seconds, it is considered unresponsive and leaves room for the broadcast. Enough to find the pairing port (5 seconds) before pairing; The subsequent connection freeze only happened a little later, and the pairing was already recorded. */
         const val HOLD_MS = 8_000L
     }
 }

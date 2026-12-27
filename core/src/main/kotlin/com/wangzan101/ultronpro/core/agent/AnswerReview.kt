@@ -15,24 +15,24 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Check the task status before submitting the answer. */
+/** Answer the task status to be reviewed before handing it over. */
 internal data class ReviewFacts(
-    /** The tools for this task have been adjusted (the ones that have not been adjusted are chat and common sense, and there is no material to check). */
+    /** This task has checked tools (the only parts I haven't checked are chat and common sense, so there are no materials to verify). */
     val acted: Boolean,
-    /** Has done something external or irreversible (has allowed such an action, or handed over payment to the user). */
+    /** Have done external or irreversible actions (such as allowing such actions or handing over payments to users). */
     val outward: Boolean,
-    /** It has not been re-read since the most recent action that changed the status: the answer is that no one has read the result. */
+    /** The last time I changed my state, I haven't reread it: no one has seen the answer I said. */
     val unreadChange: Boolean,
 )
 
 /**
- * Verification before final answer submission. Come according to risk, no return:
- * - This task has not been checked with a single tool (you can answer it in chat, common sense, and dialogue): not checked, not checked.
- * - Literal check ([Grounding.check]): The numbers, numbers, dates, citations and stated calculations (a operator b = c) in the answer must have the original text in the materials read for this task.
- * If the answer contains such facts and everything is correct, it is considered verified; if the answer does not contain such facts and there is literally nothing to verify, it is considered unverified.
- * - If you have done something external or irreversible, you have not re-read it after the last action to change the state, or if the literal verification does not match, please also check the model ([Verifier]); it will be considered verified only if it passes.
- * When there are unmatched conclusions ([Review.gaps], [Review.objections]), the loop will be returned to the model; if not, these points will be marked as unconfirmed and handed over (see AgentLoop).
- * Sources ([Review.sources]) are also found here by code ([AnswerSources]).
+ * Final answers are checked before handing them over. Return by risk, no back-and-forth:
+ * - I haven't used any tools for this task (I can answer it in chat, common sense, or dialogue): No verification, no verification.
+ * - Literal check ([Grounding.check]): The numbers, numbers, dates, citations, and written expressions (a operator b = c) in the answer must have the original text in the material read in this task.
+ *   If the answers contain such facts and all match, it counts as verification; There were no such facts in the answers; literally, there was nothing to verify, so it was considered unchecked.
+ * - If you have done external or irreversible actions, haven't reread the last state change, or if the literal check doesn't match, please check the model ([Verifier]); It only considered verification as passing a pass.
+ * If the conclusion contains missing ([Review.gaps], [[Review.objections]), the loop returns to the model once; If that fails, mark these areas as unconfirmed and delivered (see AgentLoop).
+ * The source ([Review.sources]) can also be found here by code ([[AnswerSources]).
  */
 internal class AnswerReview(
     private val tools: ToolDispatcher,
@@ -40,14 +40,14 @@ internal class AnswerReview(
     private val emit: (RunEvent) -> Unit,
     private val now: () -> Long,
 ) {
-    /** The product path only sorts out the sources and does not initiate another round of verification for the final reply. */
+    /** The product path only compiles the source and does not initiate another round of verification for the final response. */
     suspend fun sourcesOnly(goal: String, answer: String, media: Map<Int, List<Int>>): List<AnswerSource> =
         AnswerSources.of(tools.evidence(fresh = false).ledger, goal, answer, media)
 
     /**
-     * [gaps] are the places in the answer that cannot be found in the materials I read, and [objections] are the reasons why the verification model was not completed; the two together are [unconfirmed].
-     * [reviewed] is false, which means nothing has been verified (nothing can be verified, and no model is requested to be verified); [verified] is true only when it has been verified and everything is correct.
-     * [note] is the reason why the verifier failed to verify; [verdict] is the conclusion of the verification model (unless it is null).
+     * [gaps] refers to the few places in the response that cannot be found in the materials read, [[objections] is the reason why the verification model was not completed; Together, the two form [unconfirmed].
+     * [reviewed] means false means nothing was checked (no verifiable, no model verification); [verified] is true only when checked and all matches correctly.
+     * [note] is the reason the checker failed to verify; [verdict] is the conclusion of the verification model (without asking it to be null).
      */
     class Review(
         val gaps: List<String> = emptyList(), val objections: List<String> = emptyList(), val sources: List<AnswerSource> = emptyList(),
@@ -56,13 +56,13 @@ internal class AnswerReview(
         val unconfirmed: List<String> get() = (gaps + objections).distinct()
     }
 
-    /** Check the answer given by the [step] step. [media]: Image number saved at each step; [verifying]: adjust the model when you want to verify it (the interface displays "validation is in progress " ). */
+    /** Review the answer given in step [[step]. [media]: The number of the saved screen at each step; [verifying]: To verify the model, first adjust it (the interface shows "Verifying"). */
     suspend fun review(
         goal: String, answer: String, step: Int, facts: ReviewFacts, earlierGoals: List<String>, media: Map<Int, List<Int>>, verifying: () -> Unit,
     ): Review {
         if (!facts.acted) return Review(reviewed = false, verified = false)
         val v = verifier
-        // The only word check is the book (last read in it) and not reread; the interface at this point is reread only when the model is verified
+        // Literal verification only looks at the ledger (the most recent read is already inside), without re-reading; Only reread the current interface when verifying the model
         val read = tools.evidence(fresh = false)
         val sources = AnswerSources.of(read.ledger, goal, answer, media)
         val g = Grounding.check(goal, answer, read.sources(read.ledger.forAnswer(goal, answer)), read.today)
@@ -78,7 +78,7 @@ internal class AnswerReview(
         emit(RunEvent.Verifier(now(), r.verdict.wire, RunEvent.clip(Redactor.text(detailOf(r).toString())), step))
         return when (r.verdict) {
             Verdict.Pass -> Review(sources = sources, verdict = r.verdict)
-            // The standard is the user's original, and the "standard" that is not met is the original: the reason is clear
+            // The standard is just the user's original words; the unmet "standard" is the original statement itself: clearly stating the reasons given by the checker
             Verdict.Fail -> Review(gaps = gaps, objections = listOf(r.reason).filter(String::isNotBlank), sources = sources, verified = false, verdict = r.verdict)
             Verdict.CannotVerify -> (gaps + r.notFound).distinct().let { missing ->
                 Review(gaps = missing, sources = sources, verified = false, note = r.reason, verdict = r.verdict)

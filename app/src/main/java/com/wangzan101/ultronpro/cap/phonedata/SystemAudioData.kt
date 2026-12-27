@@ -15,8 +15,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The voice of the recording phone is playing: the embedded assistant is recorded as shell (see ShellSystemAudio), where the WAV is stored in "music 3KTULTRON-PRO"
- * Use copy_media_to_workspace to copy the model into the workspace for transcoding. When the assistant is not available, truthfully report that the assistant is unavailable and it will not affect anything else.
+ * Recording the sound playing on your phone: the built-in assistant records as a shell (see ShellSystemAudio), saving the WAV to "Music/ULTRON-PRO",
+ * The model is then copied into the workspace using copy_media_to_workspace for transcription. When the assistant is absent, truthfully report that they are unavailable, but it does not affect anything else.
  */
 internal class SystemAudioData(private val context: Context, private val broker: ShellBroker) {
     suspend fun record(args: JsonObject): JsonObject = withContext(Dispatchers.IO) {

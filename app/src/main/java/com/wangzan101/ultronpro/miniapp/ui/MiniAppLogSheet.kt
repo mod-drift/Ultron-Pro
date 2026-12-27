@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-/** Result of revocation: withdrawn, withdrawn but subsequently changed and disappeared, partially withdrawn (skipped and then changed), already withdrawn before, nothing to be withdrawn, failed to withdraw. */
+/** Result of revocation: withdrawn, withdrawn but later modified, partially withdrawn (skipped and then revised), already withdrawn before, nothing left to withdraw, failed to withdraw. */
 enum class UndoOutcome(@StringRes val message: Int) {
     Done(R.string.miniapp_ui_undone),
     EditsRemoved(R.string.miniapp_log_undo_removed_edits),
@@ -42,8 +42,8 @@ enum class UndoOutcome(@StringRes val message: Int) {
 }
 
 /**
- * The results of the revocation are as they say: when the engine writes about skipping in note, it only takes a part, not "repeated";
- * The only note that was removed was the "line that was later modified when the insertion was withdrawn" ([UNDO_REMOVED_EDITS]), but the change was not made.
+ * Tell the truth about the result of the revocation: when the engine writes what to skip in the note, it only withdraws part of it and does not say it as "revoked";
+ * In the note, if there is only "undo the line that was modified after the insertion" ([UNDO_REMOVED_EDITS]), it will be undone, but the changes will be gone.
  */
 internal fun undoOutcome(r: ActionResult?): UndoOutcome = when {
     r is ActionResult.Wrote -> when {
@@ -56,7 +56,7 @@ internal fun undoOutcome(r: ActionResult?): UndoOutcome = when {
     else -> UndoOutcome.Failed
 }
 
-/** Type of source written (`user`, `ultronpro:…`, `mcp`, `feed:…`, `script:…`, `import`) with a name written in the panel. */
+/** The type of writing source (`user`, `ultronpro:…`, `mcp`, `feed:…`, `script:…`, `import`) is written in the panel as a name visible to others. */
 enum class LogSource(@StringRes val label: Int?) {
     You(R.string.miniapp_log_by_you),
     UltronPro(R.string.miniapp_log_by_ultronpro),
@@ -77,7 +77,7 @@ internal fun logSource(source: String): LogSource = when {
     else -> LogSource.Other
 }
 
-/** Line in Panel: A batch of [actions] and [summaries] are all actions and "table + line numbers" in this batch; [undoable] is "undo" when written. */
+/** A row in the panel: a batch of writing, [actions] and [summaries] are the actions and "table + row number" in this batch; [undoable] indicates "undo". */
 internal data class LogBatch(
     val batch: Long,
     val atMs: Long,
@@ -87,7 +87,7 @@ internal data class LogBatch(
     val undoable: Boolean,
 )
 
-/** Several lines in the same batch are combined into one line, and the sequence remains unchanged; only those lines that are not written by the user and have not been canceled can be canceled (Design Draft §7.3). */
+/** Several lines in the same batch are combined into one line, and the sequence remains unchanged; only those lines that were not written by the user themselves and have not been canceled can be undone (Design Draft §7.3). */
 internal fun logBatches(lines: List<LogLine>, undone: Set<Long>): List<LogBatch> =
     lines.groupBy { it.batch }.map { (batch, ls) ->
         val first = ls.first()
@@ -97,13 +97,13 @@ internal fun logBatches(lines: List<LogLine>, undone: Set<Long>): List<LogBatch>
         )
     }
 
-/** There are at most this many changes listed in the panel. */
+/** There can be at most this many changes listed in the panel. */
 private const val LOG_LINES = 100
 
 /**
- * Change Record panel (design draft) §7.3: Recent 100 Changes in the article, line: actions and summaries, time and source.
- * ULTRON-PRO, data sources, scripts, computers, imported copies of the batch to "undo": withdraw it in the name of the user, but not when the buttons are not lit
- * The results are as they say (partly withdrawn, already withdrawn, nothing to be withdrawn, not to be called "redeposited").
+ * "Change Record" panel (Design Draft §7.3): The last 100 changes, one batch per row: action and summary, time and source.
+ * ULTRON-PRO, data sources, scripts, computers, and the batch written by the import are "undoed": they are withdrawn once in the name of the user in the background, and the button cannot be clicked when withdrawing;
+ * The results are told truthfully (partial withdrawals, already withdrawn, and nothing left to withdraw are not regarded as "withdrawn"). Data changes (written elsewhere, just revoked) are automatically reread.
  */
 @Composable
 fun MiniAppLogSheet(appId: String, onDismiss: () -> Unit) {

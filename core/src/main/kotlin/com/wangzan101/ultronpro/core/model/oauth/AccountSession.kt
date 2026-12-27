@@ -8,12 +8,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * The reason why the subscription account login failed. The interface speaks human language according to it. The exception text contains only the category and error code, not the token, authorization code, or device code.
- * [NoSubscription] means that the account does not have this subscription; [BadIssuer] means that the found address is not on an allowed host, and the request will not be sent.
+ * The reason why the subscription account login failed. The interface speaks human language when pressed. The exception text contains only the category and error code, without tokens, authorization codes, or device codes.
+ * [NoSubscription] The account does not have this subscription; [BadIssuer] means the detected address is not on an allowed host, and the request will not be sent.
  */
 enum class AccountSignInFailure { Denied, Expired, TimedOut, Rejected, NoSubscription, Network, BadIssuer }
 
-/** [code] is the server-side error code (not confidential). */
+/** [code] is an error code on the server side (not confidential). */
 class AccountSignInException(
     val reason: AccountSignInFailure,
     val code: String? = null,
@@ -23,18 +23,18 @@ class AccountSignInException(
     if (!code.isNullOrBlank()) append(": ").append(code)
 }, cause)
 
-/** A set of tokens obtained by exchanging tokens. Fields not provided by refresh remain null, and the caller will use the old ones. */
+/** A set of tokens obtained by exchanging tokens. Fields not given when refreshed remain null, and the caller retains the old ones. */
 data class OauthTokens(
     val accessToken: String,
     val refreshToken: String? = null,
     val idToken: String? = null,
     val expiresInSec: Long = 3600,
     val scopes: List<String> = emptyList(),
-    /** The interface root to switch to; if not given, it is null. */
+    /** Replaced interface root; Not given as null. */
     val apiBase: String? = null,
 )
 
-/** The result of token exchange. When [terminal] is rejected, it means that this authorization can no longer be used and it is necessary to clear it and log in again. */
+/** Token exchange results. If denied, [terminal] is true means this authorization can no longer be used and should be cleared and re-logined. */
 sealed interface OauthTokenResult {
     data class Ok(val tokens: OauthTokens) : OauthTokenResult
     data class Rejected(val code: String, val terminal: Boolean) : OauthTokenResult
@@ -42,9 +42,9 @@ sealed interface OauthTokenResult {
 }
 
 /**
- * Log in with one account (currently xAI), and the entire file will be encrypted and saved in the form of API Key.
- * [accessToken] is the access token used to call the model, and [refreshToken] is used to replace it with a new one.
- * After logging out, the token is cleared and the account name is left for others to see.
+ * One account login (currently xAI) is encrypted and stored using an API key.
+ * [accessToken] is the access token used to call the model, and [refreshToken] is used to replace the new token.
+ * After logging in, the token is cleared, and the account name is left for others to see.
  */
 @Serializable
 data class AccountSession(
@@ -58,7 +58,7 @@ data class AccountSession(
     val apiBase: String = "",
     val clientId: String = "",
     val issuer: String = "",
-    /** The token address of the host is read and verified from the discovery document when logging in; use it for refresh. The old version is not saved and will be pushed according to the issuer when refreshing. */
+    /** Upon login, the discovery document reads and verifies the host's token address; Refresh it. If the old version is not saved, press the issuer to push when refreshing. */
     val tokenUrl: String = "",
 ) {
     val signedIn: Boolean get() = accessToken.isNotEmpty() || refreshToken.isNotEmpty()
@@ -76,11 +76,11 @@ data class AccountSession(
 }
 
 /**
- * The access token used when calling. If it is about to expire or the previous one was rejected, please [refresh] to replace it with a new one. Only one is being replaced at the same time.
- * The exchanged token is first [save] and then used; [save] receives the previous token at the same time, and the storage determines whether the user has logged out or logged in again during this period (in this case, it should not be written back). If the authorization is no longer available, clear the token and throw [ModelError.SignInExpired]; if there is an error on the network or server, throw it as usual and keep the token.
+ * Access token used for the call. When the previous one is about to expire or the previous one is rejected, [refresh] it needs to be replaced with a new one, and at the same time, only one is being replaced.
+ * The tokens obtained are first [save] before being used; [save] At the same time, receive the previous copy and store it to determine whether the user logged out or logged back in during this period (in which case it should not be written back). If the authorization is no longer usable, clear the token or discard [[ModelError.SignInExpired]; If the network or server encounters an error, the token is discarded as usual, and the token is kept.
  */
 class AccountTokens(
-    /** Which company to log in to (the name on the interface) will be told to the user when the login fails. */
+    /** Which company's login (the name on the interface) is told to the user when the login expires. */
     private val account: String,
     private val refresh: suspend (AccountSession) -> OauthTokenResult,
     private val load: () -> AccountSession?,

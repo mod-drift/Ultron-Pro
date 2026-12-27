@@ -54,37 +54,37 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Active ability (entrance is on the settings homepage, turned off by default): Read notifications from apps selected by the user, filter them, remove duplicates, and put them into the inbox in the memory.
- * After the user confirms which service provider and which model the notification text is sent to (lightweight, no main model is used): [TriageRunner] press App to select Ignore, Note or
- * It is worth reminding that the results are only in memory; [LearnRunner] summarizes topics, contacts and messages at all levels, and encrypts them locally. Not confirmed or actually used
- * If the service provider and model are different from those confirmed, nothing will be sent.
+ * Proactive capability (accessed on the settings homepage, turned off by default): reads notifications from apps selected by the user, filters and removes deduplications, and then stores them in the inbox.
+ * After confirming which service provider and model (lightweight, no main model) the notification text was sent to: [TriageRunner] Classified by app as ignored, recorded, or noted
+ * It's worth reminding that the result is only in memory; [LearnRunner] Summarize topics, contacts, and messages at various levels, and encrypt them locally. Things that have not been confirmed or actually need to be used
+ * If the service provider and model differ from the confirmed ones, nothing will be issued.
  *
- * Do not read when the screen is turned off or locked: when you see it is locked, write down the time and ask the system to unbind the monitor; after unlocking, please rebind the system, and when connected, add the message sent after the screen is locked and still in the notification bar.
- * When rebinding is requested but not connected (the system itself is not bound to the listener, the request is invalid for it), let the system register again, see [ListenerReconnect].
- * The lock screen state is seen by [ProactiveLockWatch]: Radio only "should look again" and every time it is read from the system; do anything when it's off, so that the cell phone does not wake up for this function.
- * All processing is done on a serial coroutine, and the system callback just throws things over.
+ * Do not read when screen is off or locked: If you see the screen locked, record the time and ask the system to unbind and listen; After unlocking, please rebind the system, and when connecting, make sure to reconnect the messages sent after the lock screen and still in the notification bar.
+ * If you request rebinding but fail to connect (the system itself did not bind the listener, that request is invalid for it), have the system register again, see [ListenerReconnect].
+ * Lock screen status is viewed by [ProactiveLockWatch]: the broadcast only treats it as "needs to be looked again," and the status is read from the system each time; When the screen is off, I do something irregularly to prevent the phone from waking up because of this feature.
+ * All processing is done on a single serial coroutine; system callbacks simply toss things aside.
  */
 class ProactiveRuntime(
     context: Context,
     private val flags: FeatureFlags,
     val allowed: NoticeAllowStore,
-    /** The way the app access is happening at this time (see [AppGate]). */
+    /** "App Access" looks like at this moment (see [AppGate]). */
     private val access: () -> AppGate,
-    /** The application access is sent once (collected first to now): after disablement, the collection is removed. */
+    /** If "App Access" changes, send it once (first give the current one when collecting): after disabling it, remove any already collected items. */
     private val accessChanges: Flow<AppGate>,
-    /** The shell command channel "authorized by an assistant to ULTRON-PRO" is only available when the user has pressed the button and the function is closed without touching the mobile phone capability. */
+    /** Shell command channels "authorized by ULTRON-PRO assistant"; It only takes the phone when the user presses a button, and does not touch the phone when the function is off. */
     private val shellRunner: () -> ShellCommandRunner,
-    /** The model, the amount of use and the "job is running" that you are going to use, and the lock is closed without touching. */
+    /** Determine which model to use, how much to use, and what "tasks are running"; Judgment is not touched when locked. */
     private val triageHooks: TriageHooks,
     /**
-     * Elsewhere (the notification data source of the mini application) should be monitored and connected at this moment: when true, the system is not required to unbind (the function is turned off and the screen is locked),
-     * Just do not read as usual - do not collect when closed, skip when locked, and collect after unlocking. See [com.wangzan101.ultronpro.miniapp.NoticeFeedListener].
+     * Elsewhere, (the notification data source for the mini app) needs to listen and connect: when it's true, the system doesn't need to unbind it here (when the function is off or the screen is locked, it would normally be unbind),
+     * Just don't read as usual—don't take it when it's locked, skip it when it's locked, and make up after unlocking. See [com.wangzan101.ultronpro.miniapp.NoticeFeedListener].
      */
     private val keepBound: () -> Boolean = { false },
 ) {
     private val app = context.applicationContext
     private val prefs = ProactivePrefs(app.getSharedPreferences(ProactivePrefs.FILE, Context.MODE_PRIVATE))
-    // The last App: that chose not to read, but did not write a list, did it first, then did something else
+    // Last time, I chose the app 'Don't Read' and the list file wasn't written properly: follow the instructions first, then do something else (there's no step below to read the list before that).
     init { AllowEdits.replay(allowed, prefs) }
     private val mainScreen = MainScreen(app)
     private val keyguard = app.getSystemService(KeyguardManager::class.java)
@@ -95,19 +95,19 @@ class ProactiveRuntime(
 
     val inbox = NoticeInbox()
     private val dedup: NoticeDedup = NoticeDedup.decode(prefs.dedup)
-    /** The status display (navigation broadcast, etc.) that is repeatedly sent by the App will not be accepted after recognition; it is only stored in the memory. */
+    /** If the app repeatedly reposts status shows (like navigation or broadcast), it will be recognized and not accepted; Only in memory. */
     private val live = LiveUpdates()
     private val policy = ProactiveLockPolicy(prefs.lastLockedAtMs)
 
     private val _enabled = MutableStateFlow(false)
-    /** Master switch (available and on in this version). Judgment and induction only look at it. */
+    /** Main switch (available and enabled in this version). Judgment and induction are all based solely on it. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    /** If it is turned on, the model will be sent to the company selected on the model page (if there is a lightweight model, use the lightweight model) without asking any questions; if it is turned off, nothing will be sent. */
+    /** Open and send to the model you selected on the model page (use lightweight models if available), without asking questions; Locked up and not posting anything. */
     private fun consentNow(): TriageConsent? = if (_enabled.value) triageHooks.target()?.let(TriageConsent::of) else null
-    /** The upper limit of daily tokens for active ability: ULTRON-PRO is determined internally and is not adjusted by the user. */
+    /** Daily token cap for active capability: set internally by ULTRON-PRO, not adjusted by users. */
     val triageLimit: StateFlow<Long> = MutableStateFlow(ProactiveBudget.DEFAULT_DAILY_LIMIT).asStateFlow()
-    /** Common to judgment and induction: only one background request for active capabilities is sent at a time. */
+    /** Judgment and induction are shared: only one backend request for active capabilities is sent at a time. */
     private val requests = RequestSlot()
     private val triage = TriageRunner(
         inbox, triageHooks,
@@ -121,7 +121,7 @@ class ProactiveRuntime(
     val triageState = triage.state
 
     private val _appsAuto = MutableStateFlow(prefs.appsAuto)
-    /** The "reading of App" is an automatic choice when it is opened, and the user has not changed. */
+    /** "Read these apps" is automatically selected when opened, and users haven't changed it yet. */
     val appsAuto: StateFlow<Boolean> = _appsAuto.asStateFlow()
     private val learn = LearnRunner(
         triageHooks,
@@ -131,10 +131,10 @@ class ProactiveRuntime(
         language = ::triageLanguage,
         eligible = { pkg -> BlockedApps.learnEligible(pkg, allowed.current(), access().blocked) },
         slot = requests,
-        // Infer sensitive category: health, finance, religion, politics, sexual orientation, partnership
+        // Do not make sensitive inferences: do not include health, finances, religion, politics, sexual orientation, or partnerships
         sensitive = { false },
         store = TopicPoolFile(app.filesDir, PlainData.codec(TopicPoolFile.KEY_ALIAS)),
-        // You can always ask for notification in the task: the original text is encrypted and stored on this machine, up to two days
+        // You can always ask for notifications in the task: original text encrypted on the machine, up to two days
         digest = { true },
         journalStore = NoticeJournalFile(app.filesDir, KeystoreKeyCipher(NoticeJournalFile.KEY_ALIAS)),
         digestStore = DigestFile(app.filesDir, PlainData.codec(DigestFile.KEY_ALIAS)),
@@ -148,32 +148,32 @@ class ProactiveRuntime(
 
     @Volatile private var service: NoticeListenerService? = null
 
-    /** Existing notifications in the notification bar (used by phone_data_read kind=notifications); null when the listening service is not connected. */
+    /** Existing notifications in the notification bar (phone_data_read kind=notifications); Null when the listening service is not connected. */
     fun activeNotifications(): Array<StatusBarNotification>? = service?.let { runCatching { it.activeNotifications }.getOrNull() }
     private val connected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = connected.asStateFlow()
 
     init {
-        // When the active capability is turned off, the notification data source may already have the listener connected, and the runtime was built later (when the active capability is turned on):
-        // The wires are connected -- there's no retraces to the wiretaps, the requests for re-absorbeds are done
+        // When the active capability is off, the notification data source may have already been connected to the listener; the runtime is only created later (when the active capability is enabled):
+        // Accept the connected ones faithfully—for the already bound eavesdroppers, do nothing to rebind requests, and there will be no more calls from the company
         NoticeListenerService.current?.let {
             service = it
             connected.value = true
         }
     }
 
-    /** Guards only available when running (function is on): lock screen broadcast and status collection. */
+    /** Guarding only when running (with functions enabled): lock screen broadcasting and status collection. */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
-    /** The other display group was awake and the main screen was destroyed without SCREEN_OFF: watching the main screen itself as a state change. */
+    /** Other display groups have the home screen turned off when awake. SCREEN_OFF: Check the home screen's own status to make up for it. */
     private var unwatchMain: (() -> Unit)? = null
-    /** Please wait for the unconnected one after rebinding (see [reconnectLater]). */
+    /** Please re-bind and wait to see the missing connection (see [reconnectLater]). */
     private var reconnecting: Job? = null
 
-    /** Master switch: The entrance is on the settings homepage, and each version can be seen and turned off. */
+    /** Main switch: The entry point is on the settings homepage; each version can be viewed and turned off. */
     private fun wanted(): Boolean = flags.proactive()
 
-    /** When the function is on, it is called once when the process starts up (UltronProApp is only called when the switch is on). */
+    /** Adjust once when the function is enabled and the process starts (UltronProApp only adjusts when the switch is on). */
     fun start() {
         val on = wanted()
         _enabled.value = on
@@ -182,7 +182,7 @@ class ProactiveRuntime(
     }
 
     /**
-     * After importing the backup, close the ULTRON-PRO time adjustment ([com.wangzan101.ultronpro.UltronProRestart]): stop guarding and ask the system to unbind, the switch and whitelist will not move.
+     * After importing backups, close ULTRON-PRO time adjustment ([com.wangzan101.ultronpro.UltronProRestart]): Stop guarding and request system unbinding; do not touch the switch or whitelist.
      */
     fun pause() {
         scope.launch {
@@ -192,8 +192,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * The main switch of the settings page: the only entrance to change the switch. When opened, the model selected in the model page will be used (if there is no model configured, it will be opened and collected first, and nothing will be sent).
-     * Nothing that has been read will be retained when it is turned off: the original text of the notification and the unfinished processing in the memory will be deleted together with the summarized topics, contacts, and summarization at all levels.
+     * Main switch on the settings page: the only entry point for changing the switch. Open it and use the model you selected from the model page (if you don't have a model, just open it and don't send anything).
+     * When closing, you don't keep anything you read: delete the original notification text, unfinished items in memory, and the summarized topics, contacts, and summaries at all levels.
      */
     fun setEnabled(on: Boolean) {
         flags.setProactive(on)
@@ -202,13 +202,13 @@ class ProactiveRuntime(
         _enabled.value = on
         scope.launch {
             if (on) {
-                // I'm not taking any of the backlogs that were in the notice bar before it was opened
+                // Not a single item that was already in the notification bar before opening it will be accepted
                 prefs.enabledAtMs = System.currentTimeMillis()
                 enableComponent()
                 begin()
             } else {
-                // Turn off and only ask the system to unbind, not deactivate the component: as soon as the component is deactivated on the real machine (Android 16), the system will take back the right to use notifications.
-                // Opens again to re-authorize the user. The untie system does not send a notification; when the process is re-belted, the [onConnected] is untied.
+                // Disable it only to unbind the system, without disabling the component: On the real device (Android 16), once a component is disabled, the system revokes notification usage rights.
+                // Then you have to re-authorize the user. After unbinding, the system will no longer send notifications; When a process restarts and the system rebinds it, it unbinds again in [onConnected].
                 end()
                 unbind()
                 inbox.clear()
@@ -223,8 +223,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * Have you given ULTRON-PRO notification rights in the system settings? Ask the notification service itself, do not read the `enabled_notification_listeners` setting item:
-     * After the usage rights are revoked on the real machine, the old value will still remain in the setting item.
+     * Whether ULTRON-PRO is notified of usage rights in the system settings. Ask the notification service itself, do not read the `enabled_notification_listeners` setting item:
+     * After the actual device's usage rights were revoked, the settings still retained the old values.
      */
     fun authorized(): Boolean = runCatching {
         app.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component)
@@ -233,9 +233,9 @@ class ProactiveRuntime(
     private val granting = Mutex()
 
     /**
-     * Users are given back-to-back on the Active Capacity Page Point "Authored by ULTRON-PRO assistants" and confirm: the right to access the message as KK1KT is monitored by an embedded assistant (or a pair of connected connections).
-     * It is only triggered by user operations and is not automatically adjusted in the background; the run ends even when the user leaves the page (re-binding is required when the authorization takes effect). It only runs once at the same time (for subsequent queues, if it is authorized when it is your turn, it will be directly counted as a success).
-     * After taking effect, follow the unlocking method and please rebind the system without leaving the page. Only the result category and truncated command output are recorded in the log, without notification content.
+     * On the Proactive Capabilities page, click "Authorized by ULTRON-PRO Assistant" and confirm post-adjustment: via the built-in assistant (or a paired connection), the listener is granted notification usage rights as a shell.
+     * Triggered only by user operation, not automatically adjusted in the background; The user leaves the page and also completes it (the authorization takes effect and needs to be re-bound). Only one time at the same time (later queues count as success if authorization is granted when it is their turn).
+     * After taking effect, please rebind the system as unlocked; do not leave the page. The log only records the result category and truncated command output, with no notification content.
      */
     suspend fun grantViaHelper(): GrantResult = execScope.async { granting.withLock { grantLocked() } }.await()
 
@@ -243,7 +243,7 @@ class ProactiveRuntime(
         val command = ListenerGrant.command(component.packageName, component.className)
         val r = ListenerGrant.run(
             command,
-            // Commanding calls in the channel will block and not respond to cancellation: run in a separate co-ordinate, and wait for time to pass, and not wait for it to return
+            // Calls in the command channel will get blocked or unresponsive and canceled: if you put them in a separate coroutine, if they time out, you just abandon waiting and don't have to wait for them to return
             exec = { cmd -> execScope.async { shellRunner().exec(cmd) }.await() },
             authorized = ::authorized,
             ensureEnabled = ::enableComponent,
@@ -258,17 +258,17 @@ class ProactiveRuntime(
 
     private val execScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // ---- Determination ----
+    // ---- Judgment ----
 
-    /** Determine the service provider and model that will actually be used; if the model is not configured, it is null. Can only be retrieved from this page when the active ability is on. */
+    /** Determine the service providers and models actually used; Unmatched model is null. Only retrieved from this page when active abilities are active. */
     fun triageTarget(): TriageTarget? = triageHooks.target()
 
     /**
-     * The user checks or unchecks an App on the page: the selected one reads its notifications and also summarizes them. The events it has received when canceling, the original text saved,
-     * Delete all sentences based on it in all levels of summarization - do the same when the main switch is off. After the change, the list will no longer be automatically selected.
+     * Users check or uncheck an app on the page: the selected notifications read from it are also summarized from it. Events it has already received at the time of cancellation, original text saved,
+     * In all levels of summaries, sentences that were based on it are removed together—the main switch is still done when it is off. After the changes, the list will no longer be automatically selected.
      *
-     * Return to whether the list has been saved. When it is not saved (the storage is full, etc.): the items to be added to the list will not be added, and the saved items will not be moved;
-     * The "no read" is valid as well, the deletion is deleted (this is what the user wants, not the document is written), and is reset and completed.
+     * Return to the list and save it. If you haven't saved it (like when it's full), don't add items you want to add to the list, and don't touch anything stored there;
+     * "Do not read" still works; delete what needs to be deleted (this is what the user requested; if you don't check the file, it might not be completed), and note it down and redo it after restarting. The page prompts you to try again.
      */
     fun setAppReading(packageName: String, read: Boolean): Boolean {
         prefs.appsEdited = true
@@ -280,7 +280,7 @@ class ProactiveRuntime(
         return saved
     }
 
-    /** When turning on the active ability: the user has never changed the list, and the list is still empty. When entering automatic selection, first select the default SMS App (see [AppAutoPick]). */
+    /** When proactive capabilities are enabled: the user has never changed the list and the list is still empty. When entering auto-selection, first select the default SMS app (see [AppAutoPick]). */
     private fun preselectApps() {
         val sms = runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull()
         val picked = AppAutoPick.onEnable(prefs.appsEdited, allowed.current(), sms) ?: return
@@ -289,21 +289,21 @@ class ProactiveRuntime(
         picked.forEach { allowed.setAllowed(it, true) }
     }
 
-    /** When the list is still automatically selected: this notification is a message, and its App is added to the list (see [AppAutoPick]). */
+    /** When the list is still auto-selected: this notification is a message, so add its app to the list (see [AppAutoPick]). */
     private fun autoPick(sbn: StatusBarNotification, pkg: String) {
         if (!_appsAuto.value || pkg in allowed.current()) return
         if (AppAutoPick.adds(true, pkg, allowed.current(), NoticeMapper.isMessage(sbn))) allowed.setAllowed(pkg, true)
     }
 
     /**
-     * The source used by tasks to read notifications in the past two days (notices_read tool). Active ability is not turned on: null, the tool will not appear. While reading, press the switch at that moment and the selected App to filter again (the user may have changed the settings while the task is running).
+     * Task read the source used for notifications in the past two days (notices_read tool). If active ability is off: null, the tool will not appear. When reading, press the switch at that moment and filter the selected app once (the user may have changed settings while the task was running).
      */
     fun noticeSource(): NoticeSource? {
         if (!(_enabled.value && FeatureFlags.get(app).proactive())) return null
         return object : NoticeSource {
             override val zone: java.time.ZoneId get() = java.time.ZoneId.systemDefault()
             override fun appLabel(packageName: String) = com.wangzan101.ultronpro.task.ConfirmationNotifier.appLabel(app, packageName)
-            // The one that was too long, the one that was left behind, the mission was turned off when it ran: null, the tool paper couldn't read it
+            // Waiting too long, the saved copy can't be read, the task is closed while running: null, utility report can't read (not "received nothing").
             override suspend fun read(fromMs: Long, toMs: Long): NoticeView? =
                 kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) {
                     scope.async { learn.notices(fromMs, toMs) }.await()
@@ -319,25 +319,25 @@ class ProactiveRuntime(
         scope.launch { triage.retryFailed() }
     }
 
-    /** The number of tokens and requests used by active capabilities today. */
+    /** Active capability The number of tokens and requests used today. */
     fun triageUsage(): Pair<Long, Long> = triageHooks.tokensToday() to triageHooks.callsToday()
 
     fun usageVersion(): StateFlow<Long> = triageHooks.usageVersion()
 
-    /** The reason is written in the language of the interface. */
+    /** Reason written in interface language. */
     private fun triageLanguage(): String {
         val tag = runCatching { AppLanguage.current(app).tag }.getOrNull()
         val locale = tag?.let(java.util.Locale::forLanguageTag) ?: app.resources.configuration.locales[0]
         return classifierLanguage(locale)
     }
 
-    // ---- Callback transferred from the service ----
+    // ---- Service Forwarding Callback ----
 
     internal fun onConnected(s: NoticeListenerService) = scope.launch {
         service = s
         connected.value = true
         if (watching == null) {
-            // The function is closed or not guarded: no reading, please untie the system
+            // Function turned off, or not on guard: Do not read, please unbind the system
             unbind()
             return@launch
         }
@@ -364,7 +364,7 @@ class ProactiveRuntime(
         hintBoard.dismissed(key)
         inbox.remove(key)
         learn.removed(key, reason)
-        // The user processed the article: the next number of the same key is from the top instead of counting as "the same one is re-emerging" (see [LiveUpdates.ended])
+        // If the user discards this item: the next entry of the same key is counted as a restart, not counted as "same entry reposting" (see [LiveUpdates.ended]).
         live.ended(key)
     }
 
@@ -373,7 +373,7 @@ class ProactiveRuntime(
     private fun begin() {
         if (watching != null) return
         val r = object : BroadcastReceiver() {
-            // The radio is on the main line: it's on the serials, and it's not on the same page as the question, the [readLocked]
+            // Broadcast occurs on the main thread: read from the serial coroutine, and polling [readLocked] is not concurrent
             override fun onReceive(context: Context, intent: Intent) {
                 scope.launch { lock.refresh() }
             }
@@ -394,24 +394,24 @@ class ProactiveRuntime(
         var handled = lock.locked.value
         run(policy.start(handled, connected.value))
         watching = scope.launch {
-            // Only the values that were different from the ones that were used last time: changes that occurred before the guards started to guard, and before they were collected, would not be missed
+            // Only handle values different from last time: changes after guarding starts and before collection are not missed
             launch { lock.locked.collect { locked ->
                 if (locked == handled) return@collect
                 handled = locked
                 run(if (locked) policy.locked(System.currentTimeMillis(), connected.value) else policy.unlocked(connected.value))
             } }
-            // Canceled the ticking App. It's taken away all the records
+            // Uncheck the app and remove all records it has received
             launch {
                 allowed.state.collect { set ->
                     inbox.removePackages { it in set }
-                    // Cancel the ticked Apps that are issuing and cancel the award (as in "Application Access" disabled)
+                    // The unchecked app that is currently being sent will also be unchecked (just like when disabled in "App Access").
                     triage.dropApps { it in set }
                     learn.poke()
                 }
             }
-            // App, which was banned in the Application Access, has been collected, pending determination, removed from the list, and the request in the process is cancelled
+            // For apps disabled in "App Access," remove all records it has received, those pending judgment, and those pending summary, and cancel the requested requests
             launch { accessChanges.collect { gate -> BlockedApps.accessChanged(gate, inbox, triage, learn) } }
-            // Finds that he only runs while in custody; the lock screen status and guard are the same
+            // Judged to run only during the custody period; The lock screen status and the guards use the same document
             launch { triage.watch(lock.locked) { readLocked() } }
             launch { learn.watch(lock.locked) { readLocked() } }
         }
@@ -448,15 +448,15 @@ class ProactiveRuntime(
     }
 
     /**
-     * Please re-bind and check again later: it is still not connected. It is probably because the system itself has not connected (see [ListenerReconnect]), and the request is invalid for it.
-     * Instead, first unbind by component name and then rebind. Please rebind it only once each time; if not, wait until the next time you unlock or open ULTRON-PRO.
+     * Please rebind and then check later: still not connected, most likely the system itself failed to bind it (see [ListenerReconnect]), that request is invalid for it,
+     * Instead, first unbind by component name, then rebind. Each time you request a re-binding, only this one is replaced; If that doesn't work, wait until the next time to unlock or open ULTRON-PRO.
      */
     private fun reconnectLater() {
         reconnecting?.cancel()
         reconnecting = scope.launch {
             delay(ListenerReconnect.WAIT_MS)
             val step = ListenerReconnect.next(watching != null, readLocked(), connected.value, authorized(), Build.VERSION.SDK_INT)
-            // The second condition is the same as the [ListenerReconnect.next]. Write it again just so that the version of the translation period can be seen
+            // The second condition is the same as in [ListenerReconnect.next], written again here just to make the compile-time version check visible
             if (step != ListenerReconnect.Step.Reregister || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return@launch
             runCatching {
                 NotificationListenerService.requestUnbind(component)
@@ -467,9 +467,9 @@ class ProactiveRuntime(
     }
 
     /**
-     * After the unbinding request is sent, the system will no longer send callbacks. The disconnected callback may arrive late: the request is considered disconnected when it is sent.
-     * The government has been able to do this without the lock being untied for "still connected" in the meantime.
-     * The other place is wired without being untied: the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, and the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, and the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, and the next, the next, the next, the next, the next, the next, the next, the next, and the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the next, the..
+     * After the unbinding request is sent, the system no longer sends callbacks; disconnected callbacks may arrive late: once the request is sent, it is considered disconnected.
+     * Otherwise, during this period, unlocking might be treated as 'still connected' and not rebind.
+     * If you want to monitor and connect ([keepBound]) elsewhere, do not unbind: still connected, [connected] keep it as is, and press "still connected" to unlock and directly collect it.
      */
     private fun unbind() {
         if (runCatching(keepBound).getOrDefault(false)) return
@@ -481,37 +481,37 @@ class ProactiveRuntime(
     }
 
     private fun catchUp() {
-        // The wiretapping was not connected, the notice bar was not read: it was not completed, and it was still due
+        // Monitoring not connected, notification bar not read: This time no compensation, still owed (try again next time unlocking, connecting, or new notifications)
         val s = service ?: return
         val active = s.activeOrNull() ?: return Unit.also { Log.i(TAG, "catch-up read failed, still owed") }
-        // The notice board reads: First, we cross-reference the box -- the wires were untied, disposed of, withdrawn, the timeout notice was not reciprocated,
-        // If they are not correct, they will remain in the inbox and on the reminder number. If you click on it, it will be written as a reminder that has long since disappeared.
-        // Use all the keys in the notice bar (not just those Apps we read); not "do" or "write off" to remove them, without taking them all together
+        // The notification bar read: first check with the inbox—the lock screen monitoring is unbound; notifications that were handled, withdrawn, or timed out have no callbacks.
+        // If not, they stay in the inbox and on the reminder number, and when you click it, it turns into a reminder that has long been gone.
+        // Use all the keys in the notification bar to answer (not just the apps we read); Items removed this way do not count as "clicking" or "crossing out" by the user, and are not counted as generalization
         try {
             val dropped = inbox.retainKeys(active.mapNotNullTo(HashSet()) { it.key })
             if (dropped > 0) Log.i(TAG, "catch-up dropped $dropped records no longer in the shade")
             val records = active.mapNotNull { sbn -> gatedRecord(sbn) }
-            // The locking time is a few seconds ahead: the queuing before the untie, the backs of the system are filled with the repetitions
+            // Lock screen time a few seconds forward: callbacks that were queued before unbinding or dropped by the system can be compensated for, and duplicates are blocked by deduplicate play
             CatchUp.select(records, prefs.enabledAtMs, policy.lockedAtMs - CATCH_UP_SLACK_MS).forEach(::admit)
         } finally {
-            // The debt is "read the notice bar": read it out and go back. Any mistakes at the time of receipt do not keep it owing. (Every notice is retried and each time it is stuck on the same note)
+            // What I owe is "reading the notice board once": once you read it, it's repaid as payment. When collecting a message, if you make a mistake, don't let it keep owing (retry every notification, always stuck on the same one)
             policy.caughtUp()
         }
     }
 
-    /** [sbn] arrives when the screen is not locked (the caller has already seen the lock screen status). */
+    /** [sbn] is when the screen is not locked (the caller has already seen the lock screen status). */
     private fun ingest(sbn: StatusBarNotification) {
         try {
             val r = gatedRecord(sbn) ?: return
-            // Real time notice also keeps "not before open" (system occasionally re-transmits old notice)
+            // Real-time notifications are also kept at "no receipt before opening" (the system occasionally resends old notifications)
             if (r.postedAtMs > prefs.enabledAtMs) admit(r)
         } finally {
-            // The last supplementary collection was not read as it is still owed: take advantage of the notification coming now and the monitoring is connected, try again (receive the one just received first; delete the duplicates and block them again)
+            // Last time the supplementary collection was not pronounced as 'still owed': while there is a notification and monitoring is continuous, try again (first accept the newly received item; Duplicates are blocked by deduplication)
             if (policy.catchUpOwed) run(policy.retry(locked = false, connected = connected.value))
         }
     }
 
-    /** The package name level is before reading the notification content: if it is not in the whitelist (or it is ULTRON-PRO itself, or it is disabled by application access), even the content will not be read. */
+    /** The package name threshold is read before reading the notification content: if not on the whitelist (or by ULTRON-PRO itself or disabled by app access), the content is not read. */
     private fun gatedRecord(sbn: StatusBarNotification): NoticeRecord? {
         val pkg = sbn.packageName ?: return null
         autoPick(sbn, pkg)
@@ -521,15 +521,15 @@ class ProactiveRuntime(
 
     private fun admit(raw: NoticeRecord) {
         inbox.noteReceived()
-        // After cleaning, you use App to untangle the conversation, the person who speaks, the sentence
+        // After cleaning, follow the app's instructions to separate the conversation, the speaker, and the sentence (QQ, WeChat; See [NoticeShapes]), and the rest are all pre-assembled
         val r = NoticeShapes.apply(NoticeFilter.sanitize(raw))
         if (!BlockedApps.admits(r, allowed.current(), access())) return
-        // The status displays that were reissued over and over by App (navigation broadcast, etc.) were not collected; the ones it had just collected were removed from the front when it was recognized (see [LiveUpdates])
+        // Status displays repeatedly reposted by the app (such as navigation reports) are not accepted; When it first recognizes, the first few stripes it collected are also removed (see [LiveUpdates])
         when (live.observe(r)) {
             LiveUpdates.Verdict.Normal -> {}
             LiveUpdates.Verdict.Live -> return
             LiveUpdates.Verdict.BecameLive -> {
-                // Just remember which App, don't say anything, don't remember what it was
+                // Only remember which app it is, whether it makes a sound, and not the content
                 Log.i(TAG, "status display, not taken: ${r.packageName} silent=${r.silent}")
                 hintBoard.withdraw(r.key)
                 inbox.remove(r.key)
@@ -540,27 +540,27 @@ class ProactiveRuntime(
         val admitted = dedup.admit(r) ?: return
         prefs.dedup = dedup.encode()
         inbox.add(r)
-        // Summarize the messages that you saw just this time (notification of session styles) and not just the text of the notice
+        // Summarizing the few messages I just saw this time (conversation-style notifications), not just the body of the notice
         learn.capture(r, admitted.newMessages)
     }
 
     /**
-     * The listening component of the list is defaulted (persons who have not used this feature, ULTRON-PRO is not in the system 'notification right' list); it is activated when the first access is made, and the system is not used
-     * No longer deactivate later (deactivation will allow the system to take back usage rights, see [setEnabled]). Shared [ListenerComponent] with the notification data source of the applet.
+     * The monitoring component in the list is disabled by default (for those who haven't used this feature, ULTRON-PRO is not listed in the system's "Notification Usage Rights"); Enable the feature the first time it is enabled,
+     * Afterwards, it is not disabled (deactivation revokes the system's usage rights, see [setEnabled]). Shared with the notification data source of the mini-app [ListenerComponent].
      */
     private fun enableComponent() = ListenerComponent.enable(app)
 
-    // ---- Worth reminding (see [NoticeHints]): only in memory, only the number is given on the capsule; when clicked, it is written as a message of ULTRON-PRO in the conversation (see [NoticeTalks]) ----
+    // ---- Reminder (see [NoticeHints]): Only in memory, only the number of capsules is given; When clicked, it is written as a message from ULTRON-PRO in the conversation (see [NoticeTalks]) ----
 
     private val hintBoard = NoticeHints()
-    /** The number of items deemed worthy of reminder, still in the inbox, and the number of items that have not been read yet. */
+    /** A few messages worth reminding you of are still in your inbox, and a few haven't been seen yet. */
     val hints: StateFlow<NoticeHints.State> = hintBoard.state
 
     private val talks = NoticeTalks(com.wangzan101.ultronpro.chat.ConversationStore.shared(app), prefs)
 
     /**
-     * Users have pointed out the alarm (numbers on floating windows, or line on the Active Power page): Write in a message from ULTRON-PRO that has not yet been read, and put it in today's reminder dialogue
-     * Set as the current conversation, these items are marked as seen (see [NoticeTalks.open]). Returns the id of that conversation; if there is no one that can be opened, it will be null if it cannot be written. Do not tune the model.
+     * The user clicks on the reminder (the number in the floating window, or the line on the proactive ability page): writes a few messages they haven't seen yet as a ULTRON-PRO message and puts them into today's reminder conversation,
+     * Set to the current conversation, and mark these as viewed (see [NoticeTalks.open]). Returns the ID of that conversation; No openable or unwritten, null. Untuned model.
      */
     suspend fun openHintTalk(): String? {
         val now = System.currentTimeMillis()
@@ -581,7 +581,7 @@ class ProactiveRuntime(
         }
     }
 
-    /** App is read from the system by package name (no words in the notice); time is only a few points written on the day. */
+    /** App names are read by the system based on the package name (no need for the words in notifications); The time is only recorded as the exact time of the day. */
     private fun talkItem(h: com.wangzan101.ultronpro.core.proactive.NoticeHint, now: Long) = NoticeTalk.Item(
         app = com.wangzan101.ultronpro.task.ConfirmationNotifier.appLabel(app, h.packageName),
         time = DateUtils.formatSameDayTime(h.postedAtMs, now, java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString(),
@@ -596,7 +596,7 @@ class ProactiveRuntime(
     )
 
     init {
-        // Inboxes, findings, total switches changed once; time is running out
+        // Inbox, Judgment Result, and Main Switch only check once when they change; No time is counted
         scope.launch {
             combine(inbox.state, triage.state, _enabled) { box, t, on -> Triple(box.records, t.marks, on) }
                 .collect { (records, marks, on) -> hintBoard.sync(records, marks, on) }
@@ -604,7 +604,7 @@ class ProactiveRuntime(
     }
 
     companion object {
-        /** The maximum length of time the task should wait when reading notifications (reading files and decrypting are in the coroutine of the active capability). */
+        /** How long can you wait for a task to read a notification (reading files and decrypting are on the active ability coroutine)? */
         private const val NOTICES_WAIT_MS = 5_000L
 
         private const val TAG = "UltronProProactive"
@@ -623,8 +623,8 @@ class ProactiveRuntime(
 }
 
 /**
- * Let the model write reasons in the language of the interface: Chinese is divided into writing systems, consistent with the resource directory (values-zh / values-b+zh+Hant);
- * When the writing system is not specified, Taiwan, Hong Kong, and Macau will use Traditional Chinese. Other languages ​​do not look at the region (for example, en-HK is still English).
+ * Let the model write the reasoning in the interface language: Chinese is divided by text system, consistent with the resource directory (values-zh / values-b+zh+Hant);
+ * When no written script system was written, Taiwan, Hong Kong, and Macau followed traditional characters. Other languages do not depend on region (e.g., en-HK is still English).
  */
 internal fun classifierLanguage(locale: java.util.Locale): String = when {
     locale.language == "zh" && (locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))) ->

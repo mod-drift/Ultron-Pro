@@ -24,7 +24,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Each task sent by the front desk for you to handle at this moment ([DeskTaskView.need] is not empty) has a question card at the end of the conversation; see [needCardKey] for the row key. */
+/** Every task sent by the front desk and now you need to handle ([DeskTaskView.need] is not empty) is placed at the end of the conversation with a question card; Line key see [needCardKey]. */
 internal fun LazyListScope.deskNeedRows(
     tasks: List<DeskTaskView>, highlightKey: String?, reduceMotion: Boolean,
     answer: (taskId: String, words: String) -> Unit, cancel: (taskId: String) -> Unit, vm: ChatViewModel,
@@ -40,9 +40,9 @@ internal fun LazyListScope.deskNeedRows(
 }
 
 /**
- * One task awaits you: "Select" when you have an option (one to call back, not type it down below); "A Answer" when you do not ask for an option;
- * When you want you to take over, agree once or do something first, do it on this card: the same button as the chat page ([NeedStatusCard]), only affects this one thing.
- * Do not jump off the page. The status of the event is simply given "Stop the thing" when it is not read.
+ * A task is waiting for you: when there are options, you are asked to choose (click and reply directly to the task, not just typing below); When only asked without giving options, "you need to answer";
+ * If you want to take over, agree once, or complete a task first, do it on this card: the same button ([NeedStatusCard]) on the chat page, only for this one,
+ * No more redirecting to other pages. The state of this matter is temporarily unreadable, so only "stop this thing."
  */
 @Composable
 internal fun DeskNeedCard(view: DeskTaskView, key: String, onAnswer: (String) -> Unit, onCancel: () -> Unit, vm: ChatViewModel) {

@@ -39,7 +39,7 @@ import com.wangzan101.ultronpro.browser.ui.findActivity
 
 internal val LocalAdaptiveLayout = staticCompositionLocalOf { AdaptiveLayout(PaneBounds(0f, 0f, 0f, 0f)) }
 
-/** Follow window and posture changes; collect according to life cycle, cancel monitoring in the background. System bars and hinges are window coordinates. */
+/** Follow the window and pose changes; Collected by lifecycle, and background listening is canceled. Both the system bar and hinge are window coordinates. */
 @Composable
 internal fun AdaptiveWindow(navigation: Boolean = false, content: @Composable () -> Unit) {
     val activity = LocalContext.current.findActivity()
@@ -76,7 +76,7 @@ internal fun AdaptiveWindow(navigation: Boolean = false, content: @Composable ()
         val pane = layout.content
         val right = (width / scale - pane.right).coerceAtLeast(0f).dp
         val bottom = (height / scale - pane.bottom).coerceAtLeast(0f).dp
-        // If the column is not broken, continue to process the system columns and keyboards from the original page.
+        // If there are no creases in a single bar, the original page will continue to handle the system bar and keyboard automatically.
         val protection = if (layout.hasNavigation || pane != PaneBounds(0f, 0f, width / scale, height / scale)) {
             Modifier.background(UltronProTheme.colors.bg).windowInsetsPadding(bars)
                 .absolutePadding(left = pane.left.dp, top = pane.top.dp, right = right, bottom = bottom)

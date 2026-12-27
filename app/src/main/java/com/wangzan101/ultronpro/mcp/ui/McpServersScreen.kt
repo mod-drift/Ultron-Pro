@@ -22,7 +22,7 @@ private data class McpDest(
     val customFrom: McpRoute = McpRoute.List,
 )
 
-/** Sets the › MCP server: connects to the outside MCPK2KT (outbound), separates from the inbound settings for "connecting computers". The service directory is in the first page ([McpServerListScreen]). */
+/** Settings › MCP Server: Connect to an external MCP server (outbound), separate from the "Connect to Computer" inbound setting. The homepage ([McpServerListScreen]) is the service directory. */
 @Composable
 fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -32,7 +32,7 @@ fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     SideEffect { servers.forEach { lastKnown[it.id] = it } }
 
     val health by store.health.collectAsState()
-    // Open this page and check the open server and write the status in the line (replaces the "test all" button)
+    // When opening this page, test the servers that are running, and write the status on their respective lines (replacing the "Test All" button).
     var testing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (store.servers.value.any { it.enabled }) {
@@ -43,7 +43,7 @@ fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     var dest by remember { mutableStateOf(McpDest(McpRoute.List)) }
     val pageStates = rememberPageStates()
 
-    // The system returns the key and the top bar returns the same path: one step back to the next level, and the list leaves the page
+    // The system back button and the top bar back button follow the same path: you go step by step to the previous level, and only leave this page when you reach the list
     val back: () -> Unit = {
         if (dest.route == McpRoute.Connect) connector.cancel()
         val effectiveCustomFrom = if (dest.serverId != null) McpRoute.Manage else dest.customFrom

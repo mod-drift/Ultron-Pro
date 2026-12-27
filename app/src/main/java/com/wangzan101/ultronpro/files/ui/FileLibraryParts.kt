@@ -41,7 +41,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.wangzan101.ultronpro.memory.ui.Row
 
-/** Topbar of the file library: As with other pages, return left, centre title, and " Multiple selection " right. */
+/** File Library Top Bar: Like other pages, left back, title centered, right side 'Multiple Selection'. */
 @Composable
 internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> Unit, onSelect: () -> Unit) {
     val c = UltronProTheme.colors
@@ -68,7 +68,7 @@ internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> U
     }
 }
 
-/** Multi-select top bar: Cancel on the left, selected quantity in the middle, select/cancel all on the right. */
+/** Multi-select top bar: Left side cancel, middle selected quantity, right side select all/cancel all. */
 @Composable
 internal fun LibrarySelectionTopBar(
     count: Int,
@@ -111,7 +111,7 @@ internal fun LibrarySelectionTopBar(
     }
 }
 
-/** The entire column can be clicked. For long titles, only the text is omitted and the drop-down arrow is retained. */
+/** Entire columns can be clicked; long titles omit text and retain the dropdown arrow. */
 @Composable
 internal fun LibraryFilter(
     label: String,
@@ -160,7 +160,7 @@ internal fun LibraryFilter(
     }
 }
 
-/** A row in the filter menu: when selected, lightly emphasize the bottom, text emphasis color, and a check mark at the right end. */
+/** A row in the filter menu: light background when selected, text accent color, and a checkmark on the right. */
 @Composable
 internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -189,7 +189,7 @@ internal fun LibraryDayHeader(label: String) {
     )
 }
 
-/** Date group title, displays month and day according to system language. */
+/** Date group headers display the month and day according to the system language. */
 @Composable
 internal fun dayLabel(at: Long?): String {
     if (at == null) return stringResource(R.string.file_library_unknown_time)
@@ -201,8 +201,8 @@ internal fun dayLabel(at: Long?): String {
 }
 
 /**
- * File row: Type block on the left (replaced with a check box when multiple selections are made), middle name, type/size/source, session,
- * More operations on the right ( "Preview" when multiples). Long press to enter multiple selection.
+ * File line: Type block on the left (change to checkbox when multi-selected), middle name, type/size/source, session,
+ * The right side uses "..." for more operations (select multiple options for preview). Long press to enter multiple selections.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -213,7 +213,7 @@ internal fun LibraryFileRow(
     selecting: Boolean,
     working: Boolean,
     conversationLabel: String,
-    /** This file has at least one source conversation already archived: marked next to the conversation name. */
+    /** This file has at least one source conversation archived: marked next to the session name. */
     fromArchived: Boolean,
     sourceLabel: String,
     divider: Boolean,
@@ -305,7 +305,7 @@ internal fun LibraryFileRow(
     }
 }
 
-/** Files come from archived conversations: the small label next to the conversation name has the same meaning as the archive icon in the sidebar. */
+/** Files come from archived conversations: the small tab next to the session name, which means the same thing as the archive icon in the sidebar. */
 @Composable
 private fun ArchivedTag() {
     val c = UltronProTheme.colors
@@ -320,7 +320,7 @@ private fun ArchivedTag() {
     }
 }
 
-/** File type block: a graphic above, extension below. */
+/** File type block: one graphic above, extension below. */
 @Composable
 internal fun FileTypeTile(name: String) {
     val c = UltronProTheme.colors
@@ -339,7 +339,7 @@ internal fun FileTypeTile(name: String) {
     }
 }
 
-/** Graphics and extensions of file blocks; one graphic for pictures, codes, and documents. */
+/** Graphical and file extension of the file block; One graphic each for images, code, and documents. */
 internal fun fileBadge(name: String): Pair<ImageVector, String> {
     val ext = name.substringAfterLast('.', "").uppercase(Locale.ROOT)
     val icon = if (LibraryFileType.of(name) == LibraryFileType.Image) UltronProIcons.Photo else when (ext) {
@@ -350,7 +350,7 @@ internal fun fileBadge(name: String): Pair<ImageVector, String> {
     return icon to ext.take(4).ifBlank { "FILE" }
 }
 
-/** Multi-select bottom operation bar: secondary button to share, main button to add the selected selection to the pending column; display progress while in progress. */
+/** Multi-selection bottom action bar: secondary button sharing, main button adds selected items to the pending bar; Progress in progress displayed. */
 @Composable
 internal fun LibraryBatchBar(
     count: Int,

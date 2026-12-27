@@ -17,12 +17,12 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * root command: Runs with `su -c`, standard output, standard error split (maximum 1 MB each) through the end of the time limit.
- * The command is to create a base64 and untie it to `sh -c` in root: The line on the outer layer is always a valid sh, and the quotation marks in the command arrive as well as the line changes
- * The error command is reported by the sh in the inner layer and is separated by "su rejected" (the outer layer is marked with a line, and without a mark su is not running).
- * The Root side independently supervises the command process group. When the App reaches the time limit or is canceled, it closes the standard input and notifies the Root side to end the process group.
- * [allowed] Recheck before each execution: when the task is installed with a port, the user turns off the settings, and subsequent calls cannot start su.
- * [su] gives the full path of su (null if not found); when su does not run this command, it is reported by [refused] (null means su is no longer available), and the setting side records and turns off this item.
+ * Agent root command: run as root `su -c`, with standard output and standard error collected separately (each up to 1 MB), until the time limit ends.
+ * The command is first set to base64, then unpacked in the root sh and handed over to `sh -c`: the outer line is always valid sh, and the quotes and line breaks in the command arrive as is,
+ * Incorrect commands are reported by the inner layer sh, which can be separated from "su rejected" (the outer layer first marks a line; if the flag is missing, it means su did not run).
+ * The root side independently supervises the command process group. Disable standard input when the app reaches a timeout or cancellation, notifying the root side to terminate the process group.
+ * [allowed] Recheck before each execution: When the task is mounted on a port, the user closes the settings, and subsequent calls cannot start su again.
+ * [su] Provides the full path of su (not found as null); When su does not run this command, it is reported by [refused] (null means su is gone). The settings side records and disables this item.
  */
 class RootCommands(
     private val su: () -> String?,
@@ -30,7 +30,7 @@ class RootCommands(
     private val refused: (SuAnswer?) -> Unit,
 ) : RootPort {
     override suspend fun run(command: String, timeoutMs: Long): RootRun = runInterruptible(Dispatchers.IO) {
-        // Settings can be changed during the operation; ports are assembly results and not valid valid valid authorization
+        // Settings can also be changed while the task is running; Ports are only assembly results, not long-term valid authorization credentials
         if (!allowed()) return@runInterruptible RootRun.Denied
         val su = su() ?: return@runInterruptible RootRun.Unavailable.also { refused(null) }
         val started = SystemClock.elapsedRealtime()
@@ -47,7 +47,7 @@ class RootCommands(
         val (stdout, outDropped) = awaitOutput(out)
         val (stderr, errDropped) = awaitOutput(err)
         if (!stdout.startsWith(MARK)) {
-            // The tag didn't come out: su didn't run the order
+            // The mark hasn't even been typed: su hasn't run this command
             val a = if (!exited) SuAnswer.NoAnswer else SuAnswer.Denied
             refused(a)
             return@runInterruptible if (a == SuAnswer.NoAnswer) RootRun.NoAnswer else RootRun.Denied
@@ -57,7 +57,7 @@ class RootCommands(
     }
 
     private fun stop(p: Process) {
-        // Even if su is the dæmon client, the closing conduit will notify the Root end of the actual execution order.
+        // Even if su is the daemon's client, closing the pipeline will notify the root side that actually executes the command.
         runCatching { p.outputStream.close() }
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(STOP_GRACE_MS)
         var interrupted = false
@@ -71,7 +71,7 @@ class RootCommands(
                 try {
                     if (p.waitFor(remaining, TimeUnit.NANOSECONDS)) return
                 } catch (_: InterruptedException) {
-                    // EOF is processed by monitoring scripts to avoid killing su, which has not begun listening.
+                    // Give the supervisor script time to process the EOF, avoiding killing su before it starts monitoring.
                     interrupted = true
                 }
             }
@@ -97,7 +97,7 @@ class RootCommands(
         "" to 0L
     }
 
-    /** After reading a stream, keep at most [MAX_BYTES], and discard more as you count. */
+    /** After reading a stream, you can keep at most [MAX_BYTES], and count and discard the more. */
     private fun drain(stream: InputStream): Pair<String, Long> =
         drainBounded(stream, MAX_BYTES).let { (kept, dropped) -> String(kept, Charsets.UTF_8) to dropped }
 

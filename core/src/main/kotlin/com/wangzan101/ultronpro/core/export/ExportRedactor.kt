@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.export
 import com.wangzan101.ultronpro.core.run.record.Redactor
 
 /**
- * Desensitization before export. The key style is always processed according to the set of rules for running records ([Redactor.text]);
- * Mobile phone number, email address, and private path are only processed when the user selects [RedactionLevel.SecretsAndPii] to avoid accidentally damaging the text by default.
+ * Extract pre-desensitization. Key styles are always handled according to the runtime record rules ([Redactor.text]);
+ * Phone number, email, and private path are only handled when the user selects [RedactionLevel.SecretsAndPii] to avoid default accidental damage to the main text.
  */
 object ExportRedactor {
     private const val MASK = "***"

@@ -21,10 +21,10 @@ import com.wangzan101.ultronpro.proactive.LearnRunner.Companion.MARK_WEEK
 import com.wangzan101.ultronpro.proactive.LearnRunner.Companion.MARK_MONTH
 import com.wangzan101.ultronpro.proactive.LearnRunner.Companion.AUTO_SPANS_MAX
 
-// Learning: reading, writing, deleting and triggering / week / summary
+// Learn: Read, write, delete, and trigger daily/week/month summaries
 /**
- * Summarize the saved tasks ([NoticeSource.digests]): summary for each day (week, month), the new one first; each app that only gives basis has selected sentences,
- * The one that you can't even read. The condition is the same as the [notices]; the one that you can't read is null. The line is up.
+ * Task reading for inductive purposes ([NoticeSource.digests]): summaries for each day (week, month), with new ones first; Every app that only provides a basis still selects sentences,
+ * The one that can't even be said is not listed. The condition is the same as [notices]; The saved copy is null when unreadable. Adjust the serial coroutine upward.
  */
 internal fun LearnRunner.digests(which: DigestLevel): DigestsView? {
     if (!on() || !digest()) return null
@@ -48,12 +48,12 @@ internal fun LearnRunner.digests(which: DigestLevel): DigestsView? {
 }
 
 /**
- * Before using the summary (assigning tasks and choosing which one to do): remove the ones that have passed the retention period first, and save the ones that have been removed.
- * The timer is not the timer, the person who reads it first -- or the page "ULTRON-PRO knows what" is not, the outdated summary is brought to the task.
+ * Before using the summary (assigning tasks or choosing which one to do): remove those past the retention period, and keep those that have been removed.
+ * When the deadline expires, don't rely on the timer (watch off, no work); whoever reads it clears it first—otherwise, if you don't open the "What did ULTRON-PRO know" page, the expired summary will still be taken into the task.
  */
 internal fun LearnRunner.freshDigest(): DigestPool? = loadedDigest()?.also { if (it.expire(dayOf(clock()))) saveDigest(it) }
 
-/** Read once when it is not read; if it cannot be read (the keystore is temporarily unavailable, IO), it is null. Try again next time, and never cover the file with an empty one. */
+/** Read it once if you haven't read it out; If it cannot be read (keystore temporarily unavailable, IO) is null, try again next time, never overwrite the file with an empty one. */
 internal fun LearnRunner.loadedDigest(): DigestPool? {
     digestPool?.let { return it }
     return try {
@@ -65,7 +65,7 @@ internal fun LearnRunner.loadedDigest(): DigestPool? {
             monthsFlow.value = it.spans(SpanKind.Month)
             removedFlow.value = removedOf(it)
             removedDaysFlow.value = it.removedDays()
-            // The unset deletion (not read, deleted): now make it. Only then do it
+            // Delete those I remember but haven't been put in the market (those I couldn't read at the time or deleted but didn't save): I'm redoing it now. Only after saving it does it cross out from the memories (see saveDigest)
             val pending = purges.digestPurges
             if (pending.isNotEmpty()) {
                 applyDigestPurges(it, pending)
@@ -81,7 +81,7 @@ internal fun LearnRunner.loadedDigest(): DigestPool? {
     }
 }
 
-/** Returns true if saved. */
+/** Saved and returned true. */
 internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     notesFlow.value = pool.all()
     daysFlow.value = pool.days()
@@ -92,7 +92,7 @@ internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     return try {
         digestStore.save(pool.data())
         digestUnsaved = false
-        // The deletions that have been done are saved: don’t remember them again, so as not to do it again in the future, and delete the new ones after this.
+        // Deleted deleted items saved and not remembered, so you don't have to do it again later and delete any new ones saved afterward
         if (digestPurgesApplied.isNotEmpty()) {
             purges.digestPurges = purges.digestPurges - digestPurgesApplied
             digestPurgesApplied = emptySet()
@@ -107,7 +107,7 @@ internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     }
 }
 
-/** The summary in memory returns to what [data] looked like at that time (the page changes accordingly). Remembered deletions are not affected: they are already done in [data] and are remembered until saved. */
+/** The induction in memory reverts to the [data] state (the page changes accordingly). Deleted memories are unaffected: they have already been done in [data] and have been remembered until they were saved. */
 internal fun LearnRunner.restoreDigest(data: DigestData) {
     val pool = DigestPool(data)
     digestPool = pool
@@ -122,10 +122,10 @@ internal fun LearnRunner.restoreDigest(data: DigestData) {
 internal fun LearnRunner.removedOf(pool: DigestPool): Set<Pair<SpanKind, Long>> =
     SpanKind.entries.flatMapTo(HashSet()) { kind -> pool.removedSpans(kind).map { kind to it } }
 
-/** The user deletes a sentence. */
+/** The user deleted a sentence. */
 internal fun LearnRunner.deleteNote(id: String) = digestRemove(setOf(MARK_NOTE + id))
 
-/** Delete the entire file: the sum file in the memory (also delete if it cannot be read out). */
+/** Delete the entire file: files in memory (delete files if they cannot be read). */
 internal fun LearnRunner.dropDigest() {
     if (notesApp != null || dayInFlight != null || spanInFlight != null) stopRequest()
     digestPool = null
@@ -142,12 +142,12 @@ internal fun LearnRunner.dropDigest() {
     if (monthsFlow.value.isNotEmpty()) monthsFlow.value = emptyList()
     if (removedFlow.value.isNotEmpty()) removedFlow.value = emptySet()
     if (removedDaysFlow.value.isNotEmpty()) removedDaysFlow.value = emptySet()
-    // And there's nothing else to do with dropJournal:; the unexpunged is a "clean" and read it and empty it
+    // Same as dropJournal: Once deleted, there is nothing left to rebuild; If you can't delete it, mark it as "clear it all," and when you can read it, clear it accordingly
     digestPurgesApplied = emptySet()
     purges.digestPurges = if (wipe("digest") { digestStore.wipe() }) emptySet() else setOf(MARK_ALL)
 }
 
-/** The topic is gone: it is no longer pointed to in events and contacts. */
+/** Topics are gone: no longer point to it in terms of events or contacts. */
 internal fun LearnRunner.topicsGone(ids: Set<String>) {
     if (ids.isEmpty()) return
     buffer.forgetTopics(ids)
@@ -156,18 +156,18 @@ internal fun LearnRunner.topicsGone(ids: Set<String>) {
 }
 
 /**
- * Now, which day to take (2 level): the user just asked for "Today" (today there are sentences); otherwise, before today, there are sentences, not yet fully summarized,
- * The notifications for that day are also the earliest day that has been divided into sections; if there are none, let’s see if we should automatically make one for today’s “so far” ([DigestPool.todayAutoDue]).
- * If you have tried [LearnTuning.DAY_TRIES_MAX] times in this process and still failed, don’t try again. None is null.
+ * Today's summary of which day to do (Level 2): The user just requested "from today to now" (only done if there is a sentence today); Otherwise, before today, there are sentences but not yet fully summarized,
+ * That day's notice also included the earliest day, summarized in segments; None of them, so let's see if we should automatically make a copy of today's "up to now" ([DigestPool.todayAutoDue]).
+ * If you tried [LearnTuning.DAY_TRIES_MAX] times in this process and still didn't work, don't try again. Not null.
  */
 internal fun LearnRunner.dayToDigest(now: Long): Pair<Long, Boolean>? {
     if (!digest()) {
-        // The "Consolidation of the day" is closed: the things are still in the books, the deadlines are set. The ones that have been read in are clear; they don't read the files for the sake of cleaning up
-        // (No one can get these summaries at this time - no tasks are given, and the page will be cleared as soon as it is opened)
+        // "Summary of Daily News" Closed: Items are still retained, and the deadline is calculated. The part that has already been read remains clear; It doesn't read documents specifically for clarity
+        // (At this point, no one can get these summaries—no tasks given, and the page clears as soon as you open it.)
         digestPool?.let { if (it.expire(dayOf(now))) saveDigest(it) }
         return null
     }
-    // Every time you see whether it's done, you remove the dues: the missing summaries are scheduled to be deleted, not read by the person who opened the page or the job
+    // Whenever I check if there's a summary to do, I first remove the expired ones: delete the saved summaries periodically, without relying on someone opening the page or tasks to read them
     val pool = freshDigest() ?: return null
     val today = dayOf(now)
     if (todayWanted) {
@@ -178,23 +178,23 @@ internal fun LearnRunner.dayToDigest(now: Long): Pair<Long, Boolean>? {
     pool.dueDay(today) { d ->
         (dayTries[d] ?: 0) < LearnTuning.DAY_TRIES_MAX && (j == null || !j.hasPending(startOf(d), startOf(d + 1), eligible))
     }?.let { return it to false }
-    // You don’t have to wait for the user to click today’s one: if you have saved enough sentences and it has been long enough since the last one, you will automatically make a “so far” one.
+    // Today's one doesn't need to wait for users to click: when you've accumulated enough sentences or have been long enough from the previous one, it automatically creates a 'up to now' one
     if ((partialTries[today] ?: 0) < LearnTuning.DAY_TRIES_MAX && pool.todayAutoDue(today, now)) return today to true
     return null
 }
 
 internal fun LearnRunner.startOf(day: Long): Long = java.time.LocalDate.ofEpochDay(day).atStartOfDay(zone()).toInstant().toEpochMilli()
 
-/** The user has asked for "summary of what has happened today": today, we have a subsumed version (marked to this day) and will be completed after this day. */
+/** The user clicked "Summary of Today to Present": If there is a segment summary today, make one (marked as up to now), and after this day, will redo the full work. */
 internal fun LearnRunner.digestToday() {
     if (!on() || !digest()) return
     todayWanted = true
-    // Users are watching this page: Stopping after failure
+    // Users are reading this page: what stops after failure doesn't stop either
     holdUntilMs = 0L
     if (host != null) evaluate()
 }
 
-/** The user deletes the daily summary for a certain day. */
+/** Users delete the daily summary of a given day. */
 internal fun LearnRunner.deleteDay(day: Long) {
     loadedDigest() ?: return
     if (dayInFlight == day) stopRequest()
@@ -203,8 +203,8 @@ internal fun LearnRunner.deleteDay(day: Long) {
 }
 
 /**
- * 2 level summarized in the current day 's message: a single sub-section of [day] was consolidated for the day. Only sentence of 1 was requested, and no notification was given.
- * Agreeing, building a model, and pausing after failure are all the same as other batches.
+ * Level 2 of daily message summary: Summarize the segments of each app for the day [day] into one account. Only the sentence at level 1 is included in the request, without informing the original text.
+ * Agree, build the model, and pause after failure are all the same as other batches.
  */
 internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Boolean) {
     val pool = loadedDigest() ?: return publish(LearnStatus.StoreUnavailable)
@@ -219,7 +219,7 @@ internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Bool
         },
         request = { model, lang, z -> NoticeDay(model, lang).digest(input, z, appLabel) },
         apply = {
-            // They were cleared on the way. App ..of the sentence.:And by the words of it, setDay Drop the whole sentence.
+            // Sentences of apps that were cleared along the way: those sentences that were previously used are discarded entirely by setDay
             pool.setDay(day, input, it.lines, clock(), partial, it.brief)
             "${input.size} notes, ${pool.day(day)?.lines?.size ?: 0} lines, partial=$partial, brief=${pool.day(day)?.brief?.isNotEmpty() == true}"
         },
@@ -228,9 +228,9 @@ internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Bool
 }
 
 /**
- * Now what week and month to sum up (3, 4 level): The user just asked for "this week (this month) until now" (there's something to sum up); otherwise it's over, and it's over
- * The earliest week in which the next level has been completed and has not yet been fully summarized. If there is no week to do, look at the month again. If there is no sentence at the next level, it will be directly recorded as done without asking about the model.
- * If you have tried [LearnTuning.SPAN_TRIES_MAX] times in this process and failed, don’t try again. None is null.
+ * Summarizing which week or month to do now (levels 3 and 4): The user just requested "this week (month) to now" (only do it when there's something to summarize); Otherwise, it means it has already passed,
+ * If you've finished the next level and haven't fully summarized the previous week, look at the month in the week when there's nothing to do. The next level doesn't say a word—no questions about the model, just record it as done.
+ * If you tried [LearnTuning.SPAN_TRIES_MAX] times in this process and still didn't work, don't try again. Not null.
  */
 internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean>? {
     if (!digest()) return null
@@ -238,7 +238,7 @@ internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean
     val today = dayOf(now)
     val j = journal
     fun given(kind: SpanKind, start: Long) = (spanTries[kind to start] ?: 0) >= LearnTuning.SPAN_TRIES_MAX
-    // Automatically: only complete lower level input; no direct entry at that time (the upper level does not have to wait for it)
+    // Automatic: only takes the complete next level as input; If you didn't have a single sentence during that period, just jot it down (no need to wait for the next level up).
     fun auto(kind: SpanKind, due: () -> Long?): Long? {
         repeat(AUTO_SPANS_MAX) {
             val start = due() ?: return null
@@ -257,7 +257,7 @@ internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean
     auto(SpanKind.Week) {
         pool.dueWeek(
             today,
-            // It's still waiting for the day that's been summed up (and tried several times); and for those who have not been ordered to do so
+            // Still waiting for the day to summarize (waiting for the number of times I tried but failed); There are also notifications that haven't been summarized in segments, etc
             waitForDay = { d, owed ->
                 (owed && (dayTries[d] ?: 0) < LearnTuning.DAY_TRIES_MAX) || (j != null && j.hasPending(startOf(d), startOf(d + 1), eligible))
             },
@@ -276,8 +276,8 @@ internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean
 }
 
 /**
- * The user has asked for "summary of the week to the present": this week is a day of generalization (marked as so far as it is) and after this week it will be re-completed.
- * If there is a new sentence today, first summarize and redo the day from today to now, and then do this week.
+ * The user clicked "Summarize this week up to now": if there is a summary this week, make one copy (marked as up to now), and after the week ends, complete it again.
+ * Today I have a new sentence. First, I will redo the summary of the day from today to now, then work on this week's work.
  */
 internal fun LearnRunner.digestWeek() {
     if (!on() || !digest()) return
@@ -288,8 +288,8 @@ internal fun LearnRunner.digestWeek() {
 }
 
 /**
- * The user ordered "summary of this month to the present": this week, if it's in this month, is done until now, and this month.
- * This week's summary was deleted by the user and was not done in a manner that was not the same (this month's, not it); today's same thing (see [DigestPool.todayStale]).
+ * The user clicked "Summarizing this month to now": first do today, this week (if counted as part of the month) up to now, then do this month's work.
+ * If this week's summary is deleted by users, don't redo it (what you want is this month's, not this one); The same applies today (see [DigestPool.todayStale]).
  */
 internal fun LearnRunner.digestMonth() {
     if (!on() || !digest()) return
@@ -303,11 +303,11 @@ internal fun LearnRunner.digestMonth() {
     if (host != null) evaluate()
 }
 
-/** The user deletes the summary of a certain week (a certain month). */
+/** Users delete summaries for a certain week (or month). */
 internal fun LearnRunner.deleteSpan(kind: SpanKind, start: Long) {
     loadedDigest() ?: return
     if (spanInFlight == kind to start) stopRequest()
-    // I just ordered "summarized" and didn't do it: I'm done
+    // I just mentioned the "summary to now" and haven't done it yet: delete it and then stop doing it
     val today = dayOf(clock())
     if (kind == SpanKind.Week && start == DigestPool.weekOf(today)) weekWanted = false
     if (kind == SpanKind.Month && start == DigestPool.monthOf(today)) monthWanted = false
@@ -315,8 +315,8 @@ internal fun LearnRunner.deleteSpan(kind: SpanKind, start: Long) {
 }
 
 /**
- * The 3, 4 level, which is summarized in the current day of the week, is consolidated (the week of the month). Only the lower sentence is requested.
- * [partial] is for "To Now" for users: the one that hasn't finished in the next level is in it.
+ * Levels 3 and 4 of daily news summary: Combine the daily summaries for each day of the week (weekly summaries for each week of the month) into one combination. Only the next level of sentence is put into the request.
+ * [partial] is true for the user's request "up to now": the unfinished portion in the next level is also included.
  */
 internal fun LearnRunner.sendSpan(scope: CoroutineScope, kind: SpanKind, start: Long, partial: Boolean) {
     val pool = loadedDigest() ?: return publish(LearnStatus.StoreUnavailable)
@@ -332,7 +332,7 @@ internal fun LearnRunner.sendSpan(scope: CoroutineScope, kind: SpanKind, start: 
         },
         request = { model, lang, _ -> NoticeSpan(model, lang).digest(kind, start, input, appLabel) },
         apply = {
-            // The sentence that was deleted and removed from the App: the whole sentence that was thrown out of setSpan by the setSpan according to the words that it used
+            // Sentences deleted or cleared along the way: those sentences that were previously used are discarded entirely by setSpan
             pool.setSpan(kind, start, input, it.lines, clock(), partial, it.brief)
             "${input.size} lines in, ${pool.span(kind, start)?.lines?.size ?: 0} lines, partial=$partial, brief=${pool.span(kind, start)?.brief?.isNotEmpty() == true}"
         },

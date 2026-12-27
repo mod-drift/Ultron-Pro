@@ -12,7 +12,7 @@ import com.wangzan101.ultronpro.settings.usableMainChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** An item in the model panel of the dialog page; [choice] only allows specific configurations or model groups. */
+/** An item in the Dialog Page's Model panel; [choice] Only specific configurations or model groups are allowed. */
 data class MainModelOption(
     val choice: ModelChoice,
     val title: String,
@@ -21,7 +21,7 @@ data class MainModelOption(
     val memberCount: Int = 0,
 )
 
-/** The display status of the chip; the expired [override] is reserved for recovery/auditing, and the [label] shows the actual fallback. */
+/** Display status of chips; Expired [override] is reserved for recovery/auditing, and [label] shows actual rollbacks. */
 data class MainModelUi(
     val available: Boolean = false,
     val override: ModelChoice? = null,
@@ -30,10 +30,10 @@ data class MainModelUi(
     val fallback: Boolean = false,
     val globalLabel: String? = null,
     val options: List<MainModelOption> = emptyList(),
-    /** The thinking gear selected by yourself for this conversation; null follows the global [globalEffort] (also not specified when null). */
+    /** This conversation is a reflection mode chosen by oneself; null follows the global [globalEffort] (also not specified when null). */
     val effort: String? = null,
     val globalEffort: String? = null,
-    /** The current main model can select the slot; empty means that the model does not think about the slot, and the "+" panel does not exist in this line. */
+    /** The current selectable main model level; Empty means the model does not consider the gear level; the "+" panel does not show this line. */
     val efforts: List<String> = emptyList(),
 )
 
@@ -44,13 +44,13 @@ interface MainModelCatalog {
     fun label(choice: ModelChoice): String?
     fun globalLabel(): String?
     fun isGroup(choice: ModelChoice): Boolean
-    /** The thinking gear that can be selected when using [choice] in the dialogue (null is the global main model) is the same as the one given when setting the page main model. */
+    /** The thinking level you can choose when using [choice] (null for the global master model) in a dialogue is the same as the one set for the page master model. */
     fun reasoningLevels(choice: ModelChoice?): List<String> = emptyList()
-    /** The thinking gear of the main model in global settings; null if not specified. */
+    /** The main model's thinking level in the global settings; Not specified as null. */
     fun globalReasoningEffort(): String? = null
 }
 
-/** Read-only directory of the global ProviderStore; any configuration, group or role changes notify the current conversation to be recalculated. */
+/** Read-only directory of the global ProviderStore; Any changes in configuration, group, or role notify the current conversation to recalculate. */
 class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCatalog {
     override val changes: Flow<Unit> =
         combine(store.providers, store.configs, store.groups, store.roles) { _, _, _, _ -> }

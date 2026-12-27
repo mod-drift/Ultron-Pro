@@ -17,9 +17,9 @@ import kotlin.coroutines.resume
 import kotlin.math.max
 
 /**
- * Real input of web page tags: touch via dispatchTouchEvent, text via input connection commitText, key via dispatchKeyEvent,
- * The page receives all trusted events (isTrusted), just like manual operations. Do not use script clicks or script assignments instead.
- * The input connection is directly from WebView without going through the system input method: the keyboard will not play on the home screen. Coordinates are WebView view pixels.
+ * Actual input of webpage tags: touch via dispatchTouchEvent, text via input connection commitText, key input via dispatchKeyEvent,
+ * The page receives all trusted events (isTrusted), just like manual operations. No script clicks or script assignments are needed instead.
+ * Input connects directly to WebView, without going through the system input method: the keyboard won't pop up on the main screen. Coordinates are WebView view pixels.
  */
 class WebInput(private val tab: WebTab) {
     private val view get() = tab.view
@@ -31,7 +31,7 @@ class WebInput(private val tab: WebTab) {
         touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, xPx.toFloat(), yPx.toFloat())
     }
 
-    /** Press and hold [holdMs] at this point for milliseconds and then raise your hand (long press): the finger does not move when pressed, and lifts up when the point is reached. */
+    /** Press and hold [holdMs] at this point for milliseconds, then raise your hand (long press): hold your finger down and hold it, lift it at the point. */
     suspend fun hold(xPx: Int, yPx: Int, holdMs: Long) {
         val x = xPx.toFloat()
         val y = yPx.toFloat()
@@ -43,7 +43,7 @@ class WebInput(private val tab: WebTab) {
             touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y)
             lifted = true
         } finally {
-            // Lifting does not occur when the waiting period is cancelled (stopping the task, changing the action): cancel the extra amount, do not leave the page to press the button
+            // If canceled during waiting (stops a task or changes actions), lifting will not trigger: add a cancel note and don't let the page freeze in the pressed state
             if (!lifted) withContext(NonCancellable + Dispatchers.Main) {
                 dispatchTouch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, x, y)
             }
@@ -62,24 +62,24 @@ class WebInput(private val tab: WebTab) {
         touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x2.toFloat(), y2.toFloat())
     }
 
-    /** Pass the entire text to the currently focused web page input box; return false if the input link cannot be obtained (no editable focus). */
+    /** Send the entire text to the webpage input box currently in focus; Returns false if input connection is not obtained (no editable focus). */
     suspend fun commitText(text: String): Boolean = withConnection { it.commitText(text, 1) }
 
     suspend fun key(keyCode: Int) = key(keyCode, 0)
 
-    /** Select all (Ctrl+A) and then delete; some editors do not recognize the key combination, then use the input connection to select all and clear. */
+    /** Select all (Ctrl+A) to delete; Some editors don't recognize key combinations, so you can select all and clear them using input connections. */
     suspend fun selectAllAndDelete() {
         key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
         key(KeyEvent.KEYCODE_DEL, 0)
     }
 
-    /** Select all in the input connection and then write an empty string: the retreat when the key combination is not cleared. */
+    /** Select all in the input connection and write empty string: the escape route when the key combination is not fully cleared. */
     suspend fun selectAllAndCommitEmpty(): Boolean = withConnection {
         it.performContextMenuAction(android.R.id.selectAll)
         it.commitText("", 1)
     }
 
-    /** [meta] is the modified state of KeyEvent (META_CTRL_ON type), used for key combinations. */
+    /** [meta] is the modified state of KeyEvent (type META_CTRL_ON), used for key combinations. */
     suspend fun key(keyCode: Int, meta: Int) {
         val down = SystemClock.uptimeMillis()
         withContext(Dispatchers.Main) {
@@ -95,7 +95,7 @@ class WebInput(private val tab: WebTab) {
         dispatchTouch(down, at, action, x, y)
     }
 
-    // The main thread is required to call. The finger is marked: the pointerType is seen on the page without tool type is empty, the real finger is touch
+    // Must be called on the main thread. Indicate finger: When no tool type is set, the pointerType shown on the page is an empty string, and the actual finger is touch
     private fun dispatchTouch(down: Long, at: Long, action: Int, x: Float, y: Float) {
         val props = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
         val coords = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f }
@@ -107,7 +107,7 @@ class WebInput(private val tab: WebTab) {
         }
     }
 
-    // The input connection to the core of the browser has its own thread: there is a handler, so it goes up the thread, or it's on the main line
+    // The browser kernel's input connection has its own thread: if there is a handler, it goes to that thread to upgrade; otherwise, it moves to the main thread
     private suspend fun withConnection(block: (InputConnection) -> Boolean): Boolean {
         val ic = withContext(Dispatchers.Main) {
             if (!view.hasFocus()) view.requestFocus()

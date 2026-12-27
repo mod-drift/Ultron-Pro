@@ -77,19 +77,19 @@ import kotlinx.coroutines.launch
 
 /**
  * Press and hold the suspended capsule to speak: where your finger falls when you release it ([CapsuleVoice.drop]), the sentence that flashes on the capsule after speaking ([CapsuleVoice.sent]),
- * A speaking session and interface state ([CapsuleTalk], the state machine uses the same one as the input field [HoldToTalk]),
- * The following is a list of the two drop points for "cancellation" and "change" of the panel that floats next to the capsule while holding down ([CapsuleVoicePanel]: To whom, in real time, in the shape of the wave).
+ * The session and interface status of a conversation ([CapsuleTalk], the state machine uses the same one as the input field [HoldToTalk]),
+ * And the panel that floats next to the capsule when pressed and held ([CapsuleVoicePanel]: to whom, real-time words, waveforms, two drop points of "Cancel" and "Change").
  * After speaking, who to send it to and how to send it are determined by [CapsuleController] (the same as the sending screen to find the target).
  */
 object CapsuleVoice {
-    /** When released: send it out directly, open the card, change it, or throw it away. */
+    /** When releasing: send it out directly, open the card and change it, or throw it away. */
     enum class Drop { Send, Edit, Cancel }
 
     /** The sentence flashed on the capsule contains at most a few words. */
     private const val SENT_CHARS = 12
 
     /**
-     * The position of the finger on the screen ([x], [y]) is where: two circles each expand the [slopPx] algorithm, the rest being sent.
+     * The position of the finger on the screen ([x],[y]) falls on: the two circles expand outward [slopPx] and the rest are sent.
      * It is not counted as a hit when the circle has not been arranged (empty) to avoid misjudgment when the panel just comes out.
      */
     fun drop(x: Float, y: Float, cancel: Rect, edit: Rect, slopPx: Int): Drop {
@@ -101,7 +101,7 @@ object CapsuleVoice {
         }
     }
 
-    /** The sentence on the capsule after sending out: interject, answer or send out, followed by the first few words of what was said. */
+    /** After sending out the sentence on the capsule: interject, answer or send out, followed by the first few words of what was said. */
     fun sent(kind: CardInputKind, text: String): String {
         val head = text.trim().let { if (it.length > SENT_CHARS) it.takeWhole(SENT_CHARS) + "…" else it }
         return when (kind) {
@@ -111,7 +111,7 @@ object CapsuleVoice {
         }
     }
 
-    /** The sentence on the top of the panel: "To whom." The same as the card input box is given to whom; no input box (to you take over, agree) or "hear" when you open a new conversation. */
+    /** The sentence at the top of the panel: Tell it to someone. It is consistent with who the card input box is given to; there is no input box (requiring you to accept and agree) or "listening" when opening a new conversation. */
     fun title(card: CardView?): String {
         val input = card?.let(CapsuleCards::input)?.kind ?: return tr(R.string.voice_listening)
         val goal = when (card) {
@@ -128,8 +128,8 @@ object CapsuleVoice {
 }
 
 /**
- * Wait for the result after releasing: adjust [onTimeout] if no one cancels until [ms].
- * [arm] Re-time (the last time is invalidated); [cancel] when the session hands over the results, presses again, and the panel is closed.
+ * After releasing, wait for the result: if no one cancels until [ms], adjust [onTimeout].
+ * [arm] Re-time (the last time is invalid); when the session hands over the result, presses again, and the panel is retracted [cancel].
  * I picked it out separately for the purpose of testing: when the engine gets stuck, the panel must be retracted by yourself.
  */
 internal class VoiceWait(private val scope: CoroutineScope, private val onTimeout: () -> Unit) {
@@ -150,34 +150,34 @@ internal class VoiceWait(private val scope: CoroutineScope, private val onTimeou
 }
 
 /**
- * The last time the capsule spoke: start a conversation ([begin]), receive an event, push the timer when pressed, calculate the landing point when the finger moves ([move]), release ([finish]).
- * When you press your finger, follow your finger; the "talk" on the screen is no finger, it only comes out
- * [HoldToTalk.State.Problem]) is handed over to [onResult], together with the landing point when released. The session ends first while the hand is still pressed, and the result is retained by [HoldToTalk].
- * When the finger leaves the drop point (discard, change the card, open the card, send the rest); the screen is free of the finger, the session is "send" as soon as it ends.
- * After releasing it, turn it again, and press it with your finger again: I don’t want the old part anymore, and start listening again. Only used on the main thread.
+ * The last time the capsule spoke: open a conversation ([begin]), receive an event, push the timing when pressed, calculate the landing point when the finger moves ([move]), release ([finish]).
+ * When pressing with your finger ([byTouch]), the landing point follows your finger; the "speak" of screen reading does not have fingers, it can only be emitted. After speaking ([HoldToTalk.State.Done],
+ * [HoldToTalk.State.Problem]) to [onResult], together with the landing point when released. The session ended first while the hand was still pressed, and the result was kept by [HoldToTalk],
+ * Wait for the finger to leave and handle it according to the landing point at that time (cancel and throw it away, change it to open the card, and send the rest); there are no fingers when reading the screen, and it will be "sent" as soon as the session ends.
+ * After releasing it, turn it again and press it again: I don’t want the old part anymore and start listening again. Only used on the main thread.
  */
 internal class CapsuleTalk(
     private val context: Context,
     private val voice: () -> VoiceSource,
     private val scope: CoroutineScope,
     private val onResult: (CapsuleVoice.Drop, HoldToTalk.State) -> Unit,
-    /** Do you have recording permission (change it during testing, no need to actually authorize it). */
+    /** Do you have recording permission? (Replace it in the test, no need to actually authorize it). */
     private val micGranted: () -> Boolean = { context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
 ) {
-    /** Result of [begin]: started, or why it didn’t start. */
+    /** [begin] Result: Started, or why it didn't start. */
     sealed interface Begin {
         data object Started : Begin
         data object NoPermission : Begin
         data class Unavailable(val why: SpeechEngineSpec.Why) : Begin
     }
 
-    // "Too short" from the finger: already pressed HOLD_MS at the start, only the rest of the status machine is counted
+    // "Too short" is calculated from finger presses: HOLD_MS has been pressed when starting to listen, and the state machine only counts the remaining ones.
     val hold = HoldToTalk(clock = SystemClock::elapsedRealtime, maxMs = MAX_MS, minMs = MIN_TOTAL_MS - HOLD_MS)
 
-    /** The panel is displayed (it rotates after being pressed or released). */
+    /** The panel is showing (it is rotating after pressing or releasing it). */
     var active by mutableStateOf(false)
         private set
-    /** Freed (or "send" for screen reading), in the words: */
+    /** Released (or "sent" in screen reading), waiting for words. */
     var released by mutableStateOf(false)
         private set
     var byTouch by mutableStateOf(true)
@@ -188,7 +188,7 @@ internal class CapsuleTalk(
     var engine by mutableStateOf("")
         private set
 
-    /** The positions of the two drop points on the screen will be reported after the panel is arranged. */
+    /** The positions of the two landing points on the screen will be reported after the panel is arranged. */
     var cancelAt = Rect.Zero
     var editAt = Rect.Zero
 
@@ -196,7 +196,7 @@ internal class CapsuleTalk(
     private var collector: Job? = null
     private var ticker: Job? = null
     private var watcher: Job? = null
-    /** For details on waiting for the result after releasing, see [armWatchdog]; [waitMs], which is determined by the engine used this time. */
+    /** For details on how to wait for the result after releasing it, see [armWatchdog]; [waitMs] depending on the engine used this time. */
     private val watchdog = VoiceWait(scope) {
         if (!active || !released) return@VoiceWait
         val at = drop ?: aim
@@ -206,14 +206,14 @@ internal class CapsuleTalk(
     private var waitMs = WAIT_PROVIDER_MS
     private var startedAt = 0L
 
-    /** Whether you can use it or not: you can start listening. The capsule is not a Activity, and you can't play the system's access box. */
+    /** Can it be used? Do you have recording permission? Start listening if it works. The capsule is not an Activity and cannot open the system's permission box. */
     fun begin(title: String, byTouch: Boolean): Begin {
         if (active && !released) return Begin.Started
         val source = voice()
         val spec = source.spec()
         if (spec is SpeechEngineSpec.Unavailable) return Begin.Unavailable(spec.why)
         if (!micGranted()) return Begin.NoPermission
-        // The previous paragraph is still spinning after being released (the service provider is stuck, or the built-in recognition is at the end): the user presses again, and the previous paragraph is no longer needed; the session is canceled by press
+        // The previous paragraph is still being transferred after being released (the service provider is stuck, or the built-in recognition is at the end): the user presses again, and the previous paragraph is no longer needed; the session is canceled by press
         if (active) stop()
         hold.reset()
         val session = source.start()
@@ -233,7 +233,7 @@ internal class CapsuleTalk(
         startedAt = SystemClock.elapsedRealtime()
         hold.press(session)
         active = true
-        // No finger pressed, no engine cut off itself (except for cell phone self-identification): "Show it out" as if the conversation was over
+        // There is no finger pressing, and the engine will not segment the sentence by itself (except for the built-in recognition of the mobile phone): judge the completion of the sentence by the volume, and it will be regarded as "sent" just like the conversation ends by itself.
         val endOf = if (!byTouch && spec !is SpeechEngineSpec.System) SpeechEndDetector() else null
         collector = scope.launch {
             session.events.collect {
@@ -243,7 +243,7 @@ internal class CapsuleTalk(
         }
         watcher = scope.launch {
             hold.state.collect { s ->
-                // Read the screen without a finger to wait: press "send" when the session is over
+                // There are no fingers to wait for screen reading: when the conversation ends by itself, just press "Send"
                 if (s is HoldToTalk.State.Listening && s.ended && !this@CapsuleTalk.byTouch) finish(CapsuleVoice.Drop.Send)
                 if (s is HoldToTalk.State.Done || s is HoldToTalk.State.Problem) {
                     val d = drop ?: aim
@@ -256,7 +256,7 @@ internal class CapsuleTalk(
         ticker = scope.launch {
             while (active && !released) {
                 delay(TICK_MS)
-                // End of the hour at the moment
+                // When the point is reached, press the landing point at this moment to end (the state machine will release itself when it reaches the point, but it does not know the landing point)
                 val unlimited = (hold.state.value as? HoldToTalk.State.Listening)?.unlimited == true
                 if (!unlimited && SystemClock.elapsedRealtime() - startedAt >= MAX_MS) finish(aim) else hold.tick()
             }
@@ -268,11 +268,11 @@ internal class CapsuleTalk(
     fun move(x: Float, y: Float, slopPx: Int) {
         if (!active || released || !byTouch) return
         aim = CapsuleVoice.drop(x, y, cancelAt, editAt, slopPx)
-        // The status machine also needs to know if the finger is canceled: the session is wrong when pressing, and the call is not prompted when the cancellation is stopped
+        // The state machine also needs to know whether the finger is on the cancel button: an error occurs when the session is pressed, and there will be no prompt when it stops on the cancel button.
         hold.armCancel(aim == CapsuleVoice.Drop.Cancel)
     }
 
-    /** Unlock (or "send" on the screen): Cancel and then throw away the words or close the page. */
+    /** Release (or "send" in screen reading): if you cancel, throw it away, otherwise you will end with words such as "end". */
     fun finish(at: CapsuleVoice.Drop) {
         if (!active || released) return
         if (at == CapsuleVoice.Drop.Cancel) {
@@ -288,8 +288,8 @@ internal class CapsuleTalk(
     }
 
     /**
-     * The bottom of the pocket after release: the engine has its own closing time (self-identified 2 seconds, flow connection plus closing 20 seconds, whole 30 seconds) to leave a little bit more than that
-     * When the results are not delivered, the panel is closed and the panel is not heard. The panel will not remain on the screen until the session is stuck.
+     * The bottom line after loosening: leave a little margin in addition to the engine's own finishing time limit (2 seconds for built-in recognition, about 20 seconds for streaming connection and finishing, and 30 seconds for the entire segment to be transcribed).
+     * Before the results were handed over at that point, he put away the panel and pretended not to hear clearly. When the session is stuck, the panel will not stop at "Convert to text..." and remain on the screen.
      */
     private fun armWatchdog() {
         if (!active || !released) return
@@ -316,20 +316,20 @@ internal class CapsuleTalk(
     }
 
     companion object {
-        /** A long press must be held for this long (milliseconds). */
+        /** It takes this long to count as a long press (milliseconds). */
         const val HOLD_MS = 400L
-        /** Counting from the time when the finger is pressed, if it is not released for this long, it will be considered as not being heard clearly. */
+        /** Counting from the time the finger was pressed down, it took less than this long to release it, so it was assumed that the sound was not heard clearly. */
         const val MIN_TOTAL_MS = 500L
         const val MAX_MS = 60_000L
         private const val TICK_MS = 100L
-        /** The upper limit of the post-release result is set to leave a certain amount of the engine ' s own closing time (see [armWatchdog]). */
+        /** The upper limit of the waiting result after loosening, leaving a little margin for the engine's own closing time limit (see [armWatchdog]). */
         private const val WAIT_SYSTEM_MS = 8_000L
         private const val WAIT_STREAM_MS = 25_000L
         private const val WAIT_PROVIDER_MS = 35_000L
     }
 }
 
-/** How far are the panel and the two circles from the capsule and each other; how big are the two circles. */
+/** How far are the panel and the two circles from the capsule and each other; how big are the two circles? */
 private val PanelGap = 16.dp
 private val TargetsGap = 18.dp
 private val TargetSize = 62.dp
@@ -343,14 +343,14 @@ private val TargetText = TextStyle(
     fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
     shadow = Shadow(Color.Black.copy(alpha = 0.4f), Offset(0f, 1f), 3f),
 )
-/** The app behind is slightly dimmed, focusing attention on the panel. */
+/** The apps behind are slightly dimmed, focusing attention on the panel. */
 private const val DIM = 0.28f
 
 /**
- * When pressing and holding the capsule to speak, the layer of the entire screen (without touching): the back is slightly darkened, and the panel is close to the side of the capsule ([anchorTop]..[anchorBottom], the ordinate of the screen).
- * Place it on top of the capsule, otherwise on the bottom; the two landing points are on the outside of the panel (farther away from the capsule), drag your fingers over them.
+ * When pressing and holding the capsule to speak, the layer of the entire screen (without touching): the back is slightly darkened, and the panel is close to the side of the capsule ([anchorTop]..[anchorBottom], the vertical coordinate of the screen).
+ * If it can be placed, it is above the capsule, otherwise it is below; the two landing points are on the outside of the panel (further away from the capsule), and drag them with your fingers.
  * [insetTop]/[insetBottom] is the height of the status bar and bottom gesture bar. After the two circles are arranged, report the position on the screen to [talk].
- * [tapSends]: This part starts with a fan "talk" (no finger pressed) and the following sentence says, "As soon as you have said it, a capsule will be sent."
+ * [tapSends]: This paragraph starts with the fan-shaped "speaking" (no finger pressing), and the sentence at the bottom says "It will be automatically sent out after speaking, and it will be sent out immediately after clicking the capsule."
  */
 @Composable
 internal fun CapsuleVoicePanel(
@@ -363,14 +363,14 @@ internal fun CapsuleVoicePanel(
     val view = LocalView.current
     val dim by animateFloatAsState(DIM, if (UltronProTheme.reduceMotion) snap() else tween(200), label = "voice-dim")
     var below by remember { mutableStateOf(false) }
-    // Circle position on screen: Coordinates in window and position on screen
+    // The position of the circle on the screen: the coordinates within the window plus the position of the window on the screen
     fun Rect.onScreen(): Rect {
         val at = IntArray(2).also(view::getLocationOnScreen)
         return translate(Offset(at[0].toFloat(), at[1].toFloat()))
     }
     Layout(
         content = {
-            // The fan "talk" has no finger to drag: only one can be used to "cancellate" ([onCancel]), no "change."
+            // There is no finger to drag the fan-shaped "speak": there is only one "Cancel" that can be clicked ([onCancel]), and no "Change"
             val tapCancel = if (!talk.byTouch) onCancel else null
             Targets(talk, show = (talk.byTouch || tapCancel != null) && !talk.released, onCancel = tapCancel) { cancel, edit ->
                 talk.cancelAt = cancel.onScreen()
@@ -388,7 +388,7 @@ internal fun CapsuleVoicePanel(
         val total = targets.height + between + panel.height
         val top = insetTop + gap
         val bottom = cons.maxHeight - insetBottom - gap
-        // Put it on top of the capsule (two circles top) or put it down (two circles bottom)
+        // If the capsule can fit on it, place it on the top (two circles on top), otherwise put it on the bottom (two circles on bottom)
         val goBelow = anchorTop - gap - total < top
         if (goBelow != below) below = goBelow
         val groupTop = (if (goBelow) anchorBottom + gap else anchorTop - gap - total)
@@ -406,12 +406,12 @@ internal fun CapsuleVoicePanel(
 }
 
 /**
- * "Cancel" "Change" two circles; the one on the finger, zoom in, change colour. Unlock and hide while you move (show the same location, panel not jump).
- * Yes. [onCancel](Fan "Saying",No fingers to drag.):Cancel it once.,The blogger says that the government is not going to let the government take the necessary steps to protect the rights of the people.
+ * "Cancel" and "Change" two circles; the one you move your finger up enlarges and changes color. After releasing it, hide it while turning (the position is still retained and the panel does not jump).
+ * Given [onCancel] (fan-shaped "talk", no finger dragging): "Cancel" click to cancel, "Change" to hide it.
  */
 @Composable
 private fun Targets(talk: CapsuleTalk, show: Boolean, onCancel: (() -> Unit)?, onPlaced: (Rect, Rect) -> Unit) {
-    //The positions of the two circles (coordinates in the window) are arranged respectively; only report when both are present
+    // The two circles have their respective positions (coordinates in the window) arranged; only report when both are present.
     val at = remember { arrayOf(Rect.Zero, Rect.Zero) }
     Row(
         Modifier.alpha(if (show) 1f else 0f),
@@ -447,7 +447,7 @@ private fun Target(
         else -> c.accent
     }
     Column(
-        // It's a button that can be used to click a word
+        // Can click circle ligatures together to be a button
         modifier.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -466,7 +466,7 @@ private fun Target(
     }
 }
 
-/** Panel: The top is recording point, who is speaking to, which text to use, and the time used; the real-time words in the middle; the waveform; and what happens when you release it at the bottom. */
+/** Panel: The top is the recording point, who is speaking to, which text to use, and the time used; the real-time words in the middle; the waveform; and what happens when you release it at the bottom. */
 @Composable
 private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, tapSends: Boolean) {
     val c = UltronProTheme.colors
@@ -517,7 +517,7 @@ private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, ta
             val style = if (cancel) SaidText.copy(textDecoration = TextDecoration.LineThrough) else SaidText
             val modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp).alpha(if (cancel) 0.4f else 1f)
             if (heard.isEmpty()) Text(ghost, modifier, style = style, color = c.ink3, maxLines = 5, overflow = TextOverflow.Ellipsis)
-            // Remove the entire sentence that was completed earlier when there were too many words, and the latest word is always visible (the same as input frames)
+            // When there are too many words, the entire sentence that was previously said will be removed, and the latest words will always be visible (the same set as the input box)
             else com.wangzan101.ultronpro.voice.ui.HeardText(listening?.stable.orEmpty(), listening?.tail.orEmpty(), style, maxLines = 5, modifier)
         }
         if (!converting) {
@@ -525,7 +525,7 @@ private fun Panel(talk: CapsuleTalk, state: HoldToTalk.State, below: Boolean, ta
                 VoiceWave(listening?.level ?: 0f, flat = cancel, reduceMotion = UltronProTheme.reduceMotion, color = if (cancel || edit) c.ink3 else c.accent)
             }
         }
-        // It's written in the middle of the turn... and it's not repeated down there
+        // "Transfer text..." is already written in the middle of the transfer time, so I won't repeat it below.
         if (converting) return@Column
         val foot = when {
             !talk.byTouch && tapSends -> stringResource(R.string.capsule_arc_talk_foot)

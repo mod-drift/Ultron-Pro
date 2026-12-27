@@ -58,8 +58,8 @@ import com.wangzan101.ultronpro.skills.ui.SkillImportScreen
 import com.wangzan101.ultronpro.skills.ui.SkillsSection
 
 
-/** Memory pages are grouped by category and subheading: about you, about preferences. The approach is "How to do one thing" on the skills page. */
-// The practice (user requests "to do it all the time") is also a memory, placed below the preferences
+/** Memory pages are organized in order and subtitled by categories: About You, Preferences. The method is "how to do something", which is on the skill page. */
+// The method (the user requests "do this in the future") is also a memory and is placed under the preferences.
 private val MEMORY_KINDS get() = listOf(MemoryKind.fact to tr(R.string.memory_about_you), MemoryKind.preference to tr(R.string.memory_preferences),
     MemoryKind.procedure to tr(R.string.memory_procedures))
 
@@ -103,7 +103,7 @@ fun MemoryDataScreen(
 
 /**
  * Settings › Data & Privacy › Memory: ULTRON-PRO remembers you. About you, preferences, and practices, write a handwritten note on the last line; click on an item to change it, pin it to the top, or delete it.
- * There is no switch, and all tasks are not cleared; the tasks that have been completed are checked by ULTRON-PRO itself and are not listed here.
+ * There is no switch or all clearing; the tasks that have been completed are checked by ULTRON-PRO itself and are not listed here.
  */
 @Composable
 fun MemoryScreen(vm: MemoryViewModel, onBack: () -> Unit) {
@@ -126,8 +126,8 @@ fun MemoryScreen(vm: MemoryViewModel, onBack: () -> Unit) {
 }
 
 /**
- * Setup Skills: What does ULTRON-PRO do? Only my skills (the last line of import skills); the skills that ULTRON-PRO has drafted itself come in for testing.
- * The practices are on the memory page; App knowledge and operation routes are ULTRON-PRO’s own experience, which you remember and use by yourself and do not appear here.
+ * Settings › Skills: What ULTRON-PRO does. Only my skills (the last line imports skills); ULTRON-PRO's own drafted skills can be directly entered for trial use.
+ * The practices are on the memory page; App knowledge and operation routes are ULTRON-PRO’s own experience, which you remember and use yourself and do not appear here.
  */
 @Composable
 fun SkillsScreen(
@@ -138,7 +138,7 @@ fun SkillsScreen(
     onTeach: (() -> Unit)? = null,
 ) {
     var importing by rememberSaveable(importRequest) { mutableStateOf(importRequest != null) }
-    // Return keys when the import page is open (with its own preview layer in the import page, which is the self-relay key)
+    // When the import page is open, press the return key to return to the skill page first (the import page also has its own preview layer, which itself connects to the return key)
     BackHandler { if (importing) importing = false else onBack() }
     if (importing) {
         SkillImportScreen(vm, onBack = { importing = false }, request = importRequest)
@@ -176,7 +176,7 @@ internal fun MemoryEntries(
         }
     }
     if (allowAdd) {
-        // The name of the empty group will leave a blank space, only one card in the distance
+        // An empty group name will leave a large space, which is only separated by one card.
         GroupCard(Modifier.padding(top = 8.dp)) {
             ListRow(UltronProIcons.Plus, stringResource(R.string.memory_add), first = true, titleColor = UltronProTheme.colors.ink, tone = TileTone.Accent, onClick = { adding = true })
         }
@@ -194,7 +194,7 @@ internal fun MemoryEntries(
         )
     }
     editing?.let { r ->
-        // The search words are not filled out to the user: the original text was kept as it was when the change was made
+        // The search terms are not filled in by the user: the original ones will be retained when making changes.
         EditDialog(stringResource(R.string.edit_it), r.content, onDismiss = { editing = null }) { content, kind -> vm.save(r.id, kind, content, r.keywords) }
     }
     if (adding) {
@@ -227,12 +227,12 @@ internal fun Link(text: String, onClick: () -> Unit) {
 
 /**
  * Add/modify a memory. [onSave] If it can be saved, it will return null (the box is turned off). If it cannot be saved, it will return the reason: the reason is displayed in the box, and the typed words and search terms are retained. After modification, save again.
- * When the content is too long, just report the number of words below the input box. You don’t have to wait until you click save to know how many words to delete.
+ * If the content is too long, just report the number of words below the input box. You don’t have to wait until you click save to know how many words to delete.
  */
 @Composable
 private fun EditDialog(
     title: String, content: String, onDismiss: () -> Unit,
-    /** Category that can be selected when handwriting is added; if there is only one type or no selection is given, the selection will not be displayed. */
+    /** The categories that can be selected when handwriting is added; if there is only one type or no selection is given, the selection will not be displayed. */
     kinds: List<Pair<MemoryKind, String>> = emptyList(), onSave: (String, MemoryKind) -> String?,
 ) {
     var kind by remember { mutableIntStateOf(0) }
@@ -261,7 +261,7 @@ private fun EditDialog(
             TextButton({
                 val reason = onSave(text, kinds.getOrNull(kind)?.first ?: MemoryKind.fact)
                 problem = reason
-                // It's only a frame. It's not a frame. It's written in a box. It's not a word
+                // The box will be closed only after it has been saved; if it cannot be saved, the box will remain, and the reason will be written in the box, and the typing will not move.
                 if (reason == null) onDismiss()
             }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) }
         },

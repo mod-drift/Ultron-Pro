@@ -3,20 +3,20 @@ package com.wangzan101.ultronpro.chat.ui
 import com.wangzan101.ultronpro.chat.ConversationCall
 
 /**
- * The lines of voice conversations in the chat pages are in the light of words: the lines of conversation are always in the same cycle, and the lines of voice calls 9:41 are "over and over and over" 3:12;
- * The call without a word is only a line "speak to 0:05 without a word" and click on the connection to line up the conversation at the moment.
+ * The few lines of small light-colored text for the voice call on the chat page: The words spoken in the call are arranged in the conversation as usual, with one line before and after "Voice call · 9:41" and "Call ended · 3:12";
+ * Calls without a single sentence occupies only one line "Voice call · 0:05 · No speaking", and the conversation is arranged according to the connection time.
  */
 internal sealed interface CallMark {
     val call: ConversationCall
-    /** The line before the first round of conversation during the call; it is also the line for those who are still on the call, or have not spoken but have not hung up yet. */
+    /** The line before the first round of words spoken during the call; this line is also used when the person is still on the call, or has not spoken but has not hung up. */
     data class Start(override val call: ConversationCall) : CallMark
     /** The line after the last round mentioned in the call. */
     data class End(override val call: ConversationCall) : CallMark
-    /** I didn’t say anything after hanging up: only this line. */
+    /** I didn't say anything after hanging up: just this line. */
     data class Silent(override val call: ConversationCall) : CallMark
 }
 
-/** The key of this row in the list. Use [callStartKey] for the beginning line (and the silent line) to jump to it from the call record. */
+/** The key of this row in the list. The first row (and the unspoken one) use [callStartKey] to jump from the call log and jump to it. */
 internal val CallMark.key: String
     get() = when (this) {
         is CallMark.End -> "call-end-${call.id}"
@@ -25,7 +25,7 @@ internal val CallMark.key: String
 
 internal fun callStartKey(callId: String) = "call-$callId"
 
-/** The call line to be inserted before each round ([before] subscript by round), and the call line after all rounds ([tail]). */
+/** The call line to insert before each round ([before] is indexed by round), and the one after all rounds ([tail]). */
 internal class CallMarks(private val before: Map<Int, List<CallMark>>, val tail: List<CallMark>) {
     fun before(index: Int): List<CallMark> = before[index].orEmpty()
     fun isEmpty() = before.isEmpty() && tail.isEmpty()
@@ -36,8 +36,8 @@ internal class CallMarks(private val before: Map<Int, List<CallMark>>, val tail:
 }
 
 /**
- * Arrange call rows according to the saved rounds ([Exchange.callId], [Exchange.atMs]) and call records.
- * - A call with rounds: start with the line before the first round and end with the line after the last round (if the call is not hung up yet, do not draw the end); even if the call record is lost, the beginning will still be drawn, and the first round will be taken at all times.
+ * Sort call lines by saved rounds ([Exchange.callId], [[Exchange.atMs]) and call records.
+ * - A call with rounds: start with the line before the first round and end with the line after the last round (if the call has not been hung yet, do not draw the end); even if the call record is lost, the beginning will still be drawn, and the first round will be taken at all times.
  * - A pass without a round: ranked in front of the first round saved after the connection; subsequent rounds not saved are ranked last.
  */
 internal fun callMarks(exchanges: List<Exchange>, calls: List<ConversationCall>): CallMarks {

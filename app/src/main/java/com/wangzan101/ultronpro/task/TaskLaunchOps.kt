@@ -41,8 +41,8 @@ import com.wangzan101.ultronpro.task.TaskService.Companion.cancel
 import com.wangzan101.ultronpro.task.TaskService.Companion.answer
 import com.wangzan101.ultronpro.task.TaskService.Companion.describe
 
-//Task service: new task start, naming conversation and run startup
-/** Do not start the task during the collection or paused demonstration, and do not remove the queued items. */
+// Task service: new task start, naming dialog and run startup
+/** During a demonstration that is being collected or paused, the task will not be started and the queued items will not be removed. */
 internal fun TaskService.teachingBlocks(): Boolean {
     val app = application as? com.wangzan101.ultronpro.UltronProApp ?: return false
     return app.teachReady && app.teach.blocksTasks()
@@ -71,7 +71,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         }
         return
     }
-    // Inbox is assigned to the same dialogue when new messages are received for tasks being performed or queued.
+    // When a task that is being executed or queued in the same conversation receives a new message, it is handed to its Inbox.
     requestedConversation?.let(center::byConversation)?.let { existing ->
         if (provenance.origin == RunOrigin.Ui) {
             if (messageId != null) existing.steer(newGoal, messageId) else existing.steer(newGoal)
@@ -79,8 +79,8 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
             return
         }
     }
-    // The task was closed when the interposition arrived: as the next thing in this conversation, it was not lost because of the service.
-    // Take the same lasting queue: write a disc before you claim it and start even if the dialogue is empty.
+    // The task has already been completed when the interjection arrives: as the next thing in this conversation, do not lose it because the service is still being completed.
+    // Follow the same persistent queue: even if the conversation happens to be empty, write the disk first and then claim and start it.
     if (messageId != null && requestedConversation != null) {
         val item = QueuedFollowUp(messageId, requestedConversation, newGoal, System.currentTimeMillis(), QueuedSource.Fallback,
             provenance = provenance, channelPeer = channelPeer, channelMessageId = channelMessageId)
@@ -98,17 +98,17 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         brief = brief, preauthorizedCallNumber = preauthorizedCallNumber, miniappScope = miniappScope, miniappFeed = miniappFeed)
 }
 
-/** Tasks started in the group chat (including those started from the scheduled time scheduled in the group chat) are recorded as group chat: the ability is still stored, see [RunProvenance.ownerTask]. */
+/** Tasks started in the group chat (including scheduled tasks created in the group chat until the point are started) are recorded as group chat: the ability is still stored, see [RunProvenance.ownerTask]. */
 private fun RunProvenance.inChat(peer: ChannelPeer?): RunProvenance = if (peer?.group != null) copy(groupChat = true) else this
 
-/** For the Run of the data source ([scope] is not null), see [TaskRun.feedTitle] for the sentence that is displayed to others; for other Runs that do not read the list, it is null. */
+/** For the Run of the data source ([scope] is not null), see [TaskRun.feedTitle] for the sentence that is displayed to others; other Runs do not read the list and are null. */
 private fun TaskService.feedTitle(scope: String?, goal: String): String? = scope?.let {
     runCatching { com.wangzan101.ultronpro.miniapp.MiniApps.get(this).feedRunTitle(it, goal) }.getOrNull()
 }
 
 /**
- * Common part after live task check: Create/schedule a task. [followUp] is the item taken from the queue (or guide fallback):
- * Only when the real `markRunning` is run does it end its persistent queuing life cycle; when this conversation happens to have another task, tryStart will put it back into the queue in the same lock.
+ * Common part after live task check: Create/schedule a task. [followUp] is the item taken out of the queue (or bootstrap fallback):
+ * It ends its persistent queuing life cycle only when it runs `markRunning`; when this conversation happens to have another task, tryStart will put it back into the queue in the same lock.
  */
 internal fun TaskService.startNew(newGoal: String, requestedConversation: String?,
     provenance: RunProvenance = RunProvenance(), triggerKey: String? = null,
@@ -124,13 +124,13 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
         }
         return
     }
-    // When the total number of tasks reaches the upper limit, they will not be lost: the registration office will let it be queued at the back, and release it when there are tasks at the end.
+    // When the total number of tasks reaches the upper limit, they will not be lost: the registration office will put them at the back of the queue, and release them when there are tasks at the end.
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
-    // The duration of the conversation is recorded when the / is running to create it: the conversation is deleted before it ends, the next one is added, and this writing is then invalidated.
-    // The new triggers after the deletion are added to the new generation and the result can be written under the original number as usual.
+    // When running create/enqueue, record the persistence generation of the conversation at the moment: if the conversation is deleted before it ends, the generation will be increased by one, and this write-back will be invalidated.
+    // After deletion, the newly triggered plan will get the new generation that has been added, and the results can still be written under the original number.
     val epoch = store.epoch(conversationId)
-    // The time and computer tasks are on the table: this conversation and the time to be behind it
+    // Tasks given to the computer regularly will not be lost: if there are tasks in this dialogue, they will be queued behind it.
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
         channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp, epoch = epoch,
@@ -158,9 +158,9 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             acknowledgeChannel(channelPeer, channelMessageId)
             taskState._busy.value = true
             taskState._conversationId.value = conversationId
-            // Register and show it first: it is already in the list of tasks when it is received (dialogue, original words)
+            // Register first and then display: When the interface receives its status, it is already in the task list (dialogue, original words)
             publishRuns()
-            // Empty success standard, run number, show queue
+            // Clear success criteria, run number, and display queue
             if (center.running().none { it.conversationId == conversationId }) r.run.show()
             r.run.queue(r.position)
             keepForeground()
@@ -169,7 +169,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             nameConversation(store, conversationId, newGoal, provenance)
             taskState._busy.value = true
             taskState._conversationId.value = conversationId
-            // Empty the success standard, run-number, and state is "preparation"
+            // Clear the success criteria and run number, and set the status to "Preparing"
             val run = r.run
             run.conversationEpoch = epoch
             run.provenance = provenance.inChat(channelPeer)
@@ -187,7 +187,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             run.channelMessageId = channelMessageId
             acceptChannel(run)
             acknowledgeChannel(channelPeer, channelMessageId)
-            // Register and show it first: it is already in the list of tasks when it is received (dialogue, original words)
+            // Register first and then display: When the interface receives its status, it is already in the task list (dialogue, original words)
             publishRuns()
             run.show()
             val fg = foreground
@@ -201,13 +201,13 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     }
 }
 
-/** The first sentence handed in by the user (or computer) in a new conversation: The backend asks the model to write down a title (only once, if it doesn’t come up, don’t remember it). */
+/** The first sentence handed in by the user (or computer) in a new conversation: The background asks the model to write down a title (only once, otherwise it will not be remembered). */
 internal fun TaskService.nameConversation(store: ConversationStore, id: String, first: String, provenance: RunProvenance) {
     if (provenance.origin != RunOrigin.Ui && provenance.origin != RunOrigin.Mcp && provenance.origin != RunOrigin.Channel) return
     scope.launch(Dispatchers.IO + store.meter(id)) {
         runCatching {
             val env = TaskEnvironment.of(this@nameConversation)
-            // The title also belongs to this conversation, and the mission in the dialogue is given the same session number
+            // The title also belongs to this conversation, and uses the same conversation number as the task in the conversation.
             val session = ModelSession.of(id)
             ConversationTitler.ensure(store, id, first, {
                 val models = env.modelSnapshot(this@nameConversation, session, store.settings(id).main)
@@ -217,7 +217,7 @@ internal fun TaskService.nameConversation(store: ConversationStore, id: String, 
     }
 }
 
-/** Enter the foreground again when already in the foreground (or about to end): use the progress notification of the task in the foreground. */
+/** Enter the foreground again when you are already in the foreground (or about to end it): use the progress notification of the task in the foreground. */
 internal fun TaskService.keepForeground() {
     val fg = foreground
     if (fg != null) startInForeground(fg, progressNotification(fg, fg.state.value))
@@ -226,7 +226,7 @@ internal fun TaskService.keepForeground() {
 
 internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     val service = this
-    // The CPU lock: Take it on the spot and leave it until the end
+    // This task's own share of the CPU lock: take it on the spot (the one holding it is distributed regularly and then released), and not released until the end ([run.job] ends)
     val cpu = KeepAwake(cpuWake.lease(), scope, keepThroughEnd = true).also { it.onState(run.state.value) }
     val waitingLockWatcher = scope.launch {
         run.state.collectLatest { state ->
@@ -266,13 +266,13 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         } catch (e: Exception) {
             TaskState.Failed(tr(R.string.task_error, e.message ?: e::class.simpleName), FailKind.Environment)
         }
-        // The shell process is gone, and the virtual screen and the above App are gone together; the task cannot be continued.
+        // The shell process is gone, and the virtual screen and the App on it are gone together; the task cannot be continued.
         val end = if (run.shellDied && result !is TaskState.Succeeded) TaskState.Failed(SHELL_DIED, FailKind.Environment) else result
-        // Stopped: The interface was stopped on the spot, and then added (registering "in the process of " , interfaces knew when they were finally coming)
+        // Stopped: The interface shows that it has stopped on the spot, and the instructions will be added later (register "organizing" first, and when the interface receives the final state, you will know that there are still more words to come)
         val draft = if (end == TaskState.Cancelled) run.draftText() else null
         val stopRunId = run.runId.value?.takeIf { end == TaskState.Cancelled && !run.conditionCheck && run.hasStopMaterial(draft) }
         stopRunId?.let { id -> taskState._summarizing.update { it + id } }
-        // To write the statement (stop it, write it, fail it): register it before the end of the line, and the front desk knows when it gets the final act
+        // If you need to make up for the explanation (stop and there is an explanation to write, but it is not completed): register before the closing, the front desk will know that there are still explanations to come when receiving the final status
         val failNote = end is TaskState.Failed && !run.conditionCheck && run.runId.value != null
         if (stopRunId != null || failNote) taskState._closing.update { it + run.conversationId }
         run.mcpExternalId?.let { (application as com.wangzan101.ultronpro.UltronProApp).remoteTasks.ended(it, end, run.steers.value, run.runId.value, run.sharedFiles.value) }
@@ -313,16 +313,16 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             center.markResult(run, describe(end).second, deliveryId, successful = end is TaskState.Succeeded)
             RunLearning.launchAfter(MemoryRuntime.of(service).scope + meter, {
                 delivered = notifyResult(run, delivery) == DeliveryState.Delivered
-                // The failure does not require additional determination and ends the time window immediately after delivery.
+                // No additional judgment is needed for the failed outcome, and the time window ends immediately after delivery.
                 if (delivered && end !is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching {
                         TriggerRuntime.actionFailed(app, key, describe(end).second)
                     }.onFailure { UltronProLog.w(TAG, "could not record trigger result", it) }
                 }
             }) {
-                // After surrender: answer the end as requested by the user (entry of running records and this round of conversations), only from the completed course
+                // After handing over: the answer will be determined according to the user's requirements (recorded in the running record and this round of dialogue), and only completed studies will be taken.
                 val judged = runCatching { run.settleOutcome(end, store) }.onFailure { UltronProLog.w(TAG, "outcome judging failed", it) }.getOrNull()
-                // If you answer the question, you're not doing it, you're doing it in part, and you're not doing it in the same way as you're giving up; you're not giving it up
+                // Those who answer truthfully that it was not completed or only partially completed will be counted as failed as if they gave up; those who failed to complete will be counted as handed over.
                 val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
                 if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }
@@ -345,6 +345,6 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         }
         onRunEnded(run, store)
     }
-    // When it was canceled before closing, it was stopped before it got out, and the locks on the screen were not handed over and unhandled: let go of the place
+    // When it was canceled (service exited) before finishing, and was stopped before being released, the screen lock it was holding was neither handed over nor released: Release here
     run.job?.invokeOnCompletion { waitingLockWatcher.cancel(); cpu.close(); run.wakeHandoff?.release(); run.wakeHandoff = null }
 }

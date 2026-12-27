@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** A change; [undoToken] is handed over to [MemoryStore.undo] to restore to before the change. */
+/** One change; [undoToken] handed over to [MemoryStore.undo] can be reverted to before the change. */
 sealed interface Change {
     val undoToken: String
 
@@ -13,19 +13,19 @@ sealed interface Change {
     data class Forgot(val before: MemoryItem, override val undoToken: String) : Change
 }
 
-/** Read and write the entire copy; encrypted disk transfer is implemented by the app layer. */
+/** Read and write the entire document; Crypto placement is implemented at the app layer. */
 interface MemoryPersistence {
     fun load(): List<MemoryItem>
     fun save(items: List<MemoryItem>)
 }
 
-/** [code]:`sensitive`(only automatic extraction of unrecorded files will be encountered)|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable`(the memory file cannot be read temporarily). */
+/** [code]:`sensitive` (Only automatic extraction without memory will encounter it)| `too_long`| `memory_full`| `not_found`| `duplicate_id`| `unavailable` (Memory file cannot be read for now). */
 class MemoryRejected(val code: String) : Exception(code)
 
 /**
- * The only write entry for memory. All write methods share the same lock: write serialization for parallel tasks.
- * Users who have not opened a pass (automatic extraction) write before [SensitiveFilter]; user-hand-in-hand transfer, transfer ([userAsked]) memory - user requirements are the basis.
- * Each time the entire placement is changed; only the most recent [UNDO_KEEP] revocation tokens are kept in memory.
+ * The only entry point for writing memory. All write methods share a lock: serialization of writes to parallel tasks.
+ * Before the user asks to record (automatic extraction), write [SensitiveFilter]; User-made notes and corrections ([[userAsked]) are stored as a basis—the user's request is the basis.
+ * Change the entire order each time; Revoke tokens are only retained in memory for the most recent [UNDO_KEEP].
  */
 class MemoryStore(
     private val persistence: MemoryPersistence,
@@ -33,21 +33,21 @@ class MemoryStore(
     private val ids: () -> String,
     val limit: Int = 500,
     /**
-     * When the user asks ULTRON-PRO to remember something, and the content contains specific values that the user has not said: false (default) does not accept it; true keeps it, and the source is recorded as `inferred`
-     * [MemorySource]. It's fixed by a switch in Memory and Skills, and it's read at the time of every time it is saved.
+     * When the user asks ULTRON-PRO to record something and the content contains a specific value the user hasn't mentioned: false (default) is not accepted; true is stored as is, and the source is recorded as `inferred`
+     * (See [MemorySource]) Determined by the toggle in "Memory & Skills," read each time saved.
      */
     val inferenceAllowed: () -> Boolean = { false },
 ) {
     private val lock = Any()
-    // I can't read it, but don't write it: I'll cover the real memory file with an empty watch
+    // If you cannot read (the keybank is temporarily unavailable), use it as an empty one, but do not write it: writing will overwrite the actual memory file with an empty table
     @Volatile private var loaded = false
     private val _items = MutableStateFlow(tryLoad() ?: emptyList())
     val items: StateFlow<List<MemoryItem>> = _items.asStateFlow()
 
-    /** Whether the memory file has been read this time; when false, writing will be rejected (`unavailable`), [reloadIfNeeded] and try again next time. */
+    /** Did you read the memory file this time? If false, write is always rejected (`unavailable`), [[reloadIfNeeded] and try again next time. */
     val available: Boolean get() = loaded
 
-    /** If it has not been read before, read it again (called at the beginning of each task and before each write); return true when read. */
+    /** If it hasn't been read before, read it again (call at the start of each task, before each write); Read returns true. */
     fun reloadIfNeeded(): Boolean = synchronized(lock) {
         if (loaded) return true
         val got = tryLoad() ?: return false
@@ -55,14 +55,14 @@ class MemoryStore(
         true
     }
 
-    // Practice (user-in-chief requests that "do this all the time" be done) no longer waiting for approval: read it as it was valid
+    // Approach (user personally requesting "to do this in the future") no longer waits for approval: previously saved pending approval is read in and treated as effective
     private fun tryLoad(): List<MemoryItem>? = try {
         persistence.load().map { if (it.status == MemoryStatus.pending) it.copy(status = MemoryStatus.active) else it }.also { loaded = true }
     } catch (e: Exception) {
         null
     }
 
-    // Inserting order is new and old, and discarding the oldest when pasting
+    // The insertion order is the order of old and new; if exceeded, the oldest one is discarded
     private val undos = LinkedHashMap<String, Change>()
 
     fun add(kind: MemoryKind, content: String, keywords: List<String>, source: MemorySource, userAsked: Boolean = false): Result<Change.Added> = synchronized(lock) {
@@ -84,7 +84,7 @@ class MemoryStore(
     }
 
     /**
-     * When [keywords]/[source] is null, the original value is used; when the content is changed, [MemoryItem.replaces] records the previous one. [userAsked] Same as [add].
+     * [keywords]/[source] retains the original value when it is null; When you change the content, [MemoryItem.replaces] record the previous version. [userAsked] and [add].
      */
     fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?, userAsked: Boolean = false): Result<Change.Updated> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
@@ -97,7 +97,7 @@ class MemoryStore(
         check(text, kws, src, userAsked)?.let { return Result.failure(it) }
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
-            // replaces is still the last one that was approved (no new entry, null) "No" but back to the approved content
+            // Still pending approval, replaces is still the same as the last approved version (new articles don't have it, null): 'Don't' only reverts to the approved content
             replaces = when {
                 before.status == MemoryStatus.pending -> before.replaces
                 text != before.content -> before.content
@@ -118,22 +118,22 @@ class MemoryStore(
     }
 
     /**
-     * The token is unknown, expired, or used → false. Undo is only done if the entry is still the same as it was after this change (it was changed/forgotten later → false),
-     * In order to avoid erasing all subsequent changes; the same is true for newly added undoes. Entries that have been modified after being added will not be deleted entirely. Thrown when the placement fails, the token is retained and can be retried.
+     * Token unknown, expired, or already used → false. Revert only if the article still looks like it after this revision (later edited/forgotten → false),
+     * so as not to erase all subsequent changes; The same applies to newly added reverts; if an article has been modified after addition, it is not deleted as a whole. If a trade fails, throw the token, and the token can be retried while reserved.
      */
     fun undo(token: String): Boolean = synchronized(lock) {
         val change = undos[token] ?: return false
         val cur = _items.value
         val next = when (change) {
             is Change.Added -> {
-                // Added and modified (endorsed and then modified to be approved by the model, modified by the user in the settings): delete these changes
-                // Remove the original approved approach; read only the same fields as [Change.Updated]
+                // If something is added and then changed (after approval, the model changes it to pending approval, or if the user changes content in settings), it won't be deleted: deleting will result in these changes
+                // Erase the previously approved practices along with them; Only see fields identical to [Change.Updated].
                 val now = cur.find { it.id == change.item.id }
                 if (now != null && (now.content != change.item.content || now.keywords != change.item.keywords || now.source != change.item.source)) return false
                 cur.filter { it.id != change.item.id }
             }
             is Change.Updated -> {
-                // Read only the field of this change; subsequent use of the count, toping is not "reformed" and is retained when restored
+                // Just look at the fields changed this time; Subsequent usage counts and pinning are not considered "changed again" and are retained when restored
                 val now = cur.find { it.id == change.item.id }
                 if (now == null || now.content != change.item.content || now.keywords != change.item.keywords || now.source != change.item.source) return false
                 val restored = change.before.copy(useCount = now.useCount, lastUsedAt = now.lastUsedAt, pinned = now.pinned)
@@ -160,7 +160,7 @@ class MemoryStore(
         commit(_items.value.map { if (it.id in set) it.copy(useCount = it.useCount + 1, lastUsedAt = now) else it })
     }
 
-    /** The user wants to clear all: the original files that cannot be read are also overwritten with an empty table, which is exactly what the user wants. */
+    /** Users want to clear everything: the original files that cannot be read are also overwritten with empty tables, which is exactly what the user wants. */
     fun clearAll(): Unit = synchronized(lock) {
         undos.clear()
         loaded = true
@@ -179,7 +179,7 @@ class MemoryStore(
         keywords.map(::clean).filter { it.isNotEmpty() }.distinct().take(MAX_KEYWORDS)
 
     private fun commit(next: List<MemoryItem>) {
-        // Bottom line: no writing can occur without reading the original file
+        // Catch: No writes can occur before the original file is read
         check(loaded) { "memory not loaded" }
         persistence.save(next)
         _items.value = next
@@ -198,10 +198,10 @@ class MemoryStore(
         const val UNDO_KEEP = 50
         private val WHITESPACE = Regex("\\s+")
 
-        // Line break, space-scrambled space: memory block numbered by line, no line break in content
+        // Line breaks and continuous spaces are compressed into a space: memory blocks are numbered by line, and the content must not contain line breaks
         private fun clean(content: String) = WHITESPACE.replace(content.trim(), " ")
 
-        /** The number of words in the input box is calculated as it is saved (after [clean]), so as to avoid inconsistency with whether it can actually be saved. */
+        /** The number of characters in the input box is calculated as it was stored (after [clean]), so as not to match the actual storage capacity. */
         fun storedLength(content: String): Int = clean(content).length
     }
 }

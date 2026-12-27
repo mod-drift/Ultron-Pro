@@ -27,10 +27,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Check App and website knowledge; read-only directory, only provided if there is a directory. */
+/** Checking App and Website Knowledge; Read-only table of contents, only provided if there is a table of contents. */
 internal object KnowledgeSearch : AgentTool {
     override val verb = Verb.KnowledgeSearch
-    override val label = "Find knowledge of the App/ website"
+    override val label = "Find App/Website Knowledge"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     private val KINDS = KnowledgeIndex.KINDS.filter { it in KNOWLEDGE_KINDS }
@@ -51,10 +51,10 @@ internal object KnowledgeSearch : AgentTool {
     }
 }
 
-/** Check skills (built-in skills and personal skills used by users); read-only directory, only provided if there is a directory. */
+/** Skill checks (built-in skills versus personal skills used by users); Read-only table of contents, only provided if there is a table of contents. */
 internal object SkillSearch : AgentTool {
     override val verb = Verb.SkillSearch
-    override val label = "Finding skills"
+    override val label = "Find skills"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("skill_search", Prompts.tool("skill_search"), mapOf("query" to query("Words for the kind of task, 1-200 characters.")), listOf("query"))
@@ -65,10 +65,10 @@ internal object SkillSearch : AgentTool {
         matches(ctx, a.str("query", max = 200)!!, null, SKILL_KINDS)
 }
 
-/** Read the text or attachments of App or website knowledge. */
+/** Read the body or attachments of app or website knowledge. */
 internal object KnowledgeRead : AgentTool {
     override val verb = Verb.KnowledgeRead
-    override val label = "View App/ website knowledge"
+    override val label = "View App/Website Knowledge"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("knowledge_read",
@@ -83,10 +83,10 @@ internal object KnowledgeRead : AgentTool {
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution = read(a, ctx, KNOWLEDGE_KINDS)
 }
 
-/** Read the main text or attachments of the skills, including the personal skills of the user. */
+/** Read the main text or attachments of the skill, including the user's personal skills. */
 internal object SkillRead : AgentTool {
     override val verb = Verb.SkillRead
-    override val label = "View skills"
+    override val label = "Check skills"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("skill_read",
@@ -124,15 +124,15 @@ private suspend fun read(a: Args, ctx: ToolContext, among: Set<String>): ToolExe
     return when (val v = catalog.view(name, file, toolsNote(runner?.offered() == true), among)) {
         is GuideView.Failed -> fail(v.error, v.message)
         is GuideView.Found -> {
-            // The script is available for running the strip and the value that scriptSource is to fill in when running the script
-            // UltronPro Your personal skills are only words.(Imported other skills with scripts,source Yes. imported/<Name>);Plugin skills walk-in tools
+            // When scripts can run, list the scripts on that strip and whether they can run at this moment; scriptSource is the value to be filled in when running the script
+            // ULTRON-PRO's personal skill is only text (imported skills from other companies come with scripts, source is imported/<Name>); Plugin skills go with plugins and their own tools
             val dir = catalog.scriptSource(v.info)
             val scripts = if (ready && dir.isNotEmpty()) runner!!.scripts(dir) else emptyList()
             ok {
                 put("name", v.info.name); put("kind", v.info.kind); put("file", v.file)
                 put("content", v.content); put("truncated", v.truncated)
                 put("files", JsonArray(v.info.files.map(::JsonPrimitive)))
-                //The version number of personal skills: bring it with you when rewriting it (skill_save). If it is modified elsewhere, it will not be correct.
+                // Personal skill version number: Bring it when rewriting it (skill_save); if it is altered elsewhere, it won't match
                 if (v.info.kind == PERSONAL_KIND && v.file == v.info.files.firstOrNull())
                     ctx.config.personalSkills?.get(v.info.name)?.let { put("version", PersonalSkills.version(it.markdown)) }
                 if (scripts.isNotEmpty()) {

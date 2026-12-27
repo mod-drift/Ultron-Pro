@@ -4,7 +4,7 @@ import com.wangzan101.ultronpro.chat.ConversationStore
 import kotlinx.coroutines.Job
 import java.util.concurrent.ConcurrentHashMap
 
-/** There is no dialogue file before the first round of reply is placed. Waiting for a timeout will not cancel the background task, and the real end of the task will be tracked. */
+/** There was no dialogue file before the first round of responses was placed. Waiting timeout does not cancel background tasks; tracking until the task is truly finished. */
 internal class PendingDeskReplies(private val store: ConversationStore) {
     private val counts = ConcurrentHashMap<Pair<String, Long>, Int>()
 
@@ -18,6 +18,6 @@ internal class PendingDeskReplies(private val store: ConversationStore) {
 
     fun replying(id: String): Boolean = counts.containsKey(id to store.epoch(id))
 
-    // Check the ongoing tasks before checking the documents to avoid dropping the discs between the two inspection sessions and leaving them behind at the end.
+    // Start by reviewing ongoing tasks, then check documents to avoid missing items when the transaction is completed and completed between two checks.
     fun available(id: String): Boolean = replying(id) || store.exists(id)
 }

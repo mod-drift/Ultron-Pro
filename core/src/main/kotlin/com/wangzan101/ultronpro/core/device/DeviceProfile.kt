@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.device
 import java.util.Locale
 
 /**
- *Manufacturer family: Several brands from the same company and the same system skin are considered a family. Press Build.MANUFACTURER to recognize. If you don’t recognize it, look at Build.BRAND;
- * None of them recognize [Generic], which is a generic (AOSP) approach.
+ * Manufacturer group: Several brands from the same company and the same system skin count as one family. Press Build.MANUFACTURER to recognize; if not, check Build.BRAND;
+ * I couldn't recognize it as [Generic], so I followed the general purpose (AOSP) approach. Continue branding: Return to the corresponding group of [names] Riga Greg.
  */
 enum class VendorFamily(vararg val names: String) {
     Google("google"),
@@ -17,14 +17,14 @@ enum class VendorFamily(vararg val names: String) {
     Generic;
 
     /**
-     * Muting the mobile phone microphone (Telecom setMuted) during a call will mute the entire uplink. Even the audio injected by AI into the uplink cannot be sent out, and the other party will be silent.
-     * These types of AI are silent phone microphones during phone calls; the common practice is to keep silent, so that the voice around the phone does not move forward.
-     * Huawei (EMUI/HarmonyOS) has real machine basis. Honor will use MagicOS after 2020, which is different from Huawei. Whether it will be included in the list will be determined after the Honor test machine is confirmed.
+     * During a call, the silent phone microphone (Telecom setMuted) silences the entire upstream line, preventing even the AI-injected uplink from being transmitted, leaving the other party completely silent.
+     * These models do not mute the phone microphone during AI calls; The usual practice is to keep the phone silent to prevent sounds from entering the phone.
+     * Huawei (EMUI / HarmonyOS) has real device evidence. Honor will use MagicOS after 2020, not the same as Huawei's. Confirm with Honor's test device before deciding whether to include it.
      */
     val callMuteSilencesInjectedUplink: Boolean get() = this == Huawei
 }
 
-/** System skin (the layer modified by the manufacturer on Android), [label] is the name written into the report. */
+/** System skin (the layer the manufacturer modified on Android), [label] is the name written in the report. */
 enum class SystemSkin(val label: String) {
     HyperOS("HyperOS"),
     MIUI("MIUI"),
@@ -39,9 +39,9 @@ enum class SystemSkin(val label: String) {
 }
 
 /**
- * Device file: manufacturer family, system skin name, skin version (original text) and major version. Enter only public information: Build fields and system properties,
- * Read and pass it in from the App (the Android interface is not touched here). When the skin cannot be recognized, [skin] is null and press [family] to go; the family cannot recognize [VendorFamily.Generic] either.
- * Each place is adapted separately by brand (developer option guidance, debugging safety switch prompts, call audio prompts...). Check here, and no longer maintain separate brand lists.
+ * Device files: Manufacturer family, system skin name, skin version (original), and major version. Enter public information only: Build field and system properties,
+ * Loaded and transmitted by the app (Android interface not touched here). If you can't recognize the skin, [skin] is null, press [family] to go; The tribe also cannot recognize it as [VendorFamily.Generic].
+ * Adaptation by brand (developer option guidance, debug safety switch prompt, call audio prompt, ......) Check all here; no longer maintain separate brand lists.
  */
 data class DeviceProfile(
     val family: VendorFamily,
@@ -49,7 +49,7 @@ data class DeviceProfile(
     val skinVersion: String? = null,
     val skinMajor: Int? = null,
 ) {
-    /** A line in the report ROM: `Xiaomi, HyperOS OS2.0.5 (major 2)`; if the skin cannot be recognized, write `skin unknown`. */
+    /** A line of ROM in the report: `Xiaomi, HyperOS OS2.0.5 (major 2)`; Unable to recognize skin, write `skin unknown`. */
     val rom: String
         get() {
             val s = skin ?: return "${family.name}, skin unknown"
@@ -85,7 +85,7 @@ data class DeviceProfile(
         private val versionPrefix = Regex("""^(?:V|OS)?\s*([0-9]{1,2})(?:$|[.\s_-])""", RegexOption.IGNORE_CASE)
         private val originOcean = Regex("""^OriginOS[\s_-]+Ocean(?:$|[.\s_-])""", RegexOption.IGNORE_CASE)
 
-        /** Only recognizes the manufacturer family, does not read system properties, and can be adjusted anywhere. The official emulator (product is sdk_gphone…/sdk_phone…) counts as Google. */
+        /** Only recognizes vendors, does not read system attributes, and can be adjusted anywhere. Official emulator (product is sdk_gphone.../sdk_phone...) Count Google. */
         fun family(manufacturer: String?, brand: String?, product: String? = null): VendorFamily {
             val p = product?.trim().orEmpty()
             if (p.startsWith("sdk_gphone") || p.startsWith("sdk_phone")) return VendorFamily.Google
@@ -97,8 +97,8 @@ data class DeviceProfile(
         }
 
         /**
-         * Identify the manufacturer family, then click the system properties of this family and Build.DISPLAY to identify the skin and version. [property] Only reads the recognized family, and returns null if it cannot be read.
-         * Reading system properties requires starting a process and calling it in the background thread.
+         * Identify the manufacturer's generic, then identify the skin and version by the system attributes of that clan and Build.DISPLAY. [property] Only reads for the recognized group; if not read, returns null.
+         * To read system properties, start the process and dial it in the background thread.
          */
         fun resolve(
             manufacturer: String?,
@@ -137,7 +137,7 @@ data class DeviceProfile(
                     skin(SystemSkin.OriginOS, origin, if (originOcean.containsMatchIn(origin)) 2 else major(origin, "OriginOS"))
                 }
                 VendorFamily.Samsung -> {
-                    // ro.build.version.oneui is 60101 this kind: large version × 10000 + small version × 100 + patch
+                    // ro.build.version.oneui is like 60101: major version × 10,000 + minor version × 100 + patch
                     val code = value(ONE_UI)?.toIntOrNull() ?: return none
                     skin(SystemSkin.OneUI, "${code / 10000}.${code / 100 % 100}", code / 10000)
                 }

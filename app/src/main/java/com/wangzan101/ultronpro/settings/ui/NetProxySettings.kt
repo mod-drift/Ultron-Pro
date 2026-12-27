@@ -26,8 +26,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Copywriting for Settings › Network Proxy (pure function, easy for testing). The address only contains the protocol, host, and port, without the account and password (this line can be seen at any time).
- * Only change the setting home page; the lines on the file and computing environment page are just quoted.
+ * Settings › Network Proxy Copy (pure function, easy to test). The address only includes the protocol, host, and port, without the account password (this line can be seen at any time).
+ * Only change it in the homepage setting; The file and computing environment page is just a reference.
  */
 object NetProxyCopy {
     val TITLE: String get() = tr(R.string.net_proxy)
@@ -35,12 +35,12 @@ object NetProxyCopy {
     val HINT: String get() = tr(R.string.net_proxy_hint)
     val INVALID: String get() = tr(R.string.net_proxy_invalid)
 
-    /** The top line on the right: no "unset" and no address. */
+    /** On the right side of the advanced line: no set "Not set", but write address. */
     fun value(proxy: String): String = NetProxyStore.display(proxy).ifEmpty { tr(R.string.settings_not_set) }
 
     /**
-     * The description below that line: I don’t usually write it; it’s only written for containers, and it’s true when the browser doesn’t use it.
-     * If [browser] is empty, it means that the situation on the browser side has not been found yet.
+     * The note below that line: Do not write regularly; Write only for containers; if browsers don't use it, just tell the truth.
+     * [browser] is empty means the browser situation has not yet been detected.
      */
     fun subtitle(proxy: String, browser: WebProxy.Mode?): String? {
         val address = ProxyAddress.parse(proxy)
@@ -53,7 +53,7 @@ object NetProxyCopy {
     }
 }
 
-/** Change the network proxy: an input box, leaving it empty means not using it; if something is written incorrectly, it will tell you how to write it, and it will not be saved. */
+/** Change network proxy: an input box that is left empty to indicate no use; If the writing is wrong, just say how to write it on the spot—no way to keep it. */
 @Composable
 fun NetProxyDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }

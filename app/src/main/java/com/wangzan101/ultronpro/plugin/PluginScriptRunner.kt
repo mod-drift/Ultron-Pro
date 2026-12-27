@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Run the plug-in script in the App process: `sh <script> <argsFile>`. Collect all stdout/stderr, use [destroyForcibly] to kill when timeout occurs.
- * [shell] default `/system/bin/sh`, which is injected into the `sh` test; `ULTRONPRO_ARGS_FILE` and [envProvider] configuration (environmental variable page) are entered into the process environment.
+ * [shell] defaults to `/system/bin/sh`, and the configuration (environment variable page) of `sh` and `ULTRONPRO_ARGS_FILE` and [envProvider] are injected into the process environment in the test.
  */
 class PluginScriptRunner(
     private val shell: String = "/system/bin/sh",
@@ -59,10 +59,10 @@ class PluginScriptRunner(
         }
 }
 
-/** The maximum output of the plug-in script can be put into the memory; no matter how much it is, it is discarded (to prevent one script from overwriting the memory). */
+/** The output of the plug-in script can only be put into the memory at most; no matter how much it is, it is discarded (to prevent one script from overwriting the memory). */
 private const val MAX_OUTPUT_BYTES = 1_000_000
 
-/** Read [input] up to [maxBytes] bytes, and return after discarding the rest. */
+/** Read [input] at most [maxBytes] bytes, and return after discarding the rest. */
 internal fun readCapped(input: java.io.InputStream, maxBytes: Int): String {
     val out = java.io.ByteArrayOutputStream()
     val chunk = ByteArray(8192)

@@ -55,13 +55,13 @@ import com.wangzan101.ultronpro.memory.ui.SkillRow
 import com.wangzan101.ultronpro.memory.ui.SkillsUi
 
 /**
- * The content of the skills page: My skills (one switch per skill, click full text, editing, sharing, checking for updates, restoring the previous version, deleting) and the last line of the card, "Importing skills".
+ * Contents of the skills page: My skills (one switch for each skill, click to open full text, edit, share, check updates, restore previous version, delete), the last line of the card is "Import skills".
  * ULTRON-PRO The skills you drafted by yourself can be tried out directly without waiting for confirmation.
  */
 @Composable
 internal fun SkillsSection(
     vm: MemoryViewModel, ui: SkillsUi, onImport: () -> Unit = {},
-    /** Opens the "ULTRON-PRO teaching" (same teaching page as the sidebar); does not show this line when it is empty. */
+    /** Open "Teach ULTRON-PRO" (the same teaching page as the sidebar); this line will not be displayed if it is empty. */
     onTeach: (() -> Unit)? = null,
 ) {
     var viewing by remember { mutableStateOf<String?>(null) }
@@ -87,7 +87,7 @@ internal fun SkillsSection(
                 SkillBody(s, expanded = viewing == s.id)
             }
         }
-        // Two ways to get skills together: teach yourself or import what is available
+        // There are two ways to get skills together: teach them yourself, or import ready-made ones
         onTeach?.let {
             ListRow(UltronProIcons.Hand, stringResource(R.string.teach_title), stringResource(R.string.skills_teach_sub),
                 onClick = it, modifier = Modifier.testTag("skills-teach")) { RowChevron() }
@@ -102,7 +102,7 @@ internal fun SkillsSection(
             listOfNotNull(
                 SheetAction(if (viewing == s.id) stringResource(R.string.skills_hide_full) else stringResource(R.string.skills_view_full)) { toggle(s.id) },
                 SheetAction(stringResource(R.string.skills_edit_full)) { editingSkill = s },
-                // Original imported skills are shared as zip with attachments; ULTRON-PRO own skills are only text, full text shared
+                // The skills imported as they are with attachments can be shared as zip; ULTRON-PRO's own skills only have text, so share the full text.
                 SheetAction(stringResource(R.string.share)) {
                     if (!s.standard) {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -157,7 +157,7 @@ internal fun SkillsSection(
     }
 }
 
-/** Below the skill row: update which lines have been changed in the draft, and add the full text when expanded (imported additional sources, attachments and modifications during import). */
+/** Below the skill row: update the lines that have been changed in the draft, and add the full text when expanded (another column of imported sources, attachments, and modifications during import). */
 @Composable
 private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changedLines, expanded) {
     val body = remember(r.markdown) { if (r.standard) SkillMeta.of(r.markdown).body.ifBlank { r.markdown } else skillPreviewBody(r.markdown) }
@@ -170,7 +170,7 @@ private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changed
     SkillReadingView(body)
 }
 
-/** Upstream updates: no change; change in listing of changed lines and files, and "update" of user points to change the whole (old version of archive, recoverable). */
+/** Check the upstream update: If there is no change, let me know; if it has changed, the changed lines and files will be listed, and the user will click "Update" to replace the entire file (the old version is archived and can be restored). */
 @Composable
 private fun UpdateDialog(vm: MemoryViewModel, row: SkillRow, onDone: () -> Unit) {
     val flow = vm.importFlow ?: return onDone()
@@ -228,7 +228,7 @@ internal fun skillPreviewBody(markdown: String): String {
     return if (metadata["name"] is String && body.isNotBlank()) body else markdown
 }
 
-/** Below one line: Which lines have been changed in this draft ([changed]), and add the full text when expanded. */
+/** Below the line: Which lines have been changed in this draft ([changed]), and add the full text when expanded. */
 @Composable
 private fun ChangesAndText(changed: List<String>, expanded: Boolean, content: @Composable () -> Unit) {
     val c = UltronProTheme.colors

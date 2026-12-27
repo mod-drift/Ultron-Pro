@@ -3,10 +3,10 @@ package com.wangzan101.ultronpro.settings.ui
 import androidx.annotation.StringRes
 import java.text.Normalizer
 
-/** Search the model subpage to jump to. */
+/** Search for the model subpage to jump to. */
 enum class SettingsModelRoute { Usage, Speech, Voice, CallMode, VoiceServices, Image, Video }
 
-/** Where to go after clicking on the search results: a subpage in the settings (optional to locate an item within the page), or a page and pop-up window opened outside the settings. */
+/** Where to go after opening search results: a subpage in Settings (optionally to a specific item on the page), or open pages and pop-ups outside Settings. */
 internal sealed interface SettingsDestination {
     data class Page(val page: SettingsPage, val item: String? = null) : SettingsDestination
     data object Models : SettingsDestination
@@ -21,29 +21,29 @@ internal sealed interface SettingsDestination {
     data object About : SettingsDestination
 }
 
-/** An entrance that only appears when a certain ability or switch is on; corresponds to the display condition of the corresponding row in the settings. */
+/** An entrance that only appears when a certain ability or switch is present; Corresponding one-to-one to the display conditions for the corresponding row in the settings. */
 internal enum class SettingsRequirement {
-    /** The system version is enough for the built-in assistant (Recovery and Restoration, "Compatibility Self-check"). */
+    /** The system version is sufficient for built-in assistants ("Recovery and Repair" and "Compatibility Self-Check"). */
     Recovery,
     /** This phone supports file and computing environments. */
     Sandbox,
-    /** External MCP server settings picked up. */
+    /** External MCP server setup has been connected. */
     McpServers,
-    /** There is su on the phone. */
+    /** Su on the phone. */
     Root,
-    /** Developer options only available for debug version and performance test version. */
+    /** Developer options available only in the debug and performance test versions. */
     Developer,
-    /** The "Personal Assistant is the First Screen" is open. */
+    /** "Set Personal Assistant as Home Screen" was open. */
     Personas,
-    /** The memory page and skill page are connected. */
+    /** The memory page and skills page have been connected. */
     Memory,
-    /** Accesses the subpage routing under the model. */
+    /** Subpage routing under the model has been integrated. */
     ModelSubPages,
 }
 
 /**
- * A search item: stable [id], clicked [destination], title and string resource of its location (group name, parent page),
- * and synonymous option resources ([aliases]) for auxiliary matching. Only the resource number is saved, and the words are fetched according to the current interface language when they are displayed and matched. There is no need to rebuild when changing languages.
+ * A search entry: a stable [id], a clicked [[destination], a title and its location (group name, parent page) string resources,
+ * and auxiliary matching synonym option resources ([aliases]). Only the resource number is stored; characters are selected according to the current interface language when displayed and matched, so no need to rebuild when changing languages.
  */
 internal data class SettingsSearchEntry(
     val id: String,
@@ -54,7 +54,7 @@ internal data class SettingsSearchEntry(
     val aliases: List<Int> = emptyList(),
 )
 
-/** What an entry looks like after changing to the current language: [path] is a line connected to the upper-level pages (the group name is not written on the home page, and there is no path on the line on the home page). */
+/** An entry in the current language looks like: [path] is a row connected from the parent page (the homepage does not include group names, and the homepage page has no path). */
 internal data class SettingsSearchItem(
     val entry: SettingsSearchEntry,
     val title: String,
@@ -62,7 +62,7 @@ internal data class SettingsSearchItem(
     val aliases: List<String> = emptyList(),
 )
 
-/** A hit: the interval to be highlighted in the title and position (the subscript points to the original text). */
+/** A hit: the range in the title and position that should be highlighted (subscript points to the original text). */
 internal data class SettingsSearchHit(
     val item: SettingsSearchItem,
     val titleMatches: List<IntRange>,
@@ -70,10 +70,10 @@ internal data class SettingsSearchHit(
 )
 
 /**
- * Matching and sorting: The query is divided into words by blanks, and each word must appear in the title, position or synonyms.
- * Sort to see where each word falls: at the beginning of the title, at the beginning of a word in the title, in the middle of the title, only in position, only in synonyms, and so on;
- * At the same time, the shortest title comes first, and then follow the registration order.
- * Remove the additional symbols on uppercase and lowercase letters and Latin letters before comparison (you can also find them in Vietnamese, Turkish, and Spanish-Portuguese without tones), and compare other texts as they are.
+ * Matching and sorting: Queries are cut into words by space, each appearing in the title, position, or synonym.
+ * Sort by where each word is placed: at the beginning of the title, at the beginning of a word in the title, in the middle, only in position, only in synonyms, and so on;
+ * The shorter title in the same time-sharing is listed first, followed by the order of registration.
+ * Before comparison, remove the diacritics from the uppercase and lowercase letters and Latin letters (which can be found without tone in Vietnamese, Turkish, and Spanish-Portuguese), and compare other scripts as is.
  */
 internal object SettingsSearch {
     fun search(items: List<SettingsSearchItem>, query: String): List<SettingsSearchHit> {
@@ -112,7 +112,7 @@ internal object SettingsSearch {
         return false
     }
 
-    /** Every occurrence of [words] in [text], overlapping or connected, is merged into a paragraph. */
+    /** [words] Wherever [[text] appears, overlapping or joining into a segment. */
     private fun ranges(text: String, words: List<String>): List<IntRange> {
         val found = buildList {
             for (w in words) {
@@ -132,12 +132,12 @@ internal object SettingsSearch {
         return merged
     }
 
-    /** Fold word by word into lowercase and remove the additional symbols of Latin letters; the length remains unchanged, and the hit subscript can be used directly on the original text. */
+    /** Fold letters into lowercase letters and remove Latin letter diacritics; The length remains unchanged, and the hit subscript can be used directly in the original text. */
     fun fold(text: String): String = buildString(text.length) { for (c in text) append(foldChar(c)) }
 
     private fun foldChar(c: Char): Char {
-        if (c == 'đ' || c == 'Đ') return 'd'
-        if (c == 'ı') return 'i'
+        if (c == '\u0111' || c == '\u0110') return 'd'
+        if (c == '\u0131') return 'i'
         val base = Normalizer.normalize(c.toString(), Normalizer.Form.NFD)
         val stripped = if (base.length > 1 && base[0].code < LATIN_END && base.drop(1).all { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }) base[0] else c
         return stripped.lowercaseChar()

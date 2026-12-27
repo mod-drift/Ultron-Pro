@@ -4,14 +4,14 @@ import com.wangzan101.ultronpro.core.model.KeyLedger
 import com.wangzan101.ultronpro.core.model.KeyPoolManager
 import kotlinx.coroutines.flow.StateFlow
 
-// Service provider storage: API Key additions, deletions, rotations and lines of connection
+// Service provider storage: API Key addition, deletion, rotation, and quota connections
 /** All configuration keys (KeyPool) of the service provider. */
 fun ProviderStore.providerKeys(providerId: String): List<String> {
     val raw = providerKey(providerId) ?: return emptyList()
     return KeyPoolManager.shared.parseKeys(raw)
 }
 
-/** Adds a new key to the service provider's key pool. */
+/** Add a new key to the service provider's key pool. */
 fun ProviderStore.addProviderKey(providerId: String, newKey: String) {
     synchronized(this) {
         val current = providerKeys(providerId)
@@ -21,7 +21,7 @@ fun ProviderStore.addProviderKey(providerId: String, newKey: String) {
     }
 }
 
-/** Removes the specified key from the service provider key pool. */
+/** Remove the specified key from the service provider key pool. */
 fun ProviderStore.removeProviderKey(providerId: String, keyToRemove: String) {
     synchronized(this) {
         val current = providerKeys(providerId)
@@ -30,7 +30,7 @@ fun ProviderStore.removeProviderKey(providerId: String, keyToRemove: String) {
     }
 }
 
-/** The currently active and available keys of the service provider (automatic polling from the KeyPool is given priority to avoid current-limiting keys). */
+/** Currently active and available keys from the service provider (prioritize automatic polling from KeyPool to avoid throttling keys). */
 fun ProviderStore.activeApiKey(providerId: String): String? {
     val raw = providerKey(providerId) ?: return null
     KeyPoolManager.shared.register(providerId, raw)
@@ -38,10 +38,10 @@ fun ProviderStore.activeApiKey(providerId: String): String? {
 }
 
 /**
- * Each time a request is made, a key is taken and handed over to the pool for rotation: if there are available keys in the pool, give them to the one in the pool, and all keys will be returned to the first key when cooled down/exhausted and an error will be reported truthfully.
- * When the upstream rejects this key (see [com.wangzan101.ultronpro.core.model.keyRejectionOf]), it will be recorded according to the status (429 cooling, 401/403 exhaustion),
- * Restore it to usable if used successfully (falling it back to the marked one counts). It is null when the Key is not saved.
- * The dialogue model and non-dialogue capabilities (pictures, reading aloud, video, decision-making, search grounding) all get the key here, so as not to send out the entire string connected by commas/line breaks as one.
+ * Each request immediately takes one key and hands it to the pool for rotation: if there are available keys in the pool, all will return to the first one when cooled down or depleted, and the error will be realized.
+ * If the upstream player rejects this round (see [com.wangzan101.ultronpro.core.model.keyRejectionOf]), it records according to status (429 cooldown, 401/403 exhausted).
+ * If successful, it is restored to usable status (dropping back to the previously marked hand also counts). Null when the key is not saved.
+ * Dialogue models and the ability to avoid dialogue (images, reading aloud, video, decision-making, search grounding) all obtain keys here, so as not to send out entire strings connected by commas or line breaks as one.
  */
 fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     if (providerKey(providerId) == null) return null
@@ -51,23 +51,23 @@ fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     )
 }
 
-/** There are two ways to use a key pool rotation in one request: a key is now taken, and accounting for each used key (rejected to cool down/exhausted, and restored to use after successful use). */
+/** A single request rotates two keys in the key pool: one key is now taken and the other used is recorded (rejected cooldown/exhausted, restored after successful use). */
 class ProviderKeyRotation(
     val nextKey: () -> String?,
     val keyLedger: KeyLedger,
 )
 
-/** This model configures the Key of the service provider it belongs to. Dynamically prioritize returning healthy active keys from the KeyPool. */
+/** This model configures the key of the service provider. Dynamically prioritize returning healthy active keys from the KeyPool. */
 fun ProviderStore.apiKey(configId: String): String? =
     _configs.value.firstOrNull { it.id == configId }?.let { activeApiKey(it.providerId) }
 
-/** The original text of the service provider’s Key. If it cannot be unlocked (for example, the keystore is cleared by the system), it is treated as if there is no Key. */
+/** Service provider's Key original. If it cannot be unlocked (for example, the keybank is cleared by the system), it is assumed there is no Key. */
 fun ProviderStore.providerKey(providerId: String): String? {
     val enc = synchronized(this) { keys[providerId] } ?: return null
     return runCatching { String(cipher.decrypt(decode(enc))) }.getOrNull()
 }
 
-/** Only configure the key for the service provider that still matches the quota query; when there are multiple keys, only one key from the pool will be taken, and the entire string cannot be sent out as one key. */
+/** Only to obtain a key for the service provider configuration that still matches this quota query; When storing multiple skewers, only one skewer from the pool is taken; the entire skewer cannot be sent as one. */
 internal fun ProviderStore.allowanceKey(provider: Provider, revision: Long): String? = synchronized(this) {
     if (matchesAllowanceConnection(provider, revision)) providerKeys(provider.id).firstOrNull() else null }
 
@@ -77,16 +77,16 @@ internal fun ProviderStore.matchesAllowanceConnection(provider: Provider, revisi
         (_providerKeyRevisions.value[provider.id] ?: 0L) == revision
 }
 
-/** This service provider has saved Key or not (you can leave it blank for local services). */
+/** This service provider has a key saved but not (local service can be omitted). */
 fun ProviderStore.hasKey(providerId: String): Boolean = synchronized(this) { providerId in keys }
 
 /**
- * Keys in each service provider pool that have been rejected by upstream (401/403) and will no longer participate in rotation in this run (service provider id → rejected Key);
- * Re-save this Key or re-enable it and it will no longer exist. See [KeyPoolManager.rejected].
+ * Keys in each provider's pool that have been rejected by upstream (401/403) and no longer participate in rotation in this run (service provider ID → rejected Key);
+ * After resaving or re-enabling the key for this house, it will no longer exist. See [KeyPoolManager.rejected].
  */
 val ProviderStore.rejectedProviderKeys: StateFlow<Map<String, Set<String>>> get() = KeyPoolManager.shared.rejected
 
-/** Let the rejected Key of this service provider participate in the rotation again. */
+/** Re-enter the rotation of the key that the service provider had previously rejected. */
 fun ProviderStore.reactivateProviderKeys(providerId: String) = KeyPoolManager.shared.reactivate(providerId)
 
 internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
@@ -97,7 +97,7 @@ internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
     KeyPoolManager.shared.register(providerId, apiKey)
 }
 
-/** Replace the Key of a service provider (all models below it use this one). */
+/** Replace a service provider's key (all models below it use this one). */
 fun ProviderStore.updateProviderKey(providerId: String, apiKey: String) {
     synchronized(this) {
         if (provider(providerId) != null) setKey(providerId, apiKey)

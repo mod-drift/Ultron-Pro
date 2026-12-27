@@ -28,12 +28,12 @@ import com.wangzan101.ultronpro.core.screen.uistate.lastOrSnapshot
 import com.wangzan101.ultronpro.core.screen.uistate.screen
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
-/** Advance according to the actual content of the interface until the target is found or the content stops changing. */
+/** Advance according to the actual content of the interface until you find the goal or the content stops changing. */
 internal object PhoneFind : PhoneTool {
     override val verb = Verb.PhoneFind
     override val risk = Risk.Write
     override val composite = true
-    override val label = "Scroll Search"
+    override val label = "Scroll search"
     override val def = ToolDef("phone_find", Prompts.tool("phone_find"), mapOf(
         "text" to str("Text or accessibility description to find."),
         "resourceId" to str("Full or partial Android resource ID."),
@@ -89,11 +89,11 @@ internal object PhoneFind : PhoneTool {
     }
 }
 
-/** Wake up according to accessibility events to avoid repeated screen reading at fixed intervals. */
+/** Wake up by the accessibility event and avoid repeatedly reading the screen at fixed intervals. */
 internal object PhoneWait : PhoneTool {
     override val verb = Verb.WaitFor
     override val risk = Risk.Read
-    override val label = "Waiting for interface conditions"
+    override val label = "Wait for interface conditions"
     override val yieldsToSteer = true
     override val def = ToolDef("phone_wait", Prompts.tool("phone_wait"), mapOf(
         "condition" to str("appear, disappear, activity, or stable.", listOf("appear", "disappear", "activity", "stable")),
@@ -114,7 +114,7 @@ internal object PhoneWait : PhoneTool {
 internal object PhoneEventTool : PhoneTool {
     override val verb = Verb.PhoneEvent
     override val risk = Risk.Read
-    override val label = "Waiting for interface events"
+    override val label = "Wait for interface events"
     override val yieldsToSteer = true
     override val def = ToolDef("phone_event", Prompts.tool("phone_event"), mapOf(
         "kind" to str("window, content, notification, or any.", listOf("window", "content", "notification", "any")),
@@ -150,11 +150,11 @@ internal object PhoneEventTool : PhoneTool {
     }
 }
 
-/** Structured reading of the currently visible window, retaining the parent-child relationship between list rows and form fields. */
+/** Structurally read the currently visible window, preserving parent-child relationships between list rows and form fields. */
 internal object PhoneExtract : PhoneTool {
     override val verb = Verb.PhoneExtract
     override val risk = Risk.Read
-    override val label = "Extracting interface data"
+    override val label = "Extract interface data"
     override val def = ToolDef("phone_extract", Prompts.tool("phone_extract"), mapOf(
         "mode" to str("text, list, or form.", listOf("text", "list", "form")),
         "maxItems" to int("Maximum records, 1-200 (default 100).", 1, 200),
@@ -212,12 +212,12 @@ internal object PhoneExtract : PhoneTool {
     }
 }
 
-/** Check the top-level pop-up window; click only when the button text is specified to avoid guessing the purpose of the pop-up window. */
+/** Check the pop-up window on the top floor; Click only when specifying button text to avoid guessing the pop-up purpose. */
 internal object PhoneDialog : PhoneTool {
     override val verb = Verb.PhoneDialog
     override val risk = Risk.Write
     override val composite = true
-    override val label = "Check the bullet windows"
+    override val label = "Check for pop-ups"
     override val def = ToolDef("phone_dialog", Prompts.tool("phone_dialog"), mapOf(
         "buttonText" to str("Optional exact visible button label to dismiss the dialog."),
     ))
@@ -272,11 +272,11 @@ internal object PhoneDialog : PhoneTool {
     private fun containsDialog(node: UiTreeNode): Boolean = node.role.contains("Dialog", true) || node.children.any(::containsDialog)
 }
 
-/** Single-finger path or two-finger zoom, all coordinates are 0-999. */
+/** Single-finger path or two-finger scaling, with all coordinates 0-999. */
 internal object PhoneGesture : PhoneTool {
     override val verb = Verb.PhoneGesture
     override val risk = Risk.Write
-    override val label = "More gestures"
+    override val label = "Use more gestures"
     override val showsScreenAfter = true
     override val reportsEffect = true
     override val logged = true
@@ -308,16 +308,16 @@ internal object PhoneGesture : PhoneTool {
     }
 }
 
-/** Android shell identity command; separate from the command entry of the sandbox process. */
+/** Android shell identity command; Separate from the command entry point of the sandbox process. */
 internal object PhoneCommand : PhoneTool {
-    /** If you fail so many times in a row, you are reminded not to try another writing method. */
+    /** After failing so many times in a row, I remind you not to try writing it differently. */
     private const val REPEATED_FAILURES = 2
     override val verb = Verb.PhoneCommand
     override val risk = Risk.Write
     override val offScreen = true
-    /** It is also useful without relying on the screen (checking packages, reading settings): the group of mobile phones must also be visible when it is stored, otherwise the model will use the run_command of the sandbox to try */
+    /** Even without the screen, it's useful (check package and read settings): The phone set should also be visible when stored, otherwise the model will test with the sandbox run_command */
     override val entry = Entry.Opens
-    override val label = "System Command"
+    override val label = "System command"
     override val def = ToolDef("phone_system_command", Prompts.tool("phone_system_command"), mapOf(
         "command" to str("Android shell command. ULTRONPRO_DISPLAY_ID is the current task's virtual display ID."),
     ), listOf("command"))
@@ -326,7 +326,7 @@ internal object PhoneCommand : PhoneTool {
         val command = a.str("command", max = 4_000)!!
         val phone = ctx.phone
         val purpose = CommandSteer.purpose(command)
-        // Reminded to be using shell points, typing, buttons, start-up, or sharing text with shell: not executing, just which tool to use
+        // I have reminded that if you are still using shell to click, type, press keys, start, or share text with shell: do not execute, only specify which tool to use
         if (CommandSteer.refuses(purpose, phone.commandSteered)) return ToolExecution(buildJsonObject {
             put("ok", false); put("error", "use_phone_tool")
             put("hint", Feedback.format("system_command.refused", "use" to Feedback[purpose!!.feedbackKey]))
@@ -334,7 +334,7 @@ internal object PhoneCommand : PhoneTool {
         val result = ctx.screen.systemCommand(command) ?: return fail("no_app_open")
         phone.commandFailures = if (result.exitCode == 0) 0 else phone.commandFailures + 1
         if (purpose != null) phone.commandSteered = true
-        // Commands that mimic specialized tools, fail-repeated orders: first reminder to switch back to specialized tools, and implement them as they are
+        // Commands that mimic specialized tools, and fail commands in succession: the first reminder to switch back to the specialized tool is executed as usual
         val hints = listOfNotNull(
             purpose?.let { Feedback[it.feedbackKey] },
             Feedback["system_command.failed_again"].takeIf { phone.commandFailures >= REPEATED_FAILURES },

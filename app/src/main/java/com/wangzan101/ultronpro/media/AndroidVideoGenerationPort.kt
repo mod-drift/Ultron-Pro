@@ -29,8 +29,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Mobile phone implementation of video generation capability: adjust the asynchronous task of VideoModel, write the result into the cache while downloading, and then write it into out/video through the workspace gate;
- * Use MediaMetadataRetriever to read the size/duration and extract a frame as the cover. All operations on the network/disk are performed on the IO thread. When cancelled, the download will be stopped and the cache and half files will be deleted.
+ * Mobile implementation of video generation capability: Adjust the asynchronous task of VideoModel, download the result while writing it to the cache, then write it to out/video through the workspace gate;
+ * Use MediaMetadataRetriever to read the size/duration and extract a frame as the cover. All operations on the network/disk are on the IO thread; cancellation stops downloading and deletes cache and half files.
  */
 class AndroidVideoGenerationPort(
     private val context: Context,
@@ -74,8 +74,8 @@ class AndroidVideoGenerationPort(
     }
 
     /**
-     * The first frame of the picture: read out through the gate. Small images are sent as they are; large images (or the number of bytes exceeds [FIRST_FRAME_RAW_MAX]) are shrunk to long sides [FIRST_FRAME_SIDE] as JPEG,
-     * Avoid filling the request body with tens of MB of base64.
+     * First frame image: Read through the gate. Original image of the small image provided; JPEGs with large images (or bytes exceeding [FIRST_FRAME_RAW_MAX]) scaled to long edges [FIRST_FRAME_SIDE],
+     * This avoids cramming dozens of MB of base64 into the request body.
      */
     private suspend fun firstFrame(path: String): Pair<ByteArray, String> {
         val rel = relative(path) ?: throw VideoError.Unsupported("first frame must be under ${SandboxPaths.WORKSPACE}")
@@ -96,8 +96,8 @@ class AndroidVideoGenerationPort(
     }
 
     /**
-     * Write on the side; stop when above [MAX_BYTES]. Downloading addresses are temporary signature links from the service provider: Key without the service provider and the header of the request, and do not log or write in.
-     * The request will be canceled as soon as the coroutine is canceled (the blocked read will be thrown out) without waiting for the reading to be completed.
+     * Write as you go; Stop if it exceeds [MAX_BYTES]. The download address is a temporary signature link provided by the service provider: it does not include the provider's key or request header, nor is it written in the logs or error reports.
+     * Once the coroutine is canceled, the request is canceled (the blocked read is thrown accordingly) without waiting for the read to finish.
      */
     private suspend fun download(url: String, target: File) = coroutineScope {
         val call = http.newCall(Request.Builder().url(url).get().build())
@@ -134,7 +134,7 @@ class AndroidVideoGenerationPort(
         }
     }
 
-    /** Write into out/video; delete this half file when writing fails or is canceled. */
+    /** Write to out/video; Delete this half-file if it fails or is canceled halfway through writing. */
     private suspend fun store(cache: File, name: String): String = dirs.tree.shared {
         withContext(Dispatchers.IO) {
             val (actual, g) = dirs.gate.createNumbered(workspace, "out/video", name)
@@ -193,7 +193,7 @@ class AndroidVideoGenerationPort(
     }
 
     companion object {
-        /** The download cache directory of the generated results (under cacheDir); clear the ones left by the last process at startup. */
+        /** The cache directory for generating the results (under cacheDir); Clears the last process at startup. */
         const val CACHE_DIR = "video-gen"
         private const val MAX_BYTES = 1024L * 1024 * 1024
         private const val FIRST_FRAME_READ_MAX = 20L * 1024 * 1024

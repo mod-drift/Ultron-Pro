@@ -21,16 +21,16 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Function switch. The speed increase switch is saved in the format of [SpeedFlags.describe], which can be overridden by parameters on the evaluation runner. */
+/** Function switch. The speed boost switch is saved in [SpeedFlags.describe] format, and the evaluation runner can be overridden by parameters. */
 class FeatureFlags(private val prefs: SharedPreferences) {
-    /** Automatically click on the opening screen advertisement when the user opens the app (the app opened in the ULTRON-PRO task will always click on it). On by default. */
+    /** When users open the app themselves, splash screen ads are automatically clicked (apps opened in ULTRON-PRO tasks will always be clicked). Enabled by default. */
     fun splashSkip(): Boolean = prefs.getBoolean(SPLASH_SKIP, true)
 
     fun setSplashSkip(on: Boolean) {
         prefs.edit().putBoolean(SPLASH_SKIP, on).apply()
     }
 
-    /** Do the default value upgrades that have not been done yet (see [SPEED_UPGRADES]) once each; after the upgrade, the user manually closes it and keeps it closed. */
+    /** Default upgrade not done before (see [SPEED_UPGRADES]) is done once each; After upgrading, if manually disabled by the user, it will remain closed. */
     fun speedFlags(): SpeedFlags {
         val flags = prefs.getString(SPEED_FLAGS, null)?.let { runCatching { SpeedFlags.parse(it) }.getOrNull() } ?: SpeedFlags.OFF
         val pending = SPEED_UPGRADES.filter { (key, _) -> !prefs.getBoolean(key, false) }
@@ -46,7 +46,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         edit.commit()
     }
 
-    /** The pace of operating in the App: fast (default), standard, human-like (see [OperatingPace]). */
+    /** Rhythm of operation in the app: fast (default), standard, human-like (see [OperatingPace]). */
     fun operatingPace(): OperatingPace = OperatingPace.parse(prefs.getString(OPERATING_PACE, null)) ?: OperatingPace.DEFAULT
 
     fun setOperatingPace(pace: OperatingPace) {
@@ -54,9 +54,9 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * Overwrite by the applied operational rhythm (package name slot). The list presets the embedded App knowledge label careful to "like" before it is pre-existing
-     * (See [GuideCatalog.carefulApps]); Afterwards, only this list will be looked at when running, and the pace of App knowledge will no longer participate.
-     * If parsing fails, it will be treated as not initialized (reset again next time it is read).
+     * Overwrite at the app's operational pace (package name → level). The list hasn't been initialized yet, so preset the app with the built-in app knowledge tag 'careful' to 'like a person'
+     * (see [GuideCatalog.carefulApps]); After that, when running, only this list is checked, and the app's knowledge pace no longer participates.
+     * Parsing failure is treated as not initialized (re-preset on next read).
      */
     fun appPaceOverrides(): Map<String, OperatingPace> {
         val stored = prefs.getString(APP_PACE_OVERRIDES, null)
@@ -69,7 +69,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         return seeded
     }
 
-    /** The entire table is written back (called after adding, deleting, or modifying the settings page); empty tables are also written to disk (the user deletes them all = it is clear that they will no longer be distinguished by application, and do not preset again). */
+    /** Write back the entire table (called after adding, deleting, or modifying on the settings page); Empty tables are also closed (user deletes all = clearly no longer distinguished by application, no more preset). */
     fun setAppPaceOverrides(overrides: Map<String, OperatingPace>) {
         val json = JsonObject(overrides.toSortedMap().mapValues { (_, pace) -> JsonPrimitive(pace.name) })
         prefs.edit().putString(APP_PACE_OVERRIDES, json.toString()).commit()
@@ -84,27 +84,27 @@ class FeatureFlags(private val prefs: SharedPreferences) {
             }
         }
 
-    /** Interface color matching: follow the system, always light, always dark (see [ThemeMode]). The interface changes on the spot following [themeModeChanges] without rebuilding. */
+    /** Interface color scheme: Follow system, always light, always dark (see [ThemeMode]). The interface will be replaced on the spot with [themeModeChanges], no need to rebuild. */
     fun themeMode(): ThemeMode = ThemeMode.parse(prefs.getString(THEME_MODE, null))
 
-    /** The current value of the appearance, it will be sent again every time it is changed (the changes on the settings page and the changes in the task are the same). */
+    /** The current value of the appearance, and then resend it each time you change it (whether changed on the settings page or in the task). */
     fun themeModeChanges(): Flow<ThemeMode> = changes(setOf(THEME_MODE), ::themeMode)
 
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(THEME_MODE, mode.name).commit()
     }
 
-    /** Accent color (see [ThemeAccent]), default blue. Just like the appearance, follow [themeAccentChanges] to change it on the spot without rebuilding. */
+    /** Accent color (see [ThemeAccent]), default blue. Just like the appearance, you can replace it on the spot with [themeAccentChanges], no need to rebuild. */
     fun themeAccent(): ThemeAccent = ThemeAccent.parse(prefs.getString(THEME_ACCENT, null))
 
-    /** The current value of the accent color, which will be sent again each time it is changed. */
+    /** The current value of the accent color, and then resend it each time you make changes. */
     fun themeAccentChanges(): Flow<ThemeAccent> = changes(setOf(THEME_ACCENT), ::themeAccent)
 
     fun setThemeAccent(accent: ThemeAccent) {
         prefs.edit().putString(THEME_ACCENT, accent.name).commit()
     }
 
-    /** How to display the background image (see [SkinSpec]); when the stored value exceeds the range, pull it back into the range. Follow [skinChanges] to change on the spot without rebuilding. */
+    /** How to display background images (see [SkinSpec]); If the stored value exceeds the range, pull back to the range. Then [skinChanges] can be swapped on the spot, no need to rebuild. */
     fun skin(): SkinSpec = SkinSpec(
         version = prefs.getLong(SKIN_VERSION, 0L),
         scrim = prefs.getInt(SKIN_SCRIM, SkinSpec.DEFAULT_SCRIM).coerceIn(SkinSpec.MIN_SCRIM, SkinSpec.MAX_SCRIM),
@@ -127,7 +127,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
             .commit()
     }
 
-    /** The version number of the custom logo (picture in `files/logo/`, see `ui/theme/LogoImage.kt`); 0 is the default logo. */
+    /** Custom logo version number (image at `files/logo/`, see `ui/theme/LogoImage.kt`); 0 is the default logo. */
     fun logoVersion(): Long = prefs.getLong(LOGO_VERSION, 0L)
 
     fun logoVersionChanges(): Flow<Long> = changes(setOf(LOGO_VERSION), ::logoVersion)
@@ -136,23 +136,23 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putLong(LOGO_VERSION, version).commit()
     }
 
-    /** Active ability (see [com.wangzan101.ultronpro.proactive.ProactiveRuntime]): Read notifications from the selected App; default is off. */
+    /** Proactive ability (see [com.wangzan101.ultronpro.proactive.ProactiveRuntime]): Read notifications from the selected app; Default off. */
     fun proactive(): Boolean = prefs.getBoolean(PROACTIVE, false)
 
     fun setProactive(on: Boolean) {
         prefs.edit().putBoolean(PROACTIVE, on).commit()
     }
 
-    /** The current value of the active switch is sent again every time it is changed (the capsule is used to retrieve the number of "remarkable" bars and does not build the active capacity when it is closed). */
+    /** The current value of the active ability switch, and then reissued each time it is changed (the capsule then selects the number of "worthy reminders" based on this; when off, the active ability is not activated). */
     fun proactiveChanges(): Flow<Boolean> = changes(setOf(PROACTIVE), ::proactive)
 
-    /** Personality: On by default. The switch is left on, and can be turned off entirely when a problem occurs (after turning it off, the interface will not display the entrance, and the task will not read the binding on the dialogue). */
+    /** Personality: enabled by default. Keep the switch in place; if problems occur, you can turn it off entirely (after turning it off, the interface won't show the entry point, and tasks won't read the bindings in the dialogue). */
     fun persona(): Boolean = prefs.getBoolean(PERSONA, true)
 
     fun setPersona(on: Boolean) {
         prefs.edit().putBoolean(PERSONA, on).commit()
     }
-    /** Suspended capsule: closed, displayed when there is a task (default), always displayed. */
+    /** Floating capsule: Off, shows when tasks occur (default), always shown. */
     fun capsuleMode(): CapsuleMode = CapsuleMode.parse(prefs.getString(CAPSULE_MODE, null))
 
     fun setCapsuleMode(mode: CapsuleMode) {
@@ -177,7 +177,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun setCapsuleHideFullscreen(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HIDE_FULLSCREEN, on).commit() }
     fun capsuleHideFullscreenChanges(): Flow<Boolean> = changes(setOf(CAPSULE_HIDE_FULLSCREEN), ::capsuleHideFullscreen)
 
-    /** The current value of [read], any change in [keys] will be sent again (if the key is null when clearing all settings, it will also be sent). */
+    /** [read] current value, then any change in [[keys] is sent again (when all settings are cleared, the key is null, and it is also sent). */
     private fun <T> changes(keys: Set<String>, read: () -> T): Flow<T> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key in keys) trySend(read())
@@ -187,10 +187,10 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** The current value of the capsule switch, which will be sent again every time it is changed. */
+    /** The current value of the capsule switch, and then resent each time it is changed. */
     fun capsuleModeChanges(): Flow<CapsuleMode> = changes(setOf(CAPSULE_MODE), ::capsuleMode)
 
-    /** The opacity of the capsule after resting; only 20/40/70/100 is recognized, the default is 40. */
+    /** Opacity of the capsule after resting; Only 20/40/70/100 is recognized, default is 40. */
     fun capsuleIdleOpacity(): CapsuleIdleOpacity = CapsuleIdleOpacity.parse(prefs.getInt(CAPSULE_IDLE_OPACITY, CapsuleIdleOpacity.DEFAULT.percent))
 
     fun setCapsuleIdleOpacity(opacity: CapsuleIdleOpacity) {
@@ -199,7 +199,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun capsuleIdleOpacityChanges(): Flow<CapsuleIdleOpacity> = changes(setOf(CAPSULE_IDLE_OPACITY), ::capsuleIdleOpacity)
 
-    /** The overall zoom level of the expanded capsule card; only 85/100/115/130 is recognized, and the default is 100 (standard). */
+    /** The overall scale of the expanded capsule card is the mode; Only 85/100/115/130 is recognized, default 100 (standard). */
     fun capsuleCardScale(): CapsuleCardScale = CapsuleCardScale.parse(prefs.getInt(CAPSULE_CARD_SCALE, CapsuleCardScale.DEFAULT.percent))
 
     fun setCapsuleCardScale(scale: CapsuleCardScale) {
@@ -208,7 +208,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun capsuleCardScaleChanges(): Flow<CapsuleCardScale> = changes(setOf(CAPSULE_CARD_SCALE), ::capsuleCardScale)
 
-    /** After clicking on the capsule, the four spaces that can be changed in the sector are arranged in order from top to bottom; if they have not been saved or have been saved incorrectly, the default four are. */
+    /** After opening the capsule, the four slots in the fan shape that can be swapped are arranged from top to bottom; If you haven't saved or it's broken, the default is four. */
     fun capsuleSlots(): List<LaunchSlot> = CapsuleLauncher.parse(prefs.getString(CAPSULE_SLOTS, null))
 
     fun setCapsuleSlots(slots: List<LaunchSlot>) {
@@ -217,12 +217,12 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun capsuleSlotsChanges(): Flow<List<LaunchSlot>> = changes(setOf(CAPSULE_SLOTS), ::capsuleSlots)
 
-    /** Long press the capsule to speak directly; enabled by default. */
+    /** Press and hold the capsule to speak directly; Enabled by default. */
     fun capsuleHoldToTalk(): Boolean = prefs.getBoolean(CAPSULE_HOLD_TO_TALK, true)
     fun setCapsuleHoldToTalk(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HOLD_TO_TALK, on).commit() }
     fun capsuleHoldToTalkChanges(): Flow<Boolean> = changes(setOf(CAPSULE_HOLD_TO_TALK), ::capsuleHoldToTalk)
 
-    /** Where to stop the capsule: left or right, height as a proportion of the swingable range; when it is not dragged, it is in the upper right corner. */
+    /** Where to park the capsule: left or right, the proportion of height within the swingable range; If not dragged, it is in the upper right corner. */
     fun capsuleDock(): CapsuleDock = CapsuleDock(
         if (prefs.getString(CAPSULE_SIDE, null) == DockSide.Left.name) DockSide.Left else DockSide.Right,
         prefs.getFloat(CAPSULE_HEIGHT, 0f).coerceIn(0f, 1f),
@@ -233,8 +233,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * Where the expanded card stops: the proportion of the upper part in the swingable range (see [com.wangzan101.ultronpro.capsule.CardDocking.release]); if not remembered, the highest card is in the center.
-     * In the past, the proportion of cards with a fixed height was exactly the proportion above it, so it was still read.
+     * Where the unfolded card is placed: the proportion of the top within the playable range (see [com.wangzan101.ultronpro.capsule.CardDocking.release]); When not recorded, the tallest card is in the center.
+     * Previously, the fixed height card was marked exactly as the top proportion, so it was read the same way.
      */
     fun capsuleCardFraction(): Float = prefs.getFloat(CAPSULE_CARD_HEIGHT, CardDocking.DEFAULT_FRACTION).coerceIn(0f, 1f)
 
@@ -246,9 +246,9 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         const val PREFS = "feature_flags"
         private const val SPEED_FLAGS = "speed_flags"
         /**
-         * Upgrade the default value of the speed-up switch, do it once each time (note whether you have done it or not). In the past, v2-v5 opened items one by one, and v6 opened six items (leveled screen reading, continuous operation, picture viewing on demand,
-         * Experience playback, division of labor between large and small models, interface elements compressed into tables) will be turned into regular versions together, and those that were previously turned off in the debug version will be turned on together. The previous times have been covered, leaving only this one.
-         * (Open the page directly without moving, still experimenting). Afterwards, only the reviewers temporarily turned off them via [setSpeed] for comparison.
+         * Upgrade the default value of the speed boost switch once each (note whether the key has been done before). Previously, I opened items one by one from v2 to v5, but v6 divided the six items (hierarchical screen reading, continuous operation, on-demand image viewing,
+         * Experience playback, division of large and small models, and table compresses interface elements) all to be restored. Previously closed in the debug version is now enabled, overwriting previous times, leaving only this one
+         * (Open the page directly without moving, still experimenting). After that, only the review [setSpeed] temporarily closed them for comparison.
          */
         private val SPEED_UPGRADES: List<Pair<String, (SpeedFlags) -> SpeedFlags>> = listOf(
             "speed_defaults_applied_v6" to { f ->

@@ -41,7 +41,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProSize
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** The upper right corner of the chat page ⋯: call history, things in this conversation, call settings, export conversation (only if there are messages in the conversation). The new conversations are in the pen in the top column and the side column, so they will not be repeated here. */
+/** Top right corner of the chat page ...: Call history, events in this conversation, call settings, export conversation (only available when messages are in the conversation). New dialogues are in the pen and sidebar at the top bar, so they won't be repeated here. */
 @Composable
 internal fun ChatMoreMenu(
     haze: HazeState?,
@@ -49,7 +49,7 @@ internal fun ChatMoreMenu(
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
     onExport: (() -> Unit)? = null,
-    /** Place it in the shared glass block of the top bar: only draw the icon, without its own bottom. */
+    /** Placed in the shared glass block of the top bar: only the icon is drawn, no background included. */
     bare: Boolean = false,
 ) {
     val c = UltronProTheme.colors
@@ -66,7 +66,7 @@ internal fun ChatMoreMenu(
                 Icon(UltronProIcons.More, label, Modifier.size(UltronProSize.Icon), tint = c.ink)
             }
         }
-        // The round corner follows the buttons on the top of the bar
+        // Rounded corners follow the buttons on the top bar (TopBarShape, 14dp), no longer using the card's 16dp mode
         DropdownMenu(open, { open = false }, shape = TopBarShape) {
             MenuRow(R.string.voicecall_records, UltronProIcons.Clock, "chat-menu-records") { open = false; onRecords() }
             MenuRow(R.string.chat_menu_tasks, UltronProIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }
@@ -76,10 +76,10 @@ internal fun ChatMoreMenu(
     }
 }
 
-/** The shape of the three pieces of glass on the top column: rounded corners, not made into a capsule. */
+/** The top rail has three glass panels: round the corners slightly and tighten them slightly, so they don't make capsules. */
 internal val TopBarShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
-/** An icon in the glass block on the top bar: it has no bottom of its own, and only water waves when pressed. */
+/** An icon inside the glass block on the top bar: no bottom of its own, pressing it only produces water ripples. */
 @Composable
 internal fun TopBarIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -115,12 +115,12 @@ private fun MenuRow(text: Int, icon: androidx.compose.ui.graphics.vector.ImageVe
     )
 }
 
-/** One thing that the front desk has sent in this conversation: [goal] is the original word given to the back desk, and [view] is what it looks like when it is still on the front desk list at this moment. */
+/** One thing the front desk assigned in this conversation: [goal] is the exact words passed to the backend, [view] is what it looks like when it is still on the front desk list. */
 internal data class DeskTaskItem(val taskId: String, val goal: String, val view: DeskTaskView?)
 
 /**
- *Everything in this dialogue that was sent by the front desk, the new one is on top. Dispatch orders are recorded in [Exchange.deskTasks] in each round
- * (The first thing in the reporting round is the one being reported, not the new one); if it is still on the list at the front desk, add what it looks like at the moment.
+ * In this conversation, every task the front desk has assigned is the new one. Dispatch orders are recorded in each round's [Exchange.deskTasks].
+ * (The first report of that round was the one being reported, not considered new); Still adding to the front desk list what it looks like at this moment.
  */
 internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>): List<DeskTaskItem> {
     val goals = LinkedHashMap<String, String>()
@@ -133,7 +133,7 @@ internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>
     }.asReversed()
 }
 
-/** "The thing in this conversation": each line (name, original word, still in the lead), clicks on the log of its operation. [titles] is the title of each session. */
+/** "Matters in this conversation": one line for each item (name, original words, and the ongoing bidding stage); Click one line to go to its runtime. [titles] is the title of each session. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeskTasksSheet(items: List<DeskTaskItem>, titles: Map<String, String>, onPick: (DeskTaskItem) -> Unit, onDismiss: () -> Unit) {

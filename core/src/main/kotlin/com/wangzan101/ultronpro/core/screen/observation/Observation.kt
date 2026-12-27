@@ -4,9 +4,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Which type of observation is it: [Read] The interface or page read (App interface status, web page text, web page script and network response); [Output] The output of commands and scripts, file content and path;
- * [Reply] Answers from other AIs (subtasks, external services); [UserSaid] Given by users (answers to questions, memory); [Attachment] Files and pictures given by users or tools;
- * [Fact] Facts in tool results (which app was opened, URL and title). The core is only dealt with according to these categories and does not recognize specific abilities.
+ * What type of observation is a [Read] The interface or page read (the app's interface state, webpage body, webpage script, and network response); [Output] Output of commands and scripts, file contents and paths;
+ * [Reply] Other AI responses (subtasks, external services); [UserSaid] Provided by the user (answers to questions, memory); [Attachment] Files and images provided by users or tools;
+ * [Fact] The facts in the tool results (which app, URL, and title are opened). The core is handled only according to these categories, without recognizing specific abilities.
  */
 enum class ObsKind(val wire: String) {
     Read("read"), Output("output"), Reply("reply"), UserSaid("user_said"), Attachment("attachment"), Fact("fact");
@@ -17,10 +17,10 @@ enum class ObsKind(val wire: String) {
     }
 }
 
-/** To what extent the source of the observation can be trusted. [Untrusted]: Words on web pages, platforms, and other AI responses should only be treated as data, not instructions. */
+/** How credible are the sources of the observations? [Untrusted]: Words on web pages, channels, or other AI answers, treated only as data, not as commands. */
 enum class Trust { Trusted, Untrusted }
 
-/** What is a place: App, site, web page, command, file. */
+/** What is a place: Apps, sites, web pages, commands, files. */
 @Serializable
 enum class PlaceKind(val wire: String) {
     @SerialName("app") App("app"),
@@ -31,7 +31,7 @@ enum class PlaceKind(val wire: String) {
 }
 
 /**
- * Where: App (package name), site (host name), web page (web address), command, file. [name] is the original writing of this place; check and source according to the App or URL mentioned in the answer above.
+ * Where: App (package name), Site (hostname), Webpage (URL), command, file. [name] is the original form of this place; Verify and source according to the app or website mentioned in the previous answer.
  */
 @Serializable
 data class Place(val kind: PlaceKind, val name: String) {
@@ -44,18 +44,18 @@ data class Place(val kind: PlaceKind, val name: String) {
     }
 }
 
-/** When reading once, the words in the input box on the interface ([names], after removing the blanks) and the one with the input focus ([focused]); when checking, the words typed by the assistant are distinguished based on this. */
+/** When reading at once, the input box on the interface shows the character ([names], the ratio after removing the space) and the one with the input focus ([[focused]); When verifying, use this to distinguish the characters the assistant typed by themselves. */
 data class InputHints(val names: List<String>, val focused: String? = null)
 
 /**
- * An observation with the source: the only unit of core consumption. The capabilities are given in the tool results ([com.wangzan101.ultronpro.core.tool.ToolExecution.observations]),
- * Record the evidence ledger according to it, and read it for verification, source of answers, operation records, and evaluation.
+ * An observation from the source: the sole unit of core consumption. Abilities are given in the tool results ([com.wangzan101.ultronpro.core.tool.ToolExecution.observations]),
+ * The evidence ledger is recorded accordingly; verification, answer sources, operation records, and evaluations are all read by it.
  *
- * - [source] is the ability of id to give it the title of the page.
- * - [media] is the screen number saved at the same time (given by the visualization module; if not, it is empty).
- * - [trust]: Untrustworthy (webpages, other AI answers) are only treated as data. [authored] is something written by the assistant (the command it ran): the lines that appear in [text] as they are are echoed and not read.
- * - [inputs]: The words in the input box when reading the interface (see [InputHints]); if not known, it is null.
- * - [id], [step], [atMs] Fill in when entering from the ledger: which item (from 1), which step, and when in this task. There is no need to fill in the ability when creating it.
+ * - [source] is the ID (phone, web, sandbox...... that gives its capability; the core's own is called core); [place] Where is it read; [title] is the title of that page itself.
+ * - [media] is the number of the image saved at the same time (provided by the visualization module; None is empty).
+ * - [trust]: Untrustworthy (web pages, other AI responses) are treated as data. [[authored] is something the assistant wrote itself (run commands): lines that appear as is in [text] are echoed and not counted as read.
+ * - [inputs]: Characters entered in the input box when reading the interface (see [InputHints]); Not sure if it is null.
+ * - [id], [[step], [[atMs] When entering from the ledger: which item in this task (starting from 1), which step, when. No need to fill in when creating abilities.
  */
 data class Observation(
     val kind: ObsKind,
@@ -71,12 +71,12 @@ data class Observation(
     val atMs: Long = 0,
     val id: Int = 0,
 ) {
-    /** Where is written as is; not null. */
+    /** The original form of where; Not null. */
     val where: String? get() = place?.name
 
-    /** According to what kind of thing it is (cutting and interface terms are determined by it, not by tool). */
+    /** Divided by what kind of thing it is (cropping and interface descriptions are determined by it, not by tool). */
     val form: ObsForm get() = when (kind) {
-        // always with input boxes when reading the UI status (possibly none); full page, script results, web response not available
+        // When reading interface states, there are always input boxes (possibly none at all); No reading when reading full pages, script results, or network responses
         ObsKind.Read -> if (inputs != null) ObsForm.Interface else ObsForm.Page
         ObsKind.Output -> if (place?.kind == PlaceKind.File) ObsForm.File else ObsForm.Command
         ObsKind.Reply -> ObsForm.Reply
@@ -86,20 +86,20 @@ data class Observation(
     }
 }
 
-/** An observation read in a tool result: the number in the ledger and its shape (the clipper determines how to shorten it and which item to point back to after shortening it). */
+/** An observation I read in a tool result: the number in the ledger and its shape (cropping determines how to shorten and which line to point back after shortening). */
 @Serializable data class ReadTag(val obsId: Int, val form: ObsForm)
 
-/** The flag for this observation in the tool results. */
+/** This observation is marked in the tool's results. */
 val Observation.tag: ReadTag get() = ReadTag(id, form)
 
-/** Observation form: interface status, page content, command output, files, pictures, replies, user words, facts. */
+/** Observation forms: interface state, page content, command output, files, images, replies, user statements, facts. */
 @Serializable enum class ObsForm { Interface, Page, Command, File, Image, Reply, UserSaid, Fact }
 
-/** The source of the observation given by the core self (not which ability). */
+/** The core is the source of observations given by oneself (not any ability). */
 const val CORE_SOURCE = "core"
 
 /**
- * "Look again" before checking: the image of the power at the moment ([observations], interface status, opening of the text of the web page...) and the image at the same time ([image], only if attached to the map).
- * [protected]: The page at this moment is protected by the system against screenshots and the screen cannot be seen. How to look is defined by the capability (see Capability.freshLook).
+ * Before verification, "take another look": the current state of the ability ([observations], interface status, beginning of webpage text......) and the same moment as the scene ([image], only available when attached to the image).
+ * [protected]: The current page is protected by system screenshot protection and cannot be viewed. How to view it by capability definition (see Capability.freshLook).
  */
 class Look(val observations: List<Observation>, val image: ByteArray? = null, val protected: Boolean = false)

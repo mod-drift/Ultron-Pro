@@ -11,19 +11,19 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Targeted search for open-screen advertisements (see [com.wangzan101.ultronpro.core.screen.uistate.ScreenPort.skipScan]).
- * Use findAccessibilityNodeInfosByText / ByViewId to let the system search in the App process and only return the hit control without pulling the entire tree;
- * Opens the page in milliseconds at a time, and the big page in 200 milliseconds. The idea is to refer to GKD's fastQuery and Android-Touch-Helper, the code is written by itself.
+ * Targeted search for splash screen ads (see [com.wangzan101.ultronpro.core.screen.uistate.ScreenPort.skipScan]).
+ * Use findAccessibilityNodeInfosByText / ByViewId to have the system search within the App process, only returning the controlled hit without pulling the entire tree over;
+ * The splash screen page lasts a few milliseconds each time, while the large page only takes one or two hundred milliseconds. The approach references GKD's fastQuery and Android-Touch-Helper, and I wrote the code myself.
  */
 internal class SplashScan(
-    /** The window on this screen; null when the screen is not yet available. */
+    /** The window on this screen; The screen is null when not yet available. */
     private val windows: () -> List<AccessibilityWindowInfo>?,
-    /** The width and height of the screen (pixels). */
+    /** Screen width and height (pixels). */
     private val size: () -> Pair<Int, Int>,
-    /** Click this control (or its clickable ancestor), and you cannot gesture-click its center. */
+    /** Tap this control (or its tapped ancestor); if not, tap its center with a gesture. */
     private val clickNode: suspend (AccessibilityNodeInfo) -> Boolean,
 ) {
-    /** ULTRON-PRO own screen (the block in which the App is opened). */
+    /** ULTRON-PRO's own screen (the part where you open apps in tasks). */
     constructor(screen: AndroidScreen) : this(
         { if (screen.hasDisplay) screen.windows() else null },
         { screen.screenWidth to screen.screenHeight },
@@ -32,14 +32,14 @@ internal class SplashScan(
 
     private val found = ConcurrentHashMap<Int, AccessibilityNodeInfo>()
 
-    /** The window root nodes and package names of the top App; if the package name cannot be read, the package name is null. */
+    /** The root nodes and package names of the top app windows; Package name is null when unreadable. */
     private fun roots(all: List<AccessibilityWindowInfo>): Pair<String?, List<AccessibilityNodeInfo>> {
         val roots = ScreenReader.contentWindows(all).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }
         val pkg = roots.firstOrNull()?.packageName?.toString() ?: return null to emptyList()
         return pkg to roots.filter { it.packageName?.toString() == pkg }
     }
 
-    /** [ids]: The memorized button ID (full name) of this App is checked first; if the visible one is hit, the word search and general ID will no longer be searched this round. */
+    /** [ids]: Remember the button ID (full name) of this app, first to check; If the visible one hits, this round no longer looks up characters or generic IDs. */
     suspend fun scan(thorough: Boolean, ids: List<String> = emptyList()): SkipScan? = withContext(Dispatchers.IO) {
         val all = windows() ?: return@withContext null
         val (w, h) = size()
@@ -82,7 +82,7 @@ internal class SplashScan(
         return withContext(Dispatchers.IO) { n.refresh() && clickNode(n) }
     }
 
-    /** The number of controls with words or clickable and visible controls. Stop when counting reaches [cap]. */
+    /** The number of controlled objects with text or clickable or visible counts stops when [cap] is reached. */
     suspend fun content(cap: Int): Int? = withContext(Dispatchers.IO) {
         val (pkg, mine) = roots(windows() ?: return@withContext null)
         if (pkg == null) return@withContext 0
@@ -98,14 +98,14 @@ internal class SplashScan(
 
     companion object {
         /**
-         * The system matches text and description by "include, case-by-case" (App) and every word is answered by the main line (it was busy at the start of the operation, for several dozen milliseconds) and the system is not able to use the word "inclusion" (in the case of a single word)
-         * So only the two most common ones are checked in each round, and the rest are checked every few rounds.
+         * The system matches text and descriptions by "include, case-insensitive." Each time you look up a keyword, the app's main thread responds once (when it first starts, it's busy and takes tens of milliseconds each time).
+         * So each round only checks the two most common ones, while the rest are checked every few rounds.
          */
         val TEXTS = listOf("Skip", "skip")
-        val MORE_TEXTS = listOf("Skip", "Close Advertising")
-        /** Common advertising SDKs and App’s own skip button ids (skip buttons often have no words, only ids). */
+        val MORE_TEXTS = listOf("Skip", "Turn off ads")
+        /** Common ad SDKs and the app's own skip button IDs (skip buttons often have no text, only IDs). */
         val IDS = listOf("tt_splash_skip_btn", "skip", "skip_view", "skip_btn", "btn_skip", "tv_skip", "splash_skip", "ksad_splash_skip_view")
-        /** The tree of the open screen page is small, and it will be completed after dozens of nodes; the number of large pages reaches the upper limit or stops when it reaches this many nodes. */
+        /** The splash page tree is small, completing dozens of nodes; Stop once the large page count reaches the limit or reaches that many. */
         const val MAX_VISIT = 300
     }
 }

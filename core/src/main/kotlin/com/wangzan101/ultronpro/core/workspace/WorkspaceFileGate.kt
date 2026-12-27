@@ -10,30 +10,30 @@ import java.nio.channels.Channels
 import java.util.UUID
 
 /**
- * Files entering and exiting the sandbox directory (workspace, skill directory, root file system) on the host side all pass through this channel.
+ * Files entering and exiting sandbox directories (workspaces, skill directories, root file systems) on the host side all pass through this stage.
  *
- * The command in the sandbox is the same user as ULTRON-PRO, who can always replace the file or directory with a symbol link, hard link or FIFO, so "check by path and then use it by path."
- * Unstoppable. Each section here is opened relative to the directory handle that has been opened in the previous section and does not follow the link; the last file is only opened once and is verified on the handle.
- * (The actual location is still in the root directory, it is an ordinary file, and there is only one hard link). Subsequent reading and writing will be on this same handle. Deletion is also verified in this way.
+ * The commands in the sandbox are the same user as ULTRON-PRO, allowing you to replace files or directories with symbolic links, hard links, or FIFOs at any time, so "check by path first, then use by path."
+ * It cannot be stopped. Each paragraph here opens relative to the previous open directory handle, without following the link; The last file is opened only once and verified on the handle
+ * (The actual location is still in the root directory, a regular file, with only one hard link), and subsequent reads and writes are all done on this same handle. Verify deletions this way first.
  *
- * [rel] is the relative path under the root directory (separated by `/`); `..` and null bytes are all considered out of bounds. [SandboxError] will be thrown for errors, and the host path is not included in the message.
+ * [rel] is the relative path in the root directory (separated by `/`); `..` and empty bytes are all considered out of bounds. All errors are thrown [SandboxError], and the message does not include the host path.
  */
 class WorkspaceFileGate(private val sys: FdSys) {
 
-    /** Read: ordinary file, only one hard link; when [under] is given, the file must be directly in `<root>/<under>/`. */
+    /** Read: Ordinary file, only one hard link; When [under] is given, the file must be located directly inside `<root>/<under>/`. */
     fun openRead(root: File, rel: String, under: String? = null): GatedFile = open(root, rel, under, OpenHow.READ, createDirs = false)
 
-    /** Create new (there is already a report file_exists with the same name, never overwrite); missing directories (including the root directory itself) are created piece by piece. */
+    /** New creation (existing file_exists with the same name, never overridden); Missing directories (including the root directory itself) are created segment by section. */
     fun createNew(root: File, rel: String, under: String? = null): GatedFile = open(root, rel, under, OpenHow.CREATE_NEW, createDirs = true)
 
-    /** Write: Create if there is no one; truncate the existing ones after verification (continue writing when [append]), so other linked files cannot be truncated. */
+    /** Write: If not, then build; Only truncate after verifying existing ones (write again when [append]), so you cannot truncate other files linked in. */
     fun openWrite(root: File, rel: String, append: Boolean): GatedFile {
         val g = open(root, rel, null, if (append) OpenHow.APPEND else OpenHow.WRITE, createDirs = true)
         if (!append) try { g.truncate() } catch (e: IOException) { g.close(); throw e }
         return g
     }
 
-    /** New [name] in `<root>/<dir>/`; try "name (2).ext" in order of name change ..., up to [max]. Returns the actual name and handle. */
+    /** Create a new [name] in `<root>/<dir>/`; For duplicate names, try the ...... "name (2).ext" in sequence, up to [max] times. Returns the actual name and handle. */
     fun createNumbered(root: File, dir: String, name: String, max: Int = 999): Pair<String, GatedFile> {
         for (n in 1..max) {
             val candidate = numbered(name, n)
@@ -46,17 +46,17 @@ class WorkspaceFileGate(private val sys: FdSys) {
         throw SandboxError(FILE_EXISTS, "Too many files with this name.", recoverable = true)
     }
 
-    /** Delete after verifying that it is an ordinary file. */
+    /** Delete after verifying it is an ordinary document. */
     fun delete(root: File, rel: String, under: String? = null) {
         open(root, rel, under, OpenHow.READ, createDirs = false).use { it.delete() }
     }
 
-    /** Create the directory (paragraph by paragraph, without following links). */
+    /** Create a table of contents (paragraph by paragraph, no following links). */
     fun mkdirs(root: File, rel: String) {
         anchored(root, segments(rel), create = true) { _, _ -> }
     }
 
-    /** The name in the directory; if the directory does not exist, it will be empty. */
+    /** Names in the catalog; The directory does not exist and is empty. */
     fun list(root: File, rel: String): List<String> = try {
         anchored(root, segments(rel), create = false) { _, d -> sys.list(d) }
     } catch (e: SandboxError) {
@@ -64,7 +64,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     }
 
     /**
-     * Replace the entire [rel]: write a new one in the same directory and rename it. Whichever item it turns out to be a link, FIFO, or hard link is just replaced, and what it points to is not written.
+     * Replace the entire [rel]: Write a new copy in the same directory and then rename and stamp it. It turns out that the link, FIFO, or hard link is simply replaced and not included in what it points to.
      */
     fun replace(root: File, rel: String, bytes: ByteArray, mode: Int = 420 /* 0644 */) {
         val segs = segments(rel)
@@ -87,7 +87,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
         }
     }
 
-    /** Let [rel] become a symbolic link pointing to [target] (it will not move if it is already); replace the entire original item. */
+    /** Make [rel] a symbolic link pointing to [target] (once it is, it remains unchanged); The original item was completely replaced. */
     fun symlink(root: File, rel: String, target: String) {
         val segs = segments(rel)
         if (segs.isEmpty()) throw outside()
@@ -100,8 +100,8 @@ class WorkspaceFileGate(private val sys: FdSys) {
     }
 
     /**
-     * Delete the entire `<root>/<rel>` tree: each layer is opened relative to the handle of the previous layer and does not follow the link. The link only deletes the link itself.
-     * Directories that are changed to links during the deletion process will not be followed. First make the read-only directory writable.
+     * Delete `<root>/<rel>` entire tree: each layer opens relative to the previous layer's handle, does not follow links, and only deletes the link itself.
+     * Directories that were replaced with links during deletion will not be included. Change the read-only directory to writable first.
      */
     fun deleteTree(root: File, rel: String) {
         val segs = segments(rel)
@@ -117,11 +117,11 @@ class WorkspaceFileGate(private val sys: FdSys) {
         val st = sys.lstat(dir, name) ?: return
         if (st.kind == FdStat.Kind.DIR) {
             if (depth > MAX_DEPTH) throw IOException("directory tree too deep to delete")
-            // Change the directory to write by name before opening: read-only directories can be opened and deleted, instead of being stuck on EACCES (#629).
+            // Before opening, change the directory to writable by name (do not open or link it): the read-only directory can also be opened and deleted, instead of getting stuck in EACCES (#629).
             runCatching { sys.chmodAt(dir, name, 448 /* 0700 */) }
             val sub = try { sys.openDir(dir, name, create = false) } catch (e: FdSysException) { null }
             if (sub != null) sub.use {
-                // The process was moved outside the root directory, not deleted
+                // If the deletion process moves it outside the root directory, it will not be deleted accordingly
                 if (!inside(it.realPath(), rootReal)) return
                 runCatching { sys.chmod(it, 448 /* 0700 */) }
                 for (child in sys.list(it)) removeEntry(it, child, rootReal, depth + 1)
@@ -144,7 +144,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
             rootFd.close()
             throw e
         }
-        // After that, dir will be returned to GatedFile; when dir is not the root directory itself, the root directory handle will be closed here.
+        // Afterwards, dir is closed to GatedFile; If dir is not the root directory itself, the root directory handle is closed here
         if (dir !== rootFd) rootFd.close()
         try {
             if (under != null && dir.realPath() != rootReal.trimEnd('/') + "/" + segments(under).joinToString("/")) throw outside()
@@ -161,7 +161,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
         }
     }
 
-    /** Root directory handle → Open section by section to the directory pointed to by [segs]; the intermediate handles will be closed when used up. */
+    /** Root directory handle → opens segment by section to the directory [segs]; The middle handle is closed when used up. */
     private fun walk(rootFd: OpenFd, segs: List<String>, create: Boolean): OpenFd {
         var cur = rootFd
         for (s in segs) {
@@ -191,7 +191,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
         }
     }
 
-    /** Open the root directory; during [create], if the root directory does not exist yet, create it first (the root directory is the path given by the host, not in the sandbox). */
+    /** Open the root directory; [create] The root directory itself does not exist yet, so create it first (the root directory is the path provided by the host, not in the sandbox). */
     private fun openRoot(root: File, create: Boolean): OpenFd {
         if (create) root.mkdirs()
         return try { sys.openRoot(root) } catch (e: FdSysException) { throw map(e, dirStep = true) }
@@ -200,7 +200,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     private fun file(dir: OpenFd, name: String, how: OpenHow): OpenFd =
         try { sys.openFile(dir, name, how) } catch (e: FdSysException) { throw map(e, dirStep = false) }
 
-    /** Verify on the handle: the actual location is the name in the directory where it was opened, in the root directory; ordinary file; only one hard link. */
+    /** Verify on the handle: the actual location is the name in the directory where it is opened, in the root directory; General documents; There is only one hard link. */
     private fun verify(f: OpenFd, rootReal: String, dir: OpenFd, name: String): FdStat {
         val real = f.realPath()
         if (!inside(real, rootReal) || real != dir.realPath().trimEnd('/') + "/" + name) throw outside()
@@ -231,7 +231,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
         const val OUTSIDE = "path_outside_workspace"
         private const val MAX_DEPTH = 256
 
-        /** Each section in the root directory; `..` and null bytes are out of bounds. */
+        /** Sections under the root directory; `..` and empty bytes crossing boundaries. */
         fun segments(rel: String): List<String> {
             if ('\u0000' in rel) throw SandboxError(OUTSIDE, "The path is not allowed.", recoverable = true)
             return rel.split('/').filter { it.isNotEmpty() && it != "." }.onEach {
@@ -239,7 +239,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
             }
         }
 
-        /** a.csv — a (2).csv; no extension is added directly to the back. */
+        /** 「a.csv」→「a (2).csv」; If there is no extension, add it directly at the end. */
         fun numbered(name: String, n: Int): String {
             if (n <= 1) return name
             val dot = name.lastIndexOf('.')
@@ -250,7 +250,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     }
 }
 
-/** A file that has passed [WorkspaceFileGate] verification; reading and writing are all on this handle. [stat] is verified in real time. */
+/** A file that has passed [WorkspaceFileGate] verification; Reading and writing are all done on this handle. [stat] is kernel-time. */
 class GatedFile internal constructor(
     private val sys: FdSys,
     private val dir: OpenFd,
@@ -262,7 +262,7 @@ class GatedFile internal constructor(
 
     fun channel() = fd.channel()
 
-    /** Read from the beginning (or from the current position); close the stream but not the handle. */
+    /** Read from the beginning (or from the current position); Shutting down the stream doesn't matter the handle. */
     fun input(): InputStream = object : java.io.FilterInputStream(Channels.newInputStream(fd.channel())) { override fun close() = Unit }
 
     fun output(): OutputStream = object : java.io.FilterOutputStream(Channels.newOutputStream(fd.channel())) {
@@ -270,7 +270,7 @@ class GatedFile internal constructor(
         override fun close() = flush()
     }
 
-    /** Read up to [len] bytes starting from [offset] until the end of the file. */
+    /** Read up to [len] bytes starting from [offset] and up to the end of the file. */
     fun read(offset: Long, len: Int): ByteArray {
         val buf = ByteBuffer.allocate(len)
         var pos = offset
@@ -291,7 +291,7 @@ class GatedFile internal constructor(
 
     internal fun truncate() = fd.truncate(0)
 
-    /** Delete this file: Delete it only if the name in the directory is still the same file (device number + inode). If it is changed to something else, it will not be deleted. */
+    /** Delete this file: Only delete the file with the same name in the directory (device number + inode); if replaced with something else, don't change it. */
     fun delete() {
         val now = sys.lstat(dir, name) ?: return
         if (now.dev != stat.dev || now.ino != stat.ino || now.kind != FdStat.Kind.FILE) return

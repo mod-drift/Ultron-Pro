@@ -12,9 +12,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * The screen captured by the user is sent together with the postscript. The floating capsule is shared with the default digital assistant: first look at the app of this screen and whether it is allowed to be shared, and save it into the conversation where this sentence is going.
- * ([conversationId] is retrieved at this time, and the number of the new conversation is determined at this time). After saving, read it again, write a sentence with a screen ([UserScreenMessage]) and give it to [submit].
- * If it is not allowed to be shared, it will prompt and adjust [onExpired]; if it cannot be saved, it will not be sent. When called in the main thread, [scope] is also called in the main thread.
+ * The screen captured by the user is sent together with the postscript. The floating capsule is shared with the default digital assistant: first look at the app of this screen and whether it is allowed to be shared, save the conversation to which this sentence is intended.
+ * ([conversationId] is taken out at this time, and the new dialogue is numbered at this time). After saving, read it again, write a sentence with a screen ([UserScreenMessage]) and give it to [submit].
+ * If sharing is not allowed, prompt and set [onExpired]; If it cannot be stored, then no release is made. Called in the main thread, [scope] is also called in the main thread.
  */
 object UserScreenSend {
     private const val TAG = "UltronProUserScreenSend"

@@ -7,7 +7,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Who built the plan: manual user, model (schedule_task), external script (broadcast); only affects the display, and can be traced if anything goes wrong. */
+/** Who created the plan: user manual, model (schedule_task), external script (broadcast); It only affects the display; incidents can be traced. */
 @Serializable
 enum class TriggerSource { User, Model, External }
 
@@ -17,49 +17,49 @@ data class TriggerDefinition(
     val threadId: String,
     val goal: String,
     val nextAtMs: Long,
-    /** null is one-time; interval triggering will merge the backlog period, and only make up one time. */
+    /** null means one-time; Interval triggers merge backlog slots and only make up one run. */
     val intervalMs: Long? = null,
-    /** Check in the sandbox/webpage first; run [goal] only after the check is established. */
+    /** First, check in the sandbox/webpage; Run only after the check is confirmed [goal]. */
     val conditionGoal: String? = null,
     val enabled: Boolean = true,
-    /** After reaching the point, it will only be executed when there is no foreground task; the busy watchdog will check again later. */
+    /** Upon arrival, it only runs when there is no foreground task; When busy, the watchdog will check again later. */
     val idleOnly: Boolean = false,
-    /** The last valid check is whether the conditions are met (the one skipped during the cooling period does not count); used to only perform actions when the status changes. */
+    /** Whether the last valid check met the conditions (skipped during the cooldown period does not count); Used to perform actions only when the state changes. */
     val lastConditionMet: Boolean? = null,
-    /** Fixed reminder original text; when it is not empty, it will be delivered directly to the point without starting the model. */
+    /** Fixed reminder original text; Non-empty time delivery to point is delivered directly, without starting the model. */
     val reminderText: String? = null,
-    /** Repeats at the local clock in the specified time zone; empty means to use a fixed millisecond interval or to run only once. */
+    /** Repeat local hours in specified time zones; Null means using fixed millisecond intervals or running only once. */
     val calendarTime: String? = null,
     val calendarZone: String? = null,
     val calendarDays: List<Int> = emptyList(),
-    /** When conditional: only execute when the condition is first met (default), or execute every time the check is met. */
+    /** When conditional: executes only when the condition is first met (default), or executes every time the check is met. */
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
-    /** There must be at least this long between two dispatching actions; any satisfaction within the cooling period will be postponed until the end of the cooling period. */
+    /** At least this long interval between two distribution actions; Items satisfied during the cooldown period are deferred until after the cooldown ends. */
     val cooldownMs: Long? = null,
-    /** The key value recorded in the last valid check. */
+    /** Key values recorded during the most recent valid check. */
     val lastValue: String? = null,
-    /** Baseline: the value when the action was last dispatched; the value when it was never dispatched is the first time it was checked. */
+    /** Benchmark: The value at the time of the last action assignment; Never distributed, the first time you check the value. */
     val baselineValue: String? = null,
     val baselineAtMs: Long? = null,
-    /** The planned time of the last check when the action was dispatched because the conditions were met, and the cooldown is calculated from here. */
+    /** The planned time for the last check that triggered an action when conditions were met is calculated from here. */
     val lastFiredAtMs: Long? = null,
-    /** Multi-hour schedule; single clock still only uses calendarTime, the main file is compatible with older versions, and the complete list is stored in the extended state by the host. */
+    /** Multi-hour schedule; Single-hour nodes still use only calendarTime, the main file is compatible with older versions, and the full list is stored by the host in extended state. */
     val calendarTimes: List<String> = emptyList(),
-    /** Who built the plan: Manual user/model/external script, only affects display and traceability. */
+    /** Who created the plan: user manual / model / external script, only affecting display and traceability. */
     val source: TriggerSource = TriggerSource.Model,
     /**
-     * The user agrees in advance in the plan editor to the unique number to be called by this plan (for standardized writing, see [normalizedCallNumber]); when this plan is run, dialing it does not require confirmation one after another.
-     *Confirmation is required for dialing other numbers as usual. Only the user can set it in the editing interface; if the model changes the target or condition of the plan, it will be cleared (see ScheduleTask).
+     * Users pre-agree in the plan editing to the unique number this plan will dial (standard notation, see [normalizedCallNumber]); When this plan runs, dial it and no longer confirm it one by one,
+     * Dialing the other number still needs to be confirmed as usual. Only users can set it in the editing interface; If the model changes the planned goals or conditions, it is cleared (see ScheduleTask).
      */
     val preauthorizedCallNumber: String? = null,
-    /** The local window in which model tasks are allowed to be executed; empty means execution at any time. Fixed reminders and manual immediate execution are not subject to this restriction. */
+    /** Local windows allowed for model tasks to be executed; Empty means to execute at any time. Pinned reminders and manual immediate execution are not subject to this limitation. */
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
-    /** The plan listed on the data source of the mini application (design draft §9.1): the id of the mini application to which it belongs; the normal plan is null. */
+    /** Plans for the mini application data source (Design Draft §9.1): The ID of the associated mini application; The normal plan is null. */
     val miniappId: String? = null,
-    /** Same as above: the id of the data source. */
+    /** Same as above: the ID of the data source. */
     val miniappFeed: String? = null,
-    /** The plan built in the message channel: the channel and owner of it; the results and reminders of each arrival point are sent back here. The one built on the mobile phone is null. */
+    /** Plans built within the messaging channel: build its channel and owner; Each time the results and reminders arrive on point, they are sent back here. The phone is set to null. */
     val channelPeer: com.wangzan101.ultronpro.core.run.ChannelPeer? = null,
 ) {
     init {
@@ -76,13 +76,13 @@ data class TriggerDefinition(
 
     fun calendarClocks(): List<String> = calendarTimes.ifEmpty { listOfNotNull(calendarTime) }
 
-    /** The actual executable time after the point is reached; the reminder does not consume the model and is not postponed by the low-price window. */
+    /** The actual executable time after the deadline; Reminders do not consume models, and low-price windows do not delay them. */
     fun executionAtOrAfter(atMs: Long): Long =
         if (executionWindows.isEmpty() || reminderText != null) atMs
         else nextExecutionWindowAt(executionWindows, executionWindowZone!!, atMs)
 }
 
-/** Check the hour, time zone and day of the week normalized against the editor. */
+/** Compare the editor's normalized hours, time zones, and days of the week. */
 internal fun TriggerDefinition.matchesCalendarRule(clocks: List<String>, zone: String, days: List<Int>): Boolean =
     calendarTime != null && calendarDays.distinct().sorted() == days && runCatching {
         ZoneId.of(calendarZone).id == zone && normalizedCalendarTimes(calendarClocks()) == clocks
@@ -104,8 +104,8 @@ data class TriggerWindow(
 }
 
 /**
- * This plan has failed several times in succession before [currentKey] this time: counting the failures from the last time immediately, and stopping when it encounters the ones that are delivered or the results are unknown;
- * Those skipped because the conditions are not met and those that have not yet produced results will not count and will not be interrupted. 0 when [currentKey] is not recognized.
+ * This plan had already failed several times before [currentKey]: counting failures from the immediately next one and stopping when the result was delivered or the result was unclear;
+ * Skipping without meeting conditions or not yet yielding results does not count or interrupt. Returns 0 when [currentKey] is not recognized.
  */
 fun failureStreakBefore(windows: List<TriggerWindow>, currentKey: String): Int {
     val current = windows.firstOrNull { it.key == currentKey } ?: return 0
@@ -120,17 +120,17 @@ fun failureStreakBefore(windows: List<TriggerWindow>, currentKey: String): Int {
     return streak
 }
 
-/** claimDue must write the next time together with the pending ledger, and it can be distributed only after returning. */
+/** claimDue must be written together with the pending ledger for the next time, and only after returning it can it be dispatched. */
 interface TriggerStore {
     fun upsert(trigger: TriggerDefinition)
     fun get(id: String): TriggerDefinition?
     fun all(): List<TriggerDefinition>
     fun windows(): List<TriggerWindow>
     fun claimDue(nowMs: Long, eligible: (TriggerDefinition) -> Boolean = { true }): List<TriggerWindow>
-    /** Manually execute once without changing the original next planned time. */
+    /** Perform manually once without changing the original next scheduled time. */
     fun claimNow(id: String, nowMs: Long): TriggerWindow?
     fun mark(key: String, state: TriggerWindowState, reason: String? = null): Boolean
-    /** One-time tasks are only deleted after the results are confirmed to be delivered. */
+    /** One-time tasks are only deleted after the results are confirmed and delivered. */
     fun retireDeliveredOneShots()
     fun remove(id: String)
 }
@@ -144,7 +144,7 @@ data class TriggerSnapshot(val triggers: List<TriggerDefinition>, val windows: L
         .toList()
 }
 
-/** Pure memory implementation, file implementation follows the same state transition. */
+/** Pure memory implementation, file implementation retains the same state transitions. */
 class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(), emptyList())) : TriggerStore {
     private val triggers = linkedMapOf<String, TriggerDefinition>()
     private val ledger = linkedMapOf<String, TriggerWindow>()
@@ -158,7 +158,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 
     @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger.storable() }
 
-    /** Save the edit and terminate the distribution qualification of the old condition check; the action that has been started continues to be completed. */
+    /** Save edits and terminate the eligibility to distribute old condition checks; The action that had already begun continued to wrap up. */
     @Synchronized fun edit(trigger: TriggerDefinition, original: TriggerDefinition? = null): Boolean {
         val previous = triggers[trigger.id] ?: return false
         val updated = if (original != null) trigger.withLatestSchedule(original, previous) else trigger
@@ -184,7 +184,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
             it.state == TriggerWindowState.Dispatched || it.state == TriggerWindowState.ActionDispatched }
             .map { it.triggerId }.toSet()
         val due = triggers.values.filter { it.enabled && it.id !in active && it.nextAtMs <= nowMs &&
-            ledger["${it.id}:${it.nextAtMs}"] == null && eligible(it) } // Same as TriggerDefinition.slotTaken
+            ledger["${it.id}:${it.nextAtMs}"] == null && eligible(it) } // Consistent with TriggerDefinition.slotTaken
         return due.map { t ->
             val interval = t.intervalMs
             val missed = if (interval == null) 0 else (nowMs - t.nextAtMs) / interval
@@ -233,12 +233,12 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 }
 
 private fun TriggerDefinition.withLatestSchedule(original: TriggerDefinition, previous: TriggerDefinition): TriggerDefinition {
-    // The fixed interval during which the editor opens may have been triggered; the next time the book is advanced is used when the schedule is not changed.
+    // Fixed intervals may have been triggered during editor opening; If the schedule has not changed, the next time already advanced in the ledger will be used.
     if (intervalMs != null && intervalMs == original.intervalMs && intervalMs == previous.intervalMs &&
         nextAtMs == original.nextAtMs
     ) return copy(nextAtMs = previous.nextAtMs)
 
-    // Calendar scheduling may also be advanced or rescheduled by chat.
+    // Calendar scheduling may also have been advanced or rescheduled via chat. If the form has not changed the rule, the updated schedule in storage is retained.
     val zone = calendarZone ?: return this
     val clocks = calendarClocks()
     if (!original.matchesCalendarRule(clocks, zone, calendarDays)) return this
@@ -254,23 +254,23 @@ private fun TriggerDefinition.withLatestSchedule(original: TriggerDefinition, pr
 }
 
 /**
- * The current period of this plan has been posted (claimed, ran or is running): [TriggerStore.claimDue] will not claim it again, and the conditions on both sides must be consistent.
- * The next time a one-time plan is claimed, this is the case; the next time the plan is recycled, the next time it is claimed.
+ * This plan has already been recorded (claimed, run, or currently running): [TriggerStore.claimDue] will not be claimed again, and both sides must be the same.
+ * After claiming a one-time plan, the next time doesn't move forward—that's it; When the cycle of plan claims is made, it moves to the next time slot.
  */
 fun TriggerDefinition.slotTaken(windows: List<TriggerWindow>): Boolean =
     windows.any { it.triggerId == id && it.dueAtMs == nextAtMs }
 
 /**
- * Whether the switch on the plan page can be toggled: the enabled one can always be paused; the disabled one depends on whether the time period has passed, which is consistent with [TriggerEngine.setEnabled].
- * A one-time plan cannot be started again after this time period has been run (if you want to run it again, you have to change the time or execute it immediately); manual operation is only recorded in other time periods and does not count as occupied.
+ * Can the switch on the schedule page be toggled: always pause when enabled; For those that have been disabled, check if you have run this time slot; it matches [TriggerEngine.setEnabled].
+ * Once-time plan: once you finish this time slot, you can't run again (if you want to run again, you must change the time or execute immediately); Manual operation is only recorded during other time periods and does not count as occupation.
  */
 fun TriggerDefinition.canToggle(windows: List<TriggerWindow>): Boolean = enabled || !slotTaken(windows)
 
-/** The same hour is maintained for the summer break as the local calendar; the forward adjustment rules for the non-existent clock usage system are not in place. */
+/** Progress progressively according to the local calendar, maintaining the same hour across daylight saving time; Non-existent clocks use the system's forward adjustment rules. */
 fun nextCalendarAt(time: String, zone: String, days: List<Int>, afterMs: Long): Long =
     nextCalendarAt(listOf(time), zone, days, afterMs)
 
-/** Multiple times on the same day are selected once; the daylight saving time jump causes the two clocks to fall at the same moment and are only dispatched once. */
+/** Multiple moments on the same day are uniformly chosen for the next time; Daylight saving time jumps cause two clocks to be distributed only once when they fall at the same moment. */
 fun nextCalendarAt(times: List<String>, zone: String, days: List<Int>, afterMs: Long): Long {
     require(times.isNotEmpty())
     val localTimes = times.map(LocalTime::parse)
@@ -289,7 +289,7 @@ fun nextCalendarAt(times: List<String>, zone: String, days: List<Int>, afterMs: 
 
 private val CALENDAR_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 
-/** Minute-to-minute verification, deduplication and sorting shared by UI and model. */
+/** Minute clock validation, deduplication, and sorting shared by UI and model. */
 fun normalizedCalendarTimes(times: List<String>): List<String> {
     require(times.isNotEmpty())
     return times.map { raw ->
@@ -300,18 +300,18 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
 }
 
 /**
- * When modifying the next time, the calendar plan will replace the moved hour (the hour corresponding to the current next time) with the new hour, and keep the other hours;
- * If it does not match any hour, replace it if there is only one hour. If there are multiple hours, keep them all and add new ones. Saving and previewing must share this transformation.
- * Switches: Re-engineered or suspended user-suspended plan, with a further recovery ([TriggerEngine.setEnabled]); one-time plan automatically shut down when accepted
- * (This time period has been posted, see [slotTaken], the user cannot turn off this plan, see [canToggle]) If you change the time, you have to do it again and reopen it.
- * [windows] is an executive book that distinguishes between the two "silent."
+ * When changing the next time, the calendar planner will replace the moved hour (the time corresponding to the current next time) with the new time, keeping the other hours;
+ * If no clock matches any time, replace it if there is only one; keep multiple and add new ones. Save and preview must share this transformation.
+ * Toggle: After the user pauses the plan, it is paused or restored, and if it wants to run again, it must resume ([TriggerEngine.setEnabled]); A one-time plan that automatically closes after being claimed
+ * (This time slot has already been recorded, see [slotTaken], users cannot close this plan, see [canToggle]) Changing the time means you have to try again and reopen it.
+ * [windows] is the execution ledger, used to distinguish between these two types of "closed."
  */
 fun TriggerDefinition.rescheduledTo(nextAtMs: Long, windows: List<TriggerWindow>): TriggerDefinition {
     val local = calendarZone?.let { zone ->
         CALENDAR_CLOCK.format(Instant.ofEpochMilli(nextAtMs).atZone(ZoneId.of(zone)))
     }
     val clocks = calendarClocks()
-    // The clock that is passed during summer jumps is recognized by the local date of the next time, and the clock is only for minutes, and the next time is to be stopped for minutes and then compared
+    // Compare the local date of the next time to the instant, and recognize the postponed hours during daylight saving time skips; The hour only reaches minutes; next time, the time will be cut to minutes before comparing
     val minute = this.nextAtMs - Math.floorMod(this.nextAtMs, 60_000L)
     val moved = calendarZone?.let { zone ->
         val zoneId = ZoneId.of(zone)
@@ -324,13 +324,13 @@ fun TriggerDefinition.rescheduledTo(nextAtMs: Long, windows: List<TriggerWindow>
 }
 
 /**
- * The switch after the model edit is changed has the same rule as [rescheduledTo]: edit itself does not toggle the switch (on/off only pause/resume),
- * What the user pauses is still paused; a one-time plan that is automatically closed when it is claimed after running ([original] this time period has been posted) will be reopened if the time is changed.
+ * The switch after modifying the model edit follows the same rule as [rescheduledTo]: edit itself does not toggle the switch (on/off only uses pause / resume),
+ * Still pause when the user is paused; The one-time plan that automatically closes when claimed ([original] has been recorded this time slot) reopened after changing the time.
  */
 fun TriggerDefinition.reopenedIfRanAndMoved(original: TriggerDefinition, windows: List<TriggerWindow>): TriggerDefinition =
     if (!enabled && nextAtMs != original.nextAtMs && original.slotTaken(windows)) copy(enabled = true) else this
 
-/** Edit / creation preview: The first trigger not earlier than [afterMs] is also included, and the schedule itself moves forward with the time zone and the repetition rule. */
+/** Preview when editing/creating: The first trigger not earlier than [afterMs] is also counted, then progressively according to the plan's own time zone and repeat rules. */
 fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     if (count <= 0) return emptyList()
     val out = ArrayList<Long>(count)
@@ -363,7 +363,7 @@ fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     return out
 }
 
-/** Scheduling is implemented by the host; the core is responsible for accounting first and then dispatching, and the claimed time period will not be repeated when an abnormal restart occurs. */
+/** Scheduling is performed by the host; The core is responsible for recording before distributing; during abnormal restarts, the claimed time period will not be repeated. */
 class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: (Long?) -> Unit,
     private val isIdle: () -> Boolean = { true }, private val idleRetryMs: Long = 60_000L,
     private val dispatch: (TriggerDefinition, TriggerWindow) -> Unit) {
@@ -375,7 +375,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         val active = windows.filter { it.state == TriggerWindowState.Claimed ||
             it.state == TriggerWindowState.Dispatched || it.state == TriggerWindowState.ActionDispatched }
             .map { it.triggerId }.toSet()
-        // The plan for the time period already recorded, claimDue, does not claim, does not line alarm clocks for it: by the time it's due, it's "scrambles," it's not
+        // Plans that have already been posted: claimDue will not be claimed, no alarm will be set for it: if you schedule by the due date, it will "ring immediately"; if it rings, it cannot be claimed and will just run idly
         scheduleAlarm(store.all().filter { it.enabled && (it.id in active || !it.slotTaken(windows)) }.minOfOrNull {
             if (it.id in active) nowMs + idleRetryMs
             else {
@@ -386,13 +386,13 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     }
 
     /**
-     * Pause or resume [id]; if there is no such plan, or the time period of the plan to be resumed has been posted ([slotTaken], claimed one-time plan), it will not be changed, and returns false:
-     * It will not run again after it is restored. If you want to run it again, you need to change the time (it will reopen, see [rescheduledTo]) or execute it immediately (the plan page does not provide a switch for this kind of plan).
+     * Pause or resume [id]; If there is no plan for this or the plan to be restored, the time period has already been recorded ([slotTaken], a claimed one-time plan), but not changed, returning false:
+     * Once restored, it will not run again; if you want to run again, you can change the time (it will reopen, see [rescheduledTo]) or execute immediately (the plan page does not toggle this type of plan).
      */
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
         if (enabled && trigger.slotTaken(store.windows())) return false
-        // No more work (like the editor) at the time of the suspension of the condition plan; and no more running operations as they are already running
+        // When pausing a conditional plan, the action will no longer be issued during the period when the review or waiting for results is being performed (just like editing); The running action was wrapped up as usual
         if (!enabled && trigger.conditionGoal != null) {
             store.windows().filter { it.triggerId == id &&
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
@@ -403,7 +403,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         return true
     }
 
-    /** After time zone changes, local time and custom window are recalculated to the new time zone following the old time zone of the device; the visible nailing of other time zones (e.g. UTC price window). */
+    /** After time zone changes, it follows the device's old time zone local time and custom windows to recalculate to the new time zone; Clearly pinning other time zones (such as the UTC price window) to immobility. */
     fun rezone(nowMs: Long, fromZone: String, toZone: ZoneId) {
         if (fromZone == toZone.id) return
         store.all().filter { (it.enabled && it.calendarTime != null && it.calendarZone == fromZone) ||
@@ -438,6 +438,6 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     }
 }
 
-/** The plan will always be kept and used every time: only who is on the channel side is remembered, not the reply position of the message that created the plan (see [com.wangzan101.ultronpro.core.run.ChannelPeer.replyReference]). */
+/** The plan will always be kept and used every time it arrives: the channel only records who it is, not the reply location to the plan creation message (see [com.wangzan101.ultronpro.core.run.ChannelPeer.replyReference]). */
 private fun TriggerDefinition.storable(): TriggerDefinition =
     if (channelPeer?.replyReference == null) this else copy(channelPeer = channelPeer.withoutReplyReference())

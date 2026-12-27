@@ -6,12 +6,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 
-/** When to perform the action when the condition is met. Use the enumeration name to save, [wire] is the way to write it in the schedule_task parameter. */
+/** When to perform the action when the condition is met. Archive is an enumeration name, and [wire] is the way to write it in the schedule_task parameter. */
 @Serializable
 enum class ConditionNotify(val wire: String) {
-    /** Only executed when the condition changes from not satisfied to satisfied. */
+    /** Execution is only performed when the condition changes from not being met to being met. */
     BecomesMet("becomes_met"),
-    /** Executed every time the check is satisfied. */
+    /** Perform every check that meets the requirements. */
     EachTimeMet("each_time_met");
 
     companion object {
@@ -19,17 +19,17 @@ enum class ConditionNotify(val wire: String) {
     }
 }
 
-/** After a valid check: whether to perform the action, the reason for non-execution (machine code in the period ledger), and the updated plan. */
+/** After a valid check: whether to perform the action, reasons for not executing it (machine code in the time-period ledger), and updated plans. */
 data class ConditionDecision(val fire: Boolean, val reason: String?, val next: TriggerDefinition)
 
 const val CONDITION_NOT_MET = "condition_not_met"
 const val CONDITION_UNCHANGED = "condition_unchanged"
 const val CONDITION_COOLDOWN = "cooldown"
 const val CONDITION_PLAN_EDITED = "plan_edited"
-/** The user has paused the conditional plan: no action will be dispatched after the current check is completed. */
+/** The user paused the conditional plan: the inspection that was running would no longer be issued after it was completed. */
 const val CONDITION_PLAN_DISABLED = "plan_disabled"
 
-/** The editing interface may have been open for a long time, retaining the latest check status in the storage, unless the user modifies the check rules. */
+/** The editing interface may remain open for a long time, keeping the latest check status in storage unless the user modifies the check rules. */
 internal fun TriggerDefinition.withConditionHistoryFrom(previous: TriggerDefinition): TriggerDefinition {
     val sameCondition = conditionGoal == previous.conditionGoal && notifyWhen == previous.notifyWhen &&
         cooldownMs == previous.cooldownMs && reminderText == previous.reminderText
@@ -43,12 +43,12 @@ internal fun TriggerDefinition.withConditionHistoryFrom(previous: TriggerDefinit
 }
 
 /**
- * What to do after a valid check. Want to execute: satisfy, and execute every time it is satisfied or it was not satisfied last time.
- * The cooling is calculated from the planned time ([slotMs]) of the last check performed, and the speed of the check does not affect;
- * If you want to skip and not make up the run during the cooling period: [TriggerDefinition.lastConditionMet] does not move, and the check after the cooling period is satisfied will still be executed;
- * The cooling is completed when the real time of the device is recalled to before the last execution;
- * The planned time is earlier than the last one (e.g., the late period after the "immediate execution") and is still in the cooling period, and the last one is implemented without any change.
- * The benchmark never expires and records the value seen this time; when executing, replace it with this value (keep the original value if no value is given). The base time is the actual time [nowMs].
+ * What to do after an effective check? Want to execute: satisfying, and executing each time or the last time is not fulfilled.
+ * Cooling starts from the planned time of the last operation ([slotMs]), and the speed of the inspection does not affect the process;
+ * If you want to perform this time during the cooldown period, skip and do not make up the run: [TriggerDefinition.lastConditionMet] No action; after the cooldown, the check will proceed as usual;
+ * The device's real time is called up to before the last execution, as cooldown ended;
+ * If the planned time is earlier than the last execution (such as a late arrival period claimed after "immediate execution"), it is still considered within the cooling-off period, and even if executed, the last execution time is not reversed.
+ * The benchmark never obsolete, recording the values seen this time; Replace it with the current value during execution (keep the original value if no value is given). The base time is the actual time [nowMs].
  */
 fun TriggerDefinition.afterCheck(outcome: ConditionOutcome.Checked, nowMs: Long, slotMs: Long = nowMs): ConditionDecision {
     val want = outcome.met && (notifyWhen == ConditionNotify.EachTimeMet || lastConditionMet != true)
@@ -68,8 +68,8 @@ fun TriggerDefinition.afterCheck(outcome: ConditionOutcome.Checked, nowMs: Long,
 }
 
 /**
- * The action failed to start: Treat it as not being executed this time and try again next time if satisfied. If there is a benchmark before the inspection, return it; if there is no benchmark before the inspection, keep the one recorded this time.
- * The value of the first check ([TriggerDefinition.lastValue]) is still in the register.
+ * If the action fails to start: Treat it as not executed this time; try again next time if the condition is met. Return it if a reference exists before inspection; Before the inspection, when there was no reference point, I kept this record for this time
+ * (Still the "first time checked"). The value ([TriggerDefinition.lastValue]) seen during this inspection was kept.
  */
 fun TriggerDefinition.revertFire(before: TriggerDefinition): TriggerDefinition =
     copy(lastConditionMet = false, lastFiredAtMs = before.lastFiredAtMs,
@@ -78,7 +78,7 @@ fun TriggerDefinition.revertFire(before: TriggerDefinition): TriggerDefinition =
 
 private val CHECK_TIME: DateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME
 
-/** Target of condition check operation: condition original text, comparison baseline, and requirement to output JSON only. null if there is no condition. */
+/** Objectives of condition checking runs: original condition, baseline, and requirements that only output JSON. Null if no conditions are present. */
 fun TriggerDefinition.conditionCheckGoal(zone: ZoneId): String? {
     val condition = conditionGoal ?: return null
     val baseline = baselineValue

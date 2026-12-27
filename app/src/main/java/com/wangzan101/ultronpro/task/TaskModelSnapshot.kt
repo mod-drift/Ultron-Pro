@@ -16,7 +16,7 @@ import com.wangzan101.ultronpro.settings.untestedMainProvider
 import com.wangzan101.ultronpro.settings.usableMainChoice
 import com.wangzan101.ultronpro.settings.visionFallbackChain
 
-/** Immutable model routing for a task; any changes in settings or dialog overrides after the task starts will not change this instance. */
+/** Immutable model routing for a task; changing settings or dialog overrides after the task starts will not change this instance. */
 data class TaskModelSnapshot(
     val main: ChatModel?,
     val light: ChatModel?,
@@ -29,14 +29,14 @@ data class TaskModelSnapshot(
     val conversationChoice: ModelChoice? = null,
 ) {
     /**
-     * The model used for one-time calls outside the main task loop (title creation, ending explanation, ending determination, memory retrieval...): comes with a backup chain and retry for this purpose,
-     * The same set as [com.wangzan101.ultronpro.settings.modelFor]. The main loop manages backup by itself, using [main] / [light] itself.
+     * The model used for one-time calls outside the main task loop (title creation, closing explanation, ending determination, memory retrieval...): comes with a backup chain and retry for this purpose,
+     * Same set as [com.wangzan101.ultronpro.settings.modelFor]. The main loop manages backup by itself, using [main] / [light] itself.
      */
     val oneShotMain: ChatModel? get() = main?.let { RetryingChatModel(listOf(it) + mainFallbacks) }
     val oneShotLight: ChatModel? get() = light?.let { RetryingChatModel(listOf(it) + lightFallbacks) }
 
     companion object {
-        /** Resolve the complete route once within the same ProviderStore lock to avoid setting the write to create a half-new and half-old snapshot. */
+        /** Resolve the complete route once within the same ProviderStore lock to avoid setting writes spelling out half-new and half-old snapshots. */
         fun capture(
             store: ProviderStore,
             session: ModelSession,

@@ -6,19 +6,19 @@ import com.wangzan101.ultronpro.core.model.ModelErrors
 import kotlin.random.Random
 
 /**
- * If the model call encounters a temporary failure, should we try again and how long should we wait? Temporary failures: current limit (429), server error (5xx), failure to connect/connection disconnected/timeout,
- * The streaming reply is disconnected before the end of the connection (at this time, the reply has not been written into the history, and no tools have been executed, so it is safe to resend).
- * Other errors (Key, quota, model name, content rejected, other 4xx, cannot be parsed) will be the same if you try again, no retry will be performed; if the context is too long, it will be compressed.
- * If the current limit is set with Retry-After, just wait as it is (there is an upper limit); otherwise, exponential backoff and jitter will be used, and each call will be retried up to [maxRetries] times.
- * There is an upper limit on the total time spent waiting for retries in a task [taskWaitBudgetMs] (default 5 minutes, just a safety net): if you make an error after using it, just hand it over without waiting.
- * Pure function: Jitter is given by [jitter] (0..1), and is changed to a fixed value in the test.
+ * If a model call encounters a temporary failure, should you try again, and how long should you wait? Temporary failures: rate limiting (429), server error (5xx), unable to connect / disconnected / timeout,
+ * Streaming replies break before the connection is closed (at this point, the reply hasn't been added to the history yet, and no tools have been executed, so resending is safe).
+ * Other errors (Key, quota, model name, content rejected, other 4xx, cannot parse) are the same and do not retry; Excessive context lengths are handled by compression.
+ * If you have a rate limiter with Retry-After, just wait for it (there is a cap); The rest are regressed exponentially with jitter, and each call can retry [maxRetries] times.
+ * There is a total limit to the time spent waiting for retry in a task [taskWaitBudgetMs] (default 5 minutes, just a safety net): if you make another error after use, just hand it over without waiting.
+ * Pure function: jitter is given by [jitter] to (0:1), and in testing, it is replaced with a fixed value.
  */
 class RetryPolicy(
     val maxRetries: Int = 3,
     private val baseMs: Long = 1_000,
     private val maxBackoffMs: Long = 8_000,
     private val retryAfterCapMs: Long = 30_000,
-    /** The upper limit of the sum of all retry waits in a task. */
+    /** The maximum sum of all retries waiting in a single task. */
     val taskWaitBudgetMs: Long = 5 * 60_000,
     private val jitter: () -> Double = { Random.nextDouble() },
 ) {
@@ -27,15 +27,15 @@ class RetryPolicy(
     }
 
     /**
-     * This call has been retried [retriesSoFar] times and then encountered [e]. The task has been waiting for retry [waitedInTaskMs]: Returns the number of milliseconds to wait before trying again;
-     * Should not try again (it is not a temporary failure, the number of times has expired, waiting this time will exceed the waiting limit of the task) is null.
-     * [maxRetries] can be temporarily lowered in this call (when there is a next member in the group, the same member is only tried once).
+     * This call has retried [retriesSoFar] times and then encountered [[e], so this task has waited [waitedInTaskMs]: returns the number of milliseconds to wait before retrying;
+     * Should not be retried (not a temporary failure, count up, waiting this time to exceed the task's waiting limit) is null.
+     * [maxRetries] can be temporarily pushed down during this call (if there is a next member in the group, the same member only needs to be tried once).
      */
     fun delayFor(e: Throwable, retriesSoFar: Int, waitedInTaskMs: Long = 0, maxRetries: Int = this.maxRetries): Long? {
         if (retriesSoFar >= maxRetries || !transient(e)) return null
         val wait = (e as? ModelError.RateLimited)?.retryAfterMs?.coerceIn(MIN_RETRY_AFTER_MS, retryAfterCapMs) ?: run {
             val ceiling = minOf(maxBackoffMs, baseMs shl minOf(retriesSoFar, 20))
-            // Half fixed, half random: several tasks that have errors at the same time will not collide again at the same moment
+            // Half fixed, half random: several tasks that go wrong at the same time won't overlap at the same time
             ceiling / 2 + (ceiling / 2 * jitter().coerceIn(0.0, 1.0)).toLong()
         }
         return wait.takeIf { waitedInTaskMs + it <= taskWaitBudgetMs }
@@ -44,13 +44,13 @@ class RetryPolicy(
     companion object {
         private const val MIN_RETRY_AFTER_MS = 1_000L
 
-        /** No retry: hand over if error occurs (when the lightweight model makes an error, this step directly changes to the main model). */
+        /** No retry: If an error occurs, hand it over (if a lightweight model makes an error, this step is directly asked to the main model). */
         val NONE = RetryPolicy(maxRetries = 0)
 
-        /** Temporary failure, it may be fine to send the same request after a while. */
+        /** A temporary glitch might be resolved by sending the same request again later. */
         fun transient(e: Throwable): Boolean = ModelErrors.transient(e)
 
-        /** The name of this fault in the running record. */
+        /** The name of this failure in the runtime log. */
         fun label(e: Throwable): String = when (e) {
             is ModelError.RateLimited -> "rate_limited"
             is ModelError.Network -> "network"

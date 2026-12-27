@@ -24,14 +24,14 @@ import com.wangzan101.ultronpro.ui.components.RowChevron
 import com.wangzan101.ultronpro.task.ui.RunMetricsCopy
 import com.wangzan101.ultronpro.task.ui.TraceSettingsRows
 
-/** An engineering switch: [id] is used as a test label, [change] calculates the entire set of switches after changing this item. */
+/** A project switch: [id] is used as a test label, [change] calculates the entire set of switches after this item has been modified. */
 data class DevSwitch(
     val id: String, val title: String, val subtitle: String, val checked: Boolean, val change: (Boolean) -> SpeedFlags,
 )
 
 /**
- * The speed switch (default) that is not set in the developer's option "experiment" group is not set. The rest is fixed and is open, and is not listed here
- * Reviews can still temporarily turn them off via FeatureFlags.setSpeed for comparison. The value of the switch is unchanged from storage ([SpeedFlags]).
+ * The speed boost toggle not yet decided in the developer options "Experiment" group (turned off by default). Other accelerations have been converted to normal and are running continuously, not listed here;
+ * Reviews can still be temporarily disabled for comparison using FeatureFlags.setSpeed. The value of the switch remains unchanged compared to the stored ([SpeedFlags]).
  */
 object DeveloperSwitches {
     fun experimental(flags: SpeedFlags): List<DevSwitch> = listOf(
@@ -39,7 +39,7 @@ object DeveloperSwitches {
     )
 }
 
-/** The current visual model, "The visual positioning" is confirmed: [model] is its model name. */
+/** The current model's "Mapping Location Verified": [model] is its model name. */
 data class GroundingSetting(val model: String, val verified: Boolean)
 
 object GroundingCopy {
@@ -50,10 +50,10 @@ object GroundingCopy {
 }
 
 /**
- * Sets the advanced › developer option by grouping it in "What": Experiment (opens the page directly; shows the map model and "checked the map" and [grounding] is not shown when null is shown);
- * Operation records (detailed trace, storage limit, operation statistics, read notification diagnosis), tools (small application library self-test). Appears only in debug and performance test versions.
- * Put the description of each switch into one line under the title, instead of stacking paragraphs under the card.
- * [scrollState] is sent in by the cut-off party, and stopped in its original position only after returning from running statistics.
+ * Settings › Advanced › Developer Options, grouped by "What is": Experiments (opens page directly; When there is a model viewing, there is also 'Map-based positioning verified'; if [grounding] is null, it does not display),
+ * Run records (detailed Trace, storage limit, run statistics, read notification diagnostics), tools (small app library self-test). Appears only in debug and performance test versions.
+ * Each switch's description is pressed into a line under the title, not stacked with paragraphs below the card.
+ * [scrollState] The page cutter feeds in, and only after returning from "Run Statistics" does it stop at its original position.
  */
 @Composable
 fun DeveloperOptionsScreen(
@@ -63,9 +63,9 @@ fun DeveloperOptionsScreen(
     grounding: GroundingSetting? = null,
     onGrounding: (Boolean) -> Unit = {},
     onOpenRunStats: (() -> Unit)? = null,
-    /** Read the notification diagnosis; this line is not shown when null is used. */
+    /** "Read Notification Diagnostics"; This line is not displayed when it is null. */
     onOpenProactiveDiag: (() -> Unit)? = null,
-    /** "Small application library self-check": returns failed entries, empty, all empty; does not show this line when it is null. */
+    /** "Mini App Library Self-Check": Returns failed items; empty means all pass; This line is not displayed when it is null. */
     onMiniAppSelfTest: (suspend () -> List<String>)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -75,7 +75,7 @@ fun DeveloperOptionsScreen(
         GroupLabel(tr(R.string.dev_experiments))
         GroupCard {
             DeveloperSwitches.experimental(speed).forEachIndexed { i, s ->
-                // It's a little bit of a line: a little switch, big
+                // The whole line can be tapped: small switch, large row
                 ListRow(null, s.title, s.subtitle, first = i == 0, onClick = { onSpeed(s.change(!s.checked)) }) {
                     UltronProSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
                 }

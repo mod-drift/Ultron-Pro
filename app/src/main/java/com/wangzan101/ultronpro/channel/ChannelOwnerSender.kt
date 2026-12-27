@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
 /**
- * The last time the owners of the channels sent messages was only to pick out "who will send them when they are not specified": the recently active and tied channels are ranked first.
- * Recorded in SharedPreferences, if lost, it will just return the registration order to the default channel.
+ * The time when each channel owner last sent a message is only used to select "which channel to send when no channel is specified": the most recently active bound channel is ranked first.
+ * Note it in SharedPreferences. If it is lost, it will just return the registration order to the default channel.
  */
 object ChannelActivity {
     private const val PREFS = "channel_activity"
@@ -29,15 +29,15 @@ object ChannelActivity {
             .mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap()
 }
 
-/** The channel targets from which the host can now receive messages are arranged from nearest to farthest according to [lastActive] (the ones that are not recorded are listed in the order of registration). */
+/** The channel targets that the machine owner can currently receive messages from are arranged from nearest to farthest according to [lastActive] (the ones that are not recorded are listed in the order of registration). */
 fun RemoteChannels.ownerTargets(lastActive: Map<String, Long>): List<ChannelPeer> =
     all.mapIndexedNotNull { index, entry ->
         runCatching { entry.runtime.ownerDeliveryPeer() }.getOrNull()?.let { Triple(it, lastActive[entry.id] ?: Long.MIN_VALUE, index) }
     }.sortedWith(compareByDescending<Triple<ChannelPeer, Long, Int>> { it.second }.thenBy { it.third }).map { it.first }
 
 /**
- * Exit for host result push: snapshot available target during construction, re-read comparison when sending - it will be judged if the binding is changed, deactivated or thread failure mid-run
- * Not available and not sent even once. Delivery [Outbox]: The same text will only be sent once for the same run. If the ending is unknown, it will not be automatically resent.
+ * The exit for the host result push: snapshot available target during construction, re-read comparison when sending - it will be judged if the binding is changed, deactivated or the thread fails during the operation.
+ * Not available and not sent even once. Delivery experience [Outbox]: The same text will only be sent once for the same run, and the ending will not be automatically re-sent.
  */
 class AndroidChannelOwnerPort internal constructor(
     private val targets: () -> List<ChannelPeer>,
@@ -78,8 +78,8 @@ class AndroidChannelOwnerPort internal constructor(
 }
 
 /**
- * Active push without model (regular reminder, call summary): the phone owner binds the channel to send it, and sends it to [preferred] (when it can still be sent) or the default channel;
- * Nothing will be done if it is not bound, and local notifications will remain the same. The same [key] is sent only once.
+ * Active push without model (regular reminder, call summary): Send to [preferred] (when still available) or default channel; the owner has bound the channel to send;
+ * If it is not bound, nothing will be done, and local notifications will remain the same. The same [key] is sent only once.
  */
 fun pushToOwnerChannel(context: Context, key: String, text: String, preferred: ChannelPeer? = null) {
     val app = context.applicationContext as UltronProApp

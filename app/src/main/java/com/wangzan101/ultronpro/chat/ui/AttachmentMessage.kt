@@ -8,18 +8,18 @@ import com.wangzan101.ultronpro.ui.viewer.ViewerKind
 import com.wangzan101.ultronpro.ui.viewer.ViewerKinds
 
 /**
- * The user's message contains attachments (each Annex 1 line at the end of the message, in [AttachmentLines]): this is how the dialogue page draws them into photo cells and document cards
+ * Attachments in the user's words (one line for each attachment at the end of the message, see [AttachmentLines] for writing method): The conversation page draws the attachments into photo grids and file cards accordingly.
  * The lines of the path are not shown to the user.
  */
 object AttachmentMessage {
-    /** An attachment: Paths in the workspace and size of message written in the message ( "2 KB"). */
+    /** An attachment: the path in the workspace and the size written in the message ("2 KB"). */
     data class Item(val path: String, val size: String) {
         val name: String get() = path.substringAfterLast('/')
-        /** Recognize photos by extension; photos are arranged in a grid, and the rest are file cards. */
+        /** Identify photos by extension; photos are arranged in a grid, and the rest are file cards. */
         val photo: Boolean get() = isPhoto(name)
     }
 
-    /** Split sentences: [photos], [files] in order of appearance, [words] is a word other than the attachment line (remove the leading and trailing blanks). */
+    /** Split sentences: [photos], [files] in order of appearance, [words] is other than the attachment line (remove the leading and trailing blanks). */
     data class Parsed(val photos: List<Item>, val files: List<Item>, val words: String) {
         val hasAttachments: Boolean get() = photos.isNotEmpty() || files.isNotEmpty()
     }
@@ -30,13 +30,13 @@ object AttachmentMessage {
         return Parsed(items.filter { it.photo }, items.filterNot { it.photo }, p.words)
     }
 
-    /** After removing the attachment line; when only sending attachments, it is a title ([label]). Use it for titles and sidebars. */
+    /** After removing the attachment line; when only sending attachments, it is a salutation ([label]). Use it for titles and sidebars. */
     fun plain(text: String): String {
         val p = parse(text)
         return if (!p.hasAttachments) text else p.words.ifEmpty { label(p) }
     }
 
-    /** What do you call it when you send an attachment?:Photos.3 "The contract.".pdf"The contract.".pdf Wait. 2 The blog also highlights the fact that the government has been able to provide information on the situation. */
+    /** What to call when only attachments are sent: "photo", "3 photos", "contract.pdf", "contract.pdf and other 2 files", "photos and documents". */
     fun label(p: Parsed): String = when {
         p.photos.isNotEmpty() && p.files.isNotEmpty() -> tr(R.string.attach_photos_and_files)
         p.photos.size == 1 -> tr(R.string.attach_photo)
@@ -49,7 +49,7 @@ object AttachmentMessage {
     fun isPhoto(name: String): Boolean = ViewerKinds.of(null, name) == ViewerKind.Image
 }
 
-/** How to arrange the photos in a grid: 1 photo to a large photo (maintaining the proportion), 2 photos side by side, 3 photos in three columns, and more rows. */
+/** How to arrange the photos in a grid: 1 photo to a larger size (maintaining the proportion), 2 photos side by side, 3 photos in three columns, and if there are more photos, wrap them in new lines. */
 object PhotoGrid {
     fun columns(count: Int): Int = when {
         count <= 1 -> 1
@@ -60,7 +60,7 @@ object PhotoGrid {
     fun rows(count: Int): Int = if (count <= 0) 0 else (count + columns(count) - 1) / columns(count)
 }
 
-/** Type identifier on file card: extension (up to 4 letters) and color grouping. */
+/** Type identifier on the file card: extension (up to 4 letters) and color grouping. */
 object FileBadge {
     enum class Kind { Pdf, Sheet, Doc, Slides, Archive, Other }
 
@@ -78,11 +78,11 @@ object FileBadge {
     private fun ext(name: String): String = name.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }
 }
 
-/** Attachments to be sent above the input box: at most [LIMIT] (photos and files are counted together), the same address is only counted once. */
+/** Attachments to be sent above the input box: up to [LIMIT] (photos and documents are counted together), the same address is only counted once. */
 object AttachTray {
     const val LIMIT = 9
 
-    /** Add in: existing items will be skipped, items exceeding the upper limit will not be collected; return a new list and confiscate the next number. */
+    /** Add in: existing items will be skipped, items exceeding the upper limit will not be collected; a new list will be returned and the next number will be confiscated. */
     fun add(current: List<PendingAttachment>, items: List<PendingAttachment>): Pair<List<PendingAttachment>, Int> {
         val out = current.toMutableList()
         var dropped = 0
@@ -93,7 +93,7 @@ object AttachTray {
         return out to dropped
     }
 
-    /** Click: Remove the selected items and add the unselected ones (do not add if full, [Toggle.full] is true). */
+    /** Click: Remove the selected ones and add the unselected ones (do not add when full, [Toggle.full] is true). */
     fun toggle(current: List<PendingAttachment>, item: PendingAttachment): Toggle =
         if (current.any { it.uri == item.uri }) Toggle(current.filterNot { it.uri == item.uri }, full = false)
         else if (current.size >= LIMIT) Toggle(current, full = true)
@@ -101,11 +101,11 @@ object AttachTray {
 
     data class Toggle(val items: List<PendingAttachment>, val full: Boolean)
 
-    /** The number of the photo in the to-be-posted list (starting from 1, only counting photos); null if not selected. The serial number in the upper right corner of the photo grid. */
+    /** What is the photo number in the to-be-posted list (starting from 1, only counting photos); if not selected, null. The serial number in the upper right corner of the photo grid. */
     fun order(current: List<PendingAttachment>, uri: String): Int? =
         current.filter { it.photo }.indexOfFirst { it.uri == uri }.takeIf { it >= 0 }?.plus(1)
 
-    /** There are words or attachments that cannot be sent during copying. */
+    /** There are words or attachments, but they cannot be sent when copying. */
     fun canSend(text: String, items: List<PendingAttachment>, importing: Boolean): Boolean =
         (text.isNotBlank() || items.isNotEmpty()) && !importing
 }

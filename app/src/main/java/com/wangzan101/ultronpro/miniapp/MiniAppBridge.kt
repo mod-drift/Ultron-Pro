@@ -30,17 +30,17 @@ import kotlinx.serialization.json.put
 
 /**
  * The bridge between the small application page and the native one (design draft §8.3) is called `UltronProBridge` in the page. For online conventions, see the comments at the top of the component library `ultronpro-ui.js`:
- * The page calls `UltronProBridge.call(id, method, argsJson)`. After completing the process in [scope], execute `window.__ultronproReply(id, json)` through [post].
+ * The page is called `UltronProBridge.call(id, method, argsJson)`, where [scope] is completed and then [post] is executed `window.__ultronproReply(id, json)`.
  *
- * - run: The source is fixed `user`, ask_ultronpro is allowed (the port is released according to the uses of the list: if the task is not declared, it returns not_declared);
- * The call is initiated by the calculation page ([page]): ask_ultronpro requires the user to have just clicked on this page (otherwise needs_gesture), and ai only runs one small application at the same time (otherwise it is busy)
+ * - run: The source is fixed `user`, ask_ultronpro is allowed (the port is released according to the uses in the list: if the task is not declared, it returns not_declared);
+ * Initiated by the call calculation page ([page]): ask_ultronpro requires the user to have just clicked on this page (otherwise needs_gesture), and ai only runs one small application at the same time (otherwise it is busy)
  * - query: read-only SQL, up to 1,000 rows (not 50 rows for the model), value as is (money is points)
- * - undo: by undo number, or by row (the batch in which this row was inserted); source `user`
- * - When schema: [scriptsAvailable] is false (this phone does not have a sandbox), the script action has `"unavailable": "no_sandbox"`, and the component will gray out the button accordingly (Design Draft §7.5)
- * - toast, share, openFile, pickFile: leave it to the interface side [ui]; if there is no (trial run, single test), it will return unsupported
+ * - undo: by undo number, or by row (the batch in which this row is inserted); source `user`
+ * - When schema: [scriptsAvailable] is false (this phone does not have a sandbox), the script action has `"unavailable": "no_sandbox"`, and the component grays out the button accordingly (Design Draft §7.5)
+ * - toast, share, openFile, pickFile: leave it to the side of the interface [ui]; if there is none (trial run, single test), it will return unsupported
  *
- * Only annotations are from Android: they can be run directly in JVM single test. [scope] determines which thread to do it in (the interface is given to the IO thread), and [post] returns to the main thread by itself.
- * [page] is the original "Page just lit by the user" (see [PageTouch]); it's never been lit without it.
+ * Only annotations are from Android: they can be run directly in JVM unit tests. [scope] decides which thread to do it in (the interface is given to the IO thread), [post] returns to the main thread by itself.
+ * [page] is the natively recorded "the user has just clicked on this page" (see [PageTouch]); if it is not given, it will be treated as if it has never been clicked.
  */
 class MiniAppBridge(
     private val appId: String,
@@ -51,15 +51,15 @@ class MiniAppBridge(
     private val scriptsAvailable: () -> Boolean = { true },
     private val page: PageCaller = PageCaller { false },
 ) {
-    /** Several things to do with the interface. The paths are all relative paths under data/files and have been checked not to go out of bounds. */
+    /** There are a few things that need to be done by the interface. The paths are all relative paths under data/files and have been checked not to go out of bounds. */
     interface Ui {
         suspend fun toast(text: String)
         suspend fun shareText(text: String)
         suspend fun shareFile(path: String)
-        /** Open the file under data/files/; when [asText] is true, it will only be viewed as plain text (content that can run things such as web pages and SVG). */
+        /** Open the file under data/files/; when [asText] is true, it will only be viewed as plain text (web pages, SVG and other content that can run things). */
         suspend fun openFile(path: String, asText: Boolean)
 
-        /** At most [ACTIVE_SNIFF] bytes at the beginning of the file, used to identify web pages and SVG without extensions. */
+        /** The beginning of the file must be at most [ACTIVE_SNIFF] bytes, used to identify web pages and SVG without extensions. */
         suspend fun head(path: String): ByteArray
 
         /** Let the user select a file, store it in data/files/ and return the relative path; if canceled, it will be null. */
@@ -84,8 +84,8 @@ class MiniAppBridge(
     }
 
     /**
-     * If the data version of this small application changes (not counting the one at the beginning), the page will be notified to recheck.
-     * After cold start, there is no key for it in changes (only for the first bump). If there is no key, it will be 0: The first bump is a change from 0 to 1, and it will still be notified.
+     * If the data version of this small application changes (not counting the initial one), it will notify the page to recheck.
+     * After the cold start, there is no key for it in the changes (only for the first bump), and if there is no key, it will be 0: The first bump is a change from 0 to 1, and it will still be notified.
      */
     fun watch(changes: Flow<Map<String, Long>>): Job = scope.launch {
         changes.map { it[appId] ?: 0L }.distinctUntilChanged().drop(1).collect { post(CHANGED) }
@@ -174,7 +174,7 @@ class MiniAppBridge(
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    /** Result of writing and undoing; rejection becomes an error. */
+    /** Result of writing, undoing; rejection becomes an error. */
     private fun value(r: ActionResult): JsonElement = when (r) {
         is ActionResult.Wrote -> buildJsonObject {
             put("batch", r.batch)
@@ -192,16 +192,16 @@ class MiniAppBridge(
     companion object {
         private const val SOURCE = "user"
 
-        /** Check the number of bytes at the beginning of the file when recognizing the content. */
+        /** When identifying the content, look at the number of bytes at the beginning of the file. */
         const val ACTIVE_SNIFF = 512
 
-        /** The extension that browsers and viewers will run as web pages or scripts. */
+        /** Browsers and viewers will run extensions as web pages or scripts. */
         private val ACTIVE_EXT = setOf("html", "htm", "xhtml", "xht", "shtml", "svg", "svgz", "xml", "xsl", "xslt", "mht", "mhtml", "hta")
 
         /**
-         * Whether the files in data/files/ will run something: by extension, or at the beginning (remove BOM, blank, NUL) is `<`.
-         * The imported data can be brought into webpages and SVGs posted by others (Design Draft §12.2), and can be handed over to other apps and opened in webpage mode to run scripts and connect to the Internet.
-         * Therefore, these types of documents should only be viewed as text.
+         * Does the file in data/files/ have the content of something that can be run: by extension, or at the beginning (removing BOM, blanks, and NUL) it is `<`.
+         * The imported data can be brought into webpages and SVGs posted by others (Design Draft §12.2), and can be opened by other apps in webpage mode to run scripts and connect to the Internet.
+         * Therefore, such documents should only be viewed as text.
          */
         internal fun activeContent(path: String, head: ByteArray): Boolean {
             val name = path.substringAfterLast('/')
@@ -214,8 +214,8 @@ class MiniAppBridge(
         internal const val CHANGED = "window.__ultronproChanged && window.__ultronproChanged()"
 
         /**
-         * `ultronpro.schema()` gives: the tables and actions in app.json have the same appearance (omitting the default value). It was also used on the fake bridge for the trial run.
-         * When [scripts] is false, each script action has one more `"unavailable": "no_sandbox"` (same code as when port denied).
+         * `ultronpro.schema()` gives: tables and actions in app.json, the same (leave out the default value). It was also used on the fake bridge for the trial run.
+         * When [scripts] is false, each script action will have one more `"unavailable": "no_sandbox"` (the same code as when the port is rejected).
          */
         fun schema(manifest: MiniAppManifest, scripts: Boolean = true): JsonObject {
             val full = MiniAppJson.encodeToJsonElement(MiniAppManifest.serializer(), manifest).jsonObject
@@ -228,7 +228,7 @@ class MiniAppBridge(
             }
         }
 
-        /** The reason code why the script action cannot run on this phone is the same as when `LocalMiniAppPort` is rejected. */
+        /** The reason code why the script action cannot be run on this phone is the same as when `LocalMiniAppPort` is rejected. */
         internal const val NO_SANDBOX = "no_sandbox"
 
         private fun ok(value: JsonElement) = buildJsonObject {

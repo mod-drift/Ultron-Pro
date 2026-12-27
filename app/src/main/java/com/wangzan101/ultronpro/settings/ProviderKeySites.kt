@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.settings
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * The official pages of API Key are recognized by the host name of baseUrl: a preset or custom hand-written address is selected and a direct link is given.
- * Only the addresses specified in official documents/consoles will be accepted, and follow the list of [ProviderPresets]; if they are not recognized, they will be null, and the link will not be displayed on the interface.
+ * On each provider's official API Key application page, you can identify the hostname by baseURL: select the preset or manually enter the official address, and you will get a direct link.
+ * Only accept addresses listed in official documentation/console, follow the [ProviderPresets] list; If you can't recognize it, it's null, and the interface won't display any links.
  */
 object ProviderKeySites {
     private val byHost: Map<String, String> = mapOf(
@@ -30,15 +30,15 @@ object ProviderKeySites {
     )
 
     /**
-     * Several accesses with different Keys on the same host (Volcano Ark pay-as-you-go and its two subscription packages): identify by the default address, preceded by the host name.
-     * Coding Plan uses Ark API Key; Agent Plan’s exclusive Key can be obtained from the package page.
+     * On the same host, there are several types of access with different keys (Volcano Ark pay-as-you-go and its two subscription plans): based on preset addresses, preceding hostnames.
+     * Coding Plan with Ark API Key; The exclusive key for the Agent Plan can be obtained from the package page.
      */
     private val byPreset: Map<String, String> = mapOf(
         "https://ark.cn-beijing.volces.com/api/coding/v3" to "https://ark.volcengine.com/region:cn-beijing/apikey",
         "https://ark.cn-beijing.volces.com/api/plan/v3" to "https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan",
     )
 
-    /** [baseUrl] A suitable official Key application page: first press the default address, then the host name; if not recognized (including illegal address), it is null. */
+    /** [baseUrl] Matching official Key application page: first enter the preset address, then the hostname; Recognition (including invalid address) is null. */
     fun forBaseUrl(baseUrl: String): String? =
         ProviderPresets.forBaseUrl(baseUrl)?.let { byPreset[it.baseUrl] } ?: byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
 }

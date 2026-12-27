@@ -35,7 +35,7 @@ class VoiceModelEnvironment(
     /** Writable voice-owned credential store; null in tests that never persist owned accounts. */
     val credentialStore: VoiceCredentialStore? = null,
     private val migrationMarker: MigrationMarker = MigrationMarker.None,
-    /** The local voice package storage (`filesDir/voice-models`) is shared among the Apps; it is null when not used in testing. */
+    /** The storage of local voice packets (`filesDir/voice-models`) is shared among Apps; it is null when not used in testing. */
     val voicePacks: VoicePackStore? = null,
     /** The voice package list that comes with the APK is read when it is used for the first time; it is null when it is not used in testing. */
     val voicePackCatalog: (() -> VoicePackCatalog)? = null,
@@ -72,7 +72,7 @@ class VoiceModelEnvironment(
             if (existingTts == null) {
                 catalog.upsertModel(TtsSelectionController.SYSTEM_TTS_MODEL)
             } else {
-                // The built-in binding is rewritten to the current version, leaving only the engine selected by the user
+                // The built-in binding is rewritten according to the current version, leaving only the engine selected by the user.
                 val repaired = TtsSelectionController.SYSTEM_TTS_MODEL.tts!!.copy(engine = existingTts.tts?.engine.orEmpty())
                 if (existingTts.tts != repaired) catalog.upsertModel(existingTts.copy(tts = repaired))
             }
@@ -81,7 +81,7 @@ class VoiceModelEnvironment(
         }
     }
 
-    /** Models in the catalog that have been offline by the service provider are replaced with replacement ids, see [VoiceCatalogStore.retireModels]. */
+    /** Models in the catalog that have been offline by the service provider are replaced with alternative ids, see [VoiceCatalogStore.retireModels]. */
     private fun retireModels() = catalog.retireModels(accountResolver::providerBaseUrl)
 
     /** Runs the one-time legacy migration; a failed read is recorded and legacy behavior is retained. */
@@ -135,7 +135,7 @@ class VoiceModelEnvironment(
     val realtime: RealtimeSelectionController by lazy { RealtimeSelectionController(this) }
 
     companion object {
-        /** The directory where the voice package is located under `filesDir`; the backup does not contain it. */
+        /** The voice pack is in the directory under `filesDir`; the backup does not contain it. */
         const val VOICE_PACK_DIR = "voice-models"
 
         @Volatile

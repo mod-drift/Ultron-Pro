@@ -10,15 +10,15 @@ import com.wangzan101.ultronpro.core.screen.uistate.Pace
 import kotlin.random.Random
 
 /**
- * The rhythm of DevTools mouse and keyboard: move the mouse along a short arc and then press it, hold it down for a while and then lift it up, there are intervals of varying lengths between keys, and the scroll wheel rotates one frame after another.
- * All durations and amplitudes have upper and lower limits ([Limits]), so the total duration of an action is bounded. [Instant] without any pauses or intermediate points
- * (The event sequence is the same as without pacing, used for testing and callers that do not need pacing).
+ * Rhythm of DevTools mouse and keyboard: move the mouse along a short arc and then press, hold for a while and then lift, there are uneven intervals between keys, and the scroll wheel rotates one grid at a time.
+ * All durations and amplitudes have upper and lower limits ([Limits]), so the total duration of a single action is bounded. [Instant] No pauses or intermediate points are added
+ * (The event sequence is the same as when it is not tempo; it is used by testing and callers who do not require a rhythm.)
  */
 class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     /**
-     * Upper and lower limits. Duration unit is milliseconds, distance unit is CSS pixels.
-     * [approachPx]: When you don’t know where the pointer is, how far away from the target it is; [bowFraction] / [maxBowPx]: The maximum deviation of the trajectory from the straight line (relative distance / absolute);
-     * [maxKeyedChars]: The entire text that exceeds this length is given to the input box (like pasting), and no longer is typed key by key.
+     * Upper and lower limits. Duration: milliseconds, distance per CSS pixel.
+     * [approachPx]: When the pointer is unknown, how far from the target it moves; [bowFraction] / [[maxBowPx]: Maximum distance of trajectory deviation from the line (relative distance / absolute);
+     * [maxKeyedChars]: Text exceeding this length is passed to the input box (like pasting), no more typing one by one.
      */
     data class Limits(
         val moveSteps: IntRange = 4..9,
@@ -50,7 +50,7 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
 
     private fun pick(r: LongRange): Long = random?.let { Pace.pick(it, r) } ?: 0L
 
-    /** The starting point when the pointer is unknown: somewhere [Limits.approachPx] far around the target (coordinates are not less than 0). [Instant] is the target itself. */
+    /** Starting point when the pointer is unknown: somewhere [Limits.approachPx] away from the target (coordinates not less than 0). [Instant] is the goal itself. */
     fun origin(x: Double, y: Double): Pair<Double, Double> {
         val r = random ?: return x to y
         val dist = Pace.pick(r, limits.approachPx).toDouble()
@@ -59,8 +59,8 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     /**
-     * The middle point from [from] to [to] (excluding the starting point, the last one is exactly the end point): quadratic Bezier arc, slow at both ends and fast in the middle.
-     * [Instant] or only endpoint when less than 3 pixels away.
+     * From [from] to [to] midpoint (excluding the starting point, the last is exactly the end): a quadratic Bézier arc, with both ends slow and the middle fast.
+     * [Instant] or only the endpoint when the distance is less than 3 pixels.
      */
     fun path(from: Pair<Double, Double>, to: Pair<Double, Double>): List<Pair<Double, Double>> {
         val r = random ?: return listOf(to)
@@ -74,9 +74,9 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     /**
-     * Divide the scrolling distance [distance] (positive means downward) into wheel increments one by one. The total is exactly [distance]: each grid [Limits.wheelNotchPx],
-     * The last cell is the remaining fraction; when the number of cells exceeds [Limits.maxNotches], it is changed to [Limits.maxNotches] and the cells are evenly divided (each cell is larger, so the total duration is bounded).
-     * When [Instant], the scroll is completed in one go. 0 is an empty table.
+     * Divide the scroll distance [distance] (positive downward) into individual scroll wheel increments, which together exactly [distance]: each square [Limits.wheelNotchPx],
+     * The last square is the remaining fraction; When the number of slots exceeds [Limits.maxNotches], it is changed to [Limits.maxNotches] equal slot (each slot is slightly larger, so the total duration is limited).
+     * [Instant] is used to roll all at once. 0 is an empty table.
      */
     fun notches(distance: Double): List<Double> {
         if (distance == 0.0) return emptyList()
@@ -89,10 +89,10 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
     }
 
     companion object {
-        /** No pauses or intermediate points. */
+        /** No pauses, no middle points. */
         val Instant = InputPacing(null)
 
-        /** Like the rhythm of a human hand; [random] can be replaced with a fixed seed (test). */
+        /** Like the rhythm of human hands; [random] Can be replaced with fixed seeds (testing). */
         fun human(random: Random = Random.Default, limits: Limits = Limits()) = InputPacing(random, limits)
     }
 }

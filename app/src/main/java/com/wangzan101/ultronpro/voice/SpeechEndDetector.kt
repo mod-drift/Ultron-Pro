@@ -1,12 +1,12 @@
 package com.wangzan101.ultronpro.voice
 
 /**
- * The sound is over without a finger (starting with a click, like a "talk" in a capsule fan, a "talk" in a read screen, a panel-to-mike in an assistant).
- * The cell phone will be broken by its own identification, and will be given results; the voice package, the entire service provider's transliteration, flow recognition will not stop on its own and without this layer will remain on top of the cap.
+ * Speak without pressing your finger (click to start, such as "Speak" in the capsule fan, "Speak" in screen reading, or click the microphone on the assistant panel) to judge whether you have finished speaking by pressing the volume.
+ * The mobile phone's built-in recognition will segment sentences by itself and give you the result after you finish speaking; the native voice package, the service provider's entire paragraph transcription, and the streaming recognition will not stop by themselves. Without this layer, the recording will continue until the limit.
  *
- * Feed the volume of [SpeechEvent.Level] (0..1, the same scale as the waveform). After hearing speech (volume to [speechLevel]),
- * If [silenceMs] is lower than [quietLevel] continuously, even if the speech is finished; no speech is heard, and it stops after [noSpeechMs] (the handover is empty, and the interface says that it is not heard clearly).
- * Only used in the main thread.
+ * Feed the volume of [SpeechEvent.Level] (0..1, the same scale as the waveform). After hearing speech (volume reaches [speechLevel]),
+ * Continuously [silenceMs] is lower than [quietLevel] even if the speech is finished; no speech is heard, and it stops after [noSpeechMs] (the handover is empty, and the interface says that it is not heard clearly).
+ * Only used on the main thread.
  */
 class SpeechEndDetector(
     private val speechLevel: Float = SPEECH_LEVEL,
@@ -18,7 +18,7 @@ class SpeechEndDetector(
     private var heard = false
     private var quietSince = -1L
 
-    /** Receives a volume; returning true indicates that this paragraph is finished and it is time to wrap up. */
+    /** A volume is received; returning true indicates that the sentence is finished and it is time to wrap up. */
     fun onLevel(level: Float, now: Long): Boolean {
         if (startedAt < 0) startedAt = now
         if (level >= speechLevel) {

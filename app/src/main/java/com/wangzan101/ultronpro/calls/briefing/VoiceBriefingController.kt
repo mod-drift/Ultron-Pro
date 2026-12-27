@@ -83,7 +83,7 @@ class VoiceBriefingController internal constructor(
     private val newAudio: () -> VoiceBriefingAudio,
     private val localGate: () -> Boolean,
     private val maxSessionMillis: Long = 180_000,
-    /** The language of the conversation (App interface language); null Press Chinese. */
+    /** The language of the conversation (App interface language); null press Chinese. */
     private val languageTag: () -> String? = { null },
     /** The opening remarks of the application broadcast follow the interface language. */
     private val greetingText: () -> String = { VoiceBriefingConversation.GREETING },

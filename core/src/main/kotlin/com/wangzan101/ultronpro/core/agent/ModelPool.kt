@@ -19,15 +19,15 @@ import com.wangzan101.ultronpro.core.net.ProxyFailure
 import kotlinx.coroutines.CancellationException
 import kotlin.random.Random
 
-/** Should a member be replaced if a call fails? How long should this member be cooled down? */
+/** Whether a member should be replaced after a failed call, and how long this member should be cooled down. */
 object FailoverPolicy {
     /**
-     * Can changing members solve the problem? Change the current limit, 5xx, network, authentication, quota, model does not exist/unavailable, tools are not supported, and login failure;
-     * Content is rejected, the context is too long, the request itself is incorrect, the entire reply fails to parse and is not replaced (bad content during streaming is replaced, and the same stream is disconnected) (see the retry classification of [ModelErrors.transient]).
+     * Can changing members solve the problem? Limit traffic, 5xx, network, authentication, quota, model not existing/unavailable, unsupported tools, login invalid all replaced;
+     * Content rejection, excessively long context, incorrect request, failure to parse the entire reply without replacement (replace bad content during streaming, disconnect from the same stream) (see [[[0]'s retry category).
      */
     fun canFailover(e: Throwable): Boolean = when (e) {
         is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut -> true
-        // The same type of content and flow that cannot be read in the flow; the same is true of the whole response format that is not in line
+        // The content that cannot be read during the flow sequence is of the same category as the stream disconnect; Even if the entire reply format doesn't match, it's still the same
         is ModelError.BadResponse -> ModelErrors.streamFault(e)
         is ModelError.Proxy -> e.failure == ProxyFailure.Unreachable
         is ModelError.Server -> e.status >= 500 || e.status == 429
@@ -37,7 +37,7 @@ object FailoverPolicy {
         else -> false
     }
 
-    /** How long does this member cool down after it comes out [e]. Continuous failures will be doubled; the current limit will be limited by Retry-After; the authentication/limit type will be longer. */
+    /** How long does this member cool down after [e] is released? Consecutive failures double; Throttle by Retry-After; Authentication and quota types take longer. */
     fun cooldownMs(e: Throwable, failures: Int): Long = when (e) {
         is ModelError.RateLimited -> (e.retryAfterMs ?: 30_000L).coerceIn(5_000L, 30 * 60_000L)
         is ModelError.Auth, is ModelError.QuotaExceeded, is ModelError.SignInExpired,
@@ -47,7 +47,7 @@ object FailoverPolicy {
     }
 }
 
-/** The health status of a member in the recent period; only in memory, cleared when the process is restarted. */
+/** A member's recent health status; Only in memory, process restart to clear the space. */
 data class MemberHealth(
     val consecutiveFailures: Int = 0,
     val calls: Long = 0,
@@ -57,22 +57,22 @@ data class MemberHealth(
     val latencySamples: Int = 0,
     val lastError: String? = null,
 ) {
-    /** The smaller the value, the higher the priority; members without samples are ranked behind, and whether to try is determined by the exploration probability of the strategy. */
+    /** The smaller, the more priority; Members without samples are ranked at the back, and whether to try is determined by the exploration probability of the strategy. */
     fun score(): Double {
         if (latencySamples == 0) return Double.MAX_VALUE
-        // Success alone: one success at a time is zero, and one early failure does not permanently lower the score
+        // Only use consecutive failures: one success resets to zero, and an early failure does not permanently lower the score
         return ewmaLatencyMs * (1 + 2.0 * consecutiveFailures)
     }
 }
 
-/** Health status of each member, shared by [MemberKey]: No matter the same model of the same service provider is referenced by several configurations or groups, cooling it once is enough. */
+/** Each member's health status is shared by [MemberKey]: the same model from the same provider can be referenced by several configurations or groups, and only one cooldown is sufficient. */
 class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMillis) {
     private val states = HashMap<MemberKey, MemberHealth>()
 
     @Synchronized
     fun snapshot(key: MemberKey): MemberHealth = states[key] ?: MemberHealth()
 
-    /** The cooling is over (or never failed). After cooling, a request is put in, and it's working. */
+    /** Cool down is over (or has never failed) and is available. After cooldown, first insert a request; if successful, it will recover automatically. */
     @Synchronized
     fun available(key: MemberKey): Boolean = now() >= (states[key]?.cooldownUntilMs ?: 0)
 
@@ -91,7 +91,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
     fun noteFailure(key: MemberKey, error: Throwable) {
         val old = states[key] ?: MemberHealth()
         val unhealthy = FailoverPolicy.canFailover(error)
-        // The rejection of content, the length of context, the request itself is not bad for the member: only the number of times is recorded, without taking into account the successive failure of / to cool /
+        // Content rejection, overly long context, or incorrect requests don't necessarily mean the member is broken: only count the number of attempts, not count for consecutive failures/cooldowns/delay scores
         val failures = if (unhealthy) old.consecutiveFailures + 1 else old.consecutiveFailures
         val cooldown = if (unhealthy) now() + FailoverPolicy.cooldownMs(error, failures) else old.cooldownUntilMs
         states[key] = old.copy(
@@ -100,7 +100,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
         )
     }
 
-    /** After the service provider changes its address, it clears its cooling and delay memory and keeps those of others. */
+    /** After the service provider changes the address, they clear its cooldown and delay memory and keep it for other providers. */
     @Synchronized
     fun clearProvider(providerId: String) {
         states.keys.removeAll { it.providerId == providerId }
@@ -112,7 +112,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
     }
 }
 
-/** The same conversation is fixed on one member; LRU upper limit [limit], cleared when the process is restarted. */
+/** The same conversation is fixed on a member; LRU limit [limit], process restart to clear the space. */
 class StickyTable(private val limit: Int = 512) {
     private val map = object : LinkedHashMap<String, MemberKey>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MemberKey>): Boolean = size > limit
@@ -132,42 +132,42 @@ class StickyTable(private val limit: Int = 512) {
     }
 }
 
-/** A member of the pool: real model + metadata for selection. */
+/** A member in the pool: real model + metadata for selection. */
 data class PoolMember(
     val key: MemberKey,
     val model: ChatModel,
     val priority: Int = 0,
     val weight: Int = 1,
     val costRank: Int? = null,
-    /** The name of the service provider on the interface; only used for running records, not involved in selection. */
+    /** The name of the service provider on the interface; Only used for running records, not for selection. */
     val providerName: String = "",
 ) {
-    /** The name in the running record: service provider·model. */
+    /** Title in the operation log: Service provider · Model. */
     val label: String get() = if (providerName.isEmpty()) key.model else "$providerName · ${key.model}"
 }
 
 /**
- * A set of models that can be selected in one call. Single models are also packaged into pools (with only one member), so that ModelCaller has only one path;
- * [GroupPool] is an implementation with multiple members, health and stickiness.
+ * A single call allows selection of a set of models. Single models are also enclosed as pools (with only one member), so ModelCaller has only one path;
+ * [GroupPool] is a multi-member, healthy, and sticky implementation.
  */
 interface ModelPool {
     val members: List<PoolMember>
     val groupName: String?
 
-    /** The ability of the pool as a whole to be committed to the caller; the caller does not go through the ModelCaller to use it. */
+    /** The pool's ability as a whole to commit to the caller; Use it without going through the ModelCaller caller. */
     val capabilities: Capabilities
 
-    /** Arrange the order of attempts according to the requirements and policies of this request; an empty list indicates that there are no available members. */
+    /** Arrange the order of attempts according to the requirements and strategies of this request; An empty list indicates no available members. */
     fun ordered(need: ModelNeed): List<PoolMember>
 
-    /** Result of an attempt: success [error] is null; used to update health and stickiness. */
+    /** Result of one attempt: success [error] is null; It is used to refresh health and stickiness. */
     fun noteResult(member: PoolMember, latencyMs: Long?, error: Throwable?)
 
-    /** [model] is not a member of this pool (to judge the response from the lightweight model). */
+    /** [model] Is it a member of this pool (used to determine the "response given by the lightweight model"). */
     fun owns(model: ChatModel): Boolean
 }
 
-/** Single-member pool: The behavior is exactly the same as before adding the group. */
+/** Single-member pool: behaves exactly the same as before adding a group. */
 class SingleMemberPool(override val members: List<PoolMember>) : ModelPool {
     constructor(model: ChatModel) : this(listOf(PoolMember(MemberKey("", model.name), model)))
 
@@ -181,10 +181,10 @@ class SingleMemberPool(override val members: List<PoolMember>) : ModelPool {
     override fun owns(model: ChatModel): Boolean = members.any { it.model === model }
 }
 
-/** Any ChatModel can be used as a pool; GroupPool itself is the pool. */
+/** Any ChatModel can be used as a pool; GroupPool itself is a pool. */
 fun ChatModel.asPool(): ModelPool = if (this is ModelPool) this else SingleMemberPool(this)
 
-/** The current cumulative value of weighted polling, shared by group: a new pool is created for each task, and the cumulative value cannot be lost with the pool. The process is restarted and cleared. */
+/** The current cumulative value of weighted polling is shared by group: each task creates a new pool, and the cumulative value cannot be lost along with the pool. Process restart to clear the system. */
 class GroupWeights {
     private val perGroup = HashMap<String, HashMap<MemberKey, Int>>()
 
@@ -193,10 +193,10 @@ class GroupWeights {
 }
 
 /**
- * A pool created by model building. In addition to [ModelPool], it also implements [ChatModel]/[StreamingChatModel] without passing [ModelCaller]
- * The bypass call (title, classification, verification, picture viewing) is used; that path does a lightweight transfer by itself and does not participate in context compression.
+ * A pool built from a model. In addition to [ModelPool], it also implements [ChatModel]/[StreamingChatModel], and does not pass through [ModelCaller]
+ * Bypass calls (title, classification, verification, image viewing); That path performs a lightweight transfer on its own, without participating in context compression.
  *
- * [stickyKey] is the "group + dialogue" key; no stickyness (one-time call) for null. [weightedWeights] is given by [GroupWeights] by group.
+ * [stickyKey] is the key for "Group + Dialogue"; Do not stick when null (one-time call). [weightedWeights] is given by [[GroupWeights] by group.
  */
 class GroupPool(
     private val group: ModelGroup,
@@ -215,7 +215,7 @@ class GroupPool(
 
     override val capabilities: Capabilities = Capabilities(
         toolCalls = members.isNotEmpty() && members.all { it.model.capabilities.toolCalls },
-        // The shape of the hint is determined by the member at the forefront: the main member cannot read the chart without opening the screenshot and avoiding permanent replacement of the second member after the first one
+        // The shape of the prompt is determined by the member at the front: if the main member cannot view the image, they will not open the screenshot, avoiding permanently switching to a backup member after the first image
         vision = (members.minByOrNull { it.priority })?.model?.capabilities?.vision == true,
         contextTokens = members.minOfOrNull { it.model.capabilities.contextTokens } ?: 0,
         reasoning = members.any { it.model.capabilities.reasoning },
@@ -223,7 +223,7 @@ class GroupPool(
         promptCaching = members.firstOrNull()?.model?.capabilities?.promptCaching ?: com.wangzan101.ultronpro.core.model.PromptCaching.Implicit,
         maxImages = members.maxOfOrNull { it.model.capabilities.maxImages } ?: 0,
         compactionTriggerTokens = null,
-        // The response limit is the smallest member: the output reserved for the group is enough for everyone
+        // The maximum replies are calculated based on the smallest member: the output reserved for the group is enough for anyone
         maxOutputTokens = members.mapNotNull { it.model.capabilities.maxOutputTokens }.minOrNull(),
     )
 
@@ -231,8 +231,8 @@ class GroupPool(
     private val lock = Any()
 
     override fun ordered(need: ModelNeed): List<PoolMember> = synchronized(lock) {
-        // The members of the windows that are not enough are not directly excluded: ModelCaller will compress and then send
-        // Otherwise, the dialogue would be silently cut from the main member to the larger backup member of a window.
+        // If there are not enough members in the window, it is not directly excluded: ModelCaller will compress first before reposting. sticky members should especially be retained,
+        // Otherwise, long conversations will silently switch from the main member to a larger window of alternate member.
         val relaxed = eligible(need.copy(estimatedTokens = 0))
         if (relaxed.isEmpty()) return emptyList()
         val strict = eligible(need)
@@ -261,14 +261,14 @@ class GroupPool(
             health.available(m.key)
     }
 
-    /** Members with less than 3 samples retain 10% for exploration, the rest are sorted by recent speed and consecutive failures. */
+    /** Members with fewer than 3 samples retain 10% of exploration, with the rest sorted by recent velocity and consecutive failures. */
     private fun leastLatencyFirst(pool: List<PoolMember>): PoolMember {
         val unsampled = pool.filter { health.snapshot(it.key).latencySamples < 3 }
         if (unsampled.isNotEmpty() && random.nextDouble() < 0.1) return unsampled.random(random)
         return pool.minByOrNull { health.snapshot(it.key).score() } ?: pool.first()
     }
 
-    /** Smooth and weighted round of inquiries: Select only once in the "new conversation" and fix it with sticky fixes. Cumulative values are shared by group, and different tasks are selected and secured. */
+    /** Smooth weighted polling: select only once in the "New Conversation"; after selection, stickiness fixes. Cumulative values are shared by group, and selecting different tasks simultaneously is safe. */
     private fun weightedFirst(pool: List<PoolMember>): PoolMember = synchronized(weightedWeights) {
         var best: PoolMember? = null
         for (m in pool) {
@@ -302,9 +302,9 @@ class GroupPool(
     ): ModelReply = attempt(system, messages, tools, onText)
 
     /**
-     * A transfer of bypass calls. These calls do not go through [ModelCaller], and we don’t know who sent each message, so we will remove the ones from other models.
-     * Think about private fields for content and tool calls; messages called once are inherently fresh and will not lose useful context.
-     * You have already spit in the flow and then you're empty and you're next. You don't try again with the same member (that's what [ModelCaller] is).
+     * A transfer of a bypass call. These calls do not go through [ModelCaller], so it is unknown who gave each message, so all are excluded from other models
+     * Think about content and tools calling private fields; Messages used in one go are newly written and won't lose useful precedent.
+     * If you've already spat out text in the flow system, clear it first before moving on to the next one. Do not retry with the same member (that's [ModelCaller]).
      */
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
         val need = needOf(system, messages, tools)
@@ -349,15 +349,15 @@ class GroupPool(
     }
 
     private fun unavailableReason(need: ModelNeed): String = when {
-        members.isEmpty() -> "There's no member in the group"
-        need.toolCalls && members.none { it.model.capabilities.toolCalls } -> "Members with no support tool call"
-        need.vision && members.none { it.model.capabilities.vision } -> "No member who can see the map"
-        members.none { health.available(it.key) } -> "The members are cooling down"
-        else -> "There are not enough context windows for membership"
+        members.isEmpty() -> "There are no members in the group"
+        need.toolCalls && members.none { it.model.capabilities.toolCalls } -> "No member supporting tool calls"
+        need.vision && members.none { it.model.capabilities.vision } -> "No members can see the picture"
+        members.none { health.available(it.key) } -> "The members are all cooling off"
+        else -> "Member context window is insufficient"
     }
 }
 
-/** When changing members, remove the thinking content and tool call private fields given by other models; they can only be returned to the model that generated them as they are. */
+/** When switching members, remove the thinking content and tools provided by other models to call private fields; They can only be fed back to the model that produced them as-is. */
 internal fun stripForeignPrivate(messages: List<Message>): List<Message> = messages.map { m ->
     if (m.role != Role.Assistant || m.parts.none { it is Part.Thinking || (it is Part.ToolCall && it.opaque != null) }) m
     else m.copy(parts = m.parts.mapNotNull { p ->

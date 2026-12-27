@@ -23,9 +23,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * User terminal: a copy of the process, manage the session according to the sandbox workspace ([WorkspaceKey]) (share the same project terminal with the project dialogue).
- * The terminal does not belong to any task, does not pass through the model, and does not write running records; only one can be opened in the same workspace, and the global maximum is [MAX_SESSIONS].
- * Deleting a conversation or project, retracting a tree lock, or closing the user will end the corresponding session.
+ * User terminal: one in the process, managed by the sandbox workspace ([WorkspaceKey]) (sharing the same project terminal with the same project conversation).
+ * The terminal is not part of any task, does not go through the model, and does not write operation records; Only one workspace is open in the same workspace, with a maximum of [MAX_SESSIONS] worldwide.
+ * Conversation or item deletion, tree lock retraction, and user closure will all end the corresponding session.
  */
 class TerminalHub internal constructor(
     private val conversations: ConversationStore,
@@ -66,7 +66,7 @@ class TerminalHub internal constructor(
     val sessions: StateFlow<Map<String, TerminalSession>> = _sessions.asStateFlow()
 
     init {
-        // Delete event not reset: subscription to immediately and delete as soon as it is built will also be accepted
+        // Delete events are not replayed: Subscribe immediately, and deletions that happen right after creation will also be received
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             conversations.deletions.collect { id -> closeWorkspace(WorkspaceKey.Conversation(id)) }
         }
@@ -82,14 +82,14 @@ class TerminalHub internal constructor(
 
     fun sessionForWorkspace(key: WorkspaceKey): TerminalSession? = _sessions.value[key.wire]
 
-    /** Open or attach the terminal of the workspace to which this conversation belongs; wait for it (up to two minutes) if the running environment is not ready. */
+    /** Open or attach the terminal of the workspace to which this conversation belongs; If the runtime environment isn't ready, wait for it (at most two minutes). */
     suspend fun open(conversationId: String, title: String?, cols: Int = 80, rows: Int = 24): TerminalSession {
         val key = resolveWorkspace(conversationId)
         val displayTitle = if (key is WorkspaceKey.Project) projects?.get(key.id)?.name ?: title else title
         return openWorkspace(key, displayTitle, cols, rows)
     }
 
-    /** Open or attach the terminal of the specified workspace [key]; wait for it if the running environment is not ready (up to two minutes). */
+    /** Open or attach the terminal for the specified workspace [key]; If the runtime environment isn't ready, wait for it (at most two minutes). */
     suspend fun openWorkspace(key: WorkspaceKey, title: String?, cols: Int = 80, rows: Int = 24): TerminalSession {
         val sessionKey = key.wire
         _sessions.value[sessionKey]?.let {
@@ -101,7 +101,7 @@ class TerminalHub internal constructor(
                 if (it.phase.value == TerminalSession.Phase.Running) return@withLock it
                 closeWorkspace(key)
             }
-            // The session that was withdrawn, withdrawn and closed was no longer open.
+            // Sessions that have been withdrawn, recalled, or closed will no longer occupy the slot.
             _sessions.update { map -> map.filterValues { it.phase.value == TerminalSession.Phase.Running } }
             if (_sessions.value.size >= MAX_SESSIONS) {
                 throw SandboxError("terminal_limit", "Close another terminal first.", recoverable = true)
@@ -129,7 +129,7 @@ class TerminalHub internal constructor(
 
     fun close(conversationId: String) = closeWorkspace(resolveWorkspace(conversationId))
 
-    /** Close the session first and then remove it from the list: If you see it is not in the list, you must see the session that has been closed. */
+    /** Close the session first, then remove it from the list: Anyone who sees it not in the list will definitely see a session that has already been closed. */
     fun closeWorkspace(key: WorkspaceKey) {
         val sessionKey = key.wire
         val session = _sessions.value[sessionKey] ?: return

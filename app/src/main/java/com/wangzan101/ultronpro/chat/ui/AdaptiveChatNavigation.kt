@@ -42,7 +42,7 @@ import com.wangzan101.ultronpro.ui.AdaptiveLayout
 import com.wangzan101.ultronpro.ui.SplitHandleWidth
 import com.wangzan101.ultronpro.ui.splitNavigationWidth
 
-/** Two slots are moved between drawers and double columns without recreating the remember/rememberSaveable state of the chat and list. */
+/** Two slots are moved between drawers and dual columns without recreating the remember/rememberSaveable state of chats and lists. */
 @Composable
 internal fun AdaptiveChatNavigation(
     layout: AdaptiveLayout,

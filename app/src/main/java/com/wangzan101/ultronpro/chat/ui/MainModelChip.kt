@@ -35,7 +35,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** When this dialogue selects the model separately (or the selected invalid, returned), enter a small label next to the + in the box: Click to recheck, x back to default. Do not appear when using the default model. */
+/** When the model is selected individually (or the selected one is invalid or reverted), the small tab next to the "+" in the input box: click reselect, × return to default. Does not appear when using the default model. */
 @Composable
 fun MainModelChip(ui: MainModelUi, onClick: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
     if (!ui.available || (ui.override == null && !ui.fallback)) return
@@ -61,7 +61,7 @@ fun MainModelChip(ui: MainModelUi, onClick: () -> Unit, onReset: () -> Unit, mod
     }
 }
 
-/** Main model selection for this conversation; invalid selections remain in the conversation file, but only currently parsable items are listed here. */
+/** Main model selection for this conversation; Expired options remain in the dialog file, but only the currently parsable items are listed here. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainModelSheet(

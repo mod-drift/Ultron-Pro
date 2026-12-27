@@ -5,9 +5,9 @@ import com.wangzan101.ultronpro.frontdesk.DeskNotifier
 import java.util.UUID
 
 /**
- * For requests that have not been answered on the phone, a copy of the entire process: the question is written into the conversation to which the call belongs (if any), and the owner writes the next sentence in the conversation or replies in the notification.
- * The question that comes first will be cleared immediately. Answers are also recorded in the conversation and kept for future reference. Calls that do not belong to a conversation can only be answered from notifications.
- * When writing a session, use the one line written back by the front desk ([DeskNotifier.STATUS]), which is a normal reply in the session.
+ * For requests that have not been answered on the phone, the entire process will be copied: the question will be written into the conversation to which the call belongs (if any), and the owner will write the next sentence in the conversation or reply in the notification.
+ * Whoever comes first counts and the problem is cleared. Answers are also recorded in the conversation and kept for future reference. Calls that do not belong to a conversation can only be answered from notifications.
+ * When writing a conversation, use the one-line reply written by the front desk ([DeskNotifier.STATUS]), which is a normal reply in the conversation.
  */
 class OwnerQuestions(
     private val write: (conversationId: String, turn: Turn) -> Unit,
@@ -32,7 +32,7 @@ class OwnerQuestions(
     /** The question that has not been answered yet; has been answered or withdrawn is null. */
     fun question(token: String): String? = synchronized(open) { open[token]?.handle?.question }
 
-    /** Replied in the notification; if it is not correct (replied, withdrawn) or empty reply returns false. */
+    /** The reply is in the notification; if it is not correct (replied, withdrawn) or empty reply returns false. */
     fun answer(token: String, text: String): Boolean {
         val reply = text.trim().takeIf { it.isNotEmpty() } ?: return false
         val entry = synchronized(open) { open.remove(token) } ?: return false
@@ -40,7 +40,7 @@ class OwnerQuestions(
         return true
     }
 
-    /** In the session [conversationId], the user posted a sentence: If there is a question waiting there, even if it is answered (the one asked recently), it will return true; otherwise, it will be false, and it will be processed as usual. */
+    /** In the session [conversationId], the user sent a sentence: If there is a question waiting there, even if it is answered (the most recently asked one), true will be returned; otherwise, false will be processed as usual. */
     fun answerIn(conversationId: String, text: String): Boolean {
         val reply = text.trim().takeIf { it.isNotEmpty() } ?: return false
         val entry = synchronized(open) {
@@ -50,14 +50,14 @@ class OwnerQuestions(
         return true
     }
 
-    /** Quietly removed (used when changing to a new question: the line of the new question has been written into the conversation). */
+    /** Quietly remove it (when replacing it with a new question, use: The line of the new question has been written into the conversation). */
     fun cancel(token: String) {
         synchronized(open) { open.remove(token) }
     }
 
     /**
-     * The phone was hung up and the question was still pending: withdraw and add a line "repeated" to the session to which the owner was assigned, so that the problem was not returned to the house, but that the owner was not waiting for someone to come back
-     * If you are late, there will also be context (then any typing in the conversation will be handed over to the front desk as usual). Those that have been replied or withdrawn will not be written again.
+     * The call has been hung up and the question has not been answered: Withdraw it and add a line "Withdrawn" in the session to avoid the host having to answer a question that no one is waiting for.
+     * If you are late, there will be context (any typing in the conversation afterwards will be handed over to the front desk as usual). Those that have been replied or withdrawn will not be written again.
      */
     fun withdraw(token: String) {
         val entry = synchronized(open) { open.remove(token) } ?: return

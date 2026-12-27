@@ -4,18 +4,18 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 
-// The small tool to block the output of the reading process: Read cannot be cancelled, so it is on its own line of dæmon and is limited to a long period.
+// Block the small tool used to block process output: Reads cannot be canceled, so they are placed on their own daemon threads with a length limit.
 
-/** Do blocking work on a separate daemon thread [name] (does not occupy the public thread pool); the result or thrown exception is handed over to the returned future. */
+/** Blocking on a single daemon [name] (does not occupy the public thread pool); The result or thrown exception is passed on to the returned future. */
 internal fun <T> onDaemonThread(name: String, block: () -> T): CompletableFuture<T> = CompletableFuture<T>().also { f ->
     Thread({ runCatching(block).fold({ f.complete(it) }, { f.completeExceptionally(it) }) }, name).apply { isDaemon = true }.start()
 }
 
-/** Read [stream] to the end, leaving at most [limit] bytes. Any more will be read and discarded and counted; if there is a read error, it will stop there, and what has been read will still be returned. */
+/** Read [stream] until the end, leaving at most [limit] bytes; read and discard any more bytes and count; If a reading error occurs, it stops there; what has been read returns as usual. */
 internal fun drainBounded(stream: InputStream, limit: Int): Pair<ByteArray, Long> =
     OutputCollector(limit).also { runCatching { it.drain(stream) } }.snapshot()
 
-/** Read the end of the stream; leave at most [limit] bytes, read more and discard them and count them (the command will be stuck on the write output if the command is not finished). Snapshots can also be taken while reading. */
+/** Read until the stream ends; Leave at most [limit] bytes; read and discard any more and count them (if not fully read, commands will get stuck on write output). You can also take snapshots while reading. */
 internal class OutputCollector(private val limit: Int) {
     private val kept = ByteArrayOutputStream(minOf(limit, READ_CHUNK))
     private var dropped = 0L

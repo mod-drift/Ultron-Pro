@@ -13,17 +13,17 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * WebSocket protocol of Alibaba Cloud Bailian real-time speech recognition (fun-asr-realtime, paraformer-realtime-v2, etc. use the same set of run-task instructions):
+ * Alibaba Cloud Bailian real-time speech recognition WebSocket protocol (fun-asr-realtime, paraformer-realtime-v2, etc. use the same set of run-task instructions):
  * After connecting, send `run-task`, wait for `task-started` and then send 16 kHz mono PCM16 binary frame;
- * `sentence` in `result-generated` is a complete replacement of the same sentence according to `sentence_id`, and this sentence is determined when `sentence_end` is true;
- * After sending the audio, send `finish-task`, and wait for `task-finished` to complete (the last sentence will be lost if you don’t wait); `task-failed` means an error, and the connection will be closed.
+ * `sentence` in `result-generated` press `sentence_id` to completely replace the same sentence. When `sentence_end` is true, the sentence is determined;
+ * After sending the audio, send `finish-task` and wait for `task-finished` to complete (the last sentence will be lost if you don't wait); `task-failed` is an error and the connection will be closed.
  */
 internal class BailianProtocol(private val model: String, private val language: AsrLanguage = AsrLanguage.Auto) : LiveAsrProtocol {
     private val taskId = UUID.randomUUID().toString().replace("-", "")
     private val sentences = sortedMapOf<Int, String>()
     private val ended = mutableSetOf<Int>()
 
-    // Official example: 100 ms One package, 100 ms One round; track the audio that is saved up front at twice the speed
+    // Official example: 100 ms for one packet, 100 ms for one shot; connect the audio saved before and catch up at twice the speed.
     override val packetGapMs = 50L
 
     override fun opening() = listOf(buildJsonObject {
@@ -34,11 +34,11 @@ internal class BailianProtocol(private val model: String, private val language: 
             put("task_group", "audio"); put("task", "asr"); put("function", "recognition"); put("model", model)
             putJsonObject("parameters") {
                 put("format", "pcm"); put("sample_rate", 16000)
-                // Only one language is given to the specified language (fun-asr-realtime only first)
+                // Only give one when specifying the language (fun-asr-realtime only recognizes the first one)
                 if (language != AsrLanguage.Auto) put("language_hints", kotlinx.serialization.json.buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive(language.code)) })
-                // Open to write while speaking, by default, without intermediate results
+                // The Tongyi dictation message version does not provide intermediate results by default. Only when you open it can you produce words while speaking.
                 if (model.startsWith("qwen-audio")) put("intermediate_result_enabled", true)
-                // Hold on to the top, stop and think about it, and it's quieter: happy to jump, and the service doesn't break off for long periods of silence
+                // Press and hold to speak without capping, and when you pause to think about it, you will be muted for a long time: happy, the server will not be disconnected due to long-term muting (the heartbeat result will be skipped in read)
                 else put("heartbeat", true)
             }
             putJsonObject("input") {}
@@ -60,7 +60,7 @@ internal class BailianProtocol(private val model: String, private val language: 
             "task-finished" -> LiveAsrUpdate.Ended(joinAsr(sentences.values.toList()))
             "task-failed" -> {
                 val code = header["error_code"]?.jsonPrimitive?.contentOrNull ?: "unknown"
-                // Only the wrong number: what the service might have said
+                // Only the error code is left: the original words of the server may contain the words spoken
                 throw LiveAsrError(code, auth = AUTH_CODES.any { code.contains(it, ignoreCase = true) })
             }
             "result-generated" -> sentence(root)
@@ -72,7 +72,7 @@ internal class BailianProtocol(private val model: String, private val language: 
         val s = root["payload"]?.jsonObject?.get("output")?.jsonObject?.get("sentence") as? JsonObject ?: return LiveAsrUpdate.None
         if (s["heartbeat"]?.jsonPrimitive?.booleanOrNull == true) return LiveAsrUpdate.None
         val text = s["text"]?.jsonPrimitive?.contentOrNull?.trim() ?: return LiveAsrUpdate.None
-        // The one that didn't get the number is on the last sentence
+        // Those that are not numbered are connected to the last sentence.
         val id = s["sentence_id"]?.jsonPrimitive?.intOrNull ?: (sentences.keys.lastOrNull() ?: 1)
         if (id in ended && s["sentence_end"]?.jsonPrimitive?.booleanOrNull != true) return LiveAsrUpdate.None
         sentences[id] = text
@@ -87,14 +87,14 @@ internal class BailianProtocol(private val model: String, private val language: 
     companion object {
         const val DEFAULT_MODEL = "fun-asr-realtime"
 
-        /** Several listed in the settings page; you can also manually fill in other models with the same protocol. */
+        /** Several are listed on the settings page; you can also manually fill in other models with the same protocol. */
         val MODELS = listOf("fun-asr-realtime", "paraformer-realtime-v2", "qwen-audio-3.1-asr-flash-message")
 
         private val AUTH_CODES = listOf("ApiKey", "Access", "Arrearage", "Unauthorized", "Forbidden", "Permission")
 
         /**
-         * The business space ID is standardized as the segment in the host name: remove the blanks at both ends, convert it to lowercase, and add it if there is no `llm-` prefix (the space ID in the console starts with it,
-         * Only the second half can be used); an empty string means no business space is used. Can only be letters, numbers and hyphens, otherwise null is returned.
+         * The business space ID is standardized as the segment in the host name: remove the blanks at both ends, convert it to lowercase, and add `llm-` if there is no prefix (the space ID in the console starts with it,
+         * It can be used even if you copy only the second half); an empty string means no business space is used. Can only be letters, numbers and hyphens, otherwise null is returned.
          */
         fun workspace(input: String): String? {
             val raw = input.trim().lowercase()
@@ -104,22 +104,22 @@ internal class BailianProtocol(private val model: String, private val language: 
             return id.takeIf { it.length <= 63 && it != "llm-" }
         }
 
-        /** The model name is spelled into JSON, and only common characters are accepted. */
+        /** The model name is spelled into JSON and only common characters are included. */
         fun validModel(model: String): Boolean = model.trim().matches(Regex("[A-Za-z0-9._-]{1,80}"))
     }
 }
 
 /**
- * The geographical area of the Blanche: Beijing, Singapore, API Key is not universal, and the same geographical area as the access point. The name is stored, but only the one that can be added back.
- * [endpoint] is the universal access point (used when the business space ID is not filled in); [maas] is the regional segment in the business space exclusive access point.
+ * Bailian's region: The API Key in Beijing and Singapore is not universal and must be in the same region as the access point. What is saved is the name and can only be added later.
+ * [endpoint] is the universal access point (used when the service space ID is not filled in); [maas] is the regional segment in the service space exclusive access point.
  */
 enum class BailianRegion(val endpoint: String, val maas: String) {
     Beijing("wss://dashscope.aliyuncs.com/api-ws/v1/inference", "cn-beijing"),
     Singapore("wss://dashscope-intl.aliyuncs.com/api-ws/v1/inference", "ap-southeast-1");
 
     /**
-     * Where are we going?:Operational space filled ID Use its exclusive access point. `wss://<Space>.<Geographical>.maas.aliyuncs.com/api-ws/v1/inference`(Document Recommendations),
-     * Universal access point is not filled in (still available). [workspace] is first specified by [BailianProtocol.workspace].
+     * Where to connect this time: Fill in the business space ID and use its exclusive access point 'wss://<Space>.<Region>. maas.aliyuncs.com/api-ws/v1/inference` (document recommendation),
+     * Universal access point is not filled in (still available). [workspace] is first regulated by [BailianProtocol.workspace].
      */
     fun endpoint(workspace: String): String =
         if (workspace.isEmpty()) endpoint else "wss://$workspace.$maas.maas.aliyuncs.com/api-ws/v1/inference"

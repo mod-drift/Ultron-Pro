@@ -10,8 +10,8 @@ import kotlinx.serialization.json.putJsonArray
 import java.net.URLDecoder
 
 /**
- * The common HTTP/JSON read-only Web console entrance is hung side by side with the task API under [RemoteTaskApi.ROOT].
- * Authentication is completed uniformly by the caller (LAN [RemoteHost], outbound tunnel [RelayClient]), here only routing, paging and truncation are taken care of.
+ * A regular HTTP/JSON read-only web console entry point, hanging side by side with the task API under [RemoteTaskApi.ROOT].
+ * Authentication is uniformly completed by the caller (LAN [RemoteHost], outbound tunnel [[RelayClient]), where only routing, pagination, and truncation are managed.
  */
 class CompanionApi(private val companion: RemoteCompanion) {
 
@@ -132,7 +132,7 @@ class CompanionApi(private val companion: RemoteCompanion) {
         const val RUNNING = "${RemoteTaskApi.ROOT}/running"
         private val ID = Regex("[A-Za-z0-9_-]+")
 
-        /** [RemoteEndpoints] Accordingly, the path of the read-only console is given here, and the rest still uses the task API. */
+        /** [RemoteEndpoints] Accordingly, the path to the read-only console is assigned here, while the rest still uses the task API. */
         fun owns(path: String) = path == CONVERSATIONS || path == RUNNING || path.startsWith("$CONVERSATIONS/")
     }
 }

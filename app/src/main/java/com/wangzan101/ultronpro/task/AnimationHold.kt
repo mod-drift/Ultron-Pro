@@ -12,8 +12,8 @@ interface GlobalSettingPort {
 }
 
 /**
- * When there is WRITE_SECURE_SETTINGS (given by the built-in assistant), reading and writing are done directly in the process without relying on the assistant; when there is no assistant, the `settings` command is run.
- * The assistant cannot read or write, and returns null / false.
+ * When there is WRITE_SECURE_SETTINGS (given by the built-in assistant), it reads and writes directly in this process without relying on the assistant; when there is no assistant, run the `settings` command.
+ * The assistant cannot read or write, and returns null/false.
  */
 class GlobalSettings(private val context: Context, private val shell: () -> IUltronProShell?) : GlobalSettingPort {
     private val direct get() = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
@@ -38,14 +38,14 @@ class GlobalSettings(private val context: Context, private val shell: () -> IUlt
 
 /**
  * During the task of the old version, the system animation (window, transition, animation duration) was turned off to 0. Before the change, the original value was written into [store]; now the task no longer turns off the animation.
- * There is only the restoration side left here: press record to turn off the previous version and write back the animations that have not been restored (left when the process is killed and the assistant is disconnected).
+ * There is only one side left here: press record to turn off the previous version and write back the animations that have not yet been restored (left behind when the process was killed and the assistant was disconnected).
  */
 class AnimationHold(private val port: GlobalSettingPort, private val store: MarkerStore) {
     /** Press the record to restore; if it cannot be restored, leave it in the record and try again next time. No records are considered restored. */
     @Synchronized
     fun restore(): Boolean {
         val saved = store.load() ?: return true
-        // User changed itself during the task (no longer 0)
+        // Changes made by the user during the task (no longer 0) remain unchanged
         val left = saved.filterNot { (key, value) -> !port.read(key).isOff() || port.write(key, value) }
         if (left.isEmpty()) store.clear() else store.save(left)
         return left.isEmpty()

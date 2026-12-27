@@ -11,15 +11,15 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * The current network is known to the "Tailscale" subprocess: Anjo 11 cannot read the list of cards (netlink stopped) or /etc/resolv.conf.
- * Here, the network card, address and DNS of the default network are read from the system and spelled into JSON recognized by the child process; if the default network or its address changes, submit it again.
+ * For child processes using "Tailscale," know the current network: since Android 11, normal programs cannot read the network card list (netlink is blocked), and there is no /etc/resolv.conf.
+ * Here, the system reads the default network card, address, and DNS, and assembles it into JSON recognized by the subprocess; If the default network or its address changes, submit it again.
  */
 internal class TailscaleNetwork(context: Context, private val changed: (String) -> Unit) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null
     @Volatile private var last: String? = null
 
-    /** The current network (the network card is empty when there is no network, the child process can still start, wait for the network to connect again). */
+    /** Current network (when there is no internet, the network card is empty, but the child process can still start and will reconnect when there is internet). */
     fun current(): String = describe(connectivity.activeNetwork?.let { connectivity.getLinkProperties(it) })
 
     @Synchronized fun start() {

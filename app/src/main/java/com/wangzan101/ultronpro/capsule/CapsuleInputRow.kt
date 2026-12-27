@@ -69,11 +69,11 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 @Composable
 internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, stop: (() -> Unit)? = null) {
     ui.screen?.let { ScreenChip(it, actions::dropScreen) }
-    // Replace the word "second" with the word "second" when queuing
+    // When "Queue" is selected, replace the gray text in the input box with "Next thing" instead of "Supplementary current tasks".
     val shown = if (field.kind == CardInputKind.Steer && ui.followUpMode == FollowUpMode.Queue)
         field.copy(hint = tr(R.string.chat_placeholder_queue)) else field
     Column(Modifier.padding(top = 10.dp).fillMaxWidth()) {
-        // Only / changes require the current task or next; answer, continue, start a new task does not appear
+        // Only for "supplement/change requirements" you need to choose whether to hand over the current task or queue the next one; answer, continue, and start a new task are not displayed
         if (field.kind == CardInputKind.Steer) CapsuleFollowUpMode(ui.followUpMode, actions::setFollowUpMode)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CameraKey(actions::captureScreen, actions::captureRegion)
@@ -107,7 +107,7 @@ private fun CameraKey(onClick: () -> Unit, onRegion: () -> Unit) {
     }
 }
 
-/** Enter the one above the box: thumbnails, "Your Screen at the Time", App Time, right x not to; not to get the page on the screen "not caught." */
+/** The one above the input box: Thumbnail, "Your current screen", App · Moment, right × Don't want it; don't let the screenshot page write "Not captured". */
 @Composable
 private fun ScreenChip(p: PendingScreen, onRemove: () -> Unit) {
     val c = UltronProTheme.colors
@@ -169,7 +169,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
                 Text(ui.draft.ifEmpty { field.hint }, style = Body, color = if (ui.draft.isEmpty()) c.ink3 else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             stop?.let { StopKey(it) }
-            // You can send it directly without opening the input box when you're hanging a screen
+            // You can send directly without opening the input box when the screen is hung.
             if (ui.screen != null) SendKey(true, actions::send, start = if (stop != null) 4.dp else 0.dp)
         }
         return
@@ -178,7 +178,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
         focus.requestFocus()
         keyboard?.show()
     }
-    // Same as the dialogue page: when it opens, the word outside changes. The cursor ends, and then all hits behind
+    // It’s the same as the conversation page: when it’s opened, the words outside change (continue after speaking), the cursor is placed at the end, and any subsequent typing will be at the back.
     var fieldValue by remember { mutableStateOf(TextFieldValue(ui.draft, TextRange(ui.draft.length))) }
     val shownValue = if (fieldValue.text == ui.draft) fieldValue else TextFieldValue(ui.draft, TextRange(ui.draft.length))
     Row(
@@ -201,7 +201,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
     }
 }
 
-/** Compact two-choice in capsule card: guide current task / queue next item. */
+/** Compact 2-in-1 capsule card: direct current task/queue next item. */
 @Composable
 private fun CapsuleFollowUpMode(mode: FollowUpMode, onMode: (FollowUpMode) -> Unit) {
     val c = UltronProTheme.colors
@@ -226,7 +226,7 @@ private fun CapsuleModePill(value: FollowUpMode, selected: FollowUpMode, onMode:
     }
 }
 
-/** The line at the bottom of the capsule card "N in line": point it at the dialogue page management. */
+/** There is a line at the bottom of the capsule card "N items in queue"; click it to go to the conversation page management. */
 @Composable
 internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     if (count <= 0) return

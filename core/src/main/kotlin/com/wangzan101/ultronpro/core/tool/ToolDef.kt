@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** A tool that sends the definition of a model; the parameter table is used both to generate the schema and to reject unknown fields. */
+/** A tool is sent to define the model; The parameter table is used both to generate schemas and to reject unknown fields. */
 internal class ToolDef(
     val name: String,
     val description: String,
@@ -15,7 +15,7 @@ internal class ToolDef(
     val required: List<String> = emptyList(),
 ) {
     val allowed: Set<String> = props.keys + "reason"
-    /** reason in parameters is the tool's own field (e.g. the reason for taking over), not the additional intent. */
+    /** The reason in the parameter is the tool's own field (for example, the reason for takeover), not an additional explanation of intent. */
     val ownReason = "reason" in props
 
     fun spec() = ToolSpec(name, description, buildJsonObject {
@@ -51,7 +51,7 @@ internal fun strArray(d: String, max: Int) = buildJsonObject {
     put("items", buildJsonObject { put("type", "string") })
 }
 
-/** A JSON object parameter (keys are determined by the caller, such as action parameters). */
+/** A JSON object parameter (key determined by the caller, such as action parameters). */
 internal fun obj(d: String) = buildJsonObject { put("type", "object"); put("description", d) }
 
 /** A set of JSON objects (manifest patches, file changes, etc.). */
@@ -61,8 +61,8 @@ internal fun objArray(d: String, max: Int) = buildJsonObject {
 }
 
 /**
- * The reason (purpose statement) attached to each tool. The complete semantics (why, showing it to the user, using user language) has been written once in principles.
- * Only a short pointer to hook the field to the "label of this step" is left here, so that the same message is not repeated in the schema of dozens of tools.
+ * Each tool comes with a statement of reason. The full semantics (why, showing to users, using user language) have been written once in principles,
+ * Here, only a short pointer is left to hook the field to the "label for this step," so the same passage isn't repeated in dozens of tool schemas.
  */
 internal const val REASON_NOTE = "Short note shown to the user as the step label."
 

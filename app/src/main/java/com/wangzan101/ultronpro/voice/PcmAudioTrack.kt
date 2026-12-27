@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 internal fun pcm16MinBuffer(sampleRate: Int, channelMask: Int = AudioFormat.CHANNEL_OUT_MONO): Int =
     AudioTrack.getMinBufferSize(sampleRate, channelMask, AudioFormat.ENCODING_PCM_16BIT)
 
-/** Streaming written 16-bit PCM playback track (not played yet); build throws UnsupportedOperationException when parameters are not supported. */
+/** Streaming written 16-bit PCM playback track (not yet played); build throws UnsupportedOperationException if parameters are not supported. */
 internal fun pcm16Track(
     attributes: AudioAttributes,
     sampleRate: Int,

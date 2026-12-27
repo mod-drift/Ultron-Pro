@@ -12,7 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.util.TimeZone
 
-/** Calendar events are read and written directly; the original phone_add_calendar_event (open the filled-in new page) is still there. */
+/** Direct reading and writing of calendar events; The original phone_add_calendar_event (opened a newly filled page) remains as before. */
 internal class CalendarData(private val context: Context) {
     private val resolver = context.contentResolver
 
@@ -94,7 +94,7 @@ internal class CalendarData(private val context: Context) {
             val start = parseTime(f.s("start"))
             val end = parseTime(f.s("end")) ?: start?.let { if (allDay == true) it + DAY else it + HOUR }
             if (allDay == true) {
-                // All-day events are stored at UTC zero
+                // All day's events are stored at midnight UTC
                 start?.let { put(CalendarContract.Events.DTSTART, utcMidnight(it)) }
                 end?.let { put(CalendarContract.Events.DTEND, utcMidnight(it)) }
                 put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")

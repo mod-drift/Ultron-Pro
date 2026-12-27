@@ -1,19 +1,19 @@
 package com.wangzan101.ultronpro.browser
 
 /**
- * Where the web view of the browser page is hung. There is only one web page tag (placed in the process), but there may be several browser pages at the same time: when the App interface has more than one instance
- * (Open another one from notifications, desktop, and other apps, covering the original one), each instance may stop on the browser page, and will leave a container for the web page.
- * A view can only be hung in one container at the same time. If it is hung in the wrong container (hanging it in the covered one), the user will see nothing.
+ * Where the browser page view is hung. There is only one webpage tag (placed in the process), but the browser page may have several at the same time: when the app's interface has more than one instance
+ * (From notifications, desktop, or other apps, you open another one and overlay the original one), each instance may remain on the browser page, leaving a container for the webpage.
+ * A view can only be hung in one container at a time; if it's placed in the wrong container (the covered one), the user will see a blank space.
  *
- * Rules: Hang the place where the container was last returned to the foreground ([started]), and the same new one will be taken later. After leaving that area, I moved to the rest of the room and returned to the front desk recently.
- * [close] tells the caller whether it is the last place: the web page will be closed only when the last place is gone (and not the screen is turned). Leaving the browser page elsewhere will not close the web page that others are looking at.
+ * Rule: Hang the container in several places where it most recently returned to the front desk ([started]), and take the new one after that. After leaving that spot, I switched to the next one who recently returned to the front desk.
+ * [close] Tell the caller whether the page is the last place: only after the last stop (and not the screen rotation) will the webpage be closed; leaving the browser page elsewhere does not close the webpage the other person is currently viewing.
  *
- * [C] is the container for the view, and [A] is the interface where this is located (to replace the view environment when mounted). Only call the main line.
+ * [C] is the container hosting the view, and [A] is the interface where this location is located (when attached, the view's environment is changed to it). Only called on the main thread.
  */
 class PageHosts<C : Any, A : Any> {
     /** A browser page. */
     class Host<C : Any, A : Any>(val activity: A) {
-        /** This is the container reserved for the web page at this moment; it is null when there is no open web page. */
+        /** This is the container reserved for the webpage at this moment; Null when no webpage is open. */
         var container: C? = null
             internal set
         internal var startedAt = 0L
@@ -22,29 +22,29 @@ class PageHosts<C : Any, A : Any> {
     private val hosts = mutableListOf<Host<C, A>>()
     private var clock = 0L
 
-    /** This enters the browser page. */
+    /** This leads to the browser page. */
     fun open(host: Host<C, A>) {
         if (host !in hosts) hosts += host
     }
 
-    /** This point has left the browser page (or the interface is gone); returning true means that there is no other browser page. */
+    /** This part leaves the browser page (or the interface is missing); Returning true means there are no other browser pages left. */
     fun close(host: Host<C, A>): Boolean {
         hosts.remove(host)
         host.container = null
         return hosts.isEmpty()
     }
 
-    /** This is back to the front desk (visible). */
+    /** This place returned to the front desk (now visible). */
     fun started(host: Host<C, A>) {
         host.startedAt = ++clock
     }
 
-    /** The container here is present or missing. */
+    /** The container here may or may not be there. */
     fun setContainer(host: Host<C, A>, container: C?) {
         host.container = container
     }
 
-    /** The place where the view should be hung: the one that has recently returned to the foreground among the several places on the browser page where there are containers; if not, it is null. */
+    /** The place where the view should hang: still on the browser page, in several containers that recently returned to the foreground; Not null. */
     fun target(): Host<C, A>? =
         hosts.withIndex().filter { it.value.container != null }
             .maxWithOrNull(compareBy<IndexedValue<Host<C, A>>>({ it.value.startedAt }, { it.index }))?.value

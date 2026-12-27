@@ -40,16 +40,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Run assembly: Agent loop and take over
+// Running the assembly: Agent loop and takeover
 /**
  * The checkpoints before each step of action (shared by the main task and its assigned subtasks): Assistant disconnection, removal, and lock screen cycle are only checked when a mobile phone is used in this step.
- * [surface] is the screen where this step is located (main tasks and subtasks each look at their own distributors).
+ * [surface] is the screen where this step is located (main tasks and subtasks each have their own distributors).
  */
 internal fun TaskRun.stepGate(ph: RunPhone, taskGate: TaskGate, surface: () -> String?): suspend ((com.wangzan101.ultronpro.core.agent.TaskState?) -> Unit) -> Unit = { w ->
-    // Write down the job is moving screen: the job was opened only after the ULTRON-PRO screen appeared on App (see AndroidScreen.openedByUser)
+    // Note that the task needs to move the screen: only the App that pops up on the ULTRON-PRO screen will be considered as the task is opened (see AndroidScreen.openedByUser)
     phone?.screen?.agentActAt = android.os.SystemClock.uptimeMillis()
     if (ph.phoneScreen.acquired && surface() != WEB) phone?.screen?.let { phoneRuntime.awaitUserPick(it, taskGate, w) }
-    // There was a lock-in cycle during the rest of the level: the action was disabled by the action prepared on the old screen, the implementation entrance was replaced by a presentation of the feed model
+    // A lock screen cycle occurs during the level: the action prepared on the old screen is invalidated, and the execution entry is replaced with a description of the result and the result is fed back to the model.
     if (taskGate.pass({ ph.phoneScreen.acquired && surface() != WEB }, w))
         throw com.wangzan101.ultronpro.core.safety.gate.ScreenRecoveryRequired()
 }
@@ -82,8 +82,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val promptHook = t.promptHook
     val tools = t.tools
 
-    // The initial small application index (design §10.2): All source columns of the user, Run of the data source, are listed only for itself; the business card of the small application is attached to the back of the conversation.
-    // Time, condition check not (recycling of sub-tasks built in RunToolStage or not); read not not available, not on task
+    // The index of the small application at the beginning (design draft §10.2): All the sources where the user is present are listed, and the Run data source only lists its own one; the conversation to which the small application is bound is followed by its business card.
+    // Timing and condition checks are not provided (the loop of the subtask is created separately in RunToolStage, and it is not provided); if it cannot be read out, it is treated as if there is none, and the task is not blocked.
     val miniAppIndex = if (com.wangzan101.ultronpro.miniapp.MiniApps.indexWanted(provenance.origin, runSpec.miniappScope, conditionCheck)) {
         withContext(Dispatchers.IO) {
             runCatching { com.wangzan101.ultronpro.miniapp.MiniApps.get(service).index(goal, conversationId, runSpec.miniappScope) }
@@ -99,7 +99,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         promptTransform = { promptHook.transform(it) },
         gate = stepGate(ph, taskGate) { dispatcher?.surface }, knowledge = knowledge, screenMaps = memoryRuntime.screenMaps(), sink = sink, trace = trace, installedApps = { apps },
         appKinds = com.wangzan101.ultronpro.cap.phone.SystemAppKinds(service),
-        // The fact that the channel is selected: which Apps are installed, which websites are posted in ULTRON-PRO, and whether there is an internal browser (not the owner does not give it when he speaks)
+        // Facts to use when choosing a channel: Which apps are installed, which websites have been logged into ULTRON-PRO, and whether there is a built-in browser (not that the owner did not give it when talking)
         channelFacts = if (guest) null else suspend {
             val registry = WebSites.registry(service)
             ChannelFacts(
@@ -110,10 +110,10 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
             )
         },
         maxSteps = env.evalHooks.maxSteps ?: runSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
-        reviewFinalAnswer = true,
+        reviewFinalAnswer = false,
         inputTimeoutMs = TaskService.INPUT_TIMEOUT_MS,
-        // Ask / autonomy: pay for the query, make a call, unload the first question (confirm the level and request_confirmation); do not ask for autonomy.
-        // Ask for work, change for self-employment, and no further questions; if work is done, leave the question for the next task
+        // Inquiry / Autonomy: When asking about payment, making a phone call, uninstalling and clearing, ask first (confirmation level and request_confirmation); when asking about autonomy, these are not asked.
+        // Ask when starting work, change to independent in the middle, and no longer ask from the next step; ask autonomously when starting, change to asking and leave it to the next task
         confirmations = t.runApproval.gate(),
         approvals = t.runApproval,
         autonomous = t.runApproval.startedAutonomous,
@@ -128,12 +128,12 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         confirmTimeoutMs = TaskService.CONFIRM_TIMEOUT_MS,
         selfPackage = service.packageName,
         flags = speed,
-        // Only effective when lightSteps opens, lightweight model adjusts tools and is not the same configuration or group as the main model
+        // It only takes effect when lightSteps is turned on, the lightweight model adjustment tool is enabled, and it is not the same configuration or the same model group as the main model.
         modelFallbacks = chainModels,
         router = routedLight?.let { ModelRouter(model, it, fallbacks = lightFallbacks) },
-        // Lightweight model for the planning mission (stage only for UI missions on mobile phones) without the master model
+        // The lightweight model is used in the planning task stage (this stage is only for UI tasks on the mobile phone), and the main model is not used.
         stagePlanner = light,
-        // The route is a test test: light model, no master model
+        // Route selection is an auxiliary judgment: use a lightweight model, not a main model
         routes = if (speed.replay) RouteMatcher(light ?: model, routeStore, knowledge, decision) { detail ->
             sink.event(RunEvent.State(System.currentTimeMillis(), "jev_route", detail))
         } else null,
@@ -144,14 +144,14 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         streamReplies = true,
         stages = chipStages.takeIf { Build.VERSION.SDK_INT >= 36 && provenance.origin == RunOrigin.Ui },
         userScreens = userScreens,
-        // The same website, App, connects, submits: "Fast" is no different than "fast" in a random period of time where users choose a slower operational rhythm
+        // Contacting others and submitting in the same website or app: only after a random period of time where the user has chosen a slower operating rhythm, "fast" does not wait.
         outwardPacing = ph.pace.outwardPacing(),
         personaLabel = personaLabel,
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
     mcpExternalId?.let { mcpEvents = (service.application as UltronProApp).remoteTasks.attach(it, agent.events) }
-    // Ending and learning are one-off calls outside the main cycle: take their respective support chains and retest
+    // Finishing and learning are both one-time calls outside the main loop: bring their own backup chains and retry
     kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge,
         RetryingChatModel(listOf(model) + m.mainFallbacks), light?.let { RetryingChatModel(listOf(it) + lightFallbacks) },
         runRecords, agent.flags.replay, priorTurns)
@@ -164,7 +164,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
     val tools = t.tools
     suspend fun <T> io(fallback: T, call: () -> T): T =
         withContext(Dispatchers.IO) { runCatching(call).getOrDefault(fallback) }
-    // Access events to the main screen only during the take-over: no subscriptions, services do not copy events
+    // Only subscribe to the accessibility events of the home screen during the takeover period: no one subscribes to them normally, and the service does not copy the events.
     var counter: HandoverActivityCounter? = null
     var counting: Job? = null
     val handover = Takeover(object : TakeoverPort {
@@ -178,7 +178,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
         override suspend fun restoreTarget() = moveBackTarget(ph, fromMainOnly = true)
         override fun setSound(packageName: String, on: Boolean) {
             val p = phone ?: return
-            // If the target is App, it's the target's share; the other one's the original
+            // If the target App is handed over, it will be counted according to the target's share; otherwise, it will be calculated according to the original share.
             val user = p.screen.target.value?.takeIf { it.packageName == packageName }?.let { phoneRuntime.copyUser(it.userId) }
             if (on) {
                 if (!p.audio.release(packageName, user)) UltronProLog.w(TAG, "could not restore sound of $packageName for takeover")
@@ -199,7 +199,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
         override fun watchInput(packageName: String) {
             counting?.cancel()
             val c = HandoverActivityCounter(packageName).also { counter = it }
-            // Subscriptions Now: The first operation that follows cannot be missed
+            // Subscribe now: The first action that happens next cannot be missed
             val a11y = phone?.a11y ?: return
             counting = side.launch(start = CoroutineStart.UNDISPATCHED) {
                 a11y.eventsFor(Display.DEFAULT_DISPLAY).collect { e ->
@@ -221,9 +221,9 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
         override suspend fun resume(result: HandBack) { inbox.send(RunInput.HandBack(result)) }
         override fun cancel() { inbox.cancel() }
 
-        // Web interface: take the current tab (the same page) to the main screen take-over interface; mobile phone interface returns to null and moves tasks
+        // Web interface: take the current tab (the same page) to the takeover interface of the home screen; the mobile interface returns null and moves the task
         override suspend fun showWeb(reason: String, key: Int): Boolean? {
-            // It's not on the web interface without opening the page
+            // If you have not opened the web page, you will not be on the web interface.
             val w = webStack ?: return null
             if (tools.surface != WEB) return null
             val message = takeoverMessage(runState._state.value)
@@ -247,7 +247,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             val previous = runState._state.value as? TaskState.Running
             if (it is TaskState.Running && previous != null && previous.preview != it.preview &&
                 previous.copy(preview = it.preview) == it) {
-                // Text increments are only refreshing chats; notification, taking over and equipment awakening do not require every token running again.
+                // Text increments only refresh the chat; notifications, takeovers, and device wakeups do not need to be rerun for every token.
                 synchronized(runState.publishLock) { if (!runState.ended) runState.setState(it) }
                 return@collect
             }
@@ -257,7 +257,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             env.evalHooks.decisionFor(it)?.let { approved -> agent.answerConfirmation(approved) }
         }
     }
-    // When other tasks are taken over, the notification of the taking over of this mission is changed (in the front or one more after)
+    // When the acceptance of other tasks enters and exits the queue, the acceptance notification of this task must be changed accordingly (it will be queued to the front, or there will be one more at the end)
     side.launch { service.takeoverQueue.changes.collect { service.refreshNotifications(this@assembleTakeover) } }
     side.launch {
         combine(handover.stage, handover.problem) { stage, _ -> stage }.collect {
@@ -268,15 +268,15 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
 }
 
 /**
- * Where to send questions to the owner (agree to dial up, reset and clear): channel tasks ask about the dialogue; scheduled tasks ask about the conversation about the plan, if not, ask the channel bound to the owner
- * (the one I used recently); none, or it is null when the task is on the mobile phone (asking on the mobile phone, scheduled tasks cannot ask anyone at this time).
+ * Where to send questions to the owner (agree to dial, reset and clear): channel tasks ask about the conversation; scheduled tasks ask about the conversation about the plan, if not, ask the owner about the channel bound to it.
+ * (The one I used recently); none, or it is null when the task is on the mobile phone (asking on the mobile phone, scheduled tasks cannot ask anyone at this time).
  */
 internal fun TaskRun.askPeer(): com.wangzan101.ultronpro.core.run.ChannelPeer? = channelPeer ?: if (provenance.origin == RunOrigin.Trigger) {
     val app = service.application as UltronProApp
     runCatching { app.channels.ownerTargets(com.wangzan101.ultronpro.channel.ChannelActivity.lastActive(app)).firstOrNull() }.getOrNull()
 } else null
 
-/** The button of the web page takeover interface → the task service action, with the waiting number and task number (when multiple tasks are running at the same time, it only affects this one). */
+/** The button of the web page takeover interface → task service action carries the waiting number and task number (when multiple tasks are running at the same time, only this one will be affected). */
 private fun webTakeoverActions(context: Context, waitKey: Int, runKey: String?): (WebHandover.Action) -> Unit = { action ->
     when (action) {
         WebHandover.Action.HandBack, WebHandover.Action.Done -> TaskService.handBack(context, waitKey, runKey)

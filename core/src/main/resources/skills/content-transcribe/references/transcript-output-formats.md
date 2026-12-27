@@ -1,47 +1,47 @@
-# Several ways to sort out the results.
+# Several ways to organize results
 
-:,:min:
+Time is always written as "minute:second"; if it exceeds one hour, write "hour:minute:second". Add 'approximate' before the estimated time.
 
 ## Summary
 
-Five or ten sentences.,,
+Five to ten sentences, third person, present tense, clearly explain the theme, main arguments, and conclusions of the episode. No comment.
 
 ## Chapter Directory
 
-One time per row with a short title,The title is no more than fifteen words.:
+Each line is timed and includes a short headline, no more than fifteen characters:
 
 ```
 00:00 Opening and topic
-03:40 Why would this be a problem?
-09:15 Comparison of the two approaches
+03:40 Why does this issue exist?
+09:15 A comparison of the two approaches
 21:30 Actual data
-35:05 Questions from the audience
+35:05 Audience questions
 ```
 
-## Summary of chapters
+## Chapter summaries
 
-How long is this chapter in brackets after the title of the chapter?,What does this chapter actually say in the next two or three sentences?:
-
-```
-### 03:40 Why would this be a problem?(About 5 min)
-The presenter recalled the history of this problem.,
-
-### 09:15 Comparison of the two approaches(About 12 min)
-Comparison of costs and effects of practice A and B,The conclusion is:……
-```
-
-## Quoted
-
-I'm taking the original.,The time of the appearance.;Subtitles or translation?,To specify:
+After the chapter title, write in parentheses about how long this chapter is. The following two or three sentences describe what the chapter actually discusses:
 
 ```
-,—— 12:18
+### 03:40 Why does this issue exist?(About 5 minutes)
+The speaker reviewed the origins of this issue,Here are two common examples.
+
+### 09:15 A comparison of the two approaches(About 12 minutes)
+The costs and effects of Method A and Method B were compared,The conclusion is ......
 ```
 
-## Rewrite it as an article
+## Citation
 
-- A title.
-- ♪ One paragraph at the beginning ♪,Says it's based on what issue.
-- A subheading for each major topic,We'll start with a paragraph.
-- Key originals in quotation format,Time
-- End paragraph:Points or recommendations that could be followed
+Original quotes, with the time of appearance written afterward; Whether it is the original subtitle or a translation, please specify:
+
+```
+"First, clean up the data,More important than changing models." —— 12:18
+```
+
+## Rewrite into an article
+
+- A title
+- The beginning of a paragraph says which issue this is based on compiled from
+- Each main topic has a subheading followed by a paragraph
+- Key original quotes should be quoted with time
+- Closing paragraph: Key points or suggestions that can be followed

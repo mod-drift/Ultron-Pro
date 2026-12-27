@@ -7,8 +7,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * The local time period allowed for model task execution, minutes from 0 to 1440; crosses midnight when [endMinute] is less than [startMinute].
- * [days] is the window start day, 1 to 7 correspond to Monday to Sunday, empty means every day. 00:00–24:00 can represent the whole day.
+ * Allows the local time period for model task execution, with minutes from 0 to 1440; crossing midnight when [endMinute] is less than [startMinute].
+ * [days] is the window start date, 1 to 7 correspond to Monday to Sunday, and empty means every day. 00:00–24:00 can indicate the entire day.
  */
 @Serializable
 data class ExecutionWindow(
@@ -26,8 +26,8 @@ private val WEEKDAYS = (1..5).toList()
 private val WEEKEND = listOf(6, 7)
 
 /**
- * The weekday peak periods announced by DeepSeek are 01:00–04:00 and 06:00–10:00 UTC, and the rest of the time and weekends are half price.
- * Legal holidays are also half-price all day, but there is no built-in holiday schedule that will be updated; here we still conservatively avoid peak periods on ordinary working days.
+ * DeepSeek publishes weekday peak hours as 01:00–04:00 and 06:00–10:00 UTC, with weekends at half price during other times.
+ * Statutory holidays are also half price all day, but no updated holiday schedule is included; Here, the peak hours are still conservatively avoided on regular weekdays.
  */
 val DEEPSEEK_OFF_PEAK_WINDOWS = listOf(
     ExecutionWindow(0, 60, WEEKDAYS),
@@ -43,7 +43,7 @@ private fun localMinuteAt(date: LocalDate, minute: Int, zone: ZoneId): Long = wh
     else -> date.atTime(LocalTime.of(minute / 60, minute % 60)).atZone(zone).toInstant().toEpochMilli()
 }
 
-/** If [atMs] is already within the window, it will be returned as is, otherwise it will be returned to the next window opening; if the start date is the previous day, it will also be included in the midnight window. */
+/** [atMs] Returns as it is inside the window; otherwise, it returns to the next window opened; If the start date falls on the previous day, it is also counted as a cross-midnight window. */
 fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Long): Long {
     require(windows.isNotEmpty() && windows.all(::isValidExecutionWindow))
     val zoneId = ZoneId.of(zone)
@@ -68,7 +68,7 @@ fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Lo
     return checkNotNull(best) { "execution window has no future opening" }
 }
 
-/** A custom HH:mm window shared by UI and schedule_task; the end can be written to 24:00, and the same start and end will be rejected. */
+/** A custom HH:mm window shared by UI and schedule_task; End can be written at 24:00; if the start and end date are the same, it will be rejected. */
 fun customExecutionWindow(start: String, end: String): ExecutionWindow {
     fun minute(raw: String, allowEndOfDay: Boolean): Int {
         val text = raw.trim()

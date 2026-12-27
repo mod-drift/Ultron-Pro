@@ -37,15 +37,15 @@ import kotlinx.coroutines.delay
 
 private val RowShape = UltronProShapes.Button
 
-/** How to display the row with pages left under a round: still open (green row, can be closed), closed (gray text), or no pages left in this round. */
+/** How should the line with a page left below a round be displayed: still open (green line, can be closed), already closed (a line in gray), or no page left this round? */
 sealed interface KeptRow {
     data class Live(val page: KeptPage) : KeptRow
     data class Closed(val reason: String?) : KeptRow
 
     companion object {
         /**
-         * [ex] What is displayed under that round: the [live] left at the moment is the one left in this round, it is [Live]; there is a page left in this round, but it is no longer there, it is [Closed]
-         * (If you don’t remember the reason, press ULTRON-PRO to exit); others are null.
+         * [ex] What is displayed below that round: the [live] left at this moment is the one left in this round, which is [Live]; This round remembers that a page was left but is no longer there, it is [Closed]
+         * (If you didn't note the reason, click ULTRON-PRO to exit and say so); Others are null.
          */
         fun of(ex: Exchange, live: KeptPage?): KeptRow? = when {
             live != null && ex.runId != null && live.runId == ex.runId -> Live(live)
@@ -55,7 +55,7 @@ sealed interface KeptRow {
     }
 }
 
-/** The row of pages left below a round (see [KeptRow]). */
+/** The line left below the round (see [KeptRow]). */
 internal fun LazyListScope.keptPageRow(index: Int, ex: Exchange, live: KeptPage?, onClose: () -> Unit) {
     val row = KeptRow.of(ex, live) ?: return
     item("k$index") {
@@ -69,7 +69,7 @@ internal fun LazyListScope.keptPageRow(index: Int, ex: Exchange, live: KeptPage?
     }
 }
 
-/** The green line: "This page is running in the backstage" and "Standing down how long will it be?" and "Close" on the right. The rest of the time goes every minute. */
+/** The green line: "This page remains running in the background," below "Sites · How long is left before it will automatically close?" and the right side will click "Close." The rest of the time, I walked once every minute. */
 @Composable
 fun KeptLine(page: KeptPage, onClose: () -> Unit) {
     val c = UltronProTheme.colors

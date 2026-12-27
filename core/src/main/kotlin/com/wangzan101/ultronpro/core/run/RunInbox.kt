@@ -6,7 +6,7 @@ import com.wangzan101.ultronpro.core.tool.HandBack
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Only entry entry in running; the user's original word is in unlimited queue and keeps it word for word, stopping the signal from reaching directly. */
+/** Unique entry point for running input; Users queue their original messages infinitely and retain them verbatimly, with stop-and-signal delivered directly. */
 class RunInbox {
     data class UserSteer(val messageId: String, val text: String, val currentTaskOnly: Boolean = false)
 
@@ -23,10 +23,10 @@ class RunInbox {
     @Volatile private var closed = false
     @Volatile private var stopRequested = false
     private var remaining: List<UserSteer> = emptyList()
-    /** Each interrupt wakes up the waiting model request (remove it and ask again with this sentence); the executing tool is not affected. */
+    /** Each interjection wakes up the waiting model request (remove it and ask again with that sentence); The tool being executed is not affected. */
     internal val redirects = Channel<Unit>(Channel.CONFLATED)
     private val pending = MutableStateFlow(false)
-    /** There is an intervention that has not yet been handed to the model: the wait will end early without losing anything if it is removed (see [waitOrSteer]). */
+    /** If you interrupt before handing over to the model: removing it without losing anything ends early (see [waitOrSteer]). */
     val signal = SteerSignal(pending)
 
     internal fun bind(to: Handler) {
@@ -46,7 +46,7 @@ class RunInbox {
         return InputReceipt.Accepted
     }
 
-    /** Remote append only belongs to the current task; it is mutually exclusive with close and cancel. If rejected, it will not be transferred to the next task. */
+    /** Remote append only applies to the current task; Mutually exclusive, close, and cancel; if rejected, it will not proceed to the next task. */
     fun steerCurrent(messageId: String, text: String): InputReceipt = synchronized(lock) {
         if (closed || stopRequested) InputReceipt.Closed
         else enqueue(UserSteer(messageId, text, currentTaskOnly = true))
@@ -57,7 +57,7 @@ class RunInbox {
         is RunInput.Redirect -> steer(input.messageId, input.text)
         RunInput.Cancel -> cancel()
         is RunInput.Answer -> if (closed) InputReceipt.Closed else
-            // The answer is the user's own words (page-painted work is not an answer): remove the tag for the small application page values, see PageValues
+            // If the answers are all from the user themselves (PageParty's job is not answers): remove the tag from the mini app's page value, see PageValues
             if (handler?.answer(PageValues.plain(input.text), input.askId) == true) InputReceipt.Accepted else InputReceipt.NoPendingInteraction
         is RunInput.Confirm -> if (closed) InputReceipt.Closed else
             if (handler?.confirm(input.choice, input.askId) == true) InputReceipt.Accepted else InputReceipt.NoPendingInteraction
@@ -76,7 +76,7 @@ class RunInbox {
         return InputReceipt.Accepted
     }
 
-    /** Only withdraw messages that are still in the inbox or inserted on the phone; are mutually exclusive with handing it to the model and closing. ([UserSteer.currentTaskOnly]) added by the computer cannot be withdrawn and is determined by the computer. */
+    /** Only recall messages still in the inbox or on your phone; and handed over to the model, finishing mutually exclusive. Computer-added ([UserSteer.currentTaskOnly]) cannot be withdrawn; the computer determines this. */
     fun withdrawSteer(id: String): Boolean = synchronized(lock) {
         val i = steers.indexOfFirst { it.messageId == id }
         if (closed || i < 0 || steers[i].currentTaskOnly) return@synchronized false
@@ -86,10 +86,10 @@ class RunInbox {
         true
     }
 
-    /** Are there any interruptions that have not yet been handed over to the model; just ignore them (batch execution stops accordingly between sub-steps). */
+    /** Are there any interruptions that haven't been handed over to the model yet? Look only, do not take (batch execution stops between substeps accordingly). */
     fun hasSteers(): Boolean = synchronized(lock) { steers.isNotEmpty() }
 
-    /** Only taken before a model call or after a batch of tools is completed; clear redirect wakeups that are no longer needed. */
+    /** Only retrieve before model calls or after a batch of tools is completed; Clear redirect wake-ups that are no longer needed. */
     internal fun takeSteers(): List<UserSteer> = synchronized(lock) {
         val out = steers.toList()
         steers.clear()
@@ -98,7 +98,7 @@ class RunInbox {
         out
     }
 
-    /** After the end, the unconsumed interruptions are handed over to the host as the next task. */
+    /** After wrapping up, any interruptions that haven't been spent are handed over to the host for the next task. */
     internal fun close(): List<UserSteer> = synchronized(lock) {
         if (closed) return@synchronized remaining
         closed = true
@@ -110,8 +110,8 @@ class RunInbox {
     }
 
     /**
-     * Called when the answer is to be handed over and the end is completed: there are still interruptions that have not been handed over to the model and will not be closed (return false, the caller will take it with it and continue);
-     * If not, close it (return true), and subsequent interruptions will become the next task. Watching and being locked up in the same lock, there is no way to say anything in between.
+     * Call when submitting the answer and wrapping up there: If there are any interjections not handed over to the model, do not close them (return false, and the caller continues with it);
+     * If not, close it (return true); subsequent interruptions become the next task. Seeing and locking in the same lock means no communication can be inserted in between.
      */
     internal fun closeUnlessSteered(): Boolean = synchronized(lock) {
         if (steers.isNotEmpty()) return@synchronized false
@@ -121,7 +121,7 @@ class RunInbox {
 
     fun nextTaskMessages(): List<UserSteer> = synchronized(lock) { remaining.toList() }
 
-    /** When the host closes or cancels a job that has not yet started, the unconsuming user is given the next task. */
+    /** When the host finishes or cancels a task that hasn't started yet, the unused user's original words are passed on to the next task. */
     fun handoffUnconsumed(): List<UserSteer> = synchronized(lock) {
         close()
         remaining.also { remaining = emptyList() }

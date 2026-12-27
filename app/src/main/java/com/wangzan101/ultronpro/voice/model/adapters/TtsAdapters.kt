@@ -108,8 +108,8 @@ class OpenAiSpeechTtsAdapter(
 }
 
 /**
- * When there is no voice in the request, use [voice]: usually the one remembered by the model itself (filled in when accessing). The services you deploy each have their own timbre names, and they will be rejected if you do not include them;
- * The user has selected the sound on the reading page, the request is carried and the user chooses it. [voice] is as it is.
+ * When there is no timbre in the request, use [voice]: usually the one remembered by the model itself (filled in when accessing). The services you deploy each have their own timbre names, and they will be rejected if you do not include them;
+ * If the user has selected the timbre on the reading page, it will be included in the request and the user's selection will be used. [voice] is left unchanged when empty.
  */
 internal fun withDefaultVoice(delegate: TtsModel, voice: String): TtsModel {
     val default = voice.trim()
@@ -175,7 +175,7 @@ class GeminiTtsAdapter(
                 headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty(),
             )
         }
-        // The protocol must be colored. The model is unsymmetrical, using the first of its tone watch
+        // Requests for this protocol must have a timbre. If the model does not remember the timbre (accessed from the dialogue account), use the first one in its timbre list.
         val voice = binding.voice.ifBlank { VoiceVoices.tts(model.model).firstOrNull().orEmpty() }
         return categorized(withDefaultVoice(delegate, voice))
     }

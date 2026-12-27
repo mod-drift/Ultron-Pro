@@ -12,8 +12,8 @@ import com.wangzan101.ultronpro.core.screen.user.UserScreenMessage
 import java.util.Locale
 
 /**
- * The dialogue, the running records and the resolution of the assets are not retrofitted as [ExportDocument].
- * Content filtering is only done here once: what the backend gets is the final content to be exported.
+ * Parse conversations, runtimes, and assets into render-independent [ExportDocument].
+ * Content filtering is done only once here: the backend receives the final content to be exported.
  */
 class ExportDocumentBuilder(
     private val source: ExportSource,
@@ -134,7 +134,7 @@ class ExportDocumentBuilder(
     private fun selected(id: ExportBlockId, selection: ExportSelection) = selection.allSelected || id in selection.blocks
 
     private fun outcomeOf(turn: ExportTurnRecord, content: ExportContent): AnswerOutcome = when (turn.status) {
-        // If you return, you'll get a regular call from the front desk
+        // Front desk replies and reports are normal responses
         "succeeded", DeskTurn.STATUS, DeskTurn.REPORT_STATUS -> AnswerOutcome.Succeeded
         "unverified" -> AnswerOutcome.Unverified(
             turn.note?.let { redact(it, content) },
@@ -165,7 +165,7 @@ class ExportDocumentBuilder(
         return asset
     }
 
-    /** The reasons for failure/cancellation have been placed in the outcome, and the text will not be repeated; successful answers and unverified answers retain the original text. */
+    /** The reasons for failure/cancellation are already listed in the outcome section, so the main text is not repeated; Successful and unverified answers are preserved in their original text. */
     private fun answerMarkdown(turn: ExportTurnRecord): String = when (turn.status) {
         "failed", "cancelled" -> ""
         else -> turn.outcome
@@ -192,7 +192,7 @@ class ExportDocumentBuilder(
         val attachments: List<Pair<String, String>>,
     )
 
-    /** The combined message is split in the order of web page source → quotation → screen → attachment → text. The subsequent analysis will only look at the remaining words. */
+    /** Combine messages in the order Webpage Source → Citations → Screen → Attachments → Body; the subsequent parses only look at the remaining characters. */
     private fun parseMessage(raw: String): ParsedMessage {
         var text = PageValues.plain(raw)
         val page = AttachedPage.parse(text).let { p -> p.page?.also { text = p.words } }

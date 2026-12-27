@@ -9,7 +9,7 @@ import com.wangzan101.ultronpro.core.screen.user.UserScreenText
 import kotlin.math.max
 import kotlin.math.min
 
-/** The range of a line of readable text in the screenshot pixels. The entire line of [secret] is discarded and is not entered into the model. */
+/** The range of one line of readable text in screenshot pixels. The entire line of [secret] is discarded and does not enter the model. */
 internal data class RegionSpan(
     val text: String,
     val bounds: PxRect,
@@ -45,10 +45,10 @@ internal fun spansOf(
 }
 
 /**
- * The text sent to the model is left in the electoral area.
- * Lines covered by mosaic and smearing in sequence are also discarded; words written later on the covered area remain.
+ * The words sent to the model only stay in the selection. The entire row that crosses the selection is discarded (there is no verbatim boundary, you can't just cut it in half).
+ * Lines covered in sequence by mosaics and daubs are also discarded; words written later on the covered area remain.
  * The frame selection is just a rectangular stroke and does not cover the words inside.
- * The coordinates are changed to 0-999 of the selection itself, and the position of the whole screen is no longer used.
+ * The coordinates are changed to 0-999 of the selection itself, and the position of the entire screen is no longer used.
  */
 internal object RegionText {
     const val TOLERANCE = 2
@@ -108,12 +108,12 @@ internal object RegionText {
     private const val ROW = 12
 }
 
-/** Apply the covered color. Opaque, the covered original pixels no longer remain in the image. */
+/** Apply color to cover. Opaque, the covered original pixels no longer remain in the image. */
 internal const val SMEAR_INK = 0xFF1A1A1A.toInt()
 
 /**
- * Whether the stroke passes [rect]: there is a point on the stroke that is no more than the pen radius from [rect]. The extra [extra] is used to absorb coordinate rounding.
- * Unerased words will not be discarded because they fall within the rectangle outside the stroke.
+ * Whether the stroke wipes [rect]: There is a point on the stroke that is no more than the pen radius from [rect]. The extra [extra] is used to absorb coordinate rounding.
+ * The unerased characters will not be discarded just because they fall within the rectangle surrounding the stroke.
  */
 internal fun strokeHits(rect: PxRect, points: List<Pair<Float, Float>>, radius: Float, extra: Float = 0f): Boolean {
     if (points.isEmpty() || rect.empty || radius < 0f) return false
@@ -133,9 +133,9 @@ internal fun strokeHits(rect: PxRect, points: List<Pair<Float, Float>>, radius: 
         return dx * dx + dy * dy <= reach2
     }
     if (points.size == 1) return near(points[0].first, points[0].second)
-    // Based on the distance from the line to the rectangle, without step-long sampling: pixels are not missing between sampling points when a moving event is drawn for a long period
+    // Calculated based on the distance from the line segment to the rectangle, not sampling according to the step size: when a movement event draws a long stroke, pixels will not be missed between sampling points
     fun nearSegment(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
-        // Rectangular pixels that are far away from the pen are not likely to be emptied when the outer frame of the rectangle is in the radius
+        // The rectangle cannot be erased when it is outside the bounding box of the line segment plus the radius, and pixels far away from the stroke do not need to be counted.
         if (rect.r < min(ax, bx) - reach || rect.l > max(ax, bx) + reach) return false
         if (rect.b < min(ay, by) - reach || rect.t > max(ay, by) + reach) return false
         if (near(ax, ay) || near(bx, by) || crosses(rect, ax, ay, bx, by)) return true
@@ -184,7 +184,7 @@ private fun crosses(rect: PxRect, ax: Float, ay: Float, bx: Float, by: Float): B
     return true
 }
 
-/** The pixel range that this stroke will touch. Use the same set of boundaries as [mosaicStrokePixels] so that the preview can be aligned with the export. */
+/** The range of pixels this stroke will touch. Use the same set of boundaries as [mosaicStrokePixels] so that the preview can be aligned with the export. */
 internal fun mosaicStrokeBounds(
     width: Int,
     height: Int,
@@ -260,7 +260,7 @@ internal fun mosaicStrokePixels(
 }
 
 /**
- * Calculate only the area changed by this stroke, and the result is the same as running [mosaicStrokePixels] on the entire picture.
+ * Calculating only the area changed by this stroke will have the same result as running [mosaicStrokePixels] on the entire picture.
  * Use this when dragging to avoid duplicating the entire image every frame.
  */
 internal fun mosaicPatch(
@@ -282,7 +282,7 @@ internal fun mosaicPatch(
     return area to mosaicStrokePixels(patch, pw, ph, shifted, radius)
 }
 
-/** Paint pixels along the stroke to [color]. Pixels outside the handwriting are left intact. */
+/** Paint the pixels along the stroke as [color]. Pixels outside the handwriting are left intact. */
 internal fun smearPixels(
     pixels: IntArray,
     width: Int,

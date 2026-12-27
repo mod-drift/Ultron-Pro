@@ -24,14 +24,14 @@ internal fun adbPairingName(applicationId: String, model: String): String {
     return if (suffix.isEmpty()) "ultronpro@$model" else "ultronpro-$suffix@$model"
 }
 
-/** adb identity and TLS on Android: The key is wrapped with the AES key in Keystore and placed in the App private directory; export the key and use platform TLS. */
+/** adb identity and TLS on Android: keys are wrapped in AES keys in the Keystore and placed in the app's private directory; Export keys to the platform TLS. */
 object AndroidAdb {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val WRAP_ALIAS = "ultronpro_adb_key_wrap"
     private const val TAG = "UltronProAdbKey"
 
-    // The same result for context as for context when exporting the device (RFCT6KT §7.5)
-    // Platform export interface to Android 12; the inline shell itself is only enabled from 12
+    // Exports on the device side without context; TLS 1.3 Inside context results the same as without context (RFC 8446 §7.5)
+    // Platform export interface must be Android 12; The built-in shell itself is only enabled starting from version 12
     val exporter = KeyingMaterialExporter { socket, label, length ->
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) throw SSLException("keying material export needs Android 12")
         SSLSockets.exportKeyingMaterial(socket, label, ByteArray(0), length) ?: throw SSLException("keying material export failed")
@@ -39,25 +39,25 @@ object AndroidAdb {
 
     @Volatile private var source: AdbIdentitySource? = null
 
-    /** The only source of identity in this process: pairing and connection are both obtained from here, and the same key is obtained. */
+    /** The only source of identity for this process: both pairing and connection are obtained from here, and the same key is obtained. */
     fun identities(context: Context): AdbIdentitySource = source ?: synchronized(this) {
         source ?: AdbIdentitySource(keyStore(context), { adbPairingName(BuildConfig.APPLICATION_ID, Build.MODEL) }) { msg, e ->
             UltronProLog.w(TAG, msg, e)
         }.also { source = it }
     }
 
-    /** The identity used for connection; [com.wangzan101.ultronpro.core.device.adb.AdbKeyUnreadableException] is thrown when the stored key cannot be read. */
+    /** Identity for connection; Stored keys are discarded when they cannot be read. */
     fun identity(context: Context): AdbIdentity = identities(context).forConnect()
 
-    /** Identity for pairing: replace the stored key with a new one when it cannot be read (see [AdbIdentitySource.forPairing]). */
+    /** Identity for pairing: If the stored key cannot be read, switch to a new one (see [AdbIdentitySource.forPairing]). */
     fun pairingIdentity(context: Context): AdbIdentity = identities(context).forPairing()
 
     fun tls(identity: AdbIdentity) = AdbTls(identity, exporter)
 
-    /** Delete the key and the cache in this process ("disarm"); the authorization logs on the device are to be revoked by the user in the system settings. */
+    /** Delete keys and caches in the process (for "unpairing"); The authorization record on the device side must be revoked by the user in the system settings. */
     fun forget(context: Context) = identities(context).forget()
 
-    /** Key file + the Keystore key that wraps it: both are deleted together when cleared. */
+    /** Key file + the Keystore key that wraps it: delete both items together when clearing. */
     private fun keyStore(context: Context): AdbKeyStore {
         val file = WrappedKeyFile(File(context.applicationContext.noBackupFilesDir, "adb/adbkey.bin")) { wrappingKey() }
         return object : AdbKeyStore by file {

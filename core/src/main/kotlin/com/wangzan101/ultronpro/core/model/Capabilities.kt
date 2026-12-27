@@ -6,27 +6,27 @@ data class Capabilities(
     val contextTokens: Int,
     val reasoning: Boolean,
     /**
-     * The accuracy of image positioning (boxing elements on screenshots) has been verified. The points shown in the model frame that have not been verified will be handed over to find_visually only if there is additional supporting evidence.
+     * The accuracy of image positioning (highlighting elements in screenshots) has been verified. For points framed by unverified models, find_visually must be supported by other evidence before submitting.
      */
     val groundingVerified: Boolean = false,
-    /** How the server reuses the same prompt word at the beginning (to save money and speed up); it is up to the adapter to decide whether to include a cache tag in the request. */
+    /** How to reuse the same prompt at the beginning of the server (saving money, speeding up); The adapter decides whether the request includes cache tags according to it. */
     val promptCaching: PromptCaching = PromptCaching.Implicit,
-    /** The upper limit of one requested image clearly announced by the service provider; no guessing when unknown. */
+    /** The maximum number of images explicitly announced by the service provider in one request; Unaware of the times, one does not suspect suspicion. */
     val maxImages: Int = Int.MAX_VALUE,
-    /** Optional local compression trigger point, based on the number of tokens in the entire request. */
+    /** Optional local compression trigger points, calculated by the total number of tokens in the entire request. */
     val compactionTriggerTokens: Int? = null,
-    /** Trigger compression based on the number of round trips: If the round trip of a living tool exceeds keepRecent + this value, it will be folded (null = not based on the number of rounds, only based on size). */
+    /** Compression triggered by round-trip rotation: live tools go back and forth beyond keepRecent + this value, which is folded (null = not by number of rounds, only by size). */
     val compactionEveryRounds: Int? = null,
     /**
-     * The maximum number of tokens this model can reply at one time (`limit.output` of built-in model data, see [ModelFacts]); null is unknown.
-     * Adapter and context reservations are accessed via [OutputLimit], do not read it directly.
+     * How many tokens can this model reply? (Built-in model data `limit.output`, see [[ModelFacts]); null means unknown.
+     * The adapter and context reservation are accessed by [OutputLimit], and are not read directly.
      */
     val maxOutputTokens: Int? = null,
 )
 
 /**
- * [Implicit]: The server automatically reuses the same beginning, no tags are needed in the request. [Explicit]: Mark the message where to cache (cache_control),
- * If not marked, it will not be reused. [None]: Do not reuse.
+ * [Implicit]: The server automatically reuses with the same prefix; no tags are needed in the request. [Explicit]: Indicate where the cache is cached on the message (cache_control),
+ * If not labeled, it will not be reused. [None]: No longer used.
  */
 enum class PromptCaching(val wire: String) {
     Implicit("implicit"), Explicit("explicit"), None("none");

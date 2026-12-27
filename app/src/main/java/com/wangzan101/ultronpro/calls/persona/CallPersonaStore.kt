@@ -14,7 +14,7 @@ internal interface CallPersonaBackend {
     fun write(value: String): Boolean
 }
 
-/** Caller settings and owner information. It exists in the same machine as the call transfer (plain text, taken with the system backup machine, see PlainData). */
+/** Call persona and owner information. It exists in the same machine as the call transfer (plain text, taken with the system backup machine, see PlainData). */
 class CallPersonaStore internal constructor(
     private val backend: CallPersonaBackend,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -23,7 +23,7 @@ class CallPersonaStore internal constructor(
     private val mutable = MutableStateFlow(CallPersonaConfig())
     val state = mutable.asStateFlow()
     private val failed = MutableStateFlow(false)
-    /** The saved settings cannot be read: not overwritten, the interface prompts a message; it is assumed that the personal settings are not enabled during the call. */
+    /** The saved settings cannot be read out: not overwritten, the interface prompts a message; it is assumed that the personal settings are not enabled during the call. */
     val loadFailed = failed.asStateFlow()
     private var loaded = false
 
@@ -44,7 +44,7 @@ class CallPersonaStore internal constructor(
         }
     }
 
-    /** Get a copy when the call starts; null when it cannot be read out (when the profile is not enabled). */
+    /** Get a copy when the call starts; if it cannot be read out, it will be null (when the profile is not enabled). */
     fun snapshot(): CallPersonaConfig? = if (load()) mutable.value else null
 
     /** Change settings. [IllegalArgumentException] is thrown when the data exceeds the limit or is invalid after sorting, and [IllegalStateException] is thrown when the old data cannot be read. */
@@ -67,7 +67,7 @@ class CallPersonaStore internal constructor(
     /** Delete a card; the last card cannot be deleted. What is deleted is that the first card is used instead when using that card (see [normalized]). */
     fun deleteCard(id: String) = update { c -> if (c.personas.size <= 1) c else c.copy(personas = c.personas.filterNot { it.id == id }) }
 
-    /** Added at the end when [index] is null. */
+    /** Appended at the end when [index] is null. */
     fun saveOwner(index: Int?, item: OwnerItem) = update { c ->
         if (index == null || index !in c.owner.indices) c.copy(owner = c.owner + item)
         else c.copy(owner = c.owner.mapIndexed { i, o -> if (i == index) item else o })

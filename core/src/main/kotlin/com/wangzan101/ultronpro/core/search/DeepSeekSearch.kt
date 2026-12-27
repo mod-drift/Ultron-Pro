@@ -11,9 +11,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * DeepSeek search:`POST https://api.deepseek.com/v1/tools/search`,`Authorization: Bearer`,
- * Request body `{"query","count","need_content":false}`. Only the title, URL and abstract are required, and the entire page of text is not pulled back;
- * The result is in `results[]`, the summary is snippet, if not, summary is used. The key and conversation use the same DeepSeek API Key.
+ * DeepSeek search: `POST [[[0]]],`Authorization: Bearer',
+ * Request body `{"query","count","need_content":false}`. Just the title, URL, and abstract, don't pull the entire page back to the main text;
+ * The result is `results[]`, the summary is snippet, and if not available, the summary is taken. The key and conversation use the same DeepSeek API Key.
  */
 class DeepSeekSearch(
     apiKey: String,
@@ -28,7 +28,7 @@ class DeepSeekSearch(
         val body = buildJsonObject {
             put("query", query)
             put("count", n)
-            // The text is billed by page, and the summary is sufficient
+            // Main text is charged per page, and the summary is sufficient
             put("need_content", false)
         }
         val request = Request.Builder().url(url).header("Authorization", "Bearer $key").post(SearchHttp.json(body)).build()

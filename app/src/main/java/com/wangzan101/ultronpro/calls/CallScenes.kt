@@ -5,20 +5,20 @@ import com.wangzan101.ultronpro.R
 import com.wangzan101.ultronpro.core.calls.PhoneCallScene
 
 /**
- * Frequently asked questions on various outbound calls. When the dialing task has a category (a call template with category is applied), add a line to the call prompt word,
- * ULTRON-PRO Think about how to answer first; tell the truth if you are not sure about the information that the owner did not give or go back to confirm, do not make up. The prompt words are only divided into Chinese and English (the same as [CallPolicy.prompt]),
+ * Frequently asked questions on all types of outbound calls. When the dialing task has a category (a call template with category is applied), add a line to the call prompt word,
+ * ULTRON-PRO Think about how to answer first; tell the truth if you are not sure about the information that the owner did not provide or go back to confirm, do not make up the information. The prompt words are only divided into Chinese and English (the same as [CallPolicy.prompt]),
  * The category name on the interface is a string resource.
  */
 internal object CallScenes {
     private val zh = mapOf(
-        PhoneCallScene.Restaurant to "What time are you gonna be there, the room or the hall, no taboos, no down payment or minimum consumption?",
-        PhoneCallScene.Salon to "What's the project, who's assigned, what time is it? Have you been here before?",
-        PhoneCallScene.Hotel to "Name of order number or person booking, date of admission and departure, type of house, change of date or cancellation of fee",
-        PhoneCallScene.Delivery to "Single number, in-receiving address, recipient and telephone, when, delivery cabinet or station",
-        PhoneCallScene.Clinic to "What are you looking at, first or second?",
-        PhoneCallScene.Cancellation to "Account number or registered mobile number, why is it cancelled, offer a retention discount, refund",
-        PhoneCallScene.Repair to "Address and room number, what questions, when to get to the door, door fees and materials",
-        PhoneCallScene.CarService to "License plates, models, miles, what kind of projects, what time do you have to come to the store, pick up a delivery car?",
+        PhoneCallScene.Restaurant to "How many people are there, what time will they arrive on what day, is it a private room or a lobby, are there any taboos, is a deposit or minimum consumption required?",
+        PhoneCallScene.Salon to "What project to do, who to appoint, what time to arrive, have you been here before?",
+        PhoneCallScene.Hotel to "Booking number or name of the person making the reservation, check-in and check-out dates, room type, whether there are any fees for rescheduling or cancellation",
+        PhoneCallScene.Delivery to "Tracking number, delivery address, recipient and phone number, when will the person be available, and whether it can be placed in a courier locker or post station",
+        PhoneCallScene.Clinic to "What to see, first consultation or follow-up consultation, which day is convenient, should you make an appointment directly?",
+        PhoneCallScene.Cancellation to "Account or registered mobile phone number, reason for cancellation, retention discounts, and refund methods",
+        PhoneCallScene.Repair to "Specific address and room number, what the problem is, when is convenient for visit, visit fee and material fee",
+        PhoneCallScene.CarService to "License plate, model, mileage, what projects to do, what time to arrive at the store, whether you want to pick up the car or have it delivered.",
     )
     private val en = mapOf(
         PhoneCallScene.Restaurant to "party size, date and arrival time, private room or main hall, dietary needs, deposit or minimum spend",
@@ -32,7 +32,7 @@ internal object CallScenes {
     )
 
     fun commonAsksZh(scene: PhoneCallScene): String =
-        "The other party on this type of call often asks: ${zh.getValue(scene)}. Think about how to answer first; do not make up information that is not in the target or background. Tell the truth and tell the truth if you are not sure or go back and confirm. "
+        "The other party on this type of call often asks: ${zh.getValue(scene)}. Think about how to answer first; do not make up information that is not in the target or background. Tell the truth and tell the truth if you are not sure or go back and confirm."
 
     fun commonAsksEn(scene: PhoneCallScene): String =
         "On this kind of call the other party often asks about: ${en.getValue(scene)}. Have answers ready; never invent details " +

@@ -9,16 +9,16 @@ import java.nio.file.Path
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 
-/** The "backup and data" page store occupied one: each corresponds to a piece from the App private directory. */
+/** On the "Backup and Data" page, the storage usage item corresponds to a section in the app's private directory. */
 enum class StorageItem { CONVERSATIONS, RUNS, WORKSPACES, SANDBOX, VOICE_PACKS, MINI_APPS, WEBVIEW, TRACES, CACHE,
-    /** The actual occupancy of the App minus the above items: anything not listed separately is counted here, so the total is always the actual occupancy. */
+    /** Actual app usage minus the above items: those not listed are counted here, so the total is always actual usage. */
     OTHER }
 
 data class StorageEntry(val item: StorageItem, val bytes: Long)
 
-/** Sum the space occupied by apps by directory. Reading from the disk must be done in the IO thread. */
+/** Sum the space occupied by the app by directory. Disk read, set on the IO thread. */
 object StorageUsage {
-    /** Which directories each item contains (directories that do not exist are counted as 0). */
+    /** Which directories are included in each item (directories that do not exist count as 0). */
     fun dirs(context: Context): Map<StorageItem, List<File>> {
         val files = context.filesDir
         val data = context.dataDir
@@ -35,13 +35,13 @@ object StorageUsage {
         )
     }
 
-    /** All private storage of the App: Android/data/package name in the internal data directory and external storage. */
+    /** All private storage of the app: Android/data/package names in the internal data directory and external storage. */
     fun roots(context: Context): List<File> =
         listOfNotNull(context.dataDir, context.getExternalFilesDir(null)?.parentFile)
 
     /**
-     * Measure the size of each item, with the largest one first. When [roots] is given, add another item [StorageItem.OTHER]: the total size of roots minus the sum of each item,
-     * So the new catalogue, even if not listed separately, would appear in "others" and would not be undercalculable.
+     * Measure the size of each item, with the largest item in front. When [roots] is given, add an additional term [[StorageItem.OTHER]: the total size of roots minus the sum of the terms,
+     * This way, even if the newly added table of contents isn't listed separately, it will still appear under 'Other', so the total will not be undercounted.
      */
     fun measure(dirs: Map<StorageItem, List<File>>, roots: List<File> = emptyList()): List<StorageEntry> {
         val listed = dirs.map { (item, list) -> StorageEntry(item, list.sumOf { treeBytes(it.toPath()) }) }
@@ -51,8 +51,8 @@ object StorageUsage {
     }
 
     /**
-     * Which lines are listed above: Cache in conjunction with "others", and [showTraces] in detail when it is a fake (official version) Trace; byte of 0 not in column; from large to small.
-     * The only thing that is added is not separate columns, the total is still the sum of all.
+     * Which rows on the page are listed: cache merged into "Other"; if [showTraces] is fake (official version), detailed trace is also merged; 0 bytes are not listed; From large to small.
+     * What is merged is just not listed separately; the total is still the sum of all as usual.
      */
     fun shown(entries: List<StorageEntry>, showTraces: Boolean): List<StorageEntry> {
         val folded = setOfNotNull(StorageItem.CACHE, StorageItem.TRACES.takeUnless { showTraces })
@@ -62,10 +62,10 @@ object StorageUsage {
             .sortedByDescending { it.bytes }
     }
 
-    /** The sum of the sizes of ordinary files in the directory tree, without following links. */
+    /** The sum of the sizes of ordinary files in the directory tree, without following the link. */
     fun treeBytes(root: Path): Long = when {
         root.isRegularFile(LinkOption.NOFOLLOW_LINKS) -> runCatching { Files.size(root) }.getOrDefault(0L)
-        // There's a file on the margin that's been deleted and then there's another
+        // While measuring files, files are deleted (cache often does), and others are being measured as well
         root.isDirectory(LinkOption.NOFOLLOW_LINKS) -> root.toFile().listFiles().orEmpty().sumOf { treeBytes(it.toPath()) }
         else -> 0L
     }

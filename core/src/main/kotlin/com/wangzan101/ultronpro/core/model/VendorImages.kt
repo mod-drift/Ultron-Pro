@@ -20,18 +20,18 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Base64
 
 /**
- * Each company writes its own picture output interface (all pictures are returned directly with one request), according to the official documents (checked on 2026-12):
- * - [DashScope] Bailian: Wanxiang 2.7 / 2.6, Qianwen Image, POST `/api/v1/services/aigc/multimodal-generation/generation`, the picture is in `output.choices[].message.content[].image`.
- * - [Seedream] Volcanic Ark: `/images/generations`, close to OpenAI, `size` writes "Kink4KT High", with `watermark:false`, reference diagrams for `image`.
- * - [Zhipu] Wisdom spectrum: `/images/generations`, one image at a time, return to `data[].url`.
- * - [SiliconFlow] Silicon flow: `/images/generations`, but the field is `image_size`, returns `images[].url` (valid for 1 hour).
- * - [MiniMax]:`/image_generation`,`aspect_ratio` + `n`, base64 is required, the error is in `base_resp`.
- * - [Xai]: `/images/generations` and `/images/edits` are both JSON, the ratio is `aspect_ratio`, and `size` is not included.
+ * Each company's own interface for image output (all require direct image return upon request), according to the official documentation (verified December 2026):
+ * - [DashScope] Hundred Refinements: Wanxiang 2.7 / 2.6, Qianwen images, POST `/api/v1/services/aigc/multimodal-generation/generation`, image at `output.choices[].message.content[].image`.
+ * - [Seedream] Volcano Ark: `/images/generations`, similar to OpenAI, `size` writes "width x height", with `watermark:false`, reference image placed `image`.
+ * - [[Zhipu] Wisdom Score: `/images/generations`, one sheet at a time, returns `data[].url`.
+ * - [SiliconFlow] Silicon-based flow: `/images/generations`, but the field is `image_size`, back to `images[].url` (valid for 1 hour).
+ * - [MiniMax]: `/image_generation`, `aspect_ratio` + `n`, requires base64, error is in `base_resp`.
+ * - [Xai]: Both `/images/generations` and `/images/edits` are JSON, with the scale `aspect_ratio`, and `size` is not accepted.
  */
 enum class ImageDialect {
     DashScope, Seedream, Zhipu, SiliconFlow, MiniMax, Xai;
 
-    /** What can this model do? Unrecognized models are those that are supported by all models. */
+    /** What can this model do? The unrecognized model is supported by all models. */
     fun capabilities(model: String): ImageCapabilities {
         val m = model.lowercase()
         return when (this) {
@@ -85,7 +85,7 @@ class VendorImageModel(
 
     private fun ImageReference.dataUrl() = "data:$mime;base64,${Base64.getEncoder().encodeToString(bytes)}"
 
-    /** The sizes required by each company: all within the range allowed by the official documents (total number of pixels, side length multiples). */
+    /** Sizes requested by each company: all within the official document limits (total pixels, side length multiple). */
     private fun size(aspect: ImageAspect, sep: String = "x"): String {
         val (w, h) = when (dialect) {
             ImageDialect.DashScope -> when (aspect) {

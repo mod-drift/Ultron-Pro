@@ -11,23 +11,23 @@ import com.wangzan101.ultronpro.core.device.shell.SetupStep
 import com.wangzan101.ultronpro.core.device.shell.SetupSuspect
 
 /**
- * The "cellular operation" guides, sets the text on the page and the notification (pure function, easy to test).
- * Use vernacular: only the words that are already in the phone settings (developer options, USB debugging, wireless debugging, pairing code) will appear, and terms such as adb, port, and shell will not be mentioned;
- * The exception is the words that users are asked to fill the port on the "wire debug" page when they cannot connect.
+ * "Phone Operations" guide, settings page, and text on notifications (pure functions, easy to test).
+ * In plain terms: only terms already present in the phone's settings (developer options, USB debugging, wireless debugging, pairing code) appear, without terms like adb, port, shell;
+ * The exception is when the connection cannot be reached, the user should fill in the port according to the "Wireless Debugging" page.
  */
 object PhoneSetupCopy {
     val TITLE: String get() = tr(R.string.phone_title)
     val INTRO: String get() = tr(R.string.phone_intro)
     val DIAGNOSTICS: String get() = tr(R.string.diagnostics_copy)
     val LATER: String get() = tr(R.string.phone_later)
-    /** The short title on the top bar of the lead page. */
+    /** Short header on the top bar of the guide page. */
     val BAR_TITLE: String get() = tr(R.string.phone_bar_title)
     val SKIP_NOTE: String get() = tr(R.string.phone_skip_note)
-    /** This environment cannot be set up for mobile phone operation (see [com.wangzan101.ultronpro.core.device.shell.PhoneSetupFlow.unavailable]): one sentence conclusion and one sentence reason. */
+    /** This environment cannot be set to mobile operation (see [com.wangzan101.ultronpro.core.device.shell.PhoneSetupFlow.unavailable]): one conclusion, one reason. */
     val UNAVAILABLE: String get() = tr(R.string.phone_unavailable)
     val UNAVAILABLE_REASON: String get() = tr(R.string.phone_unavailable_reason)
 
-    /** [brief] is a short description of the line in the list when it is not the turn or has been completed; when it is the turn, the complete [body] is displayed. */
+    /** [brief] is the short note on the line in the list when it has not been turned or has been completed; Display the full [body] when it's turn. */
     data class StepCopy(val title: String, val body: String, val action: String?, val done: String, val brief: String)
 
     fun step(s: SetupStep): StepCopy = when (s) {
@@ -65,13 +65,13 @@ object PhoneSetupCopy {
 
     val ACCESSIBILITY_SKIP: String get() = tr(R.string.phone_a11y_skip)
     val ACCESSIBILITY_SKIPPED: String get() = tr(R.string.phone_a11y_skipped)
-    /** The "jump" link that can help automatically is a step-by-step set-up. */
+    /** A "skip" link for automatic assistance without barriers: Skip means setting it up step by step yourself. */
     val ACCESSIBILITY_SKIP_MANUAL: String get() = tr(R.string.phone_a11y_skip_manual)
-    /** When the developer option opens automatically, you can go to the link on your mobile phone. */
+    /** When developer options can be opened automatically, go to the "About Phone" link yourself. */
     val DEV_MANUAL: String get() = tr(R.string.phone_dev_manual)
     val TROUBLE: String get() = tr(R.string.phone_trouble)
 
-    /** The line in the current step of "Fulling the Problem?": what about the rare ones? */
+    /** Current step: "Encountered a problem?" A few lines stored inside: What to do about rare situations. */
     fun trouble(s: SetupStep, assistedDeveloper: Boolean, autoRead: Boolean): List<String> = when (s) {
         SetupStep.DeveloperOptions ->
             if (assistedDeveloper) listOf(tr(R.string.phone_trouble_lock))
@@ -82,25 +82,25 @@ object PhoneSetupCopy {
         SetupStep.PairingCode -> if (autoRead) listOf(AUTO_READ_FALLBACK) else emptyList()
         SetupStep.Connect -> emptyList()
     }
-    /** This is where the system blocks access when opening accessibility (common for apps that have not been installed from the app store). */
+    /** The system blocks access when you can't open it (which is common for apps not installed from the app store). */
     val APP_INFO: String get() = tr(R.string.phone_app_info)
 
-    /** Pairing step: ULTRON-PRO reads the code by itself when barrier-free is on. */
+    /** Pairing step: ULTRON-PRO reads the code automatically while running without obstacles. */
     val AUTO_READ_HINT: String get() = tr(R.string.phone_auto_read)
-    /** Fallback when the message cannot be read: The code-filling notification is quietly placed in the notification bar from the beginning. */
+    /** Fallback when you can't read it: the code notification is quietly placed in the notification bar from the start. */
     val AUTO_READ_FALLBACK: String get() = tr(R.string.phone_auto_read_fallback, NOTIFY_ENTER_TITLE)
-    /** The three-step icon when accessibility is not turned on: click the pairing button of the system, see the notification that pops up at the top, and fill in the code in the notification. */
+    /** Three-step diagram when accessibility is off: tap the system's pairing button, check the notification that pops up at the top, and enter the code in the notification. */
     val NOTIFY_GUIDE: List<String> get() = listOf(
         tr(R.string.phone_guide_1), tr(R.string.phone_guide_2), tr(R.string.phone_guide_3, NOTIFY_ACTION),
     )
 
-    /** A brief summary of the steps to read the switch: Some mobile phones cannot read it or cannot read it accurately. The user confirms that it is turned on and goes down. */
+    /** Backup for the few steps of the reading switch: some phones cannot read or are inaccurate; if the user confirms it is turned on, it proceeds immediately. */
     val TURNED_ON_NEXT: String get() = tr(R.string.phone_turned_on_next)
-    /** When you click back to a previous step to redo it, go back if you don’t change it. */
+    /** When redoing a previous step, if you don't change it, go back. */
     val REVISIT_BACK: String get() = tr(R.string.phone_revisit_back)
     val REVISIT_NOTE: String get() = tr(R.string.phone_revisit_note)
 
-    /** When pairing and connection are unsuccessful, how do you describe the step where you are most likely to have to go back and redo it? */
+    /** When pairing or connection fails, what to say about the most likely step to redo it? */
     fun suspect(s: SetupSuspect): String = when {
         s.step == SetupStep.DeveloperOptions -> tr(R.string.phone_suspect_dev)
         s.unreadable -> tr(R.string.phone_suspect_wireless_unreadable)
@@ -111,12 +111,12 @@ object PhoneSetupCopy {
     val PORT_FOUND: String get() = tr(R.string.phone_port_found)
     val NEED_NOTIFICATIONS: String get() = tr(R.string.phone_need_notif)
     val ALLOW_NOTIFICATIONS: String get() = tr(R.string.explain_notif)
-    /** The "Pymmetry" notice was turned off: the pair code could not be filled, so open it first. */
+    /** "Matching" notifications are turned off: Unable to fill in the matching code, open it first. */
     val PAIRING_CHANNEL_OFF: String get() = tr(R.string.phone_pairing_channel_off, CHANNEL_NAME)
     val OPEN_PAIRING_CHANNEL: String get() = tr(R.string.phone_open_pairing_channel, CHANNEL_NAME)
-    /** The " pairing" notification was not popped by the user: it can also be pulled down and filled in, with one reminder and an entry. */
+    /** The "Pairing" notification is set by the user to not pop up: you can also scroll down to fill it out, only remind you of a sentence and provide an entry. */
     val PAIRING_LOWERED: String get() = tr(R.string.phone_pairing_lowered, CHANNEL_NAME)
-    /** The notice allowed, but the "mission results" "need you to handle" were not translated into a popping: no steps ahead, but to be clear. */
+    /** Notifications are allowed, but "Need you to handle this" and "Task results" are set to not pop up: don't block the next steps, but make it clear. */
     val HEADS_UP_LOWERED: String get() = tr(R.string.phone_heads_up_lowered)
     val OPEN_HEADS_UP: String get() = tr(R.string.heads_up_action)
     val MANUAL_TOGGLE: String get() = tr(R.string.phone_manual_toggle)
@@ -129,33 +129,33 @@ object PhoneSetupCopy {
     val PORT_INVALID: String get() = tr(R.string.phone_port_invalid)
 
     val WORKING: String get() = tr(R.string.phone_working)
-    /** The port was not found through the previous methods, and the machine is being scanned. */
+    /** None of the previous methods found the port, now scanning the local machine. */
     val SCANNING_PORTS: String get() = tr(R.string.phone_scanning_ports)
-    /** If the connection fails, the user will fill out the port on the " Wireless Debug" page. */
+    /** If the connection fails, let the user fill in the port on the "Wireless Debugging" page. */
     val CONNECT_PORT_LABEL: String get() = tr(R.string.phone_connect_port_label)
     val CONNECT_PORT_HINT: String get() = tr(R.string.phone_connect_port_hint)
     val CONNECT_PORT_SUBMIT: String get() = tr(R.string.phone_connect_port_submit)
     val SUCCESS_LINE: String get() = tr(R.string.phone_success)
     val SUCCESS_SUB: String get() = tr(R.string.phone_success_sub)
-    /** Reminder at the bottom of the success page: How to get the assistant back after restarting the phone, see how it started last time. */
+    /** Reminder at the bottom of the success page: How to get the assistant back after restarting your phone, see how it was last started. */
     fun successNote(restart: HelperRestart): String = when (restart) {
         HelperRestart.UsbCommand -> tr(R.string.phone_success_note_usb)
         HelperRestart.LocalPort -> tr(R.string.phone_success_note_local)
         HelperRestart.Shizuku -> tr(R.string.phone_success_note_shizuku)
         HelperRestart.Wireless, HelperRestart.None -> tr(R.string.phone_success_note)
     }
-    /** The bottom button after the last successful step of getting started for the first time; what comes in from the settings is [SUCCESS_DONE]. */
+    /** The bottom button after the first successful final step; Entering from the settings is [SUCCESS_DONE]. */
     val START_USING: String get() = tr(R.string.phone_start_using)
     val SUCCESS_DONE: String get() = tr(R.string.done)
 
-    /** Another way: Use a computer to start the assistant via a USB data cable (the command itself is not translated). Appears only when needed; [USB_ASK] is the line in the wireless debugging step that allows the user to call it out. */
+    /** Another approach: use a computer to start an assistant via a USB data cable (the command itself is not translated). Appear only when needed; [USB_ASK] is the line in the wireless debugging step that the user calls out themselves. */
     val USB_ASK: String get() = tr(R.string.phone_usb_ask)
     val USB_TITLE: String get() = tr(R.string.phone_usb_title)
     val USB_BODY: String get() = tr(R.string.phone_usb_body)
     val USB_COPY: String get() = tr(R.string.phone_usb_copy)
     val USB_COPIED: String get() = tr(R.string.phone_usb_copied)
 
-    /** The title and description of the "Culture to Start" card: The assistant started with this order, said to run again, not "can't debug the radio." */
+    /** The title and description of the "Switch to Computer Startup" card state: The assistant was originally started with this command, so it said to run again, not "Unable to open wireless debugging." */
     fun usbCard(restart: HelperRestart): Pair<String, String> =
         if (restart == HelperRestart.UsbCommand || restart == HelperRestart.LocalPort) tr(R.string.phone_usb_again_title) to tr(R.string.phone_usb_again_body)
         else USB_TITLE to USB_BODY
@@ -249,11 +249,11 @@ object PhoneSetupCopy {
         BuiltinShellFix.RunUsbCommand -> USB_COPY
     }
 
-    // ---------- Setting page ----------
+    // ---------- Settings Page ----------
 
     val RECONNECT: String get() = tr(R.string.phone_reconnect)
 
-    /** Already paired, but not connected or the assistant is lost: just click and use the paired key to connect again without going back to the boot page. */
+    /** Paired, but just not connected or the assistant is lost: just tap the paired key and reconnect, no need to return to the guide page. */
     fun canReconnect(s: BuiltinShellStatus): Boolean =
         s is BuiltinShellStatus.Failed &&
             s.fix == BuiltinShellFix.Retry &&
@@ -264,9 +264,9 @@ object PhoneSetupCopy {
     val ROW_SUBTITLE: String get() = tr(R.string.phone_row_sub)
 
     /**
-     * The line of "higher" status.[usbDebugging] When it's closed,,Also a reminder in running:It's broken. Wi-Fi It'll stop.(The long run. root or Shizuku Not up. Wi-Fi,Do Not Remind)。
-     * [rootStart]: The doordog is starting with su (user opens "start with root" and is able to use it), and is connected to say it is starting with root.
-     * [shizukuStart]: At this moment, priority is given to starting the assistant via Shizuku.
+     * The description of the status line in "Advanced." [usbDebugging] When turned off, it will also remind you during runtime: Wi-Fi will stop if disconnected (if rooted or started by Shizuku, it does not rely on Wi-Fi and will not be reminded).
+     * [rootStart]: Watch dog is activated via the assistant (the user has enabled "Root Boot" and it works), and when connecting, it says it is starting with root.
+     * [shizukuStart]: At this moment, priority is given to Shizuku as the assistant.
      */
     fun statusLine(
         s: BuiltinShellStatus,
@@ -289,7 +289,7 @@ object PhoneSetupCopy {
         is BuiltinShellStatus.Failed -> when (s.reason) {
             BuiltinShellFailure.NoWifi -> NO_WIFI_LINE
             BuiltinShellFailure.WifiNotAllowed -> tr(R.string.phone_line_joined, failure(s.reason).title, WIFI_NOT_ALLOWED_LINE)
-            // Stop and ask the user to take action: directly tell how to start again
+            // If you stop and ask users to take action: just tell them how to make a comeback
             BuiltinShellFailure.UsbHelperStopped, in ROOT_FAILURES, in SHIZUKU_FAILURES -> failure(s.reason).body
             else -> failure(s.reason).title
         }
@@ -300,7 +300,7 @@ object PhoneSetupCopy {
     val SHIZUKU_STARTING_LINE: String get() = tr(R.string.phone_shizuku_line_starting)
     val SHIZUKU_RUNNING_LINE: String get() = tr(R.string.phone_shizuku_line_running)
 
-    /** The reasons why the "root" is not used are the state line, the banners are all straight why, and what to do. */
+    /** Several reasons why "starting with root" might not work: the status line and banner directly state why and what to do. */
     val ROOT_FAILURES = setOf(
         BuiltinShellFailure.RootDenied, BuiltinShellFailure.RootNoAnswer, BuiltinShellFailure.RootUnavailable, BuiltinShellFailure.RootNoShellUid,
     )
@@ -328,15 +328,15 @@ object PhoneSetupCopy {
     val ROOT_COMMANDS_NOTE: String get() = tr(R.string.phone_root_commands_note)
     val ROOT_PENDING: String get() = tr(R.string.phone_root_pending)
 
-    /** Root entry in Advanced and Others: Assistant automatic startup is a capability, and the command switch status is explained separately. */
+    /** Advanced and other Root entry points: Assistant auto-start is a capability, with the command toggle status explained separately. */
     fun rootEntryLine(commands: Boolean): String =
         tr(if (commands) R.string.phone_root_entry_on else R.string.phone_root_entry_off)
 
-    /** The Root status card only refers to competence and assistant authorization; the failed retest is placed below the pointer assistant line, rather than here, writing "tick here". */
+    /** The root status card only states abilities and assistant authorization; Retry actions after failure are placed in the clickable assistant row below, not "click here" here. */
     fun rootStatusLine(grant: RootGrant): String =
         tr(if (grant == RootGrant.Granted) R.string.phone_root_authorized else R.string.phone_root_unauthorized)
 
-    /** Automatic start line: If not authorized, click here to authorize. After authorization, it will automatically restore. If it fails, it will explain how to try again. */
+    /** Automatic start line: If not authorized, click here to authorize; after authorization, automatic recovery will be provided; if failure, instructions on how to retry. */
     fun rootStartLine(grant: RootGrant): String = when (grant) {
         RootGrant.Pending -> ROOT_PENDING
         RootGrant.Denied -> tr(R.string.phone_root_denied_sub)
@@ -346,7 +346,7 @@ object PhoneSetupCopy {
         RootGrant.Granted -> tr(R.string.phone_root_start_sub)
     }
 
-    /** The following line is a description of the line "to allow ULTRON-PRO to execute the root command". */
+    /** The instructions below the line "Allow ULTRON-PRO to execute root commands." */
     fun rootCommandsLine(on: Boolean, grant: RootGrant): String = when {
         grant == RootGrant.Pending -> ROOT_PENDING
         !on && (grant == RootGrant.Denied || grant == RootGrant.NoAnswer) -> tr(R.string.phone_root_commands_denied)
@@ -358,7 +358,7 @@ object PhoneSetupCopy {
     val REPAIR: String get() = tr(R.string.phone_repair)
     val REPAIR_SUBTITLE: String get() = tr(R.string.phone_repair_sub)
 
-    // ---------- Dialog page (when mobile operation is not available) ----------
+    // ---------- Conversation page (when mobile operation is unavailable) ----------
 
     val DEGRADED_LINE: String get() = tr(R.string.phone_degraded)
     val DEGRADED_ACTION: String get() = tr(R.string.chat_go_settings)
@@ -369,10 +369,10 @@ object PhoneSetupCopy {
     val NOTIFY_ENTER_TITLE: String get() = tr(R.string.phone_notify_enter_title)
     val NOTIFY_ENTER_TEXT: String get() = tr(R.string.phone_notify_enter_text)
     val NOTIFY_WINDOW_FOUND: String get() = tr(R.string.phone_notify_window_found)
-    /** If the number is not 6 digits: I said in the notice on the spot that I will not try. */
+    /** If you don't fill in a 6-digit number, say in the notification on the spot, 'Don't try.' */
     val NOTIFY_CODE_INVALID: String get() = tr(R.string.phone_notify_code_invalid)
 
-    /** What does the notification say when the pairing phase is unsuccessful: the code is incorrect, expired, or the window is closed, you have to get a new code and fill it in again. */
+    /** If the pairing phase fails, the notification says: if the code is incorrect, expired, or if the window closes, you have to get a new code and fill it out again. */
     fun notifyRetry(f: BuiltinShellFailure): String = when (f) {
         BuiltinShellFailure.WrongCode -> tr(R.string.phone_notify_retry_code)
         BuiltinShellFailure.PairingWindowClosed -> tr(R.string.phone_notify_retry_window)

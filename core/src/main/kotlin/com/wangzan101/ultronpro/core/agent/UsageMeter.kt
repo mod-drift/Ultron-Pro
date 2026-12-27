@@ -7,17 +7,17 @@ import com.wangzan101.ultronpro.core.model.Usage
 import kotlin.math.ceil
 
 /**
- * How big will the next request be (system prompt word + tool definition + message, the same caliber as [ContextLimits]), the fixed overhead is only counted once:
+ * How large is the entire next request (system prompt + tool definition + message, same as [ContextLimits]), and fixed overhead is calculated only once:
  *
- * - With anchor point (the latest reply with real usage of the same model): the input token of that request (reported by the service provider, including the prompt word and tool definition at that time)
- * + The output that will be sent out again in this reply (the output minus the thinking token reported separately by the service provider, thinking does not count as context growth)
- * + An estimate of subsequent messages + An estimate of how fixed overhead has changed since that time (expanding a set of tools, etc.).
- * - No anchor point (first step, changed model, just compressed): message + fixed overhead, all estimated.
+ * - Anchor (the most recent reply from the same model with actual usage): the input token for that request (reported by the service provider, including the prompt and tool definition at that time)
+ *   + The output sent out in this reply (output minus the thought tokens separately reported by the service provider; thinking does not count as context growth)
+ *   + Estimate subsequent messages + Estimate fixed overhead changes since that time (a set of tools and similar setups).
+ * - No anchors (Step 1, model changed, just compressed): message + fixed overhead, all estimated.
  *
  * The estimate is always [TokenEstimate] multiplied by the same calibration ratio [scale] (see [ContextCompressor.scale]).
  */
 internal object UsageMeter {
-    /** The actual cost of a reply, and the estimated fixed cost of making that request (not multiplied by the ratio). */
+    /** The actual usage of a single reply and the estimated fixed overhead at the time of the request (unmultiplied ratio). */
     data class Anchor(val usage: Usage, val overhead: Int)
 
     fun of(messages: List<Message>, overhead: Int, scale: Double, anchorOf: (Message) -> Anchor? = { null }): Int {
@@ -28,7 +28,7 @@ internal object UsageMeter {
         return a.usage.inputTokens + resent(a.usage) + estimate(later, scale)
     }
 
-    /** The part of the reply that will be sent out as input next time: the output minus the thought token reported separately. */
+    /** The part in the reply that will be input and sent out next time: output minus the separately reported thinking token. */
     fun resent(u: Usage): Int = (u.outputTokens - u.reasoningTokens).coerceAtLeast(0)
 
     fun estimate(tokens: Int, scale: Double): Int = ceil(tokens * scale).toInt()

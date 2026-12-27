@@ -75,8 +75,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The things held on the page side of a call: conversation, whether there are tasks being done at the front desk ([busy]), hands-free, transcription, the conversation flow on the screen, and whether the page is displayed at the moment;
- * [screens] is a task session with a virtual screen (or a web page) at this time, where "see the picture" is displayed on the taskcard; [frames] gives a real-time picture of the screen by the task.
+ * The objects held on the page side of a call are: conversation, whether there are tasks in the foreground ([busy]), hands-free, transcription, the conversation flow on the screen, and whether the page is displayed at the moment;
+ * [screens] is a task session with a virtual screen (or web page) at the moment, and the task card displays "View Screen" accordingly; [frames] presses the task to give a real-time picture of that screen.
  */
 @Stable
 class VoiceCallHolder(
@@ -87,26 +87,26 @@ class VoiceCallHolder(
     val feed: VoiceCallFeed,
     val screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     val frames: (String) -> StateFlow<Bitmap?>? = { null },
-    /** Click this for subsequent conversations: call recording and jumping back to chat. */
+    /** This ongoing conversation: call logs, jump back to chat, click on it. */
     val conversationId: String = "",
 ) {
     /** The number of this call (the one in the call record). */
     val callId: String get() = transcript.callId
 
-    /** The screen of which task is being viewed on the call page (task session number); hide it and then bring it back to continue viewing. */
+    /** Which task is being viewed on the call page (task session number); hide it and then bring it back to continue viewing. */
     var watching by mutableStateOf<String?>(null)
 }
 
-/** Which stage the call page is at at the moment: access control (no call yet) or in call. */
+/** What stage is the call page at this moment: access control (no call yet) or in call. */
 sealed interface VoiceCallStage {
     data class Gate(val stage: VoiceCallGateStage) : VoiceCallStage
     data class InCall(val call: VoiceCallHolder) : VoiceCallStage
 }
 
 /**
- * Assembly and status control of call page. All production dependencies are injected ([deps]); a call starts from [start]:
+ * Assembly and status control of the call page. All production dependencies are injected ([deps]); a call starts from [start]:
  * Lack of credentials/lack of permissions for advanced access control, the session will be created only after all the credentials are provided. The call follows the foreground of this conversation: the front-end tool for model adjustment is executed by [VoiceDeskBridge],
- * Always launch in the call coroutine domain, not in the session event loop, etc.; the report of the background task is handed back to the call by the front desk.
+ * Always launch in the call coroutine domain, not in the session event loop; the report of the background task is handed back to the call by the front desk.
  */
 @Stable
 class VoiceCallController(
@@ -120,10 +120,10 @@ class VoiceCallController(
 
     /** Put the call page to the top (return to it if it is in the page stack, push it in if it is not there); the host takes the navigation. */
     var showPage: () -> Unit = {}
-    /** The call page leaves the page stack (it returns one page when it is at the top); the host picks up the navigation. */
+    /** The call page leaves the page stack (back one page when it is at the top); the host picks up the navigation. */
     var hidePage: () -> Unit = {}
 
-    /** There is an uncompleted call (calculated in connection with the pass, the in-line, the error, etc.): other pages top this way show "Calling back." */
+    /** If there is an unfinished call (retries including ongoing, connected, error, etc.): "Call in progress·Return to call" will be displayed at the top of other pages accordingly. */
     val live: VoiceCallHolder?
         get() = (stage as? VoiceCallStage.InCall)?.call?.takeIf { it.session.state.value !is VoiceCallState.Ended }
 
@@ -148,7 +148,7 @@ class VoiceCallController(
         if (realtime.migrated) runCatching { realtime.credentials() }.getOrNull()
         else deps.credentials(profile.id)
 
-    /** Remove the coroutine domain of the current call (change to a new one, put away the final call, when the host leaves); the session itself is already in the final state or the callee will end in the final state first. */
+    /** Dismantle the coroutine domain of the current call (change to a new one, put away the final call, when the host leaves); the session itself is already in the final state or the callee will end in the final state first. */
     private fun cancelCallScope() {
         callScope?.cancel()
         callScope = null
@@ -163,7 +163,7 @@ class VoiceCallController(
                 showPage()
                 return
             }
-            // The final call is about to be replaced by a new pass or a door ban: the lead is releasing its audio route
+            // The final call will be replaced by a new call or access control: first release its audio routing idempotently.
             runCatching { current.call.audioRoute.end() }
         }
         if (standard()) {
@@ -183,7 +183,7 @@ class VoiceCallController(
             stage = VoiceCallStage.Gate(VoiceCallGateStage.NeedCredentials)
             return
         }
-        // The protocol does not support silent calls in application, door-bar pages are indicated and attracted to configuration
+        // The protocol does not support silent failure when calling within the application. The access control page explains and leads to configuration.
         if (!profile.protocol.supportsInAppCall) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
@@ -199,7 +199,7 @@ class VoiceCallController(
         }
     }
 
-    /** The result of the system permission box: it was provided directly; it was not given and no longer asked, and changed to " go settings". */
+    /** The result of the system permission box: if it is given, open it directly; if it is not given and do not ask again, change to "Go to settings". */
     fun onPermissionResult(granted: Boolean) {
         if (granted) {
             openCall()
@@ -211,7 +211,7 @@ class VoiceCallController(
         }
     }
 
-    /** Check again when returning to the front desk: open the permission directly in the settings. */
+    /** Check again when you return to the front desk: open the permissions directly in the settings. */
     fun onResume() {
         val current = stage
         if (current is VoiceCallStage.Gate && (current.stage == VoiceCallGateStage.NeedPermission || current.stage == VoiceCallGateStage.PermissionDenied) && micGranted()) openCall()
@@ -225,13 +225,13 @@ class VoiceCallController(
                 hidePage()
                 when (current.call.session.state.value) {
                     is VoiceCallState.Ended -> {
-                        // Final call discarded: release audio route (state wired, end, etc.)
+                        // The final call is discarded: release the audio route (it may have been released in the state monitoring, end is idempotent)
                         runCatching { current.call.audioRoute.end() }
                         stage = null
                         cancelCallScope()
                     }
                     is VoiceCallState.Failed -> {
-                        // Failed not to try to close directly: to close the terminal and to remove the page (end alone, no pages, user has to click again)
+                        // If it fails, it will be closed without retrying: the page will be demolished after the end state is reached (only end will not close the page, the user has to click it again)
                         current.call.session.end(EndReason.Hangup)
                         runCatching { current.call.audioRoute.end() }
                         stage = null
@@ -245,8 +245,8 @@ class VoiceCallController(
     }
 
     /**
-     * The mission card on the page was ordered: the call went on, the "run" of the mission was opened on the page and returned from there to the page;
-     * If the task has not started yet (queued) and cannot be found, it will return to the session in which that task was opened.
+     * Click the task card on the call page: the call continues, open the "Running Process" of that task on the call page, and return to the call page from there;
+     * It has not started running yet (it is in the queue), and if it cannot find the running task, it will return to the session in which that task was opened.
      */
     fun openTask(taskId: String, phase: DeskTaskPhase) {
         val run = VoiceCallTaskLink.runFor(phase, deps.liveRun(taskId)) { deps.turns(taskId) }
@@ -254,25 +254,25 @@ class VoiceCallController(
     }
 
     /**
-     * The host is about to leave: hang up the unfinished call and release the audio routing, and write NonCancellable in close.
+     * The host is about to leave: the unfinished call is hung up and the audio routing is released, and the NonCancellable transliteration is completed in close.
      * When the host is destroyed, the LaunchedEffect monitoring session status in [VoiceCallHost] has been canceled and Ended cannot be received.
-     * Audio routing can only be released here, otherwise the hot-plug callback and communication device coverage will remain until the end of the process.
+     * The audio route can only be released here, otherwise the hot-plug callback and communication device coverage will remain until the end of the process.
      */
     fun teardown() {
         val current = stage as? VoiceCallStage.InCall ?: return
-        // Each step is a separate one: session.end without passing through the circuit release and role area /
+        // Each step is independent: session.end throws an exception and does not skip route release and scope/translation ending.
         runCatching {
             if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
         }
         runCatching { current.call.audioRoute.end() }
         stage = null
         cancelCallScope()
-        // The status collection was also lost after the page was destroyed: write back here to go to the bottom
+        // After the page is destroyed, the status collection is also gone: write it back here to tell the story. Wait for the conversation to end first (the last transcribed paragraph will be included in the aggregation first),
         // close is idempotent and NonCancellable, has been written without duplication, and has been written even if the domain is canceled.
         val session = current.call.session
         val transcript = current.call.transcript
-        // It must be on a longer-than-page field: teardown only triggers when the combination is destroyed, and deps.scope is being cancelled
-        // There, the launch function is not executed and join will be thrown away because the parent domain is cancelled
+        // It must be hung on a scope that outlives the page: teardown is only triggered when the combination is destroyed, at which time deps.scope is being cancelled.
+        // There, the function body of launch will not be executed at all, and join will also be thrown away due to the cancellation of the parent scope.
         deps.appScope.launch {
             session.awaitFinished()
             transcript.close()
@@ -280,7 +280,7 @@ class VoiceCallController(
     }
 
     private fun openCall() {
-        // The old one is replaced by a new one: the first one, the first one, releases its audio route
+        // The old one needs to be replaced by the new one: first release its audio routing idempotently (the status monitor has already been released in the normal final state)
         (stage as? VoiceCallStage.InCall)?.let { runCatching { it.call.audioRoute.end() } }
         cancelCallScope()
         val standard = standard()
@@ -289,9 +289,9 @@ class VoiceCallController(
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
         }
-        // The call then starts its session (received its front desk when stopping in the mission session); the mission and transliteration are below when there is no session.
+        // The call then initiates its session (receives its foreground session when parked in a task session); when there is no session, it takes one line, and the task and transcription are hung under it.
         val conversation = VoiceCallConversation.pick(deps.conversationId(), deps.deskParent, deps.newConversation)
-        // ♪ And the conversation is over ♪
+        // Save while talking: write into the session after one round of talking (hang on the application-level scope, and finish writing even if the conversation page is gone)
         val transcript = VoiceCallTranscript(
             conversationId = { conversation },
             appendTurn = deps.appendTurn,
@@ -299,13 +299,13 @@ class VoiceCallController(
             recordCall = deps.recordCall,
         )
         val desk = deps.desks.desk(conversation)
-        // This is the only page that starts with the blank; the entire conversation is on the chat page
+        // The call page starts with a blank page each time and only contains this call; the entire conversation is on the chat page.
         val feed = VoiceCallFeed()
         val echoWindow = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(echoWindow)
         val executor = deps.desks.executor(conversation, gate)
         val bridge = VoiceDeskBridge(desk, executor, { currentRealtime }, ::deskReportSpeech, onSpoken = echoWindow::append)
-        // The callback of the session needs to tell the session back (the typing result has been displayed): declare it first and build it below
+        // The callback of the session needs to tell the session back (the typing result is shown): declare it first and build it below
         lateinit var session: VoiceCallSession
         val idleMinutes = VoiceModelEnvironment.get(deps.context).catalog.state.value.selections.idleMinutes
         val callScope = CoroutineScope(SupervisorJob(deps.scope.coroutineContext[kotlinx.coroutines.Job]) + Dispatchers.Default)
@@ -333,7 +333,7 @@ class VoiceCallController(
                 val profile = profile!!
                 val credentials = activeCredentials(profile)
                     ?: throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH)
-                // The real-time model does not have a background note for each round: the taskboard and related memory are placed in the instructions at the beginning (remember is retrieved once in the last sentence of the session)
+                // The real-time model does not have background notes for each round: put the task board and related memories into the description at the beginning (the memory is retrieved based on the most recent user's original words in this conversation),
                 // Subsequent changes will be reported and read to it by the front desk.
                 val board = deps.desks.background(conversation).opening(deps.turns(conversation)).orEmpty().take(MAX_OPENING_BOARD_CHARS)
                 VolcRealtimeClient(endpoint = profile.endpoint).connect(
@@ -350,7 +350,7 @@ class VoiceCallController(
             },
             greeting = tr(R.string.voicecall_greeting),
             echoWindow = echoWindow,
-            // How long has it been since we've had the minutes in "Telephones"?
+            // How long does it take for the call to hang up without new content: The number of minutes set in "Call Mode", 0 means it will not hang up automatically.
             idleMs = idleMinutes.takeIf { it > 0 }?.let { it * 60_000L },
             idleCue = VOICECALL_IDLE_CUE,
             idleLine = tr(R.string.voicecall_idle_line),
@@ -363,7 +363,7 @@ class VoiceCallController(
             },
             onTypedText = { text ->
                 callScope.launch {
-                    // Real-time session does not contain text: the type type is given as a task, and the result is in this sentence
+                    // Real-time conversations do not accept text: the typed words are sent as a task, and the result is said locally.
                     val result = bridge.dispatchTyped(text)
                     startedTask(result)?.let(transcript::onTask)
                     typedDeskResult(result).let {
@@ -383,7 +383,7 @@ class VoiceCallController(
             },
             onAssistantDraft = feed::onAssistantDraft,
         )
-        // Service denied second call when an active session is in place: destroy the new session immediately and not allow it to take up audio
+        // The service refuses the second pass when there is already an active session: destroy the new session immediately to prevent it from occupying the audio
         val attached = runCatching { deps.attachService(session) }.getOrElse {
             session.end(EndReason.Hangup)
             return
@@ -392,13 +392,13 @@ class VoiceCallController(
             session.end(EndReason.Hangup)
             return
         }
-        // The call is still alive, and when it's over, the chat pages are back and the report is not in the bottom
+        // When the call is alive, connect to the front desk; when it is over (the same goes for hiding the page), release it and take the chat page back, so subsequent reports will no longer fall into your pocket.
         callScope.launch(start = CoroutineStart.UNDISPATCHED) {
             bridge.attachWhileLive(session.state)
-            // It's the next thing you know
+            // At this time, it has been changed to the next call and its conversation will not be affected.
             if (this@VoiceCallController.callScope === callScope) currentRealtime = null
         }
-        // The front desk taskboard goes into the conversation stream: one card per mission, progress plus steps; the mission moves forward and counts new elements in the call, and the time is recounted silently
+        // The task board at the front desk enters the conversation flow: each task has a card, and the progress is added to the steps; the progress of the task is also considered as new content in the call, and the timer is restarted after hanging up silently.
         callScope.launch {
             desk.active.collect {
                 feed.onTasks(it)
@@ -422,12 +422,12 @@ class VoiceCallController(
     }
 
     private companion object {
-        /** The maximum number of words that can be placed in the task board and memory in the real-time session opening instructions (there is an upper limit on the total length of the instructions). */
+        /** The maximum number of words that can be placed in the task board and memory in the real-time session opening instructions (there is a limit to the total length of the instructions). */
         const val MAX_OPENING_BOARD_CHARS = 4_000
     }
 }
 
-/** The production dependencies of the call page; they are all functions, and the host (the layer where ChatScreen is located) is filled in according to the App container. */
+/** The production dependencies of the call page are all functions, and the host (the layer where ChatScreen is located) is filled in according to the App container. */
 class VoiceCallDeps(
     val context: android.content.Context,
     val scope: CoroutineScope,
@@ -436,40 +436,40 @@ class VoiceCallDeps(
     val profile: () -> CallVoiceProfile,
     val credentials: (String) -> VolcRealtimeCredentials?,
     val foregroundResumed: StateFlow<Boolean>,
-    /** The foreground of each session: the one that initiates the session after the call. */
+    /** The foreground of each session: the one that initiated the session after the call. */
     val desks: DeskRegistry,
     val conversationId: () -> String?,
-    /** When no conversation is initiated (the chat page is a blank new conversation, opened directly from the capsule), it occupies a conversation, and the chat page also stops at this one; its number is returned. */
+    /** When no conversation is initiated (the chat page is a blank new conversation, opened directly from the capsule), a conversation is occupied, and the chat page also stops at this one; its number is returned. */
     val newConversation: () -> String,
-    /** Which foreground session the task session sent by the front desk belongs to; if it is not a task session, it is null. */
+    /** Which foreground session the task session dispatched by the foreground belongs to; if it is not a task session, it is null. */
     val deskParent: (String) -> String? = { null },
-    /** An existing round of a conversation, the standard mode opens with the thinking model connected to the previous text. */
+    /** A conversation has an existing turn, and the standard mode opens with the thinking model connected to the previous text. */
     val turns: (String) -> List<ChatTurn>,
     val appendTurn: suspend (String, ChatTurn) -> Unit,
-    /** Keep a call record for the session (one when connected, and completed when hung up). */
+    /** Record a call record for the session (one record when connected, and the end when hung up). */
     val recordCall: suspend (String, com.wangzan101.ultronpro.chat.ConversationCall) -> Unit = { _, _ -> },
     val attachService: (VoiceCallSession) -> Boolean,
-    /** The personality (title and personality level) used by the front desk at the moment, taken once each time the call is connected. */
+    /** The personality (title and personality level) used by the front desk at the moment is taken once each time the call is connected. */
     val persona: () -> DeskPersona = { DeskPersona() },
-    /** Open a session (click the task card and enter its session when the task is not running yet). */
+    /** Open a session (click the task card to enter its session when the task is not running yet). */
     val openConversation: (String) -> Unit = {},
-    /** Opens a run-in "run" on the page; returns from that page back to the page. */
+    /** Open the "running process" of a run on the call page; return from that page to return to the call page. */
     val openRun: (runId: String) -> Unit = {},
-    /** The call record of a session ([com.wangzan101.ultronpro.chat.ConversationCall]), updated as soon as it is written. */
+    /** The call record of a session ([com.wangzan101.ultronpro.chat.ConversationCall]) will be updated as soon as it is written. */
     val calls: (String) -> kotlinx.coroutines.flow.Flow<List<com.wangzan101.ultronpro.chat.ConversationCall>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
     /** Go to the beginning of the conversation and call in the chat page (click on one in the call history). */
     val openCallRecord: (conversationId: String, callId: String) -> Unit = { _, _ -> },
-    /** This task (session number) is running at the moment; if it is not running, it is null. */
+    /** The current run of this task (session number); null if not running. */
     val liveRun: (String) -> String? = { null },
-    /** There is a virtual screen or web page task session at the moment. */
+    /** There is now a virtual screen or web page task session. */
     val screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     /** The real-time picture of the screen for this task (session number); if it is not running, it is null. */
     val frames: (String) -> StateFlow<Bitmap?>? = { null },
-    /** Conversation usage meter; standard mode calls are counted against this conversation. */
+    /** Conversation usage meter; Standard mode calls are counted against this conversation. */
     val meter: (String) -> com.wangzan101.ultronpro.core.model.usage.ConversationMeter? = { null },
 )
 
-/** Call controller: The host ([VoiceCallHost]) and the call page ([VoiceCallScreen]) share this one, placed outside the navigation. */
+/** Call controller: The host ([VoiceCallHost]) and the call page ([VoiceCallScreen]) share this one and place it outside the navigation. */
 @Composable
 fun rememberVoiceCallController(deps: VoiceCallDeps): VoiceCallController {
     val context = LocalContext.current
@@ -490,8 +490,8 @@ fun rememberVoiceCallController(deps: VoiceCallDeps): VoiceCallController {
 
 /**
  * The host of the call (placed outside the navigation, always there): follow the changes of [openSignal] to start (or return to) the call; the three buttons of the access control, permission receipt,
- *Go back to the front desk and check again that everything has been answered. The call page itself is a page in the page stack ([VoiceCallScreen]), and [showPage]/[hidePage] connects to navigation.
- * The host does not sense the presence of the foreground service - keepaliveness is a matter of the service, here we only look at the session status.
+ * I went back to the front desk to double check and everything was answered. The call page itself is a page in the page stack ([VoiceCallScreen]), [showPage]/[hidePage] to navigate.
+ * The host does not sense whether the front-end service is present - keep-aliveness is a matter of the service, here we only look at the session status.
  */
 @Composable
 fun VoiceCallHost(
@@ -513,7 +513,7 @@ fun VoiceCallHost(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { controller.onResume() }
     DisposableEffect(controller) { onDispose { controller.teardown() } }
 
-    // State of the call forward: take over the no-di route and write down this route, restore the route and write back the transfer and call records (NonCancellable in close)
+    // The state of the call is advanced: the connection takes over the hands-free routing and records the call, the final state restores the routing and writes back the transcription and call records (NonCancellable in close)
     val call = (controller.stage as? VoiceCallStage.InCall)?.call
     LaunchedEffect(call) {
         if (call == null) return@LaunchedEffect
@@ -549,8 +549,8 @@ fun VoiceCallHost(
 }
 
 /**
- * Pages in the booth: this is the only page. Return keys, left tops, are all back pages (the call goes on, the other pages have the "Playing" on top);
- * Pointcards open "run" on them and return here. [onGone] is navigating when there is no call to play (process re-engineering, call has been removed).
+ * Call page in the page stack: only put this call. The return key and the collapse button on the upper left side all go back one page (the call continues, and there is a "Call in progress" message on the top of other pages);
+ * Click on the task card to open "Run Process" and return here. If there is no call to put (the process is rebuilt, the call has been torn down), exit this page directly, and [onGone] will go to the navigation.
  */
 @Composable
 fun VoiceCallScreen(controller: VoiceCallController, onGone: () -> Unit) {

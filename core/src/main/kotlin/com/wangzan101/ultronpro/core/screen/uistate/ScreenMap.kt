@@ -8,8 +8,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Spatial association of OCR with accessibility trees. The original tree / visibleText is still the basis; the nodes are not changed here, and the meaning of the icon is not inferred.
- * Only associate text that really falls within the operable node. No association will be output when overlapping controls cannot determine their ownership.
+ * OCR and the spatial association of accessibility trees. The original tree / visibleText is still the basis; Here, no nodes are changed, nor are the icons' meanings deduced.
+ * Only associate text that actually falls within the actionable node; do not output associations if overlapping controls cannot determine ownership.
  */
 internal object ScreenMap {
     private data class PositionedNode(val path: String, val node: UiTreeNode, val layer: Int) {
@@ -30,13 +30,13 @@ internal object ScreenMap {
 
         val linked = linkedMapOf<String, Pair<PositionedNode, MutableList<Int>>>()
         ocr.forEachIndexed { index, line ->
-            // The lower control covered by the upper window is not the owner of this line of visible text even if the coordinates coincide.
+            // Lower-level controls hidden by the upper window are not the owners of this line of visible text even if coordinates coincide.
             val topLayer = nodes.asSequence().filter { containsMost(it.node.bounds, line.bounds) }.maxOfOrNull { it.layer }
                 ?: return@forEachIndexed
             val candidates = controls.filter { it.layer == topLayer && containsMost(it.node.bounds, line.bounds) }
                 .sortedWith(compareBy<PositionedNode> { it.area }.thenByDescending { it.path.count { c -> c == '/' } })
             val best = candidates.firstOrNull() ?: return@forEachIndexed
-            // When two unrelated controls cover the same line and are similar in size, do not arbitrarily hang the text on one of them.
+            // When two unrelated controls cover the same line and are similar in size, do not arbitrarily attach text to one of them.
             if (candidates.drop(1).any { other -> other.area <= best.area * 12 / 10 &&
                     !isAncestor(other.path, best.path) && !isAncestor(best.path, other.path) }) return@forEachIndexed
             linked.getOrPut(best.path) { best to mutableListOf() }.second += index

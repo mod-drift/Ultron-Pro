@@ -15,10 +15,10 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Synthesize non-streaming sound model of complete WAV with system [TextToSpeech]. Each synthesis creates a new engine and synthesizes it into a temporary file after initialization.
- * Wait for the completion callback of [SystemTtsEngine.setOnUtteranceProgressListener] before reading out the bytes. Stop/shutdown will occur when completion, error or cancellation.
+ * Non-streaming sound model for synthesizing complete WAV with system [TextToSpeech]. Each synthesis creates a new engine and synthesizes it into a temporary file after initialization.
+ * Wait for the completion callback of [SystemTtsEngine.setOnUtteranceProgressListener] before reading out the bytes. Stop/shutdown is required for completion, error or cancellation.
  * After returning [TtsResponse], it will be played by the existing [VoicePlayer] without opening a new playback path or background service. Initialization and synthesis each have upper limits,
- * Failure to press timeout when the engine does not respond or dies midway. Which engine to use is determined by [engineFactory] (the adapter is built according to [com.wangzan101.ultronpro.voice.model.TtsBinding.engine] in the directory).
+ * Pressing timeout fails when the engine does not respond or dies midway. Which engine to use is determined by [engineFactory] (the adapter is built according to [com.wangzan101.ultronpro.voice.model.TtsBinding.engine] in the directory).
  */
 class SystemTtsModel(
     private val context: Context,
@@ -37,7 +37,7 @@ class SystemTtsModel(
         return try {
             val ready = CompletableDeferred<Int>()
             engine.init { ready.complete(it) }
-            // The engine didn't respond. It didn't wait
+            // The engine does not respond (the process cannot start or is killed) and does not wait forever.
             val status = withTimeoutOrNull(initTimeoutMs) { ready.await() }
                 ?: throw VoiceModelError.Protocol(
                     VoiceErrorCategory.TIMEOUT, "System text-to-speech engine did not respond",
@@ -48,8 +48,8 @@ class SystemTtsModel(
                 )
             }
 
-            // The user chooses the sound language, so they don't use it in the interface language; this engine does not have it (engine change, other name left in the old set,
-            // The default sound color for the engine in the interface language when the sound data is deleted
+            // The timbre selected by the user has its own language. Once you use it, you no longer need to select the interface language; this engine does not have it (the engine has been changed, the name of other timbres left over from the old setting,
+            // When the timbre data is deleted), the engine's default timbre will be used according to the interface language.
             val voiceName = request.voice?.trim().orEmpty()
             val voiceApplied = voiceName.isNotEmpty() && when (engine.setVoice(voiceName)) {
                 SystemVoiceResult.Applied -> true
@@ -93,7 +93,7 @@ class SystemTtsModel(
                         VoiceErrorCategory.SYSTEM_UNAVAILABLE, "System text-to-speech synthesis failed",
                     )
                 }
-                // The speed check will not come back when the synthetic midway engine dies
+                // When the engine dies during synthesis, the progress callback will not come again.
                 withTimeoutOrNull(synthesisTimeoutMs) { complete.await() }
                     ?: throw VoiceModelError.Protocol(
                         VoiceErrorCategory.TIMEOUT, "System text-to-speech engine stopped responding",

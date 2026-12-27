@@ -7,7 +7,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Main-thread policy only. Runtime binds the lease to a single Call and its InCallService. */
 internal class TelecomMuteLease private constructor(
     private val originalMuted: Boolean,
-    /** The local mute will be muted together with the injected uplink (see [com.wangzan101.ultronpro.core.device.VendorFamily.callMuteSilencesInjectedUplink]): Do not mute the mobile phone microphone, nor require Telecom to confirm the mute. */
+    /** The local mute will be muted together with the injected uplink (see [com.wangzan101.ultronpro.core.device.VendorFamily.callMuteSilencesInjectedUplink]): the mobile phone microphone will not be muted, and Telecom will not be asked to confirm the mute. */
     private val keepMicOpen: Boolean = false,
 ) {
     enum class Release {

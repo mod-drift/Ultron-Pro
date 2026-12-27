@@ -9,8 +9,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The API Key of the service added by yourself in the picture and video page: Save it in a setting key according to the service id. If there is [cipher], encrypt it and then save it.
- * These services are not entered into the dialog service provider list, so the Key is not put into [ProviderStore].
+ * API Key for services you add yourself to images and video pages: Save the service ID in a settings key; if there is [cipher], encrypt before saving.
+ * These services are not included in the dialogue provider list, so the Key is also not included in [ProviderStore].
  */
 internal class MediaServiceKeys(
     private val prefs: SharedPreferences,

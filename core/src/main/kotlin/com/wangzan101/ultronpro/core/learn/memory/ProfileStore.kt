@@ -19,7 +19,7 @@ sealed interface ProfileChange {
     data class Rejected(val code: String, val existing: List<ProfileEntry>) : ProfileChange
 }
 
-/** Small independent portrait; all changes are positioned according to unique fragments, and writing only affects the snapshot of the next run. */
+/** Small independent images; All changes are positioned as unique fragments, and writes only affect snapshots of the next run. */
 class ProfileStore(private val backend: ProfileBackend, private val clock: () -> Long = System::currentTimeMillis,
     private val ids: () -> String, private val capacity: Int = 20) {
     @Synchronized fun snapshot(): List<ProfileEntry> = backend.read().filter { it.status == ProfileStatus.active }.map { it.copy() }

@@ -5,10 +5,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
- * Wait for a callback from the system, up to [timeoutMs]: when the callback arrives, hand over the value it gives; if the time limit has passed, it will no longer wait and return null.
- * The system ' s notice does not guarantee that it will be there (after hand gestures are re-linked, the virtual screen of the target is missing), and the caller without this ceiling will be hanging at this point.
- * [start] is responsible for initiating; the [complete] it gets returns false to indicate that it is no longer waiting (the time limit has passed, or the coroutine has been cancelled), and the caller will deal with the late results accordingly.
- * When the coroutine is canceled, it will end with cancellation as usual, without waiting for the time limit. Pure logic, does not touch the Android class, and uses a virtual clock in the test.
+ * and other system callbacks, at most waiting [timeoutMs]: the callback reaches the value it gives; If the time limit hasn't expired yet, don't wait and return null.
+ * System notifications are not guaranteed to arrive (after the gesture is issued, the service is rebounded, the target virtual screen disappears), and without this upper limit call, the process will remain stuck at this step.
+ * [start] Responsible for initiation; The [complete] it receives returns false, indicating that the wait is no longer (time has passed, or the coroutine has been canceled), and the caller can use this to clean up the late result.
+ * When a coroutine is canceled, it ends as usual without waiting for the deadline. Pure logic, no Android features, virtual clock used in testing.
  */
 internal suspend fun <T> awaitSystemCallback(timeoutMs: Long, start: (complete: (T) -> Boolean) -> Unit): T? =
     withTimeoutOrNull(timeoutMs) {
@@ -24,9 +24,9 @@ internal suspend fun <T> awaitSystemCallback(timeoutMs: Long, start: (complete: 
         }
     }
 
-/** The extra margin left outside the time when the system should respond: the notification runs on the main thread of the service, and will be delayed when the interface is stuck. */
+/** Extra room left outside the time when the system should reply: notifications run on the main thread of the service, causing the interface to lag and delay. */
 internal const val SYSTEM_CALLBACK_GRACE_MS = 5_000L
 
-/** To wait for the gesture result, you need to wait for the entire gesture: the latest ending stroke in each stroke (starting offset + duration), plus [SYSTEM_CALLBACK_GRACE_MS]. */
+/** Wait for the result of the gesture to go through the entire sequence: the last stroke (initial offset + duration) in each stroke, then add [SYSTEM_CALLBACK_GRACE_MS]. */
 internal fun gestureResultWaitMs(strokes: List<Pair<Long, Long>>): Long =
     (strokes.maxOfOrNull { (startAt, duration) -> startAt + duration } ?: 0L) + SYSTEM_CALLBACK_GRACE_MS

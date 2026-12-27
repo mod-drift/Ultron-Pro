@@ -8,47 +8,47 @@ import com.wangzan101.ultronpro.core.screen.uistate.UiElement
 import java.math.BigDecimal
 import kotlin.math.abs
 
-/** A costly operation for model declaration; the fields have been blanked and truncated, and are displayed as such on the interface. [app] is the package name. */
+/** a one-time costly operation for model application; Fields have been stripped of blank beginnings and tails, truncated, and displayed as this on the interface. [app] is the package name. */
 data class ConfirmationRequest(val action: IrrevAction, val target: String, val content: String, val amount: String?, val app: String)
 
 sealed interface DeclareResult {
-    /** If the declared App is inconsistent with the frontend (or the frontend cannot be read), it will not be handed over to the user. */
+    /** The declared app is inconsistent with the foreend (or cannot be read in the foreend) and is not handed over to the user. */
     data object Mismatch : DeclareResult
-    /** In this task, the user has already rejected similar operations in the same App, so no more questions will be asked. */
+    /** In this task, users have already refused similar operations in the same app, so no further questions will be asked. */
     data object Declined : DeclareResult
-    /** Payment is not made here, but taken over. */
+    /** Payments don't go here, take over. */
     data object Unsupported : DeclareResult
     data object Pending : DeclareResult
 }
 
 sealed interface Permit {
     data object Allowed : Permit
-    /** No consent. */
+    /** No agreement was given. */
     data object NoGrant : Permit
-    /** There is consent, but it does not correspond to this step (or has expired); this consent has been invalidated. */
+    /** There is consent, but it does not match this step (or has expired); This consent has been annulled. */
     data class Mismatch(val reason: String) : Permit
 }
 
 /**
- * User consent to a single operation (cost, dial, reset empty) asked for: release the matching operation it gave.
- * Agree to bind the declaration content: the same front-end App, similar actions, objects appear on the screen (in the title bar when sending), and the words to be sent when sending are equal to the declaration,
- * The amount declared in the payable context is on the screen; the prices, benefits and ranges on the ordinary page are not the payable amount and do not participate in the verification;
- * Use it regardless of whether it is correct or not for the operation you want to ask for next time. Clicking somewhere else in the middle, sliding, or returning will not invalidate it (it is the step itself that is agreed).
- * Can only be agreed this time; only valid within one task, [reset] at the beginning and end of the task.
- * The exception is that the user who can confirm "the same kind of job" (see [com.wangzan101.ultronpro.core.action.Risk.taskWide]) is able to do so, and the user who is able to do so is not allowed to do so
- * The next step of the same type ([sameKind]) is no longer asked ([allowsForTask]), and the same is done until the end of the task.
- * The task loop and interface response may be in different threads, and both reading and writing are locked.
+ * The user agrees to a single action (paying, dialing, resetting and clearing): the matching operation it gives is approved.
+ * Agree to bind the application content: the same frontend app, similar actions, and objects appear on the screen (in the title bar when sending), and the word to be sent must be equal to the declaration.
+ * The amount declared in the payable context is displayed on the screen; The price, benefits, and range on the regular page are not amounts payable and do not participate in verification;
+ * Next time you ask about the action, use it regardless of whether it's right or not. Moving the middle point elsewhere, sliding, or returning does not invalidate it (the agreement is on that step itself).
+ * He could only agree this once; Valid only for one mission, at the start and end of the task [reset].
+ * Exception: Confirmation that allows "All similar types in this task" (see [com.wangzan101.ultronpro.core.action.Risk.taskWide]) After the user selects this,
+ * The next step of the same type ([[sameKind]) is not asked ([[allowsForTask]]), continuing until the task ends.
+ * Task loops and interface answers may be on different threads, and read/write are locked.
  */
 class ConfirmationGate {
     private var pending: ConfirmationRequest? = null
     private var grant: ConfirmationRequest? = null
     private val declined = mutableSetOf<Pair<IrrevAction, String>>()
-    /** The question is whether the "all the same people in this mission" will be allowed to do so. */
+    /** The one I'm asking about can I choose "All types allowed in this mission." */
     private var pendingTaskWide = false
-    /** The group of people who were on the mission agreed to the "likes allowed" category. */
+    /** In this mission, users have agreed to the categories where "all types are allowed." */
     private val taskGrants = mutableSetOf<SameKind>()
 
-    /** [taskWide]: This confirmation is not granted to "all the same people in this mission" (see [com.wangzan101.ultronpro.core.action.Risk.taskWide]). */
+    /** [taskWide]: This time, confirm whether to grant "All Likes in This Mission Allowed" (see [com.wangzan101.ultronpro.core.action.Risk.taskWide]). */
     @Synchronized fun declare(req: ConfirmationRequest, foregroundApp: String?, taskWide: Boolean = false): DeclareResult {
         if (req.action == IrrevAction.pay) return DeclareResult.Unsupported
         if (req.action to req.app in declined) return DeclareResult.Declined
@@ -58,15 +58,15 @@ class ConfirmationGate {
         return DeclareResult.Pending
     }
 
-    /** This step (tool declaration for the declaration) is one of the types of "likely allowed" that users have agreed to on this mission. */
+    /** This step (the declaration required by the tool declaration) belongs to the category where the user has already agreed to "allow all types of the same type" in this task. */
     @Synchronized fun allowsForTask(ask: ConfirmationRequest): Boolean = sameKind(ask) in taskGrants
 
-    /** [step] is the step number of the answer (agreement does not expire according to the step number, the parameters are only consistent for the caller). */
+    /** [step] is the number of steps in the answer (agree not to expire by step count, parameters only match the caller). */
     fun decide(approved: Boolean, step: Int = 0) {
         decide(if (approved) ConfirmChoice.Once else ConfirmChoice.Deny, step)
     }
 
-    /** One-time agreement is recorded depending on the user ' s choice. */
+    /** One-time consent is recorded based on the user's choice. */
     @Synchronized fun decide(choice: ConfirmChoice, step: Int) {
         val req = pending ?: return
         pending = null
@@ -74,14 +74,14 @@ class ConfirmationGate {
             declined += req.action to req.app
             return
         }
-        // The same type of person is allowed in this task: to be recorded in this category, without a single consent (or this release will not be used, and it will be left unmatched)
+        // All types within this task are allowed: mark it as this type, no one-time approval (otherwise, if you don't use it this time, it will be saved for another step and not aligned).
         if (choice == ConfirmChoice.Task && pendingTaskWide) taskGrants += sameKind(req) else grant = req
     }
 
     /**
-     * [screen] is the current screen; [typing] is the text to be entered in this step and press Enter (when type_text is used).
-     * [seen] is the text found by looking at the picture and confirmed by clicking on it: when there is no text in the reading screen (self-drawn interface), the subject can check it.
-     * If the character to be sent cannot be read, it will not be checked (the characters on the screen cannot be checked). Use it regardless of the consequences if you agree. Payments are never released.
+     * [screen] is a screen at this moment; [typing] is the text to enter and press Enter at this step (when type_text).
+     * [seen] is the text found by revisiting the image and re-verifying: when there is no text in the reading screen (self-drawn interface), the object can be checked for it,
+     * If the text to be sent cannot be read, it is not verified (the characters on the screen cannot be verified). If there is consent, it is used regardless of the outcome. Payments are never approved.
      */
     @Synchronized fun permits(hit: Irreversible, screen: ScreenSnapshot?, step: Int, typing: String? = null, seen: List<String> = emptyList()): Permit {
         val g = grant ?: return Permit.NoGrant
@@ -100,8 +100,8 @@ class ConfirmationGate {
     }
 
     /**
-     * A step that is not on the screen (the tool states that it needs to be asked, such as the root command that will change things): This is what you agree with, and the report will be released only if it is word for word.
-     * Use it regardless of the result if there is consent.
+     * A step not on the screen (the tool declares it asks, such as the root command that will modify something): If you agree with this clause, only let it go if you declare it word for error.
+     * If there is consent, it is used regardless of the outcome.
      */
     @Synchronized fun permitsExactly(ask: ConfirmationRequest, step: Int): Permit {
         val g = grant ?: return Permit.NoGrant
@@ -112,19 +112,19 @@ class ConfirmationGate {
         }
     }
 
-    /** There is no element with words in the screen reader (self-drawn interface, canvas). */
+    /** There isn't a single text element on the reading screen (self-drawn interface, canvas). */
     private fun textless(s: ScreenSnapshot) = s.elements.none { it.name.isNotBlank() }
 
-    /** The declared object appears in the text (at least two words) confirmed by re-reading. */
+    /** The declared object appears in the text (at least two words) confirmed by the re-examination. */
     private fun seenShows(r: ConfirmationRequest, seen: List<String>): Boolean {
         val t = norm(r.target).take(MATCH_CHARS)
         return t.length >= 2 && seen.any { t in norm(it) }
     }
 
-    /** There is an operation that has been agreed but has not been used. */
+    /** There was an operation that had already been agreed upon but not yet used. */
     val hasGrant: Boolean @Synchronized get() = grant != null
 
-    /** The operation that the user agreed to but has not yet been used; if not, it is null. */
+    /** the action the user agreed to but hadn't been used yet; Not null. */
     val granted: ConfirmationRequest? @Synchronized get() = grant
 
     @Synchronized fun reset() {
@@ -135,8 +135,8 @@ class ConfirmationGate {
     }
 
     /**
-     * The object must be in non-editable text on the screen (typing in the input box does not count), at least two words;
-     * Only the title bar at the top of the screen (where the name of the object is spoken) is used for sending, and the rest is available anywhere on the action screen.
+     * The target must be in the non-editable text on the screen (the input box does not count), with at least two characters;
+     * When sending, only the title bar at the top of the screen (where the chat person's name is located) is recognized; anywhere else on the action screen works.
      */
     private fun targetShown(r: ConfirmationRequest, s: ScreenSnapshot): Boolean {
         val t = norm(r.target).take(MATCH_CHARS)
@@ -147,8 +147,8 @@ class ConfirmationGate {
     }
 
     /**
-     * What you want to send is the agreed paragraph: when you click send, the word in an input box is equal to it, and when type_text is pressed, the word to be entered is equal to it.
-     * The declaration is truncated (ending with ...) than the prefix.
+     * What you need to send is the agreement message: when you click send, the word in a certain input box is equal to it; type_text press enter, the word you want to enter is equal to it.
+     * The declaration was shortened (to ... End) is a prefix for the prefix.
      */
     private fun contentMatches(content: String, s: ScreenSnapshot, typing: String?): Boolean {
         val capped = content.endsWith("…")
@@ -159,8 +159,8 @@ class ConfirmationGate {
     }
 
     /**
-     * Whether the amount is involved in this verification, and the risk classification uses the same payable context. Make it clear that the amount of the order and instrument declaration always requires the amount;
-     * Ordinary submission and deletion are only required when there is a total or payment panel on the screen. Avoid treating the range or treatment on the page as payment and repeatedly asking for rights.
+     * Whether the amount participates in this reconciliation uses the same payable context as risk classification. Clearly state that the amount action for placing orders and declaring the tool always requires the amount;
+     * Normal submission and deletion are only required when there is a total or payment panel on the screen, avoiding treating the range or benefits on the page as payment and repeatedly claiming rights.
      */
     private fun amountBinds(hit: Irreversible, s: ScreenSnapshot): Boolean = when (hit.action) {
         IrrevAction.order, IrrevAction.pay, IrrevAction.other -> true
@@ -169,11 +169,11 @@ class ConfirmationGate {
     }
 
     /**
-     * The number of declared amounts is only the sum of the currency (T/, Yuan, $) on the screen, which is not counted as "25 sold" or "25 less 3"; the entry box and the hint do not count
-     * Amounts next to discounts, reductions, deductions, freight, coupons, red envelopes, and saved (or with a negative sign) are not counted.
-     * When there is total/actual payment/payable/total: each total outside the scrollable area must be equal to the declared amount; when they are all in the scrollable area, look at the one closest to the button;
-     * It will not be released when the total words and the amount cannot be read (the following paragraphs on the same line cannot be read when spelled together).
-     * When there is no total, it must be equal to the largest amount outside the scrollable area. Applications without numbers will not be allowed.
+     * The declared amount only corresponds to the number of coins displayed on the screen (¥/¥, yuan, $): "25 units sold" or "3 off for purchases over 25"; Input boxes and prompts do not count;
+     * Amounts immediately adjacent to discounts, reductions, deductions, shipping fees, coupons, red envelopes, or amounts saved (or marked with a negative sign) are not counted.
+     * When there is total/actual payment/payable/total: each total outside the rolling area must equal the declared amount; When all are in the scroll area, look at the one closest to the button;
+     * If the word 'total' cannot be read or the amount (or if several paragraphs after the same line are not read together), it will not be released.
+     * If there is no total, it must equal the largest amount outside the scrollable area. No entry is allowed without numbers in the declaration.
      */
     private fun amountShown(amount: String?, s: ScreenSnapshot, button: String): Boolean {
         val declared = amount?.let { currencyFree(it) }?.let { NUMBER.find(it)?.value }?.toBigDecimalOrNull() ?: return false
@@ -195,7 +195,7 @@ class ConfirmationGate {
         return same(largest)
     }
 
-    /** The amount behind the total label: first look at it by itself, and then put together the paragraphs on the right side of the same line in horizontal order to look at it. */
+    /** Total the amount after the tag: first look at it, then arrange the paragraphs on the right side of the same row in horizontal order. */
     private fun totalOf(label: UiElement, shown: List<UiElement>): BigDecimal? {
         fun after(text: String) = TOTAL_LABELS.mapNotNull { w -> text.indexOf(w).takeIf { it >= 0 }?.let { text.substring(it + w.length) } }
             .firstNotNullOfOrNull { amounts(it).firstOrNull() }
@@ -204,7 +204,7 @@ class ConfirmationGate {
 
     private fun currencyFree(t: String) = t.replace(THOUSANDS, "")
 
-    /** For the amount with currency, remove the words next to discount or with a negative sign. */
+    /** For amounts with currency, remove the word 'promotion' or 'minus' sign. */
     private fun amounts(name: String): List<BigDecimal> {
         val t = currencyFree(Hant.fold(name))
         return CURRENCY.findAll(t).filter { m ->
@@ -224,20 +224,20 @@ class ConfirmationGate {
 
     private fun norm(s: String) = s.filterNot { it.isWhitespace() }.lowercase()
 
-    /** "Same": same action, same App (or capability), same object; content does not count (each file name, text can be different). */
+    /** "Same type": the same action, the same app (or ability), the same object; Content does not count (the file name and message sent can vary each time). */
     data class SameKind(val action: IrrevAction, val app: String, val target: String)
 
     companion object {
         fun sameKind(r: ConfirmationRequest) = SameKind(r.action, r.app, r.target.trim())
 
         const val MATCH_CHARS = 20
-        /** The sending object should be above this line (0–999): about 15% of the title bar at the top of the screen. */
+        /** Send objects above this line (0–999): about 15% of the title bar at the top of the screen. */
         const val TITLE_BAND = 150
         private val NUMBER = Regex("\\d+(\\.\\d+)?")
-        private val CURRENCY = Regex("[¥￥$＄]\\s*(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)\\s*Dollar")
+        private val CURRENCY = Regex("[\u00a5\uffe5$\uff04]\\s*(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)\\s*\u5143")
         private val THOUSANDS = Regex("(?<=\\d),(?=\\d{3}(?!\\d))")
         private val TOTAL_LABELS = IrreversibleDetector.TOTAL_LABELS
-        private val DISCOUNTS = listOf("Preferential", "Less", "Credit", "Freight", "Tickets", "Red bag", "Province")
+        private val DISCOUNTS = listOf("\u4f18\u60e0", "\u51cf", "\u62b5\u6263", "\u8fd0\u8d39", "\u5238", "\u7ea2\u5305", "\u5df2\u7701")
         private const val DISCOUNT_WINDOW = 4
     }
 }

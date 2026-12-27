@@ -25,9 +25,9 @@ import kotlinx.serialization.json.put
 import java.util.WeakHashMap
 
 /**
- * Network record of a label: Open Network only when it is used for the first time (automatic wait after action, web_capture),
- * The `Network.*` event that subscribes to this tab session feeds to [NetworkLedger]. The session is stopped when the session is broken or the tag is off and next time you use it, recreate it with a new session.
- * Only events from one session come in, so there is no need to filter by label; requests for sub-sessions (sessionId is not empty) are recorded separately by session.
+ * Network record with a single tag: Network is only opened the first time (automatic wait after action, web_capture),
+ * Subscribe to the `Network.*` event for this tag session to feed [NetworkLedger]. If the session is interrupted or the tag is closed, it stops; next time you need it, click 'New Session' to rebuild.
+ * Only one session event enters, so no further label filtering is needed; Requests for subsessions (sessionId not null) are recorded separately by session.
  */
 class NetworkTracker private constructor(
     private val session: CdpSession,
@@ -39,7 +39,7 @@ class NetworkTracker private constructor(
     @Volatile var enabled = false
         private set
 
-    // Subscribe first and then send Network.enable: event stream does not replay
+    // Subscribe first and then send Network.enable: event streams do not replay
     private suspend fun start(): Boolean {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             session.events.collect { e ->
@@ -48,8 +48,8 @@ class NetworkTracker private constructor(
         }
         scope.launch { session.closed.first { it }; close() }
         enabled = try {
-            // (a) The rendering process has a ceiling on the text left on getResponseBody: the individual ceiling corresponds to the account collection (greater or less);
-            // The sum is twice as high as the books, and small resources like the photo scripts are the buffer, leaving room for the interface to respond unsqueezed
+            // The rendering process also sets an upper limit on the body text left for getResponseBody: the limit for each item matches the ledger (larger ones are not taken anyway);
+            // The total amount is twice the ledger, and small resources like image scripts also take up this buffer, leaving some room to prevent interface responses from being squeezed
             session.send(
                 "Network.enable",
                 buildJsonObject {
@@ -75,10 +75,10 @@ class NetworkTracker private constructor(
 
     fun idle(): Boolean = synchronized(ledger) { ledger.isIdle(clock()) }
 
-    /** The request issued by this action is still in progress (or has just ended); the session is disconnected and is considered not busy. */
+    /** The request for this action is still pending (or just completed); If the conversation breaks, pretend not to be busy. */
     fun actionBusy(): Boolean = alive && synchronized(ledger) { ledger.actionBusy(clock()) }
 
-    /** Wait until the network is idle (no requests in transit and quiet [NetworkLedger.quietMs]), at most [capMs]; if it is not idle then return false. */
+    /** When the network is idle (no in-transit requests and quiet [[NetworkLedger.quietMs]), at most [capMs]; Returns false when there is no idle time at that time. */
     suspend fun awaitIdle(capMs: Long): Boolean {
         val deadline = clock() + capMs
         while (true) {
@@ -92,7 +92,7 @@ class NetworkTracker private constructor(
     fun list(urlContains: String?, method: String?, sinceLastAction: Boolean): List<CapturedResponse> =
         synchronized(ledger) { ledger.list(urlContains, method, sinceLastAction) }
 
-    /** Get a response; if the body is not retrieved, use `Network.getResponseBody` to retrieve it (if the body cannot be retrieved, the body will be omitted). */
+    /** Take a response; If the main text is present but not yet retrieved, use `Network.getResponseBody` to retrieve it (if not, leave the body in). */
     suspend fun get(id: String): CapturedResponse? = bodyLock.withLock {
         val fetch = synchronized(ledger) { ledger.bodyToFetch(id) }
         if (fetch != null && alive) {
@@ -109,7 +109,7 @@ class NetworkTracker private constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Page has been lost for response (common after navigation) or call timeout: return as usual, without text
+                // The page has lost this response (common after navigation), or the call timed out: returns as usual without the body
                 Log.i(TAG, "getResponseBody $id failed: ${e.message}")
             }
         }
@@ -136,8 +136,8 @@ class NetworkTracker private constructor(
         private val creating = Mutex()
 
         /**
-         * The network record of this label, Network is opened when called for the first time. Null if there is no DevTools session, or if opening fails (the caller takes the old route).
-         * When the session is changed (reconnected) or the label is closed, it will be rebuilt according to the current session.
+         * Network records for this tag, open Network on the first call. No DevTools session, or null on opening failure (caller follows the old path).
+         * If the session has changed (rejoined) or the tag is closed, rebuild it as the current session.
          */
         suspend fun of(tab: WebTab, clock: () -> Long): NetworkTracker? {
             if (tab.destroyed || tab.crashed) {
@@ -155,7 +155,7 @@ class NetworkTracker private constructor(
             }
         }
 
-        /** Tag is closed: stop its recording. */
+        /** Tag closed: Stop its recording. */
         fun release(tab: WebTab) {
             synchronized(trackers) { trackers.remove(tab) }?.close()
         }

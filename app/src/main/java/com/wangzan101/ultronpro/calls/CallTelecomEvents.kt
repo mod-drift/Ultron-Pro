@@ -9,7 +9,7 @@ import com.wangzan101.ultronpro.calls.CallRuntime.Tracked
 import com.wangzan101.ultronpro.calls.CallRuntime.Work
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.disconnected
 
-// Telephone time running: System call event triggers automatic access
+// Phone runtime: system call events and automatic answering triggers
 internal fun CallRuntime.onCallAdded(service: UltronProInCallService, call: Call) {
     unobservedManagedCall = false
     tracked.getOrPut(call) { Tracked(call, service) }

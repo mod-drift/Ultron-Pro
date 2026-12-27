@@ -20,27 +20,27 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** The form of the talking ball: connection = net, normal = ball (quiet and slow rotation), listening/speaking = wave (according to the actual level), working = track. */
+/** The shape of the talking ball: connection = net, normal = ball (quiet and slow rotation), listening/speaking = wave (depending on the actual level), working = track. */
 enum class VoiceCallShape { Web, Globe, Wave, Orbits }
 
-/** Default dot matrix color: cyan white near, dark blue far away, interpolated according to projection depth (the call page is uploaded separately according to the theme). */
+/** Default dot matrix color: cyan white near, dark blue far away, interpolated according to projection depth (the call page will be uploaded separately according to the theme). */
 private val NearColor = Color(0xFF8EFAFF)
 private val FarColor = Color(0xFF123A72)
 
-/** Camera distance (multiple of unit sphere radius): perspective intensity near and far. */
+/** Camera distance (multiples of unit sphere radius): the intensity of perspective near and far. */
 private const val CAMERA = 3.4f
 
 private const val DEFAULT_DOT_RADIUS = 0.023f
 
-/** The level changes from ring to wave after how many balls the level passes. */
+/** After the level, the ball changes from ring to wave. */
 const val VOICE_WAVE_LEVEL = 0.04f
 
 /**
  * Self-drawn 3D point sphere: Fibonacci sphere point cloud slowly rotates around the Y axis + slight X tilt angle, perspective projection (near large and far small),
- * Depth light and dark (near cyan white → far dark blue). The shape fades between four types with [shape]: [level] is the true level of the driving waveform
- * (0..1, whichever is bigger in listening/speaking). The mathematics is all self-written, no external libraries; the size is given by the caller (dp parameterization).
+ * Depth light and dark (near cyan white → far dark blue). The shape gradually changes between four types with [shape]: [level] is the true level of the driving waveform
+ * (0..1, take the bigger one between listening/speaking). The mathematics is all self-written, no external libraries; the size is given by the caller (dp parameterization).
  * Freeze frames outside the life cycle: follow [Lifecycle.State.STARTED], no visible frame is drawn; still when the system turns off the animation,
- * Only fluctuates with the level (does not swing by itself).
+ * It only fluctuates with the level (does not swing by itself).
  */
 @Composable
 fun VoiceCallBall(
@@ -48,7 +48,7 @@ fun VoiceCallBall(
     level: Float,
     modifier: Modifier = Modifier,
     dotCount: Int = 340,
-    /** The radius of the point (relative to the radius of the ball); small-sized balls need to be enlarged to see clearly. */
+    /** The radius of the point (relative to the radius of the ball); for small-sized balls, you need to enlarge the point to see clearly. */
     dotRadius: Float = DEFAULT_DOT_RADIUS,
     near: Color = NearColor,
     far: Color = FarColor,
@@ -73,7 +73,7 @@ fun VoiceCallBall(
 /** A point: spherical rest position, initial azimuth angle, orbit and orbit phase. */
 private class Dot(val x: Float, val y: Float, val z: Float, val theta: Float, val orbit: Int, val orbitAngle: Float)
 
-/** Point cloud and projection calculation for each frame; geometric constants are initialized once, only mathematics within the frame, no allocation. */
+/** Point cloud and projection calculation for each frame; geometric constants are initialized once, only math within the frame, no allocation. */
 private class DotBall(count: Int) {
     private val dots: Array<Dot>
     private val webPairs: IntArray
@@ -98,7 +98,7 @@ private class DotBall(count: Int) {
                 orbit = i % ORBIT_COUNT, orbitAngle = (i / ORBIT_COUNT) * (2f * PI.toFloat()) / (count / ORBIT_COUNT),
             )
         }
-        // Side of the net: a point with a string on the surface smaller than the threshold, calculated once at the initial level
+        // Edges of the net: pairs of points on the sphere whose chord length is less than the threshold, initialization is counted once
         val pairs = ArrayList<Int>(count * 3)
         for (i in dots.indices) for (j in i + 1 until dots.size) {
             val dx = dots[i].x - dots[j].x
@@ -137,7 +137,7 @@ private class DotBall(count: Int) {
         val cx = scope.size.width / 2f
         val cy = scope.size.height / 2f
         val dt = if (lastT < 0f || static) 0f else (t - lastT).coerceIn(0f, 0.05f)
-        // Gradient morphological weights; stand-in directly when stationary
+        // Shape weight gradient; directly in place when stationary
         for (k in weights.indices) {
             val target = if (k == shape.ordinal) 1f else 0f
             weights[k] = when {
@@ -154,18 +154,18 @@ private class DotBall(count: Int) {
         val cosT = cos(TILT_X)
         val sinT = sin(TILT_X)
         val w = weights
-        // The ball on the plane breathes quietly, and it seems to be alive and quiet
+        // The standby ball breathes quietly (very lightly) to appear alive but not noisy.
         val breath = 1f + 0.02f * w[1] * sin(t * 0.7f)
         val n = dots.size
         for (i in 0 until n) {
             val d = dots[i]
-            // Net / ball shares the entire sphere (silent and slow); wave runs up and down the radius; orbital runs in an inclined orbit
+            // The net/ball share the entire spherical surface (the ball rotates quietly and slowly); the wave along the radius fluctuates with the level; the track runs along an inclined track
             val wave = 1f + WAVE_AMP * smoothLevel * (0.35f + 0.65f * sin(3f * d.theta + t * 3.5f) * sin(2.5f * d.y + t * 2f))
             val orbitAngle = d.orbitAngle + t * orbitSpeed[d.orbit]
             var ox = cos(orbitAngle)
             var oy = 0f
             var oz = sin(orbitAngle)
-            // Orbital: X Inclination Again Y Inclination
+            // Orbital surface: X inclination and Y inclination
             var ty = oy * cos(orbitTiltX[d.orbit]) - oz * sin(orbitTiltX[d.orbit])
             var tz = oy * sin(orbitTiltX[d.orbit]) + oz * cos(orbitTiltX[d.orbit])
             oy = ty
@@ -178,7 +178,7 @@ private class DotBall(count: Int) {
             val bx = (w[0] + w[1]) * d.x + w[2] * d.x * wave + w[3] * ox
             val by = (w[0] + w[1]) * d.y + w[2] * d.y * wave + w[3] * oy
             val bz = (w[0] + w[1]) * d.z + w[2] * d.z * wave + w[3] * oz
-            // Whole Y slow + X gently
+            // The whole body rotates slowly around Y + X tilts slightly
             val rx = bx * cosY + bz * sinY
             val rz1 = -bx * sinY + bz * cosY
             val ry = by * cosT - rz1 * sinT
@@ -190,7 +190,7 @@ private class DotBall(count: Int) {
             sd[i] = ((rz + 1.3f) / 2.6f).coerceIn(0f, 1f)
             sz[i] = rz
         }
-        // Far ahead, near top of the top; frame order is almost unscathed, and insertion is close to O (n)
+        // The far ones are drawn first, and the near ones are covered; the order between frames is almost not disordered, and the insertion sort is nearest O(n)
         for (i in 1 until n) {
             val v = order[i]
             val vz = sz[v]
@@ -201,7 +201,7 @@ private class DotBall(count: Int) {
             }
             order[j + 1] = v
         }
-        // The network's under the dot
+        // The network connection is under the dot
         val webW = w[0]
         if (webW > 0.01f) {
             for (p in 0 until webPairs.size / 2) {

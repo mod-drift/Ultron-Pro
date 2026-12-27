@@ -5,47 +5,47 @@ import com.wangzan101.ultronpro.i18n.tr
 import com.wangzan101.ultronpro.i18n.trPlural
 
 /**
- * In the text of the key pool in the model settings, select the number of statements according to the number of Keys (pure function, easy for testing).
- * Static copy written only once uses stringResource directly on the interface.
+ * In the key pool text in the model settings, select several places to describe the key (pure functions, convenient for testing).
+ * Static copy written only once is directly used in the interface using stringResource.
  */
 object KeyPoolCopy {
-    /** "N keys" ; other statements with numbers quote it, and the languages vary according to their own plural. */
+    /** 「N keys」; Other expressions with numbers are referenced by it, and each language changes according to its own plural rule. */
     fun keys(count: Int): String = trPlural(R.plurals.model_keys_count, count)
 
-    /** The title of the key area in the service provider details: no key, one key, and multiple keys. */
+    /** In the service provider's details, the key section is titled: No key, one device, one device, one type. */
     fun sectionTitle(count: Int): String = when (count) {
         0 -> tr(R.string.model_keys_title)
         1 -> tr(R.string.model_keys_pool_one)
         else -> tr(R.string.model_keys_pool_many, keys(count))
     }
 
-    /** Footnote below the key area: It is recommended to add another key when there is one key, and the rotation rules are explained when there are more than one key; there is no key when there is no key. */
+    /** Footnotes below the key area: When one key is used, advise adding more; when multiple, indicate the rotation rule; None when not equipped with a key. */
     fun footerNote(count: Int): String? = when {
         count > 1 -> tr(R.string.model_keys_rotate_note)
         count == 1 -> tr(R.string.model_keys_add_more_note)
         else -> null
     }
 
-    /** Add feedback when multiple keys are pasted in the Key pop-up window. */
+    /** Feedback on pasting multiple keys in the Add Key popup. */
     fun detectedAdd(count: Int): String = tr(R.string.model_keys_detected_add, keys(count))
 
-    /** Feedback when multiple keys are pasted in the Key replacement pop-up window. */
+    /** Feedback on pasting multiple keys in the key replacement popup. */
     fun detectedChange(count: Int): String = trPlural(R.plurals.model_keys_detected_change, count)
 
-    /** Feedback when multiple keys are pasted in the Key field of the access wizard. */
+    /** Feedback from pasting multiple keys is pasted at the key input section in the access wizard. */
     fun detectedSetup(count: Int): String = tr(R.string.model_keys_detected_setup, keys(count))
 
-    /** Add the confirmation button for the Key bullet window: more time to specify the number of the pair, one time to "saved". */
+    /** Add a confirmation button for the Key popup: specify the number for multiple rounds, and "Save" for one. */
     fun addConfirm(count: Int, save: String): String =
         if (count > 1) trPlural(R.plurals.model_key_add_count, count) else save
 
-    /** The subtitle of a line in the service provider list: When there are multiple keys in the pool, put the key pool description after [line]. When there is at most one key, it is [line]. */
+    /** Subtitle of a row in the provider list: When there are multiple keys in the pool, add a key pool description after [line]; if there is at most one, it is [line]. */
     fun providerLine(line: String, count: Int): String =
         if (count > 1) tr(R.string.model_provider_line_pool, line, keys(count)) else line
 
     /**
-     * Subtitles of the service provider entrance: no service provider connected, multiple keys in the pool, and only the number of service providers.
-     * The number of service providers, according to the plural rule in the current language, is only one but the pool is not written as "1 providers".
+     * Subtitles for service provider entry: No service provider link, multiple keys in the pool, only number of service providers.
+     * According to the plural rule of the current language, the number of providers is only one, but when there are multiple providers in the pool, it is no longer written as "1 providers."
      */
     fun providersSubtitle(providers: Int, keysInPool: Int): String {
         if (providers == 0) return tr(R.string.model_providers_none)

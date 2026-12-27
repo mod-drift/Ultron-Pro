@@ -8,10 +8,10 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Total of metered model calls and actual HTTP requests in a run. Run it and put it into its own coroutine context. [metered] is added to the model after each call.
- * Therefore, every bypass call outside the main loop (intent judgment, verification, image viewing, compression...) and failed retries are counted under this run name;
- * Compatible retransmissions within the adapter increase the actual number of requests, but do not increase the number of logical calls. Calls that are not in this context (ending judgment after handing over the answer, memory retrieval) do not count,
- * The Token usage page is still recorded. Only added in memory, multi-thread safe.
+ * The total of measured model calls and actual HTTP requests in a single run. Run it into its own coroutine context, and add a note to the model on the [metered] after each call ends,
+ * Therefore, bypass calls outside the main loop (intent judgment, verification, image viewing, compression, ......) and every failed retry counts under this run's name;
+ * Compatible retransmissions inside the adapter increase the actual number of requests but do not increase the number of logical calls. Calls outside this context (such as outcome determination after submitting an answer or memory extraction) do not count,
+ * The token usage page is still recorded. Only add it in memory, ensuring multithreading safety.
  */
 class RunUsageTally(val cost: RunCost? = null) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<RunUsageTally>
@@ -24,7 +24,7 @@ class RunUsageTally(val cost: RunCost? = null) : AbstractCoroutineContextElement
     private val output = AtomicLong()
     private val cached = AtomicLong()
 
-    /** Remember a logical call and [httpAttempts] actual requests; only the [usage] that finally responded successfully can remember the token. */
+    /** Record one logical call and its [httpAttempts] actual requests; Only the [usage] that ultimately recovered successfully can be recorded tokens. */
     fun add(usage: Usage?, httpAttempts: Int) {
         logicalCalls.incrementAndGet()
         if (usage == null) unreported.incrementAndGet()
@@ -37,7 +37,7 @@ class RunUsageTally(val cost: RunCost? = null) : AbstractCoroutineContextElement
         cached.addAndGet(usage.cachedInputTokens.toLong())
     }
 
-    /** The total at this moment is used as an item in the running record [RunEvent.ModelCalls]. */
+    /** The current total serves as a [RunEvent.ModelCalls] in the runtime. */
     fun event(atMs: Long, cost: TaskCost? = null) = RunEvent.ModelCalls(
         atMs, logicalCalls.get(), unreported.get(), input.get(), output.get(), cached.get(), calls.get(), httpUnreported.get(), cost = cost,
     )

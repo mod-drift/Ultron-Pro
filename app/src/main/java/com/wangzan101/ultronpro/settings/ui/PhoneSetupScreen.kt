@@ -115,17 +115,17 @@ import com.wangzan101.ultronpro.setup.ui.Onboarding
 import com.wangzan101.ultronpro.setup.ui.OnboardingStep
 import com.wangzan101.ultronpro.ui.DiagnosticsSheet
 
-/** The user confirms the completed steps, which are still there after turning the screen and entering the background. */
+/** After users confirm the steps are completed, the screen rotation and backend access remain intact. */
 private val StepSetSaver = Saver<Set<SetupStep>, String>(
     save = { set -> set.joinToString(",") { it.name } },
     restore = { s -> s.split(',').mapNotNull { n -> SetupStep.entries.firstOrNull { it.name == n } }.toSet() },
 )
 
 /**
- * Set Cell Phone Operation guide page: Take a live status. Automatically tick every step, and the user point when it is not readable or not readable: "I have opened it, next step."
- * Click on a previous step in the list to go back and redo it. When you stop at the pairing step, start looking for the pairing window: if barrier-free is turned on, ULTRON-PRO will read the pairing code by itself, otherwise it will send a notification with an input box.
- * For Android 11 or above, when ULTRON-PRO recognizes the settings page of this phone, it will provide an additional layer of automatic assistance: move to the first step without any obstacles. After opening, ULTRON-PRO will click on the developer options for the user.
- * USB debugging and matching windows. Manual buttons are always there; auto-action failed, and return to the original manual step and say one. [repair] is entered from the settings page "Rematching".
+ * "Set up phone operations" guide page: connect to real-time status. Each step automatically checks the system switch when the system switch is pressed; if the reading is unclear or inaccurate, the user clicks "I have enabled it, next";
+ * Clicking on a step earlier in the list allows you to go back and redo it. Start looking for the pairing window at the first step of pairing: If the barrier is open, ULTRON-PRO will read the pairing code itself; otherwise, a notification will be sent to the input box.
+ * For Android 11 and above, when ULTRON-PRO recognizes the phone's settings page, it adds an extra layer of automatic assistance: Accessibility moves to step one. After activation, ULTRON-PRO opens developer options for the user.
+ * USB debugging and pairing window. The manual button is always there; If the automatic operation fails midway, revert to the original manual step and say something. [repair] is accessed from the settings page under "Repair."
  */
 @Composable
 fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit, onboarding: Boolean = false, onClose: () -> Unit) {
@@ -145,13 +145,13 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     var accessibilityConfirmationPending by rememberSaveable {
         mutableStateOf(status.accessibility != AccessibilityState.On)
     }
-    // Accessibility is the first step when automatic assistance is available; no change is made to the list before it is changed
+    // Automatically assisting with barrier-free first steps; Once set, don't revert it to avoid changing the order midway
     var accessibilityFirst by rememberSaveable { mutableStateOf(false) }
-    // Auto-action failed: this time, the rest of the guide was manually moved
+    // Automatic operation failed: this time the guidance was manual
     var assistFailed by rememberSaveable { mutableStateOf(false) }
-    // The user chooses the manual settings ( "show" in the user, or "stop" when setting the time)
+    // The user has chosen manual settings (in "..." or when setting automatically, click "Stop")
     var manualChosen by rememberSaveable { mutableStateOf(false) }
-    // ULTRON-PRO is clicking for the user in the system settings
+    // ULTRON-PRO is clicking on the user in system settings
     var assisting by remember { mutableStateOf(false) }
 
     var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
@@ -214,7 +214,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         if (!view.revisiting && assistAvailable) startAssistedSetup(service)
     }
 
-    /** "Start setting auto" "Try setting auto set again": barrier-free, go from head to head, do a few steps, and jump. */
+    /** "Start Auto Setup" "Try Auto Settings Again": Accessibility is enabled, just start over and skip the steps you've taken. */
     fun startAssist() {
         val service = ScreenAccessibility.instance.value ?: return
         assistFailed = false
@@ -224,7 +224,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         startAssistedSetup(service)
     }
 
-    /** Change to manual settings: stop the auto-action that is being done; and stop at one barrier-free step and go down like the old "jumping." */
+    /** Switch to manual setting: stop the automatic operation in progress; Still stopping at an accessible step, just like the original 'skip' step, continue downward. */
     fun chooseManual() {
         navigation?.cancel()
         manualChosen = true
@@ -254,7 +254,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         pairing.begin()
         onFix(Fix.OpenWirelessDebugging)
     }
-    // If you stop at the same place and there is no progress, count the time. If you change the place, count from the beginning; when the time limit is reached, there is no need to count again.
+    // If you stop at the same spot without progress, you start over from the start; When the deadline comes, you don't need to count anymore
     val stallPoint = PhoneSetupFlow.stallPoint(view)
     LaunchedEffect(stallPoint) {
         stalledMs = 0L
@@ -265,29 +265,29 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
             stalledMs = SystemClock.elapsedRealtime() - start
         }
     }
-    // You can keep it if you have a computer-based startup
+    // "Switch to computer startup" appears and is left as is; it is not retracted just because it reconnects
     LaunchedEffect(view.usbFallback) { if (view.usbFallback) usbAsked = true }
-    // Other switches are detected to be back on the way; accessibility sessions await confirmation by users.
+    // Other switches can be detected as activated and can be returned to the original step; Accessibility will await user confirmation.
     val revisitDetected = revisit?.let { PhoneSetupFlow.detected(it, inputs) }
     var revisitSawOff by rememberSaveable(revisit) { mutableStateOf(false) }
     LaunchedEffect(revisit, revisitDetected) {
         if (revisitDetected == false) revisitSawOff = true
         else if (revisitDetected == true && revisitSawOff && !confirmationPending) revisit = null
     }
-    // Starts connection or has succeeded: no longer stopping at the back of the road, depending on the assistant
+    // Start connecting or have already succeeded: follow the assistant, no longer stopping at the step of looking back
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Working || view.phase == SetupPhase.Success) revisit = null }
-    // Step to match: start looking for matching windows; request is not allowed at this time of notice (the pairing code is to be filled in the notice).
-    // The matching signal is off to the system setup, not to jump automatically, and to the page, you have to put the button on
+    // Pairing step: start looking for the matching window; If the notification is not allowed, request it at this time (the matching code must be entered in the notification).
+    // If the "Pairing" notification is turned off, you need to open it in the system settings; it won't automatically skip to the button, and the button will appear on the page
     LaunchedEffect(view.current) {
         if (!confirmationPending && view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // Stopping on a step-by-step basis and leaving the guide page, most of them cutting themselves to set the system to open the twinning window (not necessarily by "go to wireless debugging"): from this point on, see 10 minutes
-    // In order to prevent the guide page from being left open for a long time, the notifications for reading the pairing code and filling in the code have stopped.
+    // When you stop at the pairing step and leave the guide page, you usually switch to system settings to open the pairing window yourself (not necessarily clicking "Go to wireless debugging"): From this point, watch for another 10 minutes,
+    // Otherwise, if the guide page is left for too long, the pairing code reading and pop-up code notifications will stop
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (!confirmationPending && view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // Access is systematically disconnected when one step is reached: one step is not returned to accessibility, and one step is taken to make the most of the accessibility
-    // You're gonna have to do the same thing as you did, and you're gonna do it in the notice, and you're gonna read it yourself
+    // After reaching the pairing step, the system disconnects the accessibility: do not retract the accessibility step,
+    // Like skipping, stay one match step and change your name in the notification; I reconnected and read it myself as usual
     LaunchedEffect(view.current) {
         if (view.current == SetupStep.PairingCode) accessibilitySkipped = true
     }
@@ -301,7 +301,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         }
     }
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Success) phone.setupPrompt.clear() }
-    // When you open the guide page, get your script ready for "Put it on the computer" (new password for assistant in the absence)
+    // When opening the boot page, prepare the script to "Start on Computer" (use the new password when the assistant is not available)
     LaunchedEffect(Unit) { phone.shellManager.usbScript.refresh() }
     val usbCommand = remember { phone.shellManager.usbScript.command() }
 
@@ -309,8 +309,8 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(PhoneSetupCopy.USB_TITLE, usbCommand))
         Toast.makeText(context, PhoneSetupCopy.USB_COPIED, Toast.LENGTH_SHORT).show()
     }
-    // Disable of setting: remove matching notifications, stop looking for matching windows (the code is inserted in the notice bar as soon as you have reached the match, and will hang without the switch; end also ends the rematching).
-    // It's done while you're doing it. You keep it together
+    // If not set properly, don't set it: cancel pairing notifications, no longer look for pairing windows (code notification is placed in the notification bar as soon as the pairing step is completed; if not removed, it will hang up; end also ends re-pairing).
+    // Finish pairing or connecting, and leave a "Pairing successful" mark after setup.
     val close = {
         navigation?.cancel()
         if (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed) pairing.end() else pairing.cancelRepair()
@@ -379,27 +379,27 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         onManualDeveloperOptions = { onFix(Fix.OpenAboutPhone) },
         assistFailed = assistFailed,
     )
-    // The card sends the diagnosis to the author at any point: it's a direct entry at the moment, and the steps confirmed by the user are in it
+    // At any step, diagnostic information can be sent to the author: using the current input from the guide page, and the steps the user has confirmed are also included
     if (diagnosticsOpen) {
         DiagnosticsSheet(load = { Diagnostics.render(DiagnosticsCollector.collect(context, status, inputs)) }, onDismiss = { diagnosticsOpen = false })
     }
 }
 
-/** The guide page draws which screen at this point, see [SetupScreens.pick]. Success and "can't set" see [SetupPhase], not here. */
+/** Which screen the guide page is depicted at this moment? See [SetupScreens.pick]. Success and 'Can't set' can be found in [SetupPhase], not here. */
 enum class SetupScreen {
-    /** Start: One word, one "open the barrier." */
+    /** Beginning: One sentence, one "Open accessibility." */
     Start,
-    /** Accessibility is open, and the user point "starts auto-set" (just back on the barrier or automatically set up a halfway back to ULTRON-PRO). */
+    /** Accessibility is enabled, and the user clicks "Start Auto Setup" (just after enabling accessibility and returning, or if auto-setting returns midway to ULTRON-PRO). */
     Ready,
-    /** ULTRON-PRO is clicking for the user in the system settings, or is connecting. */
+    /** ULTRON-PRO is clicking on the user in system settings or connecting. */
     Running,
-    /** There is no wireless debugging in the system, developer options and USB debugging have been turned on: use the computer to run the startup command. */
+    /** There is no wireless debugging in the system; developer options and USB debugging are enabled: run the startup command once on the computer. */
     Computer,
-    /** Manual setup: List of steps. */
+    /** Manual setup: step list. */
     Checklist,
 }
 
-/** Automatically set the progress of that screen: several switches read; [computer] is really no wireless debugging, and the last one is "to start with a computer". */
+/** Automatically set the progress of that screen: how many switches are read; [computer] There really is no wireless debugging; the last item is "Start with computer." */
 data class AutoProgress(
     val developerOptions: Boolean = false,
     val usbDebugging: Boolean = false,
@@ -408,13 +408,13 @@ data class AutoProgress(
 )
 
 internal object SetupScreens {
-    /** When still stopped at these steps, the mobile phone without wireless debugging should complete them first and then give the computer command. */
+    /** When these steps are still stopped, phones without wireless debugging finish them first before giving commands to the computer. */
     private val BEFORE_COMPUTER = setOf(SetupStep.Accessibility, SetupStep.DeveloperOptions, SetupStep.UsbDebugging)
 
     /**
-     * The user only needs to do one thing (turn on accessibility), and ULTRON-PRO will do the rest automatically; the result is one of three: success, failure (turn to manual list), or no wireless debugging (turn to computer command).
-     * [auto] means that the phone can be set automatically, and the user does not have to manually set it; [assisting] means that ULTRON-PRO is currently being clicked in the system settings.
-     * When there is no wireless debugging ([wirelessMissing]), regardless of automatic or manual, after completing the first few steps, switch to the computer command screen.
+     * Users only do one thing (enable accessibility), while ULTRON-PRO automates the rest; The result is one of three options: success, failure (converted to manual list), or wireless debugging (no computer command).
+     * [auto] This phone can be set automatically, and the user did not choose manual; [assisting] is currently the ULTRON-PRO in system settings.
+     * When wireless debugging is not available ([wirelessMissing]), whether automatic or manual, after completing the first few steps, switch to the computer command screen.
      */
     fun pick(view: SetupView, wirelessMissing: Boolean, auto: Boolean, assisting: Boolean): SetupScreen = when {
         assisting && auto -> SetupScreen.Running
@@ -428,19 +428,19 @@ internal object SetupScreens {
 }
 
 /**
- * Boot page without status for easy testing. [screen] Decide which screen to draw (see [SetupScreen]): start, confirm, automatic setting, computer command is to center one screen,
- * A main button at the bottom; [SetupScreen.Checklist] is a manual list of steps: the completed tick "opened" and the current step is going forward, the later ash is going to be left behind
- * One main button in the current step, the rest of which is the subbutton of the shallow gray bottom; rarely the "Is there a problem?"
- * You can read the switch a few steps. [onConfirmStep]("Opened,Next steps.");The steps that are done can be lighted with arrows.,[onRevisit] Go back and do it again.,Pass null It's back to the original step.
- * When [onboarding] is true, it is the last step of getting started for the first time, and there will be an extra row of pagination points at the bottom. [onSubmit] The received code has been verified to be a 6-digit number.
- * When the pairing step notification cannot be sent ([SetupView.needsNotifications]), the first notification is the main button: [onAllowNotifications] or [onOpenPairingChannel].
- * The topbar is "..." "the manual settings."([onManual],Only when setting up automatically)And "replicate diagnostic information."([onDiagnostics]);There are diagnostics in the wrong step of the failure.
- * The following is a list of the steps that can be taken to get out of the country, except for success ( "said later" or return): not to lock users on this page.
- * When [scanning] is true, the connection step indicates that the machine is looking for a port; when it cannot be connected, [onConnectPort] receives the wireless debugging port filled in by the user (verified 1–65535).
- * [usbCommand] does not "go to computer" for free time: there is only one "no wireless debugging found?" in the list
- * When [SetupView.usbFallback] is true, give the command and copy button ([onCopyUsbCommand]) in the current step.
- * [onRetryAssist] is not empty, there is an "Auto-Sett again" at the bottom of the list.
- * This environment is not equipped with mobile phones: only one card and "know" is available, and no steps are listed.
+ * Stateless guide pages for easy testing. [screen] Decide which screen to draw (see [SetupScreen]): Start, confirm, auto-set, computer commands are centered for one screen per task,
+ * A main button at the bottom; [SetupScreen.Checklist] is a manual step list: after finishing, check "Opened"; expand the current step, and the later steps turn grayed out.
+ * In the current step, there is one main button; the others are light gray background secondary buttons; Rare cases are included in "Encountering a problem?".
+ * Several steps of the read switch have [onConfirmStep] ("On, Next"); After completing the steps, you can click them with arrows, go back and redo them, and if you pass null, you can return to the original step.
+ * [onboarding] is the final step for beginners, with an extra row of page breaks at the bottom. [onSubmit] The received code has been verified to be a 6-digit number.
+ * When the paired step notification cannot be sent ([SetupView.needsNotifications]), the prefix notification is the main button: [onAllowNotifications] or [[onOpenPairingChannel].
+ * In the top bar "..." are "Manual Settings" ([onManual], available only for automatic settings) and "Copy Diagnostic Information" ([onDiagnostics]); Diagnosis is also present in the step of failure and error.
+ * Apart from success, you can leave at any stage ('see you later' or 'return'): don't trap users on this page.
+ * [scanning] If true, connecting one step indicates the machine is searching for a port; When unable to connect, [onConnectPort] receives the user-entered wireless debug port (verified: 1–65535).
+ * [usbCommand] Only when not empty does 'switch to computer startup': the list only includes an item in the wireless debugging step that says 'Wireless debugging not found?' ([onAskUsb]);
+ * [SetupView.usbFallback] is true, and at this step the command and copy buttons ([[onCopyUsbCommand]).
+ * [onRetryAssist] If not empty, the bottom of the list will show "Try Auto Set Again."
+ * [SetupPhase.Unavailable] This environment cannot be set for mobile operations: only one instruction card and "Got it," no steps listed.
  */
 @Composable
 fun PhoneSetupContent(
@@ -479,7 +479,7 @@ fun PhoneSetupContent(
     fun revisitable(step: SetupStep) = canRevisit && step != view.current && step in PhoneSetupFlow.REVISITABLE &&
         view.marks.getValue(step) in setOf(StepMark.Done, StepMark.Skipped, StepMark.Failed)
     var moreOpen by remember { mutableStateOf(false) }
-    // Successful, unscreened; commands are required for the computer command screen
+    // If successful, if not set, no split-screen; The computer command screen requires a command to be drawn
     val shown = when {
         view.phase == SetupPhase.Success || view.phase == SetupPhase.Unavailable -> null
         screen == SetupScreen.Computer && usbCommand == null -> SetupScreen.Checklist
@@ -505,7 +505,7 @@ fun PhoneSetupContent(
                 )
                 when {
                     view.phase == SetupPhase.Unavailable -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                        // This environment has no way of getting an assistant: it just means that it doesn't work
+                        // This environment has no path to assistants: it only shows, not steps that won't work
                         GroupCard {
                             Column(Modifier.padding(16.dp).testTag("setup-unavailable")) {
                                 Text(PhoneSetupCopy.UNAVAILABLE, style = UltronProType.BodyStrong, color = c.ink)
@@ -584,7 +584,7 @@ fun PhoneSetupContent(
                         view.phase == SetupPhase.Unavailable -> UltronProButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
                         shown == SetupScreen.Start -> {
                             UltronProButton(stringResource(R.string.phone_hero_action), { onStepAction(SetupStep.Accessibility) }, Modifier.fillMaxWidth().testTag("setup-action"))
-                            // App not installed from the app store, system may not open: go to the restricted settings in the application information first
+                            // Apps not installed from the app store may not allow accessibility access: first go to the app info section to allow restricted settings
                             if (view.showAppInfo) UltronProButton(
                                 PhoneSetupCopy.APP_INFO, onAppInfo, Modifier.padding(top = 10.dp).fillMaxWidth().testTag("setup-app-info"), kind = ButtonKind.Tonal,
                             )
@@ -622,7 +622,7 @@ fun PhoneSetupContent(
     }
 }
 
-/** When there is one thing on one screen, the content is in the middle; it can be scrolled when it cannot fit. */
+/** When one screen is one event, the content is in the middle; When you can't put it down, you can roll it up. */
 @Composable
 private fun Centered(modifier: Modifier, content: @Composable () -> Unit) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -630,7 +630,7 @@ private fun Centered(modifier: Modifier, content: @Composable () -> Unit) {
     }
 }
 
-/** The big picture, big title and a gray text in the middle. */
+/** A large image, a large headline, and a line of gray text in the middle. */
 @Composable
 private fun Hero(art: @Composable () -> Unit, title: String, lead: String?, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -644,7 +644,7 @@ private fun Hero(art: @Composable () -> Unit, title: String, lead: String?, modi
 private val HeroTitle = UltronProType.LargeTitle.copy(fontSize = 23.sp, lineHeight = 30.sp)
 private val ArtShape = RoundedCornerShape(32.dp)
 
-/** An icon in a rounded square: [dark] is a light icon with a dark background (ready done), otherwise it is a white background. */
+/** An icon inside the rounded corner: [dark] is a dark background light icon (done), otherwise a white background. */
 @Composable
 private fun ArtTile(icon: ImageVector, dark: Boolean) {
     val c = UltronProTheme.colors
@@ -653,7 +653,7 @@ private fun ArtTile(icon: ImageVector, dark: Boolean) {
     }
 }
 
-/** The circle that rotates during automatic setting, with the mobile phone in the middle. */
+/** When set automatically, it spins in a circle, with the phone in the middle. */
 @Composable
 private fun Ring() {
     val c = UltronProTheme.colors
@@ -663,7 +663,7 @@ private fun Ring() {
     }
 }
 
-/** Several items that are automatically set: ticking when done, turning in progress, and gray at the back. Only the last item is left when [connecting]. */
+/** Autoset items: check the mark when done, spin the one in progress, and gray after it. [connecting] Only the last item remains. */
 @Composable
 private fun RunList(p: AutoProgress, connecting: Boolean) {
     val c = UltronProTheme.colors
@@ -694,7 +694,7 @@ private fun RunList(p: AutoProgress, connecting: Boolean) {
     }
 }
 
-/** Done: a tick in the dark dot. */
+/** Done: a check in the dark dot. */
 @Composable
 private fun DoneDot(size: Dp) {
     val c = UltronProTheme.colors
@@ -703,7 +703,7 @@ private fun DoneDot(size: Dp) {
     }
 }
 
-/** Bottom line: What are you waiting for? */
+/** The bottom line: a small circle with a phrase 'What are you waiting for?' */
 @Composable
 private fun WaitLine(text: String) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("setup-waiting"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -714,8 +714,8 @@ private fun WaitLine(text: String) {
 }
 
 /**
- * Mobile phones without wireless debugging: Developer options and USB debugging have been turned on, and the only thing left is to connect the computer with a data cable and run a startup command.
- * When the assistant was supposed to start this way, and now stopped ([HelperRestart.UsbCommand]), the title said "Run it again" and it said the reason for the stop.
+ * For phones without wireless debugging: Developer Options and USB Debugging are already enabled; the only thing left is to connect the data cable to the computer and run the boot command once.
+ * This is how the assistant was originally started. Now that it stops ([HelperRestart.UsbCommand]), the title says "Run again," and the reason for stopping is written above.
  */
 @Composable
 private fun ComputerStart(view: SetupView, command: String, onCopy: () -> Unit, modifier: Modifier) {
@@ -753,7 +753,7 @@ private fun ComputerStart(view: SetupView, command: String, onCopy: () -> Unit, 
     }
 }
 
-/** Dark-down command, "replicate" in the bottom right corner. */
+/** Command with a dark background, click "Copy" at the bottom right. */
 @Composable
 private fun CommandBlock(command: String, onCopy: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().background(CommandBg, UltronProShapes.Chip).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
@@ -776,8 +776,8 @@ private val CommandInk = Color(0xFFD9D9DE)
 private val CommandButton = Color(0xFF2C2C30)
 
 /**
- *Another route from the list: Use your computer to start the assistant via a USB cable. Place it in the current step: title, description, command and copy button.
- * When the assistant was supposed to start ([HelperRestart.UsbCommand]), the title said "Run it again".
+ * Another path on the list: using a computer via USB cable to start an assistant. Place it in the current step: title, a description, commands, and a copy button.
+ * The assistant is originally created this way ([HelperRestart.UsbCommand]), and the title says "Run again."
  */
 @Composable
 internal fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> Unit) {
@@ -790,7 +790,7 @@ internal fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () ->
     }
 }
 
-/** A line in the list: on the left is a mark (tick after completion, solid number for the current step, and empty number for the unfinished step), title and gray text status on the right; [expanded] indicates the content of this step below. */
+/** A line in the list: on the left is a mark (checkmarked, the current step is solidly numbered, and the missing number is hollowed), and on the right, the title and gray text are on the right; [expanded] The content of this step is placed below. */
 @Composable
 private fun StepRow(
     step: SetupStep,
@@ -849,7 +849,7 @@ private fun StepMarker(n: Int, mark: StepMark, expanded: Boolean) {
     }
 }
 
-/** A button in the current step: the first [primary] is drawn as the main button, and the rest are text links. */
+/** One button in the current step: the first [primary] is drawn as the main button, while the rest are text links. */
 private class StepAction(val text: String, val tag: String, val primary: Boolean, val onClick: () -> Unit)
 
 @Composable
@@ -884,25 +884,25 @@ private fun CurrentStepBody(
     }
     val actions = mutableListOf<StepAction>()
     var manualOpen by rememberSaveable(step) { mutableStateOf(false) }
-    // The rare case of error, which step to go back to, and notification is problematic. Only when it occurs, it's a light base
+    // Rare situations: errors, going back to a previous step, notifications about issues. It only appears when it happens, each with a light-colored background
     view.failure?.let { f ->
         val fc = PhoneSetupCopy.failure(f.reason)
         Column(Modifier.padding(top = 8.dp).fillMaxWidth().background(c.badSoft, UltronProShapes.Chip).padding(horizontal = 12.dp, vertical = 9.dp)) {
             Text(fc.title, style = UltronProType.BodyStrong, color = c.bad)
             Text(fc.body, Modifier.padding(top = 2.dp), style = UltronProType.Caption, color = c.ink2)
         }
-        // When running USB again, the following card contains commands and copy buttons, and no more repeats
+        // When running USB commands again, the card below contains command and copy buttons, so I won't repeat one
         if (f.fix != BuiltinShellFix.RunUsbCommand || !view.usbFallback) {
             actions += StepAction(PhoneSetupCopy.fixLabel(f.fix), "setup-fix", true) { onFailureFix(f.fix) }
         }
         if (view.phase == SetupPhase.Failed) onDiagnostics?.let { actions += StepAction(PhoneSetupCopy.DIAGNOSTICS, "setup-diagnostics-failed", false, it) }
     }
-    // Which of the steps is the most likely reason for failure: to say so, the button to return
+    // The most likely reason for failure is the previous step: clearly state the button to go back
     view.suspect?.let { s ->
         Notice(PhoneSetupCopy.suspect(s), "setup-suspect")
         actions += StepAction(PhoneSetupCopy.goBackTo(s.step), "setup-suspect-back", view.failure == null) { onRevisit(s.step) }
     }
-    // The Pyramids without accessibility can only be filled in the notification: the notification is fixed without sending it, which is the main button for this step
+    // If there is no accessibility, the pairing code can only be entered in the notification: if the notification doesn't send, fix it first. This is the main button for this step
     val fixNotificationsFirst = step == SetupStep.PairingCode && view.needsNotifications && !view.autoRead
     if (step == SetupStep.PairingCode) {
         when (view.notifyIssue) {
@@ -914,7 +914,7 @@ private fun CurrentStepBody(
                 Notice(PhoneSetupCopy.PAIRING_CHANNEL_OFF, null)
                 actions += StepAction(PhoneSetupCopy.OPEN_PAIRING_CHANNEL, "setup-notify-fix", fixNotificationsFirst, onOpenPairingChannel)
             }
-            // You can also pull down to fill in without popping up: only remind, not grab the main button; no notification is needed when accessibility is turned on, no mention
+            // Even if it doesn't pop up, you can scroll down to fill in: only reminders, no main button overturned; When accessibility is enabled, notifications are not needed and not mentioned
             PairingNotifyIssue.NotHeadsUp -> if (!view.autoRead) {
                 Notice(PhoneSetupCopy.PAIRING_LOWERED, "setup-pairing-lowered")
                 actions += StepAction(PhoneSetupCopy.OPEN_HEADS_UP, "setup-pairing-lowered-open", false, onOpenPairingChannel)
@@ -927,7 +927,7 @@ private fun CurrentStepBody(
         }
     }
 
-    // A note. A step in pair: Open the door and say ULTRON-PRO read it; not open it is three lines "Clify in the notice."
+    // In a word, it was explained. Pairing step: Accessibility is activated and says ULTRON-PRO reads the code automatically; If not enabled, just three lines of 'fill in the notification'
     val assistedDeveloper = assistDeveloperOptions && step == SetupStep.DeveloperOptions
     val a11y = step == SetupStep.Accessibility
     when {
@@ -938,7 +938,7 @@ private fun CurrentStepBody(
         a11y && assistAccessibility -> BodyText(stringResource(R.string.phone_step_a11y_assisted_body))
         assistedDeveloper -> BodyText(stringResource(R.string.phone_step_dev_assisted_body))
         assistPairing && step == SetupStep.WirelessDebugging -> BodyText(stringResource(R.string.phone_step_wireless_assisted_body))
-        // The error on the connection was already said
+        // The error instructions above for connection failures have already been explained; no longer say "just a few seconds."
         step == SetupStep.Connect && view.failure != null -> Unit
         else -> BodyText(copy.body)
     }
@@ -947,7 +947,7 @@ private fun CurrentStepBody(
     }
 
     // One main button, the rest are text links
-    // When automatic assistance is not available, as is the case: one step without barrier, then ULTRON-PRO opens it and is not stopped by "restricted settings"
+    // When automatic assistance is not available, it remains the same as before: Step-by-step Accessible Skip is recommended, and after pairing, ULTRON-PRO activates itself without being blocked by "Restricted Settings."
     val skipFirst = a11y && !assistAccessibility
     if (skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP, "setup-skip-a11y", true, onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
@@ -961,7 +961,7 @@ private fun CurrentStepBody(
     }
     if (a11y && view.showAppInfo) actions += StepAction(PhoneSetupCopy.APP_INFO, "setup-app-info", false, onAppInfo)
     if (a11y && !skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP_MANUAL, "setup-skip-a11y", false, onSkipAccessibility)
-    // The switch read is a reference: the user says it's open and goes down, and it won't get stuck
+    // The switches I read are just references: when users say it's open, they just go down, and no steps will freeze
     if (step in PhoneSetupFlow.CONFIRMABLE) actions += StepAction(PhoneSetupCopy.TURNED_ON_NEXT, "setup-confirm", false) { onConfirmStep(step) }
     if (step == SetupStep.PairingCode) actions += StepAction(PhoneSetupCopy.MANUAL_TOGGLE, "setup-manual", false) { manualOpen = !manualOpen }
     if (view.revisiting) actions += StepAction(PhoneSetupCopy.REVISIT_BACK, "setup-revisit-back", false) { onRevisit(null) }
@@ -969,7 +969,7 @@ private fun CurrentStepBody(
     if (step == SetupStep.WirelessDebugging) onAskUsb?.let { AskLink(PhoneSetupCopy.USB_ASK, "setup-usb-ask", it) }
 
     if (step == SetupStep.PairingCode && manualOpen) ManualCode(askPort = !view.portFound, onSubmit = onSubmit)
-    // Port not found automatically: allow user to fill in the "wire debug" page
+    // Automatically unable to find port: have the user fill in the "Wireless Debugging" page as per the instructions
     if (step == SetupStep.Connect && view.failure?.reason == BuiltinShellFailure.ConnectFailed) onConnectPort?.let { ConnectPort(it) }
     Trouble(PhoneSetupCopy.trouble(step, assistedDeveloper, view.autoRead))
 }
@@ -979,7 +979,7 @@ private fun BodyText(text: String, tag: String? = null) {
     Text(text, Modifier.padding(top = 6.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier), style = UltronProType.Caption, color = UltronProTheme.colors.ink2)
 }
 
-/** Reminder that only appears when it occurs: a piece of light yellow background, one or two sentences. */
+/** A reminder that only appears when it happens: a light yellow background, one or two sentences. */
 @Composable
 private fun Notice(text: String, tag: String?) {
     Text(
@@ -1011,7 +1011,7 @@ private fun StepActions(actions: List<StepAction>) {
     }
 }
 
-/** A line with gray text and an arrow, click to expand another path. */
+/** The line with gray text and arrows was clicked to expand another path. */
 @Composable
 private fun AskLink(text: String, tag: String, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -1022,7 +1022,7 @@ private fun AskLink(text: String, tag: String, onClick: () -> Unit) {
     }
 }
 
-/** "Attempted? " : usually, the dots are a few rare lines of treatment. */
+/** "Encountered a problem?" : Usually keep it closed, and opening it reveals a few lines of rare handling methods. */
 @Composable
 private fun Trouble(lines: List<String>) {
     if (lines.isEmpty()) return
@@ -1036,7 +1036,7 @@ private fun Trouble(lines: List<String>) {
     lines.forEach { Text("· $it", Modifier.padding(top = 2.dp), style = UltronProType.Hint, color = c.ink2) }
 }
 
-/** Accessibility is not turned on: Three lines clearly explain how to fill in the pairing code into the notification without leaving the pairing window. */
+/** Barrier-free access: Three lines clearly explain how to enter the pairing code into the notification, no need to leave the pairing window. */
 @Composable
 private fun NotifyGuide() {
     val c = UltronProTheme.colors
@@ -1050,7 +1050,7 @@ private fun NotifyGuide() {
     }
 }
 
-/** What to do when the notification does not pop up: fill in the code directly in the App (and fill in the port when the pairing window cannot be found). */
+/** A catch-all when notifications don't pop up: enter the code directly in the app (if the pairing window can't be found, also fill in the port). */
 @Composable
 private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
@@ -1082,16 +1082,16 @@ private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     }
 }
 
-/** User filled wireless debug port: The whole section may have been glued to "IP address and port" (takes the last colon), with spaces or full-angled numbers; not 1-65535 is null. */
+/** User-filled wireless debug port: may include the entire section labeled "IP address and port" (after the last colon), with spaces or full-width numbers; Not null at 1–65535. */
 internal object ConnectPortInput {
     fun parse(text: String): Int? {
-        val tail = text.substringAfterLast(':').substringAfterLast('：')
-        val digits = tail.filterNot { it.isWhitespace() }.map { c -> if (c in '０'..'９') '0' + (c - '０') else c }.joinToString("")
+        val tail = text.substringAfterLast(':').substringAfterLast('\uff1a')
+        val digits = tail.filterNot { it.isWhitespace() }.map { c -> if (c in '\uff10'..'\uff19') '0' + (c - '\uff10') else c }.joinToString("")
         return PairingCode.port(digits)
     }
 }
 
-/** Unconnected: Fill out the port on the "wire debug" page, dot "connect" */
+/** Backup when you can't connect: enter the port on the "Wireless Debugging" page and click "Connect." */
 @Composable
 private fun ConnectPort(onConnect: (Int) -> Unit) {
     var port by rememberSaveable { mutableStateOf("") }
@@ -1129,11 +1129,11 @@ private fun PillButton(text: String, primary: Boolean, tag: String? = null, onCl
     )
 }
 
-// - - set the page "Advanced" - - -
+// ---------- Settings Page "Advanced" ----------
 
-// ---------- Dialogue page ----------
+// ---------- Conversation Page ----------
 
-/** The line below the task card when the task requires the use of a mobile phone and the mobile phone operation is not ready. */
+/** If the task is to be done using your phone but you are not ready to operate it on your phone, the line below the task card appears. */
 @Composable
 fun PhoneSetupLine(onOpen: () -> Unit) {
     val shape = UltronProShapes.Card

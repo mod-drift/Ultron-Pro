@@ -30,8 +30,8 @@ import kotlinx.coroutines.flow.onEach
 import com.wangzan101.ultronpro.a11y.UltronProAccessibilityService
 
 /**
- * Real-time summary of system status required to start tasks. The built-in assistant, accessibility, and developer switches will change accordingly if there are callbacks;
- * There is no callback for notification permission, and [refresh] is called when the interface returns to the foreground.
+ * Summarize the system status required to start tasks in real time. Built-in assistant, accessibility, developer switches that change whenever callbacks are needed;
+ * Notification permissions do not have callbacks; when the interface returns to the foreground, it is dialed [refresh].
  */
 private const val OP_RESTRICTED_SETTINGS = "android:access_restricted_settings"
 
@@ -53,7 +53,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, a11ySetting,
         )
         ScreenAccessibility.instance.onEach { refresh() }.launchIn(s)
-        // The guide page follows the system switch in real time: the user opens it in the system setting and comes back and sees the next step
+        // The guide page should follow the system switch in real time: after opening it in system settings, users will see the next step upon returning
         app.contentResolver.registerContentObserver(DeveloperSettings.developerOptionsUri, false, a11ySetting)
         app.contentResolver.registerContentObserver(DeveloperSettings.wirelessDebuggingUri, false, a11ySetting)
         app.contentResolver.registerContentObserver(DeveloperSettings.usbDebuggingUri, false, a11ySetting)
@@ -85,7 +85,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             notificationsAllowed = app.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
             attentionLowered = channelLowered(TaskService.CHANNEL_ATTENTION),
             resultLowered = channelLowered(TaskService.CHANNEL_RESULT),
-            // Create the channel first: you can see whether it is turned off or turned down before pairing, and you can also directly open its settings page
+            // First, create a channel: before pairing, you can tell if it's turned off or down, and you can open its settings page directly
             pairingChannel = PairingNotifier.ensureChannel(app).health,
             developerOptions = DeveloperSettings.developerOptions(app.contentResolver),
             wirelessDebugging = DeveloperSettings.wirelessDebugging(app.contentResolver),
@@ -101,13 +101,13 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
         )
     }
 
-    /** Channels have been built, but less important than "embottle" (the user or system is down, App cannot be restored). */
+    /** The channel is already set up but less important than "pop-up" (if the user or system lowers it, the app cannot revert). */
     private fun channelLowered(id: String) = app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)
         ?.let { it.importance < NotificationManager.IMPORTANCE_HIGH } ?: false
 
     /**
-     * The system is not going to block access
-     * If it cannot be read (the system does not have this item or does not allow reading), it may be blocked, but only one more entrance is given.
+     * Will the system block you from opening the accessibility? Based on ability: starting from Android 13, there is the "Restricted Settings" permission; if you can read and allow it, it will not be blocked;
+     * If it cannot be read (the system does not have this or does not allow reading), it is considered possible to block it, just providing an additional entry point.
      */
     private fun restrictedSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -125,7 +125,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
         return if (me in enabled) AccessibilityState.EnabledNotRunning else AccessibilityState.Off
     }
 
-    /** It has not been unlocked once since booting up: The inability to bind the accessibility service at this time is a system behavior, not a malfunction. */
+    /** After booting, it hasn't been unlocked even once: At this point, the accessibility service cannot bind to the system, not a glitch. */
     private fun userLocked(): Boolean =
         runCatching { app.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull() == false
 }

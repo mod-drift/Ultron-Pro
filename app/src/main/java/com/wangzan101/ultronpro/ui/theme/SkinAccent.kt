@@ -6,15 +6,15 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * Get the accent color from the background image: first find the hue ([hue]) of the main bright color in the image,
- * Then press the tone to create a color that can be seen clearly both with white text on it and on the page ([tone]). Pure computing, no touching Android.
+ * Highlight colors from background images: first find the hue of the most vivid, dominant color in the image ([hue]),
+ * Then, adjust the shade to create a color that is clearly visible both on top and on the page ([tone]). Pure computation, no Android touch.
  */
 object SkinAccent {
-    /** Only when bright pixels account for at least this many, can the image have a dominant color; if it does not, it will be regarded as a gray image, and the color will not be taken according to the image. */
+    /** Only if the bright pixels make up at least this much are there to be considered the main color in the image; If you don't see it, treat it as a gray image and don't follow the image for color. */
     private const val MIN_SHARE = 0.05
     private const val BUCKETS = 36
 
-    /** [pixels] is ARGB. It is null when the image is basically gray (or completely transparent). */
+    /** [pixels] is ARGB. If the image is basically gray (or fully transparent), it is null. */
     fun hue(pixels: IntArray): Float? {
         val weight = DoubleArray(BUCKETS)
         val count = IntArray(BUCKETS)
@@ -34,12 +34,12 @@ object SkinAccent {
             count[bucket]++
         }
         if (total == 0) return null
-        // The three-side line, the color that falls right on the two-spaced line, will not be dispersed
+        // When three adjacent squares are combined, the color that lands exactly at the boundary of two squares will not be scattered
         fun at(i: Int) = (i + BUCKETS) % BUCKETS
         val best = (0 until BUCKETS).maxBy { weight[at(it - 1)] + weight[it] + weight[at(it + 1)] }
         val share = (count[at(best - 1)] + count[best] + count[at(best + 1)]).toDouble() / total
         if (share < MIN_SHARE) return null
-        // Weighted average of three grids, taking the middle grid as the basis to process 0/360 seams
+        // A weighted average of three squares, with the middle section used as the standard for processing 0/360 seams
         var sum = 0.0
         var w = 0.0
         for (d in -1..1) {
@@ -51,13 +51,13 @@ object SkinAccent {
     }
 
     /**
-     * Use hue [hue] to make the accent color and return (accent color, text color above).
-     * The contrast of the white text above is not lower than the default blue, and the contrast with the page background is not lower than 3:1; if it cannot be adjusted, use the default blue.
+     * Use hue [hue] as the accent color, then return (accent color, the text color above).
+     * The contrast of the white text above should not be lower than the default blue, and the contrast with the page background should not be less than 3:1; If you really can't bring it up, use the default blue.
      */
     fun tone(hue: Float, dark: Boolean): Pair<Color, Color> {
         val base = if (dark) DarkColors else LightColors
         val floor = contrast(base.accent, base.onAccent)
-        // From light to dark, look for the first white word that is clear enough; in dark colors, it must be brighter than the background of the page.
+        // Find the first white character clearly from light to dark; For dark colors, make sure they are brighter than the page background
         var l = if (dark) 0.70f else 0.60f
         while (l >= 0.15f) {
             val c = Color.hsl(hue, 0.7f, l)

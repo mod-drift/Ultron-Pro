@@ -26,16 +26,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.CoroutineContext
 
 /**
- * For the parts of the front desk that have nothing to do with the interface, press the dialogue line [DeskLine]: the chat page and the external entrance (if other AIs are handed in via MCP) use the same line.
- * Therefore, there is only one reply queue for the same conversation, and only one copy of what was said and whether it was titled or not is recorded. Things on the interface (bubbles, cards, stop keys) are done by each entrance.
- * [DeskTurnSink] knows where this round is and what is sent.
- * After a conversation is deleted, its corresponding number will also be discarded; when the number is reused after deletion, a new one will be used even if the deletion notification has not yet arrived.
+ * In the front end, for parts unrelated to the interface, click a conversation [[DeskLine]: the chat page and external entry (if other AIs are handed over via MCP), use the same link.
+ * So there is only one reply queue for the same conversation, and the words said and whether the title was created are recorded in one copy. Tasks on the interface (bubbles, cards, stop buttons) are handled by each entry point,
+ * [DeskTurnSink] knows exactly where this round was said and what was sent.
+ * After deleting a dialogue, discard all its entries; When reusing the number after deletion, even if the deletion notice has not yet arrived, a new entry is used.
  */
 class DeskTurns(
     private val store: ConversationStore,
-    /** The front-end tool executor of this conversation; [DeskWords] is given here (check that this paragraph is indeed what the user said in this conversation, and hand over the entire sentence). */
+    /** The foreground tool executor for this conversation; [DeskWords] Given here (verify that this passage was indeed said by the user in this conversation, hand over the full sentence). */
     private val executor: (conversationId: String, words: DeskWords) -> DeskToolExecutor,
-    /** Title the first sentence of a conversation that does not have a title and has not been saved for a round. */
+    /** For conversations that haven't been titled or saved for a round, start the title by the first sentence. */
     private val title: suspend (conversationId: String, first: String) -> Unit,
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
@@ -51,7 +51,7 @@ class DeskTurns(
         }
     }
 
-    /** The frontend of the same generation session shares one round. When the number is reused after deletion, the old entry will not be used even if the deletion notice has not yet arrived. */
+    /** One frontend per turn of the same generation session is shared. When reusing the number after deletion, even if the deletion notice has not yet arrived, the old entry will not be used. */
     fun line(conversationId: String): DeskLine {
         val epoch = store.epoch(conversationId)
         return synchronized(lines) {
@@ -61,35 +61,35 @@ class DeskTurns(
     }
 }
 
-/** Things you need to know about the entrance in the front desk round; if you don’t need it, don’t implement it. */
+/** Things to know at the entrance of the front desk round; What is unnecessary doesn't need to be implemented. */
 interface DeskTurnSink {
-    /** I replied with another paragraph: [now] is all I have said so far. */
+    /** He retorted with another passage: [now] is all that has been said up to this moment. */
     suspend fun said(now: String) {}
 
-    /** Sent a task. */
+    /** Assigned a mission. */
     fun dispatched(taskId: String) {}
 
-    /** Add, reply, and cancel existing tasks ([tool] is which front-end tool). */
+    /** Adding calls, replying to existing tasks, and canceling them becomes ([tool] which frontend tool is it?). */
     fun handled(tool: String, taskId: String?) {}
 
-    /** This round is over, before leaving the warehouse. [stopped]: stopped (the part that was spoken is still retained); [failure]: the reason why it was not completed. */
+    /** That's all for this round, before the booklet. [stopped]: Stopped (the part spoken is still retained); [failure]: The reason it wasn't explained. */
     fun finished(spoken: String, failure: String?, stopped: Boolean) {}
 }
 
-/** The result of the round: what was said, the reasons why it was not completed, and the tasks sent out in this round. */
+/** The result of a round of speeches: what was said, reasons for not being stated, and the tasks assigned this round. */
 data class DeskTurnOutcome(val spoken: String, val failure: String?, val tasks: List<String>)
 
 /**
- * One dialogue round in the foreground. Replies and reports come one by one: they are all queued in [queue], and the next sentence is not replied until the previous sentence is answered.
- * The original words handed over to the backend by the front desk need to be checked: only the words the user said in this conversation (this sentence or the previous one, the whole sentence or a paragraph) are recognized, and the whole sentence is handed over to the backend;
- * Cancel to only recognize the sentence that the user is replying to. The report was not made by the user, and the tools at the front desk did not accept the original words.
+ * A conversation at the front desk is one round. Replies and reports are delivered one by one: they are all lined up in [queue], and only after the previous sentence is answered do the next.
+ * The original message handed from the front end to the backend must be verified: only the words the user said in this conversation (this sentence or before, the whole sentence or part of a section) are recognized; the whole sentence is passed to the backend;
+ * Cancel the phrase that only recognizes the user's current reply. The round of reports wasn't just from the user, and the front-end tools refused to take the exact words at all.
  *
- * The front desk follows the dialogue: every round, a new front desk is created according to the current model, and the round saved by this dialogue is used as a pad ([prepare]).
- * So the next sentence is already taken from the other entry, the reporting, the model in the setup, and the words from elsewhere are used as the user's words.
+ * Front desk follows dialogue: For each round, create a new front desk based on the current model, using the saved turn from this dialogue to pad ([prepare]]),
+ * So the rounds entered from other entries, reports written in the backlog, and models changed in settings are all counted in the next sentence; Words spoken elsewhere are also recognized as the user's own words.
  */
 class DeskLine internal constructor(
     val conversationId: String,
-    /** The generation of this conversation when it was created: the late write-back of the old entry after deletion carries it, and is checked and discarded by runEpoch of [ConversationStore.append]. */
+    /** Generation of this conversation when created: Deleted old entry delayed write return with it, checked and discarded by runEpoch of [[ConversationStore.append]. */
     val epoch: Long,
     private val store: ConversationStore,
     private val executorOf: (String, DeskWords) -> DeskToolExecutor,
@@ -97,24 +97,24 @@ class DeskLine internal constructor(
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
 ) {
-    /** Reply Queue: Each round of this conversation, reports, and orders with attachments are queued here. */
+    /** Reply queue: Every round of responses, reports, and orders with attachments in this conversation are listed here. */
     val queue = Mutex()
 
     private var executor: DeskToolExecutor? = null
 
-    /** Report a round of executors: do not recognize any original words (see [DeskWords.None]). */
+    /** Actuator used for reporting a round: does not recognize any original words (see [DeskWords.None]). */
     private var reportExecutor: DeskToolExecutor? = null
 
-    /** What the user said in this conversation: what was saved (reread before each round, including what was said by other entries) and what was sent during this process. */
+    /** Words the user said in this conversation: saved (reread before each round, including those from other entries) and sent in this process. */
     private val said = CopyOnWriteArrayList<String>()
 
-    /** The sentence that the front desk is replying to (the part spoken by the user); null when not replying. Cancel just acknowledge it. */
+    /** The front desk is replying to this sentence (the part the user said themselves); Not null when replying. Cancel recognizing only it. */
     @Volatile private var current: String? = null
 
-    /** Have you ever done this before? */
+    /** Have you ever done the task of creating a title? */
     @Volatile private var named = false
 
-    /** Check the original words: which sentence the user said falls in (first look at the sentence being replied, then press [DeskWords.matches] from near to far), and hand over the entire sentence. */
+    /** Original Word Check: Placed in which sentence the user has said (first look at the current reply, then press [DeskWords.matches]) from near to farthest to submit the entire sentence. */
     val words = object : DeskWords {
         override fun said(fragment: String): String? {
             current?.takeIf { DeskWords.matches(it, fragment) }?.let { return it }
@@ -125,15 +125,15 @@ class DeskLine internal constructor(
     }
 
     /**
-     * Write down what the user said in this sentence ([UserWords.saidToDesk]): I don’t remember the ULTRON-PRO’s answer, the screen and page description, and the attachment line.
-     * The front desk can't check them out.
+     * Note what the user said themselves in this sentence ([UserWords.saidToDesk]): the ULTRON-PRO response, screen and page descriptions, and attachment lines are all omitted.
+     * The front desk couldn't verify the order with them. Return the one you noted down (may be empty).
      */
     fun remember(text: String): String =
         UserWords.saidToDesk(text).also { if (it.isNotBlank()) said += it }
 
     /**
-     * The first sentence of this dialogue: Please ask the model to give a title to the dialogue (if there is already a title or a round has been saved, ensure will skip it by itself).
-     * In parallel with the reply, this wheel was checked before it was dropped; it was only tried once and the rest stopped.
+     * The first sentence of this conversation: Please give the model a title for the conversation (if there is a title or rounds have been saved, ensure to skip it yourself).
+     * Parallel to replying, before this round of inventory, I had already checked "no rounds have been deposited"; Just try once; no more words will be added.
      */
     fun name(first: String) {
         if (named) return
@@ -144,15 +144,15 @@ class DeskLine internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // I don't remember without a title. The interface is the same as usual
+                // If you can't get a title, don't remember it; the interface still uses the first sentence
             }
         }
     }
 
     /**
-     * What the user said [text] (already quoted) is given to the front desk [brain], and the reply is given paragraph by paragraph through [sink]. After the words are completed, it is saved as a round of `status = desk`,
-     * Take this round of dispatched tasks. The caller has been queued in [queue]. The part spoken when stopped is still saved, and then thrown and canceled.
-     * [via]: From which other AI did this sentence come (it is null in ULTRON-PRO), and it will be recorded in this round.
+     * A user says a sentence [[text] (with a quote attached) and handed it to the front desk [brain], which replies with [sink] segment by segment, and after speaking, saves it as a round of `status = desk`.
+     * Bring the missions dispatched this round. The caller is already queued in [queue]. The part spoken when stopped is still saved, then canceled again.
+     * [via]: Which other AI did this sentence come from? (In ULTRON-PRO, it's called null), record it in this round.
      */
     suspend fun reply(brain: DeskBrain, text: String, runId: String, startedAt: Long, sink: DeskTurnSink, via: String? = null): DeskTurnOutcome {
         val reply = StringBuilder()
@@ -166,10 +166,10 @@ class DeskLine internal constructor(
             }
         } catch (e: CancellationException) {
             current = null
-            // Stopped: I've told you to keep it. This wheel ends
+            // Stopped: Keep what you've already said to wrap up this round
             val spoken = reply.toString()
             sink.finished(spoken, null, stopped = true)
-            // The mission must be recorded in this round. Next time, we can open the conversation and get it back
+            // Missions sent out must be recorded in this round, and only when you open the dialogue next time can you pick them up
             withContext(NonCancellable) { persist(Turn(text, spoken, DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, via = via)) }
             throw e
         } catch (e: Exception) {
@@ -183,8 +183,8 @@ class DeskLine internal constructor(
     }
 
     /**
-     * The front desk said a report [notice] (about the task [taskId]): The tool that reported a round did not recognize the original words. Reply is given by [sink]; returns what was said and the tasks involved in this round
-     * (The first thing is [taskId], and the front desk sent it to the back). Not falling into the library: whether it is said or not, whether it is stored or not is determined by the entrance. The caller has been queued in [queue].
+     * The front desk says a sentence [notice] (about the task [taskId]): The tool for reporting a round doesn't take the exact words. Reply to [sink] given; Return to the words spoken and the tasks involved in this round
+     * (The first item is [taskId], with the front desk conveniently dispatched at the back). Not storing warehouses: whether it is said or not kept depends on the input. The caller has been queued in [queue].
      */
     suspend fun notice(brain: DeskBrain, notice: String, taskId: String, reply: StringBuilder, tasks: MutableList<String>, sink: DeskTurnSink) {
         if (taskId !in tasks) tasks.add(0, taskId)
@@ -195,8 +195,8 @@ class DeskLine internal constructor(
     }
 
     /**
-     * A sentence with an attachment is directly dispatched as a new background task without going through the front-end model: [attach] Put the file into the sub-dialogue and return the sentence handed to it (if it is not put, it will become null, and the whole thing will not be dispatched).
-     * Return the assigned task (it becomes empty if not assigned) and the reason why it was not assigned.
+     * A sentence with attachments that skips the front-end model is sent directly to a new backend task: [attach] Put the file into the sub-dialog, and return the sentence given to it (if it doesn't become null, the whole thing will not be sent).
+     * Return the assigned task (not assigned to empty) and the reason for not being assigned.
      */
     suspend fun dispatchFiles(typed: String, title: String, attach: suspend (child: String) -> String?): Pair<List<String>, String?> {
         val result = try {
@@ -212,15 +212,15 @@ class DeskLine internal constructor(
         return listOfNotNull(taskId) to failure
     }
 
-    /** Background task [taskId] (its sub-conversation) the latest round of files and small applications: report the line followed by the file card and small application card. */
+    /** Background task [taskId] (its sub-dialogue) Recent round of files and mini-apps: Report the line that is, then output file cards and mini-app cards. */
     suspend fun taskOutput(taskId: String): TaskOutput = withContext(io) { DeskNotifier.taskOutput(store, taskId) }
 
     /**
-     * There are live replies on the chat page, and they will not be discarded if they are not saved (the saved ones will prevail when rereading next time); the external entrance can only read the dropped conversations.
-     * Failure to write or the conversation has been deleted (the generation has expired and was not written) will be thrown to the caller, which will report it to the external AI.
+     * The chat page already has on-site replies and is not tossed away if not saved (the saved version will be used for re-read); The external entrance can only read the dialogue of the market session,
+     * If the write fails or the conversation is deleted (the subscript expires and the text is not included), it must be handed over to the caller, who then reports it to the external AI.
      */
     suspend fun persist(turn: Turn, files: List<SharedFile> = emptyList()) {
-        // The queue response may wait until deleted and the time of the end is still the time of dispatch.
+        // Queued replies may only start after deletion, and the final call still uses the sending's generation.
         withContext(io) {
             try {
                 val saved = store.append(conversationId, turn, files, runEpoch = epoch)
@@ -234,7 +234,7 @@ class DeskLine internal constructor(
     }
 
     private fun context(reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor, sink: DeskTurnSink) = object : ReplyContext {
-        /** A new step has started, and no words have been spoken in this step: as soon as it opens, it replaces what it said in the previous steps (only one reply is left in one round, see [ReplyContext.nextRound]). */
+        /** A new step begins, and before it speaks: as soon as it speaks, it replaces what was said in previous steps (each round only leaves one reply, see [ReplyContext.nextRound]). */
         private var fresh = false
 
         override suspend fun nextRound() {
@@ -265,14 +265,14 @@ class DeskLine internal constructor(
         }
     }
 
-    /** Before each round of conversation and report: Reread the saved rounds of this conversation (those written in by other entries are also included), add them to the newly created front desk of this round, and write down what the user said. */
+    /** Before each round of replies and reports: reread the rounds saved in the conversation (other entries are also included), advance to the newly created front desk for this round, and note what the user said. */
     private suspend fun prepare(brain: DeskBrain) {
         val prior = withContext(io) { runCatching { store.turns(conversationId) }.getOrDefault(emptyList()) }
         said.addAllAbsent(prior.map { UserWords.saidToDesk(it.userText) }.filter { it.isNotBlank() })
         brain.seed(prior)
     }
 
-    /** The tool implementer that shares the account book with the front desk: [check] is a user-opening round of [words], or a reporting round of [DeskWords.None]; each is built. */
+    /** Tool executors for sharing ledgers with the front desk: [check] is used for one round of user initiation [words] or [DeskWords.None]] for reporting a round; each built once. */
     private suspend fun executor(check: DeskWords): DeskToolExecutor {
         val report = check === DeskWords.None
         synchronized(this) { if (report) reportExecutor else executor }?.let { return it }

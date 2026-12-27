@@ -14,14 +14,14 @@ import java.io.ByteArrayInputStream
 import java.io.InputStream
 
 /**
- * Before sharing, a file (photos, videos) from the workspace was copied to "Dick /ULTRON-PRO/share": content URI can be read by each other App
- * No FileProvider is required, and no storage permissions are required. The copied copy is an independent copy, and the other party can still read it after the task is completed and the workspace is cleared.
+ * Before sharing, copy a file (image, video) from the workspace to "download/ULTRON-PRO/share": the MediaStore's content URI can be read by the other app,
+ * No need for FileProvider or storage permissions. The copied copy is an independent copy, which can still be read by the other party after the task ends or the workspace is cleared.
  */
 class ShareFileExporter(private val context: Context) {
     suspend fun save(bytes: ByteArray, mime: String, name: String): ShareableFile =
         ByteArrayInputStream(bytes).use { save(it, mime, name) }
 
-    /** Write while reading, without reading the entire file into memory (the video can be hundreds of MB); delete the half-written copy when the coroutine is cancelled. */
+    /** Read and write simultaneously, without loading the entire file into memory (videos can be hundreds of MB); When canceling a coroutine, delete half of the written copy. */
     suspend fun save(input: InputStream, mime: String, name: String): ShareableFile = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val display = if (name.substringAfterLast('.', "").isEmpty()) "$name.${extensionOf(mime)}" else name
@@ -51,7 +51,7 @@ class ShareFileExporter(private val context: Context) {
         ShareableFile(uri, mime)
     }
 
-    /** Delete the unfinished shared copy left by the last process; called at startup. */
+    /** Delete the shared copy left by the previous process and unfinished copy; Called at startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {
@@ -73,7 +73,7 @@ class ShareFileExporter(private val context: Context) {
     }
 }
 
-/** For shared files without extension, add one by MIME; for unrecognized pictures, press png, and for videos, press mp4. */
+/** For shared files without extensions, add one as MIME; If you can't recognize the image, press png; for videos, press mp4. */
 internal fun shareExtension(mime: String): String {
     val type = mime.substringBefore('/').lowercase()
     return when (mime.substringAfter('/', "").lowercase()) {

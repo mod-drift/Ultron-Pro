@@ -76,11 +76,11 @@ class PhoneHistory(
         // A notice turn lists other apps' notifications (third-party text ULTRON-PRO showed the user). It is not an answer to a task,
         // and the remote client would read it as ULTRON-PRO's own words, so the text stays on the phone.
         val answer = if (NoticeTurn.isNotice(turn)) "" else turn.outcome
-        // Take App out: remove the tag for small application page values (see PageValues)
+        // Take out the word App: remove the mark of the page value of the small application (see PageValues)
         val goal = PageValues.plain(turn.userText)
         put("goal", goal.take(TEXT_LIMIT)); put("answer", answer.take(TEXT_LIMIT))
         put("text_truncated", goal.length > TEXT_LIMIT || answer.length > TEXT_LIMIT)
-        // The front desk returns, the report from the front desk is all over; the reasons for the failure are in note
+        // The response from the front desk and the report from the front desk are considered completed responses; when the front desk does not reply, the reason is recorded in the note.
         put("status", when {
             Conversation.replied(turn) -> "done"
             turn.status == "cancelled" -> "cancelled"

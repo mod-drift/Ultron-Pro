@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Copywriting mapping of the call page: Each type of error and each end reason have an independent statement; RESUMED times out
- * Ended (Background) is turned here to "Please go back to the front desk." The results of the desk reports, typing direct lists are also used here as local expressions.
+ * Copy mapping of the call page: Each type of error and each end reason have an independent statement; RESUMED times out
+ * Ended(Background) is translated here as "Please return to the front desk". The reports at the front desk and the results of direct dispatch of orders by typing also become local terms here.
  */
 
 fun voiceCallErrorText(error: VoiceCallError): String = tr(
@@ -26,7 +26,7 @@ fun voiceCallErrorText(error: VoiceCallError): String = tr(
     },
 )
 
-/** [idleMinutes] is the number of minutes for silent hangup, only used in [EndReason.Idle]. */
+/** [idleMinutes] is the number of minutes for silent hangup, only used when [EndReason.Idle]. */
 fun voiceCallEndText(reason: EndReason, idleMinutes: Int = 0): String = when (reason) {
     EndReason.Hangup -> tr(R.string.voicecall_ended_hangup)
     EndReason.Notification -> tr(R.string.voicecall_ended_notification)
@@ -36,8 +36,8 @@ fun voiceCallEndText(reason: EndReason, idleMinutes: Int = 0): String = when (re
 }
 
 /**
- * Prompt given to the model before silently hanging up (not interface text for the user): Conversations that can be followed up with a reply will be relayed by the model in the language of the conversation;
- * Can't take a look at [R.string.voicecall_idle_line].
+ * Prompt given to the model before silently hanging up (not interface text for the user): Conversations that can be followed up with a reply will be relayed by the model in the language of the call;
+ * Can't take care of [R.string.voicecall_idle_line].
  */
 const val VOICECALL_IDLE_CUE =
     "The call has been quiet for a while. In one short sentence, ask whether the user is still there " +
@@ -53,14 +53,14 @@ fun voiceCallStatusText(state: VoiceCallState): String = when (state) {
     is VoiceCallState.Failed -> voiceCallErrorText(state.error)
 }
 
-/** The real-time call protocol frame has a limit on the length of a piece of text. The maximum number of words to report the text to the call is this (only in the call, not in chat or front desk). */
+/** The real-time call protocol frame has a limit on the length of a piece of text, and the text can only be reported to this many words during a call (only in the call, not in chat or front desk). */
 private const val VOICE_REPORT_MAX_CHARS = 1_800
 
-/** The line in the line-up report says, "Something is done: ; the text is the most important [VOICE_REPORT_MAX_CHARS]. */
+/** The front desk reported what he said during the call: "So-and-so has been taken care of:..."; the main text contains up to [VOICE_REPORT_MAX_CHARS] words. */
 fun deskReportSpeech(report: DeskReport): String =
     tr(R.string.voicecall_desk_report, report.title, DeskNotifier.line(report.event).take(VOICE_REPORT_MAX_CHARS))
 
-/** The results of the written direct dispatch were returned: the "work in progress" was sent (after which progress was reported to the front desk), and no "work" was said. */
+/** The result of typing and dispatching the order directly comes back to the local area: the dispatched order is said to be "processing" (the subsequent progress will be reported by the front desk as usual), but the order is not dispatched and the order is not completed. */
 fun typedDeskResult(result: JsonObject): String =
     when ((result["status"] as? JsonPrimitive)?.content) {
         "started", "queued", "already_dispatched" -> tr(R.string.voicecall_task_running)

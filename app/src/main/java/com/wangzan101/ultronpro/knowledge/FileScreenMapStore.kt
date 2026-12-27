@@ -8,8 +8,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * Screen images are saved to disk: `<dir>/knowledge/apps/<app>/screens.json`. Atomic write (temp file + ATOMIC_MOVE, old file remains intact until new file is in place),
- * If read fails/is damaged, null is returned and is not thrown (precedent [com.wangzan101.ultronpro.knowledge.FileRouteStore]). The whole process is locked.
+ * Screen image placement: `<dir>/knowledge/apps/<app>/screens.json`. Atomic write (temp file + ATOMIC_MOVE, old file remains intact until new file is in place),
+ * Read failure/corruption returns null and does not throw (precedent [com.wangzan101.ultronpro.knowledge.FileRouteStore]). The whole process is locked.
  */
 class FileScreenMapStore(dir: File) : ScreenMapStore {
     private val root = File(dir, "knowledge/apps")

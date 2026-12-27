@@ -5,20 +5,20 @@ import com.wangzan101.ultronpro.core.safety.guard.GuardVerdict
 import com.wangzan101.ultronpro.core.tool.ToolExecution
 import kotlinx.serialization.json.JsonObject
 
-/** The caller is inserted in the executive entrance (only one step for the model): the end of the user, the final processing before the model is handed over. */
+/** The caller inserts several points in the execution entry (only for model single-step use): waiting for the user's final processing before handing over to the model. */
 interface FollowUp {
-    /** After execution, before guard check: wait for the end of the user (confirmation, inquiry, takeover) to be replaced by the end result; return to null means the mission is cancelled. */
+    /** After execution and before guarding verification: wait for the user's outcome (confirmation, inquiry, takeover) to change to the final result; Returning null means the task is canceled. */
     suspend fun resolve(exec: ToolExecution): ToolExecution? = exec
 
-    /** After guard checking and before recording: return the final result and the content handed to the model (also recorded in the running record). */
+    /** After guarding verification and before recording: returns the final result and the content handed over to the model (also recorded in the runlog). */
     suspend fun present(exec: ToolExecution, verdicts: List<GuardVerdict>): Presented = Presented(exec, exec.content)
 
-    /** Stopped by the confirmation level: after the description is handed over to the model and before it is recorded in the running record. */
+    /** Confirmed level blocked: Indicates after handing over to the model and before recording in the runtime. */
     fun refused(content: JsonObject) {}
 
     /**
-     * A step not on screen, but a tool statement ([request] is a declaration for users): Ask the user on the spot and return the user's decision (ok is true when agreed to, but not for the user)
-     * The first of these is the "Class of the People" (KK1KT) (see [Risk.taskWide]) which is the "all the same" card.
+     * Not on the screen, the tool declares the step to ask ([request] is for the user to see): ask the user on the spot, return the user's decision (OK is true when agreed,
+     * Agreed to be recorded at the confirmation level); Cannot ask for null (don't do this step). [taskWide] cards often grant "All types allowed within this mission" (see [Risk.taskWide]).
      */
     suspend fun approve(request: ConfirmationRequest, taskWide: Boolean = false): ToolExecution? = null
 

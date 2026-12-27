@@ -48,9 +48,9 @@ import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * Empty dialogue: centered between top and input frames, two lines of greeting (Good morning in the hour and what do you want to get ULTRON-PRO?), three examples below.
- * The example is a thin-line capsule, a small icon with gray lines, and no color on the entire page; the promotion is ranked first, and the ones that are clicked will be given to the case library.
- * When the keyboard pops up, the example is closed, leaving only greetings above the input box. Click the example and fill in the prompt words into the input box.
+ * Empty Dialogue: Centered up, down, left, and right between the top bar and input box, two lines of greetings (by time period: "Good morning" and "What do you want ULTRON-PRO to do?"). ), here are three examples.
+ * Examples include thin wireframe capsules and small gray line icons, with no color on the entire page; Promote at the top, and after clicking, hand over to the case library.
+ * When the keyboard pops up, the example is collapsed, leaving only a greeting above the input box. Click the example to enter the prompt word into the input box.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -58,21 +58,19 @@ internal fun EmptyState(
     conversation: String?,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
-    /** The input box has focus at the moment: the example will come back the moment it loses focus, without waiting for the animation of closing the keyboard to finish. */
+    /** The input box is in focus at this moment: the example returns the moment it goes out of focus, even before the keyboard animation finishes. */
     fieldFocused: Boolean = false,
-    /** The real AI core state, determined by task, voice and confirmation status. */
-    coreState: UltronCoreState = UltronCoreState.Idle,
     onPick: (RecommendedTask) -> Unit,
 ) {
     val c = UltronProTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // One empty conversation for another set each time
+    // Each time you open an empty conversation, switch to another group
     val seed = remember(conversation) { System.nanoTime() }
     val ideas by produceState(emptyList<Idea>(), seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
-    // Keyboard Animation Target Height: When it starts to close, it changes the 0. Example: come back at this moment, with the keyboard animation
+    // Target height for keyboard animation: When you start to retract, it first changes to 0 (focus remains). The example returns at this moment and plays it together with the keyboard retract animation
     val keyboardStaying = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
     val typing = fieldFocused && keyboardStaying
     Column(
@@ -80,7 +78,7 @@ internal fun EmptyState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        UltronCore(coreState, Modifier.padding(bottom = 18.dp).size(84.dp))
+        UltronCore(Modifier.padding(bottom = 18.dp).size(84.dp))
         Text(ChatCopy.greeting(hour), style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
         Text(ChatCopy.EMPTY_PROMPT, style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
         AnimatedVisibility(
@@ -104,7 +102,7 @@ internal fun EmptyState(
     }
 }
 
-/** An example: thin line frame capsule, small gray line icon on the left, omit if it cannot fit in one line. */
+/** An example: Thin wireframe capsule, small gray line icon on the left, omit if a line can't fit. */
 @Composable
 private fun IdeaChip(idea: Idea, onClick: () -> Unit) {
     val c = UltronProTheme.colors

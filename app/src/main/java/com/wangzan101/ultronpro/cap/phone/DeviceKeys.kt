@@ -7,9 +7,9 @@ import android.view.KeyEvent
 import com.wangzan101.ultronpro.core.screen.uistate.ActionResult
 
 /**
- * Volume and media keys (see [com.wangzan101.ultronpro.core.screen.uistate.PressKeys.DEVICE]): handed over to the system audio service for processing, and the entire machine takes effect.
- * There is no need to open an app or the injection permission of the built-in assistant. Android general interface: The volume is adjusted according to the current sound that the system should adjust (playing, incoming call ringtone...),
- * And display the system volume bar; the media keys are sent to the player that is playing.
+ * Volume and media keys (see [com.wangzan101.ultronpro.core.screen.uistate.PressKeys.DEVICE]): Handled by the system audio service, the whole system is active,
+ * No need to open any app or inject permissions from the built-in assistant. Android universal interface: Volume is set to the current system tone (currently playing, incoming call ringtone ......) Adjust,
+ * and display the system's volume bar; Media keys are sent to the player currently playing.
  */
 class DeviceKeys(context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)

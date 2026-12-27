@@ -80,7 +80,7 @@ class VoiceFailoverSimulationTest {
 
     private fun providerId(ref: VoiceModelRef) = ref.serviceId.removePrefix("provider:")
 
-    @Test fun `throttled key rotates inside the shared chat pool, then an overloaded model fails over to the backup`() = runBlocking {
+    @Test fun `throttled key rotates inside the shared chat pool then an overloaded model fails over to the backup`() = runBlocking {
         val primary = sttModel("primary", "k1, k2", "whisper-1")
         val backup = sttModel("backup", "b1", "whisper-2")
         server.dispatcher = object : Dispatcher() {
@@ -223,7 +223,7 @@ class VoiceFailoverSimulationTest {
         assertEquals("It's already started to change the model", listOf("primary:stream:null"), calls)
     }
 
-    @Test fun `try and test paths build only the selected model, the speaker follows the chain`() {
+    @Test fun `try and test paths build only the selected model the speaker follows the chain`() {
         val (refs, env) = ttsChain(linkedMapOf("primary" to FakeTts("primary", mutableListOf()), "backup" to FakeTts("backup", mutableListOf())))
         catalog.setTtsSelection(refs[0])
         catalog.setFallback(VoiceCapability.TTS, 0, refs[1])

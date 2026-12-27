@@ -24,7 +24,7 @@ class MemoryOutboxStore : OutboxStore {
     @Synchronized override fun all(): List<DeliveryRecord> = records.values.toList()
 }
 
-/** Account first and then send. Sends with unknown results are not automatically retried to prevent users from receiving two copies. */
+/** Record the account first, then send it. Emails with unclear results are not automatically retried to prevent users from receiving two copies. */
 class Outbox(private val store: OutboxStore = MemoryOutboxStore()) {
     private val lock = Mutex()
 

@@ -8,8 +8,8 @@ import java.io.File
 
 /**
  * Read plugin-enabled skills from `files/plugins/<id>/skills/<name>/SKILL.md`.
- * The skill name is `<pluginId>/<name>`; broken skills will be skipped to prevent the entire plug-in from disappearing.
- * [plugins] Every time you call instant access, you will not be able to see it the next time you search after it is deactivated; you can use [snapshot] to fix a copy when the task starts.
+ * The skill name is `<pluginId>/<name>`; the broken skill is skipped to prevent the entire plug-in from disappearing.
+ * [plugins] Every time you call the instant access, you will not be able to see it the next time you search after it is deactivated; you can use [snapshot] to fix one copy at the beginning of the task.
  */
 class PluginSkillsProvider(
     private val plugins: () -> List<PluginRecord>,
@@ -58,7 +58,7 @@ class PluginSkillsProvider(
         if (!dir.path.startsWith(base.path + File.separator)) return null
         val markdown = File(dir, SKILL_FILE)
         if (!markdown.isFile) return null
-        // Anti-sign links point SKILL.md outside the plugin directory
+        // Prevent symbolic links from pointing SKILL.md outside the plug-in directory
         if (!markdown.canonicalFile.path.startsWith(dir.path + File.separator)) return null
         val (meta, body) = FrontMatter.parse(markdown.readText())
         if (body.isBlank()) return null

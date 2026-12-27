@@ -3,29 +3,29 @@ package com.wangzan101.ultronpro.core.learn.skills
 import com.wangzan101.ultronpro.core.learn.knowledge.FrontMatter
 
 /**
- * A SKILL.md shared becomes a draft to be collected. No model is used, and no trial is done: users are asked to read it in "to be confirmed" and accept it.
- * The source is written in code as imported ([PersonalSkill.SOURCE_IMPORTED]), and a few lines used for self-study are removed; the format, size, and sensitive content are verified in the same way as the self-study draft.
- * ([SkillDrafter.validate]). The name of the built-in skill cannot be used; the personal skill with the same name has sometimes become its update draft, and you can see which lines have been changed before accepting it.
+ * A SKILL.md shared by others becomes a draft to be accepted (#165). No model or direct trial use: users must view and accept it in the "Pending Confirmation" section before using it.
+ * The source is written in code as an import ([[PersonalSkill.SOURCE_IMPORTED]), with a few lines removed for self-study; Format, size, and sensitive content are checked on the same level as the self-study draft
+ * ([SkillDrafter.validate])。 Built-in skill names cannot be used; Personal skills with the same name sometimes become draft updates; before accepting, you can see which lines have been changed.
  */
 object SkillImport {
     sealed interface Result {
-        /** Put in the number and draft to be used for acceptance. */
+        /** Numbers and drafts to be placed for collection. */
         data class Ready(val id: String, val skill: PersonalSkill) : Result
         /** Not accepted: [problem] is the code of [SkillDrafter.validate], or `builtin_name`, `draft_pending`. */
         data class Rejected(val problem: String) : Result
     }
 
-    /** Several lines that are meaningful only to this machine (source, when it was learned from when it was run, update pointer); remove them when sharing, and rewrite them by code when importing. */
+    /** Lines that are meaningful only on the local machine (source, last run of the learner, update point); Remove it when sharing, and rewrite it in code when importing. */
     private val LOCAL_FIELDS = listOf("updates", "learned_from", "source")
 
-    /** Full text shared: remove [LOCAL_FIELDS] and leave the rest as is. */
+    /** Full text shared: Remove [LOCAL_FIELDS], leave the rest as is. */
     fun shareable(markdown: String): String =
         LOCAL_FIELDS.fold(markdown.replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) }
 
-    /** The fields recognized by the standard SKILL.md header; the extra fields of ULTRON-PRO (display, aliases...) are moved into `metadata` when exporting. */
+    /** Standard SKILL.md Fields recognized by headers; Extra ULTRON-PRO (display, aliases......) Move in `metadata` during export. */
     private val STANDARD_FIELDS = setOf("name", "description", "license", "compatibility", "allowed-tools", "metadata")
 
-    /** Export the full text to others: ULTRON-PRO moves its own header fields into `metadata`, leaving the text as it is. */
+    /** Export the full text for other users: ULTRON-PRO moves its own header field into `metadata`, the text remains unchanged. */
     fun standardMarkdown(markdown: String): String {
         val p = SkillYaml.parse(markdown)
         if (!p.hadHeader) return markdown
@@ -59,16 +59,16 @@ object SkillImport {
 }
 
 /**
- * The skills that are imported ([SkillDiscovery]) become the skills of the individual to be stored: the original format of the other standard format is the entire directory (SKILL.md is not changed), and the skills that are imported (SKILL.md is not changed)
- * The source and import modifications are written into [SkillOrigin]; it is originally in ULTRON-PRO format (passes [SkillDrafter.validate], no attachments) and is still saved according to the ULTRON-PRO skill.
+ * Import the found skills ([SkillDiscovery]) into personal skills to be saved: save the entire directory in the standard format of other companies (SKILL.md not a single word changed).
+ * Source and import corrections written to [SkillOrigin]; The original ULTRON-PRO format (passable [SkillDrafter.validate], no attachments) is saved as usual according to ULTRON-PRO skills.
  */
 object SkillImporter {
     /** The name used when joining and its relationship to existing skills. */
     data class Placement(val name: String, val replaces: Boolean, val renamed: Boolean)
 
     /**
-     * Name: If it has the same name as a built-in skill, add `-imported`; when it has the same name as an existing personal skill, the one with the same source and the same path will be updated (the entire copy will be replaced, and the old version will be archived).
-     * Otherwise add the serial number. [reserved] is a name already occupied in the same batch.
+     * Name: Add `-imported` for those with the same name as built-in skills; When the name overlaps with an existing personal skill, the same source and path count as updates (replace the entire version, archive the old version).
+     * Otherwise, add a number. [reserved] is a name already occupied in the same batch.
      */
     fun place(c: ImportCandidate, origin: SkillOrigin, store: PersonalSkills, builtinNames: Set<String>, reserved: Set<String> = emptySet()): Placement {
         var base = c.name
@@ -86,11 +86,11 @@ object SkillImporter {
         }
     }
 
-    /** It's already in ULTRON-PRO format: without attachments, passed the ULTRON-PRO verification itself. */
+    /** It was originally in ULTRON-PRO format: no accessories, and it passed ULTRON-PRO's own verification. */
     fun isUltronProFormat(c: ImportCandidate, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String>): Boolean =
         c.files.isEmpty() && SkillDrafter.validate(c.markdown, toolNames, scriptTool, runnableScripts) == null
 
-    /** Skills and attachments to be saved. [status] Generally, it is a trial (click on the preview page to join); the imported one in the dialogue needs to be confirmed. */
+    /** Skills and attachments to be stored. [status] Generally for trial use (click to add on the preview page); Import from the conversation pending confirmation. */
     fun build(c: ImportCandidate, origin: SkillOrigin, name: String, status: SkillStatus, now: Long, ultronproFormat: Boolean): Pair<PersonalSkill, Map<String, ByteArray>> {
         val o = origin.copy(
             path = c.path, treeHash = c.treeHash, license = c.meta.license, adapters = c.fixes,

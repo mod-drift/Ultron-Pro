@@ -1,13 +1,13 @@
 App:{{app}}
-♪ The world ♪
-Target: {goal}
-Reason for answer or failure:
+Ending: {{outcome}}
+Goal: {{goal}}
+Answer or reason for failure: {{said}}
 
-This is the description of the App that is available (empty is not):
+Existing descriptions of this app (blank means none):
 {{built_in}}
 
-The following is a list of the following:
+Existing supplements (blank means none):
 {{current}}
 
-This time in this App:
+This time, the actions in this app:
 {{actions}}

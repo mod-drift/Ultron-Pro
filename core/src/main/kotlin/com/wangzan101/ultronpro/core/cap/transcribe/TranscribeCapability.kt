@@ -8,7 +8,7 @@ import com.wangzan101.ultronpro.core.prompt.Prompts
 import com.wangzan101.ultronpro.core.tool.AgentTool
 import com.wangzan101.ultronpro.core.tool.ToolContext
 
-/** Transcription capabilities: Convert audio files in the workspace into text; dynamic ports are filtered by directory and execution by current selection. */
+/** Transcription capability: convert audio files in the workspace into text; Dynamic ports are filtered by directory and execution by current selection. */
 const val TRANSCRIBE = "transcribe"
 
 internal class TranscribeCapability(

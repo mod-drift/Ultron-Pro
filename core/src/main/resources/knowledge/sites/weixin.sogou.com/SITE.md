@@ -2,22 +2,22 @@
 name: weixin.sogou.com
 display: Sogou WeChat
 domains: ["weixin.sogou.com"]
-aliases: ["Weixin.sogou.com"]
+aliases: ["Sogou WeChat", "Sogou Weixin"]
 apps: []
 open: weixin.sogou.com
 mode: desktop
-description: Search public articles and public accounts,Turns out, it's got a summary card and a jump link.
+description: Search for official account articles and accounts, and the results will include summary cards and redirect links
 ---
 ## What is it?
-,
+Content search provided by Sogou on WeChat public accounts. The result is an article summary card, which does not include the full text.
 
-## Pages and Web sites
-- Article Search:`https://weixin.sogou.com/weixin?type=2&query=<Encoding Keywords>`
-- Keywords with full name or business-defined core words,
+## Pages and URLs
+- Article search: `https://weixin.sogou.com/weixin?type=2&query=<Encode keywords>`.
+- Use full names or core keywords with business restrictions; common short words cause a lot of noise.
 
-## Functions
-- **Public article search**:
+## Features
+- **Official Account Article Search**: Each card contains an article excerpt, the official account name, and a redirect link.
 
-## Known phenomena
-- The link in the card is the encrypted jump address.,It's gonna expire.,Maybe a couple of cards point to the same address.,
-- See you on the way to separate the cards. `references/article-links.md`
+## Known Phenomena
+- The links inside the cards are encrypted redirects that will expire, and multiple cards may point to the same address, which is not a stable article URL.
+- Methods to distinguish cards can be found in `references/article-links.md`.

@@ -24,9 +24,9 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.animationsOff
 import kotlinx.coroutines.delay
 
-// Capsule: interface between card, voice panel and capsule body
-/** Card window: is a card at length, the window is hidden visibly when it is closed, the content is empty. The point of the power button in the title bar is replaced by the checkout confirmation, the small list is the one in which the "common task" is clicked, and the first one is ticked is a box.
- * In non-standard mode, the entire card is replaced by [Density.zoomed] density rendering: width, font, and spacing are scaled proportionally; the upper limit of height is still converted according to the real screen height (toDp in Provider). */
+// Capsule: the interface between card, voice panel and capsule body
+/** In the card window: when it is expanded, it is a card. When it is collapsed, the window is first explicitly hidden and the content is then cleared. When the power button in the title bar is clicked, it is replaced by a confirmation to exit. When "Common Tasks" is clicked in the sector, it is the small list. When the item to be filled in first is clicked, it is the fill-in box.
+ * In non-standard mode, the entire card is converted to [Density.zoomed] density rendering: width, font, and spacing are scaled proportionally; the upper limit of height is still converted according to the real screen height (toDp in Provider). */
 @Composable
 internal fun CapsuleController.CardOverlay() {
     val c = card ?: return
@@ -71,7 +71,7 @@ internal fun CapsuleController.CardOverlay() {
     }
 }
 
-/** In the panel window: press the layer that fills the screen when speaking, and stick to the current position of the star; usually there is nothing. */
+/** In the panel window: press the layer that fills the screen when speaking, and stick to the position of the star at the moment; usually there is nothing. */
 @Composable
 internal fun CapsuleController.VoicePanelOverlay() {
     if (!talk.active) return
@@ -86,22 +86,22 @@ internal fun CapsuleController.VoicePanelOverlay() {
     }
 }
 
-/** In the window on the side: a pill, a capsule or that one; after the card comes out, it is empty when the fan is open (before it starts to be folded), and when the card is retracted, a pill pops out from the side at the same time. Display that sentence when the sentence is flashing on the capsule. */
+/** In the window on the side: a pill, a capsule, or that strip; after the card comes out, it is empty when the fan is open (before it starts to be folded), and when the card is retracted, a pill pops out from the side at the same time. Display that sentence when the sentence is flashing on the capsule. */
 @Composable
 internal fun CapsuleController.CapsuleOverlay() {
     val shown = view ?: return
     if (card != null && cardOut && !closing) return
-    // The fan is open: a side away, the fan comes out of the side at the beginning, the button goes back to it
+    // The fan shape is open: one button is moved out of the way (the window is explicitly hidden at the same time), the fan shape pops out from the edge as soon as it starts to close, and the button retracts to it
     if (arcOpen && !arcClosing) return
-    // I've been ordered to go to the entrance of the card, the card is still out: then move aside, and then I'll come back and get the card
+    // Click on the fan to go to the entrance of the card. The card has not come out yet: then get out of the way (the window is explicitly hidden at the same time). If you don't come back first, you will be pushed away by the card.
     if (launching) return
     val n = note
     val v = if (n == null || shown.kind == CapsuleKind.HandedOver) shown
         else shown.copy(kind = n.kind, text = n.text, detail = null, count = 0, needCount = 0, pill = true, widthEpoch = -n.id)
     if (edgeHidden) {
         UltronProTheme(reduceMotion = animationsOff(context)) {
-            // The window is as big as a one, and the whole block is moved outside the screen, leaving only the 20dp half circle with the square:
-            // When the window sizes change, the system does not run the window zoom
+            // The window is as big as a star. When hidden, the entire window is moved outside the screen, leaving only the 20dp semicircle next to the solid edge:
+            // The window size remains unchanged when changing states, and the system will not run a window scaling transition (which will cause the capsule to be nailed to the edge first, and then follow after a while)
             Box(
                 Modifier.size(CapsuleController.BALL_DP.dp),
                 contentAlignment = if (dock.side == DockSide.Right) Alignment.CenterStart else Alignment.CenterEnd,
@@ -116,7 +116,7 @@ internal fun CapsuleController.CapsuleOverlay() {
     }
     val talking = talk.active && !talk.released
     UltronProTheme(reduceMotion = animationsOff(context)) {
-        // Put the action effect away and change it to a half-round ([finishTuck]) frame when it's closed; and don't put another one out of the frame of [tuckPending].
+        // When retracting, the retracting animation effect will be played. After playing, it will be replaced with a semicircle ([finishTuck]); [tuckPending] Don't release another one in that frame.
         // Drag it out from the semicircle and place it directly (instant)
         OverlayMotion(open = !tucking && !tuckPending, origin = { TransformOrigin(if (dock.side == DockSide.Right) 1f else 0f, 0.5f) },
             onClosed = { finishTuck() }, instant = revealInstant) {
@@ -159,6 +159,6 @@ internal fun CapsuleController.reasonLabel(reason: String): String? = when (reas
     "login" -> R.string.takeover_reason_login
     "access_blocked" -> R.string.takeover_reason_access_blocked
     "payment" -> R.string.takeover_reason_payment
-    // "I need you to decide," and then "I need you: "" and repeat, "in model."
+    // "I need you to decide" is repeated after "I need you:", if it is written in a model
     else -> null
 }?.let(context::getString)

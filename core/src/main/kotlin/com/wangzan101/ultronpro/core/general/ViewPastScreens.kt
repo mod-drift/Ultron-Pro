@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Look back at the previous screen reading (any screen will work): the main model that can see the picture will get the screenshot at that time, and the rest will be the element text at that time. */
+/** Looking back at previous screen readers (any screen is fine): the main model that can see the image gets the screenshot from that time, and the rest is given the text of the element from that time. */
 internal object ViewPastScreens : AgentTool {
     override val verb = Verb.ViewPastScreens
     override val risk = Risk.Read
@@ -51,7 +51,7 @@ internal object ViewPastScreens : AgentTool {
                 put("error", "screenshot_not_found")
                 put("message", Feedback.format("recall_not_found", "keep" to RECALL_KEEP))
                 put("recoverable", true)
-                // The old ones are not the ones that failed to find the cell phone
+                // What you can't find is the old screen, not the phone's operation failure
                 put("counts_as_failure", false)
             }
         }

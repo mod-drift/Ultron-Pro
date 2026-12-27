@@ -4,29 +4,29 @@ import com.wangzan101.ultronpro.core.model.usage.TaskCost
 import kotlinx.serialization.Serializable
 
 /**
- * The summary of a run is all calculated from the events in the run record (pure function, see [of]), and will not be lost with event cleanup after placement (see [RunMetricsStore]).
- * The time is calculated from [RunEvent.TaskStarted]: previous preparations (loading knowledge, connecting to the mobile phone) are not included.
+ * A summary of one run is calculated entirely from events in the run record (pure functions, see [of]), and after the transaction is placed, it is not lost due to event cleanup (see [RunMetricsStore]).
+ * All times are counted from [RunEvent.TaskStarted]: Previous preparations (loading knowledge, connecting to phone) are not counted.
  *
- * - [totalMs]: Start to [RunEvent.TaskEnded]; not ended ([ended] is false) to the last event.
- * - [firstFeedbackMs]: From the first time the user sees the actual progress of this run - the earliest truly executed model reply is received ([RunEvent.ModelReply.repliedAtMs],
- * The old record uses its [RunEvent.atMs]): At this time, the interface displays its progress description, things to be done or answers; or the earliest activity (when playing back without going through the model, the first step is completed).
- * Replies from the reassigned lightweight model are not counted (cannot be seen by the user); when the reply is displayed paragraph by paragraph, the first paragraph will be earlier and is not recorded, so it is not counted. Neither is null.
- * - [modelCalls]: The number of model response events, that is, the number of requests in the main loop (including the dispatched lightweight model responses, [lightCalls] is the lightweight model among them);
- * [callsWithoutUsage] is one in which the service provider did not report the usage. token is the sum of the usage of these replies ([inputTokens] includes [cachedTokens]).
- * - [allCalls], etc.: All outer logic calls measured during running ([RunEvent.ModelCalls], including bypass calls and outer retries);
- * [allHttpCalls] is the actual number of HTTP requests (including adapter internal resends), and is null if the old record does not have this item.
- * - [modelMs]: The sum of the request time for each reply (from the last request sent to the completion); previous failed requests and backoffs are recorded in [retryWaitMs].
- * - [observeMs] / [actMs]: The execution time of top-level tool calls (direct model adjustment, playback), divided according to the type of activity given by the execution entry: the risk is read-only
- * (Read the screen, read the web page, list elements, take screenshots, look up information...), the rest are operations (click, enter, slide, open the app...). In the outer calls of a batch of actions and page scripts,
- * Reads in sub-steps are counted as reads, and the rest are counted as operations, and are not counted repeatedly; control class calls with no activity (waiting, asking the user, please confirm, handing it to the user, saying it cannot be done) are not counted as reads or operations.
- * [uiWaitMs] is the time when the rhythm is intentionally stopped for each call (ToolResult.waitMs, a batch of actions are recorded in the outer layer; the name remains the old one), and does not count as an operation;
- * Wait for the interface to stabilize and check [settleMs].
- * - [settleMs] / [typeMs] / [paceMs] / [readMs] / [shotMs] / [ocrMs] / [gestureMs]: Wait for the interface to be stable or change in each step (including sub-steps, note each without repetition),
- * The sum of the time for typing paragraph by paragraph, deliberately stopping for rhythm, reading the control tree, taking screenshots to the model, recognizing text on the screen, and the action itself (see [StepTiming]); are all included in the time spent reading and operating,
- * Do not overlap each other, used to see where the slowness is. Old records without these items are 0.
- * - [otherMs]: The total time minus model, read, and operation, and the rest is waiting for users, retry backoff, control class calls, verification, and other overhead.
- * - [steps]: Which round does the main loop go to (the largest step number in the response that is actually executed); [observeCalls] / [actCalls] refers to how many times the reading and operation have been performed (including sub-steps).
- * - [outcome]: [RunEvent.TaskEnded.outcome], unfinished if not completed; [failKind] is the category of failure; [judged] is the outcome of another judgment after handing in the answer.
+ * - [totalMs]: starts up to [RunEvent.TaskEnded]; Unfinished ([ended] is false) to the last event.
+ * - [firstFeedbackMs]: From the start until the user first sees the actual progress of this run—the earliest model that was actually executed is restored ([[RunEvent.ModelReply.repliedAtMs],
+ *   The old record uses its [RunEvent.atMs]): At this point, the interface displays its progress description, tasks to be done, or answers; Or the earliest activity (if playback is done without the model, the first step is completed).
+ *   Replies from the reassigned lightweight model do not count (users cannot see it); When the answer is displayed paragraph by paragraph, the first paragraph will appear earlier; if not recorded, it does not count. Neither is null.
+ * - [modelCalls]: Number of model reply events, i.e., the number of requests in the main loop (including reassigned lightweight model replies where [lightCalls] is the lightweight model's response);
+ *   [callsWithoutUsage] refers to usage not reported by the service provider. token is the sum of these replies ([inputTokens] including [cachedTokens]).
+ * - [allCalls] etc.: all metered outer logic calls during operation ([RunEvent.ModelCalls], including bypass calls and outer retrys);
+ *   [allHttpCalls] is the actual number of HTTP requests (including internal retransmissions within the adapter); if the old record does not have this, it is null.
+ * - [modelMs]: Sum of time taken for each reply request (from last request sent to received); Previously failed requests and avoidances are recorded separately in [retryWaitMs].
+ * - [observeMs] / [actMs]: The execution time of top-level tool calls (directly called or playback from the model) is classified by the type specified by the execution entry point: risk is read-only, read-only
+ *   (Screen reading, web page reading, listing elements, screenshots, data ......), the rest are operations (tap, input, swipe, open app......). Within a batch of actions and page scripts,
+ *   Reads in substeps count as reads, others count as operations, and do not count repeatedly; Inactive control class calls (waiting, asking the user, please confirm, handing over to the user, saying it can't be done) are neither counted as reads nor operations.
+ *   [uiWaitMs] is the time each call is intended to stop the rhythm (ToolResult.waitMs, a batch of actions is recorded in the outer layer; If the name is retained, it does not count as an operation;
+ *   Wait until the interface stabilizes to check [settleMs].
+ * - [settleMs] / [[typeMs] / [paceMs] / [readMs] / [shotMs] / [ocrMs] / [gestureMs]]: Stability or change of the same interface in each step (including sub-steps, each is recorded as its own non-repeatable),
+ *   Typing segment by segment, intentionally pausing for rhythm, reading control trees, taking screenshots for models, recognizing text on screen, sum of time for actions themselves (see [StepTiming]); All of this is included in the time spent reading and manipulating,
+ *   They don't overlap, used to see where the slower pace is. No previous records had these items set to 0.
+ * - [otherMs]: Total time minus model, read, and operations; the rest is spent on waiting for users, retrying backoff, controlling class calls, verification, and other overhead.
+ * - [steps]: The number of rounds the main cycle has reached (the highest step number in the response that was actually executed); [observeCalls] / [[actCalls] are read and operated several times (including sub-steps).
+ * - [outcome]:[RunEvent.TaskEnded.outcome], unfinished as unfinished; [failKind] is a failure category; [judged] is the outcome where a different judgment is made after submitting the answer.
  */
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
@@ -72,12 +72,12 @@ data class RunMetrics(
     /** Input plus output (cache hits are included in the input). */
     val tokens: Long get() = inputTokens + outputTokens
 
-    /** Completed: The application was successful (including those that could not be verified). After submitting the answer, it was not judged that it was only partially completed or could not be completed. */
+    /** Completed: Reported success (including those not verified), but after submitting the answer, it was not judged as only partially processed or unable to be completed. */
     val succeeded: Boolean get() = outcome in SUCCESS && judged !in NOT_DONE
 
     /**
-     * Accumulated in the order of events; [build] can be adjusted at any time. The writing thread running the record uses it to calculate as it writes, without having to reread the entire record at the end.
-     * Only a few numbers of the results of each tool are retained, and the original text is not retained.
+     * Accumulated in event order; [build] Adjustable at any time. The write thread running the record writes and calculates as it goes, so it doesn't have to reread the entire record at the end.
+     * Only a few numbers from each tool's result are retained, without the original text.
      */
     class Builder(private val runId: String = "") {
         private class Tool(val step: Int, val source: String, val callId: String?, val durationMs: Long, val waitMs: Long)
@@ -100,7 +100,7 @@ data class RunMetrics(
         private var judged: String? = null
         private val tools = mutableListOf<Tool>()
         private var parts = StepTiming()
-        /** (source, step, call id) → activity type (observe / act). */
+        /** (Source, step, call id) → Activity type (observe / act). */
         private val kinds = HashMap<Triple<String, Int, String?>, String>()
 
         fun add(e: RunEvent) {
@@ -140,7 +140,7 @@ data class RunMetrics(
             if (firstFeedback == null || at < firstFeedback!!) firstFeedback = at
         }
 
-        /** It is null when there is no start event (recording is started but not running). */
+        /** Null when no event has started (record opened but not running). */
         fun build(): RunMetrics? {
             val start = started ?: return null
             val end = ended
@@ -151,13 +151,13 @@ data class RunMetrics(
             for (t in top) {
                 val kind = kindOf(t)
                 val inner = nested.filter { it.step == t.step }
-                // The time-consuming outer layer is already staggered: reading in the substep, remaining calculation
+                // The time spent on outer calls includes the substep: reads in the substep count as reads, and the rest as operations
                 val innerObserve = inner.filter { kindOf(it) == OBSERVE }.sumOf { it.durationMs }.coerceAtMost(t.durationMs)
                 when {
                     kind == OBSERVE -> observe += t.durationMs
-                    // The waitMs that you call on the outer layer is the time of the interface, which is not in the substep, and is not operational
+                    // The waitMs recorded in the outer call is the time after the substep and the interface is waiting according to conditions; it is not inside the substep and does not count as an operation
                     inner.isNotEmpty() -> { observe += innerObserve; act += (t.durationMs - innerObserve - t.waitMs).coerceAtLeast(0) }
-                    // The pauses (waitMs) added to the rhythm are considered waiting, not operations.
+                    // Stopping (waitMs) to supplement rhythm counts as waiting, not as an operation
                     kind != null -> act += (t.durationMs - t.waitMs).coerceAtLeast(0)
                     else -> Unit
                 }
@@ -209,19 +209,19 @@ data class RunMetrics(
         private const val OBSERVE = "observe"
         private const val ACT = "act"
         private const val ROLE_LIGHT = "light"
-        /** A substep included in an outer call: a step in a batch of actions, an action in a page script. */
+        /** Substeps wrapped in outer calls: one step in a batch of actions, one action in a page script. */
         private val NESTED = setOf("batch", "script")
         private val SUCCESS = setOf("succeeded", "unverified")
         private val NOT_DONE = setOf("partial", "not_possible")
 
-        /** Summary of a run; null if there is no start event. */
+        /** A summary of a single run; Null when no event is started. */
         fun of(events: List<RunEvent>, runId: String = ""): RunMetrics? = Builder(runId).apply { events.forEach(::add) }.build()
     }
 }
 
 /**
- * Summary of multiple runs ([of]): completion rate, median time and first feedback, average number of round trips and tokens, and the direction of time (the sum of each item accounts for the total time).
- * The first feedback only takes the median of the runs with this item; it is not null even once.
+ * Summary of multiple runs ([of]): median completion rate, time spent, and first feedback, average round trip count and tokens, and the whereabouts of time (sum of items in total time).
+ * The first feedback only takes the median from the run with this item; Not once for null.
  */
 data class RunStats(
     val runs: Int,
@@ -253,7 +253,7 @@ data class RunStats(
             otherMs = runs.sumOf { it.otherMs },
         )
 
-        /** Median; for even numbers, take the average of the middle two (rounded down). An empty table is null. */
+        /** median; For even numbers, take the average of the middle two (round down). Null table is empty. */
         fun median(xs: List<Long>): Long? {
             if (xs.isEmpty()) return null
             val s = xs.sorted()

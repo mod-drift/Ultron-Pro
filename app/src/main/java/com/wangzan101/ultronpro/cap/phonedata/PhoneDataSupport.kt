@@ -26,8 +26,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Runtime permissions and permission operations (appops) for a set of data requirements; a built-in assistant (shell) is granted for ULTRON-PRO.
- * [vendorPermissions] is an additional permission in some systems (not available in the original Android version): this group is required only if it is defined in the system, see [ShellBroker.permissionsOf].
+ * A set of data that requires runtime permissions and permission operations (appops); The built-in assistant (shell) teaches ULTRON-PRO.
+ * [vendorPermissions] is a permission added by some systems (not available in the original Android version); only those defined by the system count as required by this group, see [ShellBroker.permissionsOf].
  */
 internal enum class Access(val permissions: List<String>, val appOps: List<String> = emptyList(), val vendorPermissions: List<String> = emptyList()) {
     Sms(listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS), listOf("WRITE_SMS")),
@@ -41,7 +41,7 @@ internal enum class Access(val permissions: List<String>, val appOps: List<Strin
     ),
     Location(listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION)),
     Usage(emptyList(), listOf("GET_USAGE_STATS"), APP_LIST_PERMISSIONS),
-    /** The list of applications installed: the original version of Andre is based on QUERY_ALL_PACKAGES in the list; some systems also require users to read the list of applications. */
+    /** List of installed apps: Android original QUERY_ALL_PACKAGES from the list; Some systems require users to "read the application list." */
     Apps(emptyList(), vendorPermissions = APP_LIST_PERMISSIONS),
     Phone(listOf(Manifest.permission.READ_PHONE_STATE)),
     Settings(listOf(PermissionCommands.WRITE_SECURE_SETTINGS), listOf("WRITE_SETTINGS")),
@@ -49,16 +49,16 @@ internal enum class Access(val permissions: List<String>, val appOps: List<Strin
     None(emptyList());
 }
 
-/** Some systems (e.g. Nubian, millimetres) add "read application list" to run time privileges; only ULTRON-PRO itself is in the application list without time allocation. */
+/** Some systems (such as Nubia and Xiaomi) have additional runtime permission to "read app list"; Before the scheduled time, the only app in the installed list is ULTRON-PRO itself. */
 internal const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
 private val APP_LIST_PERMISSIONS = listOf(GET_INSTALLED_APPS)
 
-/** This set of runtime permissions required on this machine: all the original ones, and those added by the manufacturer only count those defined in the system. */
+/** This set of runtime permissions required on the machine is required for the original version; any additional permissions added by the manufacturer only count those defined by the system. */
 internal fun Access.applicablePermissions(defined: (String) -> Boolean): List<String> = permissions + vendorPermissions.filter(defined)
 
 /**
- * Authorization commands to be run: one for each missing runtime permission `pm grant`; the permission operation has not been set, or [recheck] (the caller has just encountered a SecurityException,
- * The records "set" may be outdated: the user or system is shut down).
+ * Authorized commands to run: one runtime privilege each missing `pm grant`; Permission operations have never been set, or [recheck] (just after calling SecurityException,
+ * The record for "set" may be outdated: the user or system has turned it off) and each `appops set`. None are lacking or empty.
  */
 internal fun grantCommands(pkg: String, user: Int, missing: List<String>, appOps: List<String>, opsApplied: Boolean, recheck: Boolean): List<String> {
     val ops = if (appOps.isNotEmpty() && (recheck || !opsApplied)) appOps else emptyList()
@@ -66,8 +66,8 @@ internal fun grantCommands(pkg: String, user: Int, missing: List<String>, appOps
 }
 
 /**
- * The list of installed applications only shows ULTRON-PRO itself and does not count: any Android has at least system components (android, system interface, etc.).
- * Drop SecurityException, give the supplementary authorization to try again, and not be able to use the tool to report permission_missing, and not to treat only your own list as a result.
+ * If the installed apps list only shows ULTRON-PRO itself, it is not readable: any Android device still has system components (Android, system interface, etc.).
+ * Throw a SecurityException, hand it over to reauthorize and retry, but if it still doesn't work, the tool reports a permission_missing and does not treat only its own list as the result.
  */
 internal fun <T> requireOtherApps(installed: List<T>, ownPackage: String, name: (T) -> String): List<T> {
     if (installed.none { name(it) != ownPackage }) throw SecurityException(
@@ -78,20 +78,20 @@ internal fun <T> requireOtherApps(installed: List<T>, ownPackage: String, name: 
 }
 
 /**
- * Run commands through the built-in assistant (shell) to authorize ULTRON-PRO. When the assistant is not present and the command fails, nothing is changed, and the caller proceeds as usual:
- * Reading and writing without permission will throw SecurityException, and the tool will report permission_missing truthfully. The original way through the interface can still be used.
+ * Executed commands via the built-in assistant (shell) and authorized for ULTRON-PRO. If the assistant is not present or the command fails, nothing is changed; the caller proceeds as usual:
+ * Reads and writes without permission throw a SecurityException, but the tool truthfully reports permission_missing, and the original interface still works as usual.
  */
 internal class ShellBroker(
     private val context: Context,
     private val runnerOf: () -> ShellCommandRunner?,
-    /** Binder of the built-in assistant (when connected); used for recording system sounds and reading the clipboard. */
+    /** Binder for the built-in assistant (when connected); Used for recording system audio and reading clipboards. */
     val helper: () -> IUltronProShell?,
 ) {
     private val pkg = context.packageName
     val user = Process.myUid() / 100_000
     private val runner get() = runCatching { runnerOf() }.getOrNull()
 
-    /** Run a shell command; return (exit code, output). null if no helper is available. */
+    /** Run a shell command; Return (exit code, output). No available assistant is null. */
     suspend fun run(command: String): Pair<Int?, String>? {
         currentCoroutineContext().ensureActive()
         val r = runner ?: return null
@@ -109,17 +109,17 @@ internal class ShellBroker(
 
     fun has(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    /** Is this permission defined in the system (additional permissions added by manufacturers are only available on their systems). */
+    /** Whether this permission is defined in the system (vendors only have additional permissions on their systems). */
     private fun defined(permission: String) = definedPermissions.getOrPut(permission) {
         runCatching { context.packageManager.getPermissionInfo(permission, 0) }.isSuccess
     }
 
-    /** This set of runtime permissions is required on this machine. */
+    /** This set of runtime permissions is required locally. */
     fun permissionsOf(access: Access) = access.applicablePermissions(::defined)
 
     /**
-     * Make up whatever is missing; if you have everything, don’t touch the assistant. Returns whether all the permissions are present at runtime (the permission operation is not checked, only the best effort is set).
-     * Record the permission operation once it is set, and do not go through the assistant again; if [recheck] is true (just encounter a SecurityException), if you do not believe this record, set it again.
+     * Fill in the missing item; If you already have them, don't touch the assistant. Returns whether the runtime permissions are available (permission operations are not verified, just trying to set them).
+     * Set permissions once and then record them; afterwards, no longer use the assistant; [recheck] is true (just encountered with SecurityException). Do not trust this record, set it again.
      */
     suspend fun ensure(access: Access, recheck: Boolean = false): Boolean {
         val permissions = permissionsOf(access)
@@ -131,7 +131,7 @@ internal class ShellBroker(
         return permissions.all(::has)
     }
 
-    /** The built-in assistant completes it once when connected ([PhoneDataAutoGrant]): try once for each group and return the permission that has not been granted. */
+    /** Built-in assistant is completed once when connected ([PhoneDataAutoGrant]): Each group is tested once, and the permissions not granted are returned. */
     suspend fun ensureAll(): List<String> {
         Access.entries.forEach { ensure(it, recheck = true) }
         return Access.entries.flatMap(::permissionsOf).distinct().filterNot(::has)
@@ -148,7 +148,7 @@ internal fun JsonObject.i(key: String): Int? = (this[key] as? JsonPrimitive)?.in
 internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject ?: JsonObject(emptyMap())
 internal fun JsonObject.limit(default: Int = 50) = (i("limit") ?: default).coerceIn(1, 500)
 
-/** ISO date, datetime (local time zone) or millisecond timestamp; null if not recognized. */
+/** ISO date, datetime (local time zone), or millisecond timestamp; Cannot recognize as null. */
 internal fun parseTime(raw: String?): Long? {
     val v = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     v.toLongOrNull()?.let { return if (it < 100_000_000_000L) it * 1000 else it }
@@ -159,7 +159,7 @@ internal fun parseTime(raw: String?): Long? {
         ?: runCatching { LocalDate.parse(v).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrNull()
 }
 
-/** Endpoint of the time frame: Only the last millisecond of the day is given (as compared with "no later than " for the tune), the rest being with [parseTime]. */
+/** End of the time range: only the last millisecond of the day is taken when the date is given (the call is compared to "no later"), the rest is the same as [parseTime]. */
 internal fun parseTimeEnd(raw: String?): Long? {
     val day = raw?.trim()?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return parseTime(raw)
     return day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
@@ -168,7 +168,7 @@ internal fun parseTimeEnd(raw: String?): Long? {
 private val LOCAL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 internal fun iso(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(LOCAL)
 
-/** Calendar time: All-day events are given according to UTC date (storage convention is UTC zero), and the rest are given according to local time. */
+/** Calendar time: Events throughout the day are assigned according to the date in UTC (storage convention is UTC midnight), while the rest are based on local time. */
 internal fun calendarTime(ms: Long, allDay: Boolean): String =
     if (allDay) java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
     else iso(ms)
@@ -177,8 +177,8 @@ internal fun okResult(b: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit
 internal fun failResult(code: String, message: String) = buildJsonObject { put("ok", false); put("error", code); put("message", message) }
 
 /**
- * Read back after writing: before and after are given as they are; changed to see if they are different before and after; verified to see if the read back is equal to [expected] (the same as changed when not given).
- * If the verification fails, mark state_change_unconfirmed. The model must be read once before drawing a conclusion.
+ * After writing, read back: before, after as is; changed: See if there is a difference before or after; verified: Check if the read return equals [expected] (if not given, it is changed as well).
+ * If verification fails, a separate state_change_unconfirmed is added, and the model must be read once before drawing conclusions.
  */
 internal fun readback(before: JsonElement?, after: JsonElement?, expected: JsonElement? = null, extra: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}) = buildJsonObject {
     put("ok", true)

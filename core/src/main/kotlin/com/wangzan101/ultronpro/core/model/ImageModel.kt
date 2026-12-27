@@ -6,22 +6,22 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.Base64
 
 /**
- * Image generation model. Separate from the conversation model: the request of the picture model is not a conversation, and there is no tool call, context, or thought chain.
- * The returned image is handed over to the upper layer according to [GeneratedImage]; HTTP/service provider errors still use [ModelError],
- * Use [ImageError] only if there are limitations on the image itself (this ratio is not supported, the image can be changed, and the image cannot be unpacked).
+ * Image generation model. Separate from the dialogue model: The image model's request is not a conversation, nor does it have tool calls, context, or chain of thought.
+ * The returned graph is handed over to the upper layer by [GeneratedImage]; HTTP/vendor errors still use [ModelError],
+ * Only the image itself is limited (this scale is not supported, and images that cannot be modified, or unsolvable) use [ImageError].
  */
 interface ImageModel {
-    /** Model name, only used for recording. */
+    /** Model name, used only for record-keeping. */
     val name: String
 
-    /** What does this model support? The upper layer rejects unsupported requests before sending requests to avoid spending money first and reporting errors later. */
+    /** What does this model support? Higher-ups reject unsupported requests before sending them, avoiding spending money first and then reporting errors. */
     val capabilities: ImageCapabilities
 
-    /** Throw [ModelError] or [ImageError] on failure. */
+    /** Discard [ModelError] or [ImageError] on failure. */
     suspend fun generate(request: ImageRequest): ImageResponse
 }
 
-/** Scale. Service providers have different names. [wire] is the way to write Gemini, and OpenAI uses it to change the size. */
+/** Proportions. Service providers have different names: [wire] is Gemini's spelling, OpenAI and similar companies convert it to size. */
 enum class ImageAspect(val wire: String) {
     Square("1:1"),
     Portrait("2:3"),
@@ -30,10 +30,10 @@ enum class ImageAspect(val wire: String) {
     Wide("16:9"),
 }
 
-/** A reference picture. The image model requires the original image, without screen reading compression by [ModelImage]. */
+/** A reference image. Image models require the original image without [ModelImage] screen reading compression. */
 class ImageReference(val bytes: ByteArray, val mime: String)
 
-/** Generate the request once. [count] refers to how many tickets you want; the actual number of tickets provided by the service provider shall be subject to the result. */
+/** Generate a request once. [count] is how many cards you want; The actual number of cards provided by the service provider is subject to the results. */
 data class ImageRequest(
     val prompt: String,
     val aspect: ImageAspect = ImageAspect.Square,
@@ -41,7 +41,7 @@ data class ImageRequest(
     val references: List<ImageReference> = emptyList(),
 )
 
-/** A picture returned by the service provider. [width]/[height] is 0 when it cannot be read out, no guessing. */
+/** A chart returned by the service provider. [width]/[[height] If not read, it is 0, no guess. */
 class GeneratedImage(
     val bytes: ByteArray,
     val mime: String,
@@ -53,8 +53,8 @@ class GeneratedImage(
 class ImageResponse(val images: List<GeneratedImage>, val usage: Usage? = null)
 
 /**
- * What a picture model can do. Capabilities are written based on actual measurements, not guessed based on model names; the upper level only sends requests stated here.
- * [aspects] is the proportion that can be generated; [maxReferences] is the maximum number of reference pictures when changing the picture; [maxCount] is the maximum number of pictures required at one time.
+ * What can a picture model do? Competencies should be based on actual measurements, not guessed by model names; The upper management only sends the requests specified here.
+ * [aspects] is the proportion that can be generated; [maxReferences] is the maximum number of reference images used for editing; [maxCount] is the maximum number of cards needed at once.
  */
 data class ImageCapabilities(
     val supportsEdit: Boolean,
@@ -63,19 +63,19 @@ data class ImageCapabilities(
     val aspects: Set<ImageAspect> = setOf(ImageAspect.Square),
 )
 
-/** Pictures own limits: HTTP error not a service provider. Retest or change the model may be useful. */
+/** Image limitations: HTTP errors not from the service provider; retrying or changing models may help. */
 sealed class ImageError(message: String) : Exception(message) {
-    /** This model/interface does not support this request (scale, modified image, number of images, reference image). */
+    /** This model/interface does not support this request (scale, edits, number of images, reference images). */
     class Unsupported(message: String) : ImageError(message)
 
-    /** The returned image is not a recognized image (not PNG/JPEG/WebP/GIF, or the content is broken). */
+    /** The returned image is not a recognizable one (not PNG/JPEG/WebP/GIF, or the content is corrupted). */
     class BadImage(message: String) : ImageError(message)
 
-    /** The picture is too large and cannot be written to the work area. */
+    /** If the image is too large, don't write it to the workspace. */
     class TooLarge(val bytes: Long) : ImageError("image is too large")
 }
 
-/** Recognize the image format and size from the file header; if not recognized, it will be null. Only recognize the ones returned by the picture service provider. */
+/** Identify image format and size from the file header; Cannot recognize as null. Only the image service provider will return a few types. */
 internal class ImageBytes(val mime: String, val width: Int, val height: Int)
 
 internal fun sniffImage(bytes: ByteArray): ImageBytes? = when {
@@ -90,7 +90,7 @@ internal fun sniffImage(bytes: ByteArray): ImageBytes? = when {
     else -> null
 }
 
-/** The JPEG size is in the SOF0/SOF1/SOF2 segments; jump to each segment to find it. */
+/** JPEG dimensions are in the SOF0/SOF1/SOF2 segments; Jump to search for each section. */
 private fun jpeg(b: ByteArray): ImageBytes? {
     var i = 2
     while (i + 9 < b.size) {
@@ -110,7 +110,7 @@ private fun jpeg(b: ByteArray): ImageBytes? {
     return ImageBytes("image/jpeg", 0, 0)
 }
 
-/** WebP: VP8X has extended size, VP8 (lossy) and VP8L (lossless) are read according to their own heads. */
+/** WebP: VP8X has extended size, while VP8 (lossy) and VP8L (lossless) read their own heads. */
 private fun webp(b: ByteArray): ImageBytes? {
     var i = 12
     while (i + 8 <= b.size) {
@@ -147,7 +147,7 @@ private fun le16(b: ByteArray, at: Int): Int = u8(b, at) or (u8(b, at + 1) shl 8
 private fun le32(b: ByteArray, at: Int): Int = u8(b, at) or (u8(b, at + 1) shl 8) or (u8(b, at + 2) shl 16) or (u8(b, at + 3) shl 24)
 private fun ascii(b: ByteArray, at: Int, n: Int): String = String(b, at, n, Charsets.ISO_8859_1)
 
-/** The image returned by the service provider is formatted according to the content; b64 and URL are shared. */
+/** Images returned by service providers are formatted according to content; b64 and URL are shared by both paths. */
 internal fun decodeImage(bytes: ByteArray, revisedPrompt: String? = null): GeneratedImage {
     if (bytes.size > MAX_IMAGE_BYTES) throw ImageError.TooLarge(bytes.size.toLong())
     val info = sniffImage(bytes) ?: throw ImageError.BadImage("response is not a PNG, JPEG, WebP or GIF image")
@@ -161,10 +161,10 @@ internal fun decodeBase64Image(text: String, revisedPrompt: String? = null): Gen
     return decodeImage(bytes, revisedPrompt)
 }
 
-/** The maximum number of bytes for a generated graph; exceeding the number will not be written to the workspace. */
+/** The maximum number of bytes in a generated image; Excess is not written into the workspace. */
 internal const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
-/** Select an extension for the multipart image; press png if you don’t recognize it. */
+/** Choose an extension for images in Multipart; If unfamiliar, press png. */
 internal fun extensionOf(mime: String): String = when (mime.substringAfter('/', "").lowercase()) {
     "jpeg", "jpg" -> "jpg"
     "webp" -> "webp"
@@ -172,7 +172,7 @@ internal fun extensionOf(mime: String): String = when (mime.substringAfter('/', 
     else -> "png"
 }
 
-/** Some service providers return links: read into memory after verifying http(s), size, and file header. */
+/** Some service providers return the link: check http(s), size, and file header before loading into memory. */
 internal suspend fun downloadImageUrl(http: okhttp3.OkHttpClient, url: String, revisedPrompt: String? = null): GeneratedImage {
     val parsed = url.toHttpUrlOrNull() ?: throw ImageError.BadImage("image url is not http(s)")
     if (parsed.scheme != "http" && parsed.scheme != "https") throw ImageError.BadImage("image url is not http(s)")

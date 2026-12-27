@@ -16,17 +16,17 @@ import java.io.File
 import java.util.UUID
 
 /**
- * [enabled]: "The › screen clears the lock when the phone is running" , a switch to all sources (interface, timing, computer and web version of AI, chat software), default on.
- * [virtualDisplayWhileLocked]: "Do it on virtual screen while locking" -- no matter what source the task is, it's only about ULTRON-PRO
- * Hide reading and writing on the virtual screen, keeping the phone locked and dark (returning to the practice before 0.1.62). It has no interaction with [enabled] and is enabled by default.
- * The two placeholders are still recorded separately: a failure of the local task and the remote source are not related to each other.
+ * [enabled]: "Phone Operation › Lock Screen › On/Off," a single switch manages all sources (interface, schedule, AI on PC and web, chat software), enabled by default.
+ * [virtualDisplayWhileLocked]: "Lock screen on virtual screen" — Tasks from any source are not physically unlocked and only in ULTRON-PRO
+ * Hide reading and writing on the virtual screen, keep the phone locked and black (revert to the pre-0.1.62 approach). Does not interact with [enabled], enabled by default.
+ * The two slots are still recorded separately: a failure on the local mission and a remote source does not affect each other.
  */
 data class DeviceAccessConfig(val enabled: Boolean = true,
     val virtualDisplayWhileLocked: Boolean = true,
     val kind: CredentialKind? = null, val blocked: Boolean = false, val localBlocked: Boolean = false,
     val revision: String = "")
 
-/** All settings for encrypted atomic writes. Only non-secret state streams are retained and decrypted credentials are not cached. If it cannot be read, press Close. */
+/** All settings are encrypted atomic writes. Only non-secret state flows are retained, and decrypted credentials are not cached. If it cannot be read, press Close. */
 class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher) : DeviceAccessStore {
     private val file = File(dir, "device-access.bin")
     private val mutable = MutableStateFlow(runCatching { read()?.let(::configOf) ?: DeviceAccessConfig() }.getOrNull() ?: DeviceAccessConfig(enabled = false, virtualDisplayWhileLocked = false))
@@ -39,7 +39,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     @Synchronized fun setEnabled(on: Boolean) {
         try { update(config.value.copy(enabled = on)) }
         catch (e: Exception) {
-            // When the licence is withdrawn, even if the / key is not available, it is closed in the process; no valid old permission is left with the saving error.
+            // When revoking a license, even if the disk/key is unavailable, it is first closed within the process; Do not allow saving errors to leave available old licenses.
             if (!on) { mutable.value = config.value.copy(enabled = false); file.delete() }
             throw e
         }
@@ -52,7 +52,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     @Synchronized fun setCredential(kind: CredentialKind, value: String) {
         val chars = value.toCharArray()
         try { require(DeviceCredential.valid(kind, chars)) { "Unsupported credential format" } } finally { chars.fill('\u0000') }
-        // Repossession certificate releases two positions at the same time: the new certificate allows a new attempt each
+        // Resave credentials simultaneously release two placeholders: each new credential allows one new attempt
         save(config.value.copy(kind = kind, blocked = false, localBlocked = false, revision = UUID.randomUUID().toString()), value)
     }
 
@@ -71,12 +71,12 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         return true
     }
 
-    /** The keystroke was rejected by the system, and the credentials did not enter the lock screen: remove the placeholder that was dropped this time (it must be open before dropping the placeholder). */
+    /** If the key is rejected by the system and credentials don't lock the screen, remove the place you landed this time (it must have been open before the lock was taken). */
     @Synchronized override fun releaseAttempt(local: Boolean) {
         update(if (local) config.value.copy(localBlocked = false) else config.value.copy(blocked = false))
     }
 
-    /** Independent occupancy of the local task: It is incompatible with the occupancy of [beginAttempt]. It also falls before input and stops on failure. */
+    /** Independent slot holders for local tasks: do not interact with [beginAttempt], and both enter before and when fell, and stop if failed. */
     @Synchronized override fun beginLocalAttempt(): Boolean {
         if (!localEnabled || config.value.localBlocked || config.value.kind == null) return false
         update(config.value.copy(localBlocked = true))
@@ -84,7 +84,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     }
 
     @Synchronized override fun completeAttempt(credential: DeviceCredential) {
-        // Positioning is "possibly wrong"; verification of the amendment successfully falsely removed the two seats together
+        // Placeholders are set for "credentials may be incorrect"; Verification with the revision number successfully disproved it, and both slots were removed simultaneously
         if (config.value.revision == credential.revision) update(config.value.copy(blocked = false, localBlocked = false))
     }
 
@@ -102,10 +102,10 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         finally { chars?.fill('\u0000') }
         val revision = (o["revision"] as? JsonPrimitive)?.content.orEmpty()
         check(kind == null || revision.isNotEmpty())
-        // The old file is remote, with two switches on the machine: either with the lock password on or off
+        // The old file has two switches: remote and local: either open or if the lock screen password is saved, it is enabled
         fun flag(key: String) = (o[key] as? JsonPrimitive)?.booleanOrNull == true
         val enabled = (o["unlock"] as? JsonPrimitive)?.booleanOrNull ?: (flag("enabled") || flag("local_enabled") || kind != null)
-        // 0.1.66 used to turn "Clock on screen" on and write false into the file; now, all old files that have not been marked are pressed by default
+        // 0.1.66 Previously disabled "Handle on virtual screen when locked screen" by default and wrote false to the file; Now it is enabled by default; all old files with unmoved markings must be opened
         val vdlRaw = (o["virtual_display_while_locked"] as? JsonPrimitive)?.booleanOrNull
         val vdlMigrated = (o["vdl_migrated"] as? JsonPrimitive)?.booleanOrNull == true
         return DeviceAccessConfig(enabled = enabled,

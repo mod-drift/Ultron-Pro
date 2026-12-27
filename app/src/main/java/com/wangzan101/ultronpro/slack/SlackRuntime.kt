@@ -36,8 +36,8 @@ data class SlackPairingSession(
 )
 
 /**
- * Single-account, Slack application runtime that only accepts private messages from the owner (Socket Mode). Long connections are kept alive by [SlackService],
- * Tasks enter TaskService; routing, receipt rules, keep-alive services, and network switching all use the same set shared by each channel in `channel/`.
+ * A single-account Slack application runtime that only accepts private messages from the owner (Socket Mode). Long connections are kept alive by [SlackService],
+ * Tasks enter TaskService; routing, receipt rules, keep-alive services, and network switching all use the same set shared by all channels in `channel/`.
  */
 class SlackRuntime(
     context: Context,
@@ -50,7 +50,7 @@ class SlackRuntime(
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS),
     )
-    /** The same proxy settings and connection pool; long connections do not have a read timeout and are kept alive by ping. */
+    /** The same proxy settings and connection pool; long connections have no read timeout and rely on ping to keep them alive. */
     private val socketHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     private val api = SlackApi(http)
     private val socket = SlackSocket(socketHttp)
@@ -92,7 +92,7 @@ class SlackRuntime(
             val inbox = launch {
                 var replayPending = true
                 for (signal in wakeInbox) {
-                    // First round of offline information per connection; no real-time receipt
+                    // In the first round of each connection, the messages during the offline period will be received first; if the messages cannot be received in the first round, real-time receipt will not be blocked.
                     if (replayPending) try { channel.catchUp(account, catchUpFrom) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { UltronProLog.w(tag, "Slack catch-up failed", e) }
                     channel.drainIncoming(account, replayPending)
@@ -100,7 +100,7 @@ class SlackRuntime(
                 }
             }
             try {
-                // Talk about the @ULTRON-PRO event on the switch; switch reconnects as soon as it changes
+                // Events from @ULTRON-PRO in the channel will only be collected when the group chat switch is turned on; reconnect when the switch is changed (setGroupPolicy)
                 socket.runSession(api.openSocketConnection(account.appToken),
                     includeMentions = groupPolicy.value.allowGroupMentions) { event ->
                     when (event) {
@@ -186,7 +186,7 @@ class SlackRuntime(
     companion object {
         private const val TAG = "UltronProSlack"
         private const val SESSION_RESTART_MS = 1_000L
-        /** Description of [ChannelConnectionState.Failed]: Socket Mode is turned off in the application, and the settings page prompts the user to turn it on; after turning it on, retreat and try again, and it will connect by itself. */
+        /** [ChannelConnectionState.Failed]'s explanation: Socket Mode is turned off in the application, and the settings page prompts the user to turn it on; after turning it on, retreat and try again, and it will connect by itself. */
         const val SOCKET_DISABLED = "socket_mode_disabled"
     }
 }

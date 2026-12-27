@@ -6,8 +6,8 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 
 /**
- * When using a network proxy, the installation package downloaded by ULTRON-PRO itself is given to the content:// address used by the system installer (the address under the system download service is given by itself).
- * Only overwrites the update package directory (see res/xml/update_files.xml), is read-only, does not export, and is temporarily authorized during installation.
+ * When using the network proxy, the installation package downloaded by ULTRON-PRO itself is handed to the content:// address used by the system installer (the one under the system download service is provided by the user).
+ * Only overrides the update package directory (see res/xml/update_files.xml), read-only, not exported, and temporarily authorized during installation.
  */
 class UpdateFilesProvider : FileProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {

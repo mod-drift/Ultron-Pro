@@ -9,12 +9,12 @@ import com.wangzan101.ultronpro.core.tool.ToolIndex
 import com.wangzan101.ultronpro.core.tool.Verb
 
 /**
- * The tool on the interface.:Click on the tool action [Verb](Stable code)Resources for accessing interface language;The same action is said differently on different interfaces.,List by Tool.
- * The label in the declaration will be displayed only if no external tools (plug-ins and other external tools) can be found. Otherwise, the tool name will be displayed.
- * Press [legacy] to recognize the old name in the running record before the name change as the current tool.
+ * The term 'tool' in the interface: extracting interface language resources based on the tool's action [Verb] (stable code); If the same action appears differently on different interfaces, list them by tool.
+ * If you can't find any (plugins or other external tools), only show the label in the declaration; if none are found, show the tool name.
+ * The old name in the runtime record before the change is recognized as the current tool by [legacy].
  *
- * The first time the tool declaration is built, all tool groups must be initialized (it takes more than a second to debug the real machine package), so it is not built until the first time the name of a tool is actually called:
- * The opening of the conversation is just "hold the back" and no longer white on the main line. It takes almost no time to take it.
+ * The first time a tool declaration is created, all toolsets must be initialized (over a second after the real machine debug package), so only when you first call out the name of a tool is you create it:
+ * Starting and opening conversations is just a "backup" place, no longer waiting in the main thread. Subsequent re-extraction takes almost no time.
  */
 class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyNames = ::legacyNames) {
     constructor(tools: ToolIndex) : this({ tools })
@@ -29,12 +29,12 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
     }
 
     companion object {
-        /** The same action refers to different tools on different interfaces, named according to the tool name. */
+        /** The same action is described differently on different interfaces as a tool, named according to the tool name. */
         val BY_NAME: Map<String, Int> = mapOf(
             "web_wait_for" to R.string.tool_wait_page,
         )
 
-        /** Action → Interface text; the labels declared by Chinese resources and tools are exactly the same (ToolLabelsTest checks each tool that declares a label). */
+        /** Action → Interface text; Chinese resources and tool declarations have labels that match every word (ToolLabelsTest checks every tool that declares a label). */
         val BY_VERB: Map<Verb, Int> = mapOf(
             Verb.ListApps to R.string.tool_list_apps,
             Verb.LaunchApp to R.string.tool_open_app,
@@ -168,7 +168,7 @@ class ToolLabels(tools: () -> ToolIndex = ::knownTools, legacy: () -> LegacyName
             Verb.Describe to R.string.tool_describe_screen,
             Verb.FindVisually to R.string.tool_find_visually,
             Verb.Script to R.string.tool_web_script,
-            // The connection name is used by the MCP on the interface, and only the mouse keyboard operation on the web page is here
+            // When called by MCP, the connector name is displayed on the interface; here only mouse and keyboard operations on the webpage are handled
             Verb.Interact to R.string.tool_web_interact,
             Verb.TaskMemorySearch to R.string.tool_task_memory_search,
             Verb.TaskMemoryTimeline to R.string.tool_task_memory_timeline,

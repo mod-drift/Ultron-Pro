@@ -48,12 +48,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
- * Call template: Save a task for each type of calls you often make. On the outbound dialing page, fill in the target with one click and then change it according to the actual situation; when the Agent dials, the user names the template and fills in the task according to the model.
+ * Call template: Save a task for each type of phone calls you often make. On the outbound dialing page, you can fill in the target with one click and then change it according to the actual situation; when the Agent dials, the user names the template, and the model fills in the task according to it.
  * (See AndroidPhoneCallPort.callTemplates). There are no built-in templates. The template can have a category (PhoneCallScene), and the call prompt word will have one more line
- * "What do these phone calls often ask?" (see CallScenes).
+ * "What do the other parties often ask on this type of call" (see CallScenes).
  */
 
-/** How does the number of the template be displayed as "Stander 138..." or only a number; it is not empty. */
+/** How to display the number saved in the template: "Zhang San 138..." or only the number; if not saved, it will be empty. */
 internal fun templateNumberLabel(t: CallTemplate): String =
     if (t.number.isBlank()) "" else listOf(t.contact, "\u2066${t.number}\u2069").filter { it.isNotBlank() }.joinToString(" ")
 
@@ -61,7 +61,7 @@ internal fun templateNumberLabel(t: CallTemplate): String =
 internal fun sceneLabel(scene: PhoneCallScene?): String =
     stringResource(scene?.let(CallScenes::label) ?: R.string.call_scene_none)
 
-//------------------------------------------------------------- Select row in the outbound page
+// ---------------------------------------------------------------- Select row in outbound page
 
 /** The line below the target on the outbound page: Select one from the template, fill in the target with the task, and the category will be brought along; if there is no template, click it to create a new one. */
 @Composable
@@ -107,7 +107,7 @@ internal fun CallTemplatePickerRow(store: CallTemplateStore, draft: CallTaskDraf
     }
 }
 
-/** Apply the preceding sentence: a different task has been written in the draft, or the template has a different number than the one that was filled (an additional ticking "and change the number...", default tick). */
+/** Before applying, please ask: There are other tasks already written in the draft, or the number saved in the template is different from the number already filled in (there is an extra check "Replace the number with...", which is checked by default). */
 @Composable
 private fun TemplateReplaceDialog(t: CallTemplate, draft: CallTaskDraft, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit) {
     val askNumber = draft.templateNumberConflict(t)
@@ -139,7 +139,7 @@ private fun TemplateReplaceDialog(t: CallTemplate, draft: CallTaskDraft, onConfi
     )
 }
 
-//------------------------------------------------------------- Management page
+// --------------------------------------------------------------------- Management page
 
 @Composable
 internal fun CallTemplatesScreen(store: CallTemplateStore, onBack: () -> Unit) {

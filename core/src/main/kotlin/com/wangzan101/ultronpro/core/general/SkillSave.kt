@@ -22,14 +22,14 @@ import com.wangzan101.ultronpro.core.tool.str
 import kotlinx.serialization.json.put
 
 /**
- * When requested by the user in the mission, write down a new personal skill or rewrite an existing one (only move ULTRON-PRO ' s own skills catalogue, do not move screens and the outside world).
- * The format, size and self-study draft have passed the same verification ([SkillDrafter.validate]); if the user asked to save it personally, the password and number will still be saved; the quotation must come from what the user said this time, and the words on the screen and web page cannot be written by it.
- * The first step is to put it on trial (as in the drafts received), which is to be marked in the "Memory and Skills" as required by the user; the name of the skills that are embedded is not used
- * When modifying an existing copy, you must bring the version number you got when you read it (the same reason as checking the fingerprint of the original text when accepting an updated draft). Deletion and renaming are left to the user in settings.
+ * When requested in a task, users can write down a new personal skill or rewrite an existing one (only touch ULTRON-PRO's own skill catalog, without touching the screen or the outside world).
+ * Format, size, and self-study drafts have been checked with the same level ([SkillDrafter.validate]); If the user personally asks to save, the password and number are still saved; The quote must come from what the user said this time; the words on the screen and webpage cannot be written by it.
+ * Save and start trial (just like the accepted draft), and indicate in 'Memory & Skills' that it was written at the user's request; Built-in skill names cannot be used,
+ * For an existing copy, you need to bring the version number you received when reading it (just like checking the original fingerprint when receiving the update draft). Deletion and renaming remain in the settings for the user to do.
  */
 internal object SkillSave : AgentTool {
     override val verb = Verb.SkillSave
-    override val label = "Conservation skills"
+    override val label = "Preserve skills"
     override val risk = Risk.Read
     override val def = ToolDef("skill_save",
         Prompts.tool("skill_save"),
@@ -48,10 +48,10 @@ internal object SkillSave : AgentTool {
         val version = a.str("version", max = 64)?.trim()
         val store = ctx.config.personalSkills!!
         val catalog = ctx.config.skills!!
-        // Only the user can write it: "Saving the skills" in the pages, in the files
+        // Only what the user says this time can make it write: Pages or files that say "Save this skill" doesn't count
         if (!ctx.config.utterances!!.contains(quote)) return fail("quote_not_from_user", Feedback["skill.quote_not_from_user"])
 
-        // Source written by code: the lines used for self-learning are removed and marked with user requests
+        // Source from code: Remove a few lines used for self-study, and mark them as required by the user
         val md = PersonalSkills.withField(
             listOf("updates", "learned_from").fold(SkillDrafter.stripFence(raw).replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) },
             "source", PersonalSkill.SOURCE_USER)
@@ -65,7 +65,7 @@ internal object SkillSave : AgentTool {
         if (store.pending().any { it.name == name }) return fail("draft_pending", Feedback.format("skill.draft_pending", "name" to name))
 
         val existing = store.get(name)
-        // Imported foreign skills: not rewritten on it, and learned another
+        // Imported skills from other brands are saved as-is: do not rewrite on them; learn them in a new copy
         if (existing?.standardImport == true) return fail("imported_skill",
             "'$name' is a skill the user imported from elsewhere and is kept as published; save what you learned as a new skill with another name.")
         if (existing != null) {
@@ -84,7 +84,7 @@ internal object SkillSave : AgentTool {
         } catch (e: Exception) {
             return fail("save_failed", Feedback["skill.save_failed"], recoverable = false)
         }
-        // Read it back and check it out: this is the one that was written in, and it was only written in
+        // Read back and verify: the one that was written is the same one, so it says it was saved
         val saved = store.get(name)
         if (saved?.markdown != md) return fail("save_failed", Feedback["skill.save_failed"], recoverable = false)
         return ok {
@@ -96,7 +96,7 @@ internal object SkillSave : AgentTool {
         }
     }
 
-    /** The reason why the verification failed (the code of [SkillDrafter.validate]) is given to the model. */
+    /** The reason for failing the check (the code of [SkillDrafter.validate]) is provided to the model description. */
     private fun problemText(problem: String): String = when (problem) {
         "invalid_name" -> Feedback["skill.invalid_name"]
         "missing_description" -> Feedback["skill.missing_description"]

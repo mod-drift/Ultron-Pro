@@ -12,24 +12,24 @@ import com.wangzan101.ultronpro.core.device.shell.BuiltinShellFailure
 import com.wangzan101.ultronpro.core.device.shell.BuiltinShellFix
 import com.wangzan101.ultronpro.core.device.shell.BuiltinShellStatus
 
-/** Repair actions that can be done directly on the settings page. */
+/** Repair actions that can be performed directly on the settings page. */
 enum class Fix {
     OpenAccessibility, AllowNotifications, AddModel,
-    /** Opens the settings page of the / "Focus of Task" / "Performance of Tasks" channel, opens the "Foot on Screen" page; it does not return the application notification page. */
+    /** Directly open the settings page in the "Need You to Handle" / "Task Results" / "Task Progress" channels, then enable "Pop up on screen"; Unable to open the main page of the return app notification. */
     OpenAttentionChannel, OpenResultChannel,
-    /** Setup page for "Symmetry" notification channels: The pairing should be filled in with such notifications. */
+    /** "Pairing" notification channel settings page: the pairing code must be entered in this type of notification. */
     OpenPairingChannel,
-    /** This is an "Application Information" page of App: The system allows restricted settings when it prevents access. */
+    /** The app's "App Information" page: When the system blocks accessibility, restricted settings are allowed here. */
     OpenAppInfo,
-    // Internal Assistant
+    // Built-in assistant
     OpenPhoneSetup, RepairPhoneHelper, RetryPhoneHelper, OpenPhoneHelper,
     OpenAboutPhone, OpenDeveloperOptions, OpenUsbDebugging, OpenWirelessDebugging, OpenWifi,
 }
 
-/** A line of text for the top banner and a link on the right. */
+/** A line of text on the top banner and a link on the right. */
 data class BannerCopy(val title: String, val detail: String, val link: String)
 
-/** Instructions when clicking on the problem: use plain language to explain clearly what it is and what to do; [fix] is empty to indicate that there is no one-click fix. */
+/** Explanation when opening the question: clearly explain what it is and what to do in plain language; [fix] is empty means there is no one-click repair. */
 data class Explanation(
     val title: String,
     val body: String,
@@ -39,18 +39,18 @@ data class Explanation(
 )
 
 object StatusCopy {
-    /** The project is being called by a MCP connection (mission card, capsule 'what 'is it doing)). */
+    /** Currently being called through an MCP connector (task card, capsule 'What are you doing'). */
     fun callingMcp(connector: String): String = tr(R.string.progress_calling_mcp, connector)
 
-    /** Already called via an MCP connector (step list, timeline). */
+    /** Already called by an MCP connector (step list, timeline). */
     fun calledMcp(connector: String): String = tr(R.string.progress_called_mcp, connector)
 
-    /** The statement on the card and notification when doing several steps without going through the model. */
+    /** Without the model doing several steps in a row, the card and notifications are mentioned. */
     fun progress(p: RunProgress): String = when (p) {
         is RunProgress.Replay -> tr(R.string.progress_replay, p.step, p.total)
         is RunProgress.Batch -> trPlural(R.plurals.progress_batch, p.steps)
         is RunProgress.Task -> p.goals?.let(::goals) ?: p.display
-        // Just waiting for another job. Don't want users doing anything
+        // Just waiting for another task, not the user doing anything
         is RunProgress.WaitingForApp -> tr(R.string.progress_waiting_app, p.app)
     }
 
@@ -59,7 +59,7 @@ object StatusCopy {
         goals.confirmed.size, goals.items.size,
     )
 
-    /** The product, amount, and address of the payment acceptance, one item per line; if there is none, it is null. Cards and notifications are shared. */
+    /** Payment takes over goods, amounts, addresses, one per line; None are null. Cards and notifications are shared. */
     fun paymentLines(item: String?, amount: String?, address: String?): String? =
         listOfNotNull(
             item?.takeIf { it.isNotBlank() }?.let { tr(R.string.payment_item, it) },
@@ -67,21 +67,21 @@ object StatusCopy {
             address?.takeIf { it.isNotBlank() }?.let { tr(R.string.payment_address, it) },
         ).joinToString("\n").ifEmpty { null }
 
-    /** Accessibility still cannot be connected when the task is started: enabled and not enabled are two different processes, and cannot both be said to be not enabled. */
+    /** Task startup still cannot connect to accessibility: enabled and not enabled are handled differently; you cannot say both are not enabled. */
     fun accessibilityUnavailable(enabled: Boolean): String =
         tr(if (enabled) R.string.task_a11y_not_running else R.string.task_no_a11y)
 
-    /** No need to explain, click to fix the problem directly. */
+    /** No need to explain, just click and fix the problem directly. */
     fun directFix(p: Problem): Fix? = when (p) {
         Problem.NotificationsOff -> Fix.AllowNotifications
         is Problem.AttentionLowered -> headsUpFix(p)
         Problem.NoModel -> Fix.AddModel
-        // The guide page makes every step clear
+        // The guide page explains every step clearly, so no more explanations will be displayed
         is Problem.PhoneHelper -> when {
             PhoneSetupCopy.canReconnect(p.status) -> Fix.RetryPhoneHelper
             (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuNotInstalled ||
                 (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuPermissionNeeded -> Fix.OpenPhoneHelper
-            // This Wi-Fi has not yet been allowed to debug the wireless: go and open it yourself
+            // This Wi-Fi doesn't allow wireless debugging yet: just turn it on manually (the system will ask if you want to allow it).
             (p.status as? BuiltinShellStatus.Failed)?.fix == BuiltinShellFix.OpenWirelessDebugging -> Fix.OpenWirelessDebugging
             else -> Fix.OpenPhoneSetup
         }
@@ -89,14 +89,14 @@ object StatusCopy {
     }
 
     // ---- Settings › Notifications ----
-    /** The line of small words after stopping and before the explanation has been written (the same as the conversation page and the floating card). */
+    /** After stopping, the small line of text before the explanation is completed (the dialogue page is like a floating card). */
     val STOP_SUMMARIZING: String get() = tr(R.string.stop_summarizing)
 
     val ATTENTION_CHANNEL: String get() = tr(R.string.channel_attention)
     val RESULT_CHANNEL: String get() = tr(R.string.channel_result)
     val HEADS_UP_ACTION: String get() = tr(R.string.heads_up_action)
 
-    /** The two channels that were downgraded were first dealt with "you need to handle." */
+    /** The two channels that were downgraded should first handle 'Need You to Handle It.' */
     fun headsUpFix(p: Problem.AttentionLowered): Fix = if (p.attention) Fix.OpenAttentionChannel else Fix.OpenResultChannel
 
     private fun headsUpTitle(p: Problem.AttentionLowered) =
@@ -119,11 +119,11 @@ object StatusCopy {
             BuiltinShellStatus.Connecting -> BannerCopy(tr(R.string.banner_connecting), tr(R.string.banner_connecting_detail), tr(R.string.view))
             is BuiltinShellStatus.Failed ->
                 if (st.reason == BuiltinShellFailure.NoWifi) BannerCopy(tr(R.string.banner_paused), PhoneSetupCopy.NO_WIFI_LINE, tr(R.string.view))
-                // Computer assistant stopped: the title was, literally, how do we start again?
+                // The computer startup assistant stopped: the title is honest, and the next sentence explains how to start again
                 else if (st.reason == BuiltinShellFailure.UsbHelperStopped) BannerCopy(
                     PhoneSetupCopy.failure(st.reason).title, PhoneSetupCopy.failure(st.reason).body, tr(R.string.view),
                 )
-                // "root Start" cannot be used: Title says why, what should we do with the following sentence; refusal, failure to respond directly to the test
+                // "Starting with root" doesn't work: the title explains the reason, and the next sentence explains what to do; If you refuse or get no response, just retry directly
                 else if (st.reason in PhoneSetupCopy.ROOT_FAILURES) BannerCopy(
                     PhoneSetupCopy.failure(st.reason).title, PhoneSetupCopy.failure(st.reason).body,
                     if (PhoneSetupCopy.canReconnect(st)) PhoneSetupCopy.RECONNECT else tr(R.string.view),
@@ -147,7 +147,7 @@ object StatusCopy {
                 tr(if (p.restrictedSettings) R.string.banner_a11y_restricted_detail else R.string.banner_a11y_off_detail),
                 tr(R.string.turn_on_go),
             )
-            // The old service was not unlocked until it was turned on: it was unlocked and it was restored to itself, so the user could not turn it off
+            // After startup, the service is not unlocked and cannot be linked to the old service: after unlocking, it will restore itself and prevent users from turning it off and then reopening it
             AccessibilityState.EnabledNotRunning -> when {
                 p.userLocked -> BannerCopy(tr(R.string.banner_a11y_locked), tr(R.string.banner_a11y_locked_detail), tr(R.string.view))
                 p.restrictedSettings -> BannerCopy(
@@ -213,26 +213,26 @@ object StatusCopy {
     }
 
     /**
-     * The instructions for the run-in on the mission card.:"Processing files:<Before command 40 Word>」,The Internet is also available with the word "connectable".
-     * The running environment is invisible to the user, not literally a sandbox.
+     * The task card explains the command step: "Processing file: < the first 40 characters of the command>" When connected, indicate "Networkable."
+     * The runtime environment is invisible to users, literally not a sandbox.
      */
     fun sandboxCommand(command: String, network: Boolean): String = sandboxLine(tr(R.string.sandbox_command_prefix), command, 40, network)
 
-    /** The Scripts are running. */
+    /** When running skill scripts: "Running script." */
     fun sandboxScript(network: Boolean): String = tr(R.string.sandbox_script) + if (network) " · $SANDBOX_ONLINE" else ""
 
-    /** The progress reported by `ultronpro progress` in the command. */
+    /** Progress reported by `ultronpro progress` in the command. */
     fun sandboxProgress(text: String, network: Boolean): String = sandboxLine("", text, 60, network)
 
     val SANDBOX_ONLINE: String get() = tr(R.string.sandbox_online)
 
-    /** The tool waits for the running environment to be ready. */
+    /** Tools wait until the runtime environment is ready. */
     val RUNTIME_PREPARING: String get() = tr(R.string.runtime_preparing)
 
     private fun sandboxLine(prefix: String, text: String, max: Int, network: Boolean): String {
-        // Removes the control characters, zero width and rewrites, as does `ultronpro progress`. The cards show the actual commands
+        // Just like `ultronpro progress`, remove the control character, zero width, and rewrite direction characters; the actual command displayed on the card is the actual command
         val one = com.wangzan101.ultronpro.cap.sandbox.BridgeProtocol.cleanProgress(text.replace(Regex("\\s+"), " "))
-        val cut = if (one.codePointCount(0, one.length) > max) one.substring(0, one.offsetByCodePoints(0, max)) + "…" else one
-        return prefix + cut + if (network) " · $SANDBOX_ONLINE" else ""
+        val cut = if (one.codePointCount(0, one.length) > max) one.substring(0, one.offsetByCodePoints(0, max)) + "\u2026" else one
+        return prefix + cut + if (network) " \u00b7 $SANDBOX_ONLINE" else ""
     }
 }

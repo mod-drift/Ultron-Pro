@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.core.device.shell
 
 /**
- * Local abstract socket of WebView debugging interface: one for each process with debugging enabled, named `webview_devtools_remote_<pid>`.
- * The built-in assistant only recognizes names like this when connecting, and the pid must belong to the uid of ULTRON-PRO.
+ * Local abstract socket for the WebView debugging interface: one for each running debugging process, named `webview_devtools_remote_<pid>`.
+ * When the built-in assistant connects on behalf of the user, it only recognizes names like this, and the pid must belong to the ULTRON-PRO uid.
  */
 object DevtoolsSocket {
     private const val PREFIX = "webview_devtools_remote_"
@@ -10,10 +10,10 @@ object DevtoolsSocket {
 
     fun name(pid: Int): String = "$PREFIX$pid"
 
-    /** The pid in the name; if it is not like this (additional suffixes, leading 0s, out of range) returns null. */
+    /** The 'pid' in the name; It doesn't look like this (with extra prefix, leading 0, out of range) and returns null. */
     fun pidOf(name: String): Int? = NAME.matchEntire(name)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
 
-    /** The real uid in `/proc/<pid>/status` (the first column of the Uid row); if there is no such row, null is returned. */
+    /** `/proc/<pid>/status` The true uid (first column of the UID row); No line returns null. */
     fun procUid(status: String): Int? =
         status.lineSequence().firstOrNull { it.startsWith("Uid:") }
             ?.removePrefix("Uid:")?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.toIntOrNull()

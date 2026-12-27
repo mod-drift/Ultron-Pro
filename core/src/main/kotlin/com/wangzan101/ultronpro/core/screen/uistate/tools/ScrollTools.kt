@@ -24,7 +24,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.action
 import com.wangzan101.ultronpro.core.screen.uistate.lastOrSnapshot
 import com.wangzan101.ultronpro.core.screen.uistate.screen
 
-/** The #GazaChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChooseChottoChotTheFootChotChotChotChotChotChotChotChotTheFhotChotChotChotChotChotChotTheFhotWhotThottoChotTheFhotWhotThottoChotTheFhotWhotTKHKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK */
+/** Swipe (horizontal swipe may be "swipe delete" and must be judged as irreversible by the target). */
 internal class Scroll(f: ScreenFamily) : ScreenTool(f, "scroll") {
     override val verb = Verb.Scroll
     override val batchable = true
@@ -50,19 +50,19 @@ internal class Scroll(f: ScreenFamily) : ScreenTool(f, "scroll") {
         val x = a.coord("x"); val y = a.coord("y")
         if ((x == null) != (y == null)) throw ArgError("x", "give both x and y or neither")
         val cx = x ?: 500; val cy = y ?: 500
-        // direction is the direction of content movement, and the finger slides in the opposite direction.
+        // direction is the direction in which the content moves, and the finger slid backward.
         val dist = min(650, amount * 100)
         val dx = when (dir) { "left" -> dist; "right" -> -dist; else -> 0 }
         val dy = when (dir) { "up" -> dist; "down" -> -dist; else -> 0 }
         fun bound(v: Double) = max(50, min(949, v.roundToInt()))
-        // Vertical scrolling without coordinates and default amplitude is left to the port itself: the mobile phone allows the accessibility control to perform scrolling, and the desktop version of the web page uses the scroll wheel (the desktop identity does not require touch),
-        // Consider yourself "load more" by default; when the port cannot roll, it returns to the sign. It is the coordinates, slides or ranges that are given that are smoothed here.
+        // No coordinates, default vertical scrolling is left to the port to scroll: mobile controls perform scrolling, web desktop uses the scroll wheel (desktop identity does not exit),
+        // By the way, recognize "load more"; If the port can't roll, it automatically retreats to the gesture. Only after giving coordinates, swiping, or adjusting the amplitude do you use gestures here.
         val r = if (dir in setOf("up", "down") && x == null && amount == 3)
             ctx.action(ctx.screen.scroll(null, null, dir == "down"))
         else swipeNormalized(ctx, bound(cx - dx / 2.0), bound(cy - dy / 2.0), bound(cx + dx / 2.0), bound(cy + dy / 2.0))
         if (r.content["ok"] != JsonPrimitive(true)) return r
         val finger = when (dir) { "up" -> "down"; "down" -> "up"; "left" -> "right"; else -> "left" }
-        // No movement (mostly at the end) The distribution is based on the actual effects, and the result is a different atEnd
+        // If it doesn't move (most likely it's over), the distributor judges it based on the actual effect, and the result is marked as atEnd
         val content = r.content + mapOf("direction" to JsonPrimitive(dir), "fingerMoved" to JsonPrimitive(finger))
         return ToolExecution(JsonObject(content), changed = r.changed)
     }

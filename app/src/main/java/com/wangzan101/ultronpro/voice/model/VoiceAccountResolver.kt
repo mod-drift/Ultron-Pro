@@ -24,7 +24,7 @@ interface VoiceProviderAccountSource {
     fun headers(provider: Provider): Map<String, String>
     /** There are several keys in this key pool; if there is only one key, there is no need to rotate it. */
     fun keyCount(id: String): Int = 1
-    /** The result of each key being used: the same accounting place as the dialogue model (429 cooled down, 401/403 exhausted, restored and available after successful use), see [KeyPoolManager.ledger]. */
+    /** The result of using each key: the same accounting as the dialogue model (429 cool down, 401/403 exhausted, restored and available after successful use), see [KeyPoolManager.ledger]. */
     fun keyLedger(id: String): KeyLedger = KeyLedger { _, _, _ -> }
 }
 
@@ -131,14 +131,14 @@ class VoiceAccountResolver(
         )
     }
 
-    /** The dialogue provider's key pool that you borrow with [model] has more than one key worth rotating. Only one voice service with its own key is available. */
+    /** [model] There is more than one key in the borrowed conversation provider key pool, which is worth rotating. There is only one voice service with its own key. */
     fun pooled(model: ResolvedVoiceModel): Boolean =
         (model.account as? ResolvedAccount.ExistingProvider)?.let { providers.keyCount(it.provider.id) > 1 } == true
 
     /**
-     * Use the [model] account number to make a request. If you use the dialogue server account, you take the key pool, share the same key, the same round of questions,
+     * Send a request using the account of [model]. If you borrow the account of the dialogue service provider, use that company's key pool, and share the same key, the same polling, and the dialogue model.
      * The same cooldown: Each time you request to take a handful from the pool, if it is rejected (429/401/403, see [keyRejectionOf]), the account will be recorded according to the dialogue, and the next one in the pool will be reissued.
-     * At most once per key ([withKeyRotation]). When [mayRetry] is false (for example, the voice has been surrendered during streaming reading), the key will not be changed and resent.
+     * At most once per hand ([withKeyRotation]). When [mayRetry] is false (for example, the voice has been handed over during streaming reading), the key will not be changed and resent.
      * The voice service with its own key is sent once as it is.
      */
     suspend fun <T> withPooledKey(
@@ -150,7 +150,7 @@ class VoiceAccountResolver(
         val providerId = account.provider.id
         val resolvedKey = account.credentials.apiKey.ifBlank { null }
         val result = withKeyRotation(
-            // Like the keySupplier of the dialogue model, every request is now made: the key to the round, the key to the cooling is made in the pool
+            // Like the keySupplier of the conversation model, each request is fetched: polling, skipping the cool-down key are all done in the pool
             nextKey = { providers.activeApiKey(providerId) ?: resolvedKey },
             ledger = providers.keyLedger(providerId),
             rejectionOf = { outcome: Result<T> ->

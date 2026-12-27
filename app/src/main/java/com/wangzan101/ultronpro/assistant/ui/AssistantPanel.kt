@@ -52,12 +52,12 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.voice.HoldToTalk
 
-/** Holding down the microphone for this long is considered holding to speak; shorter is a click (to start/end dictation). */
+/** Holding the microphone for so long is it considered holding down to speak; A shorter one tap (start/end dictation). */
 private const val HOLD_MS = 300L
 
 /**
- * Default digital assistant panel: Spread at the bottom of the window provided by the system to the assistant, click on the blank space above to close it. The top line is this screen (thumbnail, App name, you don’t need to attach it;
- * The screen page is not blocked; the App on the ban list is not allowed) and is in the middle of the word and hint, entering the box, microphone, sending.
+ * Default digital assistant panel: Placed at the bottom of the system assistant window, click the blank area above to collapse. The line above is this screen (thumbnail, App name, optional;
+ * The anti-screenshot page only says screenshots cannot be taken; For apps on the ban list, first ask if they will be released), in the middle are the words to listen to and prompts, and below are input boxes, microphone, and send.
  */
 @Composable
 internal fun AssistantPanel(
@@ -166,7 +166,7 @@ private fun ScreenRow(ui: AssistantUi, onShareChoice: (Int) -> Unit) {
     }
 }
 
-/** The words you are listening to (the words you press and hold to speak, or the words you click to dictate are all displayed here), or a prompt. */
+/** Words (whether you hold down or tap to dictate while listening) or a hint are displayed here. */
 @Composable
 private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenUltronPro: () -> Unit) {
     val colors = UltronProTheme.colors
@@ -186,7 +186,7 @@ private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenUltronPro: () -> Uni
     }
 }
 
-/** Microphone: Press and hold to speak, release to speak; click once to start dictation, click again to end (words enter the input box). */
+/** Microphone: Hold down to speak, release the device; Tap Start Dictation, then tap End (text enters the input box). */
 @Composable
 private fun MicButton(talk: CapsuleTalk, onTap: () -> Unit, onHoldStart: () -> Unit, onHoldEnd: () -> Unit) {
     val colors = UltronProTheme.colors
@@ -199,7 +199,7 @@ private fun MicButton(talk: CapsuleTalk, onTap: () -> Unit, onHoldStart: () -> U
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    //null: the press is full and has not been released; true: clicked; false: the gesture was taken away elsewhere
+                    // null: Pressed fully but still not released; true: tapped once; false: The gesture has been taken away elsewhere
                     val tapped = withTimeoutOrNull(HOLD_MS) { waitForUpOrCancellation() != null }
                     if (tapped != null) {
                         if (tapped) onTap()

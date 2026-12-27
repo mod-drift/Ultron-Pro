@@ -42,9 +42,9 @@ import com.wangzan101.ultronpro.settings.ui.models.edit
 import com.wangzan101.ultronpro.ui.components.PermissionDenial
 import com.wangzan101.ultronpro.settings.ui.models.use
 
-/** Things to read in the dialog page attachment: select the name and size of the file, the camera placement point, and click to open the sent attachment. All disk reading is in the background thread. */
+/** Things to read for attachments on the conversation page: select the name and size of the file, the camera placement point, and click to open the sent attachment. All disk reading is in the background thread. */
 object AttachFiles {
-    /** The name and size of the selected file (content URI string); if the name cannot be read, use the last segment of the address. If the name has no extension, fill it in by type. If the name cannot be read, the size is 0. */
+    /** The name and size of the selected file (content URI string); if the name cannot be read, use the last segment of the address; if the name does not have an extension, fill it in by type; if the name cannot be read, the size is 0. */
     suspend fun describe(context: Context, uris: List<String>): List<PendingAttachment> = withContext(Dispatchers.IO) {
         uris.map { s ->
             val uri = Uri.parse(s)
@@ -63,7 +63,7 @@ object AttachFiles {
         }
     }
 
-    /** Where to write the photos taken by the camera: the new files under camera/ in the cache (the old photos from a day ago are conveniently deleted) and the address of the system camera. */
+    /** Where are the photos taken by the camera written: the new files under camera/ in the cache (the old photos from a day ago are conveniently deleted) and the address of the system camera. */
     fun newCameraUri(context: Context): Uri {
         val dir = File(context.cacheDir, "attach/camera").apply { mkdirs() }
         val stale = System.currentTimeMillis() - 24 * 3600_000L
@@ -75,7 +75,7 @@ object AttachFiles {
         return FileProvider.getUriForFile(context, AttachFilesProvider.authority(context.packageName), f)
     }
 
-    /** The photo failed (cancelled): delete the empty file. */
+    /** The photo failed (cancelled): Delete the empty file. */
     fun discardCamera(context: Context, uri: Uri) {
         val name = uri.lastPathSegment ?: return
         File(context.cacheDir, "attach/camera/$name").takeIf { it.name == name }?.delete()
@@ -105,11 +105,11 @@ object AttachFiles {
 
     /**
      * Click on the sent attachment: copy a copy from the conversation workspace (via the file gate) to viewing/ in the cache (clear the last one first),
-     * Hand it over to the viewing page in the App; hand over the types that cannot be seen to the App that can open it in the system. Returns false if it cannot be read.
+     * Leave it to the viewing page in the App; leave the types that cannot be viewed to the App that can open it in the system. Returns false if it cannot be read.
      */
     /**
-     * Read all bytes of the sent attachment (via the file gate), up to [limit]; return null if not read or exceeded.
-     * The dialogue is based on the use of .ultronproapp "Into small applications".
+     * Read all bytes of the sent attachment (via the file gate), up to [limit]; return null if unable to read or exceeded.
+     * Use it in "Import as applet" of .ultronproapp in the dialog.
      */
     suspend fun readSent(context: Context, conversationId: String, path: String, limit: Long): ByteArray? {
         val rel = relative(path) ?: return null
@@ -148,8 +148,8 @@ object AttachFiles {
     }
 
     /**
-     * Dot to send local attachments: App has its own file address confirmed readable and opened directly, copying to cache viewing/ before handing it over to [FileViewer]
-     * (Temporary permissions granted by the system file picker can no longer be forwarded via Intent to the viewing page or third-party application). Returns false if it cannot be read or opened.
+     * Click to open the local attachment to be sent: Open the App's own file address directly after confirming that it is readable. The remaining content addresses are first copied to the cache viewing/ and then handed over to [FileViewer]
+     * (Temporary permissions granted by the system file picker can no longer be forwarded via Intents to the viewing page or third-party applications). Returns false if it cannot be read or opened.
      */
     suspend fun openPending(context: Context, uri: String, name: String): Boolean {
         val parsed = runCatching { Uri.parse(uri) }.getOrNull()?.takeIf { !it.scheme.isNullOrBlank() } ?: return false
@@ -177,15 +177,15 @@ object AttachFiles {
     }
 }
 
-/** Whether the photo can be read directly: all, only part of it (from Android 14), not given. */
+/** Can the photo be read directly: all, only part of it (from Android 14), not given. */
 enum class PhotoAccess { Full, Partial, None }
 
-/** The following is a list of the photos in the panel: rights and the media library. */
+/** "Recent photos" in the attachment panel: permissions and photos in the media library. */
 object RecentPhotos {
     private const val PREFS = "attach"
     private const val ASKED = "photos_asked"
 
-    /** The permission to apply: Anzor 14, together with "part of the photo", 13, read photos, 12 and previously read external storage. */
+    /** Permissions to apply for: Android 14 and above together with "some photos", 13 to read photos, 12 and earlier to read external storage. */
     fun permissions(): Array<String> = when {
         Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
         Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
@@ -202,15 +202,15 @@ object RecentPhotos {
         }
     }
 
-    /** Ask the panel once, and then only when the user points "Access to Photos is allowed". */
+    /** Ask once when the panel is first opened; then only when the user clicks "Allow access to photos". */
     fun asked(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ASKED, false)
 
     fun markAsked(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
 
-    /** Photo access denied: On the basis of the "access to photos" point, the system is no longer in frame (see [PermissionDenial]). */
+    /** Photo permission denied mark: Use this to determine whether the system will no longer pop up the box when clicking "Allow access to photos" (see [PermissionDenial]). */
     internal val denial by lazy { PermissionDenial(PREFS, "photos_denied", *permissions()) }
 
-    /** Photos recently added to the media library, new ones first; if they cannot be read (no permission), they are empty. */
+    /** Photos recently added to the media library, new ones first; those that cannot be read (no permissions) are empty. */
     suspend fun query(context: Context, limit: Int = 120): List<PendingAttachment> = withContext(Dispatchers.IO) {
         val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val args = Bundle().apply {
@@ -232,24 +232,24 @@ object RecentPhotos {
     }
 }
 
-/** A picture in the attachment: one that has not yet been sent (content address) or one that has been sent (path in the conversation workspace). */
+/** A picture in the attachment: either unsent (content address) or has been sent (path in the conversation workspace). */
 sealed interface AttachImage {
     data class Picked(val uri: String) : AttachImage
     data class Sent(val conversationId: String, val path: String) : AttachImage
 }
 
-/** Read a reduced image according to the required side length (pixels); if it cannot be read, it will be null. The interface test is replaced with a fake one. */
+/** Read a reduced image according to the desired side length (pixels); if not read, it is null. The interface test is replaced with a fake one. */
 fun interface AttachImages {
     suspend fun load(image: AttachImage, px: Int): ImageBitmap?
 
-    /** Those that have been solved are given directly (the placeholder will not flash when the list slides back and forth); if not, it is null. */
+    /** Those that have been solved will be given directly (the placeholder will not flash when the list slides back and forth); if not, it will be null. */
     fun cached(image: AttachImage, px: Int): ImageBitmap? = null
 }
 
 /** If given, use it to read the attached pictures (test); if not given, use it to read the pictures on the mobile phone. */
 val LocalAttachImages = staticCompositionLocalOf<AttachImages?> { null }
 
-/** Attachment picture on mobile phone: zoom out and solve (not solve the whole picture), in the background thread, the number of bytes that have been solved is recorded. */
+/** The attached picture on the mobile phone: zoom out and solve it (not the whole picture), in the background thread, the solved ones are recorded by the number of bytes. */
 private class StoredAttachImages(private val context: Context) : AttachImages {
     override fun cached(image: AttachImage, px: Int): ImageBitmap? = cache.get("$image@$px")
 
@@ -274,7 +274,7 @@ private class StoredAttachImages(private val context: Context) : AttachImages {
     }
 
     companion object {
-        /** It’s hard to understand if a picture exceeds this size (only the placeholder is displayed). */
+        /** It’s hard to understand if a picture exceeds this size (only the placeholder is shown). */
         const val MAX_BYTES = 40L shl 20
         val cache = object : LruCache<String, ImageBitmap>(24 shl 20) {
             override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -282,7 +282,7 @@ private class StoredAttachImages(private val context: Context) : AttachImages {
     }
 }
 
-/** Solve into a reduced image with the short side not less than [px] (reduced by a multiple of 2), and the direction of the photo is adjusted according to EXIF. */
+/** Solve it into a reduced image with the short side not less than [px] (reduced by a multiple of 2), and adjust the direction of the photo according to EXIF. */
 private fun decodeSmall(bytes: ByteArray, px: Int): ImageBitmap =
     ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { d, info, _ ->
         val short = minOf(info.size.width, info.size.height)

@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.core.export
 
 /**
- * One-time export selection: conversation number, which message blocks are checked, and content options.
- * When [allSelected] is true, [blocks] does not participate in the judgment (all are selected by default); an empty set and [allSelected] is false means that nothing is needed.
+ * Export selections at once: conversation number, checked message blocks, content options.
+ * When [allSelected] is true, [blocks] does not participate in the judgment (default is all); An empty set with [allSelected] false means nothing is needed.
  */
 data class ExportSelection(
     val conversationId: String,
@@ -13,7 +13,7 @@ data class ExportSelection(
 @JvmInline
 value class ExportBlockId(val value: String)
 
-/** The stable number of the message block; the dialogue is written appended, and the turn and interrupt position will not change after being saved. */
+/** Stable number of message blocks; Dialogues are added to the script; after saving the turns, the position of interjections does not change. */
 object ExportIds {
     fun user(turn: Int) = ExportBlockId("u$turn")
     fun steer(turn: Int, index: Int) = ExportBlockId("m$turn-$index")
@@ -32,7 +32,7 @@ data class ExportContent(
 
 enum class RedactionLevel { Secrets, SecretsAndPii }
 
-/** Things that were not brought as they were when exporting; press [ExportLabels.line] at the end of the document to list them for people to see, and write [Code.wire] in the JSON and list. */
+/** Items that were not brought exactly as they were during export; At the end of the document, list [ExportLabels.line] for others to see, and write [Code.wire] in JSON and the list. */
 data class ExportWarning(val code: Code, val detail: String) {
     enum class Code(val wire: String) {
         RunRecordMissing("run_record_missing"),
@@ -46,14 +46,14 @@ data class ExportWarning(val code: Code, val detail: String) {
 
 enum class AssetKind { Image, File, UserScreen }
 
-/** Platform-independent asset source; opened by [ExportAssetReader] on the app side. */
+/** Sources of assets unrelated to the platform; Open from the app's [ExportAssetReader]. */
 sealed interface AssetRequest {
     data class Workspace(val path: String) : AssetRequest
     data class UserScreen(val screenId: String) : AssetRequest
     data class ContentUri(val uri: String) : AssetRequest
 }
 
-/** Only metadata is taken, no bytes are put into the AST. */
+/** Only metadata is included, without inserting bytes into AST. */
 data class ExportAsset(
     val id: String,
     val kind: AssetKind,

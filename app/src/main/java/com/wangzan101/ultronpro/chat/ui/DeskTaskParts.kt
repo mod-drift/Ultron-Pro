@@ -49,7 +49,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 
-/** The items that are being processed are arranged in order: the items you want to deal with are at the front, then the items that are in progress (the items that have been recently moved are at the front), and the last in the queue. */
+/** Items in progress are arranged in order: those you need to handle are at the front, followed by those you have recently touched (those you have recently touched first), and those at the end of the queue. */
 internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     tasks.filter { it.inProgress }.sortedWith(
         compareBy<DeskTaskView> {
@@ -62,8 +62,8 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     )
 
 /**
- * A line of glass prompts above the input field: The cards that the front desk is doing ([deskTaskCards]) only appear when they scroll out of the screen. [hidden] are the cards that cannot be seen at this time.
- * One time: the status point, the name, the step at this point, the time; and a few times: "N is waiting for you." Point it back to the card (the one that awaits you first).
+ * A glass bar above the input bar shows a glass prompt: The card ([deskTaskCards]) for the front desk only appears when it rolls out of the screen. [hidden] refers to the items where the card is not visible at that time.
+ * One item: status point, name, current step, duration; When there are several items: "N items in progress · M is waiting for you." Click it to roll back to that card (if you're waiting, go back to the one waiting for you first).
  */
 @Composable
 internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, haze: HazeState?, onOpen: (String) -> Unit) {
@@ -102,7 +102,7 @@ internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, haze: H
     }
 }
 
-/** At this moment when you move once every second (only if you are on timer), the time on the card and prompts will be calculated accordingly. */
+/** At the moment when you move once per second (only if you're timing it), the time spent on the card and hint is calculated accordingly. */
 @Composable
 internal fun rememberNow(ticking: Boolean): Long {
     val now by produceState(System.currentTimeMillis(), ticking) {
@@ -116,7 +116,7 @@ internal fun rememberNow(ticking: Boolean): Long {
 
 internal val TrayText = UltronProType.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** This step at this moment: If there is no sentence in the mission report, it is the last step recorded, and if there is no sentence, it is the stage name. */
+/** This step: the sentence in the task report—'no' means the last step you recorded, 'no' means the stage name. */
 @Composable
 internal fun currentStep(view: DeskTaskView): String =
     view.line ?: view.steps.lastOrNull()?.text ?: deskPhaseStyle(view).label
@@ -128,7 +128,7 @@ internal fun DeskStep.cardState(last: Boolean, waiting: Boolean): TimelineState 
     else -> TimelineState.Current
 }
 
-/** One step on the vertical line: the dot on the left (the vertical line below connects to the next step), the middle step, the time from the beginning to this step on the right. */
+/** Step on the vertical line: dot on the left (the vertical line below leads to the next step), the middle step, the time taken from start to step on the right. */
 @Composable
 internal fun DeskStepRow(step: DeskStep, startedAt: Long?, first: Boolean, last: Boolean, waiting: Boolean) {
     val c = UltronProTheme.colors
@@ -149,7 +149,7 @@ internal fun DeskStepRow(step: DeskStep, startedAt: Long?, first: Boolean, last:
     }
 }
 
-/** The frontmost status point is prompted above the task card and the input field: a circle of black dots spreads out when doing it, an orange dot with a circle of breath when you are required to process it, a gray dot when queuing; it remains still when the animation is turned off. */
+/** The top of the task card and input bar shows the frontmost status point: when working, the black dot spreads outward in a circle; when you need to handle it, the orange dot carries a breathing circle; when queuing, the gray dot appears; Freezes when the animation is off. */
 @Composable
 internal fun StatusDot(phase: DeskTaskPhase, reduceMotion: Boolean) {
     val c = UltronProTheme.colors

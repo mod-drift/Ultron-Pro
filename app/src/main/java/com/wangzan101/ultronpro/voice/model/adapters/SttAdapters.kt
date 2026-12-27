@@ -61,12 +61,12 @@ interface SttAdapter {
     fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks = SttHooks()): SpeechSession
 
     /**
-     * The entire upload recognition protocol gives a transliteration of "a WAV in, text out" (failed to throw [com.wangzan101.ultronpro.core.model.ModelError]);
-     * Redundant chain and key pool rotation. Press it to hand over the same recording to the next model/next key. Streaming and system identification are null.
+     * The protocol for whole segment upload recognition provides the transcription of "a segment of WAV in, text out" (failure throws [com.wangzan101.ultronpro.core.model.ModelError]);
+     * The backup chain and key pool rotation pass the same recording to the next model/next key. Streaming and system identification are null.
      */
     fun utterance(context: Context, model: ResolvedVoiceModel, language: String?): UtteranceTranscribe? = null
 
-    /** Prepare when you press speak (local recognition loads the model in the background); the backup chain does not open the session through [start], it will be filled in by it. Do nothing by default. */
+    /** Prepare when you press speak (local recognition loads the model in the background); the backup chain opens the session without going through [start], which is filled in. Do nothing by default. */
     fun prewarm(model: ResolvedVoiceModel) {}
 }
 
@@ -293,7 +293,7 @@ private val defaultBailianSession: SttSessionFactory = { _, model, tag, hooks ->
 internal fun languageTag(context: Context, language: String?): String =
     language ?: SystemSpeech.speechTag(AppLanguage.current(context))
 
-/** Fluid recognition is the language in which the service is to be informed; [tag] is empty (this service is "automated"). */
+/** The language to be told to the service for streaming recognition; not specified when [tag] is empty (this service is set to "auto"). */
 internal fun asrLanguage(tag: String): AsrLanguage = AsrLanguage.of(SystemSpeech.isoCode(tag))
 
 private fun bailianRegion(binding: SttBinding): BailianRegion =

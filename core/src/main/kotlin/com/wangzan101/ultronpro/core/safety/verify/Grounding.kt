@@ -1,74 +1,74 @@
 package com.wangzan101.ultronpro.core.safety.verify
 
 /**
- * Code divulgation: After the verifier passes, it will check the textual evidence again using a rule that has nothing to do with the model. The code only verifies what it verifies - whether it exists literally or not.
- * Do not judge whether a value belongs to the answer to the answer (that is, the verification model, see the verifier hint). In the answer text (before "based on: " ),
- * - The original quotes ("..."""..."..."..." except for what is already in the title) are to be found in a certain material;
- *   The quotation marks replace the number written by a letter ( "Today +N" means "Today +2,271" in the body), and are meant to answer your writing, not the words on the screen;
- * - Numbers with units, currencies, percent signs or magnitudes (thousands/billions/thousands), decimals, integers with three or more digits, numbers sandwiched in letters, must be found in some material as a whole word;
- * - The date and time (October 23, 2026-10-23, 14:05) are also found.
- * "Resource:" is only a nuclear quote: each quote is found in a certain material (in the quotation... it is divided into several paragraphs, each of which is the same);
- * The rest of the words in the basis (source, URL, reading time, count in the description) are not facts to be checked. If they are correct, they can help with positioning. If they are not correct, they will not be rejected.
+ * Code back-up: After the checker passes the test, it uses a rule unrelated to the model to re-check the textual evidence. Code only checks what it can approve—literally whether it exists,
+ * It does not determine whether a value belongs to what the answer said (that is the verification of the model, see the verifier prompt). In the answer body (before "Basis:"):
+ * - The original text in quotation marks ("..." "..." "...", except for those already in the title) must be found in a certain source;
+ *   In quotation marks, a letter is used instead of answering the number you have written ('Today +N' refers to 'Today +2,271' in the main text), which means answering your own writing style, not the words on the screen;
+ * - Numbers with units, currency, percent signs, or orders of magnitude (ten thousand/hundred/thousand), decimals, integers with three or more digits, numbering placed inside letters, must be found in the entire word somewhere in the material;
+ * - Date and time (October 23, 2026-10-23, 14:05) are also to be found.
+ * Only citations are checked in "Basis:": Each citation must be found in a certain part of the material (the citation ... Divide it into several sections, each in the same place);
+ * The remaining characters in the basis (source, URL, reading time, count in the description) are not facts to verify; if they match, they can help locate the location; if not, they are not rejected.
  * Integers within two digits without units are not required anywhere. The numbers in the question and the original text are considered known.
- * Two other sources are known, each of them only to prove it: "Tomorrow" is written in the title or evidence, which is the day of the run-in clock
- * The result of the calculation formula stated in the answer (a operator b = c, a and b are all matched in the evidence) is clearly stated to be the rounding of a divisor (approximately, ≈).
- * The first two sides of the comparison are written in the same way: full-width and half-width (NFKC), zero-width characters, reference numbers and footnotes, thousandths, million/billion conversion, punctuation and blanks; both sides are compared by line.
- * The answer line is not joined by the next line (the list number of the first line is removed by line) and the material is not spelled in a whole string; the line "Current App:" does not count on the screen text.
- * The boundary to which the number is quoted is asserted in a pre- and post-repeated manner, and the 46 is not used as a word for the word \b:Java, and the 46 in the "@e46 Display" is used as a number in the answer.
+ * The other two sources are also known, each only proving the day it proves: the title or evidence states "tomorrow" or "Tuesday," calculated by the clock;
+ * The result of the equation written in the answer (a, operator b = c, both a and b are matched in the evidence) is clearly stated as a rounding of divisors (approximations, ≈).
+ * Unified notation for the first two sides: full-width half-width (NFKC), zero-width characters, citation numbers and footnotes, thousandths, tens of thousands to billions, punctuation and whitespace; both sides were to follow the proper ranks,
+ * The line of the answer should not be joined with the next line (the list number at the beginning of the line should be removed by row), and the material should not be joined as a whole string; The "Current App:" line is not considered on-screen text.
+ * The boundary of the reference number is made with explicit back-and-back assertions, not \b:Java's \b treating Chinese characters as word characters. The 46 in "@e46 display" will be treated as a number in the answer.
  */
 internal object Grounding {
-    private val QUOTED = Regex("「([^」]*)」|『([^』]*)』|“([^”]*)”|\"([^\"]*)\"|‘([^’]*)’")
-    private val EVIDENCE = Regex("According to \\**\\s*TTT[:]")
+    private val QUOTED = Regex("\u300c([^\u300d]*)\u300d|\u300e([^\u300f]*)\u300f|\u201c([^\u201d]*)\u201d|\"([^\"]*)\"|\u2018([^\u2019]*)\u2019")
+    private val EVIDENCE = Regex("\u4f9d\u636e\\**\\s*[:\uff1a]")
     /**
-     * The next few billion /K1KT thousands are numerical (the middle is only blank, App is often ranked as "1561 10,000 heat"; not the point of separation);
-     * The kilos of kilometres are part of the unit.,Not an order of magnitude. Line header, serial number at the beginning of the quotation(「5 "Thousand and Chishiro.")Press first. [ORDINAL] Get rid of it.
+     * The numbers after 'billion', 'tens of thousands', or 'thousands' are orders of magnitude (only spaces exist in between; apps are often listed as '15.61 million popularity'); If punctuation is separated, it's not);
+     * In "kilometer," "kilogram," and "kilowatt," the thousand is part of a unit, not an order of magnitude. At the beginning of the line and at the beginning of the quotation ("5 Spirited Away"), first click [ORDINAL] to remove it.
      */
-    private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[Billiones.]|thousands(?![Mikhakapaja.])))?")
+    private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[\u4ebf\u4e07]|\u5343(?![\u7c73\u514b\u74e6\u5361\u5e15\u7126])))?")
     private val THOUSANDS = Regex("^\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?$")
     private val DIGITS = Regex("\\d+")
-    /** Words immediately following the number indicating that it is a quantity (they will not be followed by the serial number): unit, magnitude, quantifier. */
-    private const val UNIT_WORDS = "Kilometres|Kilometres|Rice|centimetre|mm|Kilometres|kg|- What?|grams|tons|Dollar|Blocks|Angle|Hours|min|sec|Age|degrees|min|People|Number of times|individual|Article|Annex|Thousand|Billiones.|thousands[Mikhakapaja.]|[A-Za-z%℃°]"
+    /** Characters immediately following a number indicate that it is a quantity (the number will not be followed by them): units, orders of magnitude, measure words. */
+    private const val UNIT_WORDS = "\u516c\u91cc|\u5343\u7c73|\u7c73|\u5398\u7c73|\u6beb\u7c73|\u516c\u65a4|\u5343\u514b|\u65a4|\u514b|\u5428|\u5143|\u5757|\u89d2|\u5c0f\u65f6|\u5206\u949f|\u79d2|\u5c81|\u5ea6|\u5206|\u4eba|\u6b21|\u4e2a|\u6761|\u4ef6|\u4e07|\u4ebf|\u5343[\u7c73\u514b\u74e6\u5361\u5e15\u7126]|[A-Za-z%\u2103\u00b0]"
 
-    /** Serial numbers are not numbers to be checked: N / step /name..., former N / rule..., Top N, No.N, #N, list number of the row beginning (1.2, 3) The "2026th" is a value, not counted. */
+    /** The sequence number is not a number to be verified: Nth item/step/name..., first N/item..., Top N, No.N, #N, list numbers at the beginning of the line (1, 2, 3)). "2026" is a value, not counted. */
     private val ORDINAL = Regex(
-        "I'm sorry.[ \\t]*\\d+[ \\t]*(?=[A single page page item with a chapter turn])|Front[ \\t]*\\d+[ \\t]*(?=[A few bits of paper.])|(?i:top)[ \\t]*\\d+|(?i:no)\\.[ \\t]*\\d+|#\\d+" +
-            "|(?m)^[ \\t]*\\d+[ \\t]*[.、)）](?!\\d)" +
-            // The name is the space behind the serial number at the beginning of the line or quote ( "5 and thousands of tracing..."): not the value
-            "|(?m)(?:^|(?<=[「『“\"‘]))[ \\t]*\\d{1,3}[ \\t]*[.、](?!\\d)|(?m)(?:^|(?<=[「『“\"‘]))[ \\t]*\\d{1,3}[ \\t]+(?=\\p{L})(?!$UNIT_WORDS)",
+        "\u7b2c[ \\t]*\\d+[ \\t]*(?=[\u6761\u4e2a\u96c6\u9875\u9879\u5f20\u7bc7\u6b65\u540d\u4f4d\u884c\u7ae0\u8282\u8f6e\u6b21\u9898])|\u524d[ \\t]*\\d+[ \\t]*(?=[\u4e2a\u6761\u540d\u4f4d\u9879\u7bc7\u5f20])|(?i:top)[ \\t]*\\d+|(?i:no)\\.[ \\t]*\\d+|#\\d+" +
+            "|(?m)^[ \\t]*\\d+[ \\t]*[.\u3001)\uff09](?!\\d)" +
+            // The number at the beginning of a line or at the beginning of a quotation is followed by a space indicating the name ("5 Spirited Away..."): not a value
+            "|(?m)(?:^|(?<=[\u300c\u300e\u201c\"\u2018]))[ \\t]*\\d{1,3}[ \\t]*[.\u3001](?!\\d)|(?m)(?:^|(?<=[\u300c\u300e\u201c\"\u2018]))[ \\t]*\\d{1,3}[ \\t]+(?=\\p{L})(?!$UNIT_WORDS)",
     )
-    /** Date and time; separated by ., only the three segments of year, month and day are recognized, so as not to regard 1561.5 as the date. */
+    /** Date and time; Use . Those separated only recognize the age. Month. Three segments of the day, so as not to mistake 1561.5 for a date. */
     private val DATE = Regex(
-        "(?<!\\d)(?:\\d{4}\\s*[-/Year]\\s*\\d{1,2}(?:\\s*[-/Month]\\s*\\d{1,2}\\s*[Day]?)?|\\d{4}\\.\\d{1,2}\\.\\d{1,2}" +
-            "|\\d{1,2}\\s*Month\\s*\\d{1,2}\\s*[Day]?|\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?)(?!\\d)",
+        "(?<!\\d)(?:\\d{4}\\s*[-/\u5e74]\\s*\\d{1,2}(?:\\s*[-/\u6708]\\s*\\d{1,2}\\s*[\u65e5\u53f7]?)?|\\d{4}\\.\\d{1,2}\\.\\d{1,2}" +
+            "|\\d{1,2}\\s*\u6708\\s*\\d{1,2}\\s*[\u65e5\u53f7]?|\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?)(?!\\d)",
     )
-    /** The number of people who are in the country is closely followed by the number, which means that it is a unit of mass (the word "bar" is not included in the number of counts: it's the answer to their own number). */
+    /** Immediately following the count indicates it is a unit of measure (the quantifiers "Strip" and "Individual" used for counting do not count: those are counted by oneself). */
     private val UNIT_AFTER = Regex(
-        "^\\s*(?:%|‰|yuan|block|corn|dollar|euro|yen|HK dollar|pound|℃|°|degree|kilometer|kilometer|meter|cm|mm|kg|kilogram|jin|gram|ton|hour|minute|second|millisecond|year|inch|inch|fold|star" +
+        "^\\s*(?:%|\u2030|\u5143|\u5757|\u89d2|\u7f8e\u5143|\u6b27\u5143|\u65e5\u5143|\u6e2f\u5143|\u82f1\u9551|\u2103|\u00b0|\u5ea6|\u516c\u91cc|\u5343\u7c73|\u7c73|\u5398\u7c73|\u6beb\u7c73|\u516c\u65a4|\u5343\u514b|\u65a4|\u514b|\u5428|\u5c0f\u65f6|\u5206\u949f|\u79d2|\u6beb\u79d2|\u5c81|\u82f1\u5bf8|\u5bf8|\u6298|\u661f" +
             "|(?:km|cm|mm|kg|mAh|GB|MB|KB|TB|Hz|ms|[kKwWmgGM])(?![A-Za-z]))",
     )
-    private val CURRENCY_BEFORE = Regex("[¥$€£]\\s*$")
+    private val CURRENCY_BEFORE = Regex("[\u00a5$\u20ac\u00a3]\\s*$")
     private val ZERO_WIDTH = Regex("[\\u200B\\u200C\\u200D\\uFEFF\\u2060]")
-    /** Emphasis and code tags in the answers(**Crude**、__Crude__、~~Delete~~、`Code`)It's just a layout.,Not content.;Single * It could be a multiplication.,Don't move. */
+    /** The emphasis and code tags in the answers (**bold**, __bold__, ~~delete~~, ['Code') are just formatting, not content; A single * may be a multiplication sign and not moved. */
     private val MARKUP = Regex("\\*\\*|__|~~|`")
     private val FRAGMENT_BREAK = Regex("[^\\p{L}]+")
     private val PIECE_BREAK = Regex("[^\\p{L}\\p{N}]+")
     /**
-     * The formulations quoted in the different models are: Element numbers (@e16, @v2, possibly in brackets), footnotes in square brackets ([1], [^2], [3]).
-     * If it is not part of the answer, it will be removed before comparison. The boundary is asserted before and after: it must also be recognized if it is followed by Chinese characters (shown by @e46).
+     * Different model references include element numbering (@e16, @v2, possibly enclosed in parentheses), bracket footnotes ([1], [^2], [3]).
+     * If it's not the content of the answer, remove it before comparison. Boundaries should be asserted with front-and-back statements: the following Chinese characters (@e46 display) must also be recognized.
      */
     private val REF_CITATION = Regex(
-        "[(\\[【]\\s*@[ev]\\d+(?:\\s*[,、]\\s*@[ev]\\d+)*\\s*[)\\]】]|(?<![A-Za-z0-9_])@[ev]\\d+(?!\\d)",
+        "[(\\[\u3010]\\s*@[ev]\\d+(?:\\s*[,\u3001]\\s*@[ev]\\d+)*\\s*[)\\]\u3011]|(?<![A-Za-z0-9_])@[ev]\\d+(?!\\d)",
     )
-    private val FOOTNOTE = Regex("\\[\\^?\\d{1,3}]|【\\d{1,3}】")
-    private val MAGNITUDE = mapOf("Billiones" to 8, "Thousand" to 4, "thousands" to 3)
-    const val APP_HEADER = "Current App:"
-    /** The text clips on the basis are too short to coincide with any screen ( "set on screen" ), not counting. */
+    private val FOOTNOTE = Regex("\\[\\^?\\d{1,3}]|\u3010\\d{1,3}\u3011")
+    private val MAGNITUDE = mapOf("\u4ebf" to 8, "\u4e07" to 4, "\u5343" to 3)
+    const val APP_HEADER = "\u5f53\u524d App:"
+    /** If the text fragments inside the basis are too short, they happen to match any screen ('on-screen' or 'settings'), so it doesn't count. */
     private const val MIN_FRAGMENT = 4
-    /** When a line on the screen appears in the basis, this line must have at least several words. */
+    /** When a line appears in the reference list on the screen, it must contain at least a few words. */
     private const val MIN_LINE_IN_BASIS = 2
 
     private data class Num(val value: String, val magnitude: String) {
-        /** The value after unit conversion (53,000 is the same as 53,000); if not calculated, it is null. */
+        /** Value converted with units (53,000 is the same as 53,000); Cannot be calculated as null. */
         val scaled: String? = value.toBigDecimalOrNull()?.let { v ->
             (MAGNITUDE[magnitude]?.let { v.movePointRight(it) } ?: v).stripTrailingZeros().toPlainString()
         }
@@ -76,34 +76,34 @@ internal object Grounding {
             (scaled != null && scaled == screen.scaled)
     }
 
-    /** [Token]: The number (G7541, a3f899c) sandwiched in English letters, the whole number is compared by one word, not by number. [Quote] Contains citations in the basis. */
+    /** [Token]: The number sandwiched inside the English letters (G7541, a3f899c), measured by a single word, not by number. [Quote] Includes citations from the reference. */
     enum class Kind { Quote, Number, Date, Token }
 
-    /** A specific fact in the answer. Numbers and dates are values ​​that can be written as text; quotations without numbers may only appear on the screen (such as when a radio button is selected). */
+    /** A specific fact in the answer. Numbers and dates are values that can be written in text; Only citations without numbers may only appear on the screen (such as when a radio box is selected). */
     data class Claim(val kind: Kind, val text: String) {
         val visualOnly: Boolean get() = kind == Kind.Quote && text.none(Char::isDigit)
     }
 
     /**
-     * The result of knowing the truth. [unmatched] is a fact that cannot be found in any evidence source; [anchored] means that at least one fact or one of the evidence matches.
-     * [found]: True, not false, there is nothing to check in the answer (or only a few numbers, no citations or basis positioning) null.
-     * [items] is the number of well-documented items in the answer (for answer_grounded in reviews, see [check]).
+     * The result is a safety net. [unmatched] is a fact that cannot be found in any source of evidence; [anchored] indicates that at least one of the facts or evidence matches up.
+     * [found]: Matches true, does not false, and the answer contains no verifiable items (or only number pairs, no citations or positioning) null.
+     * [items] is the number of verifiable entries in the answer (answer_grounded for reviews, see [check]).
      */
     class Result(
         val found: Boolean?, val claims: List<Claim>, val unmatched: List<Claim>, val anchored: Boolean, val located: Boolean = false, val items: Int = 0,
     )
 
-    /** After NFKC… is…. */
+    /** After NFKC ... It is already ... */
     private const val CUT = "..."
-    /** The words next to... in the answer (at least a few words are used to compare). */
-    private val BEFORE_CUT = Regex("([^\\n.「」『』“”\"]{2,20})\\.\\.\\.")
+    /** Right next to the answer ... (at least a few characters before comparing). */
+    private val BEFORE_CUT = Regex("([^\\n.\u300c\u300d\u300e\u300f\u201c\u201d\"]{2,20})\\.\\.\\.")
 
     private fun isCut(line: String) = line.trimEnd().endsWith(CUT)
 
     /**
-     * Is the answer based on truncated text: the words immediately following... in the answer and the original text in quotation marks (removing the leading and trailing...) will only appear on the screen in the truncated line.
-     * And it is connected to the truncation point. The truncated text is only part of the value and cannot be verified as the complete value.
-     * Just look at whether the words on the screen are truncated: answer yourself with... Omit the second half of the quotation, and the line on the screen is complete and does not count as truncation.
+     * Is the answer based on the truncated text: the answer is immediately next to ... The original text in quotation marks (removing the ending ...) only appears on the screen in the truncated line,
+     * And it continues all the way to the cutoff. The truncated text is only part of the value and cannot be verified as a complete value.
+     * Just check if the text on the screen is truncated: Answer yourself using ... The latter half of the quote is omitted, but the line on the screen is complete and not truncated.
      */
     fun builtOnTruncated(answer: String, screens: List<String>): Boolean {
         val a = canon(answer)
@@ -114,7 +114,7 @@ internal object Grounding {
             val hits = raw.filter { p in norm(it) }
             return hits.isNotEmpty() && hits.all { l -> isCut(l) && norm(l.trimEnd().removeSuffix(CUT)).endsWith(p) }
         }
-        // Quoted text begins (the first half of the line on screen is intercepted): This word only appears in the line starting with..
+        // The quotation is ... Beginning (the first half of the line on screen is cut off): This paragraph only appears in ... In the first line
         fun onlyOnHeadCutLines(piece: String): Boolean {
             val p = norm(piece)
             if (p.length < 2) return false
@@ -125,7 +125,7 @@ internal object Grounding {
         if (quoted.any { q -> q.endsWith(CUT) && onlyOnCutLines(q.removeSuffix(CUT)) }) return true
         if (quoted.any { q -> q.startsWith(CUT) && onlyOnHeadCutLines(q.removePrefix(CUT).removeSuffix(CUT)) }) return true
         if (quoted.any(::onlyOnCutLines)) return true
-        // Next to the word... you might answer your own words
+        // Adjacent to ... The word may be preceded by a response to the person ("Request Kotlin + Jetpack..."): take the longest tail segment that appears on the screen for comparison
         return BEFORE_CUT.findAll(a).any { m ->
             val cap = m.groupValues[1]
             val tail = cap.indices.map { cap.substring(it) }.firstOrNull { t -> norm(t).length >= 2 && raw.any { norm(t) in norm(it) } }
@@ -133,18 +133,18 @@ internal object Grounding {
         }
     }
 
-    /** Remove reference numbers and footnotes (not the content of the answer). */
+    /** Remove citation numbers and footnotes (not the content of the answer). */
     fun stripRefs(s: String): String = s.replace(REF_CITATION, " ").replace(FOOTNOTE, " ")
 
-    /** Remove zero width characters and layout tags(**Crude**、`Code` This kind.),Words that remain in the reader's eyes. */
+    /** Remove zero-width characters and typographic marks (such as **bold**, 'Code'), leaving the text as seen by readers. */
     fun plain(s: String): String = s.replace(ZERO_WIDTH, "").replace(MARKUP, "")
 
-    /** Unify the writing method before comparing both sides: full-width and half-width (NFKC), zero-width characters, typesetting marks, reference numbers and footnotes. */
+    /** Unified writing before double-sided alignment: full-width half-width (NFKC), zero-width characters, typesetting marks, citation numbers, and footnotes. */
     private fun canon(s: String): String = stripRefs(plain(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC)))
 
     private fun norm(s: String) = s.filter { it.isLetterOrDigit() }
 
-    // The empty quote ( "," in JSON) has no recognizable text: Skip, cannot cause the entire task to be interrupted
+    // The empty quotes (the "", "" in JSON) have no verifiable original text: skip, and the entire task must not be interrupted as a result
     private fun quotes(s: String) = QUOTED.findAll(s).mapNotNull { m -> m.groupValues.drop(1).firstOrNull { it.isNotEmpty() } }.toList()
 
     private fun num(m: MatchResult): Num {
@@ -155,8 +155,8 @@ internal object Grounding {
     private fun numbers(s: String): List<Num> = NUMBER.findAll(s).map(::num).toList()
 
     /**
-     * Numbers counted as facts in [s]: numbers with magnitude, unit or currency sign, decimals, integers with more than three digits.
-     * Integers without units within two digits are counts, serial numbers, and rankings, and are not counted.
+     * Numbers counted as facts in [s]: decimal numbers with orders of magnitude, units, or currency symbols, integers with three or more digits.
+     * Integers without units within two digits are counted, numbered, or ranked, and do not count.
      */
     private fun valueNumbers(s: String, known: Set<String>): List<Num> = NUMBER.findAll(s).mapNotNull { m ->
         val n = num(m)
@@ -174,9 +174,9 @@ internal object Grounding {
     private fun Char.isAsciiAlnum() = isAsciiLetter() || this in '0'..'9'
 
     /**
-     * Whether the number from [start] to [end] (exclusive) in [s] on the screen is a complete word: the previous word cannot be an English letter or number; when it is followed by an English letter,
-     * It can only end with a string of letters (unit, such as 128GB), and no more numbers can be added. Numbers in hashes, numbers in URLs, and ids such as a3f899c are not counted on the screen.
-     * The decimal point and thousandth place in the number are not affected.
+     * On the screen, whether the number from [start] to [end] (excludes) is a complete word: the preceding character cannot be an English letter or number; When followed by an English letter,
+     * It can only end with a string of letters (unit, e.g., 128GB), and no numbers can be added. Hashes, URLs, and IDs like a3f899c do not count as numbers on the screen.
+     * The decimal point and thousandth in the count do not affect it.
      */
     private fun wholeToken(s: String, start: Int, end: Int): Boolean {
         if (s.getOrNull(start - 1)?.isAsciiAlnum() == true) return false
@@ -186,7 +186,7 @@ internal object Grounding {
     }
 
     /**
-     * Which lines in [text] (according to the line number of [text]) match the facts in the answer: When showing the excerpt to the verification model, these lines must be left ([EvidenceLedger.excerpt]). Not checking the rules.
+     * Which lines in [text] (according to line numbers in [[text]) match the facts in the answer: when showing excerpts to the verification model, these lines must be left ([EvidenceLedger.excerpt]). Not a verification rule.
      */
     fun hitLines(goal: String, answer: String, text: String, today: java.time.LocalDate? = null): Set<Int> {
         val r = check(goal, answer, listOf(text), today)
@@ -210,13 +210,13 @@ internal object Grounding {
         }.toSet()
     }
 
-    /** The complete number in a line on the screen (see [wholeToken]). */
+    /** The complete number in a single line on the screen (see [wholeToken]). */
     private fun screenNumbers(s: String): List<Num> = NUMBER.findAll(s).mapNotNull { m ->
         val n = num(m)
         n.takeIf { wholeToken(s, m.range.first, m.range.first + m.value.length - m.groupValues[1].length) }
     }.toList()
 
-    /** The complete number string in one line on the screen (for dates). */
+    /** A complete string of numbers in a single line on the screen (used for dates). */
     private fun screenComponents(s: String) = DIGITS.findAll(s).filter { wholeToken(s, it.range.first, it.range.last + 1) }
         .map { it.value.trimStart('0').ifEmpty { "0" } }.toList()
 
@@ -224,12 +224,12 @@ internal object Grounding {
 
     private val ALNUM_RUN = Regex("[A-Za-z0-9]+")
 
-    /** A string of English letters and numbers in a line (used for numbers, not case-sensitive). */
+    /** A string of English letters and numbers in a line (used for numbering, case-insensitive). */
     private fun alnumRuns(s: String) = ALNUM_RUN.findAll(s).map { it.value.lowercase() }.toSet()
 
     /**
-     * The number sandwiched between English letters in [s] (the number is not a complete word, see [wholeToken]), and the text after replacing them with equal-length blanks:
-     * The entire number is checked as one value, and the numbers inside are no longer counted.
+     * [s] The numbers inserted inside English letters (numbers are not complete words, see [wholeToken]), and the text replaced with equal spaces of equal length:
+     * The entire number is checked as a value, and the digits inside are no longer counted.
      */
     private fun idTokens(s: String): Pair<List<String>, String> {
         val ids = NUMBER.findAll(s).filterNot { m -> wholeToken(s, m.range.first, m.range.first + m.value.length - m.groupValues[1].length) }
@@ -248,35 +248,35 @@ internal object Grounding {
     private fun lines(screens: List<String>) = screens.flatMap { canon(it).lines() }
         .filter { it.isNotBlank() && !it.startsWith(APP_HEADER) }.map { Line(norm(it), screenNumbers(it), screenComponents(it), alnumRuns(it)) }
 
-    /** At least one line of the quotation (which may span several lines) can be found on a certain line on the screen. */
+    /** At least one line in the citation (possibly spanning several lines) can be found on a certain line on the screen. */
     fun quoteInReads(quote: String, screens: List<String>): Boolean {
         val ls = lines(screens)
         return canon(quote).lines().map(::norm).filter { it.length >= 2 }.any { q -> ls.any { q in it.text } }
     }
 
-    /** Returns true if it is correct, false if it is not correct; returns null if there is nothing to check in the answer. */
+    /** Returns true if true, false if not; Returns null when the answer contains nothing to verify. */
     fun found(goal: String, answer: String, screens: List<String>): Boolean? = check(goal, answer, screens).found
 
-    /** Relative days: today, tomorrow, the day after tomorrow, yesterday, week X / week X. */
-    private val RELATIVE_DAY = Regex("Today, tomorrow, tomorrow, and yesterday, I will be in the middle of the week. (? : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : ? : ? : ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? : ? : ? ? ? : ? ? ? ? : ? ? ? : ? ? : ? ? ? ? ? ? ? ? ? ? ? ?")
-    private val WEEKDAY_CHARS = "One, two, three, four, five, six"
-    /** Week X is the range to look at when converting to a specific date: yesterday to one week later. */
+    /** Corresponding days: today, tomorrow, the day after, yesterday, Week X / Week X. */
+    private val RELATIVE_DAY = Regex("\u4eca\u5929|\u4eca\u65e5|\u660e\u5929|\u660e\u65e5|\u540e\u5929|\u6628\u5929|\u6628\u65e5|(?:\u5468|\u661f\u671f|\u793c\u62dc)([\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u65e5\u5929])")
+    private val WEEKDAY_CHARS = "\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u65e5"
+    /** The range of weeks X converted to specific dates: from yesterday to one week later. */
     private const val WEEK_AHEAD = 7L
 
-    /** [word] The date converted by [today] (week X may have two between yesterday and a week later). */
+    /** [word] Dates converted by [[today] (week X may have two dates between yesterday and one week later). */
     private fun resolve(word: MatchResult, today: java.time.LocalDate): List<java.time.LocalDate> = when (word.value) {
         "Today", "Today" -> listOf(today)
-        "tomorrow", "tomorrow" -> listOf(today.plusDays(1))
+        "Tomorrow", "The next day" -> listOf(today.plusDays(1))
         "The day after tomorrow" -> listOf(today.plusDays(2))
         "Yesterday", "Yesterday" -> listOf(today.minusDays(1))
         else -> {
-            val c = word.groupValues[1].replace("Oh, my God", "Day")
+            val c = word.groupValues[1].replace("Heaven", "Day")
             val dow = java.time.DayOfWeek.of(WEEKDAY_CHARS.indexOf(c) + 1)
             (-1L..WEEK_AHEAD).map(today::plusDays).filter { it.dayOfWeek == dow }
         }
     }
 
-    /** The year, month, and day in the date writing method; it is null when there is only the year, month, or time. */
+    /** Year, month, and day in date notation; Only the year and month or time are null. */
     private fun dateParts(d: String): Triple<Int?, Int, Int>? {
         if (':' in d) return null
         val c = DIGITS.findAll(d).map { it.value.toInt() }.toList()
@@ -288,9 +288,9 @@ internal object Grounding {
     }
 
     /**
-     * The day when the running clock can testify: a line in the title or evidence says "Tomorrow" or "Tuesday," and the day that [today] is converted, the time is up, and the time is up
-     * Answering the body (other than quotes and "grounds: " ) is given by the clock on a specific date
-     * The dates in the basis (the answer is that they are read from the page) are not verified by the clock.
+     * The date the clock can testify: if a line in the title or evidence says "tomorrow" or "Tuesday," converted by [today],
+     * When the answer body (other than quotations and "basis:") is written on a specific date, the clock shall bear witness. Relative statements that only appear in the answers prove nothing; Times, dates in quotes,
+     * The dates in the records (answered as read from the page) are not confirmed by the clock.
      */
     private fun clockDates(body: String, basis: String, said: List<String>, today: java.time.LocalDate?): Set<String> {
         today ?: return emptySet()
@@ -307,47 +307,47 @@ internal object Grounding {
     }
 
     private const val NUM_TOKEN = "(\\d+(?:,\\d{3})*(?:\\.\\d+)?)"
-    /** One operation: a currency symbol, unit close to (letter, °C, °, %), and an entry in brackets (“399(trade page)) */
-    private const val OPERAND = "([¥$€£]?)\\s*$NUM_TOKEN\\s*([\\p{L}℃°%]{0,4})\\s*(?:[(（][^()（）\\n]{1,20}[)）])?\\s*"
+    /** An operand: can include a currency symbol, a following unit (letters, °C, °, %), and the source in parentheses ("399 (product page)"). */
+    private const val OPERAND = "([\u00a5$\u20ac\u00a3]?)\\s*$NUM_TOKEN\\s*([\\p{L}\u2103\u00b0%]{0,4})\\s*(?:[(\uff08][^()\uff08\uff09\\n]{1,20}[)\uff09])?\\s*"
     /**
-     * The one-step operation stated in the answer: a operator b = c (or ≈ c,= about c); the operator is + - − × * ÷ /. When c is followed by %, the results of ÷ and / are calculated as percentages.
+     * The one-step operation specified in the answer: a operator b = c (or ≈ c, = approximately c); The operator is + - − × * ÷ /. When c is followed by %, the results of ÷ and / are percentaged.
      */
     private val EXPRESSION = Regex(
-        OPERAND + "([+\\-−×*÷/])\\s*" + OPERAND + "(=|≈)\\s*(About|≈)?\\s*([¥$€£]?)\\s*$NUM_TOKEN(\\s*%)?\\s*([\\p{L}℃°]{0,4})",
+        OPERAND + "([+\\-\u2212\u00d7*\u00f7/])\\s*" + OPERAND + "(=|\u2248)\\s*(\u7ea6|\u2248)?\\s*([\u00a5$\u20ac\u00a3]?)\\s*$NUM_TOKEN(\\s*%)?\\s*([\\p{L}\u2103\u00b0]{0,4})",
     )
 
-    /** A standard unit: dimensions and multiples converted to the base unit. */
+    /** A standard unit: dimensions and multiples converted to base units. */
     private class Unit(val dimension: String, val factor: java.math.BigDecimal)
 
     /**
-     * Synonymous writing and conversion of standard units (a closed table, no other guesses): kilometers/kilometers/km, meters/m, yuan/block/¥/RMB/renminbi, grams/g, kilograms/kg/kg,
-     * Hours/h, minutes/min, %/percent. The longest way of writing is recognized first.
+     * Standard unit synonyms and conversions (closed table, no further guesses): kilometer/kilometer/km, meter/m, yuan/yuan/yuan/yuan/¥/RMB/RMB, gram/g, kilogram/kg/kg,
+     * Hours/h, minutes/min, %/percent. The longest form is first recognized.
      */
     private val UNITS: List<Pair<String, Unit>> = listOf(
-        "km" to Unit("length", java.math.BigDecimal(1000)), "km" to Unit("length", java.math.BigDecimal(1000)), "km" to Unit("length", java.math.BigDecimal(1000)),
-        "meter" to Unit("length", java.math.BigDecimal.ONE), "m" to Unit("length", java.math.BigDecimal.ONE),
-        "RMB" to Unit("cny", java.math.BigDecimal.ONE), "RMB" to Unit("cny", java.math.BigDecimal.ONE), "Dollar" to Unit("cny", java.math.BigDecimal.ONE),
-        "block" to Unit("cny", java.math.BigDecimal.ONE), "¥" to Unit("cny", java.math.BigDecimal.ONE),
-        "kg" to Unit("mass", java.math.BigDecimal(1000)), "kg" to Unit("mass", java.math.BigDecimal(1000)), "kg" to Unit("mass", java.math.BigDecimal(1000)),
-        "gram" to Unit("mass", java.math.BigDecimal.ONE), "g" to Unit("mass", java.math.BigDecimal.ONE),
-        "hour" to Unit("time", java.math.BigDecimal(3600)), "h" to Unit("time", java.math.BigDecimal(3600)),
-        "minute" to Unit("time", java.math.BigDecimal(60)), "min" to Unit("time", java.math.BigDecimal(60)),
-        "%" to Unit("percent", java.math.BigDecimal.ONE), "%" to Unit("percent", java.math.BigDecimal.ONE),
+        "kilometers" to Unit("length", java.math.BigDecimal(1000)), "kilometers" to Unit("length", java.math.BigDecimal(1000)), "km" to Unit("length", java.math.BigDecimal(1000)),
+        "meters" to Unit("length", java.math.BigDecimal.ONE), "m" to Unit("length", java.math.BigDecimal.ONE),
+        "Renminbi" to Unit("cny", java.math.BigDecimal.ONE), "RMB" to Unit("cny", java.math.BigDecimal.ONE), "Yuan" to Unit("cny", java.math.BigDecimal.ONE),
+        "Block" to Unit("cny", java.math.BigDecimal.ONE), "¥" to Unit("cny", java.math.BigDecimal.ONE),
+        "kilograms" to Unit("mass", java.math.BigDecimal(1000)), "Kilograms" to Unit("mass", java.math.BigDecimal(1000)), "kg" to Unit("mass", java.math.BigDecimal(1000)),
+        "Grams" to Unit("mass", java.math.BigDecimal.ONE), "g" to Unit("mass", java.math.BigDecimal.ONE),
+        "Hours" to Unit("time", java.math.BigDecimal(3600)), "h" to Unit("time", java.math.BigDecimal(3600)),
+        "minutes" to Unit("time", java.math.BigDecimal(60)), "min" to Unit("time", java.math.BigDecimal(60)),
+        "Percent" to Unit("percent", java.math.BigDecimal.ONE), "%" to Unit("percent", java.math.BigDecimal.ONE),
     ).sortedByDescending { it.first.length }
 
-    /** The standard unit recognized in the words after the currency symbol and number; if it is not recognized, it is null (the unit is not written). */
+    /** The standard unit recognized in the currency symbol and the character following the number; Cannot recognize as null (counted as unwritten units). */
     private fun unitOf(before: String, after: String): Unit? =
         UNITS.firstOrNull { (k, _) -> before == k }?.second ?: UNITS.firstOrNull { (k, _) -> after.startsWith(k, ignoreCase = k.all { it.isAsciiLetter() }) && !after.drop(k.length).take(1).any { it.isAsciiLetter() } }?.second
 
-    /** The units of the operands in the calculation formula: those that are in the table are in standard units; those that are not in the table (dollar signs, miles...) are written in one dimension, which is the same as its own. */
+    /** Units of operands in formulas: some in tables use standard units; Write what isn't in the table (dollar sign, mile, ......) Each is considered a kind of scale, only of its own kind. */
     private fun operandUnit(before: String, after: String): Unit? =
         unitOf(before, after) ?: (before + after.trim()).takeIf { it.isNotBlank() }?.let { Unit("other:" + it.lowercase(), java.math.BigDecimal.ONE) }
-    /** A symbol immediately before a number that indicates it is a divisor. */
-    private val APPROX_BEFORE = Regex("(?:About|≈)\\s*[¥$€£]?\\s*$")
+    /** A sign immediately before a number, explicitly stated to be a divisor. */
+    private val APPROX_BEFORE = Regex("(?:\u7ea6|\u2248)\\s*[\u00a5$\u20ac\u00a3]?\\s*$")
 
     /**
-     * [x] is the result of [d] rounding: when it is not a divisor, only the last digit written by [x] is rounded (integers must be equal, and decimals must be rounded to decimal places);
-     * When it is stated that it is a divisor (approximately, ≈), the 0 at the end is also counted as precision (900 is taken to the hundreds place), and the relative error does not exceed [MAX_ROUND_ERROR].
+     * [x] is the result of rounding [[d]: if not a divisor, only the last digit written by [x] is recognized as a whole (integers must be equal, decimals rounded to decimal places);
+     * When explicitly stated as a divisor (approximate, ≈), the final zero is also considered accurate (900 is taken to the hundreds place), and the relative error does not exceed [MAX_ROUND_ERROR].
      */
     private fun roundsTo(x: java.math.BigDecimal, d: java.math.BigDecimal, approx: Boolean): Boolean {
         val diff = (x - d).abs()
@@ -369,8 +369,8 @@ internal object Grounding {
     private fun plainValue(s: String) = s.replace(",", "").toBigDecimalOrNull()
 
     /**
-     * The answer indicates the results of the algorithm, both of which are presented in the evidence ( "6363-5464=899"): returns the result (and the number in the answer is identical).
-     * [grounded] Determine whether a number matches the evidence (excluding the number in the question).
+     * The answer clearly states the formula, and the result where both operands match in the evidence ("6363−5464=899"): the return result is written (the exact way the number is written in the answer).
+     * [grounded] Determine whether a number matches the evidence (excluding the numbers in the question).
      */
     private fun computed(body: String, grounded: (String) -> Boolean): Set<String> = body.lines().flatMap { EXPRESSION.findAll(it).toList() }.mapNotNull { m ->
         val g = m.groupValues
@@ -383,7 +383,7 @@ internal object Grounding {
         var b = plainValue(bRaw) ?: return@mapNotNull null
         var c = plainValue(cRaw) ?: return@mapNotNull null
         val mc = java.math.MathContext.DECIMAL64
-        // Add minus equal sum: the units are converted by standard unit (km and km are the same, km and m-square 1000); the array is not counted in the same way
+        // Addition and subtraction must be the same dimension: if the unit is written, convert it to standard units (kilometers and kilometers are the same thing, but kilometers and meters differ by 1000 times); Expressions with different dimensions do not count
         if (op in setOf("+", "-", "−")) {
             val ua = operandUnit(aCur, aUnit)
             val ub = operandUnit(bCur, bUnit)
@@ -407,11 +407,11 @@ internal object Grounding {
         cRaw.replace(",", "").takeIf { roundsTo(c, result, approx) }
     }.toSet()
 
-    /** The letter in the quotation replaces a number (N "Today" +N) */
+    /** A letter of the substitute number in the quote ("Today +N"). */
     private val PLACEHOLDER = Regex("(?<![A-Za-z])[A-Za-z](?![A-Za-z])")
 
     /**
-     * The quote [q] is written in response to its own writing: it contains a replacement number of letters, which are replaced by a number of letters, and it is written in the reply to the text (other than the quotation marks) ( "Today +N" versus "Today +2,271").
+     * The quotation [q] refers to answering your own writing: there are letters that substitute for numbers, and after replacing the letters with numbers, it is exactly the same as the response to a passage written in the main text (outside quotation marks) ("Today +N" versus "Today +2,271").
      */
     private fun template(q: String, plain: String): Boolean {
         if (!PLACEHOLDER.containsMatchIn(q)) return false
@@ -422,11 +422,11 @@ internal object Grounding {
     }
 
     private val EMPHASIS = Regex("\\*\\*|__|`")
-    /** List token at the beginning of the line (1. 2, 3) ① - * •). */
-    private val LIST_MARK = Regex("^[ \\t]*(?:\\(?\\d{1,3}[.、)）:：]|（\\d{1,3}）|[①-⑳]|[-*•·])[ \\t]*")
-    /** list. */
-    private val LABEL_VALUE = Regex("^[^:：]{1,12}[:：]\\s*(.+)$")
-    /** An entry must have at least a few words (single words and punctuation are available on every screen and cannot be used to make up the number). */
+    /** List notation at the beginning of the line (1, 2, 3) (1) - * •). */
+    private val LIST_MARK = Regex("^[ \\t]*(?:\\(?\\d{1,3}[.\u3001)\uff09:\uff1a]|\uff08\\d{1,3}\uff09|[\u2460-\u2473]|[-*\u2022\u00b7])[ \\t]*")
+    /** The value of the "Tag: Value" in the list. */
+    private val LABEL_VALUE = Regex("^[^:\uff1a]{1,12}[:\uff1a]\\s*(.+)$")
+    /** Each entry should have at least a few characters (single words and punctuation can be found on every screen, and cannot be used to fill in the numbers). */
     private const val MIN_ITEM = 2
 
     fun check(goal: String, answer: String, screens: List<String>, today: java.time.LocalDate? = null): Result {
@@ -435,7 +435,7 @@ internal object Grounding {
         val ls = entries.flatten()
         val g = canon(goal)
         val goalNums = numbers(g).map { it.value }.toSet()
-        // Number of topics in value (1000.0 is the same number as 1000)
+        // Value ratio of numbers in the problem (1000.0 and 1000 are the same number)
         val goalValues = numbers(g).mapNotNull { it.scaled }.toSet()
         val goalText = norm(g)
         val at = EVIDENCE.find(a)
@@ -443,16 +443,16 @@ internal object Grounding {
         val body = at?.let { a.substring(0, it.range.first) } ?: a
 
         fun numOnScreen(n: Num) = ls.any { l -> l.nums.any(n::matches) }
-        /** [q] In [where] these lines: the entire paragraph is on a certain line, or each paragraph separated by punctuation spaces is on a certain line (the number is proportional to the whole number). */
+        /** [q] In [where] lines: the entire paragraph is on a certain line, or each paragraph separated by punctuation and spaces is on a specific line (the number is proportional to the whole number). */
         fun textIn(q: String, where: List<Line>): Boolean {
             val t = norm(q)
             if (t.isEmpty() || where.any { t in it.text }) return true
             val pieces = q.split(PIECE_BREAK).map(::norm).filter(String::isNotEmpty)
-            // The number of the first line numbers ( "5 and the thousand tracing") and the number of letters (AQ3A) are not numbers, no comparison
+            // The serial number at the beginning of the line ("5 Spirited Away") and the number inserted inside the letters (AQ3A) are not numbers and should not be compared to others
             return pieces.size > 1 && pieces.all { p -> where.any { p in it.text } } &&
                 screenNumbers(ORDINAL.replace(q.trim(), " ")).all { n -> where.any { l -> l.nums.any(n::matches) } }
         }
-        /** The quotation is in a certain place in the material: the paragraphs separated by ... match each other and are in the same place. */
+        /** The quote is in a certain material: by ... The separate sections align and are in the same place. */
         fun quoteFound(q: String): Boolean {
             val parts = q.split(CUT).filter { norm(it).isNotEmpty() }.ifEmpty { listOf(q) }
             return entries.any { e -> parts.all { textIn(it, e) } }
@@ -463,7 +463,7 @@ internal object Grounding {
             return variants.any { v -> ls.any { l -> l.digits.windowed(v.size).any { it == v } } }
         }
 
-        // Get values line by line: the answer line is not combined with the next line, and the list number at the beginning of the line is removed line by line.
+        // Value taken line by line: the line of the answer is not joined with the next line, and the list number at the beginning of the line is removed by row
         fun values(line: String): List<Claim> {
             val dates = DATE.findAll(line).map { it.value }.filter { d -> components(d).any { it !in goalNums } }.toList()
             val (ids, plain) = idTokens(ORDINAL.replace(DATE.replace(line, " "), " "))
@@ -477,7 +477,7 @@ internal object Grounding {
         val lineClaims = bodyLines.map(::values)
         val claims = (bodyQuotes.map { Claim(Kind.Quote, it) } + lineClaims.flatten() + basisQuotes.map { Claim(Kind.Quote, it) }).distinct()
 
-        // The evidence says "Tomorrow" "Tuesday": title, line of evidence
+        // The evidence contains the words "tomorrow" and "Tuesday": the title, every line in the evidence
         val byClock = clockDates(body, basis, listOf(g) + ls.map { it.text }, today)
         fun matched(c: Claim) = when (c.kind) {
             Kind.Quote -> quoteFound(c.text)
@@ -485,11 +485,11 @@ internal object Grounding {
             Kind.Date -> dateOnScreen(c.text) || c.text in byClock
             Kind.Token -> ls.any { c.text.lowercase() in it.tokens }
         }
-        // The number of points in the evidence
+        // Numbers matching the evidence (numbers in the question do not count: the results calculated by the numbers given in the question must still be read on the screen)
         fun grounded(n: Num) = (n.scaled == null || n.scaled !in goalValues) && numOnScreen(n)
         fun groundedRaw(raw: String) = numbers(raw).firstOrNull()?.let(::grounded) == true
         val known = a.lines().flatMap { numbers(ORDINAL.replace(DATE.replace(it, " "), " ")) }.filter(::grounded).mapNotNull { it.scaled?.toBigDecimalOrNull() }
-        // Write the result of the algorithm, and clearly say the approximate number (about, or minus), and then the exact amount of the writing equals the number of a given number
+        // Write the result of the equation, and clearly say it is an approximate number (approximate, ≈), rounded to the precision of the written number equals a certain matching number
         val derivedNums = computed(body, ::groundedRaw) + body.lines().flatMap { line ->
             NUMBER.findAll(line).mapNotNull { m ->
                 val n = num(m)
@@ -500,7 +500,7 @@ internal object Grounding {
         }
         val unmatched = claims.filterNot { matched(it) || (it.kind == Kind.Number && it.text in derivedNums) }
 
-        // The words other than the quotes are only for positioning (just one above), not for rejection
+        // Words other than the quoted text only help locate (matching the previous one is enough); if it doesn't match, it is not rejected
         val basisNorm = norm(basis)
         val fragments = QUOTED.replace(basis, " ").split(FRAGMENT_BREAK).map(::norm).filter { it.length >= MIN_FRAGMENT }
         val located = (basisQuotes.isNotEmpty() && basisQuotes.all(::quoteFound)) || fragments.any { f -> ls.any { f in it.text } } ||
@@ -510,12 +510,12 @@ internal object Grounding {
         val found = when {
             unmatched.isNotEmpty() -> false
             quoteMatched || located -> true
-            // No quotes, no basis, no location: just a pair of numbers, which may happen to be on the screen, but they're not on the same page
+            // No citations, no fixed evidence: only numbers match, numbers might just happen to appear on screen, and relying solely on them doesn't count as matches
             else -> null
         }
 
-        // (a) An item with documented information: the answer contains a line of factual facts (the same line is counted only once) and the entire section of the list entry without value is in a line;
-        // The one that's bigger than the different facts
+        // Documentable entries: lines in answers that match the facts (lines with identical content count only once), and lists without values where entire paragraphs are on a single line;
+        // Take the larger one among the different facts compared to the one above
         val okClaims = claims.filter { it !in unmatched }.toSet()
         val rows = mutableSetOf<String>()
         val bare = mutableSetOf<String>()

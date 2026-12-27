@@ -3,54 +3,54 @@ package com.wangzan101.ultronpro.core.agent
 import com.wangzan101.ultronpro.core.model.takeWhole
 
 /**
- * The user quotes the first message: who is quoted in the front line of the line (fixed English, the model can read it; dialogue page recognizes the line) and the first line of the line is used to read the line
- * And then each line starts with a quote, and the empty line is followed by the user's words this time
+ * How to write when a message is quoted in a user's sentence: the very first line indicates who quoted it (fixed English, the model understands at a glance; The talk page recognizes this line),
+ * Next, each line starting with ">" is the content of the introduction, and after a blank line, the user's current statement is shown. For example
  * ```
  * > [Quoting your earlier reply]
- * > There will be light rain tomorrow morning...
+ * > Light rain tomorrow morning......
  *
  * Do you need to bring an umbrella?
  * ```
- * This sentence is saved as it is in the dialogue and handed over to the task (new tasks and interruptions are the same). This is what the model sees; accordingly, the dialogue page draws the quoted content as a small piece of light color above the bubble.
- * The quoted paragraph: Language prompts and language checks of answers are not counted; quotations of memory and skills are only counted when they quote what the user himself said (see [UserWords]). The words in the old conversation do not have this line and are displayed as they are.
+ * This sentence is stored as is in the dialogue and handed over to the task (both new tasks and interjections). This is exactly what the model sees; The conversation page then draws the quoted content as a small light patch above the bubble.
+ * The passage that leads to: language prompts and language checks for answers do not count; Memory and skill citations only count when quoting words the user has said themselves (see [UserWords]). In the old dialogue, this line is not present; it displays as is.
  */
 object QuoteMessage {
-    /** Whose words are quoted: ULTRON-PRO’s answer is still the user’s own words. */
+    /** Whose words are being quoted: ULTRON-PRO's answer, or what users themselves have said. */
     enum class From(val header: String) {
         UltronPro("> [Quoting your earlier reply]"),
         You("> [Quoting my earlier message]"),
     }
 
-    /** The most important quotes are given to the model, with more than one cut, and the words "..." added at the end. */
+    /** The quoted content can be assigned to the model at most this many words; if there are too much, it should be truncated and appended with "..." at the end. */
     const val MAX_CHARS = 1000
 
-    /** Serial line ">1. Original" in multi-number format; prefix to the note line. */
+    /** In the multi-segment numbering format, "> 1. The serial number line of the original text; Prefix of the comment line. */
     private val ITEM = Regex("(\\d+)\\. (.*)")
-    private const val NOTE_MARK = "Notes:"
+    private const val NOTE_MARK = "\u6279\u6ce8\uff1a"
 
     data class Quote(val from: From, val text: String)
 
-    /** Split sentence: [quote] is the quoted one (null if not quoted), [words] is what the user said this time (the original words if not quoted). */
+    /** A broken sentence: [quote] is the quoted line (not quoted as null), [words] is what the user said this time (without quotation, the original sentence). */
     data class Parsed(val quote: Quote?, val words: String)
 
-    /** A selected quotation in the same reply: [text] is the original text of the quotation, [note] is the comment written by the user for this paragraph (if not, it is an empty string). */
+    /** A selected quote in the same reply: [text] is the original quote, [note] is the user's comment on this paragraph (if not, it's an empty thread). */
     data class AnnotatedQuote(val text: String, val note: String = "")
 
-    /** Multiple quotations selected in the same reply (maybe only one). */
+    /** Multiple quotes selected in the same reply (or possibly only one paragraph). */
     data class Quotes(val from: From, val items: List<AnnotatedQuote>)
 
-    /** Split sentence: [quotes] is a multi-paragraph quotation (no citation is null), [words] is what the user said this time. */
+    /** A broken sentence: [quotes] is a multi-paragraph quote (not quoted as null), [words] is what the user said this time. */
     data class ParsedQuotes(val quotes: Quotes?, val words: String)
 
-    /** Quoted: remove the initial blanks and overtook [max] and add "..." */
+    /** Quoted content: Remove the leading and trailing spaces, truncate beyond [max], and add "...". */
     fun clip(text: String, max: Int = MAX_CHARS): String {
         val t = text.trim()
         return if (t.length <= max) t else t.takeWhole(max).trimEnd() + "…"
     }
 
     /**
-     * Quotes come first, words come after; when there are no quotes or the quoted content is empty, it is the original words. The quoted content is cut off by [max] (the user quotes in the input box is [MAX_CHARS];
-     * The front desk does not cut off when handing over the complete results of one task to another).
+     * Quotes come first, words follow; If the content is empty without quotation or quotation, it is considered the original statement. The content of the citation is segmented as [max] (when the user cits an item in the input box, it is [MAX_CHARS];
+     * The front desk does not intercept when handing over the complete results of one task to another).
      */
     fun compose(quote: Quote?, words: String, max: Int = MAX_CHARS): String {
         val body = quote?.let { clip(it.text, max) }?.takeIf { it.isNotEmpty() } ?: return words
@@ -59,9 +59,9 @@ object QuoteMessage {
     }
 
     /**
-     * Multiple quotations come first, words come last: when there is only one paragraph and no comments, the old single format is used (consistent with the old version of [compose] byte by byte);
-     * Otherwise, it is written as a numbered block - each line "> serial number. Original text" with multiple lines of quotations and indentation in 4 cells, and the comment line starts with "Note: " .
-     * Citation is cumulatively truncated by [max]: the remaining quota from the previous paragraph will be given to the next paragraph.
+     * Multiple citations first, words after: when there is only one paragraph without annotations, the old single-entry format is used (consistent with the old byte-byte version of [compose]);
+     * Otherwise, write it as a numbered block—each paragraph is a line of "> serial number. Original text," multi-line quotations are indented by 4 spaces for continuation and comments, with the comment line beginning with "Comment:".
+     * Citations are truncated by [max]]: only the remaining quota from the previous segment is given to the next segment.
      */
     fun compose(quotes: Quotes, words: String, max: Int = MAX_CHARS): String {
         val single = quotes.items.singleOrNull()
@@ -108,7 +108,7 @@ object QuoteMessage {
         return Parsed(Quote(from, quoted.joinToString("\n").trim()), lines.drop(i).joinToString("\n").trim())
     }
 
-    /** A word to break it down: Compatible with the old single bar format and multi-segment numbering format. */
+    /** In short: compatible with the old single-line format and multi-segment numbering formats. */
     fun parseQuotes(text: String): ParsedQuotes {
         val lines = text.lines()
         val from = From.entries.firstOrNull { it.header == lines.firstOrNull()?.trim() }
@@ -118,8 +118,8 @@ object QuoteMessage {
         val hasNote = body.any {
             it.startsWith("> ") && it.substring(2).trimStart(' ').startsWith(NOTE_MARK)
         }
-        // Only one line, without comment, may be the first line in the old single format, starting with "1. " ; read in the old format without losing the serial number.
-        // The old single-line quote is used as an aid line if it is itself a numbered list (T2 lines "N."), and is in the same bytes as the new multi-paragraph number format, which can only be read in multiple paragraphs - serial numbers are kept as entries, list text; similarly, the line starting with the quote "Note: " is used as an aid line. The format itself is a non-misterial mode.
+        // A line with only one line without comments may be because the first line in the old single-entry format happens to be marked with "1." Beginning; Read it in the old format, without missing the serial number.
+        // Tradeoff: If the old single-entry citation itself is a numbered list (≥ 2 "N." lines), the same as the new multi-paragraph numbering format, byte by byte, it can only be read as a multi-paragraph number—the serial number is retained as the entry number and list text; Similarly, lines starting with "Comment:" in the citation itself are also treated as comment lines. The format itself has no means of disambiguation.
         if (itemLines < 2 && !hasNote) {
             val p = parse(text)
             return ParsedQuotes(p.quote?.let { Quotes(it.from, listOf(AnnotatedQuote(it.text))) }, p.words)
@@ -163,6 +163,6 @@ object QuoteMessage {
         return ParsedQuotes(if (items.isEmpty()) null else Quotes(from, items), words)
     }
 
-    /** After removing the reference; return without reference as it is. */
+    /** Remove the quoted words; Returns unreferenced as is. */
     fun words(text: String): String = parse(text).words
 }

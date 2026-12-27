@@ -8,13 +8,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.security.MessageDigest
 
-/** A file tree: relative path (`/` separated, not starting with `/`) → content. */
+/** A file tree: relative paths (separated by [[[0]], not starting with [`/`) → content. */
 object SkillTree {
-    /** The upper limit of each skill is the same as `npx skills`. */
+    /** The upper limit per skill is the same as `npx skills`. */
     const val MAX_BYTES = 10L shl 20
     const val MAX_FILES = 1000
 
-    /** Fingerprint of the entire directory: sorted by path, path, length, and content are entered into SHA-256 in sequence. */
+    /** Fingerprints of the entire directory: sorted by path, path, length, and content enter SHA-256 in order. */
     fun hash(files: Map<String, ByteArray>): String {
         val md = MessageDigest.getInstance("SHA-256")
         for ((rel, bytes) in files.toSortedMap()) {
@@ -25,33 +25,33 @@ object SkillTree {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Path safety: relative, no `..`, no empty section, not a hidden repository directory. */
+    /** Path safety: relative, no `..`, no free segments, not a hidden repository directory. */
     fun safe(rel: String): Boolean =
         rel.isNotEmpty() && !rel.startsWith("/") && '\\' !in rel && '\u0000' !in rel &&
             rel.split('/').none { it.isEmpty() || it == "." || it == ".." } && !rel.startsWith(".git/")
 }
 
-/** A skill found during import, used for previewing and adding. [files] are files other than SKILL.md in the skill directory (relative to the skill directory). */
+/** A skill found during import is used for both preview and addition. [files] is the file in the skill directory except for SKILL.md (relative to the skill directory). */
 data class ImportCandidate(
-    /** The normalized name (also the name of the storage directory). */
+    /** The normalized name (also the directory name). */
     val name: String,
-    /** The name as written in the original text (before normalization). */
+    /** The original name written (before standardization). */
     val originalName: String?,
-    /** The location of the skill in the source tree: directory, or the file path of a single-file skill; the root directory is an empty string. */
+    /** The location of the skill in the source tree: directory, or the file path of a single-file skill; The root directory is an empty string. */
     val path: String,
     /** The original main file content is saved as SKILL.md. */
     val markdown: String,
     val files: Map<String, ByteArray>,
     val meta: SkillMeta,
-    /** Correction code: When importing, fill in according to the rules and what has been changed (the correction of the original text will also be recorded). */
+    /** Correction code: what was added or modified according to the import rules (also remember the original method of the original text without changing it). */
     val fixes: List<String>,
-    /** Prompt code: Do not block, only show it to users (sensitive content, long text, MCP required...). */
+    /** Prompt code: Do not block, only show the user (sensitive content, long main text, MCP ......). */
     val warnings: List<String>,
-    /** Standard writing method (SKILL.md is in the directory); false is adapted from commands, rules, and README. */
+    /** Standard writing (SKILL.md in the table of contents); false is an adaptation of commands, rules, or READMEs. */
     val standard: Boolean,
-    /** It is too large or has no text, so it cannot be added. */
+    /** Too large or lacking text to be added. */
     val blocked: String? = null,
-    /** The display name written in Codex `agents/openai.yaml`, whether it can only be called manually, and MCP dependency. */
+    /** The display name written in Codex `agents/openai.yaml`, whether it can only be called manually, and MCP dependencies. */
     val codexDisplay: String? = null,
     val codexManualOnly: Boolean = false,
     val codexMcp: List<String> = emptyList(),
@@ -60,20 +60,20 @@ data class ImportCandidate(
     val manualOnly: Boolean get() = meta.manualOnly || codexManualOnly
     val mcp: List<String> get() = (meta.mcp + codexMcp).distinct()
     val totalBytes: Long get() = markdown.toByteArray().size.toLong() + files.values.sumOf { it.size.toLong() }
-    /** The fingerprint of the entire skill (SKILL.md + attachment). */
+    /** Fingerprints of the entire skill (SKILL.md + attachments). */
     val treeHash: String get() = SkillTree.hash(files + (SKILL_FILE to markdown.toByteArray(Charsets.UTF_8)))
 
     companion object { const val SKILL_FILE = "SKILL.md" }
 }
 
 /**
- * To find skills from a file tree, the rules are as follows `npx skills` (consistent with the ecology):
- * 1. `.claude-plugin/marketplace.json` / `plugin.json` declared skill directory;
- * 2. SKILL.md in the root directory;
- * 3. The agreed directories (`skills/`, `.claude/skills/`, `.agents/skills/`...) should be at most 3 levels down, with shallower ones covering deeper ones;
- * 4. Recursively search for SKILL.md in the whole tree (not case sensitive, skip node_modules, .git, and test samples);
- * 5. Not yet: Non-standard writing methods are adapted one by one (Claude command and sub-agent, Cursor `.mdc` rules, tiled md with header, warehouse with only README).
- * Press [build] to add name and description for each skill, and record the correction code in [ImportCandidate.fixes].
+ * Find skills from a file tree, rules follow `npx skills` (consistent with the ecosystem):
+ * 1. Skill catalog declared by `.claude-plugin/marketplace.json` / [`plugin.json`];
+ * 2. SKILL.md of the root directory;
+ * 3. Conventions (`skills/`, [`.claude/skills/`, `.agents/skills/`......) Down to three layers, shallow covers the dark;
+ * 4. Recursively find SKILL.md tree (case-insensitive, skipping node_modules, .git, and test examples);
+ * 5. Not yet: Non-standard syntax adapted one by one (Claude command and sub-agents, Cursor `.mdc` rules, tiled md with headers, repository with only README).
+ * Each skill is named and described by [build], and correction codes are recorded in [ImportCandidate.fixes].
  */
 object SkillDiscovery {
     private val CONVENTIONAL = listOf(
@@ -87,7 +87,7 @@ object SkillDiscovery {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     /**
-     * [focus] is the source specified subpath(GitHub `/tree/<ref>/<Path>`、`/blob/.../SKILL.md`),Only under it.;
+     * [focus] is the subpath specified by the source (GitHub ['/tree/<ref>/<Path>', ['/blob/.../SKILL.md']), and only looks below it;
      * When referring to a document, it is that copy.
      */
     fun discover(tree: Map<String, ByteArray>, focus: String = ""): List<ImportCandidate> {
@@ -110,7 +110,7 @@ object SkillDiscovery {
         return unique(candidates.map { it.copy(path = (prefix + it.path).trimEnd('/')) })
     }
 
-    /** Add serial numbers to files with duplicate names in the same import. */
+    /** Add the sequence number to duplicate names in the same import. */
     private fun unique(list: List<ImportCandidate>): List<ImportCandidate> {
         val seen = HashMap<String, Int>()
         return list.map { c ->
@@ -128,7 +128,7 @@ object SkillDiscovery {
 
     private fun declared(tree: Map<String, ByteArray>): List<String>? {
         val dirs = linkedSetOf<String>()
-        // Remove empty and `.` segments: `./`, `.` is a root directory, `./plugins/x/` is `plugins/x`
+        // Remove empty segments and `.` segments: `./`, `.` are root directories, `./plugins/x/` are `plugins/x`
         fun norm(p: String) = p.split('/').filter { it.isNotEmpty() && it != "." }.joinToString("/")
         fun addSkillsOf(root: String, skills: kotlinx.serialization.json.JsonElement?) {
             val base = norm(root)
@@ -173,7 +173,7 @@ object SkillDiscovery {
             .filter { d -> d.split('/').none { it in SKIP_DIRS } }
             .let(::shadow)
 
-    /** There are directories with SKILL.md in the [depth] layer under [root] at most. */
+    /** [root] contains at most [[depth] levels containing SKILL.md directories. */
     private fun within(tree: Map<String, ByteArray>, root: String, depth: Int): List<String> {
         val p = if (root.isEmpty()) "" else "$root/"
         return tree.keys.filter { it.startsWith(p) && it.substringAfterLast('/').equals(ImportCandidate.SKILL_FILE, true) }
@@ -182,13 +182,13 @@ object SkillDiscovery {
             .let(::shadow)
     }
 
-    /** The shallow one covers the deep one: SKILL.md embedded in a skill directory counts as its attachment. */
+    /** Shallow covers dark: SKILL.md embedded in a skill directory counts as its attachment. */
     private fun shadow(dirs: List<String>): List<String> = dirs.sortedBy { it.count { c -> c == '/' } }.fold(mutableListOf()) { acc, d ->
         if (acc.none { a -> a.isEmpty() || d.startsWith("$a/") }) acc += d
         acc
     }
 
-    /** When there is no SKILL.md: md / mdc with header (with description or name) are each counted as one; when there is neither, README is used. */
+    /** If no SKILL.md: md / mdc with header (description or name) count as one copy each; When there is no way, use the README. */
     private fun nonStandard(tree: Map<String, ByteArray>): List<ImportCandidate> {
         val mds = tree.keys.filter { k ->
             val n = k.substringAfterLast('/').lowercase()
@@ -207,9 +207,9 @@ object SkillDiscovery {
     }
 
     /**
-     * A skill: [dir] is the skill directory (single file skill is the file path itself, there is no attachment at this time), [file] is the main file.
-     * [taken] is the directory of other skills found at the same time: attachments embedded in this directory that are not included in this skill.
-     * [rootName] is the directory name when [dir] is empty (the directory pointed to by the source; the root directory of the entire source has no name and is an empty string).
+     * A skill: [dir] is the skill directory (single-file skills are the file path itself, with no attachments in this case), and [file] is the master file.
+     * [taken] is a catalog of other skills found at the same time: attachments embedded in this directory that do not count as this skill.
+     * [rootName] is the directory name when [dir] is empty (the directory the source points to; The root directory of the entire source is unnamed and is an empty string).
      */
     private fun build(tree: Map<String, ByteArray>, dir: String, file: String, standard: Boolean, taken: Set<String>, rootName: String = ""): ImportCandidate {
         val fixes = mutableListOf<String>()
@@ -225,7 +225,7 @@ object SkillDiscovery {
             k.startsWith(p) && k != file && others.none { o -> k.startsWith("$o/") }
         }.mapKeys { it.key.removePrefix(p) }
         if (!single && file.substringAfterLast('/') != ImportCandidate.SKILL_FILE) fixes += "skill_file_renamed"
-        // Name:Original name → Directory Name(Single file is file name)→ skill-<Short fingerprints.>
+        // Name: original name → directory name (single file is the file name) → <Short fingerprint>skill-
         val base = (if (single) file.substringAfterLast('/').substringBeforeLast('.') else dir.ifEmpty { rootName }.substringAfterLast('/'))
         val original = meta.name
         val fromName = original?.let(::normalizeName)?.takeIf { it.isNotEmpty() }
@@ -247,7 +247,7 @@ object SkillDiscovery {
         if (meta.body.lines().size > 500) warnings += "body_long"
         if (SensitiveFilter.hit(markdown) != null) warnings += "sensitive"
         if (meta.mcp.isNotEmpty()) warnings += "needs_mcp"
-        // The display name written in Codex:agents/openai.yaml, whether it can be automatically called, and MCP dependencies
+        // Display name written in Codex:agents/openai.yaml, whether it can be called automatically, MCP dependencies
         val openai = files["agents/openai.yaml"]?.decodeToString()?.let { SkillYaml.parse("---\n$it\n---\n").fields }.orEmpty()
         val iface = SkillYaml.map(openai, "interface")
         val policy = SkillYaml.map(openai, "policy")
@@ -271,7 +271,7 @@ object SkillDiscovery {
         )
     }
 
-    /** Type of non-standard source (correction code). */
+    /** Types of non-standard sources (correction codes). */
     private fun sourceKind(file: String, single: Boolean): String? {
         if (!single) return null
         val lower = file.lowercase()
@@ -285,7 +285,7 @@ object SkillDiscovery {
         }
     }
 
-    /** Lowercase letters, numbers, and hyphens; those that do not contain ASCII letters and numbers (Chinese name) are empty strings and will be returned to the directory name by the caller. */
+    /** Lowercase letters, numbers, hyphens; Names without ASCII alphanumeric characters (Chinese names) are empty strings and are backed by the caller to the directory name. */
     fun normalizeName(raw: String): String =
         raw.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(64).trim('-')
 }

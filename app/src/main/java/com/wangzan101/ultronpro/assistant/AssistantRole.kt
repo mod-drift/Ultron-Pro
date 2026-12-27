@@ -7,8 +7,8 @@ import android.provider.Settings
 import com.wangzan101.ultronpro.cap.phone.PhoneServices
 
 /**
- * ULTRON-PRO is an Andre's default digital assistant (the "assist" role in the system) and where to set it up. This character is normal App, and it can't apply for it itself
- * Only users can select from the system settings; the embedded assistant (shell identity) can set up one step for the user when connected, and the user selects the same system command in the settings.
+ * Is ULTRON-PRO the default digital assistant (the "assistant" role in the system) on Android, and where to set it? This role cannot be applied for by the regular app yourself,
+ * Only users can select this option in the system settings; When the built-in assistant (shell identity) is connected, it can be set up for the user in one step, and the same system command selected by the user in the settings.
  */
 object AssistantRole {
     fun held(context: Context): Boolean = runCatching {
@@ -16,8 +16,8 @@ object AssistantRole {
     }.getOrDefault(false)
 
     /**
-     * Select the page of the default digital assistant in the system: "Assist and voice input" first, "Application default" without default, without opening the first page.
-     * Each company places this item in a different position, so you can open whichever page you can.
+     * On the default digital assistant page: first select "Assistance and Voice Input"; if not, select "Default Apps"; do not open the settings homepage.
+     * Each player places this item differently, opening whichever page they can.
      */
     fun settingsIntent(context: Context): Intent = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
         .map { Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
@@ -25,7 +25,7 @@ object AssistantRole {
 
     fun command(packageName: String) = "cmd role add-role-holder ${RoleManager.ROLE_ASSISTANT} $packageName"
 
-    /** Set as the default digital assistant through the built-in assistant; returns whether it has been set. */
+    /** Set as the default digital assistant via built-in assistant; Return: Is it set or not? */
     suspend fun setByShell(context: Context): Boolean {
         runCatching { PhoneServices.of(context).shellManager.commandRunner.exec(command(context.packageName)) }
         return held(context)

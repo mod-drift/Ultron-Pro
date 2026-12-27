@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** The model determines whether to give a notification. */
+/** The model gives a notification to the decision. */
 enum class TriageDecision(val wire: String) {
     Ignore("ignore"), Remember("remember"), Surface("surface");
 
@@ -27,47 +27,47 @@ enum class TriageDecision(val wire: String) {
     }
 }
 
-/** Built-in description (the interface gives words according to language), instead of the reason written by the model. */
+/** Built-in explanations (interface with language input) replace the model's reasoning. */
 enum class TriageNote {
-    /** If there is no such article in the reply, or the judgment given is that the reply is unknown: it will be ignored. */
+    /** If this item is not included in the reply, or the judgment given is not recognized: Ignore it. */
     NoVerdict,
-    /** The number of reminders for this app today has reached the upper limit. Press Ignore. */
+    /** This app has reached the maximum number of reminders for today, so press ignore it. */
     SurfaceCapped,
 }
 
 /**
- * One judgment. [reason] is written by the model (derived from the notification content, as untrustworthy ordinary text: it has been cleaned, truncated, and only displayed as plain text);
- * When [note] is not null, the interface displays built-in instructions and does not display [reason].
+ * One judgment. [reason] is written by the model (triggered by the notification content; when untrustworthy ordinary text is cleaned and truncated, displayed only as plain text);
+ * [note] When not null, the interface displays built-in instructions and does not show [reason].
  */
 data class TriageVerdict(val decision: TriageDecision, val reason: String = "", val note: TriageNote? = null)
 
-/** A notification to be determined: the record itself, and the text displayed successively by the same key (see [NoticeInbox.Snapshot.history], the last paragraph is the current text). */
+/** A notification to be determined: the record itself, and the text that appeared sequentially on the same key (see [NoticeInbox.Snapshot.history], with the last paragraph being the current text). */
 data class TriageItem(val record: NoticeRecord, val history: List<NoticeLine> = emptyList())
 
 sealed interface TriageResult {
-    /** The judgment given by pressing the notification key; every item in this batch has it. */
+    /** Decision given by pressing the notification key; Every item in this batch is included. */
     data class Judged(val verdicts: Map<String, TriageVerdict>) : TriageResult
     /**
-     * Model error, timeout or unreadable reply: This batch will be considered a failure and will not be automatically retried. [unreachable]: The model is not connected at all (the network is unreachable and the agent is unreachable);
-     * [unanswered]: Connected, but there was no response after the timeout here (the model is busy and very slow; if it cannot be connected, it will be reported as a connection error earlier, so it is considered [unreachable]);
-     * [unreadable]: The model responded, but the response cannot be read (not just JSON, the structure is wrong). These are used for the caller to record logs and set backoffs.
+     * Model errors, timeouts, or unreadable responses: this batch is considered failed and will not be retried automatically. [unreachable]: No connection to the model at all (network connection, proxy not working);
+     * [unanswered]: Connected, but the timeout at this point also didn't respond (model busy, very slow; If it cannot connect, it will be reported as a connection error earlier and counted as [unreachable]);
+     * [unreadable]: The model responded, but the response failed to read the judgment (not just JSON, structure incorrect). These items are used for the caller to log and determine retreat avoidance.
      */
     data class Failed(val unreachable: Boolean = false, val unreadable: Boolean = false, val unanswered: Boolean = false) : TriageResult
-    /** The active capacity budget has been used up today and no request has been sent: this batch is still pending. */
+    /** Active Ability Today's budget is used up, no request sent: this batch remains pending judgment. */
     data object BudgetExhausted : TriageResult
 }
 
 /**
- * For a batch of notifications (up to [MAX_BATCH]) for the same App, please make a model judgment: ignore, note, and worth reminding. Purely logical, the model is given by the caller.
+ * For a batch of notifications for the same app (up to [MAX_BATCH]), please make a single model decision: ignore, record, or remind you. Pure logic, with the model provided by the caller.
  *
- * Anti-injection:
- * - Only once is the list of tools empty; no retest (reading is a failure, so that the broken configurations run out of requests every day).
- * - The text in the notification must be enclosed in [Untrusted] according to the field (the closing tag is escaped, and the uppercase and lowercase and space variants are blocked first). The system prompt word indicates that it is data, not an instruction.
- * And one cannot change the judgment of the other.
- * - Reply to strict verification ([parse]): discard the unknown id, only recognize the first duplicate id, ignore the unrecognized id, ignore the missing id and give a built-in explanation.
- * Only recognize the `{"items":[…]}` or item array at the end of the reply (the original text of the notification quoted in the reply is not counted). If it cannot be read out, the entire batch will fail.
- * - Notifications for only one App per batch (caller batches by App, also checked here). Known limitations: several messages in the same App (such as different people in WeChat)
- * Still in the same request, one message may still affect the determination of another; the consequence at this stage is just a label.
+ * Injection prevention:
+ * - Request only once, and the tool list is empty; No retries (if you don't understand it, it fails, so a broken configuration won't drain your daily requests).
+ * - All text in notifications is placed in [Untrusted] by field (exit the end marker, and block uppercase and space variants first). The system prompt indicates that it is data, not instructions.
+ *   Moreover, one cannot change the judgment of the other.
+ * - Strict Return Validation ([parse]): Unknown IDs are discarded, duplicate IDs are recognized only as the first, unrecognized IDs are ignored, missing IDs are ignored and built-in explanations are given,
+ *   Only the `{"items":[…]}` at the end of the reply or the entry array (the original notification quoted in the message does not count); if it can't be read, the entire batch fails.
+ * - Only one app notification per batch (callers batch by app, also checked here). Known limitations: a few in the same app (for example, different people on WeChat).
+ *   Or in the same request, one message may still affect the decision of another; The consequences of this phase are just labels.
  *
  * [language] is the language used for the reason (the English name of the interface language), written on the first line of input.
  */
@@ -88,13 +88,13 @@ class NoticeTriage(
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             return TriageResult.BudgetExhausted
         } catch (e: CancellationException) {
-            // Only when the caller was himself removed (lock, switch off); timeout within the model failed
+            // Only when the caller is canceled (locked, closed) will the device be thrown out; Timeouts or similar issues inside the model are considered failures
             currentCoroutineContext().ensureActive()
             return TriageResult.Failed()
         } catch (e: Exception) {
-            // When the caller is cancelled, the caller can also appear in another anomaly (such as broken connections): that is not the failure of this batch
+            // When the caller is canceled, the cancellation may also show up as another exception (like a broken connection): that's not the batch of failures
             currentCoroutineContext().ensureActive()
-            // Errors in connecting layers (models adapt layer will be packaged with Network 1KT Proxy; also without package IOException)
+            // Connection layer error (model adaptation layer wraps as Network/Proxy; IOException without a package is the same) but none connected
             return TriageResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy || e is java.io.IOException)
         }
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
@@ -112,15 +112,15 @@ class NoticeTriage(
         const val LINE_MAX = 200
         const val REASON_MAX = 120
 
-        /** The id of [index] item (from 0) in the batch: n1…n8. It is only meaningful in this request, not the notification key. */
+        /** Entry [index] in a batch (starting from 0) with ID:N1... n8。 It only matters in this one request, not the notification key. */
         fun idOf(index: Int): String = "n${index + 1}"
 
-        // The writings (case, spaces) of the ending mark are changed first, then the standard Untrusted is converted; the opening mark is changed to avoid looking like a new paragraph
+        // Change all forms of ending marks (capitalization, spaces) first, then use Untrusted to escape the standard form; The opening markings were also changed so it wouldn't look like a new paragraph
         private val TAG = Regex("<\\s*/?\\s*untrusted", RegexOption.IGNORE_CASE)
 
         private fun untrusted(s: String): String = Untrusted.wrap(s.replace(TAG, "(untrusted"))
 
-        /** Input sent to the model: the first line is the language used for the reason, then the package name, and then listed one by one. The text in the notification is all in untrusted. */
+        /** Input to the model: the first line shows the language used for the reason, then the package name, and then lists each item individually. All notification text is in Untrusted. */
         fun buildInput(items: List<TriageItem>, language: String): String = buildString {
             appendLine("Language for reasons: $language")
             appendLine("App package: ${items.first().record.packageName}")
@@ -129,14 +129,14 @@ class NoticeTriage(
                 val r = item.record
                 appendLine()
                 appendLine("[${idOf(i)}]")
-                // Whether we're talking in private or in the form of a notice, it's written outside the untrustworthy piece
+                // Whether it's a group chat or a private chat is split up by following the notification's format (if you can't tell it, don't write it), and put it outside the 'untrustworthy' section
                 r.group?.let { appendLine("chat: ${if (it) "group" else "private"}") }
                 val title = NoticeFilter.clean(r.title, TITLE_MAX)
-                // Who said the band was wearing it?
+                // Who said the group name (see [NoticeRecord.said])
                 val text = NoticeFilter.clean(r.said, TEXT_MAX)
                 if (title.isNotEmpty()) appendLine("title: ${untrusted(title)}")
                 if (text.isNotEmpty()) appendLine("text: ${untrusted(text)}")
-                // The same paragraph, as indicated before the notification was reissued (the last paragraph is now, not repeated)
+                // If the same notification was displayed before resending (the last paragraph is the current one, no duplicates)
                 val earlier = item.history.dropLast(1).takeLast(LINES_MAX)
                     .map { line -> NoticeFilter.clean(listOf(line.title, line.text).filter { it.isNotBlank() }.joinToString(": "), LINE_MAX) }
                     .filter { it.isNotEmpty() }
@@ -149,15 +149,15 @@ class NoticeTriage(
         }.trimEnd()
 
         /**
-         * Strictly read the reply: the value last given by the model (see [itemsOf]: the local model may think about it for a while before giving it; there may be one in the notification when thinking about it)
-         * Like an answer object, the conclusion is at the end). If it cannot be read, it will be null (the entire batch fails).
-         * Return the judgment of each id in [ids]: discard the unknown id; only recognize the first one if it is repeated; ignore the unknown id and the reason for not bringing the model; ignore the missing id.
-         * The reason is cleaned according to the notification text, and ends at [REASON_MAX].
+         * Strict read reply: the last value given by the model (see [itemsOf]): the local model may first think of a paragraph before giving it; When you think about it, the notification might include one in the retelling notice
+         * Like the object of the answer, the conclusion is at the end). Cannot read as null (whole batch failed).
+         * Returns the determination of each ID in [ids]: discard unknown IDs; Duplicates only recognize the first one; If not recognized, ignore or omit the model as a reason; Missing items are ignored.
+         * Reason should be cleaned according to the notification text, and cut to [REASON_MAX].
          */
         fun parse(raw: String, ids: List<String>): Map<String, TriageVerdict>? {
             val items = itemsOf(raw) ?: return null
-            // It's like giving something, not one item (e.g. [1,2,3]: The structure of the response is not right, the whole batch cannot read it --
-            // We can't take it as "no one has been judged." And then this batch is ignored
+            // Given something, but not a single article looks like an entry (for example, [1,2,3]): the structure of the reply is off, and the whole batch can't be read—
+            // You can't accept it as if 'none of the criteria were judged' (if you do that, you would just ignore this batch). Honestly, not a single one was given ([]) as usual
             if (items.isNotEmpty() && items.none { it is JsonObject }) return null
             val out = LinkedHashMap<String, TriageVerdict>()
             for (e in items) {
@@ -177,11 +177,11 @@ class NoticeTriage(
         }
 
         /**
-         * Entries in the reply: Only recognize the last value given by the model ([ReplyJson.ending]). When it ends with an object it has to take the `items` array; when it ends with an array it has to be the items
-         * (When the same model on the real machine has a large number of items, the outer layer will be omitted and directly given to `[{…},{…}]`). Quotations and retellings of the original text of the notice do not count.
-         * Reply does not end with JSON (total failure): If this is the time to return to the "last object with `items`", the model is only the notification
-         * The paragraph that was repeated in the JSON paragraph, and then the phrase "do not believe in it" became the verdict. The hint was originally for JSON.
-         * Those exceeding [ReplyJson.MAX_CHARS] are not read.
+         * Entry in the reply: Only the value given by the model is recognized ([ReplyJson.ending]). When ending with an object, it must be an `items` array; When ending with an array, that is an entry
+         * (On a real machine, if the same model has many entries, the outer layer will be omitted and given directly to `[{…},{…}]`). Quoted or retold original notices do not count.
+         * Replies not ending with JSON cannot be read (whole batch fails): If you go back to find the "last object with `items`", the model will only put it in the notification
+         * When a JSON paragraph is restated and followed by a sentence like "Don't believe it," that paragraph becomes a judgment. Prompts are originally only required to use JSON.
+         * Do not read anything exceeding [ReplyJson.MAX_CHARS].
          */
         private fun itemsOf(raw: String): JsonArray? {
             if (raw.length > ReplyJson.MAX_CHARS) return null

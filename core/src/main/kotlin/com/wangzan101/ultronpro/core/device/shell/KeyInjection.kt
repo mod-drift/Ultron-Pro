@@ -1,22 +1,22 @@
 package com.wangzan101.ultronpro.core.device.shell
 
 /**
- * The result of the internal assistant injection of the key (return, delete, Ctrl+A/V, keyboard typing) is reported to ULTRON-PRO (#1107) by `IUltronProShell.keyInjectState`.
- * The assistant injects the key with shell; some systems have a security switch in the developers' options (e.g. "USB debugging"), and the user uses the key to create a security switch
- * When it is closed, the shell does not have this permission, and the injection will be rejected by the system with SecurityException. Accessible gestures of tapping and scrolling are not affected.
- * Therefore, only the button type will fail. It must be recognized separately and tell the user where to open it.
+ * The built-in assistant injects the results of key inputs (back, delete, Ctrl+A/V, keyboard typing) and reports to ULTRON-PRO (#1107) `IUltronProShell.keyInjectState`.
+ * The assistant injects keys as a shell to `INJECT_EVENTS`; Some systems also have a safety switch in the developer options (such as "USB Debugging (Security Settings)"),
+ * When closed, the shell does not have this permission; injections are always rejected by the system with a SecurityException. Tap and scroll to first follow the accessibility gesture, unaffected,
+ * So only buttons fail; they need to be recognized individually and told where to open them.
  */
 object KeyInjection {
-    /** No keys have been injected yet, and no problem with permissions has been found. */
+    /** No buttons have been injected yet, and no permission issues have been found. */
     const val UNKNOWN = 0
-    /** The latest key injection delivery was successful. */
+    /** The most recent key injection delivery was successful. */
     const val OK = 1
-    /** The latest key injection was rejected by the system due to lack of permissions. */
+    /** The most recent key injection was denied by the system due to lack of permission. */
     const val DENIED = 2
-    /** No buttons have been injected yet, but it is found that the assistant does not have INJECT_EVENTS (the injection will most likely be rejected). */
+    /** I haven't injected any buttons yet, but I found the assistant doesn't have a INJECT_EVENTS (usually rejected when injected). */
     const val NOT_GRANTED = 3
 
-    /** The line in "Replicate Diagnostic Information"; [state] means that the assistant is not connected or unable to ask. */
+    /** The line in "Copy Diagnostic Information"; [state] means the assistant is not connected or cannot be asked. */
     fun diagnostics(state: Int?): String = when (state) {
         null -> "unknown (helper not connected)"
         OK -> "ok"

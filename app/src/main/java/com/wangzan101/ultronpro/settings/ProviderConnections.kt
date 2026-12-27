@@ -5,12 +5,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-// Service provider storage: connection, memory model, authentication status and removal service provider
+// Service provider storage: connect, remember the model, verify status, and remove the service provider
 /**
- * Add or replace the model configuration with the same ID (the new one must be handed over to [choose], otherwise it will be deleted if no one uses it the next time it is read).
- * The configuration is linked to the service provider pointed by [ProviderConfig.providerId] (the interface type, address, and name are subject to the service provider);
- * If it is not pointed out or does not exist, just look for the corresponding service provider according to the interface type, address and name. If you cannot find it, create a new one.
- * [apiKey] is the Key of that service provider: null means no change, empty string means clear.
+ * Add or replace model configurations with the same ID (new ones must be handed over to [choose], otherwise they will be deleted the next time no one uses them).
+ * Configure the service provider referred to by [ProviderConfig.providerId] (interface type, address, and name are based on the provider);
+ * If there is no specified or the specified one does not exist, search for the corresponding service provider by interface type, address, and name, but if you can't find one, create a new one.
+ * [apiKey] is the service provider's Key:null meaning no changes, and an empty string means clearing.
  */
 fun ProviderStore.save(cfg: ProviderConfig, apiKey: String?) {
     synchronized(this) {
@@ -28,14 +28,14 @@ fun ProviderStore.save(cfg: ProviderConfig, apiKey: String?) {
 }
 
 /**
- * "Type and Save" is linked to a service provider: it is stored (name, type of interface, address, Key) and listed models.
- * If there is already a service provider with the same interface type, address and name, just update that one (change Key, change list) without adding it repeatedly.
- * When [apiKey] is null, the existing Key will not be changed. [verified] is the name of the model that was replied to during this trial call, recorded in [Provider.verifiedModels];
- * [typed] is manually filled in by the user and recorded in [Provider.typedModels].
- * [signIn] is the origin of the Key (see [Provider.signIn]): the Key filled in by the user is null, and the authorized key is the mark of that company.
- * The two sources are from different service providers (addresses and names are not merged): authorization will not delete the Key filled in by the user, and only the authorized one will be deleted when logging out.
- * [untested] means the user skipped the test and saved it directly (see [Provider.savedUntested]): not a single model was listed, and no attempt was made to call it.
- * There is already this one, and it has been listed as a model or verified as outdated, it will not be re-marked as untested because of this parameter.
+ * "Test and Save" connects to a service provider: save it (name, interface type, address, key) and the listed model.
+ * If a service provider already has the same interface type, address, and name, update the one (change Key, change list), and do not add duplicates.
+ * [apiKey] does not modify existing keys when set to null. [verified] is the model name that received the response from this trial call, recorded as [Provider.verifiedModels];
+ * [typed] is manually filled in by the user, recorded as [Provider.typedModels].
+ * [signIn] is the origin of the Key (see [Provider.signIn]): if the user fills in the Key, it is null; if the authorization is provided, it is the company's tag.
+ * Both origins are different service providers (addresses and names are the same but not combined): authorization does not override the keys entered by the user, and logging in only deletes the authorized one.
+ * [untested] is truly saved by the user skipping tests (see [Provider.savedUntested]): not a single model is listed, nor is it attempted to call it.
+ * If this company already exists, and it has listed models or verified outdated data, it won't be re-marked as untested just because of this parameter.
  */
 fun ProviderStore.connect(
     name: String, kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, models: List<ListedModel>,
@@ -48,14 +48,14 @@ fun ProviderStore.connect(
 ): Provider {
     return synchronized(this) {
         val found = findOrAddProvider(name, kind, baseUrl, signIn)
-        // No list exists when skipping the test: this house has previously set a list, do not use an empty table to cover the list that already exists
+        // When skipping tests, there are no lists to save: keep the previously listed ones here; do not use empty tables to overwrite existing lists
         val listed = if (untested && models.isEmpty()) found.models ?: models else models
         val p = found.copy(
             models = listed, sessionHeader = sessionHeader,
             verifiedModels = found.verifiedModels + verified, typedModels = found.typedModels + typed,
-            // No tests, no verified models, no listings, no "no" tests; all other cases are measured
+            // If you didn't test this time, this company hasn't verified the model, or made a list, that's what 'hasn't been tested'; All other cases are considered measured
             savedUntested = untested && verified.isEmpty() && found.verifiedModels.isEmpty() && listed.isEmpty(),
-            // This time, the note is not filled in; the note is not involved in the search for the same family (see [Provider.nickname])
+            // This time, I left the original notes without filling in any notes; Note: Do not participate in searching for the same company (see [Provider.nickname])
             nickname = Provider.cleanNickname(nickname) ?: found.nickname,
         )
         _providers.value = _providers.value.map { if (it.id == p.id) p else it }
@@ -66,7 +66,7 @@ fun ProviderStore.connect(
     }
 }
 
-/** Change the remark of this company (see [Provider.nickname]); if it is empty, the remark will be removed. Just like other changes, modify and write the same configuration file in the lock. */
+/** Edit the note for this company (see [Provider.nickname]); Empty ones are those with no remarks removed. Just like other changes, modify and write the same configuration file in the lock. */
 fun ProviderStore.setProviderNickname(providerId: String, nickname: String?) {
     synchronized(this) {
         val p = provider(providerId) ?: return
@@ -80,16 +80,16 @@ fun ProviderStore.setProviderNickname(providerId: String, nickname: String?) {
 }
 
 /**
- * Is it possible to change the interface address on the spot: The service provider (ChatGPT, xAI, OAuth login such as OpenRouter) whose account is authorized to log in is managed by the login process and cannot be changed.
- * Whether [updateProviderBaseUrl] and the address line of the details page can be clicked only depends on this point.
+ * Can this company change the interface address locally: The service provider authorized for login (such as ChatGPT, xAI, OAuth login, such as OpenRouter) is hosted by the login process and cannot be changed.
+ * [updateProviderBaseUrl] and whether the address line on the detail page is clickable only depends on this point.
  */
 val Provider.canEditBaseUrl: Boolean
     get() = kind != ProviderConfig.Kind.ChatGpt && kind != ProviderConfig.Kind.Xai && signIn == null
 
 /**
- * Modify the interface address of the saved service provider in place; retain the service provider id, key pool, model selection, backup chain, model group and model-level settings,
- * Synchronously clear the single-model endpoint bound to the old cache model entry, and recalculate the default session header according to the new address.
- *For service providers whose address cannot be changed, see [canEditBaseUrl].
+ * Modify the interface address of the saved service provider locally; Retain provider IDs, key pools, model selection, backup chains, model groups, and model-level settings,
+ * Synchronously clean up bound single model endpoints on old cache model entries and recalculate the preset session header to the new address.
+ * For service providers that cannot change addresses, see [canEditBaseUrl].
  */
 fun ProviderStore.updateProviderBaseUrl(providerId: String, rawBaseUrl: String): BaseUrlUpdate {
     val clean = Provider.cleanBaseUrl(rawBaseUrl) ?: return BaseUrlUpdate.Invalid
@@ -130,7 +130,7 @@ fun ProviderStore.updateProviderBaseUrl(providerId: String, rawBaseUrl: String):
     }
 }
 
-/** The last model listed by the service provider is written down. The list shows that "no tests" are no longer valid (the one that skips the test to remove the tags). */
+/** Note the most recent model listed by the service provider. If it is listed, it means "not tested" no longer holds (skip the test and save the store here, clear the mark). */
 fun ProviderStore.rememberModels(providerId: String, models: List<ListedModel>) {
     synchronized(this) {
         if (provider(providerId) == null) return
@@ -143,9 +143,9 @@ fun ProviderStore.rememberModels(providerId: String, models: List<ListedModel>) 
 }
 
 /**
- * Note that [model] was responded to on this test call (see [Provider.verifiedModels]).
- * The test means that "no tests" are off the hook, skipping the test and the family that's in the store, and clearing the markers here -- the model is already there
- * [Provider.verifiedModels] must also be cleared and cannot be returned directly.
+ * Record [model] getting a response during a trial call at this site (see [Provider.verifiedModels]).
+ * If the test passes, it means "not tested" no longer holds. Skip the test and save the test and clear the marker here—this model was already there
+ * [Provider.verifiedModels] must also be cleared; direct return is not allowed.
  */
 fun ProviderStore.markVerified(providerId: String, model: String) {
     synchronized(this) {
@@ -158,7 +158,7 @@ fun ProviderStore.markVerified(providerId: String, model: String) {
     }
 }
 
-/** Note down the [model] manually filled in by the user (see [Provider.typedModels]). */
+/** Note the [model] hand-filled by the user at this company (see [Provider.typedModels]). */
 fun ProviderStore.markTyped(providerId: String, model: String) {
     synchronized(this) {
         val p = provider(providerId) ?: return
@@ -169,9 +169,9 @@ fun ProviderStore.markTyped(providerId: String, model: String) {
 }
 
 /**
- * Delete a service provider: the model configuration and Key under it are deleted together. Use its purpose to return to the default (the main model becomes unselected, not used for viewing pictures, and the main model is used lightly);
- * The interface has explained which uses need to be re-selected before deleting. What was deleted was ChatGPT, and the registered client_id was also forgotten (the local identity remained):
- * You can change your account by logging in and re-registering next time.
+ * Delete a service provider: delete the model configuration and Key together with it. Using it reverts to default (the main model is unselected, not used for diagrams, lightweight use of the main model);
+ * Before deletion, the interface already indicates which uses should be reselected. The deleted ones are from ChatGPT, and the registered client_id are forgotten together (keep the local identifier):
+ * Next time you log in and register again, you can switch to a new account.
  */
 fun ProviderStore.removeProvider(providerId: String) {
     synchronized(this) {
@@ -181,7 +181,7 @@ fun ProviderStore.removeProvider(providerId: String) {
         _providers.value = _providers.value.filterNot { it.id == providerId }
         val gone = _configs.value.filter { it.providerId == providerId }.map { it.id }.toSet()
         _configs.value = _configs.value.filterNot { it.providerId == providerId }
-        // The group lost the members; the missing group was deleted and its use returned to default
+        // The group loses these members; Delete groups with no members and revert to default using their purpose
         _groups.value = _groups.value
             .map { g -> g.copy(members = g.members.filterNot { it.configId in gone }) }
             .filter { it.members.isNotEmpty() }

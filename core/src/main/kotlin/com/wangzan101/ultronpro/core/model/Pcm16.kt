@@ -4,11 +4,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * 16-bit little-endian PCM and WAV gadgets, only one in the entire warehouse: sound model (TTS), call engine, speech recognition, recording and system sound collection are shared.
- * WAV always writes standard 44 bytes (PCM format 1, 16 bits); while reading, click block to search for `fmt ` and `data`, other blocks can be read in front.
+ * 16-bit small-endian PCM and WAV gadgets, unique in the entire warehouse: voice model (TTS), call engine, speech recognition, recording, and system sound capture shared by the entire warehouse.
+ * WAV must always use standard 44-byte headers (PCM format 1, 16-bit); When reading, search `fmt ` and `data` by block; other blocks ahead can also be read.
  */
 object Pcm16 {
-    /** The length of the standard WAV header. */
+    /** Standard WAV head length. */
     const val WAV_HEADER = 44
 
     fun toBytes(samples: ShortArray, count: Int = samples.size): ByteArray {
@@ -41,8 +41,8 @@ object Pcm16 {
     }
 
     /**
-     * Streaming from 16 kHz to 24 kHz: three out of every two input samples, integer linear interpolation, spanning blocks following the tail of the previous block.
-     * Different from [resample] algorithm (integer rounding, stateful), it can be used for real-time calls while being collected and transferred.
+     * Stream boosts 16 kHz to 24 kHz: every two inputs sample three, integer linear interpolation, crossing blocks to the tail of the previous block.
+     * Unlike the [resample] algorithm (integer rounding, stateful), it is used for real-time calls by both closing and reapplying.
      */
     class Upsampler16To24 {
         private var previous = 0
@@ -82,8 +82,8 @@ object Pcm16 {
     }
 
     /**
-     * The root mean square of the first [count] samples, divided by [fullScale], falls within 0..1 (press 1 if exceeded). [fullScale] Default is 16 bits full scale;
-     * The volume bars on the interface each use a smaller scale (the sound of speech is usually far away from the full scale), and the scale is determined by the caller.
+     * The root mean square of the first [count] samples, divided by [[fullScale], falls at 0:1 (press 1 for exceeding that). [fullScale] Default is 16-bit full scale;
+     * Each volume bar on the interface uses smaller scales (voices usually do not reach full scale), and the scale is determined by the caller.
      */
     fun level(samples: ShortArray, count: Int = samples.size, fullScale: Double = FULL_SCALE): Float {
         if (count <= 0) return 0f
@@ -92,7 +92,7 @@ object Pcm16 {
         return (kotlin.math.sqrt(sum / count) / fullScale).coerceIn(0.0, 1.0).toFloat()
     }
 
-    /** Same as [level], input is little-endian PCM of the first [byteCount] bytes. */
+    /** Same as [level], the input is the little-endian PCM of the first [byteCount] bytes. */
     fun level(pcm: ByteArray, byteCount: Int, fullScale: Double = FULL_SCALE): Float {
         val samples = byteCount / 2
         if (samples <= 0) return 0f
@@ -107,7 +107,7 @@ object Pcm16 {
     /** 16-bit full scale. */
     const val FULL_SCALE = 32768.0
 
-    /** Standard 44-byte WAV header: PCM, 16-bit, [channels] channel, [sampleRate], followed by [dataBytes] bytes of data. */
+    /** Standard 44-byte WAV header: PCM, 16-bit, [channels] channel, [sampleRate], followed by [dataBytes] byte data. */
     fun wavHeader(dataBytes: Int, sampleRate: Int, channels: Int = 1): ByteArray {
         val block = channels * 2
         return ByteBuffer.allocate(WAV_HEADER).order(ByteOrder.LITTLE_ENDIAN).apply {
@@ -118,7 +118,7 @@ object Pcm16 {
         }.array()
     }
 
-    /** Little-endian PCM packet into WAV (standard 44-byte header + data). */
+    /** Small-endian PCM packages WAV (standard 44-byte header + data). */
     fun wav(pcm: ByteArray, sampleRate: Int, channels: Int = 1): ByteArray = wavHeader(pcm.size, sampleRate, channels) + pcm
 
     /** Decoded 16-bit PCM WAV: mono samples and their rate. */
@@ -136,8 +136,8 @@ object Pcm16 {
     }
 
     /**
-     * Only take the samples in the `data` block and read them out as they are: no formatting, no mixing, no resampling, for the 16-bit mono WAV you recorded.
-     * When the `data` block cannot be found, the data after the standard 44-byte header is processed; the block length exceeds the file (the length is not written back during recording, or the file is truncated) and is read to the end of the file.
+     * Only take the samples from the `data` block and read them as-is: no format, no mixing, no resampling, used for your own 16-bit mono WAV.
+     * If the `data` block is not found, data after the standard 44-byte header is processed; If the block length exceeds the file length (if the length is not rewritten during recording or the file is truncated), it will be read to the end of the file.
      */
     fun rawSamples(wav: ByteArray): ShortArray {
         val c = chunks(wav)
@@ -148,10 +148,10 @@ object Pcm16 {
         return toSamples(wav.copyOfRange(start.toInt(), stop.toInt()))
     }
 
-    /** From 12 byte to `data`:[dataLength] is the length (unsigned) written in the block, formatting the last full `fmt ` before `data`. */
+    /** Starting from byte 12, move block by block to `data`]: [dataLength] is the length written in the block header (unsigned), formatted as the last complete `fmt ` before `data`. */
     private class Chunks(val format: Int, val channels: Int, val rate: Int, val bits: Int, val dataStart: Int, val dataLength: Long)
 
-    /** `data` block not found is null. The offset is calculated as Long: the block length is unsigned 32 bits, and the large length in the bad file cannot overflow into a negative number or exceed the bounds. */
+    /** Cannot find `data` block with null. Offset is calculated as Long: block length is unsigned 32 bits, and large lengths in corrupted files cannot overflow into negative numbers or exceed boundaries. */
     private fun chunks(bytes: ByteArray): Chunks? {
         fun u32(at: Int): Long = (0..3).fold(0L) { acc, k -> acc or ((bytes[at + k].toLong() and 0xFF) shl (8 * k)) }
         fun u16(at: Int): Int = (bytes[at].toInt() and 0xFF) or (bytes[at + 1].toInt() and 0xFF shl 8)

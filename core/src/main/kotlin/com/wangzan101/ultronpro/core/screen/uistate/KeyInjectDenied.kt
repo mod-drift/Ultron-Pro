@@ -3,9 +3,9 @@ package com.wangzan101.ultronpro.core.screen.uistate
 import com.wangzan101.ultronpro.core.prompt.Feedback
 
 /**
- * When there are keys in the action that are rejected by the system due to lack of injection permission (see [com.wangzan101.ultronpro.core.device.shell.KeyInjection]), the result is rewritten to the model:
- * If it fails, replace it with an error code [REASON], indicating that it is rejected by the system and retrying is useless; if it succeeds (it is done in another way), please attach a reminder.
- * [fix] is a modification for users (name the switch according to the manufacturer, localized text), it is attached as it is, and the model is passed on to users.
+ * When a key in an action is rejected by the system for insufficient injection permission (see [com.wangzan101.ultronpro.core.device.shell.KeyInjection]), the result of rewriting it to the model:
+ * If it fails, replace it with the error code [REASON], clearly stating that the system rejected it and retries were useless; Successfully (I did it by another route) Here's a reminder.
+ * [fix] is a modification for users (switch named by the vendor, localized text), attached as-is, and the model is passed on to the user.
  */
 object KeyInjectDenied {
     const val REASON = "key_inject_denied"

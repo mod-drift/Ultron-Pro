@@ -7,14 +7,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * Where time is spent in a tool call: waiting for the interface to stabilize ([settleMs]), typing paragraph by paragraph ([typeMs]), reading the control tree,
- * Take screenshots of the model, recognize the text on the screen, and the action itself (inject gestures, buttons, [Part.Gesture]). The execution entry is installed one (coroutine context) for each call,
- * The core and port are recorded in these places respectively; nothing is recorded when they are not installed (called elsewhere). Only enter the running record to see where the slowness is.
+ * Where time is spent in a single tool call: waiting for the interface to stabilize ([settleMs]), typing segment by segment ([typeMs]), reading the control tree,
+ * Screenshots are taken to the model, screen recognition text, and the actions themselves (injecting gestures and keys, [Part.Gesture]). Execution entry is installed once at a time (coroutine context),
+ * The core and port are marked in these areas separately; If not installed (called elsewhere), nothing is remembered. Only the runtime records are entered to see where the steps are slow.
  *
- * The items do not overlap with each other: only the outermost item is counted if it is nested within another item (waiting for the screen to stop before reading the screen or recognizing words in the interface).
- * So the sum of the items does not exceed the time of this call. The rest is to find the control, check, and spell out the results.
+ * Items do not overlap: only the outermost item is counted as the outermost item (such as screen reading or character recognition in the interface, waiting for the screen to pause).
+ * So the total time spent on this call doesn't exceed the total time; the rest is finding controls, verifying, and piecing the results.
  *
- * [nanoTime] is the clock used for timing, and the test is changed to a controllable one.
+ * [nanoTime] is a clock used for timing; the test has been changed to a controllable one.
  */
 class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractCoroutineContextElement(StepTimer) {
     enum class Part { Settle, Type, Read, Shot, Ocr, Gesture }
@@ -27,7 +27,7 @@ class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractC
     val typeMs: Long get() = ms(Part.Type)
 
     companion object Key : CoroutineContext.Key<StepTimer> {
-        /** The time consumption of [block] is recorded in [part]; the time spent in another item is not recorded. */
+        /** [block] is recorded as [part]; Those placed in another category are not recorded. */
         suspend fun <T> measure(part: Part, block: suspend () -> T): T {
             val t = coroutineContext[StepTimer] ?: return block()
             if (t.depth.getAndIncrement() > 0) return try { block() } finally { t.depth.decrementAndGet() }
@@ -40,10 +40,10 @@ class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractC
             }
         }
 
-        /** Wait for the interface to be stable and wait for the interface to change. */
+        /** Wait for interface stability and interface changes. */
         suspend fun <T> settle(block: suspend () -> T): T = measure(Part.Settle, block)
 
-        /** Type paragraph by paragraph like a human. */
+        /** Typing paragraph by paragraph like a human. */
         suspend fun <T> typing(block: suspend () -> T): T = measure(Part.Type, block)
     }
 }

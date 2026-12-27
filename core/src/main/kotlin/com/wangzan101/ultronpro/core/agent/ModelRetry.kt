@@ -5,14 +5,14 @@ import com.wangzan101.ultronpro.core.net.RateLimitGovernor
 import kotlinx.coroutines.delay
 
 /**
- * Whether to try again and how long to wait for a temporary failure of the same model in a call. The task main loop ([ModelCaller]) and the front desk ([RetryingChatModel]) share this,
- * Don’t write each one.
+ * Should we try again for a temporary fault on the same model in a single call, and how long should we wait? The main task loop ([ModelCaller]) and the front end ([[RetryingChatModel]) share this portion,
+ * Do not write each one's own style.
  *
- * - The current limit (429) is recorded in the process-level cooling ([RateLimitGovernor]), and other tasks, front desks, and subagents wait together; [beforeSend] waits until the next time it is sent, and does not sleep at the same time.
- * Only one chance will be given when there are members or backup replacements ([hasNext]) later. If the Retry-After exceeds [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS], it will be directly exchanged;
- * The model at the beginning of the next call will take this long to cool down. If there is a model that does not have to wait this long, change it first ([skipCooling]).
- * - For other temporary failures (5xx, network, stream interruption, bad frames in the stream, agent failure to connect), press [RetryPolicy.delayFor] to retreat, followed by [pause], etc.
- * - All controlled by [RetryPolicy.taskWaitBudgetMs]: the caller passes how long it has waited for this round.
+ * - Rate limiting (429) is recorded in process-level cooldown ([RateLimitGovernor]), other tasks, foreground, sub-agents, etc.; Before the next post, wait [beforeSend] enough, no other sleep.
+ *   If there are other members or backup players available for swapping ([hasNext]), only one chance is given; if Retry-After exceeds [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS], they are directly traded;
+ *   Next time you call the model at the beginning, it will be cooled for this long; if there are others who won't have to wait so long, replace it first ([skipCooling]).
+ * - For other temporary failures (5xx, network, stream disconnection, broken frames in streams, proxy connection failure), use [RetryPolicy.delayFor] to avoid them, and use [pause], etc.
+ * - All receivers [RetryPolicy.taskWaitBudgetMs] pipes: how long has the caller waited for this round?
  */
 internal class ModelRetry(
     private val policy: RetryPolicy,
@@ -23,7 +23,7 @@ internal class ModelRetry(
     var retries = 0
         private set
 
-    /** The milliseconds to wait before trying again after [e] is issued; no more attempts (not a temporary failure, the number of times or the waiting limit has been reached) is null. [waited] is the time this round has waited for retries. */
+    /** After [e] is left, the milliseconds to wait before trying again; No more attempts (not a temporary failure, number of attempts, or waiting limit) are null. [waited] is the time that has been waited for this round to retry. */
     fun waitAfter(e: ModelError, model: String, waited: Long): Long? {
         val wait = if (e is ModelError.RateLimited) {
             val wait = RateLimitGovernor.reportRateLimited(model, e.retryAfterMs)
@@ -38,29 +38,29 @@ internal class ModelRetry(
         return wait
     }
 
-    /** Wait for the time given by [waitAfter]: the cooling of the current limit is done by [beforeSend] before the next send. Here we only wait for the rest to back off. The cancellation coroutine ends here. */
+    /** Wait for [waitAfter] time: the cooldown for current limiting is from [beforeSend] before the next release, and here only the rest wait for evasion. The cancellation of coroutines is thus complete. */
     suspend fun pause(e: ModelError, wait: Long) {
         if (e !is ModelError.RateLimited) delay(wait)
     }
 
     companion object {
-        /** When there are group members or backups that can be replaced later, only one 429 retry opportunity will be given to the current model to avoid exhausting the waiting budget in single model cooling. */
+        /** Later, when group members or backup are available, the current model is given only one 429 retry chance, avoiding exhausting the budget during single-model cooling. */
         private const val RATE_LIMIT_FAILOVER_RETRIES = 1
-        /** When there are group members or backups that can be replaced later, the Retry-After section will be switched directly. */
+        /** If there are still group members or backup swaps later, after this Retry-After period, switch directly. */
         private const val RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS = 5_000L
 
         /**
-         * [model] cools more than [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS], and there's no more cooling in the [later] behind it: wait for it, ask for the back.
-         * Do not skip the subsequent cooldowns if they are longer, so as not to change to the longer one.
+         * [model] needs to wait longer than [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS], and the following [later] has cooldowns that do not exceed this section: Let's not wait for it first, ask the next one.
+         * Later cooldowns are not skipped when waiting longer, so you don't have to switch to the one that waits longer.
          */
         fun skipCooling(model: String, later: List<String>): Boolean =
             RateLimitGovernor.remainingMs(model) > RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS &&
                 later.any { RateLimitGovernor.remainingMs(it) <= RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS }
 
-        /** Before sending the request: If this model hits 429, wait for the global cooling window to pass (return immediately if not cooled down). */
+        /** Before requesting: If this model hits 429, wait for the global cooldown window to pass (if not cooled, it will return immediately). */
         suspend fun beforeSend(model: String) = RateLimitGovernor.awaitClear(model)
 
-        /** Request successful: Clear the cooldown of this model. */
+        /** Request successful: Clear cooldown for this model. */
         fun succeeded(model: String) = RateLimitGovernor.reportSuccess(model)
     }
 }

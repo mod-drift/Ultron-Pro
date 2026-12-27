@@ -11,21 +11,21 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * "Recently Open" line:Search written as "Search:<Word>」(Subtitles are the search engine.),The page is the title.(Use website name when unable to read)And the website name.
- * [host] is the host name of the web page (used for drawing icons), and the search is null.
+ * The "Recently Opened" line: search is written as "Search:" <Words>(subtitle is the search engine), and the webpage is the title (use the website name if unreadable) and the website name.
+ * [host] is the hostname of the webpage (used for drawing icons), and searches for null.
  */
 data class RecentItem(val url: String, val title: String, val subtitle: String, val host: String?, val search: Boolean, val openedAtMs: Long)
 
-/** When typing, the following association: [search] means that the entered sentence is searched using the current search engine, otherwise [url] is opened. */
+/** When entering, the following association is: [search] is really the sentence you entered using the current search engine; otherwise, it opens [url]. */
 data class Suggestion(val title: String, val subtitle: String, val url: String, val search: Boolean, val host: String?)
 
-/** Arrangement on the start page: recently opened, input association, relative time. They are all pure functions, and the names are given by the caller according to the host name (see [SiteLooks.face]). */
+/** Layout on the start page: Recently Opened, Enter Association, Relative Time. All are pure functions, and the name is given by the caller according to the host name (see [SiteLooks.face]). */
 object StartPageModel {
     val RECENT_SOURCE: String get() = tr(R.string.browser_recent_source)
-    /** The most recently opened items in Lenovo. */
+    /** At most, only a few have been opened recently in Lenovo. */
     const val MAX_RECENT_SUGGESTIONS = 5
 
-    /** Recently opened in a row: only the most recent one of the same URL (not counting the # following) is kept, with the most recent first. */
+    /** Recently opened in rows: For the same URL (excluding #), only the most recent one is left, with the most recent listed first. */
     fun recentRows(
         pages: List<RecentPage>,
         nameOf: (String) -> String,
@@ -45,7 +45,7 @@ object StartPageModel {
     }
 
     /**
-     * Association when typing: The first item is the sentence itself - open it like a URL, and use [engine] to search for the rest; the second item is the recently opened title or URL containing this sentence (regardless of case).
+     * Input associations: The first is the sentence itself—like opening a URL, searching the rest with [engine]; The following is the recently opened title or URL containing this sentence (case-insensitive).
      * Empty input has no association.
      */
     fun suggestions(input: String, recent: List<RecentItem>, engine: SearchEngineSpec = SearchEngine.Bing): List<Suggestion> {
@@ -61,7 +61,7 @@ object StartPageModel {
         return listOf(first) + hits
     }
 
-    /** The time is "just" "10" "Today" "11:20" "Tyday" "10 month 21" (not this year's festivities) */
+    /** Relative time: "Just now," "10 minutes ago," "Today 11:20," "Yesterday," "October 21," not included in this year's year. */
     fun relativeTime(atMs: Long, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val diff = nowMs - atMs
         if (diff in 0 until 60_000) return tr(R.string.browser_just_now)

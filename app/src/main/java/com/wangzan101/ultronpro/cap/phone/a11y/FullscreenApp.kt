@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.cap.phone.a11y
 
-/** The range (pixels) of the foreground App window on the screen. */
+/** The range (pixels) of the foreground app window on the screen. */
 data class AppBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 /** Fullscreen means a main-display app covers the screen with the status bar hidden.

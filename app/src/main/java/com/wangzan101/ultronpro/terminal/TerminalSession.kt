@@ -14,7 +14,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
-/** Ring buffer: keep the most recent [cap] bytes, from which the UI will rebuild the screen when reattaching. */
+/** Ring buffer: Keeps the most recent [cap] bytes, reconstructing the screen from here when the UI is reattached. */
 class TerminalRingBuffer(private val cap: Int) {
     private val buf = ByteArray(cap)
     private var start = 0
@@ -53,19 +53,19 @@ class TerminalRingBuffer(private val cap: Int) {
         return out
     }
 
-    /** The oldest number of bytes discarded; 0 means that the content from the beginning of the session is still there. */
+    /** The oldest byte lost to the count; 0 means the content from the start of the session is still present. */
     @Synchronized
     fun droppedBytes(): Long = dropped
 }
 
 /**
- * A user terminal session: shell process, output buffering, input and history.
- * Output goes to both the ring buffer (for the reattached interface) and [output] (for the currently viewing interface).
+ * A session on a user terminal: shell processes, output buffers, input, and history.
+ * Output simultaneous loop buffer (for reattached interfaces) and [output] (for the interface currently viewed).
  */
 class TerminalSession internal constructor(
     val conversationId: String,
     val title: String?,
-    /** The frozen network status when the session is started; changing the settings midway only affects new sessions. */
+    /** Frozen network status at session startup; Mid-course changes only affect new sessions. */
     val network: Boolean,
     private val shell: SandboxShell,
     scope: CoroutineScope,
@@ -79,16 +79,16 @@ class TerminalSession internal constructor(
     val exitCode: StateFlow<Int?> = _exitCode.asStateFlow()
 
     private val ring = TerminalRingBuffer(1 shl 20)
-    // The interface cannot follow the side of the time-reading output at once, without throwing the pieces: the missing piece will leave a section on the screen, and may cut the transliteration sequence or half the UTF-8 word.
-    // When you wait, the output pipe is full, the sandbox side stops, and the input and window size are to be processed by the interface. No interface varies between emit and enters a circle buffer
+    // The interface can't keep up with the side of the read-to-read output side, so don't drop blocks: discarding blocks will leave a segment missing on the screen and may even cut off escape sequences or half a UTF-8 character.
+    // While waiting, the output pipeline is full, the sandbox stops, and input and window size changes are only processed when the interface is ready to be restored. No interface when viewing, emit is unequal, only a ring buffer is inserted
     private val _output = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
     val output: kotlinx.coroutines.flow.SharedFlow<ByteArray> = _output
 
-    /** The lines entered by the user in this session; only in memory, not written to disk. */
+    /** Rows entered by the user in this session; Only in memory, not writing to the disk. */
     val history = ArrayDeque<String>()
 
     private val shellClosed = AtomicBoolean()
-    /** See [writeBytes]; built before [lifecycle], this thread must be closed when it ends. */
+    /** See [writeBytes]; Built before [lifecycle], this thread must be closed when it finishes. */
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "ultronpro-terminal-write").apply { isDaemon = true } }
     private val lifecycle = scope.launch {
         try {
@@ -141,20 +141,20 @@ class TerminalSession internal constructor(
     }
 
     /**
-     * The text written in shell is written in order of the session's own thread, with different callers: the top of the sandbox does not read the input when the interface is behind, the input pipe is filled
-     * Writing directly on the main thread will block the main thread, and it is also the main thread that receives the output, and both sides wait for each other. Those that cannot be written in (the session is closed) are discarded.
+     * Words written into the shell are written by the thread in the session in order, with different callers: when the interface is behind, the sandbox doesn't read input, and the input pipeline fills up.
+     * Writing directly on the main thread will freeze it, and the output will also be received by the main thread, with both sides equal. If you can't write (session is closed), discard it.
      */
     fun writeBytes(bytes: ByteArray) {
         runCatching { writer.execute { runCatching { shell.input.write(bytes); shell.input.flush() } } }
     }
 
-    /** The interface size has changed (screen rotation, font change, split screen); ultronrun will write the new row and column numbers into pty. */
+    /** The interface size has changed (screen rotation, font changes, split screen); ultronrun writes the new row and column count into pty. */
     fun resize(cols: Int, rows: Int) {
         if (cols !in 1..1000 || rows !in 1..1000) return
         runCatching { shell.resize(cols, rows) }
     }
 
-    /** Output from the beginning of the session to the present (the oldest over-buffered portion has been discarded). */
+    /** Output from session start to present (the oldest parts out of buffer have been lost). */
     fun snapshot(): ByteArray = ring.snapshot()
 
     fun droppedBytes(): Long = ring.droppedBytes()

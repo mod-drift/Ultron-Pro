@@ -16,7 +16,7 @@ import com.wangzan101.ultronpro.core.search.WebSearchProvider
 import com.wangzan101.ultronpro.core.search.YouSearch
 import java.util.Base64
 
-/** A search service’s own settings: address (only those users whose addresses need to be filled in) and keys. */
+/** A search service sets its own settings: address (only for the few companies that need to fill in the address) and the key. */
 data class WebSearchEntry(val endpoint: String = "", val apiKey: String = "")
 
 /** Whether Google Search grounding is available for the current main model. */
@@ -26,8 +26,8 @@ data class GroundingStatus(
 )
 
 /**
- * Web search settings. Off by default; the service is created only after the user explicitly selects the service provider, fills in the required information, and enables it.
- * The addresses and keys of each company are stored separately ([entries]), and switching service providers will not send the keys of one company to another.
+ * Web search settings. Off by default; Only after the user has clearly selected the service provider, filled in the required information, and enabled the service will the service be created.
+ * Each company's address and key are stored separately ([entries]), and the switching service provider does not send one company's key to another.
  */
 data class WebSearchConfig(
     val enabled: Boolean = false,
@@ -38,8 +38,8 @@ data class WebSearchConfig(
     val current: WebSearchEntry get() = entries[provider] ?: WebSearchEntry()
 
     /**
-     * The current issue of the selected company; can be saved as null. Those companies that must have a key will not be allowed to save it if they do not fill in the key (it does not matter whether they have opened it or not);
-     * The address is only checked when enabled.
+     * The problem with which company you choose at this moment; Can be saved as null. For those that require a key, those without the key are strictly prohibited from saving it (whether it's open or not);
+     * Addresses are only checked when enabled.
      */
     val problem: WebSearchProvider.Problem? get() = when {
         provider.keyRequired && current.apiKey.isBlank() -> WebSearchProvider.Problem.Key
@@ -65,9 +65,9 @@ class WebSearchSettings(
         val enabled = prefs.getBoolean(ENABLED, false)
         val saved = WebSearchProvider.of(prefs.getString(PROVIDER, null))
         if (saved != null) return WebSearchConfig(enabled, saved, stored, grounding)
-        // Pre-update settings: There was only one Search Endpoint Web site + Optional Key at that time. The address is the Exa, Jina interface, which one is the key and past
-        // The other sites have no corresponding service provider: You.com, but turn off the old key, not the old key
-        // This prevents the user from changing the search terms to another company and sending the key to another company without knowing it. The next time you save it, write it in a new way, and the old two keys will be deleted.
+        // Pre-upgrade setup: At that time, there was only one "search endpoint URL + optional key." The website is the official interface of Exa and Jina, which company it belongs to, and the key is in the past
+        // (They don't recognize the original request method, so after the upgrade, it can be used directly.) Other websites without corresponding service providers: revert to You.com but close them first, don't use old keys,
+        // This prevents users from rerouting search terms to another company or sending the keys to other companies without knowing them. Next time you save, write it as new, and delete the two old keys.
         val legacyEndpoint = prefs.getString(LEGACY_ENDPOINT, null).orEmpty()
         val official = legacyOfficial(legacyEndpoint)
         return when {
@@ -100,7 +100,7 @@ class WebSearchSettings(
         check(edit.commit()) { "Cannot save web search settings" }
     }
 
-    /** Reread the settings each time the task is closed; return null when it is closed, not filled in, or the configuration is damaged, and the task will only go through the browser. */
+    /** Reread settings for each task; If closed, incomplete, or configured corrupted, it returns null, and the task will only run through the browser. */
     fun service(): WebSearch? {
         val config = get()
         if (!config.enabled || config.problem != null) return null
@@ -117,7 +117,7 @@ class WebSearchSettings(
     }
 
     /**
-     * web_fetch is used to read web pages: it can always be fetched directly; when the web search is on and Ollama is selected, it will be fetched through Ollama (same key) first, and if it is not fetched, it will be fetched directly.
+     * web_fetch Uses to read web pages: always able to access directly; When web search is enabled and Ollama is selected, first use Ollama (same key); if not, go directly to it.
      * Reread settings for each task.
      */
     fun fetch(): WebFetch {
@@ -127,7 +127,7 @@ class WebSearchSettings(
         return FallbackFetch(OllamaFetch(config.current.apiKey), direct)
     }
 
-    /** Check whether the URL filled in before upgrading is the official interface of Exa and Jina. */
+    /** Is the URL you filled before upgrading the official interface of Exa or Jina? */
     private fun legacyOfficial(endpoint: String): WebSearchProvider? = when (WebSearch.parseEndpoint(endpoint)?.host) {
         "api.exa.ai" -> WebSearchProvider.Exa
         "s.jina.ai" -> WebSearchProvider.Jina
@@ -142,7 +142,7 @@ class WebSearchSettings(
         private const val PREFS = "web_search"
         private const val ENABLED = "enabled"
         private const val PROVIDER = "provider"
-        // Only one endpoint address and one key before upgrade; read only when moving and delete when saving
+        // Before the upgrade, there was only one endpoint URL and one key; Only read during migration and delete when saving
         private const val LEGACY_ENDPOINT = "endpoint"
         private const val LEGACY_API_KEY = "api_key_encrypted"
 

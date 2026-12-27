@@ -20,7 +20,7 @@ data class VolcRealtimeConfig(
     val model: String = MODEL,
     /** Tools are enabled only for an owned carrier call, never a briefing or connection test. */
     val enablePhoneDtmf: Boolean = false,
-    /** In-application voice call: The model is the front-end, with front-end user tools (dispatch, supplement, reply, cancel), [systemPrompt] only opens the task board during the opening period. */
+    /** In-app voice call: The model serves as the frontend, with user tools (dispatch, supplement, reply, cancel), [systemPrompt] only opening the task board. */
     val agentTools: Boolean = false,
     val protocol: CallVoiceProtocol = CallVoiceProtocol.VOLC_DUPLEX,
     /** [agentTools] The personality (title and personality level) used in the front desk description is the same as the front desk in chat. */
@@ -86,7 +86,7 @@ internal object VolcRealtimeProtocol {
     fun create(eventId: String, config: VolcRealtimeConfig): String = message("session.create", eventId) {
         putJsonObject("session") {
             put("model", config.model)
-            // The front desk indicates that the working panel (if any) is to be followed at the beginning of the session.
+            // The front desk instructions are at the front, and the opening task board (if any) is at the back.
             val instructions = if (config.agentTools) {
                 listOf(
                     DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text),
@@ -128,13 +128,13 @@ internal object VolcRealtimeProtocol {
         }
     }
 
-    /** Dial key tool; the description follows the language of this call: Chinese calls are used for Chinese calls, and English is used for other languages. */
+    /** Dial key tool; instructions follow the language of the call: use Chinese for Chinese calls, and use English for other languages. */
     fun phoneTools(languageTag: String? = null): JsonArray {
         val chinese = CallPolicy.isChineseLanguage(languageTag)
         return JsonArray(listOf(buildJsonObject {
             put("type", "function")
             put("name", DTMF_FUNCTION)
-            put("description", if (chinese) "When the telephone voice menu explicitly requires a key to be pressed, send a true telephone DTMF key; a number cannot replace a key. Press the current task and the menu selected for the hearing, without guessing on the password or the authentication code. Waiting for the tool result, the key button cannot be claimed to be successful if it fails." else "Send real telephone DTMF keypad tones when an automated phone menu explicitly asks for keypad input; speaking digits aloud cannot replace keypad tones. Only choose options matching the current task and heard menu, never guess passwords or verification codes, and wait for the tool result without claiming success on failure.")
+            put("description", if (chinese) "Send real phone DTMF keystrokes when the phone voice menu explicitly asks for a keystroke; spoken numbers do not substitute for keystrokes. Just follow this mission and the menu choices you hear, no password or verification code guessing. Wait for tool results and do not claim keystroke success on failure." else "Send real telephone DTMF keypad tones when an automated phone menu explicitly asks for keypad input; speaking digits aloud cannot replace keypad tones. Only choose options matching the current task and heard menu, never guess passwords or verification codes, and wait for the tool result without claiming success on failure.")
             putJsonObject("parameters") {
                 put("type", "object")
                 putJsonObject("properties") {
@@ -143,7 +143,7 @@ internal object VolcRealtimeProtocol {
                         put("pattern", "^[0-9*#]{1,32}$")
                         put("minLength", 1)
                         put("maxLength", MAX_DTMF_DIGITS)
-                        put("description", if (chinese) "Ordered telephones can only be sent in a zero-9, *, #, up to 32." else "Sequential telephone keypad digits to send; only 0-9, *, and # are allowed, up to 32 characters.")
+                        put("description", if (chinese) "The phone buttons sent in sequence can only contain 0-9, *, #, up to 32." else "Sequential telephone keypad digits to send; only 0-9, *, and # are allowed, up to 32 characters.")
                     }
                 }
                 put("required", JsonArray(listOf(JsonPrimitive("digits"))))
@@ -152,7 +152,7 @@ internal object VolcRealtimeProtocol {
         }))
     }
 
-    /** The operator telephone package: Dial key + telephone front desk (only please call owner). */
+    /** The complete set of tools in the operator's phone: dialing keys + telephone front desk (only asking the owner). */
     fun phoneCallTools(languageTag: String? = null) = JsonArray(phoneTools(languageTag) + DeskTools.specs(DeskToolSet.Phone))
 
     fun toolResults(eventId: String, results: List<Pair<String, JsonObject>>): String =
@@ -175,13 +175,13 @@ internal object VolcRealtimeProtocol {
             digits.all { it in '0'..'9' || it == '*' || it == '#' }
     }
 
-    /** The user tool name of the front desk; only these are recognized for in-app voice calls (plus buttons). */
+    /** The user tool name at the front desk; only these names (plus buttons) are recognized for in-app voice calls. */
     val deskToolNames: Set<String> = DeskTools.specs(DeskToolSet.User).map { it.string("name")!! }.toSet()
 
-    /** The name of the telephone reception desk (only the owner is requested); this is the only one that is recognized by the operator on the telephone (plus the key). */
+    /** The name of the tool at the front desk of the phone (only the owner is requested); the operator's phone only recognizes this (plus buttons). */
     val phoneDeskToolNames: Set<String> = DeskTools.specs(DeskToolSet.Phone).map { it.string("name")!! }.toSet()
 
-    /** Parameters of the front-end tool: only the fields listed in the description can be used, the values ​​are all strings, and all required fields are present and not empty. The upper limit of word count is controlled during execution (the original words are not truncated, and the rest are truncated). */
+    /** Parameters of the front-end tool: only the fields listed in the description can be used, the values are all strings, and all required fields are present and not empty. The upper limit of word count is controlled during execution (the original words are not truncated, and the rest are truncated). */
     fun validDeskArguments(name: String, arguments: JsonObject): Boolean {
         val parameters = (DeskTools.specs(DeskToolSet.User) + DeskTools.specs(DeskToolSet.Phone)).firstOrNull { it.string("name") == name }
             ?.get("parameters") as? JsonObject ?: return false

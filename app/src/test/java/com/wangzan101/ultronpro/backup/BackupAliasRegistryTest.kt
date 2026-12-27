@@ -8,31 +8,31 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Encrypted files are registered by two manual tables ([BackupEngine.ENCRYPTED_FILES], etc., [BackupPrefs.encryptedKeys]).
- * I added an encrypted storage but forgot to register it. When exporting, it will be included in the package as ciphertext, and the new Keystore cannot be opened after changing machines.
+ * 加密文件靠两张手工表登记（[BackupEngine.ENCRYPTED_FILES] 等、[BackupPrefs.encryptedKeys]）。
+ * 新增一个加密存储却忘了登记，导出时它会以密文进包，换机后新 Keystore 解不开。
  *
- * Here. app All in the main code `KeystoreKeyCipher(...)` call, decipher the aliases (in literally, in this document or in the case of `Class Name.Constant` Pointed at.
- * `const val`, the default alias when no parameters are passed), check that each one has been registered, or write the reason for not backing up in [NOT_BACKED_UP].
- * Unresolved calls also fail: the alias must be visible to this test.
+ * 这里扫 app 主代码里所有 `KeystoreKeyCipher(...)` 的调用，把别名解析出来（字面量、本文件或 `类名.常量` 指向的
+ * `const val`、不传参时的默认别名），核对每一个都已登记，或在 [NOT_BACKED_UP] 里写明不进备份的原因。
+ * 解析不了的调用也算失败：别名必须能被这条测试看到。
  *
- * The ciphertext value in the preference is only registered in [BackupPrefs.encryptedKeys]: Here it is also checked that each storage of SharedPreferences written with cipher has a key in the table.
- * There are no outdated keys in the table that have no writers, and the system backup rules (two copies of xml, three sections) are consistent with [BackupEngine.SECRET_FILES].
+ * 偏好里的密文值只登记在 [BackupPrefs.encryptedKeys]：这里还核对每个用 cipher 写 SharedPreferences 的存储都在表里有键、
+ * 表里没有已无写入方的过时键，以及系统备份规则（两份 xml、三段）和 [BackupEngine.SECRET_FILES] 一致。
  */
 class BackupAliasRegistryTest {
 
-    /** Aliases intentionally not included in the backup -> reason. */
+    /** 有意不进备份的别名 -> 原因。 */
     private val NOT_BACKED_UP = mapOf(
-        "ultronpro-call-recordings" to "call-recordings/ is the exclusion catalogue (large, service only)",
+        "ultronpro-call-recordings" to "call-recordings/ 是排除目录（体积大，只服务本机）",
     )
 
     private val srcRoot = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
     private val sources: List<File> = srcRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     private val callRegex = Regex("""(?<!fun )\bKeystoreKeyCipher\(\s*([^()]*?)\s*\)""")
-    private val defaultRegex = Regex("""fun\s+KeystoreKeyCipher\(\s*alias:\s*String\s*=\s*"([^"]+)"""")"
+    private val defaultRegex = Regex("""fun\s+KeystoreKeyCipher\(\s*alias:\s*String\s*=\s*"([^"]+)"""")
 
     private fun constIn(file: File, name: String): String? =
-        Regex("""const\s+val\s+$name\s*=\s*"([^"]+)"""").find(file.readText())?.groupValues?.get(1)"
+        Regex("""const\s+val\s+$name\s*=\s*"([^"]+)"""").find(file.readText())?.groupValues?.get(1)
 
     private fun resolve(file: File, arg: String): String? {
         Regex("^\"([^\"]+)\"$").find(arg)?.let { return it.groupValues[1] }
@@ -54,7 +54,7 @@ class BackupAliasRegistryTest {
         val registered = BackupEngine.FILE_ALIASES + BackupPrefs.encryptedKeys.values.flatten().map { it.alias }
         val unresolved = mutableListOf<String>()
         val used = mutableMapOf<String, String>()
-        // Backup engine builds its own cipher by a different name in the watch, not a new encryption memory
+        // 备份引擎自己按表里的别名建 cipher，不算新的加密存储
         sources.filter { it.parentFile.name != "backup" }.forEach { file ->
             callRegex.findAll(file.readText()).forEach { m ->
                 val arg = m.groupValues[1]
@@ -81,7 +81,7 @@ class BackupAliasRegistryTest {
         }
     }
 
-    /** Registration keys that appear as string literals in the file (integer key `"k"`, prefix `"k...`). */
+    /** 文件里以字符串字面量出现过的登记键（整键 `"k"`，前缀 `"k...`）。 */
     private fun mentionsRegisteredKey(text: String): Boolean =
         BackupPrefs.encryptedKeys.values.flatten().any {
             when (it) {
@@ -91,8 +91,8 @@ class BackupAliasRegistryTest {
         }
 
     /**
-     * Every memory "written with cipher and written with SharedPreferences" is registered in [BackupPrefs.encryptedKeys].
-     * The key name is passed in by the caller (such as MediaServiceKeys), and each file that constructs it is checked.
+     * 每个「既用 cipher 加密、又往 SharedPreferences 写」的存储，都要在 [BackupPrefs.encryptedKeys] 里登记它写的键。
+     * 键名由调用方传进来的（如 MediaServiceKeys），就核对每个构造它的文件。
      */
     @Test fun everyStoreThatEncryptsIntoSharedPreferencesHasItsKeysRegistered() {
         val writers = mainSources.filter { f ->
@@ -116,7 +116,7 @@ class BackupAliasRegistryTest {
         )
     }
 
-    /** Each key in the table also has a write method (appears as a string literal in the main code other than backup/), and the registration is deleted when the storage is deleted. */
+    /** 表里每个键都还有写入方（以字符串字面量出现在 backup/ 以外的主代码里），删掉存储时一并删登记。 */
     @Test fun everyRegisteredPrefKeyStillHasAWriter() {
         val text = mainSources.joinToString("\n") { it.readText() }
         val stale = registeredPrefKeys().filterNot { text.contains("\"$it") }
@@ -133,7 +133,7 @@ class BackupAliasRegistryTest {
             .map { "${it.getAttribute("domain")}:${it.getAttribute("path")}" }
     }
 
-    /** The three sections of system backup rules (cloud backup and device migration starting from Android 12, Android 11 and below) have the same list; only cloud backup does not include runs/ (size limit). */
+    /** 系统备份规则三段（安卓 12 起的云备份、设备迁移，安卓 11 及以下）同一份清单；只有云备份另不带 runs/（大小上限）。 */
     @Test fun systemBackupRulesAgreeAndExcludeEverySecretFile() {
         val cloud = excludes("data_extraction_rules.xml", "cloud-backup")
         val transfer = excludes("data_extraction_rules.xml", "device-transfer")

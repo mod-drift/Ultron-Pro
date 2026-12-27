@@ -51,13 +51,13 @@ internal fun SkillReadingView(markdown: String) {
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.hair))
             for ((title, contents) in remember(blocks) { readingSections(blocks) }) {
                 val label = title?.text?.text.orEmpty()
-                val caution = label.startsWith("It's a place where you can make mistakes")
+                val caution = label.startsWith("Places prone to error")
                 val icon = when {
-                    label.startsWith("The entrance") -> UltronProIcons.Pin
-                    label.startsWith("Steps") -> UltronProIcons.Route
+                    label.startsWith("entrance") -> UltronProIcons.Pin
+                    label.startsWith("steps") -> UltronProIcons.Route
                     caution -> UltronProIcons.Info
-                    label.startsWith("How do you get it done?") -> UltronProIcons.Check
-                    label.startsWith("When to stop, give it to the user") -> UltronProIcons.Hand
+                    label.startsWith("How is it considered successful?") -> UltronProIcons.Check
+                    label.startsWith("When to stop and hand it over to the user") -> UltronProIcons.Hand
                     else -> null
                 }
                 val panel = if (caution) Modifier.background(c.warnSoft, UltronProShapes.Tile).padding(12.dp) else Modifier
@@ -68,7 +68,7 @@ internal fun SkillReadingView(markdown: String) {
                         Text(title.text, Modifier.semantics { heading() }, style = UltronProType.BodyStrong, color = c.ink)
                     }
                     for (block in contents) {
-                        if (block is MdBlock.ListBlock && block.start != null && label.startsWith("Steps")) {
+                        if (block is MdBlock.ListBlock && block.start != null && label.startsWith("steps")) {
                             StepList(block, block.start, body)
                         } else {
                             MarkdownBlocks(listOf(block), body)

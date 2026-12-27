@@ -27,14 +27,14 @@ import java.lang.reflect.Proxy
 import kotlin.system.exitProcess
 
 /**
- * Internal Assistant process entry. ULTRON-PRO started with the current wireless debugging (exec: service for adbd) as shell:
- * `CLASSPATH=<base.apk> app_process /system/bin --nice-name=<Package Name>:helper com.wangzan101.ultronpro.shell.HelperMain <Package Name> <UltronPro It's... uid> <Signing fingerprints>`,
- * One-time password reads a line from standard input (see [HelperHandoff.command]). The computer also runs from the USB debugging to "start with the computer" script, with the same command and parameters
- * (See [HelperHandoff.usbScript]); It is also used as a shell on a rooted phone via `su 2000 -c` (see [HelperHandoff.rootCommand]).
+ * Entry point to the built-in assistant process. ULTRON-PRO is launched as a shell through local wireless debugging (adbd's exec: service):
+ * 'CLASSPATH=<base.apk> app_process /system/bin --nice-name=<Package name>:helper com.wangzan101.ultronpro.shell.HelperMain <Package name> <ULTRON-PRO's uid> <Signature fingerprint>',
+ * One-time password reads one line from standard input (see [HelperHandoff.command]). This is the same script that starts when the computer runs the "Start with Computer" script via USB debugging, with the same commands and parameters
+ * (see [HelperHandoff.usbScript]); Rooted phones are also created as shell `su 2000 -c` (see [HelperHandoff.rootCommand]).
  *
- * The privilege logic is all in [ShellService]; here it is only responsible for handing over its Binder to ULTRON-PRO and not exiting after the ULTRON-PRO process ends:
- * Undo the changes left by ULTRON-PRO and re-transmit them when ULTRON-PRO starts up again. When ULTRON-PRO has not come back for a while after its death, and the wish ([RestoreWish]) it handed over to it is about to be restored,
- * Write its accessibility service back to the system list, and then pull up its process through the handover provider (see [HelperRestorePolicy]).
+ * The logic of privilege is all in [ShellService]; Here, only the binder is handed over to ULTRON-PRO, and the process does not exit after the ULTRON-PRO process ends:
+ * Removing the changes left by ULTRON-PRO and rehanding over when ULTRON-PRO is revived. ULTRON-PRO hasn't returned for a while after death, and when the wish it handed over ([RestoreWish]) is about to be raised,
+ * Write its accessibility service back to the system list, then use the provider for handover to pull up its process (see [HelperRestorePolicy]).
  */
 object HelperProcess {
     private const val TAG = "UltronProHelper"
@@ -48,7 +48,7 @@ object HelperProcess {
         val packageName = args[0]
         val appUid = args[1].toIntOrNull() ?: exitProcess(2)
         val certPin = args[2]
-        // Close: standard input is used only for passwords
+        // Close after reading: Standard input is only used to pass passwords
         val launchNonce = runCatching { System.`in`.bufferedReader().readLine()?.trim() }.getOrNull()
         runCatching { System.`in`.close() }
         if (launchNonce.isNullOrEmpty()) {
@@ -56,10 +56,10 @@ object HelperProcess {
             exitProcess(2)
         }
         if (HelperHandoff.mustDropRoot(Process.myUid())) relaunchAsShell(packageName, appUid, certPin, launchNonce)
-        // ShellContext must have a main thread Looper when building its own ActivityThread
+        // When ShellContext creates an ActivityThread, it must have a main thread Looper
         Looper.prepareMainLooper()
         val service = ShellService(allowedUid = appUid)
-        // For apps that were killed in mute mode last time and did not have time to recover, please return the sound first.
+        // Last time, the app was killed in silent mode and couldn't be restored in time, so first restore the audio
         service.recoverMuted()
         val helper = Helper(service, packageName, appUid, certPin)
         helper.start(launchNonce)
@@ -67,9 +67,9 @@ object HelperProcess {
     }
 
     /**
-     * Assistant started by root (uid 0): adbd itself is started by wireless debugging when root (adb root, root debugging is enabled in ROM).
-     * and root mode, which is transferred from UserService (see [ShellService.startShellHelper]). ULTRON-PRO only receives help from shell.
-     * Binder recognizes the identity of the process when it opens /dev/binder. Changing the uid in this process does not count: first drop to shell, then start another assistant as shell and give it the password.
+     * Assistant with root (uid 0): adbd itself is wirelessly debugged when root is enabled on root (adb root, ROM is enabled for root debugging),
+     * and Shizuku's root mode starting from UserService (see [ShellService.startShellHelper]). ULTRON-PRO only accepts assistants provided by the shell.
+     * Binder recognizes the identity of the process when opening /dev/binder. Changing the uid in this process does not count: first downgrade to shell, then create a new assistant as a shell and pass the password to it.
      */
     private fun relaunchAsShell(packageName: String, appUid: Int, certPin: String, nonce: String): Nothing {
         try {
@@ -95,17 +95,17 @@ object HelperProcess {
         private val context: Context = ShellContext.create()
         private val authority = HelperHandoff.authority(packageName)
         private val userId = appUid / PER_USER_RANGE
-        /** Handover and ULTRON-PRO death processing are all arranged on this thread, without interleaving with each other or blocking the main thread. */
+        /** Handoffs and ULTRON-PRO death handling are all arranged on this thread, with no interlocking or blocking of the main thread. */
         private val worker = Handler(HandlerThread("helper-handoff").apply { start() }.looper)
-        /** Password for next handover (reissued when ULTRON-PRO was accepted last time). */
+        /** Password for the next handover (replaced when ULTRON-PRO received it last time). */
         private var nonce: String? = null
-        /** The token handed to us by the ULTRON-PRO process; null means ULTRON-PRO is not available now. */
+        /** The ULTRON-PRO process handed us the token; Null means ULTRON-PRO is no longer available. */
         private var appToken: IBinder? = null
         private var retrying = false
-        /** The last wish handed in by ULTRON-PRO; the assistant does nothing when it first wakes up. */
+        /** ULTRON-PRO's final wish; The assistant does nothing when he first gets up. */
         private var wish = RestoreWish.NONE
         private val restorePolicy = HelperRestorePolicy()
-        /** Every time ULTRON-PRO dies, add one: during the moment of waiting, ULTRON-PRO comes back and dies again, and the previous wait is invalid. */
+        /** Each time ULTRON-PRO dies, add one: during the wait, ULTRON-PRO returns and dies again, so the previous wait is nullified. */
         private var deaths = 0
 
         init {
@@ -121,7 +121,7 @@ object HelperProcess {
         fun start(launchNonce: String) = worker.post {
             when (deliver(launchNonce)) {
                 Outcome.Accepted -> {
-                    // ULTRON-PRO accepted this one: all previous (or remaining) helper instances should go
+                    // ULTRON-PRO accepted this one: all previously started (or residual) assistant instances should be gone
                     killOtherInstances()
                     watchUid()
                 }
@@ -132,11 +132,11 @@ object HelperProcess {
 
         private enum class Outcome { Accepted, Rejected, Failed }
 
-        /** Get the provider of ULTRON-PRO via ActivityManager (same as `content call`), and hand over the Binder and self-reported uid/pid. */
+        /** ActivityManager uses ULTRON-PRO's provider (same as `content call`) to hand over the binder and self-reported uid/pid. */
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         private fun deliver(n: String?): Outcome {
             if (n == null) return Outcome.Rejected
-            // Package name and uid may be occupied by other re-mounted App: signature not valid for Binder, unmodified exit
+            // The package name and uid may be occupied by other reinstalled apps: if the signature doesn't match, don't submit the binder, and undo the changes to exit
             if (!signedAsPinned()) {
                 UltronProLog.e(TAG, "$packageName is missing or not signed with the pinned certificate; exiting")
                 runCatching { service.releaseAll() }
@@ -154,7 +154,7 @@ object HelperProcess {
                 return Outcome.Failed
             } ?: return Outcome.Failed
             try {
-                // authority may only belong to one package; check that Binder is not handed over to ULTRON-PRO outside App
+                // An authority with the same name can only belong to a package; Better to check and not hand over Binder to any app other than ULTRON-PRO
                 val info = holder.javaClass.getField("info").get(holder) as? ProviderInfo
                 if (info == null || info.packageName != packageName || info.applicationInfo?.uid != appUid) {
                     UltronProLog.e(TAG, "provider $authority does not belong to $packageName/$appUid")
@@ -173,7 +173,7 @@ object HelperProcess {
                         putLong(HelperHandoff.KEY_GAVE_UP_AT, r.gaveUpAtMs)
                     }
                 }
-                // provider with AttributionSource only from Android 12; earlier systems cannot be handed over
+                // Provider calls with AttributionSource have only been available since Android 12; Earlier systems couldn't be handed over
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     UltronProLog.w(TAG, "handoff needs Android 12+")
                     return Outcome.Failed
@@ -209,7 +209,7 @@ object HelperProcess {
             }
         }
 
-        /** The ULTRON-PRO process is gone: the screen, mute, and clipboard changes it created are removed (the same as when the service ended), and the assistant itself remains. */
+        /** The ULTRON-PRO process is gone: the screen, mute, and clipboard changes it created were removed (just like when the service ended), and the assistant itself remained. */
         private fun onAppDied(token: IBinder) {
             if (appToken !== token) return
             appToken = null
@@ -224,9 +224,9 @@ object HelperProcess {
         }
 
         /**
-         * ULTRON-PRO is not back yet: it's the last thing it wants
-         * Re-handover: When you take the provider of ULTRON-PRO, the system will start its process (the provider is not subject to background startup restrictions and does not display the interface).
-         * The Application is created as usual, and capsules and other services follow. The shell can get the provider of any App (the same path used by the `content` command).
+         * ULTRON-PRO has been dead for a while and hasn't returned: whether to pull or not depends on its final wish. If you pull, first write back to accessibility services (the system will remove it if forcibly stopped),
+         * Then re-handover: When you take the ULTRON-PRO provider, the system will start the process (the provider is not restricted by background startup and does not display the interface).
+         * Applications are created as usual, capsules and other services follow suit. The shell can take any App's provider (the same path used by the `content` command).
          */
         private fun maybeRestore() {
             val now = System.currentTimeMillis()
@@ -244,7 +244,7 @@ object HelperProcess {
             redeliver(0)
         }
 
-        /** If forced to stop, the system will record the stopped mark; no guess will be made when the read fails, and the original exception recovery path will be maintained. */
+        /** Forced stopping will be marked as stopped by the system; If a read fails, it does not guess and maintains the original exception recovery path. */
         private fun forceStopped(): Boolean = runCatching {
             val info = context.packageManager.getApplicationInfo(packageName, 0)
             info.flags and android.content.pm.ApplicationInfo.FLAG_STOPPED != 0
@@ -253,7 +253,7 @@ object HelperProcess {
             false
         }
 
-        /** Add ULTRON-PRO accessibility back to the list of systems, open the total switch; no other service is moving. Failure is only to log and pull ULTRON-PRO (it will be repaired itself when it rises). */
+        /** Add ULTRON-PRO's accessibility services back to the system list and turn on the main switch; Other services remain untouched. If you fail, just log and still pull ULTRON-PRO (it will fix itself after it starts). */
         private fun restoreAccessibility() {
             val me = PermissionCommands.accessibilityService(packageName)
             val current = service.runCommand(PermissionCommands.READ_ACCESSIBILITY).getString("output")
@@ -273,20 +273,20 @@ object HelperProcess {
                 .invoke(context.packageManager, packageName, 0, userId)
             true
         }.getOrElse { t ->
-            // The package is not available until the exit; the reflection is not visible when it is not available, as if it is still there
+            // Only withdraw when the bag is gone; When the reflection is unavailable, it cannot be clearly seen, so it is pretended to still exist
             val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
             cause !is android.content.pm.PackageManager.NameNotFoundException
         }
 
         /**
-         * Staring at the uid of ULTRON-PRO: when the process restarts (from non-existence to any state), the system will report once, and then hand over the Binder again.
-         * The uid importance monitor of ActivityManager is used (PACKAGE_USAGE_STATS is required, the shell has it), and the callback is in the binder thread.
-         * When the registration fails, ULTRON-PRO will take care of the situation: before the handover, a new assistant will be created through adbd, and this will be terminated after the new one is accepted.
+         * Monitor ULTRON-PRO's uid: When the process restarts (from nonexistent to any state), the system will report once, and then the binder will be passed again.
+         * I used ActivityManager's uid importance monitoring (to PACKAGE_USAGE_STATS, the shell has it), and the callback was in the binder thread.
+         * If registration fails, ULTRON-PRO will cover for you: if you can't wait for the handover, adbd will create a new assistant, and once the new one is accepted, this will be closed.
          */
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         private fun watchUid() {
             runCatching {
-                // Create a context for a ActivityManager: registration system with a shell package name to check permissions by the caller package name
+                // Create an ActivityManager using the shell package name's context: During registration, the system verifies permissions by the caller's package name
                 val manager = ActivityManager::class.java.getDeclaredConstructor(Context::class.java, Handler::class.java)
                     .apply { isAccessible = true }.newInstance(context, worker)
                 val listenerClass = Class.forName("android.app.ActivityManager\$OnUidImportanceListener")
@@ -309,12 +309,12 @@ object HelperProcess {
             worker.post { if (appToken == null && !retrying) redeliver(0) }
         }
 
-        /** Re-interput; provider is not available for the time being, so try again a few times later, but not just wait for the next ULTRON-PRO to get up. */
+        /** Re-handover; The provider is temporarily unavailable. Try again after a while; if it still doesn't work, wait for the next ULTRON-PRO launch. */
         private fun redeliver(attempt: Int) {
             if (appToken != null) return
             when (deliver(nonce)) {
                 Outcome.Accepted -> retrying = false
-                // ULTRON-PRO does not recognize this assistant (has been reinstalled, unpaired, or has been replaced with a new one): Exit
+                // ULTRON-PRO no longer recognizes this assistant (reinstalled, unpaired, or replaced with a new one): exit
                 Outcome.Rejected -> exitProcess(0)
                 Outcome.Failed -> {
                     retrying = attempt + 1 < RETRY_DELAYS_MS.size
@@ -323,7 +323,7 @@ object HelperProcess {
             }
         }
 
-        /** The [packageName] that is now in the bag is still the same uid, the signature certificate fingerprint that was given by ULTRON-PRO at startup. It is not always consistent. */
+        /** The currently installed [packageName] still uses this UID, and the signature certificate fingerprint matches the one provided by ULTRON-PRO at startup. If you can't see clearly, you treat it as inconsistent. */
         @SuppressLint("DiscouragedPrivateApi")
         private fun signedAsPinned(): Boolean = runCatching {
             val pm = context.packageManager
@@ -338,7 +338,7 @@ object HelperProcess {
             false
         }
 
-        /** Only processes with the same uid and the same process name are recognized: other app_processes cannot be accidentally damaged. */
+        /** Only processes with identical process names with the same uid are recognized: other app_process cannot be accidentally damaged. */
         private fun killOtherInstances() {
             val me = Process.myPid()
             val name = HelperHandoff.processName(packageName)

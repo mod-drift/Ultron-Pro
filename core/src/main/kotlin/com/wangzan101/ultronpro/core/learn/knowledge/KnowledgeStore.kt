@@ -4,22 +4,22 @@ import com.wangzan101.ultronpro.core.prompt.Feedback
 
 private val GENERIC = setOf("app", "apps", "web", "www", "site", "browser")
 
-// Too broad in Chinese: only when you're calling a name "opening a / into /" +, you're counting it
+// Too general Chinese words: only when "open/enter/go" + words are clearly named does it count as a hit ("setting an alarm" does not).
 private val GENERIC_ZH = setOf(
-    "Setup", "Measurement instrument", "Search", "Earth map", "Side machine", "Similar", "Nippon", "Time", "Tenki", "Music",
-    "viewer", "letter item", "short message", "telephone call", "item", "commerce city", "mailing", "hander",
+    "Settings", "Browser", "Search", "Map", "Camera", "Photo album", "Calendar", "Clock", "Weather", "Music",
+    "Video", "Documents", "Text messages", "Phone", "Mail", "Mall", "Applications", "mobile phone",
 )
-private val NAMING_PREFIXES = listOf("Open", "Enter", "Go on")
+private val NAMING_PREFIXES = listOf("Open", "Enter", "Go")
 
-// Common system type App. The word behind it is about this App, not the brand's own mall, etc
+// Common system class app names. When the brand term is immediately followed by it ('a certain brand app market'), it refers to the app, not the brand's own store or similar items
 private val APP_KINDS = listOf(
-    "Shipping market", "Shipping store", "Inspection equipment", "Package", "Japanese market", "Time", "Singing machine", "Management", "Text management", "Main topic", "Space",
-    "Sports and Health", "Calculator", "Notes", "Memos", "Recorder", "Game Center", "Mobile Manager", "Weather",
+    "App marketplace", "App Store", "Browser", "Wallet", "Calendar", "Clock", "Camera", "Gallery", "File management", "Theme", "Cloud space",
+    "Exercise and health", "Calculator", "Note", "Memorandum", "Tape recorder", "Game Center", "Mobile Butler", "Weather",
 )
 
 /**
- * Built-in knowledge + [learnedNotes]: ULTRON-PRO self-study App knowledge supplement, attached to the end of the corresponding item text according to the item name and marked whether under trial or verified.
- * The match is a deterministic string match and does not call the model.
+ * Built-in knowledge + [learnedNotes]: ULTRON-PRO self-study app knowledge supplement, attached to the corresponding entry text by entry title and marked as trial or verified.
+ * Matching is a deterministic string match without calling the model.
  */
 class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Map<String, LearnedNote> = emptyMap()) {
     private val entries: List<KnowledgeEntry> = bundled.map { e ->
@@ -29,20 +29,20 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Ma
             trial = learned.trial)
     }
 
-    /** The text of the entries [name] is built into it (without self-study supplements); it is used as a "present description" when drafting self-study supplements. */
+    /** The built-in main text of the entry [name] (without self-study supplements); When drafting the self-study supplement, treat it as an 'existing explanation.' */
     fun builtIn(name: String): String? = bundled.firstOrNull { it.name == name && it.body != null }?.body
 
     private fun pick(c: List<KnowledgeEntry>): KnowledgeEntry? = c.firstOrNull { it.body != null } ?: c.firstOrNull()
 
     fun byPackage(pkg: String): KnowledgeEntry? = pick(entries.filter { pkg in it.packages })
 
-    /** Site knowledge on hostname pairs (most specific domain name first, see [SiteMatch]). */
+    /** Knowledge of sites on hostname pairs (the most specific domain name is prioritized, see [SiteMatch]). */
     fun byDomain(host: String): KnowledgeEntry? = pick(SiteMatch.best(host, entries) { it.domains })
 
     /**
-     * Entries that hit the task text. Entries with installed apps are ranked first, followed by those with text, and then by the length of the hit word (the longer, the more specific).
-     * [installed] is an installed App (package name, display name): when the hit word is followed by the name of an installed App,
-     * It's the App.
+     * Entries that hit the task text. Entries with installed apps are listed first, followed by those with main text, then by the length of the hit word (the longer the more specific).
+     * [installed] is the installed app (package name, display name): when the hit word is immediately followed by the name of an installed app,
+     * This refers to the app (such as "Certain Brand" + "App Market"), which is not considered a hit.
      */
     fun matchTask(text: String, limit: Int = 2, installed: List<Pair<String, String>> = emptyList()): List<KnowledgeEntry> {
         val t = text.lowercase()
@@ -51,14 +51,14 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Ma
         return entries.mapNotNull { e -> score(e, t, followers)?.let { e to it } }
             .sortedWith(compareBy({ it.first.packages.none(packages::contains) }, { it.first.body == null }, { -it.second }))
             .map { it.first }
-            .distinctBy { it.service } // For Apps and sites of the same service, only the one with the highest ranking will be given; when the other one enters the App/site, it will be given by the package name/domain name.
+            .distinctBy { it.service } // Apps and sites within the same service are only given to the top-ranked ones; The other copy is given by package name/domain name upon entering the app/site
             .take(limit)
     }
 
     private fun score(e: KnowledgeEntry, text: String, followers: List<String>): Int? {
         var best = -1
         val terms = (listOf(e.display, e.name) + e.aliases).map { it.trim().lowercase() }
-        // Entries your own name (e.g. "a card mall") do not count "another App"
+        // The article's own name (e.g., "Brand Mall") does not count as "another app"
         val others = followers.filter { f -> terms.none { it.endsWith(f) } }
         for (x in terms) {
             if (x.length < 2 || x in GENERIC || (x.all { it.isDigit() } && x.length < 3)) continue
@@ -67,14 +67,14 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Ma
         }
         for (d in e.domains) {
             val x = d.trim().lowercase()
-            // Domain names are also words, and they also require boundaries: otherwise, x.com will hit xx.com, zhihu.com will hit nzhihu.com
+            // Domain names are also English terms, and boundaries are also required: otherwise, x.com will hit xx.com, zhihu.com will hit nzhihu.com
             if (x.length >= 3 && containsTerm(text, x)) best = maxOf(best, x.length)
         }
         return best.takeIf { it >= 0 }
     }
 
-    // The English / numeric word requires word boundaries to avoid "mm" hitting "command"; direct Chinese substring
-    // [others] is the name of other Apps: when the hit word is followed by it, the hit word is only part of the name of that App
+    // English/numeric words require word boundaries to prevent "mm" from hitting "command"; Direct substring in Chinese
+    // [others] is the name of another app: when a hit word is immediately followed by it, the hit word is only part of that app's name
     private fun containsTerm(text: String, term: String, others: List<String> = emptyList()): Boolean {
         var from = 0
         while (true) {
@@ -94,8 +94,8 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Ma
 
     companion object {
         /**
-         * Read the App (APP.md, Android) and site (SITE.md, web page) knowledge in the index generated during construction; take the main file from the main text and remove the header,
-         * Apps and sites are related to each other through [KnowledgeEntry.related].
+         * Read the knowledge of the App (APP.md, Android) and site (SITE.md, web pages) in the index generated during construction; The main text takes the main file and removes the header,
+         * Apps and sites are associated with each other via [KnowledgeEntry.related].
          */
         fun loadBundled(loader: ClassLoader = KnowledgeStore::class.java.classLoader): List<KnowledgeEntry> {
             val catalog = GuideCatalog.loadBundled(loader)

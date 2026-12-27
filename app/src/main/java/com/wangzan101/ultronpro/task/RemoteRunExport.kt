@@ -7,7 +7,7 @@ import com.wangzan101.ultronpro.core.remote.RunRecordExport
 import com.wangzan101.ultronpro.core.remote.RemoteTask
 import com.wangzan101.ultronpro.record.RunRecordStore
 
-/** How to match the computer task number with its running record. Only tasks registered in [RemoteTaskHub] will be recognized. */
+/** How to match the computer task number with its running records. Only tasks registered in [RemoteTaskHub] will be recognized. */
 interface RemoteRunIndex {
     fun scopeIndex(owner: String): RemoteRunIndex = this
     fun task(id: String): RemoteTask?
@@ -19,7 +19,7 @@ interface RemoteRunIndex {
 
 /**
  * For the run record export of the task API: read the run.json and events.jsonl that have been placed in [RunRecordStore] according to the task number or the run record number.
- * Runs initiated on the mobile phone are not exported. Screenshot files are not read.
+ * Runs initiated on the phone are not exported. Screenshot files are not read.
  */
 class RemoteRunExport(
     private val index: RemoteRunIndex,

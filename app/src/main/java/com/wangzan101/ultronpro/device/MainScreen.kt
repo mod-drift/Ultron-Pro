@@ -10,9 +10,9 @@ import android.view.Display
 /**
  * Whether the main screen (DEFAULT_DISPLAY, the screen the user is looking at) is on.
  *
- * [PowerManager.isInteractive] is "anytime a display group awake": the virtual screen that ULTRON-PRO has to protect itself (in a group, see
+ * [PowerManager.isInteractive] is "any display group awake": ULTRON-PRO keeps its own virtual screen alive (a group of its own, see
  * [com.wangzan101.ultronpro.cap.phone.shell.DisplayAwake]), it is also true when the secondary screen of models with secondary screens and external displays are awake,
- * The screen is actually black; there will be no SCREEN_OFF broadcast at this time. So, according to the main screen, the main screen is not bright, and the main screen is not bright
+ * The main screen is actually black; there is no SCREEN_OFF broadcast at this time. So "whether the home screen is on or not" is judged by the home screen's own [Display.getState].
  * Return to [PowerManager.isInteractive] when it cannot be read (cannot get the main screen, the status is unknown).
  * When switching between the inner and outer screens of the folding screen, DEFAULT_DISPLAY is switched to the one currently being used, and the judgment is still true.
  */
@@ -25,7 +25,7 @@ class MainScreen(context: Context) {
     val on: Boolean get() = isOn(state()) { power?.isInteractive == true }
 
     /**
-     * Call [onChange] (main thread) as soon as the main screen status changes; return to the logout method. To make up for the lack of broadcasting: when other display groups are awake, the main screen is off and there is no SCREEN_OFF.
+     * As soon as the main screen status changes, call [onChange] (main thread); return to the logout method. To make up for the lack of broadcasting: when other display groups are awake, the main screen is off and there is no SCREEN_OFF.
      * Only when the state really changes, changes such as refresh rate do not count.
      */
     fun watch(onChange: () -> Unit): () -> Unit {

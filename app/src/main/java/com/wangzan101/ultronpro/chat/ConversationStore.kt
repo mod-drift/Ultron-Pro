@@ -46,7 +46,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.util.UUID
 
-/** A small JSON file for each conversation, placed in the App private directory; it will still exist after restarting. */
+/** A small JSON file for each conversation is placed in the App's private directory; it will still be there after restarting. */
 class ConversationStore private constructor(
     private val dir: File,
     private val clock: () -> Long,
@@ -91,7 +91,7 @@ class ConversationStore private constructor(
     @Synchronized
     private fun updateUsage(id: String, change: (ConversationUsage) -> ConversationUsage) {
         var changed = applyUsageUpdate(id, change)
-        // The front desk subtasks run in hidden sub-conferences, synchronizing the usage and the latest master model request to return to the front desk.
+        // The subtasks dispatched by the frontend run in the hidden subsession, and the usage and the latest main model request are synchronously recorded back to the corresponding frontend session.
         availableDeskParent(id)?.takeIf { it != safe(id) }?.let { parent ->
             if (applyUsageUpdate(parent, change)) changed = true
         }
@@ -112,18 +112,18 @@ class ConversationStore private constructor(
 
     /**
      * Written dialogue numbers: sent once when saving a round, changing a certain round, and removing memory prompts, no matter who wrote it (dialogue page, suspension capsule, timed task).
-     * The conversation page and sidebar are reread accordingly, and what is on the screen is the saved copy.
+     * The conversation page and sidebar are reread accordingly, and what's on the screen is the saved copy.
      */
     val changes: SharedFlow<String> = _changes.asSharedFlow()
 
     private val _deletions = MutableSharedFlow<String>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** Deleted conversation number: sent once for [delete] (also sent for [changes]). The suspension capsule accordingly removes the task that just ended the conversation, and the card no longer continues it. */
+    /** Deleted conversation number: sent once every [delete] ([changes] is also sent). The suspension capsule accordingly removes the task that just ended the conversation, and the card no longer continues it. */
     val deletions: SharedFlow<String> = _deletions.asSharedFlow()
 
     /**
-     * Which conversation the user is in at the moment, see [CurrentChat]. The `current` file exists in the session directory (not `.json`, does not enter [list]);
-     * After the process is restarted, it can still be read back. The capsule does not have to wait for the conversation file to be written down to know which one is newly opened.
+     * Which conversation the user is currently in, see [CurrentChat]. There is a `current` file in the conversation directory (not `.json`, do not enter [list]);
+     * After the process is restarted, it can still be read back. The capsule does not have to wait for the session file to be written down to know which one is newly opened.
      */
     private val _current = MutableStateFlow(readCurrent())
 
@@ -131,7 +131,7 @@ class ConversationStore private constructor(
 
     fun currentChat(): CurrentChat? = _current.value
 
-    /** Remember which conversation the user is in at the moment; deleted conversations cannot be remembered. Once written in, send [current] once. */
+    /** Remember which conversation the user is in at the moment; deleted conversations cannot be remembered. Once written in, send [current]. */
     @Synchronized
     fun setCurrent(chat: CurrentChat?) {
         val target = when (chat) {
@@ -165,22 +165,22 @@ class ConversationStore private constructor(
     }
 
     /**
-     * Conversation list, most recently changed first; [ConversationSummary.title] is the title (changed or created by the user), if not, it is the first sentence;
-     * [ConversationSummary.pinnedAt] is the pinned time; [ConversationSummary.page] is the page it starts from;
-     * [ConversationSummary.branchOf] is from which round of conversation; [ConversationSummary.archivedAt] is the archive time;
-     * [ConversationSummary.restoredAt] is the last time the archive was manually canceled (automatic archiving will give a grace period accordingly).
+     * Dialogue list, the most recently modified one is first; [ConversationSummary.title] is the title (modified or created by the user), if not, it is the first sentence;
+     * [ConversationSummary.pinnedAt] is the top time; [ConversationSummary.page] is the page from which it started;
+     * [ConversationSummary.branchOf] is the round from which conversation it was separated from; [ConversationSummary.archivedAt] is the archive time;
+     * [ConversationSummary.restoredAt] is the most recent time when archiving was manually canceled (automatic archiving will give a grace period based on this).
      * Conversations without content are not listed; archived conversations are not listed by default, see [includeArchived].
      */
     fun list(includeArchived: Boolean = false): List<ConversationSummary> =
         listPage(0, Int.MAX_VALUE, includeArchived = includeArchived)
 
     /**
-     * Text index for sidebar search: the title is passed in by the caller together with [ConversationSummary], and the text is cached according to the modification time of the conversation file.
-     * Reading files does not occupy the lock of this class and does not block the rewriting of the finishing task.
+     * Text index for sidebar search: The title is passed in by the caller along with [ConversationSummary], and the text is cached according to the modification time of the conversation file.
+     * Reading files does not occupy the lock of this class and does not block the rewriting of the final task.
      */
     val search: ConversationSearch = ConversationSearch(::file) { read(it)?.map { record -> record.first } }
 
-    /** Active conversations that have not yet saved the first round are listed first and share the same set of tabs with conversations on disk. Archived conversations are not listed by default. */
+    /** Active conversations that have not yet saved their first round are listed first and share a set of tabs with conversations on disk. Archived conversations are not listed by default. */
     fun listPage(
         offset: Int,
         limit: Int,
@@ -197,10 +197,10 @@ class ConversationStore private constructor(
             val saved = idx.entries.filter { it.value.saved }.map { it.key to it.value }
                 .sortedWith(compareByDescending<Pair<String, Meta>> { it.second.updatedAt }.thenBy { "${it.first}.json" })
                 .asSequence().mapNotNull { (id, stat) ->
-                    // The body summary (first sentence) is only read when it comes to this item, and is recorded in the table; cold start is turned to the first page and read only this page
+                    // The main text summary (first sentence) is only read when reaching this item, and the reading is recorded in the table; cold start turns to the first page and only reads this page
                     val m = withBody(id, stat)
                     if (m.first == null) return@mapNotNull null
-                    // The dialogue was a lively one at the front desk, and it was a separate one without the front desk.
+                    // The sub-dialogues activated by the front desk can be seen in the front desk dialogue. If the front desk dialogue is gone, it will be listed separately.
                     if (hiddenIn(idx, id)) return@mapNotNull null
                     if (!includeArchived && m.archivedAt != null) return@mapNotNull null
                     ConversationSummary(id, m.title ?: m.first!!, m.updatedAt, m.pinnedAt, m.page, m.branch, m.archivedAt, m.restoredAt, m.projectId,
@@ -210,15 +210,15 @@ class ConversationStore private constructor(
         }
     }
 
-    /** Read-only console use: the most recent conversation (excluding archives), returned together with the round number. */
+    /** Read-only console uses: recent conversations (excluding archives), returned together with the round number. */
     fun listForConsole(limit: Int): List<ConversationSummary> {
         val page = listPage(0, limit)
         return synchronized(this) { page.map { s -> s.copy(turnCount = metas?.get(s.id)?.let { withBody(s.id, it) }?.turnCount ?: 0) } }
     }
 
     /**
-     * Everything a dialog needs to do in lists, items, subdialogues, model references, memory cleanup (an entry in the in-process summary table).
-     * When using it for the first time, scan the entire directory ([ensureIndex]), and then update it in place ([touch]) every time it is written. The list only reads this table, and no longer lists the directory and reads side files every time.
+     * Everything a conversation needs in lists, items, subconversations, model references, memory cleanup (an entry in the in-process summary table).
+     * When you use it for the first time, scan the entire directory ([ensureIndex]), and then update it in place every time you write it ([touch]). The list only reads this table, and no longer lists the directory and reads side files every time.
      */
     private data class Meta(
         val saved: Boolean = false,
@@ -243,7 +243,7 @@ class ConversationStore private constructor(
 
     /** Summary table; null means it has not been loaded yet. Only read and write within locks of this class. */
     private var metas: MutableMap<String, Meta>? = null
-    /** Conversations written during summary table loading (out-of-lock scan); re-read these in the lock after scanning, and the writes during the scan will not be lost. */
+    /** Summary table of conversations written during loading (out-of-lock scan); reread these within the lock after scanning, and the writes during the scan will not be lost. */
     private var touchedWhileLoading: MutableSet<String>? = null
 
     private fun Meta.withRecords(records: List<Pair<Turn, List<SharedFile>>>?, modified: Long) = copy(
@@ -255,7 +255,7 @@ class ConversationStore private constructor(
     private fun mainConfigId(id: String) = (settings(id).main as? ModelChoice.Model)?.configId
 
     /**
-     * Add text summary (must be called within the lock): If you have not read it, read it once and record it in the table. By the way, record the last message time. It will be automatically archived without reading it again.
+     * Supplement the text summary (must be called within the lock): If you have not read it, read it once and record it in the table. By the way, note the last message time. There is no need to read it again for automatic archiving.
      * If an error occurs while reading the file, it will be thrown as it is and will not be recorded in the table. It will be read again next time.
      */
     private fun withBody(id: String, m: Meta): Meta {
@@ -270,7 +270,7 @@ class ConversationStore private constructor(
         return m.withRecords(records, modified).also { next -> metas?.let { if (it.containsKey(id)) it[id] = next } }
     }
 
-    /** Read from disk a side file and file time for a dialogue; no text (see [withBody]). */
+    /** Reads a session's side files and file time from disk; does not read the text (see [withBody]). */
     private fun readMeta(id: String): Meta {
         val f = file(id)
         val base = if (f.isFile) Meta(saved = true, updatedAt = f.lastModified()) else Meta()
@@ -301,7 +301,7 @@ class ConversationStore private constructor(
         }
     }
 
-    /** Update this item in the summary table in place after writing (must be called within the lock); write it down before the table is loaded, and reread it after loading. */
+    /** After writing, update this item in the summary table in place (must be called within the lock); write it down before the table is loaded, and reread it after loading. */
     private fun touch(id: String, change: (Meta) -> Meta) {
         val key = safe(id)
         touchedWhileLoading?.add(key)
@@ -310,24 +310,24 @@ class ConversationStore private constructor(
         if (next == Meta()) map.remove(key) else map[key] = next
     }
 
-    /** Summary table version of [availableDeskParent], used for lists. */
+    /** Summary table version of [availableDeskParent], for lists. */
     private fun hiddenIn(idx: Map<String, Meta>, id: String): Boolean {
         val parent = idx[safe(id)]?.deskParent ?: return false
         return isDeskParentAvailable(parent) { idx[parent]?.saved == true }
     }
 
-    /** A good title for the conversation (see [ConversationTitler]); if not, it is null if it cannot be read. The title is placed in a `.title` file next to the conversation file, and does not change the format of the conversation file. */
+    /** A good title for the conversation (see [ConversationTitler]); if not, it is null if it cannot be read. The title is placed in the `.title` file next to the conversation file, leaving the format of the conversation file unchanged. */
     @Synchronized
     fun title(conversationId: String): String? =
         runCatching { titleFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.takeIf(String::isNotEmpty)
 
     /**
-     * The last "refill" (headlines from the back, endings from the end of the mission and the presentation) is not written back
-     * Adding another round ([append]) means starting over with this number and removing it from here. Only recorded in the process;
+     * Deleted conversations. The "rewrite" that comes after deletion (the title created in the background, the ending and explanation after the task is completed) will no longer be written back;
+     * Add another round of deposit ([append]) to start using this number again and remove it from here. Only recorded in the process;
      * The writeback of task running with generation needs to pass the runEpoch level of [append], and the expired one will not be counted as a restart.
      */
     private val deleted = mutableSetOf<String>()
-    // This process, which is only used in this lock, prevents the dialogue that follows the screening from being archived in the old snapshot.
+    // Only used within this process and this lock to prevent conversations written after filtering from being archived by old snapshots.
     private val archiveVersions = mutableMapOf<String, Long>()
     private data class MessageTime(val modified: Long, val size: Long, val time: Long?)
     private val messageTimes = mutableMapOf<String, MessageTime>()
@@ -338,8 +338,8 @@ class ConversationStore private constructor(
 
     /**
      * The persistent generation of this conversation: increases by one every time it is deleted, and can still be read after the process is restarted.
-     * When the task is created/joined, the current generation is recorded and saved with the running ledger, and brought with it when finishing and restoring the write-back (see runEpoch in [append]);
-     * It's not true that the conversation was deleted after that, and this time it's dead. Never been deleted (no proxy document) as 0.
+     * When a task is created/enqueued, the current generation is recorded and saved with the running ledger, and is brought with it when finishing and restoring the writeback (see runEpoch of [append]);
+     * What's wrong is that the conversation was deleted after that, and this time it was written back as invalid. Never deleted (no generation files) is 0.
      */
     @Synchronized
     fun epoch(conversationId: String): Long = readEpoch(conversationId)
@@ -358,16 +358,16 @@ class ConversationStore private constructor(
     }
 
     /**
-     * Delete everything saved in a conversation: conversation files, titles, pins, web sources, branch sources, as well as half-written temporary files and damaged files moved aside.
-     * Permanently increase the generation by one before deleting (same lock as writing): the old task will then end or resume the round of rewriting, which will be discarded due to expiration of the generation, and the dialogue will not be written back.
-     * The replacement is not deleted, and there is no "historical deletion, intergenerational or old" and the replacement is not in itself deleted, and the deletion remains.
+     * Delete everything that's left of a conversation: conversation files, titles, pins, page sources, branch sources, as well as half-written temporary files and damaged files that have been moved aside.
+     * Before deleting, the generation is permanently increased by one (the same lock is used for writing): the old task is subsequently ended or the round of rewriting is resumed, and is discarded due to expiration of the generation, and the conversation will not be written back.
+     * If the generation cannot be written in, it will not be deleted. There will be no "History was deleted, but the generation is still old." The generation file itself is not within the scope of deletion and will still be retained after deletion.
      * After deletion, clean up private files that have no historical references and issue [changes] and [deletions].
-     * The conversation workspace, scheduled tasks, and running tasks are not managed here, see [ConversationDeleter].
+     * The dialog workspace, scheduled tasks, and running tasks are not managed here, see [ConversationDeleter].
      */
     @Synchronized
     fun delete(conversationId: String) {
-        // (a) Advance the file and delete the document (in the same lock): the main document is still in place when the document fails to be deleted in half (it is finally deleted);
-        // The order of the opposite may be lost, or replaced, and the rewriting of the old mission will bring back the conversation
+        // Advance the generation first and then delete the file (in the same lock): when the file is deleted halfway and fails, the main file is still there (it was deleted last);
+        // In the reverse order, the history may be gone, the generation is still the same, and the dialogue can be written back by rewriting the old tasks.
         if (!writeEpoch(conversationId, readEpoch(conversationId) + 1)) {
             throw IOException("Cannot persist conversation epoch")
         }
@@ -397,13 +397,13 @@ class ConversationStore private constructor(
         messageTimes.remove(main)
         touchedWhileLoading?.add(safe(conversationId))
         metas?.remove(safe(conversationId))
-        // The one where the user is at the moment: no more pointing at it, the capsule goes back to the nearest one
+        // What is deleted is exactly what the user is currently looking at: no longer pointing at it, the capsule falls back to the most recent one
         if (_current.value == CurrentChat.Open(safe(conversationId))) setCurrent(null)
         _changes.tryEmit(conversationId)
         _deletions.tryEmit(conversationId)
     }
 
-    /** Write history first, then check remaining references in the same lock; keep candidate files if there are conversations that cannot be read. */
+    /** Write the history first, then check the remaining references in the same lock; keep candidate files if there are conversations that cannot be read. */
     private fun cleanKeptFiles(conversationId: String, removed: List<SharedFile>, deleting: Boolean = false) {
         val kept = keptFiles ?: return
         runCatching {
@@ -411,7 +411,7 @@ class ConversationStore private constructor(
                 kept.file(it.uri)?.takeIf { file -> deleting || !kept.isOwnedBy(file, conversationId) }
             }
             if (deleting) candidates += kept.owned(conversationId)
-            // Remote receipt is cleared when the original dialogue is deleted; editing the re-transmittal wheel does not affect computer downloads.
+            // Remote receipts are cleared only when the original conversation is deleted; editing and resending the truncated rounds will not affect computer downloads.
             candidates.removeAll { candidate ->
                 val owner = kept.ownerId(candidate)
                 RemoteTaskService.isConversation(owner) && !Files.notExists(file(owner).toPath(), LinkOption.NOFOLLOW_LINKS)
@@ -430,8 +430,8 @@ class ConversationStore private constructor(
     }
 
     /**
-     * Write down the title for the conversation (given by the model, the name given when dispatching the order); if there is already a title (given by the user or changed by the user), do not leave it unchanged (the title is only given once). Returns true if written.
-     * Therefore, when the background title is late, the name changed by the user first will not be blocked. Mark a `.title_auto` tag next to it, separate from the name changed by the user ([titleByModel]).
+     * Write down a good title for the conversation (name given by the model or when dispatching the order); if there is already a title (given by the user or changed by the user), leave it unchanged (the title is only given once). Returns true if written.
+     * Therefore, when the background title is late, the name that the user changed first will not be blocked. Mark a `.title_auto` next to it, separate from the name changed by the user ([titleByModel]).
      */
     @Synchronized
     fun setTitle(conversationId: String, title: String): Boolean {
@@ -463,12 +463,12 @@ class ConversationStore private constructor(
         return ok
     }
 
-    /** The time when the conversation is pinned to the top; if it is not pinned or cannot be read, it is null. Place it in a `.pin` file next to the session file. */
+    /** The time when the conversation is pinned to the top; if it is not pinned or cannot be read, it is null. Place it in the `.pin` file next to the conversation file. */
     @Synchronized
     fun pinnedAt(conversationId: String): Long? =
         runCatching { pinFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
-    /** Pin ([pinned] is true, note the time [at]) or cancel pinning. Deleted conversations remain unchanged. Changed to return true. */
+    /** Pin it to the top ([pinned] is true, note the time [at]) or cancel the pin. Deleted conversations remain unchanged. Changed to return true. */
     @Synchronized
     fun setPinned(conversationId: String, pinned: Boolean, at: Long = System.currentTimeMillis()): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -483,20 +483,20 @@ class ConversationStore private constructor(
         return ok
     }
 
-    /** The time when the conversation was archived; if it is not archived or cannot be read, it is null. Place it in a `.archive` file next to the session file. */
+    /** The time when the conversation was archived; if it is not archived or cannot be read, it is null. Place it in the `.archive` file next to the conversation file. */
     @Synchronized
     fun archivedAt(conversationId: String): Long? =
         runCatching { archiveFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
     /**
      * The last time the archive was manually canceled; if it has not been canceled or cannot be read, it is null. Put it in the `.restored` file.
-     * Automatic archiving accordingly gives a grace period to manually restored conversations, so that they will not be taken away as soon as they are restored.
+     * Automatic archiving accordingly gives a grace period to manually restored conversations, so that they will not be taken away again as soon as they are restored.
      */
     @Synchronized
     fun restoredAt(conversationId: String): Long? =
         runCatching { restoreFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
-    /** Archive ([archived] is true, note the time [at]) or cancel archiving. Also note the restore time when unarchiving, see [restoredAt]. Deleted conversations remain unchanged. Changed to return true. */
+    /** Archive ([archived] is true, note the time [at]) or cancel archiving. Also note the recovery time when canceling archiving, see [restoredAt]. Deleted conversations remain unchanged. Changed to return true. */
     @Synchronized
     fun setArchived(conversationId: String, archived: Boolean, at: Long = System.currentTimeMillis()): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -507,7 +507,7 @@ class ConversationStore private constructor(
             runCatching { f.writeText(at.toString()) }.isSuccess
         } else {
             val removed = !f.exists() || f.delete()
-            // Remember the time of the manual recovery
+            // Remember the time for manual recovery separately
             if (removed && dir.isDirectory) runCatching { restoreFile(conversationId).writeText(at.toString()) }
             removed
         }
@@ -516,15 +516,15 @@ class ConversationStore private constructor(
         return ok
     }
 
-    /** Old records with missing message times use file time; background rewriting should not change the last message time of records with time. */
+    /** Old records with missing message times use the file time; background overwriting should not change the last message time of records with time. */
     private fun lastMessageAt(f: File): Long? {
         val records = read(f)?.takeIf { it.isNotEmpty() } ?: return null
         return records.maxOf { it.first.atMs ?: f.lastModified() }
     }
 
     /**
-     * Which page the conversation started from (the user asks ULTRON-PRO for the page on the browser page); if not, it is null if it cannot be read.
-     * Place it in the `.page` file next to the conversation file (JSON: url, host, title), and the format of the conversation file will not change; the old conversation does not have this file.
+     * Which page does the conversation start from (the user asks ULTRON-PRO for the page on the browser page); if not, it is null if it cannot be read.
+     * Place it in the `.page` file next to the conversation file (JSON: url, host, title), and the format of the conversation file will not change; old conversations do not have this file.
      */
     @Synchronized
     fun pageOrigin(conversationId: String): PageOrigin? = runCatching {
@@ -533,7 +533,7 @@ class ConversationStore private constructor(
         PageOrigin(str(o, "url") ?: return@runCatching null, str(o, "host") ?: return@runCatching null, str(o, "title").orEmpty())
     }.getOrNull()
 
-    /** Note which page the conversation starts from (change to the latest page when asking next questions on the same page). Deleted conversations remain unchanged. Returns true if written. */
+    /** Note which page the conversation begins on (then change to the latest page when continuing on the same page). Deleted conversations remain unchanged. Returns true if written. */
     @Synchronized
     fun setPageOrigin(conversationId: String, origin: PageOrigin): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -547,7 +547,7 @@ class ConversationStore private constructor(
 
     /**
      * The personality used for this dialogue; if it does not exist, cannot be read, or the id is invalid, it will be null. Put it in `<id>.persona` (JSON: version, current, history).
-     * After the personality is deleted, the side file is still there: the caller takes [PersonaBinding.personaId] and cannot find it in PersonaStore, so it is treated as missing.
+     * After the personality is deleted, the side files are still there: the caller takes [PersonaBinding.personaId] and cannot find it in PersonaStore, so it is treated as missing.
      */
     @Synchronized
     fun persona(conversationId: String): PersonaBinding? = runCatching {
@@ -602,14 +602,14 @@ class ConversationStore private constructor(
         return ok
     }
 
-    /** Which foreground conversation the sub-conversation [id] of the front-end dispatch activity belongs to; if it is not a sub-conversation, it is null if it cannot be read. Place it in `<id>.desk_parent`. */
+    /** Which foreground conversation the front-end active sub-dialogue [id] belongs to; if it is not a sub-dialogue, it is null if it cannot be read. Put it in `<id>.desk_parent`. */
     @Synchronized
     fun deskParent(id: String): String? =
         runCatching { deskParentFile(id).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.let(::safe)?.takeIf(String::isNotEmpty)
 
     /**
-     * Foreground dialogue [parent] dispatches active sub-dialogues (saved and not deleted). Deleting foreground conversations does not delete them, they return to the conversation list;
-     * When confirming deletion, please state how many will be left.
+     * Front desk dialogue [parent] Send active sub-dialogue (saved and not deleted). Deleting foreground conversations does not delete them, they return to the conversation list;
+     * The deletion confirmation must truthfully state how many will be left.
      */
     fun deskChildren(parent: String): List<String> {
         val p = safe(parent).ifEmpty { return emptyList() }
@@ -619,10 +619,10 @@ class ConversationStore private constructor(
         }
     }
 
-    /** A live foreground dialogue has been dispatched in this process: its first round may not have been saved, and the sub-dialogue is still hidden under it. */
+    /** A live foreground dialogue is dispatched in this process: its first round may not have been saved, and the sub-dialogue is still hidden under it. */
     private val liveDeskParents = mutableSetOf<String>()
 
-    /** Note that the child dialogue [child] is sent by the foreground dialogue [parent]; after that, when the foreground dialogue is still there, [child] will not enter the dialogue list. Deleted conversations remain unchanged. */
+    /** Note that the sub-dialogue [child] is sent by the foreground dialogue [parent]; after that, when the foreground dialogue is still there, [child] will not enter the dialogue list. Deleted conversations remain unchanged. */
     @Synchronized
     fun setDeskParent(child: String, parent: String) {
         if (safe(child) in deleted || safe(parent).isEmpty()) return
@@ -634,8 +634,8 @@ class ConversationStore private constructor(
     }
 
     /**
-     * Which conversation is shown to the user: The sub-conversation opened by the front desk (when the front desk conversation is still there) is replaced by the chat to which it belongs, and the rest remains unchanged.
-     * Open, switch, remember the current conversation, and the sidebar "in progress" is all about it, and the sub-dialogue does not appear directly on the interface.
+     * Which conversation is shown to the user: The front-end dispatches the active sub-conversation (while the front-end conversation is still there) to the chat to which it belongs, and the rest remains unchanged.
+     * Opening, switching, remembering the current conversation, and "in progress" in the sidebar only recognize this, and sub-conversations do not appear directly on the interface.
      */
     fun shownConversation(id: String): String = availableDeskParent(id) ?: id
 
@@ -652,14 +652,14 @@ class ConversationStore private constructor(
 
     /**
      * The project to which this conversation belongs; if it does not exist, cannot be read, or the id is invalid, it will be null. Put it in `<id>.project`.
-     * If the side files accidentally still exist after the project is deleted, the caller should check it with [WorkspaceResolver] before using it.
+     * If the side files unexpectedly still exist after the project is deleted, the caller must check [WorkspaceResolver] before using it.
      */
     @Synchronized
     fun projectId(conversationId: String): String? =
         runCatching { projectFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }
             .getOrNull()?.takeIf(ProjectStore::isValidId)
 
-    /** Find members by files next to the project, including saved hidden sub-conversations, archived conversations, and conversations that have been distributed but have not yet been released in the first round. */
+    /** Find members by files next to the project, including saved hidden sub-conversations, archived conversations, and conversations that have been distributed but have not yet been finalized in the first round. */
     internal fun projectConversationIds(projectId: String, active: List<String>): List<String> {
         ensureIndex()
         return synchronized(this) {
@@ -691,7 +691,7 @@ class ConversationStore private constructor(
     }
 
     /**
-     * Main model selection for unmaterialized conversations; saved in-process, null key indicates new conversations that are not yet numbered.
+     * Main model selection for unmaterialized conversations; saved in-process, null key indicates new conversations not yet numbered.
      * It belongs to the same process-level storage as the side files, so the interface reconstruction will not be lost, nor will the ViewModel life cycle be brought into the model settings.
      */
     private val pendingSettings = mutableMapOf<String?, ConversationSettings>()
@@ -700,7 +700,7 @@ class ConversationStore private constructor(
 
     @Synchronized internal fun pendingMainChoice(id: String?): ModelChoice? = pendingSettings[id]?.main
 
-    /** The entire setting of the unmaterialized dialogue temporary storage (main model, thinking gear); if not, null. */
+    /** The entire setting of the unmaterialized conversation cache (main model, thinking gear); null if not. */
     @Synchronized internal fun pendingSettings(id: String?): ConversationSettings? = pendingSettings[id]
 
     @Synchronized internal fun setPendingSettings(id: String?, settings: ConversationSettings) {
@@ -720,7 +720,7 @@ class ConversationStore private constructor(
         pendingSettings[to] = settings
     }
 
-    /** When global roles, backups, or group members change, the model configuration directly referenced by the conversation still has effective ownership. */
+    /** When global roles, backups, or group memberships change, the model configuration directly referenced by the conversation remains under effective ownership. */
     internal fun referencedModelConfigIds(): Set<String> {
         ensureIndex()
         return synchronized(this) {
@@ -731,9 +731,9 @@ class ConversationStore private constructor(
     }
 
     /**
-     * The main model used to start the next mission of this dialogue. If you select it individually, use your own; if the sub-dialogue sent by the front desk is not selected, follow the corresponding front desk dialogue.
-     * Select which file to identify first if it has not been written into the side file (same as when picking up the model at the front desk). If there are none, it is null and follows the global situation.
-     * Do not write side files to sub-dialogs: sub-dialogs are hidden under the foreground dialog. If written, these configurations will be counted as being in use by [referencedModelConfigIds].
+     * This conversation is the main model used to start the next mission. If you have selected it individually, use your own; if the sub-dialogue sent by the front desk is not selected, follow the corresponding front desk dialogue.
+     * Select which file to recognize first if it has not been written into the side file (the same as when fetching the model at the front desk). If there are none, it is null and follows the global situation.
+     * Do not write side files to sub-dialogues: sub-dialogues are hidden under the foreground dialogue. If written, these configurations will be counted as being in use by [referencedModelConfigIds].
      */
     fun runMainChoice(conversationId: String): ModelChoice? {
         settings(conversationId).main?.let { return it }
@@ -741,14 +741,14 @@ class ConversationStore private constructor(
         return if (hasPendingMainChoice(parent)) pendingMainChoice(parent) else settings(parent).main
     }
 
-    /** The thinking level of the main model of the next task in this dialogue, the rules are the same as [runMainChoice]; choices that have not been written into the side file are also counted. null follows the global. */
+    /** The next task in this dialogue is the main model's thinking mode, with the same rules as [runMainChoice]; Selections that haven't been written into adjacent files are also counted. null follows the global. */
     fun runReasoningEffort(conversationId: String): String? {
         (pendingSettings(conversationId) ?: settings(conversationId)).effort?.let { return it }
         val parent = deskParent(conversationId)?.takeIf { it != safe(conversationId) } ?: return null
         return (pendingSettings(parent) ?: settings(parent)).effort
     }
 
-    /** This conversation follows its own running settings; all follow the global scene without side files or reading. */
+    /** This dialog's own running settings; if there are no side files or cannot be read, all will be followed. */
     @Synchronized
     fun settings(conversationId: String): ConversationSettings = runCatching {
         val f = settingsFile(conversationId).takeIf { it.isFile } ?: return@runCatching ConversationSettings()
@@ -765,8 +765,8 @@ class ConversationStore private constructor(
     }.getOrDefault(ConversationSettings())
 
     /**
-     * Change the running settings of the next task of this dialogue; the default setting deletes the side files and leaves no empty files.
-     * Non-default settings write temporary files first and then replace atomically, retaining the previous complete selection on failure.
+     * Change the running settings for the next task of this conversation; the default setting deletes side files and leaves no empty files.
+     * Non-default settings write temporary files first and then atomically replace them; if failure occurs, retain the full previous selection.
      */
     @Synchronized
     fun setSettings(conversationId: String, settings: ConversationSettings): Boolean {
@@ -799,10 +799,10 @@ class ConversationStore private constructor(
     }
 
     /**
-     * Copy the turn of [sourceId] into a new conversation [targetId], up to [throughTurn] (from 0, inclusive).
-     * Return false when the source does not exist, the source file is damaged, [throughTurn] is out of bounds, the target already exists, or history writing fails.
-     * Lost private files are not brought into new conversations, and the file names are returned via [onMissingFiles].
-     * When [title] is not blank, write the new conversation title; when [origin] is not blank, write `<targetId>.branch`.
+     * Copy the turn of [sourceId] into a new conversation [targetId], up to [throughTurn] (starting from 0, inclusive).
+     * Returns false when the source does not exist, source file is corrupted, [throughTurn] is out of bounds, the target already exists, or history writes failed.
+     * Lost private files are not brought into new conversations, and the file name is returned by [onMissingFiles].
+     * [title] When not blank, write a new dialogue title; [origin] Write `<targetId>.branch` when not empty.
      * The title, web page source, and branch source are all side files. If you cannot write them in, it will not affect the conversation itself, which has been copied.
      */
     @Synchronized
@@ -817,7 +817,7 @@ class ConversationStore private constructor(
     ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin, checkActive, onMissingFiles)
 
     /**
-     * Copy the [sourceId] rotation before [beforeTurn] (excluding this one) into a new [targetId] dialogue for "require from user messages".
+     * Copy [sourceId] from the previous round before [[beforeTurn] (excluding this round) into a new conversation [targetId] for "re-ask from user message."
      * When [beforeTurn] is 0, the new dialogue has not yet had a turn (the same as the newly opened dialogue, which does not enter the side column list). The first round of this dialogue will not be counted until the first sentence is saved.
      * The remaining conditions are the same as [branch].
      */
@@ -832,7 +832,7 @@ class ConversationStore private constructor(
         onMissingFiles: (List<String>) -> Unit = {},
     ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin, checkActive, onMissingFiles)
 
-    /** Common to [branch] and [branchBefore]: copy the first [turn] round of [sourceId] (when [includeTurn] is connected to this round), then write the title, web page source, and branch source. */
+    /** [branch] and [[branchBefore] are shared: copy the previous [turn] turn of [sourceId] (and this round for [includeTurn]), then write the title, webpage source, and branch source. */
     private fun copyBranch(
         sourceId: String, targetId: String, turn: Int, includeTurn: Boolean, title: String?, origin: BranchOrigin?,
         checkActive: () -> Unit, onMissingFiles: (List<String>) -> Unit,
@@ -847,7 +847,7 @@ class ConversationStore private constructor(
             checkActive()
             savedTurn to files.filter { shared ->
                 val exists = present.getOrPut(shared.uri) {
-                    // Permissions or other I/O problems cannot support the loss of documents; they will only skip if they are confirmed that they do not exist.
+                    // Permissions or other I/O issues do not prove file loss; Skip only if it is confirmed to not exist.
                     runCatching {
                         val kept = keptFiles?.file(shared.uri)
                         kept == null || !Files.notExists(kept.toPath(), LinkOption.NOFOLLOW_LINKS)
@@ -862,7 +862,7 @@ class ConversationStore private constructor(
         deleted -= safe(targetId)
         title?.let { writeTitle(targetId, it) }
         pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
-        // Personality and project ownership follow the conversation; switching records does not copy, and the new conversation starts from the current one
+        // Personality and project belonging follow dialogue; Switch records without copying; start a new conversation from the current one
         persona(sourceId)?.let { setPersona(targetId, it.personaId) }
         projectId(sourceId)?.let { setProject(targetId, it) }
         settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
@@ -871,7 +871,7 @@ class ConversationStore private constructor(
         return true
     }
 
-    /** Branch source: Which round of conversation it branched from; if not, it is null if it cannot be read. Place it in `<id>.branch`. */
+    /** Branch source: which round of dialogue it branched off from; No, unreadable is null. Put it in `<id>.branch`. */
     @Synchronized
     fun branchOrigin(conversationId: String): BranchOrigin? = runCatching {
         val f = branchFile(conversationId).takeIf { it.isFile } ?: return@runCatching null
@@ -883,7 +883,7 @@ class ConversationStore private constructor(
         BranchOrigin(parentId, parentTurn, afterTurn, at)
     }.getOrNull()
 
-    /** Write the branch source; write the temporary file first and then rename it. If it is killed in the middle of writing, half the file will not be left. */
+    /** Write the source of the branch; Write temporary files first, then rename them; if you get killed halfway through, you won't leave a single file behind. */
     private fun writeBranchOrigin(conversationId: String, origin: BranchOrigin) {
         dir.mkdirs()
         val json = buildJsonObject {
@@ -896,20 +896,20 @@ class ConversationStore private constructor(
         touch(conversationId) { it.copy(branch = branchOrigin(conversationId)) }
     }
 
-    /** When the file is damaged, treat it as an empty dialog to prevent it from blocking new tasks. */
+    /** When files are corrupted, treat them as empty conversations so they don't block new tasks. */
     @Synchronized
     fun turns(conversationId: String): List<Turn> = records(conversationId).map { it.first }
 
     private fun callsFile(id: String) = File(dir, "${file(id).name}.calls")
     private val callsJson = Json { ignoreUnknownKeys = true }
 
-    /** The voice calls in this conversation ([ConversationCall]) are in order of connected; empty when no calls have been made or cannot be read. */
+    /** For voice calls in this conversation ([ConversationCall]), press the call order; if there is no call or cannot be read, it will be empty. */
     fun calls(conversationId: String): List<ConversationCall> = runCatching {
         val f = callsFile(conversationId).takeIf { it.isFile } ?: return@runCatching emptyList()
         callsJson.decodeFromString(ListSerializer(ConversationCall.serializer()), f.readText())
     }.getOrDefault(emptyList())
 
-    /** Note down (or update the same number) a call; delete it together with the conversation file. After writing, post [changes] once. */
+    /** Record (or update a call with the same number); Delete along with the conversation file. After writing, send it once [changes]. */
     @Synchronized
     fun recordCall(conversationId: String, call: ConversationCall) {
         if (safe(conversationId) in deleted) return
@@ -921,7 +921,7 @@ class ConversationStore private constructor(
         if (ok) _changes.tryEmit(conversationId)
     }
 
-    /** The call record of this conversation, reread it once you have written it. */
+    /** The call record of this conversation should be re-read once you have written it down. */
     fun observeCalls(conversationId: String): Flow<List<ConversationCall>> =
         changes.filter { it == conversationId }.map { calls(conversationId) }
             .onStart { emit(calls(conversationId)) }.distinctUntilChanged().flowOn(Dispatchers.IO)
@@ -930,7 +930,7 @@ class ConversationStore private constructor(
     @Synchronized
     fun exists(conversationId: String): Boolean = file(conversationId).isFile
 
-    /** Each round is accompanied by the files (file cards) exported for this round. */
+    /** Each round is accompanied by the files (file cards) exported for that round. */
     @Synchronized
     fun records(conversationId: String): List<Pair<Turn, List<SharedFile>>> {
         val f = file(conversationId)
@@ -943,7 +943,7 @@ class ConversationStore private constructor(
         val hasReadFailures: Boolean,
     )
 
-    /** Read all saved conversations; if a single file cannot be read, keep the remaining results and mark failure. */
+    /** Read all saved conversations; If a single file cannot be read, retain the remaining results and mark failure. */
     @Synchronized
     internal fun allRecords(): RecordsSnapshot {
         val exists = runCatching { dir.exists() }.getOrElse { return RecordsSnapshot(emptyList(), true) }
@@ -968,7 +968,7 @@ class ConversationStore private constructor(
         null
     }
 
-    /** A whole conversation moved from elsewhere is written in at once ([turns] arranged according to time); if this conversation already exists, it will not be moved, and false will be returned. */
+    /** An entire conversation moved from elsewhere is written in at once ([turns] arranged by time); if this conversation already exists, it will not be moved and false will be returned. */
     @Synchronized
     fun import(conversationId: String, turns: List<Turn>): Boolean {
         if (file(conversationId).isFile || turns.isEmpty()) return false
@@ -979,11 +979,11 @@ class ConversationStore private constructor(
 
     /**
      * Add one round to the conversation. When there is a new round, there is another movement, and archived conversations are automatically unarchived (consistent with mainstream chat software);
-     * Only changing the [updateTurn] of the existing round does not count.
+     * Just changing [updateTurn] that already exists in that round does not count.
      *
-     * Foreground conversations and tasks run with the conversation generation [runEpoch] recorded when sending or enqueuing, checked here (in the same lock) with the current generation.
-     * If it does not match, it means that the dialogue was deleted during the run. This round is silently discarded without removing the tombstone or rewriting the dialogue file. Returns false.
-     * After deletion, the newly triggered plan will get the new generation and will still be written; reminders and other writes that have not passed [runEpoch] will not be affected.
+     * Foreground conversations and tasks run with the conversation generation [runEpoch] recorded when sending or enqueuing, which is checked here (within the same lock) against the current generation.
+     * If it doesn't match, it means the dialogue was deleted mid-run. This round is silently discarded, the tombstone is not removed, and the dialogue file is not rewritten, returning false.
+     * After deletion, the newly triggered plan gets the new generation and is still written; reminders and other writes that have not been sent [runEpoch] are not affected.
      *
      * Returns whether this round is actually written; the caller needs to know whether it is discarded by the generation check and look at the return value.
      */
@@ -998,10 +998,10 @@ class ConversationStore private constructor(
         val f = file(conversationId)
         val prior = if (f.isFile) read(f) else emptyList()
         if (prior == null) {
-            // Move the damaged files aside and don't cover them with new contents
+            // Move the damaged files aside and leave them without overwriting them with new content
             AtomicFiles.quarantine(f, AtomicFiles.Quarantine.RenameCorrupt, dedupe = false)
         }
-        // New round to record the time of deposit; time stamp to keep as it is
+        // The new round records the time it was saved; the timestamps that come with them are kept as they are.
         val pendingEdit = pendingEditMetadata.remove(conversationId)
         val withEdit = if (pendingEdit != null && pendingEdit.first == turn.userText && pendingEdit.second.isNotEmpty()) {
             turn.copy(editHistory = pendingEdit.second.takeLast(MAX_EDIT_HISTORY))
@@ -1014,8 +1014,8 @@ class ConversationStore private constructor(
     private val pendingEditMetadata = java.util.concurrent.ConcurrentHashMap<String, Pair<String, List<String>>>()
 
     /**
-     * Resend after editing: The next round of saving this conversation ([expectedUserText] in the case of the user) will bring the previous version [history].
-     * If you re-issue, you're not "edited and not re-released" and you're left with history, not [Turn.edited].
+     * Resend after editing: The next round in which this conversation is saved ([expectedUserText] in the case of the user) will bring the previous version [history].
+     * Once reposted, it will no longer be "edited but not reposted", so only the history will be left without marking [Turn.edited].
      */
     fun carryEditHistory(conversationId: String, expectedUserText: String, history: List<String>) {
         if (history.isEmpty()) pendingEditMetadata.remove(conversationId)
@@ -1024,8 +1024,8 @@ class ConversationStore private constructor(
 
     /**
      * Insert the conversation according to the time of speaking: put the last one no later than the round after it, and press the save in at the same time.
-     * The normal round (the time is now) is still picked up at the end; the late round (the round in the call is written after hanging up, and the chat reply is written after finishing)
-     * Arrange it back to the position where it was said, and do not go to the back of the task report that was written in during the period. There is no time when old records do not block the position.
+     * An ordinary round (the moment is now) still follows last; The late round (write only when hanging up during the call, only after the chat reply)
+     * Arrange it back to the position where it was said, and do not run behind the task report that was written in during the period. There is no time when old records do not block the position.
      */
     private fun insertByTime(records: List<Pair<Turn, List<SharedFile>>>, record: Pair<Turn, List<SharedFile>>): List<Pair<Turn, List<SharedFile>>> {
         val at = record.first.atMs ?: return records + record
@@ -1034,7 +1034,7 @@ class ConversationStore private constructor(
         return records.take(after + 1) + record + records.drop(after + 1)
     }
 
-    /** Change the run number to [runId] (the ending, memory and skill tips will be added after the mission); if not found, do not move. */
+    /** Change the round numbered to [runId] (the ending, memory and skill tips will be added after the mission); if you can’t find it, don’t move. */
     @Synchronized
     fun updateTurn(conversationId: String, runId: String, transform: (Turn) -> Turn) {
         val f = file(conversationId)
@@ -1076,11 +1076,11 @@ class ConversationStore private constructor(
         return true
     }
 
-    /** When memory is deleted or all removed: remove the hints and "used" records pointing to these entries; and remove all [ids]s when null is null. */
+    /** When the memory is deleted or all cleared: remove the prompts and "used" records pointing to these entries; remove all when [ids] is null. */
     fun stripMemory(ids: Set<String>?) {
         ensureIndex()
         synchronized(this) {
-            // The summary notes the memory of each conversation: read-and-written only really quotes them
+            // The summary indicates which memories each dialogue points to: only read and write dialogues that actually reference them (read this first if you have not read the text)
             val targets = metas!!.entries.map { it.key to it.value }.filter { (id, stat) ->
                 val m = runCatching { withBody(id, stat) }.getOrDefault(stat)
                 m.saved && (!m.bodyKnown || m.memoryIds.isNotEmpty()) && (ids == null || !m.bodyKnown || m.memoryIds.any { it in ids })
@@ -1098,11 +1098,11 @@ class ConversationStore private constructor(
         bumpArchiveVersion(conversationId)
         messageTimes.remove(file(conversationId).name)
         dir.mkdirs()
-        // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left.
+        // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
         val target = file(conversationId)
         val text = ConversationCodec.encode(all)
         if (atomic) {
-            // The branch fails without leaving half its history behind.
+            // When a branch fails, no half of the history is left behind.
             val temp = AtomicFiles.tempFor(target)
             try {
                 AtomicFiles.write(target, text, durable = false)
@@ -1120,17 +1120,17 @@ class ConversationStore private constructor(
     private fun str(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        /** The maximum number of previous versions left for each message. */
+        /** The maximum number of previous versions of each message left. */
         const val MAX_EDIT_HISTORY = 10
         /** The share shared by the App process (reading and writing are serialized in its lock). */
         fun shared(context: Context): ConversationStore = (context.applicationContext as com.wangzan101.ultronpro.UltronProApp).conversations
 
-        /** The value in the `current` file that indicates "new conversations without talking" (dialogue numbers only are letters, `-`, `_`, not crashing). */
+        /** `current` The value in the file that indicates "open a new conversation that has not yet been spoken" (the conversation number will only be alphanumeric, `-`, `_`, and will not collide). */
         private const val CURRENT_FRESH = "fresh"
 
-        /** The maximum number of personality switching records can be kept. */
+        /** The maximum number of personality switching records left is this many. */
         private const val MAX_PERSONA_HISTORY = 50
-        /** Talk to your own running settings; not a round of conversations, not a list, archive or export. */
+        /** Talk about your own running settings; Not a single round of conversation, no listing, archiving, or exporting. */
         private const val SETTINGS_SUFFIX = ".settings.json"
         private const val DESK_PARENT_SUFFIX = ".desk_parent"
     }
@@ -1138,7 +1138,7 @@ class ConversationStore private constructor(
     // The id comes from newConversation or is passed in from outside. Only safe characters are left to avoid spelling out the path outside the directory.
     private fun file(id: String) = File(dir, "${safe(id)}.json")
     private fun titleFile(id: String) = File(dir, "${safe(id)}.title")
-    /** The title is the mark of the model; it follows the dialogue file name and is deleted together when deleting the dialogue. */
+    /** The title is a tag set by the model; it follows the conversation file name and is deleted when the conversation is deleted. */
     private fun autoTitleFile(id: String) = File(dir, "${safe(id)}.json.title_auto")
     private fun pinFile(id: String) = File(dir, "${safe(id)}.pin")
     private fun pageFile(id: String) = File(dir, "${safe(id)}.page")
@@ -1150,7 +1150,7 @@ class ConversationStore private constructor(
     private fun deskParentFile(id: String) = File(dir, "${safe(id)}$DESK_PARENT_SUFFIX")
     private fun settingsFile(id: String) = File(dir, "${safe(id)}$SETTINGS_SUFFIX")
 
-    /** Which conversation the user is in at the moment, see [CurrentChat]; if it is not `.json`, it will not enter [list]. */
+    /** The current conversation of the user is in [CurrentChat]; If not `.json`, do not enter [[list]. */
     private fun currentFile() = File(dir, "current")
     private fun safe(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
@@ -1163,16 +1163,16 @@ data class ConversationSummary(
     val page: PageOrigin? = null,
     val branchOf: BranchOrigin? = null,
     val archivedAt: Long? = null,
-    /** The time of the last manual unarchiving; automatic archiving gives it a grace period. */
+    /** The most recent time the archive was manually undone; Automatic archiving grants it a grace period. */
     val restoredAt: Long? = null,
     /** The project number to which it belongs; independent dialogue is null. */
     val projectId: String? = null,
-    /** The number of rounds this conversation has already completed; filled in when querying the read-only console, 0 for normal lists. */
+    /** The number of rounds this conversation has been in; filled in when querying the read-only console, 0 for normal lists. */
     val turnCount: Int = 0,
     /** Which AI said the first sentence (dialogue opened by another AI); the one opened in ULTRON-PRO is null. */
     val via: String? = null,
 ) {
-    /** The sidebar subtitle, "Other AI Dialogue" (other AI) is written from: "More" from other AI, "Computer" from CLI; not for null. */
+    /** The source written in the subtitle of the side column, "Conversation with other AIs": If opened by other AI, write "Jing...", if opened by CLI (`mcp-` dialogue), write "Computer handed over"; neither is null. */
     val origin: Origin? get() = via?.takeIf { it.isNotBlank() }?.let { Origin.Via(it) }
         ?: Origin.Computer.takeIf { com.wangzan101.ultronpro.core.remote.RemoteTaskService.isConversation(id) }
 
@@ -1182,18 +1182,18 @@ data class ConversationSummary(
     }
 }
 
-/** Personality and switching records for dialogue; the personality itself is in PersonaStore, and only the id is stored here. */
+/** Personas and switching records for conversations; The personality itself is in PersonaStore, where only the ID is stored. */
 data class PersonaBinding(val personaId: String, val history: List<PersonaSwitch> = emptyList())
 
 /** A personality switch: [from] is null to switch from the default. */
 data class PersonaSwitch(val at: Long, val from: String?, val to: String)
 
-/** Branch source: branched from the [parentTurn] round (starting from 0) of [parentId]; when [afterTurn] is false, it is copied to before this round (request from user message in phase 2). */
+/** Branch source: branched from the [parentTurn] round (starting from 0) of [parentId]; when [afterTurn] is false, it is copied to before this round (requested from the user message in phase 2). */
 data class BranchOrigin(val parentId: String, val parentTurn: Int, val afterTurn: Boolean, val at: Long)
 
 /**
- * Which conversation the user is in at the moment: The one that is newly opened in the App and has not yet spoken is [Fresh], the one that is being read (or just started or continued in the suspension capsule) is [Open]; there is no record (not entered into ULTRON-PRO, old version) is null.
- * The suspension capsules then go on to take it instead of guessing "which dialogue document was finally written" — the new dialogue is not yet documented, and the guess is the last one.
+ * Which conversation the user is in at the moment: The one that is newly opened in the App and has not spoken yet is [Fresh], the one that is being read (or just started or continued in the suspension capsule) is [Open]; there is no record (never entered ULTRON-PRO, old version) is null.
+ * Based on this, the floating capsule picks up the one it should pick up, instead of guessing based on "which conversation file was last written" - the newly opened conversation does not have a file yet, and the guessed one will be the previous one.
  */
 sealed interface CurrentChat {
     data object Fresh : CurrentChat

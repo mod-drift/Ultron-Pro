@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.cap.phone.shell
 
-/** A batch of events is only scheduled for one scan; subsequent events do not postpone the scheduled scan, and consecutive events can be processed in time. */
+/** A batch of events is scheduled for one scan; Subsequent events do not delay scheduled scans, and consecutive events can be handled promptly. */
 internal class CoalescedScan(
     private val schedule: (Runnable) -> Unit,
     private val cancel: (Runnable) -> Unit,

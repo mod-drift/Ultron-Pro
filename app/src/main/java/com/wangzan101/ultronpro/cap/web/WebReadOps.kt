@@ -30,10 +30,10 @@ import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.NO_POOL
 import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.NAVIGATE_TIMEOUT_MS
 import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.CLEARTEXT
 
-// Web screen: extract text and background by tab
+// Web screen: extract main text and backend reading by tab
 /**
- * Wait for the text to be stable before reading the first paragraph ([PageRead.lazy] and offset is 0), scroll a few screens to trigger lazy loading, wait again, and scroll back to the original position after reading;
- * The following segments will not roll if they are not equal. How to spell the text, how to fold it, and how to judge the quality [PageDigest].
+ * Before reading the first paragraph ([PageRead.lazy] with offset set to 0), wait for the main text to stabilize, scroll a few screens to trigger lazy loading, wait again, then scroll back to the original position;
+ * The rest of the segment didn't wait or roll. How to spell the main text, fold it, and determine its quality [PageDigest].
  */
 internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     val s = script(tab)
@@ -64,14 +64,14 @@ internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     }
 }
 
-/** The text (length, abstract) is considered stable only if it remains unchanged several times in a row, at most [capMs]. */
+/** The main text (length, abstract) must remain unchanged several times to be considered stable, at most [capMs]. */
 internal suspend fun WebScreen.contentStable(tab: WebTab, capMs: Long): Boolean = SettlePolicy.contentStable(
     clock, { if (tab.crashed) null else script(tab).contentSample() }, CONTENT_POLL_MS, CONTENT_STABLE_POLLS, CONTENT_EMPTY_POLLS, capMs,
 )
 
 /**
- * Open [url] in the temporary background tag to read a paragraph, and close it after reading (it will also close if an error occurs or cancels). At most [BACKGROUND_READS] simultaneously (all processes).
- * If it cannot be opened, becomes a download, or crashes, it will be recorded in [PageText.netError].
+ * Open [url] in the temporary background tab to read a passage, then close it after reading (also turn off errors or cancellations). At most [BACKGROUND_READS] (full process).
+ * Files that won't open, become downloads, or crashes are all stored in [PageText.netError].
  */
 internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): PageText {
     val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
@@ -79,8 +79,8 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
     return backgroundReads.withPermit {
         val tab = withContext(Dispatchers.Main) {
             pool.openBackground(task, host.width, host.height).also {
-                // Read the data by web site for this moment: the main document is asked about the server (WebTab.load) every time it is loaded, the price of the page script is added, the inventory is also drawn
-                // It is also possible to get an old copy that does not indicate the validity period, and the data source writes the old price into the database as the current price. Close the temporary tag after reading it, and the entire page will not be cached and will only be downloaded once.
+                // Reading by URL requires data at that moment: the main document first asks the server (WebTab.load) each time it loads, and the page script pulls the price and inventory separately
+                // You might also get an old copy without an expiration date, and the data source will record the old price as the current price in the database. Close temporary tags after reading; the entire page does not go through cache, only downloads once
                 it.view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
             }
         }
@@ -96,7 +96,7 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
                 tab.mainFrameError != null -> failed(tab.mainFrameError!!)
                 else -> {
                     if (tab.lastLoadFinished) awaitQuiet(tab, QUIET_MS, CAP_MS)
-                    // & Close with the current tab: Do not read the page when it is loaded with the JS dialog (page script does not reply at this time); temporary tabs are off immediately, as is the case
+                    // Same level as reading the current tag: the page does not read when a JS dialog pops up (the page script does not respond at this time); The temporary tag is closed immediately, just be honest
                     try { dialogGuard(tab); digestTab(tab, req) } catch (e: WebTabCrashed) { failed(BACKGROUND_CRASHED) } catch (e: WebDialogOpen) { failed(BACKGROUND_DIALOG) }
                 }
             }

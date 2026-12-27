@@ -49,7 +49,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.about.ui.UpdateDot
 
-/** The small buttons on the top of the sidebar: the usual "multi-select" and multiple-selected "cancell" */
+/** Small buttons at the top of the sidebar: the usual "Multi-Select" and the multi-selected "Cancel." */
 @Composable
 internal fun HeaderAction(text: String, tag: String, color: Color, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.testTag(tag), contentPadding = PaddingValues(horizontal = 10.dp)) {
@@ -57,7 +57,7 @@ internal fun HeaderAction(text: String, tag: String, color: Color, onClick: () -
     }
 }
 
-/** The row at the top of the archive view: Return to the normal sidebar, with a few items that have been collected on the right. */
+/** The top row of the archive view: Return to the normal sidebar, with a few items written on the right that have been collected. */
 @Composable
 internal fun ArchiveHeader(count: Int, onBack: () -> Unit) {
     val c = UltronProTheme.colors
@@ -76,7 +76,7 @@ internal fun ArchiveHeader(count: Int, onBack: () -> Unit) {
     }
 }
 
-/** There is no entry in the archive view. */
+/** There is not a single item in the archive view. */
 @Composable
 internal fun ArchiveEmpty() {
     Text(
@@ -86,7 +86,7 @@ internal fun ArchiveEmpty() {
     )
 }
 
-/** The "archived" entrance to the bottom of the sidebar: go inside and watch the conversations that are being held. */
+/** At the bottom of the sidebar, the "Archived" entry: go in to view the saved conversations. */
 @Composable
 internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -105,7 +105,7 @@ internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** Display count, select all and delete when selecting multiple items; when the archive status of the selected items is consistent, you can also archive or unarchive in batches. */
+/** Display count, select all, and delete when multi-selected; If the archiving status of selected items is consistent, batch archiving or canceling archiving is also possible. */
 @Composable
 internal fun SelectBar(
     selectedCount: Int, allSelected: Boolean, onSelectAll: () -> Unit,
@@ -140,7 +140,7 @@ internal fun SelectBar(
     }
 }
 
-/** Result of batch archiving: a few archived; some are not archived because they are running tasks or the current conversation is not active. To be honest, a few are not archived. */
+/** Batch archiving results: several archived; Some were unarchived because they were running quests or the current dialogue was unactive. To be honest, a few were not archived. */
 @Composable
 internal fun ArchiveStatusBar(batch: ArchiveBatch) {
     val c = UltronProTheme.colors
@@ -161,7 +161,7 @@ internal fun ArchiveStatusBar(batch: ArchiveBatch) {
     }
 }
 
-/** Just archived a message: Write clearly at the bottom which conversation has been closed. It can be undone within a few seconds. */
+/** Just archived a note: at the bottom, clearly state which dialogue was saved and can be undone within seconds. */
 @Composable
 internal fun ArchiveUndoBar(undo: ArchiveUndo, onUndo: () -> Unit) {
     val c = UltronProTheme.colors
@@ -182,7 +182,7 @@ internal fun ArchiveUndoBar(undo: ArchiveUndo, onUndo: () -> Unit) {
     }
 }
 
-/** Batch deletions of progress and results: the deletions are "Delete N conversations..." and the deletions are completed with several successful and failed articles. */
+/** Batch deletion progress and results: When deleting, it was 'Deleting N conversations...', and after deleting, how many were successfully written and how many failed. */
 @Composable
 internal fun DeleteStatusBar(batch: DeleteBatch) {
     val c = UltronProTheme.colors
@@ -230,7 +230,7 @@ internal fun NavEntry(
     }
 }
 
-/** The new version is on the left of the "New Dialogue" at the top of the sidebar: and the glass capsule that sets the same paragraph of the new / dialogue, with the word "update" written; the click is on the new version of the description and downloading of the / installation, which was always there before the new version was installed. */
+/** When there is a new version, at the top of the sidebar, on the left side of "New Dialogue": the same glass capsule as Settings/New Dialogue, with the words "Update"; Clicking it opens the new version instructions and download/installation; it stayed until the new version was installed. */
 @Composable
 internal fun UpdateButton(haze: HazeState, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -249,7 +249,7 @@ internal fun UpdateButton(haze: HazeState, onClick: () -> Unit) {
     }
 }
 
-/** Settings for the top right corner of the sidebar:Glass Circle Button,Same material as the bottom "new conversation" and the top-down alignment.;A little red dot on the top right corner when there's a problem to be addressed.(There's a new edition next to it. [UpdateButton])。 */
+/** Settings in the upper right corner of the sidebar: glass round button, made of the same material as the bottom "New Dialogue," aligned vertically; When there is a problem to address, there is a small red dot in the upper right corner (there is a new version next to [UpdateButton]). */
 @Composable
 internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -274,7 +274,7 @@ internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) 
     }
 }
 
-/** The new dialogue on the top right: at the same height as the new dialogue on the top bar of the dialogue page, and set the same material as the bottom. */
+/** New dialogue at the top right: at the same height as the new conversation in the top bar of the conversation page, and set the same material as the bottom. */
 @Composable
 internal fun NewChatButton(haze: HazeState, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -290,7 +290,7 @@ internal fun NewChatButton(haze: HazeState, onClick: () -> Unit) {
     }
 }
 
-// Small button to the right of the paragraph title (new): Press the light ash bottom to leave 6, right of the word on the right line
+// Small button to the right of the paragraph title (New): Press the light gray background with 6, and the right side of the text falls on the right line
 internal val SectionActionInner = 6.dp
 internal val SectionActionEnd = DrawerEdge - SectionActionInner
 

@@ -4,31 +4,31 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The algorithm of the wheel selector (which rotates one frame at a time, date, region, etc.) has nothing to do with how to rotate: recognize the value, calculate the direction and number of cells, and estimate the height of one cell.
- * The port is moved into place as it is in one tool call, no need to look at the model frame by frame.
+ * The algorithm of the wheel selector (which rotates one grid at a time or another for time, date, region, etc.) is unrelated to how you rotate: recognizing values, calculating direction and number of spaces, estimating how high a grid is.
+ * Ports are moved to the right position in a single tool call, so you don't need to look at each frame in the model.
  *
- * "Go forward" means moving back on the wheel (the next one moves to the middle, the numbers usually get bigger); is it the value correction that was read back?
+ * "Forward" means the value on the wheel moves backward (the next item moves to the middle, and the number usually increases); Whether the value increases is corrected by the value it reads.
  */
 object WheelMath {
     private val ONLY_NUMBER = Regex("""^-?\d{1,6}$""")
     private val LEADING_NUMBER = Regex("""^\D{0,3}?(\d{1,6})(?!\d)""")
     private val DIGITS = Regex("""(?<!\d)\d{1,6}(?!\d)""")
-    /** The text of a given article contains values and status words ( "selected" selected...), and the points of the unit separated. */
-    private val SEPARATORS = Regex("""[,，、:：;；|/()（）\[\]【】<>《》·•]+""")
+    /** Punctuation marks separating values and status words ("selected" ......) and units within the text of a single item. */
+    private val SEPARATORS = Regex("""[,\uff0c\u3001:\uff1a;\uff1b|/()\uff08\uff09\[\]\u3010\u3011<>\u300a\u300b\u00b7\u2022]+""")
 
-    /** To compare text: remove blanks, replace full-width numbers with half-width, and ignore case. */
+    /** For text comparison: remove whitespace, convert full-width numbers to half-width, ignore case and case. */
     fun normalize(s: String): String = buildString {
         for (c in s.trim()) when {
             c.isWhitespace() -> Unit
-            c in '０'..'９' -> append('0' + (c - '０'))
+            c in '\uff10'..'\uff19' -> append('0' + (c - '\uff10'))
             else -> append(c.lowercaseChar())
         }
     }
 
     /**
-     * The integer number in the text shown: "09" → 9, "/" →9" →9, "2026" →2026, "3rd week" →3;
-     * Accessible names often have status words before and after the value ("Selected, 21", "Selected, 21", "21 (selected)"), and this is it when there is only one number in the entire paragraph.
-     * When there are several numbers, the first one near the beginning is taken (if there are more than three characters in the front, it is null); if there is no number, it is null.
+     * Integer in the displayed text: "09" → 9, "9 o'clock"/"9 o'clock" → 9, "2026" → 2026, "Week 3" → 3;
+     * Accessibility names often include status words before and after the value ("Selected, 21", "Selected, 21", "21 (selected)"), and when the entire paragraph has only one number, it is the name.
+     * If there are several numbers, take the first near the beginning (if the first three characters are null); No number is null.
      */
     fun number(s: String?): Int? {
         val t = s?.let(::normalize)?.ifEmpty { null } ?: return null
@@ -37,26 +37,26 @@ object WheelMath {
         return LEADING_NUMBER.find(t)?.groupValues?.get(1)?.toIntOrNull()
     }
 
-    /** Several segments cut by punctuation (processed by [normalize]): "Selected, 21" → [Selected, 21]. */
+    /** Several sections cut by punctuation (processed as [normalize]): "Selected, 21" → [Selected, 21]. */
     fun segments(s: String): List<String> = normalize(s).split(SEPARATORS).filter { it.isNotEmpty() }
 
     /**
-     * Value reported to the model: When the name contains a status word, only the value segment is left ("Selected, 21" → "21", "Selected, 21" → "21");
-     * If you cannot cut out the only paragraph with numbers, leave it as it is (the text value does not guess which paragraph is the status word).
+     * Values reported to the model: if the name contains a status word, only the value segment is left ("Selected, 21" → "21", "Selected, 21" → "21");
+     * If you can't cut the only segment with a number, leave it as is (don't guess which segment is a status word).
      */
     fun clean(label: String?): String? {
         val t = label?.trim()?.ifEmpty { null } ?: return null
         val parts = t.split(SEPARATORS).map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.size < 2) return t
-        return parts.filter { p -> p.any { it.isDigit() || it in '０'..'９' } }.singleOrNull() ?: t
+        return parts.filter { p -> p.any { it.isDigit() || it in '\uff10'..'\uff19' } }.singleOrNull() ?: t
     }
 
-    /** The target is a number in itself (9, 09, ２０２６), not a text with a number. */
+    /** The goal itself is a number ("9", "09", "2026"), not a number of words. */
     fun numericTarget(target: String): Int? = normalize(target).takeIf(ONLY_NUMBER::matches)?.toIntOrNull()
 
     /**
-     * Is the [shown] displayed on the wheel at the moment the desired [target]: when the target is a pure number, press the numerical ratio ("09" is "9", "40 minutes" is "40",
-     * "KK0KT" is "21" if selected; otherwise, the text is identical, or the display (or a section cut by a point) begins with the target at the end of the / ( "Beijing City" versus "Beijing".
+     * The scroll wheel now shows [shown], is it the [target]]: When the target is a pure number, it is a fractional ratio ("09" means "9", "40 points" means "40"),
+     * "Selected, 21" means "21"); Otherwise, the text is the same, or the displayed (or a section cut by punctuation) starts or ends with the target ("Beijing" to "Beijing").
      */
     fun matches(shown: String?, target: String): Boolean {
         val s = shown?.let(::normalize)?.ifEmpty { null } ?: return false
@@ -67,8 +67,8 @@ object WheelMath {
     }
 
     /**
-     * Several of the upper-down readings estimate the length of the cycle:There's a "lower down" in the numbers.(…58 59 00 01…),Cycle length = Maximum value before breakpoint − Minimal value after breakpoint + 1;
-     * Can't see the loop.(It's all incremental, not numerical, too little.)Yes null。
+     * Several items visible from top to bottom estimate the length of the loop: the number shows a "decrease downward" (... 58 59 00 01...), cycle length = maximum value before breakpoint − minimum value after breakpoint + 1;
+     * I can't see that the loop (all increasing, not numeric, too little) is null.
      */
     fun modulus(visible: List<String>): Int? {
         val n = visible.map { number(it) ?: return null }
@@ -79,7 +79,7 @@ object WheelMath {
         return (n.subList(0, i).max() - n.subList(i, n.size).min() + 1).takeIf { it >= 2 }
     }
 
-    /** How many squares to go from [current] to [target] to the side with larger numbers (negative numbers to the side with smaller numbers): When the loop length [modulus] is known, take the closest side. */
+    /** From [current] to [target]] you need to move a few blocks toward the side with the larger number (toward the smaller negative number): if the loop length [modulus] is known, take the side closest to it. */
     fun distance(current: Int, target: Int, modulus: Int?): Int {
         val d = target - current
         if (modulus == null || modulus < 2) return d
@@ -87,14 +87,14 @@ object WheelMath {
         return if (m <= modulus / 2) m else m - modulus
     }
 
-    /** How many spaces does the number go from [before] to [after] (when the loop length is known, 59→0 is +1, not −59); if it is not a number, it is null. */
+    /** The number moves from [before] to [after] (when the loop length is known, 59→0 is +1, not −59); The number is not null. */
     fun moved(before: String?, after: String?, modulus: Int?): Int? {
         val b = number(before) ?: return null
         val a = number(after) ?: return null
         return distance(b, a, modulus)
     }
 
-    /** How high is one grid: take the median distance between the centers of adjacent items; if there are less than two items and the distance is too small, it will be null. */
+    /** How high is one grid: take the median of the spacing between the centers of adjacent items; If fewer than two terms and spacing too small, null. */
     fun itemHeight(centers: List<Int>): Int? {
         val sorted = centers.sorted()
         val gaps = (1 until sorted.size).map { sorted[it] - sorted[it - 1] }.filter { it > 2 }
@@ -103,9 +103,9 @@ object WheelMath {
     }
 
     /**
-     * The selected item: There is only one item marked selected ([Item.selected], accessible isSelected); when each item has its own height,
-     * It is the item whose upper and lower range covers the center line [centerY] (not covered is -1: the middle square is not reported, and the upper and lower neighbors are not used to charge);
-     * Otherwise press [selected] to find the center line.
+     * Selected item: Only one item marked as selected ([Item.selected], accessible isSelected) is it; When everything carries its own height,
+     * The item that covers the middle line [centerY] within your own upper and lower range (if none are covered, it is -1: the middle cell is not reported, so the upper and lower neighbors are not used as filling);
+     * Otherwise, press [selected] to find the middle line.
      */
     fun selectedIndex(items: List<Item>, centerY: Int, itemHeight: Int?): Int {
         items.indices.filter { items[it].selected }.singleOrNull()?.let { return it }
@@ -117,17 +117,17 @@ object WheelMath {
     }
 
     /**
-     * The grid on the center line is not reported (some rollers only report the upper and lower grids). The two items immediately above and below are counting hours. The text in the middle grid:
-     * The difference between upper and lower 2 is the number sandwiched in the middle; when the difference is much greater, only the interface that has been rotated once will be recognized (the middle between 59 and 1 is 0, the middle between 22 and 0 is 23, the middle between 12 and 2 is 1,
-     * 11 and 1 are between 12,1 and 59. 1-12 clockwise on 12 when it is not reported 11 and 1, cannot be pushed to 0 by "minus one"
-     * (0 is not on this roller); arranged backwards (1 on top, 11 on bottom) is also 12. The writing method is as above (unit; if there are zeros at the top and bottom, add zeros); if it cannot be deduced, it is null.
+     * When the middle line cell is not reported (some scroll wheels only show the top and bottom squares), and the two adjacent terms are counting, the text in the middle cell is:
+     * The difference of 2 is the number sandwiched in the middle; When the difference is much greater, only the port that has been rotated once is recognized (59 and 1 are 0 in between, 22 and 0 are 23, 12 and 2 are 1 in between,
+     * The middle of 11 and 1 is 12, and the middle of 1 and 59 is 0). When the hour hand of 1–12 is not reported in the 12 square, the top and bottom are 11 and 1, so you cannot use 'minus one on the smaller side' to make it 0
+     * (0 is not on this wheel); Arranged backwards (1 on top, 11 below) is also 12. Write according to the item above (unit; If there is zero supplementation above or below, then add zero supplementation); Cannot push to null.
      */
     fun between(above: String, below: String): String? {
         val a = number(above) ?: return null
         val b = number(below) ?: return null
         val mid = when {
             abs(b - a) == 2 -> (a + b) / 2
-            // 1-12:11 and 1 are between 12. You have to line up before "Small One" or you'll push 0
+            // 1–12:11 and 1 are 12 in between. It must be placed before "the smaller side minus one," otherwise it will be pushed to zero
             (a == 11 && b == 1) || (a == 1 && b == 11) -> 12
             b < a && b <= 2 -> if (b >= 1) b - 1 else a + 1
             a < b && a <= 2 -> if (a >= 1) a - 1 else b + 1
@@ -136,14 +136,14 @@ object WheelMath {
         if (mid < 0) return null
         val token = DIGITS.find(above.trim())?.value ?: return null
         val other = DIGITS.find(below.trim())?.value.orEmpty()
-        // Zero-plus wheel (one top and one below starts with 0, e. g. 09, 01) also fills zero to the same width
+        // The zero-filling wheel (with items starting with 0 at the top and bottom, such as 09 or 01) still completes zeros to the same width
         val padded = listOf(token, other).any { it.length > 1 && it.startsWith('0') }
         return above.trim().replaceFirst(token, if (padded) mid.toString().padStart(token.length, '0') else mid.toString())
     }
 
     /**
-     * Among the several items from top to bottom, the section that is in a row with the [anchor] item and has a similar distance: the titles and buttons above and below the scroll wheel in the same block are not included.
-     * The height of a grid is calculated based on the distance between it and the adjacent items above and below (whichever is smaller). If there are less than three items and the height of one block cannot be estimated, return it as it is.
+     * Among the items from top to bottom, the segment where the [anchor] item forms a row with roughly equal spacing: titles and buttons above and below the scroll wheel in the same block are not counted.
+     * The height of one cell is calculated by the smaller spacing between it and adjacent items above and below it. If there are fewer than three items and you can't estimate how high it is by one block, return as is.
      */
     fun column(items: List<Item>, anchor: Int): List<Item> {
         if (items.size < 3 || anchor !in items.indices) return items
@@ -160,7 +160,7 @@ object WheelMath {
         return items.subList(lo, hi + 1)
     }
 
-    /** The subscript of the item on the center line [centerY]: the center is closest to the center line; if it is more than half a square away (not facing the center line), it is -1. */
+    /** The subscript of the term on the median [centerY]: the center closest to the median; If the distance exceeds more than half a grid (without a direct centerline), it is -1. */
     fun selected(centers: List<Int>, centerY: Int, itemHeight: Int?): Int {
         val best = centers.indices.minByOrNull { abs(centers[it] - centerY) } ?: return -1
         if (itemHeight != null && abs(centers[best] - centerY) > itemHeight * 0.75) return -1
@@ -168,9 +168,9 @@ object WheelMath {
     }
 
     /**
-     * How many spaces do you need to turn forward to arrive (negative numbers go backwards): when the target is among the several items that can be seen, the calculation is based on the position difference (the following is forward); when the target and the selected ones are both numbers, the calculation is based on the number difference
-     * (See the side of the loop that is approaching, and the previous [knownModulus] that was seen when it was not visible; the [increasingForward] moves down to the false;
-     * None (text list, target is not in front of you) is null.
+     * How many steps forward to reach (negative backward): when the target is within the visible items, the difference in position is calculated (the lower part is forward); When both the target and the selected are numbers, the difference is calculated by the number difference
+     * (If you can see the cycle, move closer to the side; if you can't see it in front of you, use the [knownModulus]]; [increasingForward] When false, advance decreases);
+     * None of these works (text list, target not in sight) is null.
      */
     fun stepsTo(visible: List<String>, selectedIndex: Int, target: String, increasingForward: Boolean = true, knownModulus: Int? = null): Int? {
         if (selectedIndex !in visible.indices) return null
@@ -182,8 +182,8 @@ object WheelMath {
     }
 
     /**
-     * The distance to be dragged to turn the [steps] grid (pixels, positive finger drag up = move forward), one grid [itemHeight]; dragging cannot exceed [maxDrag] at one time, and it will be divided into several times if it exceeds.
-     * Returns the distance of each drag.
+     * Move the [steps] grid to drag the distance (pixels, positive finger drag up = forward), one frame [itemHeight]; One delay should not exceed [maxDrag]; if exceeded, it is divided into several times.
+     * Returns the distance for each drag.
      */
     fun drags(steps: Int, itemHeight: Int, maxDrag: Int): List<Int> {
         if (steps == 0 || itemHeight <= 0) return emptyList()
@@ -199,13 +199,13 @@ object WheelMath {
         return out
     }
 
-    /** One item visible in the scroll wheel: text and center (pixels); [selected] barrier-free selection; [height] how high it is (I don’t know if it is 0). */
+    /** Items visible in the scroll wheel: text and center (pixels); [selected] Accessibility marked and selected; [height] How tall is it itself (not sure if it's 0). */
     data class Item(val text: String, val centerX: Int, val centerY: Int, val selected: Boolean = false, val height: Int = 0)
 
     /**
-     * Whether a container that can be scrolled vertically looks like a scroll wheel, I would rather miss it than identify it: three to nine items, each item is a short value (no more than [MAX_ITEM_CHARS] characters), different from each other,
-     * All are in the positive middle of the horizontal packaging (deviation from 15% below width), and lined from the top to the bottom at equal intervals (less than twice the maximum space of 1.5).
-     * The short tabs and chat lists on the left row of the settings page are nothing like it.
+     * A container that can roll vertically looks like a roller, better to miss or not: three to nine terms, each with a short value (no more than [MAX_ITEM_CHARS] characters), and different from each other,
+     * All are arranged at the center of the container's lateral layout (deviating less than 15% of the width), evenly spaced from top to bottom (maximum spacing less than 1.5 times the minimum).
+     * The short tabs and chat lists on the settings page on the left row don't look like it.
      */
     fun looksLikeWheel(items: List<Item>, left: Int, right: Int): Boolean {
         if (items.size !in 3..9 || right <= left) return false
@@ -221,31 +221,31 @@ object WheelMath {
 
     private const val MAX_ITEM_CHARS = 8
 
-    /** The dragged [dragged] pixel is actually rotated by the [moved] grid: the actual height of one grid; not converted to null. */
+    /** Dragging [dragged] pixels actually rotated [[moved] grid: how high is one frame actually performed; Not converted to null. */
     fun calibrated(dragged: Int, moved: Int): Int? =
         if (moved == 0) null else abs((dragged.toDouble() / moved).roundToInt()).takeIf { it > 2 }
 }
 
 /**
- * Next step in the roller wheel of the accessible "/ rolls backwards": each batch is followed by the value of the readback, which says which side to roll, or stop.
- * It is not necessarily one cell that is transferred at one time (the list is scrolled one page at a time), so it is recalculated according to the value read back after each batch:
- * - The target is: to set the direction and lower number by number; to see whether the first reading is to be larger or smaller; to show whether the value is not moving; and to stop when the target is out of range;
- *   Several times (more than one cell, no one) were crossed and stopped and were dragged to calibration.
- * - The target is text: when it is in front of you, press the position difference; when it is not there, scan forward one by one, and when it reaches the end, scan in reverse until both ends are reached.
+ * Next steps when turning the wheel with Barrier-Free "Forward/Backward": After each batch, input the value you read, and it will tell you how to roll a few more times or stop.
+ * What is turned in one batch is not necessarily a single cell (the list scrolls one page), so after each batch, recalculate based on the value read:
+ * - Target is number: determine direction and number based on the difference in numbers; The first time you read back, check whether "forward" has become larger or smaller; If the value stops, it means this side is at the end and the target is not within the range, stop;
+ *   Jump over the target several times (more than one frame at a time, can't stop accurately), then pause and leave it to drag for calibration.
+ * - The goal is text: positional differences right in front of your eyes; If it's not there, swipe forward one by one; when it reaches the end, flip it around, both ends stop.
  */
 class WheelSteps(private val target: String, private val cap: Int = 80, private val burst: Int = 5) {
     sealed interface Step {
         data object Done : Step
-        /** Roll [count] toward [forward]. */
+        /** Roll down to [forward] and [count]. */
         data class Act(val forward: Boolean, val count: Int) : Step
         /**
-         * Stop: [reason] is at_end (the end, the target is not on this side), not_moving (the cycle wheel has not rolled), cap (it has rolled too many times),
-         * overshoot (cannot stop), unknown_value (cannot read value).
+         * Stop: [reason] for at_end (it's over, the target isn't on this side), not_moving (the wheel in the loop doesn't move), cap (rolled too much),
+         * overshoot (unable to stop accurately), unknown_value (no readable value).
          */
         data class Stop(val reason: String) : Step
     }
 
-    /** A few rolls so far. */
+    /** So far, I've rolled a few times. */
     var actions: Int = 0
         private set
     private val numeric = WheelMath.numericTarget(target)
@@ -258,7 +258,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
     private var scanForward = true
     private var scanReversed = false
 
-    /** After the previous batch: the value selected at this moment [current] and the several items visible [visible] (from top to bottom). It didn’t roll over the first time I adjusted it. */
+    /** After the previous batch: the selected value [current] and the visible items [[visible] (from top to bottom). The first time I tuned, I hadn't been rolling yet. */
     fun next(current: String?, visible: List<String> = emptyList()): Step {
         if (WheelMath.matches(current, target)) return Step.Done
         if (current == null) return Step.Stop("unknown_value")
@@ -268,7 +268,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
         if (actions >= cap) return Step.Stop("cap")
         if (numeric != null && WheelMath.number(current) != null) {
             if (prev != null) {
-                // The value does not move: It can be seen that the circulating wheel has no end. It does not work this time, not the end.
+                // Zhi Bu Dong: You can see the cycle wheel has no head, meaning it didn't work this time, not the end
                 if (unchanged) return Step.Stop(if (modulus != null) "not_moving" else "at_end")
                 val moved = WheelMath.moved(last, current, modulus)
                 if (!calibrated && moved != null && moved != 0) {
@@ -280,7 +280,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
             val forward = d > 0
             val turned = prev != null && forward != prev.forward
             if (turned && ++reversals > 3) return Step.Stop("overshoot")
-            // Just crossed the target back: a little bit
+            // Just past the target and walking back: one step after another
             val n = if (turned) 1 else minOf(abs(d), burst)
             return act(forward, n.coerceAtMost(cap - actions), current)
         }
@@ -305,23 +305,23 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
 }
 
 /**
- * The next step when dragging the scroll wheel (drawn by the App itself and cannot be scrolled without any obstacles): After each dragging, hand in the column read back, and it will tell you how many more spaces to drag, how to drag, or to stop.
- * - Press [WheelMath.stepsTo] flat (numbers by number, the side of the loop that is close, the length of the cycle that was seen earlier); look "traw up" when you first turn
- * Whether it becomes larger or smaller, the height of one grid is calibrated according to the actual number of grids rotated.
- * - Dragging the value without moving does not mean that it has reached the end: it is considered the end (at_end) only when the loop cannot be seen and there is no item in the direction you want to go to; otherwise it will not work this time.
- * Next time, change the speed (if the difference is only one frame, drag it further), and report not_moving after [maxStill] times.
- * - Text list, the target is not in front of you: scroll through the few items you can see at one time and swipe to one side, then reverse it when you reach the end, and stop at both ends.
+ * Next step when dragging the scroll wheel (drawn by the app itself, not accessible scrolling): After each drag, you submit the column you read back. It tells you how to drag a few more spaces, how to drag, or stop.
+ * - Press [WheelMath.stepsTo] to fix the number (numbers are divided by the difference to show which side the loop is approaching; remember the loop length you saw before); The first time you turn, watch 'drag up'
+ *   Whether it gets bigger or smaller, calibrate how high one grid is based on the actual number of turns used.
+ * - Dragging the value and not moving does not mean it is the end: only when the loop cannot be seen and there are no terms left on the desired side is the end (at_end); Otherwise, this strike wouldn't work,
+ *   Next time, change the speed (if it's only one square off, drag it a bit farther), and keep [maxStill] unmoving for not_moving.
+ * - Text list, target not in sight: flip through several visible items at once and swipe to one side; when you reach the end, reverse the other way, stopping at both ends.
  */
 class WheelDrags(private val target: String, rowHeight: Int, private val maxMoves: Int = 5, private val maxStill: Int = 3) {
     sealed interface Step {
         data object Done : Step
-        /** Drag through the [steps] grid (positive finger pointing up = move forward), multiply the distance by [boost]; [slow] drag slowly without shaking, otherwise swipe quickly. */
+        /** Drag across the [steps] grid (positive fingers up = forward), multiply the distance by [boost]; [slow] Slow to drag and not shake off, otherwise quickly swipe quickly. */
         data class Drag(val steps: Int, val boost: Double, val slow: Boolean) : Step
-        /** Stop: [reason] is at_end, not_moving, not_reached (it has not been reached after a few rounds, or it has been calculated according to the number but does not have this value), unknown_value. */
+        /** Stop: [reason] is at_end, not_moving, not_reached (after several rounds of spinning but not reaching, or counting the number but not having this value), unknown_value. */
         data class Stop(val reason: String) : Step
     }
 
-    /** How high is one grid (in pixels): First, estimate based on the results obtained, then rotate and calibrate based on the actual number of grids rotated. */
+    /** How high is one frame (pixels): first estimate by the visible parameters, then calibrate according to the actual number of frames rotated. */
     var itemHeight: Int = rowHeight.coerceAtLeast(1)
         private set
     private val numeric = WheelMath.numericTarget(target)
@@ -338,8 +338,8 @@ class WheelDrags(private val target: String, rowHeight: Int, private val maxMove
     private var still = 0
 
     /**
-     * After the drag just now: several [items] in this column from top to bottom, the ordinate of each center [centers], the subscript of the selected item [selected] (-1 if not found),
-     * and the pixels actually traveled by the finger [dragged] (up is positive; the first adjustment has not been dragged, give 0).
+     * After the previous drag: this column has several items from top to bottom [items], the vertical axis of their respective centers [centers], the subscript of the selected item [selected] (if not found, it is -1),
+     * and the pixel your finger actually passes on [dragged] (upward is positive; The first adjustment was not delayed yet, so 0 is given).
      */
     fun next(items: List<String>, selected: Int, centers: List<Int> = emptyList(), dragged: Int = 0): Step {
         val current = items.getOrNull(selected)
@@ -374,17 +374,17 @@ class WheelDrags(private val target: String, rowHeight: Int, private val maxMove
         if (still >= maxStill) return Step.Stop("not_moving")
         if (moves >= maxMoves) return Step.Stop("not_reached")
         val planned = WheelMath.stepsTo(items, selected, target, increasingForward, modulus)
-        // The number has arrived but it's not true: it's not on the wheel
+        // Calculating by number means already up but not matched: this value is not on the wheel (for example, finding 75 in 0–59)
         if (planned == 0) return Step.Stop("not_reached")
         lastScanning = planned == null
         val steps = planned ?: ((items.size - 1).coerceAtLeast(1) * if (scanForward) 1 else -1)
         last = current
-        // It didn't work: a new one came back, a shorter one, a bit longer
+        // If the previous move didn't work: try switching to a faster and slower pace and try again; If you're just one notch apart, drag shorter, then a bit farther (don't add more if you drag too much, so you don't turn around and misalign the calibration when you act together).
         val boost = if (abs(steps) <= 1) 1.0 + BOOST * still else 1.0
         return Step.Drag(steps, boost, slow = still % 2 == 0).also { lastDrag = it }
     }
 
-    /** Can't see the cycle. The way to where it's going is gone. */
+    /** You can't see the loop; if you go toward the direction (moving forward is below), there are no more terms. */
     private fun atEnd(items: List<String>, selected: Int, forward: Boolean): Boolean {
         if (modulus != null || items.size < 2 || selected !in items.indices) return false
         return if (forward) selected == items.lastIndex else selected == 0

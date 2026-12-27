@@ -35,22 +35,22 @@ import java.util.Locale
 const val HISTORY_READ = "history_read"
 
 /**
- * Check the records of previous rounds of this conversation: list the previous rounds without turn (new first: which round, what the user said, ending, time),
- * Use turn to read the things written down in that round (complete ending, acceptance and confirmed progress, ULTRON-PRO progress description, original text read), and page by article.
- * Only recognize the rounds brought about by the start of this run ([com.wangzan101.ultronpro.core.run.RunSpec.priorTurns], the same conversation), read-only;
- *The original text is taken from the running record (desensitized and truncated when downloading), without screenshots. The original text read is submitted for verification as an observation and can be quoted in the answer.
- *Only provided if a run record is given and there was a previous run record.
+ * Check the records of previous rounds of this conversation: list previous rounds without turn (new ones first: which round, what the user said, ending, moment),
+ * Read the notes from that round with turn (complete ending, acceptance and confirmed progress, ULTRON-PRO progress description, original text read), paginated by item.
+ * Only recognize the rounds brought by the opening of this run ([com.wangzan101.ultronpro.core.run.RunSpec.priorTurns], same dialogue), read-only;
+ * Original text taken from operation records (anxious and truncated at the time of trade), no screenshots included. The original text read is submitted for observation and verification, and can be cited in the answer.
+ * Provided only when a run record has been given and there have been previously recorded runs.
  */
 internal object HistoryRead : AgentTool {
-    /** The maximum number of rounds of the list (newest first). */
+    /** The list can be listed in the most rounds (newest first). */
     const val LIST_MAX = 20
-    /** Approximately how many words do the original texts on a page add up to (give at least one). */
+    /** Approximately how many words are added together in the original text on one page (at least one should be given). */
     const val PAGE_CHARS = 8_000
-    /** The maximum number of words left in an original text. */
+    /** How many characters can one original text retain? */
     const val ITEM_CHARS = 2_000
-    /** The maximum number of words left in the ending when reading one round. */
+    /** How many words can be left at most for the ending after one round? */
     const val OUTCOME_CHARS = 3_000
-    /** List of words to be left in the original language and the end of the text. */
+    /** How many characters each should be left in the user's original words and ending in the list. */
     private const val GIST_CHARS = 200
 
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ENGLISH)
@@ -135,21 +135,21 @@ internal object HistoryRead : AgentTool {
                 if (next < items.size) put("nextOffset", next)
             }
         }
-        // Text of the read text submitted to verification: the answers are documented when the previous rounds of reading are used (otherly history is recorded, not the image of the time)
+        // Submit the original text read for verification: If the answer uses what was read in previous rounds, it can be verified (source also recorded as history, not referring to the scene at the time).
         val observations = page.mapNotNull { item ->
             item.obsKind?.let { Observation(it, item.text, source = SOURCE, title = item.where, trust = if (item.untrusted) Trust.Untrusted else Trust.Trusted) }
         }
         return ToolExecution(content, observations = observations)
     }
 
-    /** A readable item in the record: acceptance of / progress, progress statement of ULTRON-PRO (note), or original language read (type of observation). */
+    /** A readable item in the record: acceptance/progress, ULTRON-PRO progress notes (note), or the original text read (type of observation). */
     private class Item(val kind: String, val text: String, val where: String?, val untrusted: Boolean, val obsKind: ObsKind?)
 
     private fun items(events: List<RunEvent>): List<Item> {
         val seen = mutableSetOf<String>()
         return events.mapNotNull { e ->
             when (e) {
-                // The reply without calling is the answer of that round, which is already in outcome
+                // Replies without calls are the answers from that round and are already in the outcome
                 is RunEvent.ModelReply -> e.text.trim().takeIf { e.acted && e.tool != null && it.isNotEmpty() && seen.add(it) }
                     ?.let { Item(NOTE, clip(it, ITEM_CHARS), null, false, null) }
                 is RunEvent.Observed -> e.text.trim().takeIf { it.isNotEmpty() && seen.add(it) }?.let {
@@ -184,16 +184,16 @@ internal object HistoryRead : AgentTool {
     private fun clip(s: String, max: Int) = if (s.length <= max) s else s.takeWhole(max - 1) + "…"
 
     /**
-     * Result of one round. The notification reminder round ([NoticeTurn]) lists other apps and words written by others: put the untrusted mark on it and mark it with [NOTICE]——
-     * Based on this, the model knows that this round is not what the user said; when recording the running record, it does not remember its content ([com.wangzan101.ultronpro.core.run.record.Redactor.result]).
+     * The result of a round. The notification notification round ([NoticeTurn]) lists other apps or words written by others: tag it as untrusted before giving it, and mark [NOTICE]—
+     * The model thus knows that this round is not what the user said; When recording the runtime, the content is not recorded accordingly ([com.wangzan101.ultronpro.core.run.record.Redactor.result]).
      */
     private fun outcome(t: Turn, max: Int): String = clip(t.outcome, max).let { if (NoticeTurn.isNotice(t)) NoticeTurn.untrusted(it) else it }
 
-    /** If there is an error when reading the record: If it cannot be found, it will not affect the task. */
+    /** If there is an error in reading the record, treat it as if it doesn't matter: if you can't find it, it doesn't affect the task. */
     private suspend fun <T> safe(fallback: T, read: suspend () -> T): T =
         try { read() } catch (e: CancellationException) { throw e } catch (e: Exception) { fallback }
 
-    /** The result is a field marked "This round is a notification reminder". */
+    /** The result field labeled "This round is a notification reminder." */
     const val NOTICE = "notice"
     private const val NOTE = "note"
     private const val PROGRESS = "progress"

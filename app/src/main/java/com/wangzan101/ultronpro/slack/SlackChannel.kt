@@ -24,8 +24,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- *Slack channel: Private messages only accept messages sent by the owner in private messages with the app; only messages from @ULTRON-PRO (app_mention) are accepted in the channel, and the group chat switch must be turned on to accept them.
- * ([SlackStore.groups]). The receiving rules (question number, stop, pictures cannot be received) use the shared [ChannelInbox], which is consistent with WeChat, Telegram, and Discord.
+ * Slack channel: Private messages only accept messages sent by the owner in private messages with the app; channels only accept messages from @ULTRON-PRO (app_mention), and the group chat must be turned on and off.
+ * ([SlackStore.groups]). The receiving rules (question number, stop, pictures cannot be received) are shared [ChannelInbox], which is consistent with WeChat, Telegram, and Discord.
  */
 class SlackChannel(
     private val api: SlackApi,
@@ -69,14 +69,14 @@ class SlackChannel(
                             UltronProLog.w(TAG, "Skipping unverified outbound Slack image: ${delivery.uri}")
                             return@withContext SendOutcome.Failed
                         }
-                        // Local reading image error: definitely not sent
+                        // Error in local image reading: it must not have been sent.
                         val bytes = try { images.read(peer, delivery) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) {
                             UltronProLog.w(TAG, "Failed to read outbound Slack image", e)
                             return@withContext SendOutcome.Failed
                         }
                         val fileName = delivery.name.ifBlank { delivery.uri.substringAfterLast('/') }.ifBlank { "image.jpg" }
-                        // And the text is in the same place: the picture from the channel is also in the message column
+                        // It falls in the same place as the text: the pictures in the channel are also hung in the message bar
                         api.uploadImage(account.botToken, targetOf(peer), bytes, fileName, threadTs = threadTs)
                     }
 
@@ -117,7 +117,7 @@ class SlackChannel(
         else -> null
     }
 
-    /** Only verification and placement, Socket will confirm after successful return. Downloading and delivery are left to the recipient coroutine. */
+    /** It only verifies and places the order, and the Socket will only confirm it after successful return. Downloading and delivery are left to the recipient coroutine. */
     internal fun stageIncoming(message: SlackMessage, account: SlackAccount) {
         if (message.userId == account.botUserId) return
         val (peer, text) = addressed(message, account) ?: return
@@ -128,7 +128,7 @@ class SlackChannel(
     }
 
     /**
-     * After reconnection, catch up the master messages missed during the offline period: get the private message history after the last one received, and go to the same entrance as the real-time message
+     * After reconnection, catch up the owner messages missed during the offline period: get the private message history after the last one received, and go to the same entrance as the real-time message
      * ([stageIncoming]), press ts to remove duplicates. Only messages outside the message list (Slack’s history interface does not include replies in the list).
      */
     internal suspend fun catchUp(account: SlackAccount, after: String? = store.catchUpCursor()) {
@@ -136,7 +136,7 @@ class SlackChannel(
         for (message in api.historyAfter(account.botToken, account.dmChannelId, after)) stageIncoming(message, account)
     }
 
-    /** After connecting, re-submit unconfirmed messages first, and then handle events that have not yet downloaded attachments; the two receiving coroutines are serialized during network switching. */
+    /** After connecting, unconfirmed messages are re-submitted first, and then the events that have not downloaded attachments are processed; the two receiving coroutines are serialized during network switching. */
     internal suspend fun drainIncoming(account: SlackAccount, replayPending: Boolean = false) = inboxLock.withLock {
         val input = sink ?: return@withLock
         if (replayPending) {
@@ -167,7 +167,7 @@ class SlackChannel(
         } else if (!hasImages) {
             PendingChannelMessage(
                 message.eventId, peer, text,
-                // In the message, it's like quoting the message
+                // Replying in the message column is equivalent to quoting the message in that column.
                 replyToAskId = inbox.textReplyTo(askId, text, quotesMessage = message.threadTs != null),
                 requireMatchingAsk = false,
             )
@@ -176,7 +176,7 @@ class SlackChannel(
                 val saved = images.saveIncoming(account.botToken, message, peer, imageDownloadLimit())
                 if (saved.isEmpty()) throw IOException("No Slack image could be saved")
                 if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                    // The question changed during the collection: this is not the answer to the question, just to confirm it
+                    // The question was changed during the photo collection process: this is no longer the answer to that question, only a confirmation of acceptance.
                     store.discard(incoming, account)
                     return
                 }

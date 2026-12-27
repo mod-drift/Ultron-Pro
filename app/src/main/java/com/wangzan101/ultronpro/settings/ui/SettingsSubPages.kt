@@ -22,17 +22,17 @@ import com.wangzan101.ultronpro.ui.components.PageScaffold
 import com.wangzan101.ultronpro.ui.components.RowValue
 import kotlin.math.roundToInt
 
-// ---------- Mobile phone operation ----------
+// ---------- Mobile Operation ----------
 
 // ---------- Advanced ----------
 
-/** Settings › Advanced › Files and Computing Environment: Allow script networking, used space (clear workspace by conversation), reset running environment. */
+/** Settings › Advanced › Files and Computing Environment: Allow scripts to connect to the network, use space (clean workspace by dialog), reset the runtime environment. */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** The current argument for the appearance (used both on the settings page and this line). */
+/** Current appearance description (used on both the settings page and this line). */
 fun appearanceLabel(mode: ThemeMode): String = tr(
     when (mode) {
         ThemeMode.System -> R.string.appearance_system
@@ -42,8 +42,8 @@ fun appearanceLabel(mode: ThemeMode): String = tr(
 )
 
 /**
- * The regulation of background pictures: mask concentrations, image locations, blurry, emphasis on colour and failure to follow the picture (returning pure colours under the line of "background pictures").
- * This picture is at the bottom of the page. You can see the effect on the spot when you drag it; only write the settings when the value changes (integer percentage, position in 5% steps), not every frame.
+ * Background image adjustments: mask intensity, image position, blur, accent color or image (switch back to solid color under the "Background Image" line).
+ * At the bottom of the page is this image, and you can see the effect when dragging it out; Only write settings when values change (integer percentage, position set to 5%), not every frame.
  */
 @Composable
 internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit) {

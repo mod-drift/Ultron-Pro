@@ -27,15 +27,15 @@ import kotlinx.serialization.json.putJsonObject
 import java.util.Base64
 
 /**
- * Other AIs use ULTRON-PRO with only three tools: giving words to ULTRON-PRO ([SEND]), reading ULTRON-PRO ([READ]), transmitting files, and retrieving files ([FILE]).
- * The message was given to the front desk of a conversation, and the user typed the same path in ULTRON-PRO: answering the question of ULTRON-PRO, adding a request, making it stop, is a sentence.
- * The text returned is what the conversation looks like (see DeskTranscript for writing method), and the other party shows it to the user as it is.
+ * Other AIs only have three tools for ULTRON-PRO: hand over to ULTRON-PRO ([SEND]), view ULTRON-PRO ([[READ]]), transfer files, and retrieve files ([[FILE]).
+ * A message is handed over to the front desk of a conversation, just like the user typing in ULTRON-PRO: answering ULTRON-PRO's questions, adding a request, or making it stop—all are just one sentence.
+ * The returned text is exactly what the conversation looks like (see DeskTranscript for format), showing the user the other party as is.
  *
- * [oauth] is the client authorized by the web version of AI (or token if not available); [legacyName] is the client name during the handshake of the old generation protocol.
- * When connecting to the latest conversation, first recognize the [grantKey] of the authorized client or independent token, and then recognize the name reported if neither is available.
+ * [oauth] is the client authorized by the web version of AI (if not available, token); [legacyName] is the client name for the older generation protocol handshake times.
+ * When picking up the most recent conversation, first recognize the authorized client or the [grantKey] of the dedicated token; only then do you recognize the name it reported.
  *
- * How long to wait for a call to be held is determined by the mobile phone ([ExternalDesk.holdMs]), and the other party is not allowed to fill in: its model does not know how long it will take for its client to give up.
- * [watch] When you can see the connection requested this time, if the other party gives up midway (closes the connection), you will no longer wait, record how long it took to give up ([ExternalDesk.gaveUp]), and then hold it shorter.
+ * How long to hold a call without a reply is determined by the phone ([ExternalDesk.holdMs]), not allowing the other party to fill in: its model doesn't know how long its client will give up.
+ * [watch] When you see the connection for this request, if the other party abandons (closes the connection) midway, you won't wait any longer. Note how long it took for them to abandon ([[ExternalDesk.gaveUp]), then hold it even shorter.
  */
 class McpDeskTools(
     private val desk: ExternalDesk,
@@ -44,7 +44,7 @@ class McpDeskTools(
     private val grantKey: String? = null,
     private val legacyName: () -> String? = { null },
 ) : McpTools {
-    /** Only tells what ULTRON-PRO is and how to use it; does not give the backend tool list (if you give it to the other party, just write the steps according to the tool and customize how to do it for ULTRON-PRO). */
+    /** Just explain what ULTRON-PRO is and how to use it; No backend tool list (if provided, write steps according to the tools to help ULTRON-PRO do it). */
     override val instructions: String = INSTRUCTIONS
 
     private val names = listOf(SEND, READ, FILE)
@@ -117,7 +117,7 @@ class McpDeskTools(
         throw RemoteToolError(e.message.orEmpty())
     }
 
-    /** When using an independent token, the client name is only for display. The same name or name change will not affect the conversation ownership. */
+    /** When using a dedicated token, the client name is only displayed; the same name or renaming does not affect the conversation ownership. */
     private fun caller(client: String?): ExternalDesk.Caller {
         val named = (client ?: legacyName())?.trim()?.takeIf { it.isNotEmpty() }
         return when {
@@ -128,7 +128,7 @@ class McpDeskTools(
         }
     }
 
-    /** The text is the new thing in the conversation (the other party shows it to the user as it is); the structured text is also numbered and cursored. */
+    /** Text is the new part of the conversation (shown to the user as is); Structured separately numbered cursors. */
     private fun reply(r: ExternalDesk.Reply): McpToolOutput {
         val structured = buildJsonObject {
             put("conversation", r.conversation)
@@ -200,8 +200,8 @@ class McpDeskTools(
     }
 
     /**
-     * Run a call for waiting, tops, [ExternalDesk.holdMs]. When you see the connection, you stare at it: you give up first and you wait no longer (ULTRON-PRO as usual)
-     * Next time you look from the tracker, write down how long it was waiting. This time the answer is no, it's a disaster.
+     * Run a call that requires waiting once, at most holding [ExternalDesk.holdMs]. When you see the connection, keep an eye on it: if the other party gives up first, don't wait (ULTRON-PRO does as usual,
+     * Next time, check from the cursor), note how long it waited. This time, the other party no longer received the answer, and the issue was thrown up.
      */
     private suspend fun held(caller: ExternalDesk.Caller, block: suspend (holdMs: Long) -> ExternalDesk.Reply): ExternalDesk.Reply {
         val hold = desk.holdMs(caller)
@@ -253,10 +253,10 @@ class McpDeskTools(
         const val FILE = "ultronpro_file"
 
         /**
-         * The description to the other side when connected. The agreement: ULTRON-PRO is given to the user in the original language without extension (plus materials that are not visible to ULTRON-PRO); nothing is said by the user: requirement, restriction,
-         * Which items and format to report, what to do if it fails, steps, and ask the user to retry, wait, unlock, and when to stop. These ULTRON-PRO processes themselves according to the settings on the mobile phone,
-         * The user was replaced by the user, so the reason was given together with an example (actual: the user said "you know the front page of the car" and the other side added only read limits, reporting formats and the untimely statement).
-         * Distinguished from the internal rules of ULTRON-PRO (writing the rules of the other party as a message, with each sentence attached). What can be done is in only a few categories.
+         * Instructions given to the other party when connecting. Agreement: ULTRON-PRO is given the user's original words, not expanded (plus materials ULTRON-PRO cannot see); Leave out anything users haven't said: requirements, restrictions,
+         * Report which items and formats, what to do if they fail, steps, as well as retrys, waiting, unlocking, and when to stop and ask the user. These ULTRON-PROs handle them by clicking the settings on their phones,
+         * Adding it changes the user's meaning, so I gave it the reason and an example together (test: the user only said "check the Dongchedi homepage," and the other party added read-only constraints, report format, and statements before installation).
+         * Do not list ULTRON-PRO's internal rules (once you write the other party, treat it as a rule to be conveyed, attach every sentence). What can be done? Just put it in plain language to describe several categories.
          */
         const val INSTRUCTIONS = "ULTRON-PRO is the user's assistant on their Android phone. It can use the phone's apps and the user's " +
             "accounts in them, search and read the web, work with files and documents, write and run code, set reminders and " +

@@ -3,12 +3,12 @@ package com.wangzan101.ultronpro.core.miniapp
 import java.io.File
 
 /**
- * [SqlDb] contract checking, does not rely on JUnit: value type normalization, transaction rollback, WAL and foreign keys, read-only, truncation count, timeout, VACUUM INTO, VACUUM outside the transaction.
- * `SqlDbContract` (core testFixtures, shared by JVM and real machine androidTest) in the test [check] one by one;
- * The "Small Application Library Self-check" for the App developer menu is used. Add the check here and follow it on both sides.
+ * [SqlDb] contract checks, independent of JUnit: value type normalization, transaction rollback, WAL and foreign keys, read-only, truncated count, timeout, VACUUM INTO, transactional external VACUUM.
+ * In tests, `SqlDbContract` (core testFixtures, shared by JVM and real androidTest) are tuned [check];
+ * In the App Developer menu, go to the "Mini App Library Self-Check" mode. Add checks only here, and both sides will follow.
  */
 object SqlDbChecks {
-    /** The check failed; inherit [AssertionError], JUnit will treat failure instead of error. */
+    /** Failed the inspection; Inheriting [AssertionError], JUnit fails instead of error. */
     class Failed(message: String) : AssertionError(message)
 
     private class Ctx(val dir: File, private val opener: SqlOpener) {
@@ -19,12 +19,12 @@ object SqlDbChecks {
         "roundTripsTypes" to {
             db().use { db ->
                 db.exec("CREATE TABLE t (i INTEGER, r REAL, s TEXT, n TEXT, b BLOB)")
-                eq(1, db.exec("INSERT INTO t VALUES (?, ?, ?, ?, ?)", listOf(42L, 1.5, "Hello", null, byteArrayOf(1, 2))))
-                // The small integer is in JDBC, which is Integer, and this is a Long
+                eq(1, db.exec("INSERT INTO t VALUES (?, ?, ?, ?, ?)", listOf(42L, 1.5, "Hi", null, byteArrayOf(1, 2))))
+                // Small integers read as Integer in JDBC, which must be converted to Long
                 db.exec("INSERT INTO t (i) VALUES (7)")
                 val r = db.query("SELECT i, r, s, n, b FROM t ORDER BY rowid")
                 eq(listOf("i", "r", "s", "n", "b"), r.columns)
-                eq(listOf(42L, 1.5, "Hello", null), r.rows[0].take(4))
+                eq(listOf(42L, 1.5, "Hi", null), r.rows[0].take(4))
                 ensure((r.rows[0][4] as? ByteArray)?.contentEquals(byteArrayOf(1, 2)) == true) { "blob was ${r.rows[0][4]}" }
                 eq(7L, r.rows[1][0])
                 eq(2, r.total)
@@ -36,7 +36,7 @@ object SqlDbChecks {
                 val e = thrown {
                     db.tx {
                         db.exec("INSERT INTO t VALUES (1)")
-                        // The inner layer goes straight into the outer layer, and the outer layer rolls back together when it's out
+                        // The inner layer directly merges with the outer layer, and the outer layer rolls back together when thrown
                         db.tx { db.exec("INSERT INTO t VALUES (2)") }
                         error("boom")
                     }
@@ -79,7 +79,7 @@ object SqlDbChecks {
                 ensure(e is SqlTimeout) { "expected SqlTimeout but was $e" }
                 val ms = (System.nanoTime() - start) / 1_000_000
                 ensure(ms < 1500) { "took $ms ms" }
-                //Interrupted connections can still be used
+                // Interrupted connections will continue to work as usual
                 eq(listOf(listOf<Any?>(1L)), db.query("SELECT 1").rows)
             }
         },
@@ -92,14 +92,14 @@ object SqlDbChecks {
             }
             db("snap.db", readOnly = true).use { eq(listOf(listOf<Any?>("a")), it.query("SELECT x FROM t").rows) }
         },
-        // We'll run the last run on the cuffed library when we export it. VACUUM(outside business); with results. PRAGMA I can pass. exec Run!
+        // When exporting, run the VACUUM (outside of transaction) one last time on the copied library; PRAGMA with result rows can also be execed
         "vacuumAndPragmaRunThroughExec" to {
             db().use { db ->
                 db.exec("CREATE TABLE t (x TEXT)")
                 db.exec("INSERT INTO t VALUES ('a')")
                 db.exec("DELETE FROM t")
                 db.exec("INSERT INTO t VALUES ('b')")
-                // Return value is no greater: sqlite-jdbc to VACUUM reports the number of changes written in the previous article
+                // Return value not exceeding: sqlite-jdbc reports the number of changed rows from the previous write to VACUUM
                 db.exec("VACUUM")
                 db.exec("PRAGMA wal_checkpoint(TRUNCATE)")
                 eq(listOf(listOf<Any?>("b")), db.query("SELECT x FROM t").rows)
@@ -107,16 +107,16 @@ object SqlDbChecks {
         },
     )
 
-    /** All checked names, in order. */
+    /** All names checked in order. */
     val names: List<String> get() = CASES.keys.toList()
 
-    /** Run a check in the empty directory [dir]; if [Failed] is not thrown, the exception thrown by the library itself will be thrown unchanged. */
+    /** Run a check in the empty directory [dir]; If the exception is not thrown [Failed], the library itself throws an exception as is. */
     fun check(name: String, opener: SqlOpener, dir: File) {
         val case = CASES[name] ?: throw IllegalArgumentException("no check named $name")
         Ctx(dir, opener).case()
     }
 
-    /** Check each new [dir] directory with each one, and then run and delete; return 'name: reason', the empty list is all passed. */
+    /** Each check uses [dir] to move to a new directory, then deletes after running; Return to "Name: Reason", and the empty list will pass through. */
     fun run(opener: SqlOpener, dir: File): List<String> {
         dir.deleteRecursively()
         return try {

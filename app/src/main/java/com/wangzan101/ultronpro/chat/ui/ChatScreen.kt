@@ -1,6 +1,5 @@
 package com.wangzan101.ultronpro.chat.ui
 
-import com.wangzan101.ultronpro.takeover.Takeover
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.gestures.scrollBy
@@ -97,9 +96,9 @@ import com.wangzan101.ultronpro.ui.LocalAdaptiveLayout
 import com.wangzan101.ultronpro.voice.ui.voiceDim
 
 /**
- * Conversation page: top bar (open sidebar on the left, conversation title and what you are doing at the moment in the middle, new conversation on the right), the conversation scrolls between the top bar and the glass input field.
- * In progress is a line of status plus a vertical line of steps, without cards; you are asked to stop at the current step when processing, with a white card below; after the process is completed, the process will be in one line, and the answers will be arranged directly on the background.
- * The virtual screen of Agent is covered with a small suspended window ([AgentPip]) and does not occupy the layout.
+ * Conversation page: Top bar (open sidebar on the left, middle conversation title and what you are doing now, new conversation on the right), dialogue scrolls between the top bar and the glass input bar.
+ * In progress means one line of status plus one vertical line step, without cards inserted; When you want to handle it, stop at the current step, with a blank card below; After completion, the process is completed on a single line, and the answer is placed directly in the background.
+ * The agent's virtual screen is covered by a floating window ([AgentPip]) over the dialogue, which does not occupy the layout.
  */
 @Composable
 fun ChatScreen(
@@ -107,42 +106,42 @@ fun ChatScreen(
     check: Prerequisites.Check,
     frames: StateFlow<Bitmap?>,
     webOpen: StateFlow<Boolean>,
-    /** The entrance to direct operation of the small window (click/slide/return to be injected into the virtual screen); it is null when the screen is not built or the task ends. */
+    /** Entry point for direct window operation (click/slide/return injected into virtual screen); Screen not built or null at task end. */
     pipInput: StateFlow<com.wangzan101.ultronpro.cap.phone.display.PipInput?> = MutableStateFlow(null),
-    /** The session where the task with a virtual screen (or a web page open) is located at this moment: the small window follows it when the thing sent by the front desk has a screen. */
+    /** At this moment, there is a virtual screen (or webpage) task: the front desk sends a small window to the scene when there is a screen. */
     screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
-    /** The voice of the small window target App was restored by the user: the sound button shows "quiet" or "recover" the sound. */
+    /** The target app's voice in the small window has been restored by the user: the sound button shows "Mute," otherwise it "Restore Sound." */
     pipSoundOn: StateFlow<Boolean> = MutableStateFlow(false),
     reduceMotion: Boolean,
-    /** Upper left corner menu: Open the sidebar. */
+    /** Top left menu: Open the sidebar. */
     onOpenDrawer: () -> Unit,
-    /** The "go set" in the stopped hint. */
+    /** The "Go to settings" prompt in the blocked prompt. */
     openSettings: () -> Unit,
-    /** View Token usage in the Quantification Panel: Jump to Token page in the settings. */
+    /** In the usage panel, select "View Token Usage": Go to the Token usage page in the settings. */
     openUsage: () -> Unit = {},
-    /** The "+" panel is a browser: open the inner browser. */
+    /** "+" panel under "Browser": Open the built-in browser. */
     onOpenBrowser: () -> Unit = {},
     openRun: (String) -> Unit = {},
-    /** The task requires the use of a mobile phone but the mobile phone operation is not ready: put a line under the question and answer round to set it (hang at the end if it is not suitable for the specific round). */
+    /** If the task requires a phone but the phone isn't ready to operate: place a line below that Q&A round to set it (if it doesn't match the specific round, it's placed at the end). */
     phoneSetupNeed: com.wangzan101.ultronpro.cap.phone.setup.PhoneSetupPrompt.Need? = null,
     openPhoneSetup: () -> Unit = {},
-    /** Press and hold the input field to speak and open a session from here; when null, you can only type. */
+    /** Hold down the input bar to start a conversation from here; Only type when null. */
     voice: VoiceSource? = null,
-    /** The "no voice input" in "no voice input" is available. */
+    /** In the 'Still unable to input voice' option, select 'Go'. */
     openSpeechModel: () -> Unit = {},
-    /** The video is also available in the blog @Dr.A.S. */
+    /** In the "Voice input not yet available" section, select "Download offline voice pack." */
     openVoicePacks: () -> Unit = {},
-    /** Enter the words that have not been sent out in the box and give them to ULTRON-PRO prefill, which will not start on its own. */
+    /** Words not yet sent in the input box are prefilled by "Teach ULTRON-PRO" and will not start automatically. */
     onOpenTeach: (String) -> Unit = {},
-    /** The first page recommends the task. The one that is saved on this machine when you are not passing; the test is carried into a separate storage to avoid moving to the user's data. */
+    /** Homepage recommended tasks. The copy saved on the device when not transferred; Test passing in separate storage to avoid changing user data. */
     recommendations: RecommendedTaskStore? = null,
-    /** The "Managers" in the personality selection: Open the personality page in the settings. */
+    /** "Manage Personality" in the personality selector: Open the personality page in Settings. */
     onOpenPersonas: () -> Unit = {},
-    /** The handset button in the input field: enters the voice call; does not display when it is null (normal resident, enters the access control page guidance when unavailable). */
+    /** Input bar's handset button: Enter voice call; Does not display when null (normally resident; when unavailable, access page guidance is used). */
     onVoiceCall: (() -> Unit)? = null,
-    /** One of the "See details" sessions sent by the front desk: open it up and open it up on the run (stage to decide which one to run). */
+    /** The front desk sends a "View Detailed Process": Open the current run, and if it can't find it, open its dialog (the stage decides which run to recognize). */
     openDeskRun: (taskId: String, phase: com.wangzan101.ultronpro.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
-    /** The top right corner of the Zen is the "Pilot Settings". */
+    /** In the top right corner ... "Call Settings". */
     openCallSettings: () -> Unit = {},
 ) {
     val recommendationStore = recommendations
@@ -170,12 +169,12 @@ fun ChatScreen(
     val calls = remember(ui.exchanges, callLog) { callMarks(ui.exchanges, callLog) }
     val others by vm.otherRunning.collectAsState()
     val keptAny by vm.keptPage.collectAsState()
-    // Just the page that left behind this conversation
+    // Just focus on the page left by this conversation
     val kept = keptAny?.takeIf { it.conversationId == ui.conversationId }
     val live by frames.collectAsState()
     val webLive by webOpen.collectAsState()
     val pipInputLive by pipInput.collectAsState()
-    // The virtual screen will be released as soon as the task is completed; when completed, the small window will stay for a few seconds to check the box and continue to display the last frame.
+    // Once the task ends, the virtual screen is released; When finished, the window stays for a few seconds and checks to continue displaying the last frame
     var lastFrame by remember { mutableStateOf<Bitmap?>(null) }
     var lastFrameWasWeb by remember { mutableStateOf(false) }
     LaunchedEffect(live, webLive, ui.pip.mode) {
@@ -187,8 +186,8 @@ fun ChatScreen(
     }
     val frame = live ?: lastFrame.takeIf { ui.pip.visible && ui.pip.mode == PipMode.Done }
     val webContent = if (ui.pip.mode == PipMode.Done) lastFrameWasWeb else webLive
-    // The conversation you're taking on from the front desk is not running, the window is running, and the thing you send it: in the few pieces that you're doing or asking you to handle, you're going to take priority and take the latest move;
-    // Let the service show it, and the image changes. Zoom in, close it on the page, and separate it by events; more than one is written on the window at the time
+    // When the front desk handles conversations without tasks, the small window sends out tasks: among the tasks you need to handle or that have images, prioritize those you need to handle, then select the most recent ones;
+    // Let the service display it, and the screen will change accordingly. Zoom in and close on the page, separate by task; More than one item, the small window when applying for it is written on which one it is
     val screenTasks by screens.collectAsState()
     val deskPip = if (ui.pip.visible) null else ui.deskTasks
         .filter { (it.state == DeskTaskPhase.Running || it.state == DeskTaskPhase.NeedsYou) && it.taskId in screenTasks }
@@ -204,19 +203,19 @@ fun ChatScreen(
         )
     } ?: ui.pip
     val pipLabel = deskPip?.title?.takeIf { trayOrder(ui.deskTasks).size > 1 }
-    // Registered text with Android status; drafts of the session are usually managed by ViewModel within the process.
+    // Saving Android status of registration text; The full session draft is usually managed by the ViewModel within the process.
     rememberSaveable(vm, saver = androidx.compose.runtime.saveable.listSaver(
         save = { model: ChatViewModel -> model.saveDraftTexts() },
         restore = { saved -> vm.also { it.restoreDraftTexts(saved) } },
     )) { vm }
     val input = ui.input
-    // The recommended task can be filled in directly in the empty input box; confirmation of content is available and the draft cannot be replaced by error.
+    // Recommended tasks can be directly filled in blank input boxes; If content already exists, confirm first; do not replace the draft due to accidental touches.
     var pendingExample by rememberSaveable(ui.conversationId) { mutableStateOf<String?>(null) }
     var showUsage by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showRecords by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showTasks by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showExport by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
-    // Select the photo to raise the first page draft to a dialogue (id from null to a new value) so you will not be tied to id; users will turn off the dialogue first
+    // When the panel is open, selecting a photo will elevate the homepage draft to a dialogue (ID changed from null to a new value), so it is not bound to the conversation ID; When switching conversations, users usually close first
     var showPlus by rememberSaveable { mutableStateOf(false) }
     var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showThinking by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
@@ -238,14 +237,14 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // The input box has no focus: the example of empty conversations goes and goes in parallel with it (the animation of the keyboard does not have to wait)
+    // Is the input box focused: an example of an empty dialogue synchronized with it (no need to wait to receive keyboard animations)
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    // When jumping from search or file library, briefly highlight the target line; the new jump will have a new serial and the time will be reset.
+    // Briefly highlight the target row when jumping from a search or file library; A new jump with a new serial will reclock.
     var jumpHighlight by remember { mutableStateOf<ChatJump?>(null) }
     LaunchedEffect(jumpHighlight) {
         val active = jumpHighlight ?: return@LaunchedEffect
@@ -263,7 +262,7 @@ fun ChatScreen(
         if (cardFlash == active) cardFlash = null
     }
 
-    // Keep following the latest information only when you have it. This status is saved across the page with the list position.
+    // Only when originally following the latest news would they continue to follow. This state is saved across pages along with the list location.
     var followingTail by rememberSaveable { mutableStateOf(true) }
     var scrollingToBottom by remember(ui.conversationId) { mutableStateOf(false) }
     var scrollToBottomJob by remember(ui.conversationId) { mutableStateOf<Job?>(null) }
@@ -278,20 +277,20 @@ fun ChatScreen(
         }
     }
 
-    // Returns the same content when chats are done without rerolling; new developments only scroll at the end of the follow-up.
-    // Target rows are calculated directly from the current UI status: layoutInfo or the previous frame of measurement, which will be read as soon as sent to the end of the old.
+    // When returning to chat, the same content does not re-scroll; New progress only rolls when following the end.
+    // The target line is calculated directly from the current UI state: layoutInfo or the measurement result from the previous frame; after sending, it is read immediately and rolls to the end of the old frame.
     val last = ui.exchanges.lastOrNull()
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
-    // Everything that's been sent to the front desk is hanging on the next card that's launching it; there's no one that's waiting for you: one question card at the end of the conversation
+    // Everything sent out by the front desk is hung on a card below the round it initiates; The items you can't find that round and are waiting for you right now: one question card at the end of each conversation
     val desk = remember(ui.exchanges, ui.deskTasks) { DeskCards.of(ui.exchanges, ui.deskTasks) }
-    // First thing that goes on without the front desk, the title is right on the card
+    // The first item to start without going through the front desk is the title on the card with a dialogue (the title is after the start, so if you do an extra step or the status changes, read it again)
     val lastTurn = ui.exchanges.lastOrNull()
     val conversationTitle by produceState<String?>(null, ui.conversationId, ui.exchanges.size, lastTurn?.steps?.size, lastTurn?.status?.javaClass) {
         value = ui.conversationId?.let { id -> vm.deskTaskTitles(listOf(id))[id] }
     }
     val needs = ui.deskTasks.filter { it.need != null && it.taskId !in desk.carded }.map { it.taskId }
     val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
-    // Lines that are exposed between the top and the input bar at this time; enter a line of tips above the bar when the active card is not in it
+    // The row currently visible between the top bar and the input bar; When the task card is not inside, a line of prompts appears above the input bar
     val visibleMarginPx = with(density) { 32.dp.roundToPx() }
     val visibleKeys by remember(listState, visibleMarginPx) {
         derivedStateOf {
@@ -307,7 +306,7 @@ fun ChatScreen(
     val scrollMarker = "${ui.conversationId}:${ui.exchanges.size}:${last?.steps?.size}:${last?.steers?.size}:${last?.status?.hashCode()}:${ui.blocked?.hashCode()}" +
         ":${callLog.size}:${callLog.lastOrNull()?.endMs}"
     val jump = pendingJump?.takeIf { it.conversationId == ui.conversationId }
-    // Highlight of target lines: counts only when the target is in the current dialogue.
+    // Highlight of the target line: only counts when the target is still in the current conversation.
     val highlightKey = cardFlash?.takeIf { it.conversationId == ui.conversationId }?.key ?: jumpHighlight
         ?.takeIf { it.conversationId == ui.conversationId }
         ?.let { chatTargetKey(ui.exchanges, it.target) }
@@ -315,7 +314,7 @@ fun ChatScreen(
         val view = ui.deskTasks.firstOrNull { it.taskId == id }
         openDeskRun(id, view?.state ?: DeskTaskPhase.Done)
     }
-    // A card to get to the front desk for a mission (no end card found when the round was launched) and short-lived; both returned to false at no time
+    // Roll to a card from a task sent by the front desk (the last question card when starting the round cannot be found) and briefly highlight; Returns false if neither is present
     val jumpToTask: (String) -> Boolean = { taskId ->
         val key = if (taskId in desk.carded) deskCardKey(taskId) else needCardKey(taskId)
         val index = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk).indexOf(key)
@@ -323,7 +322,7 @@ fun ChatScreen(
         else {
             scrollToBottomJob?.cancel()
             followingTail = false
-            // The card is parked around one third of the screen without a top bar
+            // The card is parked about one-third of the way on the screen, not touching the top bar (the small screen in the upper right corner will block the card head's usage time and the "viewing process").
             val lower = -(listState.layoutInfo.viewportSize.height / 3)
             scope.launch { if (reduceMotion) listState.scrollToItem(index, lower) else listState.animateScrollToItem(index, lower) }
             cardFlash = CardFlash(ui.conversationId, key, System.nanoTime())
@@ -331,7 +330,7 @@ fun ChatScreen(
         }
     }
     LaunchedEffect(scrollMarker, jump) {
-        //Coming from search or file library: scroll to the target message first, and don’t follow the end during the process; if the target is no longer there, return to the original logic.
+        // Coming from search or file library: first scroll to the target message, don't follow the end of the message; When the goal is gone, it reverts to the original logic.
         if (jump != null) {
             val keys = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
             val index = chatTargetKey(ui.exchanges, jump.target)?.let(keys::indexOf) ?: -1
@@ -362,7 +361,7 @@ fun ChatScreen(
             else listState.animateScrollToItem(rowCount - 1)
         }
     }
-    // Follow the bottom when the flow text is increased; users do not pull back when they look up.
+    // Stream text growth follows the bottom; When users actively scroll upward, they do not pull back.
     LaunchedEffect(last?.draft?.length) {
         if (last?.draft.isNullOrEmpty() || !followingTail || listState.isScrollInProgress) return@LaunchedEffect
         val layout = listState.layoutInfo
@@ -375,8 +374,8 @@ fun ChatScreen(
         listState.scrollToItem(end, offset)
     }
 
-    // The input bar is higher (mostly by popping up, possibly by attachments, multi-line input): originally, when following the latest news, the dialogue stream was at the same distance up top
-    // The last one is still attached to the input bar; the user is turning up and not moving. The list is actually taken back when it is short.
+    // Input bar raised (usually because the input method pops up, but it could also be attachments or multi-line input): Originally, when following the latest news, the conversation flow would push up the same distance,
+    // The last line is still attached to the input field; The user remains motionless while scrolling upward. When you get shorter, the list will automatically retract.
     var lastComposerHeight by remember { mutableIntStateOf(composerHeight) }
     LaunchedEffect(composerHeight) {
         val grown = composerHeight - lastComposerHeight
@@ -388,12 +387,12 @@ fun ChatScreen(
 
     val c = UltronProTheme.colors
     val haze = remember { HazeState() }
-    /** The message that was long pressed; the menu is open (the folding animation is cleared only after playing). */
+    /** The message you long-pressed; The menu is open (only clears after the closed animations are played). */
     var menu by remember { mutableStateOf<MessageTarget?>(null) }
     var queueActions by remember(ui.conversationId) { mutableStateOf<com.wangzan101.ultronpro.task.QueuedFollowUp?>(null) }
-    /** The one that chose "Select Text": it switched back to the long-term system; it was cleared when the conversation was changed. */
+    /** If you select the "Select Text" option, it switches back to the system's long-press to select; Clear it when switching dialogues. */
     var selecting by remember(ui.conversationId) { mutableStateOf<String?>(null) }
-    /** The progress of the menu appearing: 0 means no, 1 means it is completely out; it will be in place when the animation is turned off. */
+    /** Menu progress: 0 means none, 1 means fully out; When the animation is off, it goes straight into place. */
     val lift = remember { Animatable(0f) }
     val adaptive = LocalAdaptiveLayout.current
     val screenDocked = LocalOperationScreenDocked.current
@@ -416,7 +415,7 @@ fun ChatScreen(
             }
         }
     }
-    /** Collapse menu: Play the animation that appears backwards, and then clear it after playing; [then] Do it on the spot. */
+    /** Hide menu: Play the animation that appears in reverse once, then clear it after playing; [then] Done on the spot. */
     fun closeMenu(then: () -> Unit = {}) {
         then()
         scope.launch {
@@ -431,7 +430,7 @@ fun ChatScreen(
         })
     }
     val menuOpen = menu != null
-    /** Empty dialogue: only greetings and recommendation cards, the left and right circles without the message list are left blank, and the cards themselves are aligned with the input field. */
+    /** Empty Dialogue: Only greetings and recommendation cards; the left and right messages list circles are left blank, and the cards align themselves with the input bar. */
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
     PageBackground {
         CompositionLocalProvider(
@@ -450,19 +449,7 @@ fun ChatScreen(
             ) {
                 if (emptyConversation) {
                     item("empty") {
-                        val coreState = when {
-                            voiceHolding && ui.exchanges.any { it.status == ExchangeStatus.Working } -> UltronCoreState.Speaking
-                            voiceHolding -> UltronCoreState.Listening
-                            ui.takeoverStage != Takeover.Stage.None -> UltronCoreState.WaitingApproval
-                            ui.composer == ComposerMode.Answer -> UltronCoreState.WaitingApproval
-                            ui.deskTasks.any { it.state == DeskTaskPhase.NeedsYou || it.need != null } -> UltronCoreState.WaitingApproval
-                            ui.exchanges.any { it.status is ExchangeStatus.NeedsConfirmation } -> UltronCoreState.WaitingApproval
-                            ui.exchanges.any { it.status is ExchangeStatus.NeedsInput || it.status is ExchangeStatus.NeedsTakeover } -> UltronCoreState.WaitingApproval
-                            ui.composer == ComposerMode.Busy || ui.deskTasks.any { it.inProgress } -> UltronCoreState.Executing
-                            ui.exchanges.any { it.status == ExchangeStatus.Working } -> UltronCoreState.Thinking
-                            else -> UltronCoreState.Idle
-                        }
-                        EmptyState(ui.conversationId, Modifier.fillParentMaxHeight(), reduceMotion = reduceMotion, fieldFocused = composerFocused, coreState = coreState, onPick = pickTask)
+                        EmptyState(ui.conversationId, Modifier.fillParentMaxHeight(), reduceMotion = reduceMotion, fieldFocused = composerFocused, onPick = pickTask)
                     }
                 }
                 ui.exchanges.forEachIndexed { i, ex ->
@@ -477,7 +464,7 @@ fun ChatScreen(
                         taskTitle = if (ex.deskReply == null) directTitle(ui.exchanges, i, conversationTitle) else "",
                         via = viaShown(ui.exchanges, i),
                     )
-                    // "Go set" hangs behind the round where the phone is not ready; it doesn't fit the exact turn (down below) at the end
+                    // "Go to Settings" is added after the round where you find your phone isn't ready; If you can't match the specific rotation (below), it will be listed last as usual
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
                 }
                 callMarkRows(calls.tail, highlightKey, reduceMotion)
@@ -497,19 +484,19 @@ fun ChatScreen(
             }
         }
 
-        // Fades from the bottom of the page behind the status bar and topbar to transparency: scrolls up do not overlap with time, power
+        // Behind the status bar and top bar, the page fades from the background color to transparent: the content scrolling up is not stacked with time or battery level
         val topFade = UltronProTheme.colors.bg.let { bg -> remember(bg) { Brush.verticalGradient(0f to bg, 0.4f to bg, 1f to bg.copy(alpha = 0f)) } }
         Column(Modifier.behindMenu(menuOpen) { lift.value }.background(topFade).onSizeChanged { topHeight = it.height }) {
-            // Three pieces of suspended glass: left group (menu, new conversations) / title / right group (phony, more), no whole line
+            // Three floating glass panels: left group (menu, new dialogue) / title / right group (calls, more), without laying a full strip
             Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
-                // Headings in the middle, not with the sides
+                // Center the entire line of the title without crowding the sides
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
-                    // One glass each, several icons in the group share this bottom: Left menu + new conversation, right call + more
+                    // There is a glass panel on each side, and several icons in the group share this base: Menu + New Conversation on the left, Calls + More on the right
                     GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterStart), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // There are other tasks running in the conversation: a small dot at the top right corner of the menu, cut through the sidebar "in progress"
+                            // Other dialogues also have tasks running (when parallel): there's a small dot in the top right corner of the menu, which you can switch to in the sidebar under 'In Progress'
                             if (!adaptive.hasNavigation || screenDocked) {
                                 TopBarIcon(UltronProIcons.Menu, stringResource(R.string.chat_menu), "chat-menu", badge = others.isNotEmpty(), onClick = onOpenDrawer)
                             }
@@ -525,7 +512,7 @@ fun ChatScreen(
                     }
                     GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // Voice calls are the whole conversation. The entrance is top bars, not in input frames
+                            // Voice calls cover the entire conversation, with the entry point placed in the top bar and not squeezed into the input box
                             if (onVoiceCall != null) {
                                 TopBarIcon(UltronProIcons.Wave, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
                             }
@@ -578,13 +565,13 @@ fun ChatScreen(
             },
             onEditQueued = { id -> vm.editQueued(id)?.let { editRequest++ } },
             onStartQueued = vm::startQueued,
-            // All phones have: the only ones in the panel that do not support the environment are those that have no pictures and files
+            // "+" All phones have it: When the operating environment is not supported, the panel only shows no pictures or files
             onPlus = {
                 focusManager.clearFocus()
                 keyboardController?.hide()
                 showPlus = true
             },
-            // You can attach them whenever you take over; you can't follow a running mission without taking over the front desk, and this conversation can't be added to the mission (see [ChatSession.canAttach])
+            // When connected to the front end, attachments can be added at any time; If you don't pick up the front end, the attachment follows a task that starts immediately, and you can't add this conversation while running the task yourself (see [ChatSession.canAttach])
             attachBlocked = ui.attachEnabled && !ui.importing && vm.deskFor(ui.conversationId) == null && ui.composer != ComposerMode.Idle,
             attachments = ui.attachments,
             importing = ui.importing,
@@ -603,7 +590,7 @@ fun ChatScreen(
             onMainModel = { showMainModel = true },
             onResetMainModel = { vm.chooseMainModel(null) },
             voice = voice,
-            // Words are followed by existing words; task queues as supplementary messages when running
+            // Words spoken follow existing words; Tasks are queued as supplementary messages while running
             onVoiceText = { vm.input(HoldToTalk.join(vm.ui.value.input, it)) },
             onVoiceSend = { spoken -> vm.submitComposer(check, spoken) { confirmEditSave = true } },
             onPickSpeech = openSpeechModel,
@@ -696,7 +683,7 @@ fun ChatScreen(
             )
         }
 
-        // The current model in the panel follows the options that this conversation has stored in the main model portal, which is consistent with the next mission of this conversation
+        // The "Current Model" in the panel follows the selection saved in the main model entrance of this dialogue, which matches the next task for this dialogue
         if (showUsage) ConversationUsageSheet(ui.conversationId, onDismiss = { showUsage = false }, onOpenUsage = openUsage,
             mainOverride = ui.mainModel.override)
     if (showExport) {
@@ -728,7 +715,7 @@ fun ChatScreen(
             bottomInset = composerHeight.toFloat(),
             onExpand = { if (deskPip != null) deskPipExpanded = deskPip.taskId else vm.expandPip() },
             onCollapse = { if (deskPip != null) deskPipExpanded = null else vm.collapsePip() },
-            // Turn off the small screen: before the end of this task, only the small button in the lower right corner is left; a reminder of where else to look
+            // Close the small screen: until this quest ends, only the small button in the lower right corner remains; A hint of where else to watch
             onClose = {
                 if (deskPip != null) {
                     deskPipClosed = deskPipClosed + deskPip.taskId
@@ -738,8 +725,8 @@ fun ChatScreen(
             },
             onReopen = { if (deskPip != null) deskPipClosed = deskPipClosed - deskPip.taskId else vm.reopenPip() },
             onToggleSound = { if (deskPip != null) vm.togglePipSoundIn(deskPip.taskId) else vm.togglePipSound() },
-            // A little window: close up and roll to the card you want to handle. ULTRON-PRO rolls the business to its card (without opening it's process record);
-            // The card of your mission is in the last question. It's only got the file card and the line to set
+            // When you need to process it, click the small window: Put it away, roll to the card you want to process. Tasks ULTRON-PRO is handling are sent to its problem card (if not, open its process log);
+            // Your task card is in the final Q&A, and after it, there may only be a file card and the row to set up
             onAttention = {
                 if (deskPip != null) {
                     deskPipExpanded = null
@@ -770,8 +757,8 @@ fun ChatScreen(
             )
         }
 
-        // The message-based menu is covered at the top: copying of plain text; citation above the input box; selection of text to allow the long time to be replaced by the system;
-        // The one that's finished can still be from here
+        // Long-press the message menu to cover the top: copy plain text; Place the reference above the input box; Select text and press the long press to select the text that switches back to the system;
+        // A round that has already been answered can branch out from here
         menu?.let { m ->
             fun missingHistoryDetails() = vm.branchCopy.value?.missingHistoryFiles.orEmpty().map { name ->
                 context.getString(R.string.chat_retry_missing, name)
@@ -972,7 +959,7 @@ fun ChatScreen(
     }
 }
 
-/** Send key shares the entry with Unleashing Send. First, you fill in the transcrib and then press the editing status at the time of submission. */
+/** The send key shares the same entry point as the "Release Send" button. First, enter the transcription, then process according to the editing status at the time of submission. */
 internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: String? = null, confirmEdit: () -> Unit) {
     if (spoken != null) input(HoldToTalk.join(ui.value.input, spoken))
     val current = ui.value
@@ -986,7 +973,7 @@ internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: St
     }
 }
 
-/** The last item may be a long reply, and just seeing the beginning of it does not mean that the user is reading the end. */
+/** The last item may be a long reply; just seeing its beginning does not mean the user is reading the end. */
 private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     val layout = layoutInfo
     val end = layout.totalItemsCount - 1
@@ -994,7 +981,7 @@ private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     return tail.offset + tail.size - layout.viewportEndOffset <= thresholdPx
 }
 
-// ---------- Empty dialogue ----------
+// ---------- Empty Dialogue ----------
 
-/** Short highlight after jumping to a task card: which dialogue, which line; [at] will restart the timer even if you click on the same card. */
+/** A brief highlight after jumping to a mission card: which dialogue, which line; [at] Reset the timing even for the same card when you dot on it. */
 private data class CardFlash(val conversationId: String?, val key: String, val at: Long)

@@ -8,14 +8,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** Calling parameters; if they are not JSON objects, they will be treated as empty parameters (rejected by the tool layer). */
+/** Call parameters; If not a JSON object, treat as null (rejected by the tool layer). */
 internal fun parseArgs(json: String): JsonObject = try {
     Json.parseToJsonElement(json.ifBlank { "{}" }) as? JsonObject ?: JsonObject(emptyMap())
 } catch (e: SerializationException) {
     JsonObject(emptyMap())
 }
 
-/** The result is "where": the phone is on the front desk, App, and the web site is on the site (the action is on the screen report); none of it is on null. */
+/** The "location" reported in the results: on the phone, it's the front-end app; on the webpage, it's the site (the action is also reported on the screen); None of them were reported as null. */
 internal fun placeOf(content: JsonObject): Place? {
     val screen = content["screen"] as? JsonObject
     fun f(o: JsonObject?, k: String) = (o?.get(k) as? JsonPrimitive)?.contentOrNull
@@ -23,12 +23,12 @@ internal fun placeOf(content: JsonObject): Place? {
     return (f(content, "currentSite") ?: f(screen, "currentSite"))?.let(Place::site)
 }
 
-/** The results contain site actions (currentSite for screen reading, URL for opening web pages and reading pages). */
+/** The results include site actions (currentSite for screen reading, URLs for opening webpages and reading pages). */
 private val SITE_RESULT_VERBS = setOf(Verb.Observe, Verb.ListElements, Verb.Navigate, Verb.ReadPage)
 
 /**
- * The mission was not mentioned as a null (pre-renewal). The "where" part phone for App and website: the change of page and site is all changed.
- * The results of opening a web page and reading a page only include the URL: which site is calculated based on the host of the URL (the same algorithm as the currentSite of the screen reading report).
+ * Where is the task after this call? The result was not said to be null (continuing the previous one). "Where" is divided into mobile apps and websites: switching to a webpage or a different site counts as a change of location.
+ * Opening a webpage or reading pages only results with URLs: calculate which site was found by the host of the URL (same algorithm as currentSite for reading screen reports).
  */
 internal fun placeAfter(verb: Verb?, content: JsonObject): Place? =
     placeOf(content) ?: if (verb in SITE_RESULT_VERBS && content["ok"] == JsonPrimitive(true))

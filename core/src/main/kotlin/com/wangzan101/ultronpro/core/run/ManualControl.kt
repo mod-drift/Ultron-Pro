@@ -14,7 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
-/** Independent control of each run. Takeover first waits for the current screen action to end, and handover first waits for user input to end. */
+/** Each run has independent control. Takeover waits until the current screen action finishes; handover waits for user input to finish. */
 class ManualControl(private val cancelManualTouch: suspend () -> Unit = {}) {
     enum class State { Automatic, Requesting, Manual, Closed }
     class Interrupted : Exception("The user changed the screen. Read the current screen again before acting.")
@@ -30,7 +30,7 @@ class ManualControl(private val cancelManualTouch: suspend () -> Unit = {}) {
     class Observer { @Volatile internal var version = 0L }
     private val defaultObserver = Observer()
 
-    /** A takeover application. When the small window exits, it can cancel this application or only return the control rights obtained by it. */
+    /** A single takeover application. When the window withdraws, it can cancel the application or return only the control it has obtained. */
     class Session {
         internal val cancelled = MutableStateFlow(false)
         val isCancelled: Boolean get() = cancelled.value
@@ -62,7 +62,7 @@ class ManualControl(private val cancelManualTouch: suspend () -> Unit = {}) {
         val planned = currentCoroutineContext()[Plan]?.takeIf { it.owner === this }?.version ?: version
         while (true) {
             awaitAutomatic()
-            // The parent of the normal task can move a / in parallel. Only actions that have started when you switch control or resize can be left empty.
+            // Parent/child actions for regular tasks can be parallel. Empty actions that have only started when switching control or changing dimensions.
             val admitted = ownership.withLock {
                 if (_state.value != State.Automatic) false
                 else { activeActions.update { it + 1 }; true }
@@ -111,13 +111,13 @@ class ManualControl(private val cancelManualTouch: suspend () -> Unit = {}) {
         }
     }
 
-    /** Returning null indicates that control has been lost and the old contact cannot be sent to a later started task. */
+    /** Returning null means control has been lost and old contacts cannot be sent to later started tasks. */
     suspend fun <T : Any> userInput(session: Session? = null, block: suspend () -> T): T? = input.withLock {
         if (_state.value != State.Manual || (session != null && (session !== currentSession || session.isCancelled))) null
         else block()
     }
 
-    /** Empty automatic/manual input when changing screen layout, do not change ownership; old model plans and observations are invalidated at the same time. */
+    /** When changing screen layout, auto/manual input is emptied without changing the ownership; Old model planning and observation fail simultaneously. */
     suspend fun reconfigure(block: suspend () -> Boolean): Boolean {
         suspend fun resize() = block().also { if (it) version++ }
         while (true) {
@@ -142,7 +142,7 @@ class ManualControl(private val cancelManualTouch: suspend () -> Unit = {}) {
 
     suspend fun end(session: Session? = null, accepted: suspend () -> Boolean = { true }) = input.withLock {
         if (session != null && session !== currentSession) return@withLock
-        // The old notice and failed master screen takeover request should not give over control of the current virtual screen.
+        // Old notifications and failed home screen takeover requests should not yield control of the current virtual screen.
         if (accepted() && _state.value == State.Manual) {
             cancelManualTouch()
             currentSession = null

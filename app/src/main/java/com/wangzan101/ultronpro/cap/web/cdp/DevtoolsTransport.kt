@@ -14,8 +14,8 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Two ways to connect to the WebView debugging socket of this process. An endpoint is an abstract socket name.
- * The time limit of reading and writing is managed by the protocol layer (the flow is closed at the point, and the blocked reading and writing will be returned). There is no socket timeout here.
+ * Two connections to this process WebView for debugging sockets. The endpoint is the abstract socket name.
+ * The read/write timeout is managed by the protocol layer (when the flow closes to the point, blocked read/write returns accordingly), and no socket timeout is set here.
  */
 internal class DirectTransport : CdpTransport {
     override fun open(endpoint: String): CdpStream {
@@ -38,7 +38,7 @@ internal class DirectTransport : CdpTransport {
     }
 }
 
-/** Connected by someone else (built-in assistant, shell identity): [relay] After the connection is completed, the socket is handed back; it throws IOException when the party connecting on behalf is not available. */
+/** Connected by someone else (with built-in assistant, shell identity): [relay] After connecting, return the socket word; When the delegated partner is absent, it throws IOException. */
 internal class RelayTransport(
     private val relay: (String) -> ParcelFileDescriptor?,
 ) : CdpTransport {
@@ -54,7 +54,7 @@ internal class RelayTransport(
     }
 }
 
-/** The socket fd handed back. When shutting down, shut down first and let the thread blocked in reading return. */
+/** Returned socket fd. When closing, shutdown is performed first, allowing threads blocking the read to return. */
 private class FdStream(private val pfd: ParcelFileDescriptor) : CdpStream {
     override val input: InputStream = FileInputStream(pfd.fileDescriptor)
     override val output: OutputStream = FileOutputStream(pfd.fileDescriptor)

@@ -3,15 +3,15 @@ package com.wangzan101.ultronpro.core.device.adb
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
-/** The last connected wireless debugging port (App private storage). */
+/** Last connected wireless debug port (App private storage). */
 interface PortCache {
     fun load(): Int?
     fun save(port: Int)
 }
 
 /**
- * A search for the connection port gives several candidates from each source (excluding the port itself, used for diagnostic information).
- * When [scanned] is true, scan the machine: [scanOpen] ports are open, among which [scanAdb] is like adbd; [manual] is the port filled in by the user this time.
+ * Each source of the connection port is found at once, and several candidates are provided (excluding the port itself, used for diagnostic information).
+ * [scanned] when true, scan the local machine: [[scanOpen] ports are open, among which [scanAdb] are like adbd; [manual] is the port that was filled in this time with the user.
  */
 data class ConnectCandidates(
     val property: Int,
@@ -25,33 +25,33 @@ data class ConnectCandidates(
 )
 
 /**
- * Find the wireless debugging connection port of this machine and connect it. Try in order, stopping at whichever connection is connected: the last connected port, system properties (used only after being read), each one found by mDNS,
- * Scan the local port ([scan], scan only if the previous ones fail), and the port filled in by the user on the boot page ([manual]).
- * Relying on mDNS alone will not work: adbd only registers the service once when wireless debugging is turned on. The registration is gone after the mDNS daemon is restarted. Some networks also block multicast;
- * mDNS may also find old ports that have expired at the same time, so try as many as you find. The cached port is rejected quickly when it expires, so it ranks first.
- * After the user fills in the port, he will no longer scan it (before he was asked to fill it in because he could not scan it), and he will try it directly.
- * TLS rejections (UNAUTHORIZED, TLS_FAILED) are not necessarily due to incorrect keys: some systems allow another service to receive the first TLS handshake of the same port first.
- * All the certificates are rejected and then even then adbd. So try again at the same port, and then try the rest of the candidate
- * Only when we can’t connect after trying many times, and some ports reject us like this, will we report UNAUTHORIZED (re-pairing is required). If a port is rejected, we will still scan the local port (skip the ones that have already been tried):
- * The cache, properties, and mDNS may be given old ports. There are still service replies on them but the current key is not recognized, and adbd has been changed to another port.
- * There is a time limit for scanning. If nothing else can be scanned, UNAUTHORIZED will be reported.
+ * Find the connection port for wireless debugging on this machine and connect it. Try in order, stopping whenever you connect: port last connected, system properties (only used if readable), every mDNS lookup,
+ * Scan local ports ([scan], only scan when none of the previous ones work), and the ports entered by the user on the boot page ([[manual]).
+ * Relying solely on mDNS doesn't work: adbd only registers services once when wireless debugging is enabled, but once the mDNS daemon restarts, registration disappears. Some networks even block multicast;
+ * mDNS may also find old ports that are already expired, so try finding as many as you can. Cache ports are quickly rejected when they fail, so they are ranked first.
+ * Once the user enters the port, it stops scanning (previously, it was only allowed because it couldn't be scanned), so just try it directly.
+ * A TLS rejection (UNAUTHORIZED, TLS_FAILED) does not necessarily mean the key is wrong: some systems have another service first receive the first TLS handshake on the same port,
+ * Reject everyone's certificate, then reconnect and then land on ADBD. So try again on the same port [tlsRetryDelayMs], and if that doesn't work, try the other candidates;
+ * Only when we tried again and couldn't connect and some ports rejected us did it report UNAUTHORIZED. If some ports are rejected, we still scan the local port (skipping those already tried):
+ * Cache, properties, and mDNS might be old ports, and there are service replies on it that don't recognize the current key, while adbd has already been switched to another port.
+ * Scanning has a time limit; if nothing else is scanned, it will report UNAUTHORIZED.
  */
 class AdbConnectPort(
     private val property: () -> Int?,
     private val finder: AdbServiceFinder,
     private val cache: PortCache,
     private val mdnsTimeoutMs: Long = 3_000,
-    /** Each time the connection ends (connection or failure), the number of candidates from each source is reported. */
+    /** Each time a connection ends (connected or fails), the number of candidates for each source is reported. */
     private val report: (ConnectCandidates) -> Unit = {},
     private val scan: LocalPortScan? = null,
-    /** The port filled in by the user this time; if not filled in, it will be null. */
+    /** The port the user entered this time; If not filled with null. */
     private val manual: () -> Int? = { null },
-    /** The user also reported that the user was not using the machine to check the machine's content, but that the user was using it to check the machine's content. */
+    /** Reports are made once each when starting and ending local port scanning (the interface shows "Searching locally..."). */
     private val scanning: (Boolean) -> Unit = {},
     private val localHost: String = LOCALHOST,
     private val tlsRetryDelayMs: Long = 300,
 ) {
-    /** Use [open] to try the candidates in sequence and return the first connected result; if none of them can be connected, it will throw UNAUTHORIZED indicating that the port rejected us, otherwise it will throw the last error. */
+    /** Use [open] to test candidates in order and return the result of the first link; If none connect, the port is rejected by UNAUTHORIZED; otherwise, the last error is thrown. */
     suspend fun <T> connect(open: (host: String, port: Int) -> T): T {
         val tried = HashSet<AdbEndpoint>()
         val triedPorts = HashSet<Int>()
@@ -80,7 +80,7 @@ class AdbConnectPort(
         var connected = false
         try {
             for ((i, source) in sources.withIndex()) {
-                // The source that you can't read is not a failure
+                // Unreadable sources (such as blocked attributes or mDNS failing) are treated as non-existent and do not count as failures
                 val endpoints = try {
                     source()
                 } catch (e: CancellationException) {
@@ -97,7 +97,7 @@ class AdbConnectPort(
                         try {
                             return open(ep.host, ep.port).also { cache.save(ep.port); connected = true }
                         } catch (e: AdbConnectionException) {
-                            // The address strategy failed is not that the port is temporarily unavailable: it cannot continue with the port, let alone retry it automatically later.
+                            // Address policy failure does not mean the port is temporarily unavailable: you cannot switch ports to continue, and you cannot automatically retry later.
                             if (e.reason == AdbConnectionException.Reason.NOT_LOCAL) throw e
                             val tls = e.reason == AdbConnectionException.Reason.UNAUTHORIZED ||
                                 e.reason == AdbConnectionException.Reason.TLS_FAILED
@@ -127,7 +127,7 @@ class AdbConnectPort(
 
     companion object {
         const val LOCALHOST = "127.0.0.1"
-        /** The local port opened by `adb tcpip` (it is used in the USB boot command). */
+        /** `adb tcpip` Open local port (the one used in USB boot commands). */
         const val TCPIP_PORT = 5555
     }
 }

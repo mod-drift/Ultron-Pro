@@ -4,8 +4,8 @@ import android.os.Handler
 import android.os.Looper
 
 /**
- * A shell connection is shared within the process and is bound/unbound based on reference counting; a copy is created by [com.wangzan101.ultronpro.cap.phone.PhoneServices].
- * Unbinding will remove changes such as the virtual screen on the shell side, so tasks and startup recovery cannot be bound to one and then unbundled. [create] Create a connection when using it for the first time.
+ * A single shell connection is shared within the process, bound/unbound by reference count; Create one from [com.wangzan101.ultronpro.cap.phone.PhoneServices].
+ * Unbinding removes changes like the virtual screen on the shell side, so tasks and startup recovery cannot be bound separately and then unbound separately. [create] The first time you need to create a connection.
  */
 class SharedShell(private val create: () -> ShellBinding) {
     private var connection: ShellBinding? = null
@@ -28,13 +28,13 @@ class SharedShell(private val create: () -> ShellBinding) {
         }
     }
 
-    /** "Reconnection": Ask the doordog to rise again when tied without an assistant; do nothing without a tie. */
+    /** "Reconnect": If bound but without an assistant, the watchdog will immediately start again; If no one is tied up, you do nothing. */
     @Synchronized
     fun reconnect() {
         connection?.takeIf { users > 0 }?.reconnect()
     }
 
-    // Tie / untie it to the main thread to avoid a back-to-back to connect
+    // Binding/unbinding is unified on the main thread to avoid interleaved with connection callbacks
     private fun onMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
     }

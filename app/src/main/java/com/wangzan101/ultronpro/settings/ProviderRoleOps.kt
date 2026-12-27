@@ -7,11 +7,11 @@ import com.wangzan101.ultronpro.core.model.OpenAiServiceTier
 import kotlinx.serialization.json.add
 import java.io.IOException
 
-// Service provider storage: use selection, backup chain, model group and model settings
+// Service provider storage: use selection, backup chains, model groups, and model settings
 /**
- * Set a purpose: whatever the user chooses is what it is, regardless of the ability mark. When selecting a specific model as the main model, mark the tool call flag as true (the tool definition will be sent accordingly at runtime);
- * If the image mark is saved without changing it, press the current selection in [configFor] to push it out, and then go back after changing it. Delete configurations that are no longer used.
- * Returns false if the configuration does not exist, the model name is empty, or this choice is not accepted for this purpose (see [RoleChoices.with]).
+ * Set a purpose: whatever users choose, regardless of ability tags. Select the specific model as the main model, mark the tool call tag as true (and define the tool at runtime);
+ * If you don't change the markings in the image, select the current selection in [configFor] to push it out. Once it's replaced, just follow it back. Afterwards, the unused configurations were deleted.
+ * Returns false when the configuration does not exist, the model name is empty, or this use does not accept this choice (see [RoleChoices.with]).
  */
 fun ProviderStore.choose(role: ModelRole, choice: RoleChoice): Boolean {
     return synchronized(this) {
@@ -34,8 +34,8 @@ fun ProviderStore.choose(role: ModelRole, choice: RoleChoice): Boolean {
 }
 
 /**
- * Prepare [model] under the service provider [providerId] as a configuration (if not, click [caps] to create; the tool call flag is marked as true, and it must be used as the main model),
- * Returns configuration id; not assigned to any purpose. Returns null if the service provider does not exist.
+ * Prepare the [1]]] under the service provider [providerId] into a single configuration (if none exist, create it as [[[2]]; The tool call tag is set to true, and it must be usable as the main model),
+ * Returns the configuration ID; Not assigned for any purpose. The service provider does not have a return null.
  */
 fun ProviderStore.ensureConfigId(providerId: String, model: String, caps: Capabilities): String? {
     return synchronized(this) {
@@ -58,7 +58,7 @@ fun ProviderStore.ensureConfigId(providerId: String, model: String, caps: Capabi
     }
 }
 
-/** Clear the configuration of the characters mixed into the backup chain. */
+/** Characters who have infiltrated the backup chain have their own configurations cleared. */
 internal fun ProviderStore.dropRoleFromFallbacks(role: ModelRole) {
     val roleId = _roles.value.resolve(role) ?: return
     val current = _roles.value.fallbacks(role)
@@ -70,14 +70,14 @@ internal fun ProviderStore.dropMainFromFallbacks() {
     dropRoleFromFallbacks(ModelRole.Main)
 }
 
-/** Is the [model] under [providerId] the current main model (used when filling in backup, MK-1 D1). */
+/** [[providerId] is the [model] the current main model (backup hand used to block when filling, MK-1 D1). */
 fun ProviderStore.isMainModel(providerId: String, model: String): Boolean =
     configFor(ModelRole.Main)?.let { it.providerId == providerId && it.model == model } == true
 
 /**
- * Change the [slot] bit of the specified role backup chain: If [configId] is null, this bit is removed (the subsequent ones are filled in);
- * The configuration already in the chain is moved to the target position (no repeated occupancy); the new configuration is replaced when the target position is vacant, and is attached to the end when the chain is not full.
- * (If there is an empty slot in the middle, connect it as well, leaving no empty space). Chain longest [MAX_FALLBACKS].
+ * Change the [slot] bit of the designated role backup chain: [configId] is null, which removes this bit (the following bit is added earlier);
+ * The configuration already in the chain moves to the target bit (no repeated slots); New configurations replace when there are empty target bits and continue at the end when the chain is not full
+ * (If there is an empty slot in the middle, continue to connect without leaving any empty space.) Chain length [MAX_FALLBACKS].
  */
 fun ProviderStore.setFallback(role: ModelRole, slot: Int, configId: String?): Boolean {
     return synchronized(this) {
@@ -104,8 +104,8 @@ fun ProviderStore.setFallback(role: ModelRole, slot: Int, configId: String?): Bo
 }
 
 /**
- * The [from] position in the backup chain is moved to the [to] position, and the rest are arranged in the original order; out of bounds is null, and returns to the original chain unchanged.
- * Pure function, [ProviderStore.moveFallback], voice backup chain (`VoiceFallbacks.moved`) and interface move up/down are calculated according to it.
+ * Move position [from] in the backup chain to position [to], and the rest follow the original order of succession; If crossing the boundary, it is null, and returns to the original chain without moving.
+ * Pure functions, [ProviderStore.moveFallback], voice backup chain (`VoiceFallbacks.moved`), and interface up/down shifts are all calculated accordingly.
  */
 internal fun <T> movedFallbacks(chain: List<T>, from: Int, to: Int): List<T>? {
     if (from !in chain.indices || to !in chain.indices) return null
@@ -114,8 +114,8 @@ internal fun <T> movedFallbacks(chain: List<T>, from: Int, to: Int): List<T>? {
 }
 
 /**
- * Move the [from] position to the [to] position in the backup chain of [role] (the up/down movement is two adjacent places), and only change the chain for this purpose.
- * Returns false when out of bounds and changes nothing; just like [setFallback], it changes and writes the same configuration file in the lock.
+ * In the [role] backup chain, move the [[[1]] bit to the [to] bit (up/down are two adjacent bits), and only change the chain for that purpose.
+ * Returns false when crossing boundaries, no changes made; Just like [setFallback], modify and write the same configuration file in the lock.
  */
 fun ProviderStore.moveFallback(role: ModelRole, from: Int, to: Int): Boolean {
     return synchronized(this) {
@@ -128,36 +128,36 @@ fun ProviderStore.moveFallback(role: ModelRole, from: Int, to: Int): Boolean {
     }
 }
 
-/** This group; is null if it does not exist. */
+/** This group; Does not exist as null. */
 fun ProviderStore.group(id: String): ModelGroup? = _groups.value.firstOrNull { it.id == id }
 
-/** The group bound by this purpose; null when no group is bound or the group no longer exists. */
+/** This is used to bind groups; Null when the group is unbound or no longer exists. */
 fun ProviderStore.groupFor(role: ModelRole): ModelGroup? = _roles.value.resolveGroup(role)?.let(::group)
 
 /**
- * Whether the group can be selected by [role]: The main model requires all members to support the tool, and to view pictures requires at least one member to be able to view pictures. It is lightweight and not mandatory.
- * If the group is empty or the configuration pointed by the member no longer exists, it will be counted as unavailable.
+ * Can the group be selected by [role]: The main model requires all members to support the tool; for image viewing, at least one member must be able to view the image; lightweight and not mandatory.
+ * Count as unavailable when the group is empty or when the configuration pointed to by the member no longer exists.
  */
 fun ProviderStore.groupUsable(groupId: String, role: ModelRole): Boolean =
     group(groupId)?.let { groupUsable(it, role) } == true
 
-/** Whether a group can be used for a certain purpose; the UI uses this to mark the group list. */
+/** Can a group be used for a specific purpose? The UI uses it to mark the group list. */
 fun ProviderStore.groupUsable(group: ModelGroup, role: ModelRole): Boolean =
     group.usableFor(role) { id ->
         configById(id)?.let { cfg -> cfg.withEffectiveVision(provider(cfg.providerId)).capabilities }
     }
 
 /**
- * Add or replace groups with the same id. The configurations pointed by the members must all exist; all members of the main model group must support the tool, and at least one member of the group that views pictures must be able to view pictures.
- * Return false if not satisfied, and do not change the existing group.
+ * Add or replace groups with the same ID. The configuration pointed to by the member must be present; The master model group must have full support for the tool, and at least one member of the group must be able to view the diagram.
+ * Returns false if not met, does not modify existing groups.
  */
 fun ProviderStore.saveGroup(group: ModelGroup): Boolean {
     return synchronized(this) {
         if (group.members.any { m -> _configs.value.none { it.id == m.configId } }) return false
-        // New members need to have a usable model configuration; the old settings are already in the group and the user will have to do it in the service provider details
+        // Newly added members must have available model configurations; Items already in the group in the old settings are left to users to resolve in the service provider's details
         val before = group(group.id)?.members?.mapTo(hashSetOf()) { it.configId }.orEmpty()
         if (group.members.any { m -> m.configId !in before && configById(m.configId)?.canUseForChat() != true }) return false
-        // Only the visible binding role; the Vision/Light 's 'main model' does not mean it's in this group, and it can't be used to hold it
+        // Focus only on explicit binding roles; The "use the master model" in Vision/Light does not count as using this group itself, so it cannot be used to block storage
         val usedRoles = ModelRole.entries.filter { role -> (_roles.value[role] as? RoleChoice.Group)?.groupId == group.id }
         if (usedRoles.any { role -> !groupUsable(group, role) }) return false
         val i = _groups.value.indexOfFirst { it.id == group.id }
@@ -170,7 +170,7 @@ fun ProviderStore.saveGroup(group: ModelGroup): Boolean {
     }
 }
 
-/** Delete a group; use it as the main model/viewing pictures/lightweight purposes to return to the default. If no one uses the member configuration anymore, delete it together. */
+/** Delete a group; Use it as a master model/view image/lightweight to return to default. When no one else uses the member configuration, delete it together. */
 fun ProviderStore.deleteGroup(groupId: String) {
     synchronized(this) {
         _groups.value = _groups.value.filterNot { it.id == groupId }
@@ -180,7 +180,7 @@ fun ProviderStore.deleteGroup(groupId: String) {
     }
 }
 
-/** Used when creating a group/adding members: If the configuration of this model of this service provider is available, reuse it. If not, click [caps] to create one (do not select the purpose). */
+/** When creating groups or adding members: if the configuration of this model from this provider exists, it will be reused; if not, use [caps] to create a new one (no choice for use). */
 fun ProviderStore.ensureConfig(providerId: String, model: String, caps: Capabilities): String? {
     return synchronized(this) {
         val p = provider(providerId) ?: return null
@@ -196,7 +196,7 @@ internal fun ProviderStore.usableGroupIds(): Set<String> = _groups.value.filter 
     g.enabledMembers.any { m -> _configs.value.any { it.id == m.configId } }
 }.map { it.id }.toSet()
 
-/** After the group loses members or changes in capabilities, the uses that are explicitly bound to it but no longer meet the role requirements are returned to the default. */
+/** When a group loses members or changes abilities, explicitly binding it to it but no longer meeting the role's requirements reverts it to default. */
 internal fun ProviderStore.repairGroupRoles() {
     var roles = _roles.value
     for (role in ModelRole.entries) {
@@ -211,7 +211,7 @@ internal fun ProviderStore.repairGroupRoles() {
     _roles.value = roles
 }
 
-/** Only change this use; unsupported protocols, uses that follow the main model, or gears that are clearly unsupported in the list are not accepted. */
+/** Only change this purpose; Unsupported protocols, uses following the master model, or lists of clearly unsupported tiers are not accepted. */
 fun ProviderStore.setReasoningEffort(role: ModelRole, effort: String?): Boolean {
     return synchronized(this) {
         if (_roles.value[role] !is RoleChoice.Model && _roles.value[role] !is RoleChoice.Group) return false
@@ -260,7 +260,7 @@ internal fun ProviderStore.saveProviderSettings(p: Provider): Boolean {
     return true
 }
 
-/** Write down what the user said about whether [model] can view pictures (see [Provider.visionOverrides]); return false when the service provider does not exist. */
+/** Note the user's request for [model] to see the image (see [Provider.visionOverrides]); Returns false when the service provider does not exist. */
 fun ProviderStore.setModelVision(providerId: String, model: String, sees: Boolean): Boolean {
     return synchronized(this) {
         val p = provider(providerId) ?: return false
@@ -286,10 +286,10 @@ internal fun ProviderStore.saveRoleSelection(
     return true
 }
 
-/** The "Fixture Positioning" of the image model is validated (replaced in the Developer ' s option); the main model configuration is changed when you look at the image model. You do not move when you do not look at the image model. */
+/** "Map-based positioning verified" for the model-viewing model (change in developer options); When using the main model to view the diagram, the configuration of the main model is changed. Do not move when the model is not viewed in the drawings. */
 fun ProviderStore.setVisionGroundingVerified(verified: Boolean) {
     synchronized(this) {
-        // Change that article when the image is specific; it's all the active members of the reorganization (including the "master model" and the main group)
+        // When looking at the diagram, which item should be changed when the specific model is needed? This group (including "following the main model" to the main group) reorganizes all enabled members in the group
         val ids = _roles.value.resolveConfig(ModelRole.Vision)?.let { setOf(it) }
             ?: groupFor(ModelRole.Vision)?.enabledMembers?.map { it.configId }?.toSet()
             ?: return

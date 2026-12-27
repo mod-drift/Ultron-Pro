@@ -68,7 +68,7 @@ import java.time.ZoneId
 import com.wangzan101.ultronpro.chat.ui.draft
 import com.wangzan101.ultronpro.settings.ui.models.refresh
 
-/** Prompt when editing, refresh when returning from system settings. Bound message channels can still be delivered independently. */
+/** It prompts when editing and refreshes when returning from system settings. Bound message channels can still be delivered independently. */
 @Composable
 internal fun ReminderNotificationWarning() {
     val context = LocalContext.current
@@ -95,13 +95,13 @@ internal fun ReminderNotificationWarning() {
 }
 
 /**
- * Saved timed tasks: two " in progress " " disabled, three lines each (doing what, when and next, last result), right switch.
+ * Saved scheduled tasks: divided into two sections: "In progress" and "Disabled", each with three lines (what to do, when and next time, last result), with a switch on the right.
  * Click a line to raise the operation panel and view execution records. You can manually create a new one in the upper right corner; after saving, let the scheduler rearrange the system alarm clock.
  */
 @Composable
 fun PlansScreen(
     context: Context, onBack: () -> Unit, onOpenConversation: (String) -> Unit,
-    /** On the bottom of the page, "Close the screens may not be available": jump to the group set for "Close and Lock the screens" on the phone. */
+    /** "The screen may not be on time when the screen is turned off" at the bottom of the page: Jump to the "Screen off and lock screen" group of Settings › Mobile Phone Operations. */
     onOpenScreenOff: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
@@ -116,13 +116,13 @@ fun PlansScreen(
     val deviceAccess = remember(context) {
         (context.applicationContext as? com.wangzan101.ultronpro.UltronProApp)?.deviceAccess?.settings
     }
-    //Reread when coming back from system settings
+    // Reread when coming back from system setup
     LifecycleResumeEffect(Unit) {
         snapshot = TriggerRuntime.snapshot(context)
         onPauseOrDispose {}
     }
     fun refresh() { snapshot = TriggerRuntime.snapshot(context) }
-    // The task service writes back-office status. The plan is to read again at the point, and then follow up on the "work in progress " and " results to be confirmed " windows.
+    // The task service writes back execution status in the background. Reread it when the plan is up, and then follow up with the "Executing" and "Results to be confirmed" windows.
     LaunchedEffect(Unit) {
         val runs = PlanRunsInFlight()
         while (true) {
@@ -135,12 +135,12 @@ fun PlansScreen(
             .onFailure { error = it.message ?: tr(R.string.op_failed) }
             .isSuccess
 
-    // The one that is on (including running) the last card, the one-off job that is closed and unsuccessful is next; the dial switch changes only in place and does not jump away. See [planSection] in the split
+    // The ones that are open (including those that are running) are on the previous card, and the ones that are closed and the one-time tasks that have not been successfully completed are on the next card; flipping the switch only changes in place and does not jump away. See [planSection] for the division method.
     val nowMs = System.currentTimeMillis()
     val sorted = snapshot.triggers.sortedBy { it.nextAtMs }
     val on = sorted.filter { planSection(it, snapshot.windows, nowMs) == PlanSection.Running }
     val off = sorted.filter { planSection(it, snapshot.windows, nowMs) != PlanSection.Running }
-    // The planned target for small-application data sources "is that <Name>」:Press Name miniappId Check.(I've changed my name.),It's not working. id
+    // The project target of the mini application data source "belongs to <name>": the name is checked by miniappId (it is correct even after the name is changed), but the id cannot be found
     val miniAppNames = remember(snapshot) { miniAppNames(context, snapshot.triggers) }
     val feedTitles = remember(snapshot) { feedPlanTitles(context, snapshot.triggers) }
 
@@ -162,7 +162,7 @@ fun PlansScreen(
             GroupCard {
                 plans.forEachIndexed { i, plan ->
                     val last = latestPlanWindow(snapshot.windows, plan.id)
-                    // The one-time plan that expired cannot be drawn (see [canTogglePlan]): the user should change the time to reschedule with "copy one".
+                    // Expired one-time plans cannot be moved (see [canTogglePlan]): users should use "Copy" to reschedule instead.
                     val canToggleHere = canTogglePlan(plan, snapshot.windows, nowMs)
                     PlanRow(plan, feedTitles[plan.id] ?: plan.reminderText ?: plan.goal, last, first = i == 0, canToggle = canToggleHere,
                         miniApp = plan.miniappId?.let { miniAppNames[it] ?: it },
@@ -170,7 +170,7 @@ fun PlansScreen(
                 }
             }
         }
-        // The screens are out, the screens are closed, and they are only set in line
+        // When the screen is turned off or locked, put it in a line if there are things to deal with (accurate alarm clock, battery, automatic unlocking), and click to go to the phone operation process.
         if (deviceAccess != null) ScreenOffSummaryRow(deviceAccess, onOpenScreenOff)
         if (snapshot.triggers.isNotEmpty()) FooterNote(tr(R.string.plans_footer))
     }
@@ -311,7 +311,7 @@ private fun PlanRow(plan: TriggerDefinition, title: String, last: TriggerWindow?
     ) { UltronProSwitch(plan.enabled, onToggle, enabled = canToggle) }
 }
 
-/** Three sections of the plan page: running, stopped, and completed. */
+/** There are three sections on the planning page: running, stopped, and completed. */
 internal enum class PlanSection { Running, Stopped, Completed }
 
 /** Status in the subtitle: Running, Executing, Completed, Checked, Failed, Result Pending Confirmation, Paused. */
@@ -321,9 +321,9 @@ internal enum class PlanRowStatus { Running, RunningNow, Done, Checked, Failed, 
 private val RUN_IN_FLIGHT = setOf(TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched)
 
 /**
- * Which section the plan belongs to. The latest one is still in transit even if it is running, even if enabled is false (this is the case when the one-time plan is claimed at the end).
+ * Which section does the plan belong to. The latest one is still in transit even if it is running, even if enabled is false (this is the case when the one-time plan is claimed at the end).
  * Completed: The single plan (no interval, no calendar time) is turned off, it is not running this time and the time has passed - the scheduler will delete it after the run is completed and delivered;
- * Stopped: The rest are closed, including the single-time plan that is manually paused by the user and has not yet reached the end (it can be opened again).
+ * Stopped: The rest are closed, including the user's manual pause and the single-time plan that has not yet reached the end (it can be opened again).
  */
 internal fun planSection(plan: TriggerDefinition, windows: List<TriggerWindow>, nowMs: Long): PlanSection = when {
     plan.enabled || latestPlanWindow(windows, plan.id)?.state in RUN_IN_FLIGHT -> PlanSection.Running
@@ -331,7 +331,7 @@ internal fun planSection(plan: TriggerDefinition, windows: List<TriggerWindow>, 
     else -> PlanSection.Stopped
 }
 
-/** Row status: Open and writing is running; closed but [last] is still running and writing this time, and cannot be written as paused; the rest depends on the last result. */
+/** Row status: Open and writing is running; closed but [last] is still running and writing this time and cannot be written as paused; the rest depends on the last result. */
 internal fun planRowStatus(plan: TriggerDefinition, last: TriggerWindow?): PlanRowStatus = when {
     plan.enabled -> PlanRowStatus.Running
     last != null && last.state in RUN_IN_FLIGHT -> PlanRowStatus.RunningNow
@@ -347,9 +347,9 @@ private val LATEST_WINDOW_ORDER: Comparator<TriggerWindow> =
     compareBy<TriggerWindow> { it.claimedAtMs }.thenBy { it.dueAtMs }
 
 /**
- * The most recent planned window: Priority is given to the in-transit window, and the rest are based on the claim time and then the expiration time to get the latest (consistent with [TriggerSnapshot.recentWindows]).
- * The in-transit window is normally the most recently claimed one (a new one will not be claimed if it is forfeited). It will also be selected when the manual execution ends early and is claimed after the original period;
- * But an unfinished record that is earlier than the most recent record cannot cover the window that ends later, otherwise segmentation, row status and polling will conflict with each other.
+ * The most recent planned window: priority is the in-transit window, and the rest are based on the claiming time and then the expiration time (consistent with [TriggerSnapshot.recentWindows]).
+ * Normally, the in-transit window is the most recently claimed one (a new one will not be claimed if it is forfeited). It will also be selected if the manual execution ends early and is claimed after the original period;
+ * However, an unfinished record that is earlier than the most recent record cannot cover a window that ends later, otherwise segmentation, row status, and polling will conflict with each other.
  * You cannot select by expiration time: the expiration time of the original period is earlier, and the ended manual execution window will be selected.
  */
 internal fun latestPlanWindow(windows: List<TriggerWindow>, planId: String): TriggerWindow? {
@@ -360,22 +360,22 @@ internal fun latestPlanWindow(windows: List<TriggerWindow>, planId: String): Tri
 }
 
 /**
- * Whether the switch can be flipped. Schedules that are deactivated, one-time (without interval and calendar time) and have passed nextAt cannot be reopened:
- * It may be triggered by an error by manual execution still in "run" or by a previous failure of / skipping to "completed"; opening the clock will be reset by an expired nextAt.
- * The rest is left to [canToggle], the loop plan and the unreached point plan maintain the original behavior.
+ * Can the switch be flipped? Schedules that are deactivated, one-time (no interval and calendar time) and have passed nextAt cannot be reopened:
+ * It may be triggered by mistake because the manual execution is still "running", or the last failure/skip is left in "completed"; opening will reschedule the alarm clock according to the expired nextAt.
+ * The rest is left to [canToggle], and the loop plan and unreached point plan maintain the original behavior.
  */
 internal fun canTogglePlan(plan: TriggerDefinition, windows: List<TriggerWindow>, nowMs: Long): Boolean =
     if (!plan.enabled && plan.intervalMs == null && plan.calendarTime == null && plan.nextAtMs <= nowMs) false
     else plan.canToggle(windows)
 
-/** The time in the list: write today and tomorrow directly, and use the medium format of the interface language for the other dates; the hour follows the 12/24-hour format of the system. */
+/** The time in the list: write today and tomorrow directly, and use the medium format of the interface language for the rest of the dates; the hour follows the 12/24-hour format of the system. */
 internal fun formatPlanTime(ms: Long, use24Hour: Boolean): String {
     val zdt = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val date = PlanTimeFormat.formatFriendlyDate(zdt.toLocalDate(), java.time.LocalDate.now(zdt.zone), tr(R.string.plans_today), tr(R.string.plans_tomorrow), uiLocale())
     return "$date ${ClockFormat.formatTime(zdt.toLocalTime(), use24Hour, uiLocale())}"
 }
 
-/** The id → name of the small application used in the list; if there is no plan for the small application, the registration will not be read. If it cannot be read out, the id will be used. */
+/** The id of the small application used in the list → name; if there is no plan for the small application, the registration will not be read, and the id will be used if it cannot be read out. */
 private fun miniAppNames(context: Context, plans: List<TriggerDefinition>): Map<String, String> {
     if (plans.none { it.miniappId != null }) return emptyMap()
     return runCatching { com.wangzan101.ultronpro.miniapp.MiniApps.get(context).store.list().associate { it.id to it.name } }
@@ -384,7 +384,7 @@ private fun miniAppNames(context: Context, plans: List<TriggerDefinition>): Map<
 
 /**
  * The plan id of the data source row → the title for people to see (the name of the data source, see [com.wangzan101.ultronpro.core.miniapp.Feeds.planTitle]);
- * The planned goal is for unattended Run, with fixed ending and small application id. If there is no such plan, the list will not be read. If it cannot be read, it will not be in the list and the goal will still be displayed.
+ * The planned goal is for an unattended Run, with a fixed ending and a small application id. If there is no such plan, the list will not be read. If it cannot be read, it will not be in the list and the goal will still be displayed.
  */
 private fun feedPlanTitles(context: Context, plans: List<TriggerDefinition>): Map<String, String> {
     val feedPlans = plans.filter { it.miniappId != null && it.miniappFeed != null }
@@ -397,8 +397,8 @@ private fun feedPlanTitles(context: Context, plans: List<TriggerDefinition>): Ma
 }
 
 /**
- * When did you run, you wrote in humans: "08:00 every day, "08:00 every Monday, Wednesday, "30 minutes, "09:00 December 15th?
- * The time zone and the mobile phone are not written at the same time; the one-time date and time is not written "next time".
+ * When to run, write in human language: "Every day at 08:00", "Monday and Wednesday at 08:00", "Every 30 minutes", "December 15th at 09:00".
+ * Only write at the end if the time zone and mobile phone are different; write the date and time once, and do not write "next time" again.
  */
 internal fun planRepeatText(plan: TriggerDefinition, use24Hour: Boolean): String {
     val zone = plan.calendarZone.takeIf { plan.calendarTime != null && it != ZoneId.systemDefault().id }?.let { " ($it)" }.orEmpty()
@@ -410,7 +410,7 @@ internal fun planRepeatText(plan: TriggerDefinition, use24Hour: Boolean): String
             "$days ${plan.calendarClocks().joinToString(tr(R.string.list_sep))}$zone"
         }
         plan.intervalMs != null -> trPlural(R.plurals.plans_every_minutes, (plan.intervalMs!! / 60_000).toInt())
-        // The moment when the actual running is: the words are pushed back by "only running" and now the point is written
+        // The actual time it will run: If it is postponed by "Run only during this time", write it as postponed, and if it has reached the time, write now
         else -> tr(R.string.plans_once_at, formatPlanTime(upcoming(plan, System.currentTimeMillis(), 1).firstOrNull() ?: plan.nextAtMs, use24Hour))
     }
 }
@@ -436,15 +436,15 @@ private fun windowLabel(w: TriggerWindow): String = when (w.state) {
     TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched -> tr(R.string.plans_running_now)
 }
 
-/** The reason for the failure was recorded in that case (design § 17: the plan page shows the reason for the failure), and the line was pressed; the null was not recorded, only blank or not failed, and the usual words were "not successful". */
+/** Write down the reason for the failed attempt (Design Draft §17: The plan page displays the reason for failure), and press it into one line; if it is not recorded, only blank, or it is not a failure, it will be null, and just write "unsuccessful" as usual. */
 internal fun failedReason(w: TriggerWindow): String? =
     w.reason?.takeIf { w.state == TriggerWindowState.Failed }?.trim()?.replace(Regex("\\s*\\n\\s*"), " ")?.ifBlank { null }
 
 /**
- * The plan is enabled to reach points and reread when entering an executable window.
+ * Enabled reread when schedule reaches point and enters executable window. Even if the latest plan (the same as the "last time" in the list) has not yet been finalized, continue to read it again.
  * Only delivery, skip, and failure will not change (same as `TriggerStore.mark`).
- * "Results to be confirmed" are two types: mission service is suspended after the result is saved, the outcome is changed to service or failure within seconds, and it is read in the main;
- * The kind of pre-dispatch process that restarts and sends the wrong note never goes away. It can't be distinguished from the first time you see it on the page, but you can read it again, at most, when it's fixed.
+ * There are two types of "result pending confirmation": the task service is stopped first after the result is saved, and the result is changed to delivered or failed within a few seconds after the result is judged, and it needs to be reread;
+ * The kind where the process is restarted before dispatching and the error message is dispatched can never be fixed. I can't tell which one it is, so I count it from the first time I see it on the page and wait for confirmation, and then re-read [pendingMaxMs] at most, after which it is determined.
  */
 internal class PlanRunsInFlight(private val pendingMaxMs: Long = PENDING_POLL_MAX_MS) {
     private val pendingSince = mutableMapOf<String, Long>()
@@ -465,8 +465,8 @@ internal class PlanRunsInFlight(private val pendingMaxMs: Long = PENDING_POLL_MA
 
 private val SETTLED = setOf(TriggerWindowState.Delivered, TriggerWindowState.Skipped, TriggerWindowState.Failed)
 
-/** The result is to be confirmed, and it's not going to take much longer to read it: the outcome (which may be asking another model) is not going to take long. */
+/** "Results to be confirmed" can only be reread for this long at most: judging the outcome (you may have to ask the model again) usually doesn't take that long. */
 private const val PENDING_POLL_MAX_MS = 3 * 60_000L
 
-/** Intervals for scheduled rereads at runtime. */
+/** There are scheduled reread intervals at runtime. */
 private const val PLAN_POLL_MS = 2_000L

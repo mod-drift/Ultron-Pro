@@ -30,10 +30,10 @@ import com.wangzan101.ultronpro.core.screen.uistate.session
 import com.wangzan101.ultronpro.core.screen.uistate.DwellStop
 import com.wangzan101.ultronpro.core.screen.uistate.dwellStopped
 
-/** Open Web。Jump! App Link to(Web links with app stores)Open without inline browser。 */
+/** Open the webpage. Jump app links (including app store web links) do not open in the built-in browser. */
 internal object Navigate : WebTool {
     override val verb = Verb.Navigate
-    override val label = "Open Web"
+    override val label = "Open the webpage"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val logged = true
@@ -50,14 +50,14 @@ internal object Navigate : WebTool {
         val newTab = a.bool("newTab", false)
         WebUrlPolicy.external(url)?.let { return externalLink(it.url, it.packageName) }
         WebUrlPolicy.checkNavigable(url)?.let { throw ArgError("url", it) }
-        // I haven't seen enough pages on the same website.:First, finish the stop.(You can roll a few pages in the middle of the stay.);This site is not open until the page of this mission is up to the limit.
+        // If you haven't read enough of a page on the same website, make up for the pause (during the pause, you can gently scroll through the page in front of you); This website will not open any pages in this task once it reaches its limit
         try { ctx.dwell?.before(url, ctx.web) } catch (e: DwellStop) { return dwellStopped(e) }
         val r = try { ctx.web!!.navigate(url, newTab) } catch (e: WebTabCrashed) { return failCode("tab_crashed") } catch (e: WebTabHandedOver) { return failCode("handed_over") } catch (e: WebDialogOpen) { return failCode(DIALOG_OPEN) }
         r.externalLink?.let { return externalLink(it.url, it.packageName) }
-        // Change page:The number of the last screen can no longer be converted to coordinates
+        // Changed page: The number of the previous screen reader can no longer be converted to coordinates
         ctx.session.lastSnapshot = null
         if (r.loaded) ctx.dwell?.seen(r.tab.url)
-        // The site is a file.:Opened into download,The state of the download, as it should be.,I thought I opened the web page.
+        // The website address is a file: opening it becomes a download. In fact, the download status does not count as opening a webpage
         r.download?.let { d ->
             return ok {
                 put("loaded", false); put("tabId", r.tab.tabId)
@@ -68,7 +68,7 @@ internal object Navigate : WebTool {
                 put("hint", Feedback.format("navigate_became_download", "file" to JsonPrimitive(d.file).toString(), "status" to d.status))
             }
         }
-        // Main document not opened:Give the browser's error code to the model,We're not gonna report it.
+        // Main document not opened: Passed the browser's error code to the model, but failed to report
         r.netError?.let { e ->
             return ToolExecution(buildJsonObject {
                 put("ok", false); put("error", "navigation_failed"); put("netError", e); put("url", r.upgradedFrom ?: url)
@@ -102,19 +102,19 @@ internal object Navigate : WebTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) = listOfNotNull(pageFact(name, r))
 }
 
-/** Website of open pages、Title、HTTP The state is a recitation of facts.。 */
+/** The URL, title, and HTTP status of the opened webpage are also referable facts. */
 internal fun pageFact(name: String, r: ToolExecution): Observation? {
     if (r.content["ok"] != JsonPrimitive(true)) return null
     fun res(k: String) = (r.content[k] as? JsonPrimitive)?.contentOrNull
-    return webFact("$name:Website ${res("url")},Web Title「${res("title").orEmpty()}」" + (res("httpStatus")?.let { ",HTTP Status $it" } ?: ""))
+    return webFact("$name: Website address ${res("url")}, webpage title \"${res("title").orEmpty()}\"" + (res("httpStatus")?.let { ", HTTP status $it" } ?: ""))
 }
 
-/** A fact from the web page(Website、Title、Tab)。 */
+/** A fact provided by the webpage (URL, title, tag). */
 internal fun webFact(text: String) = Observation(ObsKind.Fact, text, source = WEB)
 
 internal object Tabs : WebTool {
     override val verb = Verb.Tabs
-    override val label = "Toggle Web Tabs"
+    override val label = "Toggle web tab settings"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("web_tabs",
@@ -141,7 +141,7 @@ internal object Tabs : WebTool {
                 if (id == null) throw ArgError("tabId", "required for switch")
                 val t = try { w.switchTab(id) } catch (e: WebTabHandedOver) { return failCode("handed_over") }
                     ?: return fail("tab_not_found", Feedback.format("tab_not_found", "id" to id))
-                // Changed the label.:That's not the page on the last page.
+                // Changed the tag: The previous screen reading was not this page
                 ctx.session.lastSnapshot = null
                 ok { put("tabId", t.tabId); put("title", t.title); put("url", t.url) }
             }
@@ -162,14 +162,14 @@ internal object Tabs : WebTool {
         val tabs = (r.content["tabs"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: listOf(r.content)
         return listOfNotNull(tabs.mapNotNull { t ->
             val title = (t["title"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            "Tab ${(t["tabId"] as? JsonPrimitive)?.contentOrNull}:Website ${(t["url"] as? JsonPrimitive)?.contentOrNull},Web Title「$title」"
+            "Tag ${(t["tabId"] as? JsonPrimitive)?.contentOrNull}: URL ${(t["url"] as? JsonPrimitive)?.contentOrNull}, Webpage title \"$title\""
         }.takeIf { it.isNotEmpty() }?.let { webFact(it.joinToString("\n", "$name:\n")) })
     }
 }
 
 internal object SiteMode : WebTool {
     override val verb = Verb.SiteMode
-    override val label = "Toggle Web Version"
+    override val label = "Switch to the web version"
     override val risk = Risk.Write
     override val def = ToolDef("web_site_mode",
         Prompts.tool("web_site_mode"),
@@ -182,7 +182,7 @@ internal object SiteMode : WebTool {
         val r = try { ctx.web!!.setSiteMode(mode == "mobile") } catch (e: WebTabCrashed) { return failCode("tab_crashed") } catch (e: WebTabHandedOver) { return failCode("handed_over") }
             catch (e: UnsupportedOperationException) { return failCode("site_mode_unavailable") }
             ?: return failCode("no_tab_open")
-        // Reload.:The last screen number doesn't count.
+        // Reloaded: The number of the previous screen reader no longer counts
         ctx.session.lastSnapshot = null
         return ok { put("site", r.host); put("mode", if (r.mobile) "mobile" else "desktop"); put("reloaded", r.reloaded) }
     }

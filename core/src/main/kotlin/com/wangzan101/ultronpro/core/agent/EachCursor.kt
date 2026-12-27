@@ -5,35 +5,35 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * Q1+Q2 prototype: "Loving Entry + Find Next Does" in the `do_each` cycle, and "Scrolling for More".
+ * Q1+Q2 prototype: `do_each` In the loop, the stable keys for "locating entry + finding the next one, skipping done" and "scrolling to find more."
  *
- * Conclusion (Q1 verified, Q2 continued):
- * - `ref` is re-aligned every time it is read, and cannot be recognized as "same" across the snapshot;
- * - `resourceId` exists in the real a11y tree, but the list entries are isomorphic (same widget type, resourceId is exactly the same), and item 1 and item 2 cannot be distinguished;
- * - A cross-snapshot, cross-scroll stable identity is `contentKey = role|name`(content);
- * - Entries with the same name are distinguished **within the same screen** by `ordinal` (the serial number where the same name appears in this snapshot), but ordinal is position-dependent, invalid after scrolling, and cannot be used across screens.
+ * Conclusion (Q1 confirmed, Q2 continued):
+ * - `ref` Each screen read reordered; it cannot recognize the "same line" across snapshots;
+ * - `resourceId` exists in the real a11y tree, but the list entries are isomorphic (identical widget type, resourceId), and cannot distinguish between items 1 and 2;
+ * - The identity that is stable across snapshots and across scrolls is `contentKey = role|name` (content);
+ * - Entries with the same name are distinguished by `ordinal` (the sequence number appearing in this snapshot) within **the same screen**, but ordinal is position-dependent and invalidates after scrolling, so cross-screen usage is not possible.
  *
- * This is an unwired prototype, just to verify the stable key and scrolling scheme; `do_each` will be closed when it is officially implemented.
+ * This is an unwired prototype, only to verify the stability key and scrolling scheme; `do_each` Closed the mouth only when it is formally implemented.
  */
 internal class EachCursor {
 
-    /** A matched entry: elements visible to the model + positioning information. */
+    /** A matching entry: Elements visible to the model + location information. */
     data class Item(
-        val contentKey: String, // role|name - Trans-facing, Trans-Scrolling and Stable Identity
-        val ordinal: Int,       // The serial number of the same entry in this snapshot (0,1,...) is only distinguished in this snapshot, and is not used across screens
+        val contentKey: String, // role|name — Stable identity across snapshots and scrolling
+        val ordinal: Int,       // The serial numbers (0,1,... of entries with the same name in this snapshot are only distinguished within this snapshot and are not used across screens
         val role: String,
         val name: String,
-        val ref: String,        // ref for this cycle point (a little ancestral actionRef, not to use ref; valid for this snapshot)
+        val ref: String,        // In this round, click the ref you use (you can click the ancestor's actionRef; if not, use your own ref; Valid within this snapshot)
     )
 
-    /** Match [elements] according to pattern (role? / text?), and calculate the contentKey and ordinal for each item. */
+    /** Press pattern(role? / text?) matches [elements], calculating contentKey and ordinal for each entry. */
     fun match(elements: List<JsonObject>, role: String?, text: String?): List<Item> {
         val count = mutableMapOf<String, Int>()
         val out = mutableListOf<Item>()
         for (e in elements) {
             val r = (e["role"] as? JsonPrimitive)?.contentOrNull ?: ""
             val n = (e["name"] as? JsonPrimitive)?.contentOrNull ?: ""
-            // The dots are going to fall on the ancestors.:find In the result, actionRef A kind of a forebear.ref It's hit node itself.
+            // Click must land on the pointable ancestor: in the find result, actionRef is the clickable ancestor, and ref is the hit node itself.
             val ref = (e["actionRef"] as? JsonPrimitive)?.contentOrNull
                 ?: (e["ref"] as? JsonPrimitive)?.contentOrNull ?: ""
             val roleOk = role == null || r == role
@@ -49,7 +49,7 @@ internal class EachCursor {
 }
 
 /**
- * Q2 prototype: scrolling cursor - span multiple screen readings and multiple scrolls, uniquely do each contentKey once, and stop when scrolling to the end.
+ * Q2 Prototype: Scrolling Cursor—spanning multiple screens and scrolling, each contentKey is done uniquely once, and the scroll stops at the end.
  *
  * Usage (caller drives scrolling, cursor only makes decisions):
  * ```
@@ -64,17 +64,17 @@ internal class EachCursor {
  * }
  * ```
  *
- * Stop condition: It has just scrolled once, and no new contentKey appears during this screen reading (the end).
- * Known Borders: The same name entry (same as contentKey) will accumulate into "do it once" - the element itself does not have sufficient information to move across the scroll to distinguish between the same name entries
- * The root cause depends on more detailed item matching (making contentKey unique), not on keys.
+ * Stop condition: Just rolled once, and no new contentKey appeared this time (it's all done).
+ * Given boundaries: entries with the same name (same contentKey) converge to "do once"—the element's own information is insufficient to distinguish two entries with the same name across scrolling,
+ * The root solution relies on finer item matching (making contentKey unique), not on keys.
  */
 internal class ScrollCursor(
     private val role: String?,
     private val text: String?,
 ) {
     private val each = EachCursor()
-    val seen = mutableSetOf<String>()   // contentKey (Scrolling)
-    val done = mutableSetOf<String>()   // processed contentKey
+    val seen = mutableSetOf<String>()   // Seen contentKey (across scrolling)
+    val done = mutableSetOf<String>()   // Processed contentKey
 
     sealed class Step {
         data class DoNext(val item: EachCursor.Item) : Step()
@@ -82,7 +82,7 @@ internal class ScrollCursor(
         object End : Step()
     }
 
-    /** Given the [elements] read on the current screen and whether [justScrolled] has just been scrolled, return to the next step. */
+    /** Given the [elements] read on the current screen and whether it just passed [justScrolled], return to the next step. */
     fun advance(elements: List<JsonObject>, justScrolled: Boolean): Step {
         val items = each.match(elements, role, text)
         val newContent = items.filter { it.contentKey !in seen }.map { it.contentKey }

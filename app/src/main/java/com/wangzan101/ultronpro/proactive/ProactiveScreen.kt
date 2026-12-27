@@ -49,16 +49,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Settings › Read notifications. Only put things that require users to make up their minds:
- * Status card (general switch, a current state; an "authorized" button when not authorized) → Remarkable (unseeable only) → Read which App (a few in a row; click in)
- * Select in [ProactiveAppsScreen]) → one sentence at the end of the page (who to send it to, how long to keep it for). When you open it, the model selected in the model page will be used without additional confirmation.
- * The summarized topics, contacts and various levels of summary are not on the interface and are used by ULTRON-PRO itself (judgment, task search notification); they are deleted when the switch is turned off.
- * You can always ask for notifications in tasks; sensitive class inference is not performed; the daily upper limit is set by ULTRON-PRO; diagnosis is in the developer options ([ProactiveDiagScreen]).
+ * Settings › Read notifications. Only those that require user decision-making:
+ * Status card (main switch, a phrase indicating current status; If you don't have authorization, there's a 'Authorize' button) → Reminders (only appear if you haven't seen them) → Which apps are being read (write how many per line; Click in to enter
+ * [ProactiveAppsScreen] selection) → A sentence at the end of the page (to whom it is sent and how long to keep). Open it using the model you selected on the model page, without further confirmation.
+ * Summarized topics, contacts, and various summaries are not on the interface but are used by ULTRON-PRO itself (judging, task inquiry notifications); Delete it together when the switch is off.
+ * You can always ask for notifications in the quest; Do not perform sensitive inferences; The daily limit is set by ULTRON-PRO; Diagnosis is in Developer Options ([ProactiveDiagScreen]).
  */
 @Composable
 fun ProactiveScreen(
     onBack: () -> Unit,
-    /** If there is no notification of usage rights, jump to the Settings › Permissions line; if it is empty, authorize locally (built-in assistant or system page). */
+    /** If there are no notification permissions, go to the Settings › Permissions line; Authorize in-place when empty (built-in assistant or system page). */
     onOpenPermission: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -72,22 +72,22 @@ fun ProactiveScreen(
     val triage by runtime.triageState.collectAsState()
     val learnState by runtime.learnState.collectAsState()
     val limit by runtime.triageLimit.collectAsState()
-    // Identify and summarize the actual service providers and models that will be used: take them when the function is on (offset the model configuration; open the switch and take them separately); read them again when you return to this page
+    // Determine and summarize the actual service providers and models used: only retrieve when the function is enabled (do not touch the model configuration when closed; Turn on the switch and take another take); Reread when returning to this page
     var target by remember { mutableStateOf<TriageTarget?>(null) }
     var targetRead by remember { mutableStateOf(0) }
     LaunchedEffect(enabled, targetRead) { target = if (enabled) runtime.triageTarget() else null }
-    // Open the selected model (without a model to collect first, not send anything); turn off the directs, read it together and delete it
+    // Open it and use the selected model (if you don't have a model, just open it and collect it; don't send anything); Close it directly, and delete all the ones you have read
     val toggle: (Boolean) -> Unit = { on -> runtime.setEnabled(on) }
     var authorized by remember { mutableStateOf(runtime.authorized()) }
-    // Optional App; read before null
+    // Optional app (package name → name); It is null before reading
     var apps by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
-    // Change "Read or Not" is not on the list (stolen and otherwise): Cue to select again. As long as the list is unwritten, do not read
-    // The last time I ran, I saw more than the last time -- the other time, the App, it was done, and the hints were not taken away
+    // Changing 'Read or Not' didn't save (like when the storage is full): prompted to select again. As long as the list still has unwritten "Do Not Read," it keeps prompting
+    // (The last time you ran it also counts), not just the most recent one—switching to another app in the middle is fine, and you can't take the prompt away
     var unsaved by remember { mutableStateOf(runtime.allowed.dirty) }
     val setReading: (String, Boolean) -> Unit = { pkg, read ->
         unsaved = !runtime.setAppReading(pkg, read) || runtime.allowed.dirty
     }
-    // "Authorization": an in-house assistant opens the notice access for you if it can; it does not work or does not work; it opens the system ' s notice access page. Run in circles, no more
+    // "Authorization": The built-in assistant can be used to enable notification usage for you; If you can't use it or it doesn't work, open the system's notification permission page. When running, spin in circles and can't tap again
     val phone = remember { PhoneServices.of(context) }
     val shellStatus by phone.shellControl.status.collectAsState()
     val helperShell by phone.hub.shell.collectAsState()
@@ -113,22 +113,22 @@ fun ProactiveScreen(
             }
         }
     }
-    // The time-out order may still be in effect: the listening authorization is read again when it is on the line
+    // Commands may still take effect after timeout: the authorization is also reread when listening to the connection
     LaunchedEffect(connected) { authorized = runtime.authorized() }
-    //Reread authorization and model when coming back from system settings and model page
+    // Reread authorization and model upon returning from the system settings and model page
     LifecycleResumeEffect(Unit) {
         authorized = runtime.authorized()
         targetRead++
         onPauseOrDispose {}
     }
     LaunchedEffect(Unit) {
-        // ULTRON-PRO's own installation packages (official, .dev, etc.) are not selected
+        // ULTRON-PRO's own installation packages (official version, .dev, etc.) are not selectable
         apps = withContext(Dispatchers.IO) {
             runCatching { launchableApps(app.packageManager, app.packageName) }.getOrDefault(emptyList())
                 .filterNot { NoticeFilter.isSelf(it.first) }
         }
     }
-    // Model configuration and volume books only work when the active capacity is on
+    // Model configuration and usage ledgers are only touched when active capabilities are enabled
     var usageTick by remember { mutableStateOf(0) }
     if (enabled) {
         val version by remember { runtime.usageVersion() }.collectAsState()
@@ -136,7 +136,7 @@ fun ProactiveScreen(
     }
     val (tokens, calls) = remember(enabled, usageTick, triage, learnState) { if (enabled) runtime.triageUsage() else 0L to 0L }
     val budgetOut = enabled && ProactiveBudget.exhausted(tokens, calls, limit) != null
-    // "What App read" is the next page; after all remember, the page is still in its state when it returns
+    // "Which Apps to Read" is the next page; After placing all remembers, the page status remains when you return
     var appsOpen by rememberSaveable { mutableStateOf(false) }
     if (appsOpen) return ProactiveAppsScreen(
         apps, allowed, auto = appsAuto, unreadable = !runtime.allowed.readable, unsaved = unsaved,
@@ -145,7 +145,7 @@ fun ProactiveScreen(
     val gate = TriageGate.of(true, target?.let(TriageConsent::of), target)
 
     PageScaffold(stringResource(R.string.proactive_title), onBack) {
-        // ---- Status card: switch, and a sentence about the current status; a button when there is no authorization ----
+        // ---- Status card: switches and a current status; One button when not authorized----
         GroupCard {
             ListRow(null, stringResource(R.string.proactive_switch), first = true, onClick = { toggle(!enabled) }) {
                 UltronProSwitch(enabled, toggle, Modifier.testTag("proactive-switch"))
@@ -160,17 +160,17 @@ fun ProactiveScreen(
                 }
                 gate == TriageGate.NoModel -> ListRow(null, stringResource(R.string.proactive_triage_no_model))
                 budgetOut -> ListRow(null, stringResource(R.string.proactive_learn_state_budget))
-                // I can't get a model for the test. I'm not writing "working."
+                // Unable to connect to the model used for judgment, stopped: Do not write "In progress"
                 triage.status == TriageStatus.Unreachable -> ListRow(null, stringResource(R.string.proactive_triage_state_unreachable))
                 !connected -> ListRow(null, stringResource(R.string.proactive_listener, stringResource(R.string.proactive_state_unbound)))
                 else -> ListRow(null, stringResource(R.string.proactive_status_working, inbox.received))
             }
         }
-        // Entrance worth reminding (enter here when the capsule cannot be displayed): It will only appear if you have not seen it.
+        // Entrance points worth reminding (enter here if the capsule doesn't display): only appear if you haven't seen it
         val hints by runtime.hints.collectAsState()
         if (enabled && hints.unseen > 0) NoticeHintEntry(hints)
 
-        // ---- Which apps to read: One line, write and read a few; click to select ----
+        // ---- Which apps to read: one line, write and read several; Click in and select ----
         val reading = allowed.filterNot(NoticeFilter::isSelf)
         Spacer(Modifier.height(12.dp))
         GroupCard {
@@ -184,7 +184,7 @@ fun ProactiveScreen(
         }
         if (!runtime.allowed.readable || unsaved) FooterNote(stringResource(if (unsaved) R.string.proactive_apps_unsaved else R.string.proactive_apps_unreadable))
 
-        // ---- End of page: Who to send this sentence to and how long to keep it ----
+        // ---- End of page: A phrase to whom it is sent and how long to keep it ----
         FooterNote(stringResource(R.string.proactive_footer))
     }
 }

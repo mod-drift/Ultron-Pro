@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.voice
 
 /**
- * When the recognition service ends for a period of time but no words are heard (no matching, no opening, empty result) during the press and hold period, should you restart it and how long should it take?
- * A normal empty segment (the user pauses for a few seconds) will be reopened immediately; some services will be empty again as soon as they are restarted, and will be empty again soon after they are restarted.
- * If there are too many times, stop reopening and press the end you have heard, so as not to keep the main thread spinning in open, wrong, and open. Pure logic, the time is given by the caller.
+ * When the recognition service ends for a period of time but no words are heard (no matching, no speaking, empty results) during the press and hold period, should you restart it and how long should it take?
+ * A normal empty segment (the user pauses for a few seconds) will be restarted immediately; some services will be empty again as soon as they are restarted, and then will be empty again after a while.
+ * Don't reopen it after too many times, and press the end you have heard, so as not to keep the main thread spinning in open, wrong, and open. Pure logic, the time is given by the caller.
  */
 class Restarts {
     sealed interface Decision {
@@ -25,18 +25,18 @@ class Restarts {
         }
     }
 
-    /** Word heard: Recount. */
+    /** The word was heard: recount. */
     fun onSpeech() {
         quick = 0
         last = Long.MIN_VALUE
     }
 
     companion object {
-        /** The last time I saw a space, I was "quick and empty." */
+        /** If it is within such a long time since the last empty period, it is considered as "it will be empty again soon". */
         const val WINDOW_MS = 2_000L
-        /** After returning to empty space quickly for so many times in a row, it starts to open again after a while. */
+        /** After so many times it quickly returned to empty space, it started to open again after a while. */
         const val QUICK = 3
-        /** It will not be reopened if it returns to short position more than this many times in a row. */
+        /** If it closes short more than once this many times in a row, it will not be reopened again. */
         const val MAX_QUICK = 8
         const val BACKOFF_MS = 250L
     }

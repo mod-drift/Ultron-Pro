@@ -19,8 +19,8 @@ import com.wangzan101.ultronpro.settings.ui.SettingsFocusKey
 import com.wangzan101.ultronpro.task.TriggerRuntime
 
 /**
- * Settings › Permissions One-page list of system permissions: ULTRON-PRO is always on (the microphone, camera, photo album, location, and installation updates that are only asked when in use are not here).
- * There is no longer a line for each permission on the function page. If it is missing, there is only one prompt. Click to jump to the corresponding line on this page ([focusKey]).
+ * Settings › Permissions System permissions listed on one page: the type ULTRON-PRO always keeps on (microphone, camera, album, location, and installation updates that only need to be asked when needed are not here).
+ * The function page no longer has a separate row of permissions; instead, it only sends a prompt. Click to jump to the corresponding row on this page ([focusKey]).
  */
 enum class SystemPermission(val focusKey: String) {
     Accessibility(SettingsFocusKey.ACCESSIBILITY),
@@ -31,16 +31,16 @@ enum class SystemPermission(val focusKey: String) {
     Phone(SettingsFocusKey.PERM_PHONE),
     Contacts(SettingsFocusKey.PERM_CONTACTS);
 
-    /** ULTRON-PRO is always needed for work; the rest are needed when a certain function is turned on. */
+    /** ULTRON-PRO is always needed for work; The rest only require it when a function is activated. */
     val always: Boolean get() = this in listOf(Accessibility, Notifications, Battery, ExactAlarm)
 }
 
-/** The first one, which is open, is partially open (cells are "optimised": capable of working, but may be delayed by the system), and not open. */
+/** Running, partially on (battery "optimized": can work, but may be delayed by the system), not on. */
 enum class PermissionLevel { On, Partly, Off }
 
 /**
- * The status of a row: When [used] is false, the function is not enabled or used, so it is not considered a shortage.
- * [lowered] is only for notification: it's on, but "you need to handle" "mission results" are not popping up, and it's also a matter of processing.
+ * If a line's status: [used] is false, it means the function is not enabled or needed, so it is not missing.
+ * [lowered] is only used for notifications: enabled, but some categories under "Need you to handle" and "Task results" are set to not pop up, so they still need to be handled.
  */
 data class PermissionRow(val permission: SystemPermission, val level: PermissionLevel, val used: Boolean, val lowered: Int = 0) {
     val missing: Boolean get() = used && (level == PermissionLevel.Off || lowered > 0)
@@ -86,7 +86,7 @@ object SystemPermissions {
         granted && context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() != false
     }.getOrDefault(true)
 
-    /** If it is restricted (the background is blocked), it is considered not open; if it can be optimized to work, it is considered partially open; if it cannot be read, it is considered open, and there will be no false alarms. */
+    /** Restricted (blocked backend) counts as not opening; Optimization can get work done, counts as partially open; If you can't read it, just open it, no false alarm. */
     fun battery(context: Context): PermissionLevel = runCatching {
         val activity = context.getSystemService(ActivityManager::class.java)
         val power = context.getSystemService(PowerManager::class.java)
@@ -103,9 +103,9 @@ object SystemPermissions {
     private fun on(b: Boolean) = if (b) PermissionLevel.On else PermissionLevel.Off
 
     /**
-     * When the built-in assistant is connected, it will open for ULTRON-PRO as a shell: notifications (pm grant), battery (unrestricted background, whitelist), accurate alarm clock (appops), phone, address book.
-     * Accessibility and the right to use notifications each have their own ways (setting the repair of homepage, authorization to read notifications), which are not here.
-     * If the assistant is not available or the command fails, false is returned, and the caller returns to the system settings page or request box.
+     * When the built-in assistant is connected, it opens the following for ULTRON-PRO as a shell: notifications (PM grant), battery (unrestricted backend, whitelist), precise alarm (appops), phone, and contacts.
+     * Accessibility and notification usage rights each have their own paths (setting homepage repairs, authorizing notification reading), but they are not here.
+     * If the assistant is not present or the command fails, it returns false, and the caller returns to the system settings page or request box.
      */
     suspend fun grantViaHelper(context: Context, p: SystemPermission): Boolean {
         val services = PhoneServices.of(context)

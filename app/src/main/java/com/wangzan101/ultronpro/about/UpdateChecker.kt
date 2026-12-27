@@ -27,12 +27,12 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** Check manually to update this time; automatically check not to change it (in case of failure, not to disturb). */
+/** Manually check the results of this update; Automatic check does not change it (does not disturb if it fails). */
 enum class CheckStatus { Idle, Checking, Done, Failed }
 
 /**
- * Check the status of updates. [latest] is the latest version found (used for update records), and [update] is the one that is newer than the current one (it is the only one with the red dot).
- * The page gives a hint like "not connected" every time you complete a manual check and add one.
+ * Check the status of the update. [latest] is the most recently found version (for update history), [update] is the newer version (only with it does the red dot).
+ * [manualRounds] Each time a manual check is completed, add one; the page will then display prompts like "Already latest" or "Not connectable."
  */
 data class UpdateState(
     val latest: ReleaseInfo? = null,
@@ -44,8 +44,8 @@ data class UpdateState(
 }
 
 /**
- * Automatically check every time you open the app, and only block consecutive ones: [MIN_GAP_MS] cannot be reached from the last automatic check (switch back and forth several times, rotate the screen) and no longer check.
- * The last time is later than now (the system time has been changed), it is also considered expired.
+ * Every time I open the app, it automatically checks again, only blocking the incoming ones: if the last automatic check doesn't reach [MIN_GAP_MS] (switch back and forth, rotate the screen), don't check again.
+ * The last time was even later than now (after changing the system time), it also counts as expiration.
  */
 object UpdateSchedule {
     const val MIN_GAP_MS = 2 * 60 * 1000L
@@ -54,10 +54,10 @@ object UpdateSchedule {
 }
 
 /**
- * Check for updates, if you don’t have your own server: directly connect to the GitHub release page interface, and when you open the mirror, you will also be asked for the mirror in the order of the user;
- * This time, you can't even read or read. The image does not support API. Back to the release page to get tag and attachment information.
- * The version found and the time of the last automatic check exist in [file], and the red dot will still be there after the App is reopened; after installing the new version, the current version will no longer lag behind, and the red dot will disappear naturally.
- * Only the version is checked here; user-initiated downloading and installation are handled by [ApkUpdater].
+ * Checking updates, no own server: directly connected to GitHub publishing page interface, and when enabling the image, also asking users for the image in order;
+ * Unable to connect, restricted traffic, or incomprehensible read—all count as missing this time. If the mirror does not support the API, return to the publishing page to retrieve tags and attachment information.
+ * The version found and the last automatic check time are [file], and the red dot remains after the app is reopened; After installing the new version, the current version is no longer outdated, and the red dot naturally disappears.
+ * Here, only the version is checked; User active download and installation are handled by [ApkUpdater].
  */
 // ULTRON-PRO releases are checked from this repository; ULTRON-PRO namespace references remain unchanged.
 class UpdateChecker(
@@ -66,11 +66,11 @@ class UpdateChecker(
     private val client: OkHttpClient = defaultClient(),
     private val releaseApi: String = UltronProLinks.LATEST_RELEASE_API,
     private val releasesUrl: String = UltronProLinks.RELEASES,
-    /** Current mirroring settings; taken once for each check. If the user changes the order during the check, it will not affect this time. */
+    /** Current mirror settings; Each inspection takes one sample, and if the user changes the order during the inspection, it does not affect this time. */
     private val mirrorSettings: () -> MirrorSettings = { MirrorSettings.OFF },
     private val now: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    /** The ABI (Build.SUPPORTED_ABIS) supported by this machine is used to select the appropriate APK in the release; when it is empty, the full architecture package is taken. */
+    /** Locally supported ABIs (Build.SUPPORTED_ABIS) are used to select suitable APKs for releases; Retrieve the full schema package when empty. */
     private val deviceAbis: List<String> = emptyList(),
 ) {
     private val _state = MutableStateFlow(UpdateState())
@@ -79,23 +79,23 @@ class UpdateChecker(
     private val mutex = Mutex()
     private var lastAttempt: Long? = null
     private var loaded = false
-    // The sources of the current results are recorded and the cross-relaunch cannot be used as an official summary of the mirror.
+    // Record the source of the current result; cross-restart cannot treat the mirror summary as the official summary.
     private var latestOfficial = false
 
-    /** Every time you open the App, call: Check once in the background when it expires, and no sound will be made if it fails. */
+    /** Every time I open the app, it checks in the background once when it expires, and if it fails, it won't make a sound. */
     fun autoCheckInBackground() = scope.launch { autoCheck() }
 
-    /** The user has requested "check for updates". */
+    /** The user clicked "Check for updates." */
     fun checkInBackground() {
         scope.launch { check(manual = true) }
     }
 
-    /** Read the saved results (only read once), the red dot does not need to wait for the Internet connection. */
+    /** Read the stored result (read only once), red dot does not need to wait for network connection. */
     suspend fun load() = mutex.withLock { loadLocked() }
 
     /**
-     * Check once when it is due, and return whether you really checked it this time. Before starting the investigation, write down the time: when you come in for the second time at the same time (the investigation is not over yet), you will see the time you just recorded.
-     * Won’t check again.
+     * When it expires, check once and check whether you actually checked this time. Before starting the search, record the time this time: the second time you entered (still not finished) saw the time just recorded,
+     * I won't check again.
      */
     suspend fun autoCheck(): Boolean {
         val due = mutex.withLock {
@@ -146,14 +146,14 @@ class UpdateChecker(
                 }
                 completeManual(if (foundAny) CheckStatus.Done else CheckStatus.Failed)
             } finally {
-                // Cancel the check also removes the manual waiting status and avoids the interface being rounded.
+                // When canceling a check, also clear the manual waiting state to avoid the screen constantly spinning.
                 completeManual(if (foundAny) CheckStatus.Done else CheckStatus.Failed)
                 save()
             }
         }
     }
 
-    /** Each source is queried in parallel, and the results are handed over to the same coroutine for processing in the order of arrival. */
+    /** Query each source in parallel, and the results are processed by the same coroutine in the order they arrive. */
     private suspend fun fetchLatest(settings: MirrorSettings, onResult: (ReleaseInfo, Boolean) -> Unit) = coroutineScope {
         val sources = buildList {
             add("")
@@ -180,7 +180,7 @@ class UpdateChecker(
         }
     }
 
-    /** The same version completes missing information; the verification data only belongs to its corresponding APK address. */
+    /** Missing information is completed in the same version; The validation data only belongs to its corresponding APK address. */
     private fun mergeRelease(previous: ReleaseInfo, candidate: ReleaseInfo, previousOfficial: Boolean, candidateOfficial: Boolean): ReleaseInfo {
         val clearsGuess = candidate.apkListKnown && candidate.apkUrl == null &&
             !previous.apkListKnown && previous.apkSize == null && previous.apkDigest == null
@@ -208,7 +208,7 @@ class UpdateChecker(
         val trustedOther = !candidateOfficial || previousOfficial || other === candidate
         return candidate.copy(
             name = candidate.name.takeUnless { it.isBlank() || it == candidate.version } ?: previous.name,
-            // Official results are given priority: mirror agent API may give a cache or error description, which is officially covered.
+            // Official results first: When mirroring the proxy API, cache or error instructions may be provided, overridden by the official side.
             notes = if (candidateOfficial && !previousOfficial) {
                 candidate.notes.ifBlank { previous.notes }
             } else {
@@ -232,7 +232,7 @@ class UpdateChecker(
         lastAttempt = (o["lastAttempt"] as? JsonPrimitive)?.longOrNull
         latestOfficial = (o["latestOfficial"] as? JsonPrimitive)?.content == "true"
         val latest = (o["latest"] as? JsonObject)?.let(Releases::fromJson)?.let {
-            // The old records have no source and cannot be considered as reliable official data.
+            // Old records have no source and cannot be considered reliable official data for their validation data.
             if (o["latestOfficial"] == null) it.copy(apkSize = null, apkDigest = null) else it
         }
         _state.update { it.withLatest(latest) }
@@ -253,10 +253,10 @@ class UpdateChecker(
     }
 
     companion object {
-        /** One source takes up to a long time (the mirror may be three times requested to go "API release page → attachment page"); parallel roads do not overlap. */
+        /** A single source can take at most this long (the mirror may require three requests for "API → Release Page → Attachment Page"); All paths run side by side, no stacking occurs. */
         private const val PROBE_TIMEOUT_MS = 12_000L
 
-        /** Some networks are sometimes fast and sometimes slow when connecting to GitHub: shorten the timeout, and switch to a backup source if it fails. Go to Settings › Network Proxy and Update Images. */
+        /** Some networks connect to GitHub sometimes fast and slow: shorting the timeout, failing to switch to a backup source. Go to Settings › Network Proxy and Update Mirror. */
         fun defaultClient(): OkHttpClient = NetProxy.shared.client(OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)

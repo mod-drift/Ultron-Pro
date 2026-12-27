@@ -5,32 +5,32 @@ import com.wangzan101.ultronpro.core.prompt.Prompts
 import com.wangzan101.ultronpro.core.tool.AgentTool
 
 /**
- * Task tool index visible at the front desk: tools that can be used for a task, grouped by ability (the order is the same as [allTools]).
- * Directly generated from the tool declaration, the addition, deletion, name change, and description change of the tool will be automatically followed without having to make a separate copy.
+ * Task tool index visible at the front end: tools usable for a task, grouped by ability (same order as [allTools]).
+ * Directly generated from the tool statement, with add, delete, rename, and change explanations automatically followed, no need to copy a separate copy.
  *
- * The index lives on the assembly layer: the front desk (core/frontdesk) does not recognize capabilities according to the rules, only several capabilities are recognized here at the same time.
- * Front desk prompt word [com.wangzan101.ultronpro.core.frontdesk.DeskPrompt.user] This word is passed in by the caller.
+ * The index is located on the assembly floor: the front desk side (core/frontdesk). By convention, capability is not recognized, but here several capabilities are recognized simultaneously.
+ * The front-end prompt [com.wangzan101.ultronpro.core.frontdesk.DeskPrompt.user] is passed in by the caller.
  *
- * The tool in hand for a certain task is calculated based on its own [com.wangzan101.ultronpro.core.tool.ToolDispatcher.definitions] at the beginning,
- * There is no task at the front desk.,It's a whole collection of the statements. [allTools](That's right. definitions Source):This is "what can I do?",
- * The task is to determine which items are given to the task and which ones are determined by the task.
+ * For a certain task, the tool in hand is calculated at the start according to its own [com.wangzan101.ultronpro.core.tool.ToolDispatcher.definitions] value,
+ * The front end does not have a specific task; it uses the full set of declarations [allTools] (which is the source of definitions): this is "what can be done",
+ * The specific number of items you get for a given task is determined by your own settings.
  *
- * Each group is only given a short description of the entry tool (calling it will bring out the entire group), and the rest only lists names: all descriptions cost three to four thousand tokens.
- * The front desk has every request with a non-valent (see #1092 for one or two thousand token)
- * The first sentence is the same as what you see when the background task collects that group.
+ * Each group only provides a brief description of the entry tool (calling it brings out the entire group), and only lists the rest by name: all instructions cost three to four thousand tokens,
+ * Every front-end request comes with an unfair token (see #1092 for one or two thousand tokens). The short description of the entrance is taken 'prompts/entries/<Tool name>.md'
+ * The first sentence is the same as the one you see when the backend task is in the group.
  *
- * The same tool list will always generate the same words: the prefix of the system prompt word is stable, and the prompt word cache is not affected.
+ * The same toolsheet always generates the same word: the system prompt prefix is stable, and prompt cache is unaffected.
  */
 object DeskToolIndex {
-    /** This paragraph is knowledge, not a tool that can be adjusted by the front desk; the title makes this point again. */
+    /** This section is knowledge, not a tool that the front desk can adjust; The title reiterates this point. */
     private const val HEADING = "Work tools (what a task you dispatch can use; you cannot call them yourself):"
 
-    /** A description can only be this long at most; the short descriptions at the entrance are very short, so prevent them from being written longer in the future. */
+    /** A one-sentence explanation is at most this long; The short entry notes are all very short; here to avoid writing longer later. */
     private const val MAX_LINE_CHARS = 300
 
     /**
-     * The description of each ability in the index. When adding a new ability, the test will point out which one is missing; if it is missing, the ability ID will be returned and there will be no title.
-     * The capacity of id is shown in constants of capabilities (cell phones, web pages, sandboxes...), and the core ' s own tools are not capable of id (null).
+     * The descriptions of each ability in the index. When adding new abilities, the test will point out which ones are missing; If missed, the capability ID will be returned, and there will be no heading.
+     * The capability ID is shown in the constants of each capability (mobile, web, sandbox, ......), while the core tools themselves do not have capability IDs (null).
      */
     private val LABELS: Map<String?, String> = mapOf(
         null to "General (task basics: questions, memory, knowledge, web search, scheduling, ULTRON-PRO itself)",
@@ -49,10 +49,10 @@ object DeskToolIndex {
         "channel_owner" to "Owner chat push: WeChat / Telegram / Discord / Slack (only when the task is asked to send to the user)",
     )
 
-    /** The entire index; generated when it is used for the first time, and will be the same byte by byte thereafter. It is used by other modules, so it is public. */
+    /** Whole paragraph index; Generated the first time it is used, and then byte by byte is the same. It is for other modules, so it is public. */
     val text: String by lazy { render(allTools()) }
 
-    /** Press [tools] to calculate (use other tool tables for testing); group by the first appearance of the ability. */
+    /** Calculate according to [tools] (test with other tools); Groups are grouped according to the order in which abilities first appear. */
     internal fun render(tools: List<AgentTool>): String {
         val groups = LinkedHashMap<String?, MutableList<AgentTool>>()
         tools.forEach { groups.getOrPut(it.capability) { mutableListOf() } += it }
@@ -68,16 +68,16 @@ object DeskToolIndex {
         }
     }
 
-    /** Test and verify each ability has a statement. */
+    /** Testing and verifying each ability has a clear statement. */
     internal fun label(capability: String?): String = LABELS[capability] ?: capability ?: "Other"
 
     internal fun knownCapabilities(): Set<String?> = LABELS.keys
 
-    /** Entry tool uses its short description; other tools only list names. */
+    /** Entry tools with its brief instructions; Other tools are listed only by name. */
     private fun entryLine(tool: AgentTool): String? =
         if (tool.entry == null) null else firstSentence(Prompts.entry(tool.name))
 
-    /** The first sentence; if there is no period at the end, the entire paragraph (still does not exceed [MAX_LINE_CHARS]). */
+    /** The first sentence: If there is no period or similar ending, the entire paragraph (still not exceeding [MAX_LINE_CHARS]). */
     private fun firstSentence(text: String): String {
         val sentence = SENTENCE.find(text)?.groupValues?.get(1) ?: text
         val line = sentence.replace(WHITESPACE, " ").trim()
@@ -86,7 +86,7 @@ object DeskToolIndex {
         return cut.substringBeforeLast(' ', cut).trimEnd() + "…"
     }
 
-    /** Periods, question marks, and exclamation points are followed by blanks or endings; decimals and dots in paths are not counted. */
+    /** Periods, question marks, and exclamation marks are followed by blank spaces or endings; Points in decimals and paths do not count. */
     private val SENTENCE = Regex("""^(.+?[.!?])(?:\s|$)""", RegexOption.DOT_MATCHES_ALL)
     private val WHITESPACE = Regex("""\s+""")
 }

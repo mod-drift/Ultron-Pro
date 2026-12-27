@@ -22,9 +22,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * When the user opens the app, the opening screen advertisement will pop up: when switching to a new app on the home screen (cold start or coming back from the background), just stare at [WATCH_MS], and check it once the interface changes.
- * Using the same orientation search ([SplashScan]) and rule ([SplashAdSkipper.watch]) as on the ULTRON-PRO screen, there is a point of "jumping".
- * [allowed] Indicates whether this package can be touched (the switch is turned off, the user has banned the app, and the verification code is being filled in).
+ * When users open the app themselves, splash screen ads appear: when a new app appears on the main screen (cold start or backend return), it immediately watches [WATCH_MS], and checks every time the interface changes.
+ * Use the same directional search ([[SplashScan]) and rules ([[SplashAdSkipper.watch]) as on the ULTRON-PRO screen, and click 'Skip' when it appears.
+ * [allowed] Says whether this package can be touched (if the switch is off, the user has blocked the app, or if the captcha is being typed, do not touch it).
  */
 internal class MainSplashSkip(private val service: ScreenAccessibility, private val allowed: (String) -> Boolean) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -32,7 +32,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
     private var last: String? = null
     private var watch: Job? = null
 
-    /** Changing to these packages does not count as opening App:ULTRON-PRO itself, the system interface, and the desktop. */
+    /** Switching to these packages doesn't count as opening apps: ULTRON-PRO itself, system interface, desktop. */
     private val ignored: Set<String> by lazy {
         val home = service.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .mapNotNull { it.activityInfo?.packageName }
@@ -73,7 +73,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
         }
     }
 
-    /** The window on the main screen has been changed (a new page has been opened, an app has been changed); it is just a signal, and the window is read in the background. */
+    /** The window on the home screen has changed (opened a new page, changed the app); It's just a signal, reading the window in the background. */
     fun onWindowState() { changed.trySend(Unit) }
 
     fun close() = scope.cancel()
@@ -91,7 +91,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
 
     companion object {
         private const val TAG = "UltronProSplash"
-        /** How long to stare after switching to an app: Cold-start ads usually appear within three to four seconds, and some wait until the homepage comes out. When the phone is busy on the home screen, it takes six to seven seconds (the same ten seconds as GKD). */
+        /** How long do you stare after switching to an app: Cold start ads usually appear within three to four seconds, some only pop up after the homepage appears, and when the phone is busy on the home screen, it takes six or seven seconds (like GKD, ten seconds to stare at the screen). */
         const val WATCH_MS = 10_000L
         private const val TAP_MS = 50L
         private const val CLICK_PARENTS = 5

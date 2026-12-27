@@ -26,10 +26,10 @@ private const val EVIDENCE_PAGE_CHARS = 3000
 private val HOST_RE = Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$")
 
 /**
- * Built-in browser: a set of screen tools for web pages, plus opening web pages, reading pages, page scripts, downloading and uploading; tools are only provided after connecting to the web port ([port]).
- * [workspacePath] is the workspace path check when uploading (normalization and symbolic link resolution are done by the app side).
- * [pacing] is the rhythm of reading page by page (see [PagePacing]): the pause on this page is made up before the page change action; [sitePace] gives the site knowledge based on the host name on the browsing speed;
- * [idle] Allows you to pause and scroll the page a few times (see [IdleScroll]).
+ * Built-in browser: a set of screen tools for web pages, plus opening web pages, page reading, page scripts, downloads and uploads; The tool is provided only after connecting to the web port ([port]).
+ * [workspacePath] is the workspace path check during upload (normalization and symbolic link parsing are handled by the app).
+ * [pacing] is the rhythm of reading each page (see [PagePacing]): the action of changing pages fills in the pause of the page; [sitePace] Provides site knowledge based on hostname and how fast browsing is performed;
+ * [idle] gave the page a few gentle scrolls in the pause (see [IdleScroll]).
  */
 internal class WebCapability(
     val port: WebPort?,
@@ -48,10 +48,10 @@ internal class WebCapability(
 
     override fun tools(): List<AgentTool> = WebGroup.tools
 
-    /** This time, the question was asked from the browser page to a page (with the description of [AttachedPage]): That page is already the current tab, and a group of web pages will be expanded at the beginning. */
+    /** This time, I asked from a browser page to a page (with [AttachedPage] instructions): That page already shows the current tab, and it opens a group of web pages right from the start. */
     override fun preload(task: String): Boolean = port != null && AttachedPage.has(task)
 
-    /** The title, URL and selected words in the page description come from the web page, and after being removed, the words typed by the user remain. */
+    /** The title, URL, and selected words in the page description come from the webpage; after removing them, only the user's typing remains. */
     override fun userWords(text: String): String = AttachedPage.words(text)
 
     override val family = WEB_FAMILY
@@ -61,7 +61,7 @@ internal class WebCapability(
             mode = { siteMode(p) })
     }
 
-    /** Not given when the group of web pages is collected. */
+    /** The webpage group is not given when it is collected. */
     override fun sections(env: PromptEnv): List<String> =
         if (env.isOpen(id) && WebGroup.tools.any { it.name in env.offered }) listOf(env.gate(Prompts.capability(WEB))) else emptyList()
 
@@ -72,21 +72,21 @@ internal class WebCapability(
         dwell.afterIdle = { ctx.sessions[id]?.reprobe() }
     }
 
-    /** The user answered: The upper limit of the number of pages on the same website will be recalculated (the user agreed and continued reading). */
+    /** User replied: The page limit on the same website will be recalculated (user agreed to continue reading). */
     override fun onUserAnswered(ctx: ToolContext) = dwell.userAnswered()
 
-    /** External actions on the web page: this time it is done without the page ceiling; the page ceiling on this site is no longer counted (as bulk contacts, as delivery runs to the website ' s own limit). */
+    /** External actions on the webpage: This time you are not subject to page limits; Once completed, the page limit for the website no longer counts (until batch contacts and submissions reach the website's own limit). */
     override fun onOutwardStart(ctx: ToolContext, site: String) = dwell.outwardStart(site)
 
     override fun onOutwardEnd(ctx: ToolContext, site: String, done: Boolean) = dwell.outwardEnd(site, done)
 
-    /** Take another look: the interface status of this page at this moment, plus the beginning of the entire page text (the interface status only has elements in the viewport). */
+    /** Take another look: the current interface status of this page, plus the beginning of the entire main text (the interface only includes elements in the viewport). */
     override suspend fun freshLook(ctx: ToolContext, withImage: Boolean): Look? {
         val p = port ?: return null
         return ctx.sessions[id]?.freshLook(withImage) { pageStart(p)?.let { webRead(it, null) } }
     }
 
-    /** Confirm that the declared app is the site host name on the web page (the internationalized domain name is in ASCII form), which is consistent with the packageName of the web page reading screen. */
+    /** Confirm that the app you are declaring is the site hostname on the webpage (internationalized domain name in ASCII format), and matches the packageName used in the webpage screen reading. */
     private fun declaredHost(app: String): String {
         val host = app.takeIf { it.isNotEmpty() && it.none { c -> c in "/:?#@\\ " } }?.let { UrlHost.of("https://$it") }
         if (host == null || !HOST_RE.matches(host))
@@ -94,21 +94,21 @@ internal class WebCapability(
         return host
     }
 
-    /** The beginning of the entire page of text. */
+    /** The beginning of the entire main page. */
     private suspend fun pageStart(p: WebPort): String? {
         val text = try { p.readPage(EVIDENCE_PAGE_CHARS, 0, scrollLazy = false).text } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-        return text?.takeIf { it.isNotBlank() }?.let { "Web body(Start):\n$it" }
+        return text?.takeIf { it.isNotBlank() }?.let { "Main text of the webpage (beginning): \n$it" }
     }
 
-    /** The version (mobile / desktop) used by the current tag at the moment; if it cannot be read, it will be null. */
+    /** The version currently used by the tag (mobile / desktop); Cannot read as null. */
     private suspend fun siteMode(p: WebPort): String? = try { p.siteMode() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 
     /**
-     * The set of screen tools on the web page can be used to read the screen and perform actions through it: the return key is to go back on the page; the package name for screen reading is replaced with the site host name
-     * The screen is read with the address of a new page for [dwell];
-     * It is possible to make up for the stay on this page before the page change action (click, back, key press, scroll down, slide), ranging from typing, clearing, and scrolling up.
-     * When you press numbered points, back, press buttons, and scroll down, you do not press the screen coordinates. You can gently scroll the page a few times during the pause; you do not scroll when you press the coordinate points and slide to pause (the coordinates will not match up).
-     * When the page in this task of this website reaches the upper limit, no action other than scrolling down will be performed, and page_limit will be reported.
+     * The webpage screen tool reads and performs actions through it: the back key is for rewinding the page; Change the package name for screen reading to the site hostname
+     * (Check the checkpoint to check "Is the declared one in front of you?"). When reading the screen, hand the address to the page [dwell] to recognize;
+     * Before moving a page (click, back, key, scroll down, swipe), you might need to pause on that page by typing, clearing, scrolling up, etc.
+     * Tap the number point, go back, press the key, scroll down instead of the screen coordinates; you can pause and scroll a few times on the page; Follow coordinate points and slide to stay without rolling (coordinates may not match).
+     * When the page in this website task reaches its limit, no actions other than scrolling down are performed. Reporting page_limit.
      */
     private class WebScreen(private val port: WebPort, private val dwell: PageDwell) : ScreenPort by port {
         override suspend fun back(): ActionResult = paced(idle = true) { port.historyBack() }
@@ -127,13 +127,13 @@ internal class WebCapability(
 
         override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult {
             if (!down) return port.scroll(ref, snapshotId, false)
-            // Roll down is the rest of the page: roll up to the maximum number of pages; stay-in user plugs in and not roll
+            // Scrolling down means reading the rest of the page: scrolling continues even when reaching the page limit; If a user interrupts while staying, they don't leave
             try { dwell.before(port = port, gate = false) } catch (e: DwellStop) { return ActionResult.Failed(e.code, e.detail) }
             val mark = dwell.scrollMark(port)
             return port.scroll(ref, snapshotId, true).also { dwell.afterScroll(port, mark) }
         }
 
-        /** First make up for the stay (if the page limit is reached, if the user interrupts during the stay, it will not be done, and page_limit or skipped_for_new_message will be reported), and then [action] will be done. */
+        /** First make up for the dwell (stop when the page limit is reached, if the user interrupts during the dwelling, stop doing it, report page_limit or skipped_for_new_message), then do [[action]. */
         private suspend fun paced(idle: Boolean, action: suspend () -> ActionResult): ActionResult {
             try {
                 dwell.before(port = port.takeIf { idle })
@@ -154,10 +154,10 @@ internal class WebCapability(
     }
 }
 
-/** The web page port of this task; if there is no web page, it is null. */
+/** Web port for this task; No webpages are null. */
 internal val ToolContext.web: WebPort? get() = this[WebCapability.KEY]?.port
 
-/** This task stays page by page; no web page capability is null. */
+/** The pause of this task page by page; No web capability is null. */
 internal val ToolContext.dwell: PageDwell? get() = this[WebCapability.KEY]?.dwell
 
 internal val ToolContext.workspacePath: ((String) -> WorkspacePathCheck)? get() = this[WebCapability.KEY]?.workspacePath

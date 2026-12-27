@@ -9,11 +9,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.util.Base64
 
-// Only a few commonly used commands are packaged, leaving out the possibility of errors in handwritten parameter names and debunking results; the rest are directly used as CdpSession.send.
+// Only a few commonly used command packages are given in one layer, eliminating the chance of errors in handwritten parameter names and splitting results; The rest of the commands are directly sent with CdpSession.send.
 
 /**
- * The parameter [p] of `Page.frameNavigated` means that the main frame [frameId] has changed the document (if the document is changed, the isolation world inside is gone).
- * Changing the address in the same document is another event and does not count. Does not count when [frameId] is null.
+ * The parameter [`Page.frameNavigated` [p] refers to the main framework [frameId] having changed the documentation (with the documentation, the isolated world inside is gone).
+ * Changing the address within the same document is a separate event and does not count. [frameId] does not count when null.
  */
 fun mainFrameNavigated(p: JsonObject, frameId: String?): Boolean {
     val frame = p["frame"] as? JsonObject ?: return false
@@ -21,7 +21,7 @@ fun mainFrameNavigated(p: JsonObject, frameId: String?): Boolean {
     return frameId != null && frame["id"]?.jsonPrimitive?.contentOrNull == frameId
 }
 
-/** The script in the page threw an exception. */
+/** The script on the page threw an exception. */
 class CdpEvaluationException(val details: JsonObject) :
     RuntimeException(
         details["exception"]?.jsonObject?.get("description")?.jsonPrimitive?.contentOrNull
@@ -29,7 +29,7 @@ class CdpEvaluationException(val details: JsonObject) :
             ?: "evaluation failed",
     )
 
-/** `Runtime.evaluate`, returns RemoteObject (`returnByValue` when the value is in `value`); the script exception throws [CdpEvaluationException]. */
+/** `Runtime.evaluate`, returns RemoteObject(when `returnByValue` is in `value`); Script exception thrown [CdpEvaluationException]. */
 suspend fun CdpSession.evaluate(
     expression: String,
     sessionId: String? = null,
@@ -51,7 +51,7 @@ suspend fun CdpSession.evaluate(
     return r["result"]?.jsonObject ?: JsonObject(emptyMap())
 }
 
-/** `DOM.getDocument`, returns the root node. [depth] is -1 to take the entire tree, [pierce] penetrates iframe and shadow root. */
+/** `DOM.getDocument`, returns the root node. [[depth] takes the entire tree for -1, [pierce] passes through the iframe and shadow root. */
 suspend fun CdpSession.getDocument(
     depth: Int = -1,
     pierce: Boolean = true,
@@ -67,7 +67,7 @@ suspend fun CdpSession.getDocument(
     timeoutMs,
 ).getValue("root").jsonObject
 
-/** `Accessibility.getFullAXTree`, returns a flat node list. */
+/** `Accessibility.getFullAXTree`, returns a flat list of nodes. */
 suspend fun CdpSession.getFullAXTree(
     depth: Int? = null,
     sessionId: String? = null,
@@ -79,7 +79,7 @@ suspend fun CdpSession.getFullAXTree(
     timeoutMs,
 )["nodes"]?.jsonArray?.map { it.jsonObject }.orEmpty()
 
-/** `Page.captureScreenshot`, returns the decoded image bytes. [format] is png/jpeg/webp. */
+/** `Page.captureScreenshot`, returns the decoded image bytes. [format] is png / jpeg / webp. */
 suspend fun CdpSession.captureScreenshot(
     format: String = "png",
     quality: Int? = null,
@@ -100,7 +100,7 @@ suspend fun CdpSession.captureScreenshot(
     return Base64.getDecoder().decode(r.getValue("data").jsonPrimitive.content)
 }
 
-/** `Input.dispatchMouseEvent`. [type]:mousePressed / mouseReleased / mouseMoved / mouseWheel;Coordinates are CSS pixels. */
+/** `Input.dispatchMouseEvent`。 [type]:mousePressed / mouseReleased / mouseMoved / mouseWheel; Coordinates are CSS pixels. */
 suspend fun CdpSession.dispatchMouseEvent(
     type: String,
     x: Double,
@@ -126,13 +126,13 @@ suspend fun CdpSession.dispatchMouseEvent(
     )
 }
 
-/** Left click: press and then lift. */
+/** Left-click: Press and lift. */
 suspend fun CdpSession.click(x: Double, y: Double, sessionId: String? = null) {
     dispatchMouseEvent("mousePressed", x, y, "left", 1, sessionId = sessionId)
     dispatchMouseEvent("mouseReleased", x, y, "left", 1, sessionId = sessionId)
 }
 
-/** `Network.enable`; will not receive `Network.*` events until later. */
+/** `Network.enable`; Only then will you receive the `Network.*` event. */
 suspend fun CdpSession.enableNetwork(sessionId: String? = null, timeoutMs: Long = CdpSession.DEFAULT_TIMEOUT_MS) {
     send("Network.enable", JsonObject(emptyMap()), sessionId, timeoutMs)
 }

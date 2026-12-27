@@ -73,7 +73,7 @@ import com.wangzan101.ultronpro.chat.ui.isActive
 import com.wangzan101.ultronpro.ui.openInBrowser
 import com.wangzan101.ultronpro.cap.phone.setup.ShellGrantHints
 
-/** The text of the compatibility self-test page (pure function, easy for testing): the name of each item, the status, and the following sentence. */
+/** Text on the compatibility self-check page (pure function, easy to test): name, status, and the plain language below for each item. */
 object SelfCheckCopy {
     fun name(c: SelfCheck): String = tr(
         when (c) {
@@ -103,7 +103,7 @@ object SelfCheckCopy {
         },
     )
 
-    /** The sentence below an item: if you fail, tell the reason and next step; if you skip the previous item because you failed, tell which item is missing. */
+    /** The sentence after each item: if you fail, state the reason and the next step; if you skip because the previous item failed, say which item is missing. */
     fun line(r: CheckResult): String {
         r.blockedBy?.let { return tr(R.string.selfcheck_line_needs, name(it)) }
         r.advice?.let { return advice(it) }
@@ -118,7 +118,7 @@ object SelfCheckCopy {
     }
 
     fun advice(a: Advice): String = when (a) {
-        // The switch in the manufacturer's name-setter option, which you can't recognize, gives a generic description
+        // According to the manufacturer's naming of the developer option switch, if you don't recognize the model, give a general explanation
         Advice.KeyInjectDenied -> tr(R.string.selfcheck_advice_key_denied) + " " + tr(ShellGrantHints.hintFor())
         else -> tr(adviceText(a))
     }
@@ -158,9 +158,9 @@ object SelfCheckCopy {
 }
 
 /**
- * Settings › Recovery & Repair › Compatibility Self-Test: Connect to the real self-test. Cancel when you leave this page. When canceling, the virtual screen, self-test page, and web page tags will be released on the spot.
- * Do not allow tasks to start while running (note that both sides will occupy the same home screen). [status] is the system status at this moment.
- * There is also a manual screen-off self-test: after the main screen is turned off (and locked if there is a security lock), the verification task is still working; the steps are explained on the page before starting.
+ * Settings › Recovery & Repair › Compatibility Self-Test: Connect the real self-test. Cancel the page once you leave it; when canceling, the virtual screen, self-check page, and webpage tags are removed on the spot.
+ * Some tasks are blocked from starting while running (both sides will steal attention from the same main screen). [status] is the current system status.
+ * There is also a manual screen off self-check: after the main screen turns off (and locks the security lock is required), the verification task still works; Before starting, explain the steps on the page.
  */
 @Composable
 fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
@@ -183,7 +183,7 @@ fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
         onStart = {
             val r = SelfCheckRunner(AndroidSelfCheck(context) { current.value })
             runner = r
-            // Read screens, transfer assistants are blocked: not running on the main thread
+            // Screen readers and assistant tuners are blocked calls: they are not executed on the main thread
             job = scope.launch(Dispatchers.Default) { r.run() }
         },
         onCancel = { job?.cancel() },
@@ -245,7 +245,7 @@ private fun copyReport(context: Context, text: String, toast: String) {
     Toast.makeText(context, toast, Toast.LENGTH_LONG).show()
 }
 
-/** Self-test page without status for easy testing: a description and start/cancel at the top, one line for each item below; after the run is completed, the full text of the report and two buttons for copying and going to GitHub are given. */
+/** A stateless self-test page for easy testing: a description and start/cancel at the top, with each item below one line; After running, it provides the full report and two buttons: copy and go to GitHub. */
 @Composable
 fun SelfCheckContent(
     state: SelfCheckState,

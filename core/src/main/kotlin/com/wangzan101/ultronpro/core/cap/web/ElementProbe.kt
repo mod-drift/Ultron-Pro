@@ -27,20 +27,20 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * When reading the screen, add accessibility information to the element table of the page script through the DevTools session, and then pass it to [ElementFusion] for merging.
+ * During screen reading, the DevTools session provides accessibility information to the page script's element table, which is then passed to [ElementFusion] for merging.
  *
- * How to change the node number: The page script originally keeps the element references according to the number table, and let it hand over the table as it is (one time Runtime.evaluate gets the array object,
- * Once Runtime.getProperties removes the object reference of each element), and then concurrently replaces DOM.describeNode with backendNodeId.
- * Do not write tags to the page (do not trigger the page and our own change count), do not take the entire DOM.getDocument (a few MB on a large page),
- * It does not rely on coordinates to hit (the hit is often the text sub-element in the button, you have to look up further). N describeNodes are issued at the same time, and the round trip only counts as one round.
+ * Method to change node numbers: The page script already retains element references according to the numbering table, so it hands over the table as is (once Runtime.evaluate retrieves the array object,
+ * Once Runtime.getProperties extracts the object reference for each element), then concurrently replaces DOM.describeNode with backendNodeId.
+ * No tags are written to the page (no counting of changes on the page or by ourselves), and no entire DOM.getDocument (a few MB on large pages),
+ * Nor do you hit by coordinates (hits are usually text sub-elements inside buttons, so you have to look up). N describeNodes are issued simultaneously, and the round trip counts as one round.
  *
- * After: Page.getFrameTree → Accessibility.getFullAXTree(frameId) for each frame (the cross-source frame and the main document are in the same target, fetched by frame);
- * There are only candidates in the accessibility tree: DOM.getBoxModel to get the box, DOM.getNodeForLocation to confirm at the top;
- * Unclickable text and pictures: DOMDebugger.getEventListeners to see if there is a click listener.
- * The entire process is time-limited [timeoutMs]; if timeout or error occurs, [Outcome.Skipped] will be returned, and the caller will use the result of the page script.
+ * Afterwards: Page.getFrameTree → per frame Accessibility.getFullAXTree(frameId) (cross-source frame and main document in the same target, retrieved by frame);
+ * Candidates only available in accessibility trees: DOM.getBoxModel to get a box, DOM.getNodeForLocation to confirm at the top;
+ * Unclickable text and images: DOMDebugger.getEventListeners to see if you have clicked class listeners.
+ * The entire process is time-limited [timeoutMs]; Timeouts and errors both return [[Outcome.Skipped], and the caller uses the result of the page script.
  */
 class ElementProbe(private val session: CdpSession, private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
-    // The individual ceilings are relaxed: the total time frame is first arrived, the total time limit is given up, rather than a step is taken before the missing data is brought down
+    // The limit for individual calls is relaxed: the total time limit arrives first, abandoning the entire time, rather than moving down with incomplete data after a step times out
     private val callTimeoutMs = timeoutMs + 1_000
     sealed interface Outcome {
         class Fused(val result: ElementFusion.Result, val anchors: Map<String, Anchor>, val stats: String) : Outcome
@@ -48,14 +48,14 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
     }
 
     /**
-     * There are only elements in the accessibility tree. To find it again before clicking, use: [hits] is the node number of itself and its descendants (hits on these are counted as clicking on it),
-     * [ownerId] is the node number of the frame element (if the frame is given according to the coordinates in the frame, use it to convert).
+     * Elements that only have the accessibility tree. Before clicking, find it again: [hits] is the node number of its own and its descendants (hitting these counts as clicking it).
+     * [ownerId] is the node number of the frame element (if the frame is given by coordinates within the frame, it is converted).
      */
     data class Anchor(val backendId: Int, val hits: Set<Int>, val ownerId: Int?)
 
     /**
-     * Found position (top viewport CSS pixels): [box] the entire box, ([x], [y]) is the center of the part of the box in the visible range (click it here);
-     * [onTop] Hit detection result, null if not detected.
+     * Location found (top-level viewport CSS pixel): [box] entire frame, ([x],[y]) is the center of the part of the box visible (click here);
+     * [onTop] hit detection result, failed to detect null.
      */
     data class Placed(val box: ElementFusion.Box, val onTop: Boolean?, val x: Double = box.cx, val y: Double = box.cy)
 
@@ -63,7 +63,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
 
     private class Skip(message: String) : Exception(message)
 
-    /** [refNodes] is an expression that is evaluated in the main environment of the page and returns an array of elements in this number table; [scale] is CSS pixel → view pixel. */
+    /** [refNodes] is an expression that evaluates and returns the array of elements in the main page environment; [scale] is a CSS pixel → view pixel. */
     suspend fun enrich(page: ScreenSnapshot, refNodes: String, scale: Double): Outcome {
         val started = System.nanoTime()
         return try {
@@ -91,7 +91,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
         val frameList = frames.await()
         val owners = HashMap<Int, String>()
         refs.forEach { r -> if (r.backendId != null && r.frameId != null) owners[r.backendId] = r.frameId }
-        // If describeNode does not give a frame number, instead ask its frame element by frame.
+        // describeNode does not provide a frame number; instead, it asks for its frame element by frame
         val known = owners.values.toSet()
         frameList.drop(1).filter { it.id !in known }.take(MAX_FRAMES).map { f ->
             async { frameOwner(f.id)?.let { it to f.id } }
@@ -129,7 +129,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
         Outcome.Fused(result, refAnchors, stats)
     }
 
-    /** The frames in the main document and cross-origin placeholders are given priority, up to [MAX_FRAMES] (excluding the main document). */
+    /** Frames in the main document and cross-source placeholders take priority, up to [MAX_FRAMES] (excluding the main document). */
     private fun framesToRead(input: ElementFusion.Input, frames: List<ElementFusion.Frame>): List<String> {
         val behind = HashSet<String>()
         input.pageIds.forEachIndexed { i, id -> if (id != null && input.page[i].role == "frame") input.owners[id]?.let(behind::add) }
@@ -203,8 +203,8 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
     }.getOrElse { if (it is CancellationException) throw it else false }
 
     /**
-     * Select the frame and do hit detection (click the center of the visible part of the frame in [clip]). When the coordinates are not hit according to the top-level viewport and it is in the frame,
-     * Try again by the "Framework Coordinate + Frame Content Area Top Left corner " : the coordinates given to nodes in the internal check frame may differ from one version to another.
+     * Capture the box and perform hit detection (select the center of the visible part of the [clip]. When the coordinates are understood as missing from the top-level viewport, and the coordinates are within the frame,
+     * Try again by pressing "Internal Frame Coordinates + Top Left of the Frame Content Area": Different versions of the kernel may assign different coordinate systems to nodes within the framework.
      */
     suspend fun place(anchor: Anchor, clip: ElementFusion.Box? = null): Placed? {
         val box = boxOf(anchor.backendId) ?: return null
@@ -223,8 +223,8 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
     }
 
     /**
-     * Before clicking, re-find the elements that are only available in the accessibility tree: first scroll into the viewport (DOM command, not the scroll wheel), and then remove the frame;
-     * In the frame, the point-check box is at the centre of the visible part of the frame content area. The element is no longer a null.
+     * Before clicking the key, relocate elements that only exist in the accessibility tree: first scroll into the viewport (DOM command, not the scroll wheel), then select the box;
+     * In the frame, the tap box is at the center of the visible part within the frame content area. The element is no longer null.
      */
     suspend fun locate(anchor: Anchor): Placed? = withTimeoutOrNull(LOCATE_TIMEOUT_MS) {
         runCatching { session.send("DOM.scrollIntoViewIfNeeded", buildJsonObject { put("backendNodeId", anchor.backendId) }, timeoutMs = LOCATE_TIMEOUT_MS) }
@@ -263,12 +263,12 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
         const val DEFAULT_TIMEOUT_MS = 1_500L
         const val LOCATE_TIMEOUT_MS = 1_000L
         private const val RELEASE_TIMEOUT_MS = 300L
-        /** The accessibility tree for reading up to this many frames in addition to the main document. */
+        /** Accessibility trees that can read at most so many frames besides the main document. */
         const val MAX_FRAMES = 12
         private const val GROUP = "ultronpro-elements"
         private val POINTER_EVENTS = setOf("click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend")
 
-        /** frameTree of `Page.getFrameTree` → frame list in sequential order, with the main document at the front. */
+        /** frameTree of `Page.getFrameTree` → a list of frames in order, with the main document at the top. */
         fun parseFrameTree(tree: JsonObject): List<ElementFusion.Frame> {
             val out = ArrayList<ElementFusion.Frame>()
             fun walk(t: JsonObject, parent: String?, depth: Int) {
@@ -282,7 +282,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
             return out
         }
 
-        /** nodes of `Accessibility.getFullAXTree` → [ElementFusion.AxNode], order is rearranged according to childIds depth first (does not depend on the return order). */
+        /** `Accessibility.getFullAXTree` nodes → [[ElementFusion.AxNode], order rearranges by childIds depth priority (independent of return order). */
         fun parseAxTree(nodes: List<JsonObject>, frameId: String): List<ElementFusion.AxNode> {
             val byId = LinkedHashMap<String, JsonObject>()
             for (n in nodes) n.str("nodeId")?.let { byId[it] = n }
@@ -319,7 +319,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
             }
         }
 
-        // Boolean is real, tri-state is true/mixed, not a false attribute
+        // Property names where boolean is true, tristate is true/mixed, and the notation is not false
         private fun states(props: JsonArray?): Set<String> {
             val out = HashSet<String>()
             for (p in props.orEmpty()) {
@@ -332,7 +332,7 @@ class ElementProbe(private val session: CdpSession, private val timeoutMs: Long 
             return out
         }
 
-        /** Four vertices (x1,y1,…,x4,y4)→ enclosing rectangle. */
+        /** Four vertices (x1, y1,..., x4, y4) → an external rectangle. */
         fun quadBox(q: JsonArray?): ElementFusion.Box? {
             val v = q?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull } ?: return null
             if (v.size < 8) return null

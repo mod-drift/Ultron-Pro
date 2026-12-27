@@ -5,27 +5,27 @@ import com.wangzan101.ultronpro.core.net.ProxyFailure
 import com.wangzan101.ultronpro.core.safety.guard.GuardCode
 
 /**
- * Failed to generate a job、Reason for discontinuation:Structured Codes with Parameters,Interface by code to retrieve local scripts(app It's... `localizeTaskFailure`)。
- * core Do not select languages for the interface;[FailureTexts] It's an interface translation.,It's not.(Command line evaluation、Single measure)Time [fallback] Chinese。
- * Serviceend original in arguments、Model Name、The service provider's name is the same.,No translation。
+ * Reasons for program-generated task failure or stoppage: structured code plus parameters, interface takes localized copy by code (app `localizeTaskFailure`).
+ * Core does not select the language for the interface; [FailureTexts] is the translation installed in the interface; if not installed (command line reviews, single tests), use [fallback] Chinese.
+ * The server name, model name, and provider name in the parameters are kept as they are, without translation.
  */
 sealed interface FailureCode {
     data class StepLimit(val maxSteps: Int) : FailureCode
-    /** Ending progress complete,The model didn't give the results.。 */
+    /** By the time of wrapping, progress was complete, but the model had not given a result. */
     data object CloseoutNoResult : FailureCode
     data class NoNewData(val limit: Int) : FailureCode
     data object NoAnswer : FailureCode
     data object ToolCallAsText : FailureCode
-    /** No, it's not. [ModelError] The model calls abnormally.;[detail] It's an anomaly.。 */
+    /** Model call exceptions that are not [ModelError]; [detail] is the original exception. */
     data class ModelException(val detail: String) : FailureCode
-    /** Guards, stop.;[code] It's the guard code.(Show it. wire Synchronising folder),[why] It's a note.。 */
+    /** The guards called for a stop; [code] is the guard's code (displaying its wire name), and [why] is the description. */
     data class GuardStop(val code: GuardCode, val why: GuardWhy) : FailureCode
 
     data object ModelAuth : FailureCode
     data object IllegalHeader : FailureCode
     data object QuotaExceeded : FailureCode
     data object ProactiveBudget : FailureCode
-    /** [detail] It's the service language.(End of period removed),No empty;[model] I don't know.。 */
+    /** [detail] is the server's original speech (with the final period removed), not empty; [model] Unknown is empty. */
     data class ModelNotFound(val model: String, val detail: String) : FailureCode
     data class ModelNotAvailable(val model: String) : FailureCode
     data class ToolsUnsupported(val model: String) : FailureCode
@@ -37,26 +37,26 @@ sealed interface FailureCode {
     data object Network : FailureCode
     data object ProxyUnreachable : FailureCode
     data object ProxyAuthFailed : FailureCode
-    /** [detail] De-sensitized.、Get off the web.;There is no original words to display as null。 */
+    /** [detail] Desensitized, webpage removed; No visible original words are null. */
     data class Server(val status: Int, val detail: String?) : FailureCode
     data object StreamCut : FailureCode
-    /** [detail] It's the original description of the failure.,No empty。 */
+    /** [detail] is the original statement indicating the parsing failed; it is not empty. */
     data class BadResponse(val detail: String, val inStream: Boolean) : FailureCode
     data object ChatGptLimitReached : FailureCode
     data class ChatGptNotEligible(val detail: String) : FailureCode
     data class SignInExpired(val account: String) : FailureCode
     data class AccountPlanNotAllowed(val account: String, val detail: String) : FailureCode
-    /** The whole support chain failed.:[primary] It's the failure of the main model.,[trail] Write every model in the order of attempt。 */
+    /** The entire backup chain fails: [primary] indicates the main model's failure, [trail] records each model in the order of attempts. */
     data class ChainFailed(val primary: FailureCode, val trail: List<ChainLink>) : FailureCode
     data class GroupUnavailable(val group: String, val detail: String) : FailureCode
     data class GroupExhausted(val group: String, val detail: String) : FailureCode
 
-    /** Cancel in Run Record、End of abnormal interruption statement。 */
+    /** End notes for cancellations or abnormal interrupts in the runtime log. */
     data object Cancelled : FailureCode
     data object Aborted : FailureCode
 
     companion object {
-        /** Model error corresponding failure code。 */
+        /** The failure code corresponding to the model error. */
         fun of(e: ModelError): FailureCode = when (e) {
             is ModelError.Auth -> ModelAuth
             is ModelError.IllegalHeader -> IllegalHeader
@@ -91,104 +91,104 @@ sealed interface FailureCode {
     }
 }
 
-/** A link in the chain of aid.:[tag] It's a status code or a bad name.(Like「HTTP 429」「network」),[summary] It's the wrong line of words.(Diagnosis)。 */
+/** A link in the backup chain: [tag] is the status code or fault name (e.g., "HTTP 429" or "network"), [summary] is the exact line of the error (for diagnostic purposes). */
 data class ChainLink(val name: String, val tag: String, val summary: String)
 
-/** The guard's calling for a stop.。 */
+/** Explanation of the guard's stop. */
 enum class GuardWhy { NoProgressUnresponsive, NoProgress, Circling, ReadLoop, TooManyFailures, SandboxLoop }
 
-/** Failed code → Text。Interface Starter Load [localized](Fetch resources by interface language);I don't have it in Chinese. [fallback]。 */
+/** Failure code → text. When the interface starts, install [localized] (fetch resources according to interface language); When not installed, use Chinese [fallback]. */
 object FailureTexts {
     @Volatile var localized: ((FailureCode) -> String)? = null
 
     fun text(code: FailureCode): String = localized?.invoke(code) ?: fallback(code)
 
-    /** The failed ending of the coded ending,Description given in current language。 */
+    /** Failed outcomes with codes are provided in the current language. */
     fun failed(code: FailureCode, kind: FailKind): TaskState.Failed = TaskState.Failed(text(code), kind, code)
 
-    /** No Chinese translation for the interface.(Command line evaluation、Press it.)。 */
+    /** The Chinese language used for interface translation without installation (command line review, single test as it is). */
     fun fallback(code: FailureCode): String = when (code) {
-        is FailureCode.StepLimit -> "Achieved ${code.maxSteps} Step limit,Mission not completed。"
-        FailureCode.CloseoutNoResult -> "Mission progress is complete.,But the model didn't give the results.。"
-        is FailureCode.NoNewData -> "Continuous ${code.limit} No new data read again,Task stopped。"
-        FailureCode.NoAnswer -> "The model stopped working.,No answer.。"
-        FailureCode.ToolCallAsText -> "The model tool call is not recognized by the service,It's back as text.,Could not close temporary folder: %s。"
-        is FailureCode.ModelException -> "Model Call Abnormal:${code.detail}"
-        is FailureCode.GuardStop -> "Stopped safely(${code.code.wire}):${guardWhy(code.why)}。"
-        FailureCode.ModelAuth -> "Model service denied the request.:API Key Invalid or no permission。Please check in the settings. API Key Correct or not、Right to use the model。"
-        FailureCode.IllegalHeader -> "API Key Contains unserviceable characters。Please set up › Only the key itself is attached to the model，No instructions、Line or Face。"
-        FailureCode.QuotaExceeded -> "Model account level exhausted,Check the balance or the package of the service provider's account.。"
-        FailureCode.ProactiveBudget -> "Active capacity reached today ' s budget ceiling。Local date will be automatically restored after change。"
+        is FailureCode.StepLimit -> "Reached ${code.maxSteps} step limit, task not completed."
+        FailureCode.CloseoutNoResult -> "The task progress has been completed, but the model has not given a result."
+        is FailureCode.NoNewData -> "No new data was read for ${code.limit} consecutive times, the task has stopped."
+        FailureCode.NoAnswer -> "The model stopped operating and did not respond."
+        FailureCode.ToolCallAsText -> "The model's tool call was not recognized by the server and returned as text and could not be executed."
+        is FailureCode.ModelException -> "Model call exception: ${code.detail}"
+        is FailureCode.GuardStop -> "Safely stopped ([${code.code.wire}):[${guardWhy(code.why)}."
+        FailureCode.ModelAuth -> "The model service rejected the request: API Key is invalid or lacks permission. Please check in the settings whether the API Key is correctly entered and whether you have permission to use the model."
+        FailureCode.IllegalHeader -> "API Key contains characters that cannot be used. Please paste only the key itself in Settings › Model, without any descriptions, line breaks, or emojis."
+        FailureCode.QuotaExceeded -> "The model account limit has been exhausted; please check the balance or plan of the service provider's account."
+        FailureCode.ProactiveBudget -> "Proactive capabilities have reached today's budget ceiling. Local date changes will automatically restore the date."
         is FailureCode.ModelNotFound -> {
-            // 404 It's not necessarily the wrong model name.(The address is not right.,Or gateway.、The other thing the transit service said.):When you say it, you say it.,Do not assume that the model does not exist
-            val check = if (code.model.isEmpty()) "Please go to Settings › Model check model name and Base URL Correct?。"
-                else "To set it up. › Model,Check Model Name(To fill in the complete model ID,Like what? Gemini The model name is similar gemini-flash-latest)Or switch to the corresponding preset.。"
+            // 404 is not necessarily due to the wrong model name (address incorrect, or different cases from gateway or relay service): if there is an actual word, just say it as is; the model does not exist
+            val check = if (code.model.isEmpty()) "Please go to Settings › Models to check that the model name and Base URL are correct."
+                else "Go to Settings › Models, check the model name (fill in the full model ID, for example, Gemini's model name is similar to gemini-flash-latest) or use the corresponding preset."
             when {
                 code.detail.isNotEmpty() ->
-                    (if (code.model.isEmpty()) "" else "Call Model「${code.model}」Time") +
-                        "Service response：${code.detail}。Maybe it's not the same model.，Or the service is not available for the time being.。$check"
-                code.model.isEmpty() -> "No model found.,$check"
-                else -> "Model「${code.model}」There's no such thing as a service provider.。$check"
+                    (if (code.model.isEmpty()) "" else "When calling model \"${code.model}\"") +
+                        "Server reply: ${code.detail}. It could be the wrong model name, or the service side is temporarily unavailable. $check"
+                code.model.isEmpty() -> "Model not found, $check"
+                else -> "The model \"${code.model}\" does not exist with this service provider. $check"
             }
         }
         is FailureCode.ModelNotAvailable ->
-            "Model「${code.model.ifEmpty { "Current Model" }}」This account is not open or has no access.。To set it up. › Model for a model.，Or start at the service provider.。"
+            "The model \"${code.model.ifEmpty { "current model" }}\" account is either not activated or has no access to it. Go to Settings › Model To switch to another model, or activate it in the service provider's backend."
         is FailureCode.ToolsUnsupported ->
-            "Model「${code.model.ifEmpty { "Current Model" }}」Caller Not Supported,UltronPro You have to work with tools.。To set it up. › Model for a model that calls the tool。"
-        FailureCode.ContextTooLong -> "The dialogue content exceeds the context length of the model,Please use a longer model.,Or to reduce the task.。"
-        FailureCode.ContentRefused -> "Model refuses to process this content,Please adjust the job description or a model.。"
+            "The model \"${code.model.ifEmpty { "current model" }}\" does not support calling tools; ULTRON-PRO relies on tools to get the job done. Go to Settings › Model Change to a model that calls the tool."
+        FailureCode.ContextTooLong -> "If the conversation exceeds the model's context length, please switch to a model with a longer context or break down the task further."
+        FailureCode.ContentRefused -> "The model refuses to process this content; please adjust the task description or switch to a different model."
         is FailureCode.ReasoningEffortRejected ->
-            "Models don't accept the thought intensity of the selection。Service response：${code.detail}。Please go to Settings › Model,Change the intensity of thinking to default or service-supported slots。"
+            "The model does not accept the chosen intensity of thought. Server reply: ${code.detail}. Go to Settings › Models and set the thinking intensity to the default or server-supported level."
         is FailureCode.ServiceTierRejected ->
-            "OpenAI Not accept the response speed selected。" +
-                (if (code.detail.isEmpty()) "" else "Service response：${code.detail}。") +
-                "Please go to Settings › Model › Service provider，Open this model，Change response speed to default or other available slots。"
-        FailureCode.ModelRateLimited -> "Model service limit,I'm still asking too often after I try again.。Please try again later.,or check the frequency limits of the account。"
-        FailureCode.Network -> "Connection Model Service Failed,It still doesn't work after a retest.。Check the network and... Base URL。"
+            "OpenAI does not accept the selected response speed." +
+                (if (code.detail.isEmpty()) "" else "Server reply: ${code.detail}.") +
+                "Please go to Settings › Models › Service Provider, open the model, and set the response speed to default or other available settings."
+        FailureCode.ModelRateLimited -> "Model service throttling causes requests to be too frequent even after retrying. Please try again later, or check your account's call frequency limit."
+        FailureCode.Network -> "Failed to connect to the model service, and after retrying, it remains unreachable. Please check the network and Base URL."
         FailureCode.ProxyUnreachable ->
-            "I can't get a network agent.,Or the agent didn't forward the request.,It still doesn't work after a retest.。Check if the agent is open.、Settings › Network agent is the address and port of the entry correct?;Empty it when no agent is needed.。"
-        FailureCode.ProxyAuthFailed -> "Network agent rejected account number or password(HTTP 407)。Please set up › Network agent Check username and password in proxy address。"
+            "Unable to connect to the network proxy, or the proxy did not forward the request, and even after retrying, the connection still fails. Please check whether the proxy is enabled and whether the address and port in Settings › Network Proxy are correct; Clear the proxy when it is not needed."
+        FailureCode.ProxyAuthFailed -> "The network proxy rejected the account or password (HTTP 407). Please check the username and password in the proxy address under Settings › Network Proxies."
         is FailureCode.Server ->
-            if (code.detail != null) "Model service error(HTTP ${code.status}: ${code.detail}),Please try again later.。"
-            else "Model service error(HTTP ${code.status}),Please try again later.。"
+            if (code.detail != null) "Model service error (HTTP ${code.status}: ${code.detail}), please try again later."
+            else "Model service error (HTTP ${code.status}), please try again later."
         FailureCode.StreamCut ->
-            "The model's not over yet.,The connection was cut up upstream.,It's still the same after the retest.。The common cause is the network's unstable.,Or transit services、The gateway's free too short.(Models are easy to meet when they're thinking for a long time.)。Please try again later.。"
+            "Before the model could finish replying, the connection was disconnected upstream, and the situation persisted even after retrying. Common causes include network instability or short idle timeouts for relay services and gateways (which the model can easily encounter when thinking for a long time). Please try again later."
         is FailureCode.BadResponse -> {
-            val head = if (code.detail.isEmpty()) "Model returns undecipherable content" else "Model returns undecipherable content: ${code.detail}"
-            if (code.inStream) "$head。This is a mistake in the flow of the model's response.,It's still the same after the retest.,Mostly transit services or service providers are temporarily mistaken.。Please try again later.,Or a model.。"
-            else "$head。Check it out. Base URL Matches with interface type。"
+            val head = if (code.detail.isEmpty()) "The model returned content that could not be parsed" else "The model returned unresolved content: ${code.detail}"
+            if (code.inStream) "$head。 This error occurs during the model's stream response, and even after retrying, it remains the same, most likely due to a temporary error by the relay service or the service provider. Please try again later, or switch to a different model."
+            else "$head。 Please check whether the Base URL matches the interface type."
         }
         FailureCode.ChatGptLimitReached ->
-            "ChatGPT We're out of stock.,Try again later.。The amount of use can be used ChatGPT Settings › Usage(chatgpt.com/settings/usage)View;Plus Every 5 Hours and other ChatGPT Login App Shared。Or you can change a model.。"
+            "ChatGPT will run out of credit and try again later. Usage can be viewed in ChatGPT Settings › Usage (chatgpt.com/settings/usage); Plus's 5-hour credit is shared with other apps logged in with ChatGPT. You can also start by changing the model."
         is FailureCode.ChatGptNotEligible ->
-            "This account cannot be in the other accounts. App Inline ChatGPT Amount(Yes. Plus or Pro,And the area and account settings allow)。${if (code.detail.isEmpty()) "" else "Service-end description:${code.detail}。"}We can change the model.。"
-        is FailureCode.SignInExpired -> "${code.account} Login invalid,Please set up › Reuse in the model ${code.account} Login。"
+            "This account cannot use ChatGPT credit in other apps (requires Plus or Pro, and your region and account settings allow). ${if (code.detail.isEmpty()) "" else "Server message: ${code.detail}."} can be changed to a different model."
+        is FailureCode.SignInExpired -> "${code.account} login has expired. Please log in again using [${code.account} in Settings › Models."
         is FailureCode.AccountPlanNotAllowed ->
-            "Yours. ${code.account} Subscriptions cannot be used with this interface(HTTP 403)。${if (code.detail.isEmpty()) "" else "Service-end description:${code.detail}。"}It's a good change. ${code.account} It's... API Key,Or set up › Change the model.。"
+            "Your ${code.account} subscription tier cannot use this interface (HTTP 403). ${if (code.detail.isEmpty()) "" else "Server message: ${code.detail}."} can be replaced with the API Key of ${code.account}, or changed to a different model in Settings › Models."
         is FailureCode.ChainFailed -> {
-            // Main message is the original error of the main model.,State code and a line summary for each model in the chain(MK-1 I'm sorry. 2 Batch)
+            // The main message is the initial error of the main model, followed by the status code and a summary line for each model in the entire chain (MK-1 Batch 2).
             val trail = code.trail.joinToString("；") { "「${it.name}」${it.tag}：${it.summary}" }
-            fallback(code.primary) + "This mission has tried the whole support chain.，Failed All：$trail。"
+            fallback(code.primary) + "This task has tried the entire backup chain, but all failed: $trail."
         }
         is FailureCode.GroupUnavailable ->
-            "Model Group「${code.group}」No models available${if (code.detail.isEmpty()) "" else "(${code.detail})"}。Please go to Settings › Enable model inspection group members、Is that right?,Or try again later.。"
+            "Model group \"${code.group}\" has no available models [${if (code.detail.isEmpty()) "" else "(${code.detail})"}. Please go to Settings › Models to check whether group members are enabled, if capabilities are met, or try again later."
         is FailureCode.GroupExhausted ->
-            "Model Group「${code.group}」The models are up to their limit.${if (code.detail.isEmpty()) "" else "(${code.detail})"}。Please try or adjust the group settings later。"
+            "All models in the model group \"${code.group}\" have reached their quota [${if (code.detail.isEmpty()) "" else "(${code.detail})"}. Please try again later or adjust the group settings."
         FailureCode.Cancelled -> "Canceled"
-        FailureCode.Aborted -> "Mission aborted."
+        FailureCode.Aborted -> "Task exception interrupted"
     }
 
     private fun guardWhy(why: GuardWhy): String = when (why) {
-        GuardWhy.NoProgressUnresponsive -> "Controls that cannot be read,And the clicks and slides didn't respond.,The application may not respond. UltronPro Automation of the"
-        GuardWhy.NoProgress -> "The image hasn't changed since the operation."
-        GuardWhy.Circling -> "I'm going back to the same interfaces.,There's been no new developments."
-        GuardWhy.ReadLoop -> "Page unchanged,I can't read what I'm looking for."
-        GuardWhy.TooManyFailures -> "Operation failed continuously"
-        GuardWhy.SandboxLoop -> "The same order has failed to repeat as it is."
+        GuardWhy.NoProgressUnresponsive -> "Controls on this interface are unreadable, and clicking and swiping on the screen do not respond; the app may not respond to ULTRON-PRO's automated operations"
+        GuardWhy.NoProgress -> "After multiple operations, the image remained unchanged"
+        GuardWhy.Circling -> "Repeatedly returning to the same interfaces, there was no new progress"
+        GuardWhy.ReadLoop -> "The page hasn't changed, and even after repeated reading, you can't figure out what you're looking for"
+        GuardWhy.TooManyFailures -> "Operation fails consecutively"
+        GuardWhy.SandboxLoop -> "The same command repeated as is still failed"
     }
 }
 
-/** Short tags for each error in the chain failure record:A denture of writing. HTTP Status Code,The rest of you write the bad name.。 */
+/** For each error in the chain failure record, write the HTTP status code if recognized, and write the fault name for the rest. */
 private fun chainErrorTag(e: ModelError): String = when (e) {
     is ModelError.Server -> " HTTP ${e.status}"
     is ModelError.RateLimited -> " HTTP 429"
@@ -207,7 +207,7 @@ private fun safeServerDetail(raw: String?): String? {
     return masked.takeIf { it.isNotEmpty() }?.let(::quoted)
 }
 
-/** Service End Words in Sentence:Take off the last stop.(I brought it from the original.),And then you can add the sentence to the end.;Blank Number(Short cut.「…」、「...」)Don't move.。 */
+/** The original phrase on the server side quoted in the sentence: remove the last period (which comes with the original phrase), and replace it with its own period in the quoting sentence; Ellipsis (truncated "...", "...") remain unchanged. */
 private fun quoted(detail: String): String =
     when {
         detail.endsWith("..") -> detail

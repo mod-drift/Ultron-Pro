@@ -41,7 +41,7 @@ import androidx.compose.ui.draw.clip
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** The level of thought in a high-level setting is one line: write the current slot on the right and click on the selection. Follow the main model and follow the path of the model without a slotting option (see [hasReasoningAction]). */
+/** In advanced settings, the line for the intensity of thinking for a specific purpose: on the right, type the current level, then click to select it. Models that follow the main model's purpose and have no selectable gear do not appear in this line (see [hasReasoningAction]). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningRow(ui: ModelSetupUi, role: ModelRole, first: Boolean, onSelect: (String?) -> Unit) {
@@ -64,7 +64,7 @@ internal fun ReasoningRow(ui: ModelSetupUi, role: ModelRole, first: Boolean, onS
         text = {
             val c = UltronProTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // The slot is a single set of words in the shallow substrate; it indicates the lower part of the harvest
+                // Gear is a single selection set placed in a shallow bottom block; The small characters below explain the harvest
                 Column(Modifier.fillMaxWidth().clip(UltronProShapes.Button).background(c.fill)) {
                     (listOf<String?>(null) + options.levels).forEachIndexed { i, effort ->
                         RadioRow(reasoningLabel(effort), selected == effort, {

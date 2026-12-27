@@ -6,14 +6,14 @@ import com.wangzan101.ultronpro.core.screen.uistate.VisibleTextLine
 import com.wangzan101.ultronpro.core.screen.uistate.normalize
 
 /**
- * A paragraph of text in the interface that the digital assistant gets by default (Android hands over the interface structure of the front-end App to the assistant and flattens it into a paragraph of text):
- * [left]..[bottom] is its pixel position on the screen; [secret] is a password box or the like, not included.
+ * By default, the digital assistant receives a segment of text in the interface (Android hands over the frontend app's interface structure to the assistant, flattening it into a paragraph):
+ * [left].. [bottom] is the position of its pixel on the screen; [secret] is a password box or similar item, not accepted.
  */
 data class AssistText(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int, val secret: Boolean = false)
 
 /**
- * The interface structure obtained by the assistant is replaced by the words on the screen: the same set as the capsule screenshot ([UserScreenText.lines]), except that the source of the words is changed from the accessibility tree to the interface structure handed over to the assistant by the system.
- * Those whose center point falls outside the screen (rolled-out list items, other pages) are not counted; [ocr] is the word (0-999) recognized when there is no word in the structure. Just like when taking a screenshot, it only adds the words that are not in the structure.
+ * The interface structure obtained by the assistant is replaced with text on the screen: the same set as the capsule screenshot ([UserScreenText.lines]), except the text source has changed from the accessibility tree to the interface structure handed over to the assistant.
+ * Items with a center point outside the screen (such as rolled-out list items or other pages) do not count; [ocr] are characters (0–999) recognized when there are no characters in the structure, just like in screenshots, only filling in those missing in the structure.
  */
 object AssistScreenText {
     fun lines(texts: List<AssistText>, width: Int, height: Int, ocr: List<VisibleTextLine>? = null): Pair<List<ScreenLine>, Boolean> {

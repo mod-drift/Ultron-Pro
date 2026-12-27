@@ -35,10 +35,10 @@ private const val MAX_WIDTH = 720
 private const val JPEG_QUALITY = 70
 
 /**
- * Runs a record dropboard: run.json (summary), events.jsonl (one event in one row),
- * screens/NNNN.jpg (screen reading screen). Keep everything within [keepDays] days, and at least the most recent [keep] times; delete anything other than the two,
- * Then press the total byte limit [maxBytes] to delete from the oldest one (and track the same set of quotas in detail, see [DirQuota]). If a disk writing error occurs, only the log will be recorded and the task will not be affected.
- * The summary of each run ([RunMetrics]) is stored in `files/run-metrics.jsonl`([metrics]) and is not cleaned along with the record.
+ * Run record placement: 'files/runs/<yyyyMMdd-HHmmss>-<6-bit>/' Next run.json (summary), events.jsonl (one event per line),
+ * screens/NNNN.jpg (screen reading screen). Keep all within [keepDays] days, and at least the most recent [keep] times; delete the other two,
+ * Then press the total byte upper limit [maxBytes] to delete from the oldest one (and track the same set of quotas in detail, see [DirQuota]). If a disk writing error occurs, only the log will be recorded and the task will not be affected.
+ * The summary of each run ([RunMetrics]) is stored in `files/run-metrics.jsonl`([metrics]) and will not be cleared along with the record.
  * There is only one copy in the process (held by UltronProApp): the running collection and directory volume cache are recorded in this copy.
  */
 class RunRecordStore internal constructor(
@@ -62,7 +62,7 @@ class RunRecordStore internal constructor(
 
     private val root = File(filesDir, "runs")
 
-    /** The running collection and directory size cache for each runs/ directory (one internal copy, one external mirror copy). */
+    /** Running collection and directory size cache for each runs/ directory (one internal copy, one external mirror). */
     private class DirState {
         val live = mutableSetOf<String>()
         val sizes = mutableMapOf<String, Long>()
@@ -82,7 +82,7 @@ class RunRecordStore internal constructor(
         synchronized(state.sizes) { state.sizes.remove(runId) }
     }
 
-    /** Summary of each run; when the run record is turned off, the writing thread records a copy (see [RunHandle]). */
+    /** Summary of each run; a copy is recorded by the writing thread when the run record is turned off (see [RunHandle]). */
     val metrics = RunMetricsStore(File(filesDir, RunMetricsStore.FILE_NAME))
 
     fun open(goal: String): RunHandle {
@@ -111,7 +111,7 @@ class RunRecordStore internal constructor(
         runCatching { RunEvent.json.decodeFromString(RunSummary.serializer(), File(d, RUN_JSON).readText()) }.getOrNull()
     }
 
-    /** Handed to the core read-only (check the records of previous rounds of this conversation, see history_read); read on the IO thread. */
+    /** Read-only to the core (check the records of previous rounds of this conversation, see history_read); read on the IO thread. */
     fun reader(): RunRecords = object : RunRecords {
         override suspend fun summary(runId: String) = withContext(Dispatchers.IO) { this@RunRecordStore.summary(runId) }
         override suspend fun events(runId: String) = withContext(Dispatchers.IO) { this@RunRecordStore.events(runId) }
@@ -123,7 +123,7 @@ class RunRecordStore internal constructor(
         return f.readLines().filter { it.isNotBlank() }.mapNotNull { runCatching { RunEvent.decode(it) }.getOrNull() }
     }
 
-    /** Get usage fields from existing JSONL in original order. Null values ​​for old records, multiple replies for the same step, and compression events without step numbers are left intact. */
+    /** Get the usage fields from existing JSONL in original order. Null values ​​for old records, multiple replies for the same step, and compression events without step numbers are left intact. */
     fun usageLog(runId: String): String {
         val dir = dirOf(runId) ?: throw FileNotFoundException("Run is unavailable")
         return File(dir, EVENTS).useLines { lines ->
@@ -135,7 +135,7 @@ class RunRecordStore internal constructor(
                     } catch (_: SerializationException) { null }
                     val type = event?.get("type") as? JsonPrimitive
                     if (event == null || type == null) {
-                        // The process may be interrupted with a single unwritten line.
+                        // A process interruption may leave an unfinished line of records. Mark the gaps and keep the remaining events.
                         appendLine("""{"type":"unreadable_event","line":${index + 1}}""")
                         continue
                     }
@@ -150,7 +150,7 @@ class RunRecordStore internal constructor(
     }
 
     /**
-     * After the run record is closed, an additional event will be recorded (the outcome will be judged after handing in the answer): appended to events.jsonl, and included in the summary of run.json.
+     * After the run record is closed, an additional event is recorded (the outcome is judged after handing in the answer): append to events.jsonl and included in the summary of run.json.
      * If the record has been cleared or disk writing fails, only the log will be recorded and the task will not be affected.
      */
     @Synchronized
@@ -169,7 +169,7 @@ class RunRecordStore internal constructor(
 
     fun screen(runId: String, id: Int): File? = dirOf(runId)?.let { File(it, screenPath(id)) }?.takeIf { it.isFile }
 
-    /** Copy to runs/ in the external file directory for easy pulling to the development machine (for debugging and evaluation); keep it there according to the same rules. */
+    /** Copy it to runs/ in the external file directory for easy pulling to the development machine (for debugging and evaluation); keep it there according to the same rules. */
     fun mirrorToExternal(runId: String) {
         val ext = File(externalDir() ?: return, "runs")
         if (copyTo(runId, File(ext, runId))) runCatching { prune(ext, dirsIn(ext)) }
@@ -183,11 +183,11 @@ class RunRecordStore internal constructor(
             .getOrDefault(false)
     }
 
-    /** Only accept real operations in this directory to prevent other paths from being spelled out. */
+    /** Only accept real operations in this directory to prevent spelling out other paths. */
     private fun dirOf(runId: String): File? =
         File(root, runId).takeIf { ID_RE.matches(runId) && it.isDirectory }
 
-    /** The video is used to remove the screens from all running records, events and the shorts (used when turning off the "Save Operations" screenshot). */
+    /** Delete all screen reading screens in the running record, leaving events and summaries (used when "Save Operation Screenshots" is turned off). */
     fun clearScreens() {
         clearSizes(root)
         runDirs().forEach { File(it, "screens").deleteRecursively() }
@@ -209,7 +209,7 @@ class RunRecordStore internal constructor(
     private fun startedAt(dir: File): Long =
         runCatching { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(dir.name.take(15))?.time }.getOrNull() ?: dir.lastModified()
 
-    /** [dirs] From old to new: first delete those that are neither within [keepDays] days nor within the most recent [keep] times; the remaining ones exceed [maxBytes] and then delete from the oldest one. If you are still writing, run it and do not delete it. */
+    /** [dirs] From oldest to newest: Delete first those that are neither within [keepDays] days nor within the most recent [keep] times; the remaining ones that are older than [maxBytes] are deleted starting from the oldest. If you are still writing, run it and do not delete it. */
     private fun prune(parent: File, dirs: List<File>) {
         val state = stateOf(parent)
         val running = synchronized(state.live) { state.live.toSet() }
@@ -251,10 +251,10 @@ class RunRecordStore internal constructor(
 }
 
 /**
- * A record of a run; [close] when the task ends.
- * Writing to the disk and pressing the image are done on a dedicated thread. [event]/[screen] are only queued and never block the Agent loop; the summary ([RunMetrics]) is also written and calculated on this thread.
+ * Record of a run; task ended at [close].
+ * Both disk writing and image compression are done on a dedicated thread. [event]/[screen] only join the queue and never block the Agent loop; the summary ([RunMetrics]) is also written and calculated on this thread.
  * After writing the last event, hand it to [finished] (only if it has been run before);
- * When the frame backlog exceeds [MAX_PENDING_FRAMES] frames, the oldest one is discarded. [close] will wait for the queue to finish writing (up to [CLOSE_WAIT_MS]).
+ * When the screen backlog exceeds [MAX_PENDING_FRAMES], the oldest one is discarded. [close] will wait for the queue to finish writing (up to [CLOSE_WAIT_MS]).
  */
 class RunHandle internal constructor(
     val runId: String,
@@ -315,12 +315,12 @@ class RunHandle internal constructor(
                     done = true
                 } else {
                     batch = events.toList().also { events.clear() }
-                    //Event priority; one picture at a time, come back in the middle to see if there are any new events
+                    // Events take priority; one picture is taken at a time, checking back in the middle to see if there are any new events.
                     frame = if (batch.isEmpty()) frames.removeFirstOrNull() else null
                 }
             }
             if (done) {
-                // The knot is locked out: it's written in another file, without blocking the other thread
+                // Summary is written outside the lock: it is written to another file and does not block other threads.
                 metrics.build()?.let { m -> safely("metrics") { finished(m) } }
                 safely("drained") { drained() }
                 return
@@ -331,12 +331,12 @@ class RunHandle internal constructor(
     }
 
     private fun write(e: RunEvent) {
-        // Count into the summary first and then append. Even if the append fails, the ending will be written into run.json
+        // It is included in the summary first and then appended. Even if the append fails, the ending will be written into run.json.
         summary = summary.with(e)
         metrics.add(e)
         safely("event") { File(dir, RunRecordStore.EVENTS).appendText(RunEvent.encode(e) + "\n") }
         sinceSummary += 1
-        // Regular update: The run.json also has a rough number of steps and usages when the process is killed
+        // Regular refresh summary: when the process is killed, the run.json also has the approximate number of steps and usage
         if (e is RunEvent.TaskEnded || sinceSummary >= SUMMARY_EVERY) writeSummary()
     }
 

@@ -12,9 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Click and click on the split (cam button, fan "this screen"): click immediately at the point and call [onLongPress], and then release the point;
- * Swiping out the touch threshold before reaching the point does not count either (see [CameraPress]). This series of touches are all eaten here, and will not be clicked through to the app below.
- * [onClick], [onLongPress] are only captured when combined for the first time, and the caller passes the lambda of rememberUpdatedState.
+ * Separate click and long press (camera button, fan-shaped "ask this screen"): long press to the point and it will vibrate immediately and call [onLongPress], and then letting go will no longer count as a click;
+ * Sliding out before reaching the touch threshold does not count either (see [CameraPress]). This series of touches are all eaten here, and will not be clicked through to the app below.
+ * [onClick], [onLongPress] are only captured during the first combination, and the caller passes the lambda of rememberUpdatedState.
  */
 internal fun Modifier.pressOrHold(view: View, onClick: () -> Unit, onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
     val slop = viewConfiguration.touchSlop

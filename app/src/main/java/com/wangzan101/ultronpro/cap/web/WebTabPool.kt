@@ -22,12 +22,12 @@ import java.io.Closeable
 import com.wangzan101.ultronpro.core.cap.web.ExternalLink as Link
 import com.wangzan101.ultronpro.cap.web.cdp.WebDevtools
 
-/** What happened in the tag pool: newly opened, closed (reason), crashed, blocked jump App link, reloaded when switching back after memory recycling. */
+/** Events in the tag pool: new opening, closing (reason), crashing, blocked app links, memory reclamation and reloading when switching back. */
 sealed interface PoolEvent {
     data class NewTab(val tabId: String, val taskId: String, val fromPopup: Boolean) : PoolEvent
     /**
-     * [reason]: closed automatically closes, limit exceeds the upper limit and closes the longest unused one, task_end the task ends, page_closed the page closes the window by itself (window.close());
-     * When the borrowed tag ([WebTabPool.attachExternal]) is returned, it is returned, and when the task ends ([WebTabPool.release]), it is kept in the background (the two tags themselves are not closed).
+     * [reason]: closed: Closed Actively close, limit Close the most unused item if the limit is exceeded, task_end Task ended, page_closed The page closed the window itself (window.close());
+     * Borrowed tags ([[WebTabPool.attachExternal]) are returned when returned, and left in the background at the end of the mission ([[WebTabPool.release]) are kept (these tags themselves are not disabled).
      */
     data class Closed(val tabId: String, val reason: String) : PoolEvent
     data class Crashed(val tabId: String) : PoolEvent
@@ -36,54 +36,54 @@ sealed interface PoolEvent {
 }
 
 /**
- * Web page tag pool: each task can have up to [perTask] tags; all tasks combined can have up to the upper limit of [budget] (shared across tasks);
- * When it exceeds the limit, close the task that has been unused for the longest time. If there is no other task that can be closed, the task that has been unused for the longest time will be closed.
- * At the same time, only the recently opened or switched tab is hung on [host] for drawing, and the rest are running in the background as usual (the page sees the background tab).
- * The new window that pops up on the page will only open a new tab in the pool and switch to it when the user clicks it (with a gesture). It can go to any website like a normal tab; when the page closes its own window, close that tab.
- * If the link to the App is not jumped, send [PoolEvent.ExternalLink]. Why the tag is closed is recorded in [closedReason], and the web page action tells the model accordingly.
- * Rendering process crashes: Destroy the tag, send [PoolEvent.Crashed], and open a new tag next time you open the URL.
- * When the system memory is tight, turn off the background tab and just write down the address, and reload it when switching back; after the page is loaded, the task ends, and the app enters the background, the cookie is written to the disk, and the login is not lost.
- * The borrowed label ([attachExternal], the one the user is looking at on the browser page): used as the current label of the task, but is not managed by the pool - it is not hung on [host] (it is in the user interface),
- * It is not counted as the upper limit, it is not turned off by vacating the location or memory recycling, and the pool does not accept the things on it (downloads, pop-up windows, and login detection are managed by its original owner); when it is turned off, it is just returned ([detachExternal]) at the end of the task and is not destroyed.
+ * Web tag pool: up to [perTask] tags per task; All tasks combined up to [budget] limit (one shared across tasks);
+ * If it exceeds the limit, turn off the one that has been unused for the longest in this quest. Only if there is nothing else to disable in this quest will you close the one that has been the longest in other tasks.
+ * At the same time, only the most recently opened or switched tab is displayed on [host] for drawing; the rest run normally in the background (the page shows the background tags).
+ * The new window that pops up only opens a new tab in the pool when the user clicks (with gestures), allowing access to any website just like a regular tag; When a page closes its own window, close that tab.
+ * Skip app links without jumping; send [PoolEvent.ExternalLink]. The reason for closing the tag is recorded in [closedReason], and the webpage action tells the model accordingly.
+ * Rendering process crash: Destroy the tag, send [PoolEvent.Crashed], and next time you open the URL, create a new tag.
+ * When system memory is tight, close the backend tab and only record the address; when switching back, reload; When the page loads, tasks end, or the app enters the backend, cookies are written to the disk and not lost during login.
+ * Borrowed tags ([attachExternal], the one the user looks at on the browser page): used as the current tag of the task, but not managed by the pool—not attached to [host] (which is in the user's interface),
+ * It does not count as a limit, is not turned off by freeing up space or memory reclamation, and the pool does not handle tasks on it (downloads, pop-ups, login detections are managed by its original owner); Close it; at the end of the mission, just return it ([detachExternal]]), not destroy it.
  *
- * The methods that move to WebView ([open], [switchTo], [close], [closeAll], [list], [onTrimMemory]) are all called in the main thread;
- * [current], [isLive], [crashedTab] are adjustable for any thread.
+ * Methods that affect WebView ([open], [[switchTo], [close], [closeAll], [[list], [[onTrimMemory]) are all called by the main thread;
+ * [current], [[isLive], [[crashedTab] Any thread can be adjusted.
  */
 class WebTabPool(
     private val context: Context,
     private val host: WebHost,
     private val perTask: Int = 4,
-    /** The upper limit of the total number of tags shared by each task; the default is the one in the process. */
+    /** The maximum number of tags shared by each task; By default, it is the part in the process. */
     private val budget: TabBudget = WebOwner.of(context).tabBudget,
     private val assetLoaders: List<WebViewAssetLoader> = emptyList(),
     private val registry: SiteRegistry? = null,
-    /** The DevTools session entry for the tag in the pool; the default is the one in the process. */
+    /** DevTools session entry for pool tags; By default, it is the part in the process. */
     private val devtools: WebDevtools = WebDevtools.of(context),
 ) : WebTab.Listener, Closeable, TabBudget.Member {
     /**
-     * [background]: Temporary background tag used for reading pages. It is not the current tag, does not enter the tag list, and is not counted as the upper limit. It will be closed after reading (see [openBackground]).
-     * [external]: Borrowed tags (see [attachExternal]) are not counted as the upper limit and will only be returned when closing.
+     * [background]: Temporary backend tags used for page reading, not currently the current tag, not included in the tag list, not counted as limits, closed immediately after reading (see [openBackground]).
+     * [external]: Borrowed tags (see [attachExternal]), not counted as a limit, only returned when closed.
      */
     private class Entry(
         val id: String, val taskId: String, var tab: WebTab?, var url: String?, var title: String, var lastUsed: Long,
         val background: Boolean = false, val external: Boolean = false,
     ) {
-        /** Common tags that count towards per-task and global caps and can be turned off by freeing up space. */
+        /** Count into the per-mission and global limits, and the normal tags that can be turned off by making space. */
         val counted: Boolean get() = !background && !external
     }
 
     private val entries = LinkedHashMap<String, Entry>()
     private val currentByTask = HashMap<String, String>()
     private val crashedByTask = HashMap<String, String>()
-    /** The label being handed over to the user for processing (taking over): the task cannot operate it, and the pool does not close it or recycle it. */
+    /** Tags handed directly to users for processing (taking over): tasks cannot operate on them, and the pool neither shuts nor recycles them. */
     private val locked = HashSet<String>()
     private var counter = 0
     private val main = Handler(Looper.getMainLooper())
-    /** Why are the recently closed tags closed (reason for Closed, crashed as crashed), leaving only the most recent ones. */
+    /** Why close the most recently closed tags (Closed reason, crashed when crashed), only keep the most recent ones. */
     private val closedWhy = object : LinkedHashMap<String, String>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > CLOSED_REASONS
     }
-    /** Login status detection of each label waiting to be run (main thread active). */
+    /** Login status checks for all tags waiting to run (main threads are active). */
     private val loginProbes = HashMap<String, Runnable>()
 
     private val _events = MutableSharedFlow<PoolEvent>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -101,7 +101,7 @@ class WebTabPool(
         budget.join(this)
     }
 
-    /** Open a new tab in the task and switch to it; start loading when [url] is not empty (not waiting for loading to complete). */
+    /** Open a new tag in the quest and switch to it; [url] Starts loading when not empty (does not wait for loading to finish). */
     fun open(taskId: String, url: String?): WebTab {
         checkMain()
         makeRoom(taskId, keep = null)
@@ -115,8 +115,8 @@ class WebTabPool(
     }
 
     /**
-     * Open a temporary background tag for page reading: do not cut to the past, do not hang on the host (no one typeset it, press [width]×[height] to measure once, the page will have a viewport),
-     * Does not appear in [list], does not count the upper limit of labels per task and globally (several of them are limited by the caller), and will not be turned off by free space or memory reclamation. Call [close] when finished.
+     * Create a temporary backend tag for page reading: don't cut past, don't attach to the host (no one formatted it, just press [width]×[[height] once to get the viewport),
+     * It does not appear in [list], does not count the tag limits per task or global (and several are limited by the caller), nor is it disabled by space clearance or memory reclamation. Use the key [close].
      */
     fun openBackground(taskId: String, width: Int, height: Int): WebTab {
         checkMain()
@@ -134,9 +134,9 @@ class WebTabPool(
     fun current(taskId: String): WebTab? = currentByTask[taskId]?.let { entries[it]?.tab }
 
     /**
-     * Lend a tag that is not managed by the pool (the one the user is looking at on the browser page) to the task [taskId] as its current tag: then the web tool reads it and operates on it,
-     * Same as the tag in the pool. It does not hang on [host], does not count against the upper limit, and does not take over its monitoring; if the same tag has been borrowed, it will only be cut over.
-     * Closed, broken, and numbers that collide with the tags in the pool cannot be borrowed and return false. main thread.
+     * Lend a non-pool tag (the one the user looks at on the browser page) to the task [taskId], treating it as its current tag: then the web tool reads it and operates on it,
+     * Just like the tags in the pool. Monitoring that does not attach to [host], does not count as limits, and does not take over its monitoring; If the same tag is already borrowed, just switch over.
+     * Closed, broken, numbered, and labels in the pool cannot be borrowed; returns false. Main thread.
      */
     fun attachExternal(taskId: String, tab: WebTab): Boolean {
         checkMain()
@@ -155,8 +155,8 @@ class WebTabPool(
     }
 
     /**
-     * Return the borrowed tag [tabId]: remove it from the pool without destroying or moving its view; when the current tag is replaced with another recently used by this task (if there is no, there will be no current tag).
-     * Returns false if not borrowed. main thread.
+     * Return borrowed tags [tabId]: Remove the view from the pool without destroying or modifying it; When the current tag is used, swap to another recently used task (if not, there is no current tag).
+     * Returns false if not borrowed. Main thread.
      */
     fun detachExternal(tabId: String): Boolean {
         checkMain()
@@ -166,9 +166,9 @@ class WebTabPool(
     }
 
     /**
-     * Accept a tag [tab] that was not managed by the pool and use it as a normal tag of task [taskId] (the browser page that lent the page is closed, and the page is handed over to the task for continued use):
-     * Take the things above it, calculate the upper limit, and can be vacated. When the mission ends, it will be closed together with the others. [current] or when the task does not have the current label, it will be switched to the host and hung up on the host, otherwise it will be in the background.
-     * If it is closed, collapsed, or the number is already in the pool and cannot be collected, return false. main thread.
+     * Accept a tag that was originally not managed by the pool [tab] as a regular tag for task [taskId] (the browser page for borrowing pages is closed, and the page is handed over to the task for reuse):
+     * Accept the tasks above, calculate the limit, and can be freed up. When the quest ends, it will be closed along with others. [current] Or if the task does not have the current tag, switch to the current tag and hang it onto the host; otherwise, it will be in the background.
+     * Closed, broken, or numbered in the pool cannot be collected, returns false. Main thread.
      */
     fun adopt(taskId: String, tab: WebTab, current: Boolean): Boolean {
         checkMain()
@@ -188,9 +188,9 @@ class WebTabPool(
     }
 
     /**
-     * At the end of the task, hand over the tag [tabId] to be left (see [PageKeeper]): remove it from the pool, do not destroy it, do not remove it from the host, and do not hang other tags
-     * (When it is the current label, the task will not have a current label); after that, it will no longer take over the tasks on it, it will not count against the upper limit, and it will not be closed with the task. Send Closed(kept).
-     * If the borrowed, temporary background, memory recycled, crashed, or non-existent items cannot be handed over, null will be returned. main thread.
+     * At the end of the task, hand over the tag [tabId] to be left behind (see [PageKeeper]): remove it from the pool, do not destroy it, do not remove it from the host, and do not attach any other tags
+     * (If it is the current tag, the task will no longer have the current tag); After that, you won't take on any more of its tasks, won't count as caps, and won't follow quest levels. Send Closed (kept).
+     * Borrowed, temporary backend, memory-reclaimed, crashed, or non-existent items cannot be handed over, and returns null. Main thread.
      */
     fun release(tabId: String): WebTab? {
         checkMain()
@@ -208,18 +208,18 @@ class WebTabPool(
         return tab
     }
 
-    /** [tabId] is a borrowed tag (see [attachExternal]). */
+    /** [tabId] is a borrowed label (see [attachExternal]). */
     @Synchronized
     fun isExternal(tabId: String): Boolean = entries[tabId]?.external == true
 
-    /** Why the tag [tabId] was closed last (see the reason of [PoolEvent.Closed], the crash is crashed); if not recorded, it is null. */
+    /** Tag [tabId] Why was it last shut down (see [[[1] reason, crashed as crashed); Not recorded as null. */
     @Synchronized
     fun closedReason(tabId: String): String? = closedWhy[tabId]
 
     @Synchronized
     fun isLive(tabId: String): Boolean = entries[tabId]?.tab != null
 
-    /** Takeover starts: lock the tag until [unlock]. */
+    /** Takeover start: lock the tag until [unlock]. */
     @Synchronized
     fun lock(tabId: String) {
         locked += tabId
@@ -233,11 +233,11 @@ class WebTabPool(
     @Synchronized
     fun isLocked(tabId: String): Boolean = tabId in locked
 
-    /** The tab for which this task recently crashed and a new tab has not been opened since then; null if not. */
+    /** The tag that recently crashed and hasn't opened a new tag since; Not null. */
     @Synchronized
     fun crashedTab(taskId: String): String? = crashedByTask[taskId]
 
-    /** Switch to a label of this task; if it is not of this task or does not exist, it is null. Tags that have been reclaimed by memory are reloaded concurrently [PoolEvent.Reloaded]. */
+    /** Switch to a tag of this task; Items that are not this task or do not exist are null. Tags that have been reclaimed by memory are reloaded concurrently [PoolEvent.Reloaded]. */
     fun switchTo(taskId: String, tabId: String): WebTab? {
         checkMain()
         val entry = synchronized(this) { entries[tabId]?.takeIf { it.taskId == taskId } } ?: return null
@@ -252,10 +252,10 @@ class WebTabPool(
         return tab
     }
 
-    /** Close a tab (regardless of which task). To close the task itself, use close(taskId, tabId). */
+    /** Turn off a tag (regardless of which task it is). Close the tag for the task itself using close(taskId, tabId). */
     fun close(tabId: String) = remove(tabId, PoolEvent.Closed(tabId, "closed"))
 
-    /** The task closes its own label; if it is not for this task, does not exist, or is being handed over to the user for processing, return false and do not close it. */
+    /** Tasks related to their own labels; Returns false for tasks that are not for this task, do not exist, or are currently being handed over to the user for processing. */
     fun close(taskId: String, tabId: String): Boolean {
         checkMain()
         if (synchronized(this) { entries[tabId]?.taskId != taskId || tabId in locked }) return false
@@ -263,14 +263,14 @@ class WebTabPool(
         return true
     }
 
-    /** Exit all and clear web page data. The open tab is not closed, but it is no longer logged in. */
+    /** Exit all and clear web data. The open tab is not closed, but it is no longer logged in. */
     fun clearAll() {
         checkMain()
         val views = synchronized(this) { entries.values.mapNotNull { it.tab?.view } }
         WebLogin(WebTab.cookieManager(), WebTab.webStorage(), registry).logoutAll(views, WebViewDatabase.getInstance(context))
     }
 
-    /** End of the task: Close all the tabs it opened (return the borrowed ones), and write the cookie to the disk (the login status is not lost when the tab is closed). */
+    /** Task ended: Close all opened tabs (return borrowed ones), set up cookies (login status does not lose tags when closed). */
     fun closeAll(taskId: String) {
         checkMain()
         val ids = synchronized(this) { entries.values.filter { it.taskId == taskId }.map { it.id } }
@@ -280,8 +280,8 @@ class WebTabPool(
     }
 
     /**
-     * When the task [taskId] ends, you want to keep the [keep] page: hand it over first ([release]), and then close other tabs of this task ([closeAll]).
-     * The handed-over tag will be taken over by the caller; [keep] is null or null when it cannot be handed over (closed as usual). main thread.
+     * Task [taskId] ends, leaving the page with [[keep]: hand it over first ([[release]), then close the other tags of this task ([closeAll]).
+     * The submitted tag is then handed over by the caller; [keep] is null, or if not delivered, null (all levels as usual). Main thread.
      */
     fun closeKeeping(taskId: String, keep: String?): WebTab? {
         checkMain()
@@ -290,7 +290,7 @@ class WebTabPool(
         return tab
     }
 
-    /** Tags for this task, in order of opening. */
+    /** The tabs for this task are in the order they are opened. */
     fun list(taskId: String): List<TabInfo> {
         checkMain()
         val (rows, cur) = synchronized(this) { entries.values.filter { it.taskId == taskId && !it.background } to currentByTask[taskId] }
@@ -301,8 +301,8 @@ class WebTabPool(
     }
 
     /**
-     * When the memory is tight (RUNNING_LOW and above, or has been asked to be released in the background), turn off the non-current label of each task and only remember the address;
-     * Write the cookie to disk when the App enters the background (UI_HIDDEN).
+     * When memory is low (RUNNING_LOW or above, or has been requested to be released in the background), turn off the non-current tag of each task, only recording the address;
+     * When the app enters the background (UI_HIDDEN), it writes the cookie to the disk.
      */
     fun onTrimMemory(level: Int) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -327,7 +327,7 @@ class WebTabPool(
         }
     }
 
-    /** Turn off all task tags and no longer receive system memory callbacks. */
+    /** Turn off all task tags and stop receiving system memory callbacks. */
     override fun close() {
         checkMain()
         val tasks = synchronized(this) { entries.values.map { it.taskId }.toSet() }
@@ -336,7 +336,7 @@ class WebTabPool(
         context.applicationContext.unregisterComponentCallbacks(memory)
     }
 
-    // ---------- Global upper limit ----------
+    // ---------- Global Limit ----------
 
     @Synchronized
     override fun tabCount(): Int = entries.values.count { it.counted }
@@ -347,7 +347,7 @@ class WebTabPool(
 
     override fun evictForBudget(tabId: String) = remove(tabId, PoolEvent.Closed(tabId, "limit"))
 
-    // ---------- Things on the label ----------
+    // ---------- Things on the Tag ----------
 
     override fun onPageFinished(tab: WebTab) {
         val url = tab.view.url
@@ -363,8 +363,8 @@ class WebTabPool(
     }
 
     /**
-     * Most page scripts draw the account area after the page is loaded: wait until the page stops and then check the login status. The registration form will follow the real status of the page.
-     * If it is loaded (jumped) again, restart the time; only look at the tags that the task is using and hanging on the host; if the address is still changing or is still loading, wait again, at most a few times. main thread.
+     * The page script usually draws the account area after loading completely: wait until the page stops to check the login status, and the registration form follows the actual page state.
+     * Reload (jump) and reclock; Only check the tags currently in use and hanging on the host; If the address is still changing or loading, wait a few more times. Main thread.
      */
     private fun scheduleLoginProbe(tab: WebTab, attempt: Int) {
         val r = registry ?: return
@@ -386,15 +386,15 @@ class WebTabPool(
     }
 
     override fun onCrashed(tab: WebTab) {
-        // Destroy it outside the back-up, not in the WebView's own call-back
+        // Destroy outside the callback; do not call destroy inside the WebView's own callback stack
         main.post {
-            // The collapse of the temporary background label does not count as the collapse of the task label: report it yourself when reading the page
+            // Temporary backend tags collapsed, tags that don't count as tasks collapsed: Page Reading reports it yourself
             synchronized(this) { if (entries[tab.id]?.background != true) crashedByTask[tab.ownerTaskId] = tab.id }
             remove(tab.id, PoolEvent.Crashed(tab.id), force = true)
         }
     }
 
-    /** The download triggered by the page is handed over to it (the task connects it to the workspace); ignored when it is empty. Main thread callback: (label, URL, UA, Content-Disposition, type). */
+    /** Page-triggered downloads are handed over to it (tasks connect them to the workspace); Ignore when empty. Main thread callback: (tag, URL, UA, Content-Disposition, type). */
     var downloadHandler: ((WebTab, String, String, String?, String?) -> Unit)? = null
 
     override fun onDownload(tab: WebTab, url: String, userAgent: String, contentDisposition: String?, mime: String?) {
@@ -407,7 +407,7 @@ class WebTabPool(
     }
 
     override fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean {
-        // Pop-up windows without user operation will not be opened.
+        // No pop-ups without user intervention will be opened
         if (!isUserGesture) return false
         val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
         makeRoom(tab.ownerTaskId, keep = tab.id)
@@ -419,7 +419,7 @@ class WebTabPool(
     }
 
     override fun onCloseWindow(tab: WebTab) {
-        // Off-turn; borrowed tags are run by its original owner
+        // At the outer gate of the callback; Borrowed tags are managed by their original owners
         main.post { if (synchronized(this) { entries[tab.id]?.let { it.tab === tab && !it.external } == true }) remove(tab.id, PoolEvent.Closed(tab.id, "page_closed")) }
     }
 
@@ -444,13 +444,13 @@ class WebTabPool(
             currentByTask[entry.taskId] = entry.id
             entry.lastUsed = budget.tick()
         }
-        // The borrowed tag remains in the user interface; the one originally hanging on the host remains (runs as usual in the background)
+        // Borrowed tags remain in the user's interface; The original one hanging on the host is still kept (runs normally in the background).
         if (!entry.external) entry.tab?.let { host.attach(it) }
     }
 
     /**
-     * Make a place for this task: when this task is full, close it for the longest time and have not been used for the longest time; when all the tasks are combined together, close this task first, and not close other places for the longest time for no use.
-     * [keep] does not matter, but counts as it is. It does not matter if there is no such thing (better than to overdo or to move the page on the user's hand).
+     * Make room for this quest: when this quest is full, lock the ones it has been the longest use; All tasks are fully combined. Clear the main task first, and avoid the ones that have been unused for the longest time elsewhere.
+     * [keep] and locked (in process) are not related to the one being takeover, but it still counts. If there really is nothing to close, then don't close it (better to slightly exceed than touch the user's page).
      */
     private fun makeRoom(taskId: String, keep: String?) {
         while (true) {
@@ -467,7 +467,7 @@ class WebTabPool(
         }
     }
 
-    /** Close a tag; the one that is being taken over (locked) will not be closed unless [force] (the rendering process is gone, return the borrowed tag). Borrowed items will only be taken away, not destroyed. */
+    /** Close a tag; Taking over (locked) items is not turned off unless [force] (render process is gone, return borrowed tags). Borrowed items are only taken away, not destroyed. */
     private fun remove(tabId: String, event: PoolEvent, force: Boolean = false) {
         checkMain()
         val (entry, next) = synchronized(this) {
@@ -494,7 +494,7 @@ class WebTabPool(
             it.destroy()
         }
         next?.let { n ->
-            // If the next current tag has been recycled by memory, it will be reloaded when the task switches to it; the borrowed one will be kept by the user.
+            // If the next current tag has been reclaimed by memory, reload it when the task switches to it; Borrowed items remain with the user
             if (!n.external) n.tab?.let { host.attach(it) }
         }
         emit(event)

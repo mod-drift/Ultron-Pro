@@ -20,8 +20,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.action
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
 /**
- * Open a link or settings page; only available when the speed-boosting switch deepLinks is turned on. In the irreversible judgment, it just opens the page;
- * When landing on the payment page, let the model be handed over to the user, and the operations on the page will pass the level as usual.
+ * Open the link or settings page; Available only when the speed-up switch deepLinks is on. In the irreversibility determination, it simply opens the page;
+ * When landing on the payment page, let the model be handed over to the user, and the page operations proceed as usual to pass the checkpoint.
  */
 internal object OpenLink : PhoneTool {
     override val verb = Verb.OpenLink
@@ -48,7 +48,7 @@ internal object OpenLink : PhoneTool {
         if (action == null && !ctx.linkListed(uri, pkg)) {
             return fail("invalid_link", Feedback["link_not_listed"])
         }
-        // Changed pages, the payment declaration that was rejected was not this time
+        // After switching pages, the previously rejected payment declarations are no longer this one
         ctx.refusedPay = null
         val r = ctx.action(ctx.phone.screen.openLink(action, uri, pkg))
         if (r.content["ok"] != JsonPrimitive(true)) return r

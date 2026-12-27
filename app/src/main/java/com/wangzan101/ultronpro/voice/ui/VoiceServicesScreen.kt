@@ -99,7 +99,7 @@ private sealed interface VoiceServicePage {
 }
 
 /**
- * Voice Services: every account voice draws on. Built-in vendors ask for their own fields once and bring all their
+ * "Voice Service": every account voice draws on. Built-in vendors ask for their own fields once and bring all their
  * listen, speak and realtime models; the OpenAI-compatible form, self-hosted recognition and the full catalog
  * form stay under Advanced.
  */
@@ -127,7 +127,7 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
     fun apply(plan: VoicePresetPlan) {
         val manager = VoiceAccountManager(voiceModels.catalog, requireNotNull(voiceModels.credentialStore))
         saved = VoicePresets.apply(manager, voiceModels.catalog, plan).map(::encodeRef)
-        // The list of models under the new key may differ and be re-raised when returning to the details page
+        // The model list under the new key may be different, please pull it again when you return to the details page.
         listedThisRun.remove(plan.service.id)
     }
     BackHandler(enabled = vendorForm != null || detail != null || preset != null || results != null) { back() }
@@ -142,7 +142,7 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
     NavSlide(currentPage, depth = { it.depth }, states = pageStates, pageKey = { it.key }) { page ->
         when (page) {
             is VoiceServicePage.Result -> PresetResult(snapshot, page.refs, viewModel, voiceModels, onDone = {
-                // I'll save the details of the service provider and see what all the models it brings
+                // After saving, return to the details of this service provider to see all the models it brings
                 detail = page.refs.firstOrNull()?.serviceId ?: detail
                 saved = null; preset = null; vendorForm = null
             })
@@ -171,7 +171,7 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
     }
 }
 
-// List to save rememberSaveable, quote encoded in one line
+// The list must be able to be saved into rememberSaveable, and the reference must be encoded into one line.
 private fun encodeRef(ref: VoiceModelRef) = listOf(ref.serviceId, ref.modelId, ref.capability.name).joinToString("\u0001")
 private fun decodeRef(text: String): VoiceModelRef? = text.split("\u0001").takeIf { it.size == 3 }?.let { (s, m, c) ->
     runCatching { VoiceModelRef(s, m, VoiceCapability.valueOf(c)) }.getOrNull()
@@ -273,7 +273,7 @@ private sealed interface ListUi {
 
 /**
  * One connected service: its key and model list, then every model it brings grouped by what it does. Models the
- * vendor's list did not describe sit folded under "Other models." in both the listen and speak groups; any model id can
+ * vendor's list did not describe sit folded under "other models" in both the listen and speak groups; any model id can
  * be typed in. A fetched or typed-in model opens its connection test once chosen, so a model the protocol does not
  * fit shows its error right away.
  */
@@ -431,7 +431,7 @@ private fun VendorModelRow(
                     VoiceCapability.TTS -> selectReadAloud(voiceModels, voiceSettings, ref)
                     VoiceCapability.REALTIME -> voiceModels.realtime.select(ref)
                 }
-                // The list of hand-written model protocols was borrowed
+                // The model protocol pulled from the list and filled in by hand is borrowed. Once you choose it, go test it.
                 if (model.origin != VoiceModelOrigin.Builtin) onTest(ref)
             },
             kind = ButtonKind.Tonal, size = ButtonSize.Small,
@@ -525,7 +525,7 @@ private fun VendorForm(vendor: VoiceVendor, onBack: () -> Unit, onSave: (VoicePr
                 } catch (e: VoiceModelError) {
                     error = e.detail
                 } catch (e: Exception) {
-                    // The check-up on that level is not just a VoiceModelError: on the page
+                    // However, the check at the storage level (credentials, directories cannot be written, etc.) does not throw VoiceModelError: the same is written on the page to prevent it from popping up.
                     error = VoiceModelError.from(e).detail
                 }
             },
@@ -571,7 +571,7 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                     InputRow(stringResource(R.string.voice_field_api_key), apiKey, { apiKey = it }, "sk-…", secret = true)
                     InputRow(stringResource(R.string.voice_field_name), name, { name = it }, optional)
                 }
-                // Recognize, read, speak, speak in real time, each group, each configuration; which group of models leaves empty, and that one is not answered
+                // Recognition, reading, and real-time speech are each in one group, and each has its own configuration; if the model in any group is left blank, that item will not be connected.
                 val modelLabel = stringResource(R.string.voice_model_id)
                 val voiceLabel = stringResource(R.string.voice_voice)
                 GroupLabel(stringResource(R.string.voice_cap_stt))
@@ -601,7 +601,7 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                         onClear = { url = "" },
                         clearDescription = stringResource(R.string.clear),
                     )
-                    // Recognized language: Default "automatic " , without specification and judgement by service; service recognizes which language to see which model it runs
+                    // Recognition language: The default is "automatic". It is not specified and is judged by the service itself. Which languages the service can recognize depends on the model it runs.
                     AsrLanguageRow(AsrLanguage.of(language), { language = it.code })
                 }
             }
@@ -619,7 +619,7 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                 } catch (e: VoiceModelError) {
                     error = e.detail
                 } catch (e: Exception) {
-                    // The check-up on that level is not just a VoiceModelError: on the page
+                    // However, the check at the storage level (credentials, directories cannot be written, etc.) does not throw VoiceModelError: the same is written on the page to prevent it from popping up.
                     error = VoiceModelError.from(e).detail
                 }
             },

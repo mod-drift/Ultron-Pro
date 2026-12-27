@@ -31,7 +31,7 @@ import kotlinx.serialization.json.putJsonArray
 internal object VideoFrames : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoFrames
-    override val label = "Watching the video"
+    override val label = "Watch the video"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -108,7 +108,7 @@ internal object VideoInfoTool : AgentTool {
 internal object VideoSave : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoSave
-    override val label = "Save Video"
+    override val label = "Save the video"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -161,11 +161,11 @@ private fun failure(e: Throwable): ToolExecution = when (e) {
     else -> fail("video_failed", e.message?.take(300) ?: "Video operation failed.")
 }
 
-/** Generate a video; not provided by default, only provided after the user configures and opens the video model. */
+/** Generate a video; By default, it is not provided; it is only provided after the user configures and opens the video model. */
 internal object VideoGenerate : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoGenerate
-    override val label = "Generate Video"
+    override val label = "Generate video"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -189,7 +189,7 @@ internal object VideoGenerate : AgentTool {
         val port = cap.generation ?: return fail("video_unavailable", "Video generation is not configured.")
         val prompt = a.str("prompt", max = 4000)!!.trim()
         val caps = port.capabilities
-        // Use defaults in settings when not specified; values in settings are returned to support when the model is not supported, so that the default value is not misreported every time
+        // If not specified, use the default value in the settings; If the model does not support the value in the settings, it will revert to the supported value, so you don't get errors every time due to the default value
         val aspect = a.str("aspect") ?: cap.defaultAspect.takeIf { it in caps.aspects } ?: caps.aspects.first()
         val resolution = a.str("resolution") ?: cap.defaultResolution.takeIf { it in caps.resolutions } ?: caps.resolutions.first()
         if (aspect !in port.capabilities.aspects) throw ArgError("aspect", "this model does not support $aspect")
@@ -201,8 +201,8 @@ internal object VideoGenerate : AgentTool {
             return fail("task_video_limit_reached", "This task already used its video allowance (${cap.used()}/${cap.maxPerTask}).")
         }
         val first = a.str("first_frame_path", max = 500)?.let { workspacePath(it) }
-        // The amount is only refunded when it is determined that no money is spent: service providers also confiscate tasks or clearly report mission failure (no output).
-        // The time lapses, the grid break, the download failure and the failure to build the post-submission process are not reversed before the model is re-tested for another payment mission.
+        // The limit is only refunded when it is confirmed that no money has been spent: the service provider has not yet accepted the task or explicitly reported the task failure (no output).
+        // Accepted timeouts, network disconnections, download failures, and unclear after submission are not returned, so the model won't retry and create another paid task.
         var submitted = false
         val generated = try {
             port.generate(VideoGenerationRequest(prompt, duration, aspect, resolution, first)) { stage ->

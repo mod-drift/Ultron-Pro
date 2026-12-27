@@ -73,17 +73,17 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** An item in the skill list: the display name and description written in the SKILL.md header of the interface. */
+/** An item in the skill list: the display name and description written in the SKILL.md header on the interface. */
 internal data class PlusSkill(val name: String, val display: String, val description: String)
 
-/** The page that is being watched in the "+" panel. */
+/** The page you are currently viewing in the "+" panel. */
 private enum class PlusView { Main, Photos, Skills, Tasks }
 
-/** The height of the handle at the top of the pop-up window; it must be removed within 82% of the entire screen. */
+/** The height occupied by the top handle of the pop-up window; You have to subtract 82% of the entire screen. */
 private val PlusHandleHeight = 22.dp
 private val PlusInset = 12.dp
 
-/** The text in the clipboard; null if there is no or only non-text content. */
+/** Text on the clipboard; Null if there is no or only non-text content. */
 internal fun readClipboardText(context: Context): String? {
     val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
     if (clip.itemCount == 0) return null
@@ -91,20 +91,20 @@ internal fun readClipboardText(context: Context): String? {
 }
 
 /**
- * + Enabled panel: Half screens are drawn from the bottom; drag up (or roll) to 82%, drag down, dot mask or return to shut down.
- * Divided into three layers: the top row of four buttons and recent photos, put something into this message; the two big cards in the middle (teaching ULTRON-PRO, skills) decide what to do in this round;
- * The following line is "commonly used" and is used to describe, store lists and processes.
+ * The function panel opened with the "+" button: Rise from the bottom and occupy half the screen first; Drag (or roll) up to 82%, drag down, click mask, or go back to turn off.
+ * Divided into three layers: the top row has four buttons and recent photos, where you can put items into this message; The two big cards in the middle (teaching ULTRON-PRO, skills) decide how to play this round;
+ * At the bottom, the "Common" line shows common terms, existing lists, and processes. Album, skills, and frequently used can be scrolled to the secondary page in the panel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatPlusSheet(
     selected: List<PendingAttachment>,
-    /** The device supports the operating environment, the ability to attach pictures and files; if not, only the clipboard is left on the first piece, and the next sentence indicates that there is no "cell phone file". */
+    /** The device supports operating environments and can attach images and files; When unsupported, only the clipboard is left in the first section, followed by a note that doesn't include 'mobile files.' */
     canAttach: Boolean = true,
-    /** The second block, first line, "Replace the model": write the current model on the right; the line does not appear when it is not matched. */
+    /** The first line of the second block, "Change Model": write the model currently in use on the right; This line does not appear when no model is paired. */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
-    /** The following line of "Rethinking" is "Thinking": The main model only appears when it has a thinker slot. */
+    /** Under "Change Model," the line "Thinking Level": This only appears when the current main model has a thinking mode. */
     onThinking: () -> Unit = {},
     onDismiss: () -> Unit,
     onPicked: (List<String>) -> Unit,
@@ -112,7 +112,7 @@ internal fun ChatPlusSheet(
     onFull: () -> Unit,
     onDeviceFiles: (() -> Unit)?,
     onPaste: () -> Unit,
-    /** The demonstration can only be started when it is empty; the task is null when running, and this line does not appear. */
+    /** Demonstrations can only begin when the space is empty; The task is null when running, and this line does not appear. */
     onTeach: (() -> Unit)?,
     tasks: List<RecommendedTask>,
     onPickTask: (RecommendedTask) -> Unit,
@@ -121,14 +121,14 @@ internal fun ChatPlusSheet(
     val context = LocalContext.current
     val attach = rememberAttachLaunchers(onPicked, onToggle, onFull, onDeviceFiles)
     var view by remember { mutableStateOf(PlusView.Main) }
-    // Skills read disks; real time is not read until the "Skill" page. The panel is open
+    // Skills require reading the disc; Only read it when you reach the 'Skills' page; don't read extra when opening and closing the panel
     val skills by produceState<List<PlusSkill>?>(null, view) {
         if (view == PlusView.Skills && value == null) {
             value = withContext(Dispatchers.IO) { loadSkills(context) }
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // A simple list of colours, like the settings page: white blocks on the bottom of the grey, unscribble
+    // The same minimalist list color scheme as on the settings page: white blocks on a light gray background, no outlines
     PlainListTheme {
     val c = UltronProTheme.colors
     UltronProSheet(
@@ -139,7 +139,7 @@ internal fun ChatPlusSheet(
         scrimColor = Color.Black.copy(alpha = 0.28f),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // The first page is so high that there is no blank; the photos, skills, the usual use of these sub-pages are so large that they reach the full screen 82% (just as high as the handle on the contents)
+            // The higher the homepage, the higher the panel—no blank space can be pulled out; Photos, skills, and frequently used subpages contain a lot of content, reaching 82% of the entire screen (the handle plus content is just about this high).
             val body = (maxHeight * 0.82f - PlusHandleHeight).coerceAtLeast(0.dp)
             val main = view == PlusView.Main
             Column(
@@ -151,7 +151,7 @@ internal fun ChatPlusSheet(
                     PlusView.Main -> Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = PlusInset, vertical = 4.dp),
                     ) {
-                        // First: put something in this message. Four buttons and the latest photo are in the same white card
+                        // First section: Put something into this message. Four buttons and recent photos are placed on the same white card
                         UltronProCard {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
                                 if (canAttach) {
@@ -173,7 +173,7 @@ internal fun ChatPlusSheet(
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        // Block 2: How does this wheel work, and what it saves, and then reuses it. The same list as the table
+                        // Section Two: How to make this round and reuse the saved items. The same list as the settings page
                         UltronProCard {
                             var first = true
                             if (mainModel.available) {
@@ -246,7 +246,7 @@ internal fun ChatPlusSheet(
 }
 }
 
-/** Top handle: a 36×5 short horizontal line; the semantics of dragging and clicking are given by Material’s pop-up shell. */
+/** Top handle: a short horizontal line of 36×5 inches; The semantics of dragging and tapping are given by the pop-up shell of the Material. */
 @Composable
 private fun PlusHandle() {
     Box(Modifier.fillMaxWidth().height(PlusHandleHeight), contentAlignment = Alignment.Center) {
@@ -255,8 +255,8 @@ private fun PlusHandle() {
 }
 
 /**
- * A row in the panel: icon block, title, a description, with an arrow or something else on the right.
- * [first] does not draw a dividing line when it is the first line of the card; the dividing line starts from the text.
+ * A row in the panel: icon block, title, a description, and the right side can have arrows or other features.
+ * [first] Do not draw a divider when the first line of the card is used; Separator line starts at the text.
  */
 @Composable
 private fun PlusRow(
@@ -291,7 +291,7 @@ private fun PlusRow(
     }
 }
 
-/** The line at the top of the second-level page: return, title, and links on the right. */
+/** The top row of the secondary page: Return and Title, with links on the right. */
 @Composable
 private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable RowScope.() -> Unit)? = null) {
     val c = UltronProTheme.colors
@@ -311,7 +311,7 @@ private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable 
     }
 }
 
-/** The link to the second-tier page ( "All photos" "Reform scope") is a small link. */
+/** Small links on the secondary page ("All Photos" and "Scope of Changes"). */
 @Composable
 private fun SheetLink(text: String, onClick: () -> Unit) {
     Text(
@@ -322,8 +322,8 @@ private fun SheetLink(text: String, onClick: () -> Unit) {
 }
 
 /**
- * The latest photos from the first card: the latest four thumbnails, the last one "More" goes to the "Most recent photos" page.
- * Click to select or cancel the large chart (the selection remains unchanged); [onPreview] uses the App self-taped view page for empty hours.
+ * Recent photos in the first card: the latest four thumbnails, with a "More" at the end going to the "Recent Photos" page.
+ * Tap to select or cancel, long press to view the larger image (the selected status remains unchanged); [onPreview] is empty, use the app's built-in viewing page.
  */
 @Composable
 internal fun PlusRecentRow(
@@ -348,7 +348,7 @@ internal fun PlusRecentRow(
     }
 }
 
-/** The "More" at the end of the recent photo: a brick as big as the thumbnail, with a line added to the icon. Words are omitted and lines are not broken. */
+/** The "More" at the end of the recent photo: a gray brick the size of a thumbnail, with an icon plus a line of text. When characters cannot be placed, they are omitted and not broken into lines. */
 @Composable
 private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -357,7 +357,7 @@ private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick).testTag("plus-more-photos"),
         contentAlignment = Alignment.Center,
     ) {
-        // icon with weight but not full: Column first text, squared by icon, not word down
+        // Icons have weights but don't fill them full: Column first measures the text; when the grid is low, the icon shrinks, and the text is not cropped
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Icon(UltronProIcons.Photos, null, Modifier.weight(1f, fill = false).size(22.dp), tint = c.ink2)
             Text(
@@ -368,7 +368,7 @@ private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
     }
 }
 
-/** Secondary page of the photo album: four columns of recent photos (click once to select, the serial number is in the upper right corner; click again to cancel; long press to see the enlarged picture, the selection status remains unchanged). [onGrant] is when permission is not given to the photo. */
+/** Album secondary page: four columns of the most recent photos (click to select, the number in the top right corner; Then tap Cancel; Long press to view the larger image; the selected status remains unchanged). [onGrant] refers to when permission for photos has not been granted. */
 @Composable
 internal fun PlusPhotosPage(
     access: PhotoAccess,
@@ -419,7 +419,7 @@ internal fun PlusPhotosPage(
     }
 }
 
-/** Secondary page on skills: one to put "using this skills" in the input box, back to the dialogue page. */
+/** Skill level 2 page: Click and type "Use this skill" into the input box to return to the dialog page. */
 @Composable
 private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit, onBack: () -> Unit) {
     val c = UltronProTheme.colors
@@ -442,7 +442,7 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
     }
 }
 
-/** Second level of " Usual Tasks " : Common Job List, click one entry box and do not automatically send. */
+/** The secondary page of "Common Tasks": List of frequently used tasks, click to fill in the input box, but it will not be sent automatically. */
 @Composable
 private fun PlusReusePage(
     tasks: List<RecommendedTask>,
@@ -469,7 +469,7 @@ private fun PlusReusePage(
     }
 }
 
-/** The buttons in the first row: the icon and the line of text below, the whole block can be clicked. */
+/** The buttons in the first row: icons and a line of text below, all clickable. */
 @Composable
 private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -483,7 +483,7 @@ private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, 
     }
 }
 
-/** Accepted personal skills; disabled ones are not listed (it is no longer used), and the display name and description are taken from the SKILL.md header. */
+/** Personal skills already accepted; Deactivated columns (which are no longer used), display names and descriptions take SKILL.md headers. */
 private fun loadSkills(context: Context): List<PlusSkill> {
     val files = (context.applicationContext as? UltronProApp)?.memory?.skills() ?: return emptyList()
     return files.list()

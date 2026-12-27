@@ -28,14 +28,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.wangzan101.ultronpro.chat.ui.isActive
 
-// Model Settings: Refresh List, Change Key, Remark and Remove Service
-/** Change the remarks of this company (see [com.wangzan101.ultronpro.settings.Provider.nickname]); if it is empty, delete it. */
+// Model settings: refresh the list, change keys, change notes, and remove service providers
+/** Edit the note for this company (see [com.wangzan101.ultronpro.settings.Provider.nickname]); Empty ones are removed. */
 fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     store.setProviderNickname(providerId, nickname)
     sync()
 }
 
-/** Modify the interface address of this company on the spot; after the change, cancel the old list request and pull it again according to the new address. */
+/** Modify the interface address of this company on the spot; After modification, cancel the old list request and re-pull it to the new address. */
 fun ModelSetupViewModel.updateBaseUrl(providerId: String, baseUrl: String): BaseUrlUpdate {
     val result = store.updateProviderBaseUrl(providerId, baseUrl)
     if (result == BaseUrlUpdate.Updated) {
@@ -46,7 +46,7 @@ fun ModelSetupViewModel.updateBaseUrl(providerId: String, baseUrl: String): Base
     return result
 }
 
-/** Re-list and record the service provider ' s model; write down the reasons for failure. */
+/** Relist and record the model of this service provider; Record the reason when it fails. */
 fun ModelSetupViewModel.refresh(providerId: String) {
     val p = store.provider(providerId) ?: return
     if (refreshJobs[providerId]?.isActive == true) return
@@ -63,12 +63,12 @@ fun ModelSetupViewModel.refresh(providerId: String) {
     }
 }
 
-/** When the selection page and service provider page are opened: the service providers that have not yet been remembered are listed once. */
+/** When opening the selection page or provider page: I haven't remembered the list of service providers once. */
 fun ModelSetupViewModel.ensureListed() {
     _state.value.providers.filter { it.models == null && _state.value.listing[it.id] == null && listable(it) }.forEach { refresh(it.id) }
 }
 
-/** If you log out, the model cannot be listed. Please log in again. */
+/** After logging out, the model cannot be listed; wait until logging in again. */
 internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) store.hasKey(p.id) else when (p.kind) {
     ProviderConfig.Kind.ChatGpt -> store.chatGptSession(p.id)?.signedIn == true
     ProviderConfig.Kind.Xai -> store.accountSession(p.id)?.signedIn == true
@@ -76,7 +76,7 @@ internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) s
 }
 
 /**
- * Change the Key, and then re-list the model with the new Key. Zero-width characters are removed first; newlines and other characters that cannot fit into the request header are not saved and the model is not listed.
+ * Change the Key, then relist the model with the new Key. Remove the zero width first; Line breaks and other characters that cannot fit into the request header are not saved or the model is not listed.
  */
 fun ModelSetupViewModel.changeKey(providerId: String, apiKey: String) {
     val k = headerKey(apiKey) ?: return
@@ -130,27 +130,27 @@ fun ModelSetupViewModel.removeProviderKey(providerId: String, keyToRemove: Strin
     }
 }
 
-/** Let this Key that has been rejected by the upstream re-participate in the rotation: do not send a request immediately, and try again when it is their turn; the status in the pool changes, and the interface is updated accordingly. */
+/** Bring back the key that was rejected by upstream to rotate: don't request immediately, try again when it's their turn; The status in the pool changed, and the interface updated accordingly. */
 fun ModelSetupViewModel.reactivateProviderKeys(providerId: String) {
     store.reactivateProviderKeys(providerId)
     sync()
 }
 
-/** Preview the speech model capability reference under its name before deleting the service provider; rely on it to clarify the impact of deleting the panel. */
+/** Preview the voice model capability references under the service provider's name before deletion; Delete the panel to clarify the impact. */
 fun ModelSetupViewModel.providerVoiceUsage(providerId: String): List<com.wangzan101.ultronpro.voice.model.VoiceModelRef> =
     voiceAccounts?.providerVoiceUsage(providerId) ?: emptyList()
 
-/** Delete the service provider and its Key; use its purpose to return to the default, and clear the voice model that relies on it. */
+/** Delete the service provider and its Key; Revert to default using its purpose, and eliminate all voice models that depend on it. */
 fun ModelSetupViewModel.removeProvider(providerId: String) {
     scope.launch {
         withContext(io) {
-            // For ChatGPT, log out and log in on the server first, and then delete it.
+            // For ChatGPT, first log out of the server and then delete it
             when (store.provider(providerId)?.kind) {
                 ProviderConfig.Kind.ChatGpt -> store.signOutChatGpt(providerId)
                 ProviderConfig.Kind.Xai -> store.signOutAccount(providerId)
                 else -> Unit
             }
-            // Keys authorized by OpenRouter are deleted together with the service provider; Keys from OpenRouter need to be deleted by the user on the Keys page.
+            // Keys authorized by OpenRouter are deleted along with the service provider; The key on the OpenRouter side must be deleted by the user themselves on the Keys page
             store.removeProvider(providerId)
             voiceAccounts?.deleteProviderWithVoiceUsage(providerId) { store.configById(it) != null }
         }

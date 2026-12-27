@@ -19,28 +19,28 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Where the problem was sent: the notification was played (it was also in the session), the session was only entered (the notification could not be sent), and it was not sent anywhere. */
+/** The problem is where it was sent: the notification popped up (it was also in the session), it only entered the session (the notification could not be sent), and it was not sent anywhere. */
 enum class OwnerReach { Notified, InConversation, Unreachable }
 
-/** The channel for asking the owner for instructions on the phone: write into the session to which this call belongs, and send a notification that can be directly replied to. */
+/** Channel for requesting instructions from the owner on the phone: write into the session to which this call belongs, and send a notification that can be directly replied to. */
 interface OwnerAsk {
-    /** Send [question] to the owner; when the owner (in conversation or notification) replies, use the original text to adjust [onReply], whichever comes first counts. */
+    /** Send [question] to the owner; when the owner (in conversation or notification) replies, use the original text as [onReply], whichever comes first counts. */
     fun ask(question: String, onReply: (String) -> Unit): OwnerReach
 
-    /** Remove unanswered questions and their notifications; later late replies will no longer be called back. */
+    /** Remove unanswered questions and their notifications; later late replies will not be called back. */
     fun cancel()
 }
 
 /**
- * Front desk in AI phone: The other end of the phone is a third party, so it only has one tool [DeskTools.ASK_OWNER] (ask the owner),
- * No tasks, supplements, cancellations, or query-type tools; no user front-office tools are here without unsupported and no user-office implementer.
+ * The front desk in the AI phone: The other end of the phone is a third party, so it only has one tool [DeskTools.ASK_OWNER] (ask the owner),
+ * There is no dispatch, addition, cancellation, and no query tools; the user's front-end tool name is all unsupported here, and will never use the user's front-end executor.
  *
- * The master's response and the status of the mission are given to the model, which is reproduced and never given to the other:
- * - Use [cue] for reply (a prompt, the model continues to speak after reading it); resend if it is not spoken (interrupted); keep it if it is not spoken twice, and the model will get it as the result the next time it asks for instructions.
- * - The protocol cannot accept the prompt ([canCue] is false): the reply will be kept, and the request result and prompt word clearly indicate that the reply will not arrive by itself, and you have to ask for instructions again to get it;
+ * The owner's reply and the status of the task are only given to the model and relayed by it, and will never be read to the other party as they are:
+ * - Reply with [cue] (a prompt, the model continues to speak after reading it); resend if it is not spoken (interrupted); keep it if it is not spoken twice, and the model will get it as the result the next time it asks for instructions.
+ * - The protocol cannot receive prompts ([canCue] is false): the reply will always be kept, and the request result and prompt word clearly indicate that the reply will not arrive by itself, and you have to ask for instructions again to get it;
  * If there is no reply when asking for instructions again, it is still_waiting (not considered busy). Those that have not been picked up when hanging up will be handed over to [unrelayed] and recorded in the call record.
- * - Status: Each round of a standard call is used as a trailing note ([Companion.background]); prompt words are written at the beginning of a real-time call, and then [context] is used as the background push.
- *   I can't push it, I can't just carry it in the results.
+ * - Status: Each round of a standard call is used as a trailing note ([Companion.background]); prompt words are written at the beginning of a real-time call, and then [context] is used as a background push.
+ * If you can't push it, just keep it in the request result.
  */
 class PhoneDesk(
     private val ownerTask: () -> StateFlow<TaskState>?,
@@ -73,14 +73,14 @@ class PhoneDesk(
                 }
             }
             if (pending) {
-                // When you can't get a hint, you'll be asked to answer the question: not yet, not too busy
+                // When you can't accept the reminder, you ask for instructions again just to get the reply: If you haven't replied yet, it's not considered busy.
                 return if (canCue) result("busy", "Still waiting for the owner. Ask the caller to hold on a moment, or offer to get back to them.")
                 else result("still_waiting", "No answer from the owner yet. Ask the caller to hold on a moment, or offer to get back to them; " +
                     "call ask_owner again a little later to collect the answer.")
             }
             pending = true
         }
-        // Reply to the question: no more once
+        // Only recognize the reply to this question: once you reply once, you will not receive it again.
         var answered = false
         val reach = ask.ask(question) { reply ->
             val relay = synchronized(lock) {
@@ -102,12 +102,12 @@ class PhoneDesk(
         }
     }
 
-    /** How to get the reply: If the prompt can be received, it will be sent as a reminder; if it cannot be received, the model must ask for instructions again. */
+    /** How to get the reply: If the prompt can be received, it will be sent as a reminder; if it cannot be received, the model must ask for instructions to get it. */
     private fun collectHint() = if (canCue) "The owner's answer will reach you as a note; relay it in your own words."
     else "The owner's answer will NOT arrive by itself: call ask_owner again to collect it when the caller is waiting " +
         "or after a short while, then relay it in your own words."
 
-    /** The current status of the task to which this call belongs, in one sentence; null when there is no task to which it belongs. */
+    /** The current status of the task to which this call belongs, in a word; it is null when there is no task to which it belongs. */
     fun ownerTaskLine(): String? = renderOwnerTask(ownerTask()?.value, languageTag)
 
     /**
@@ -128,7 +128,7 @@ class PhoneDesk(
         }
     }
 
-    /** End of call: Cancel pending questions and notifications, late replies will no longer be forwarded; replies that have not yet been handed over to the model will be recorded in the call record. */
+    /** End of call: Cancel pending questions and notifications, late replies will no longer be forwarded; replies that have not yet been delivered to the model will be recorded in the call record. */
     fun close() {
         val left = synchronized(lock) {
             if (closed) return
@@ -148,7 +148,7 @@ class PhoneDesk(
         if (isClosed()) return unrelayed(reply)
         if (!canCue) return hold(reply)
         val accepted = cue(replyCue(reply, languageTag)) { spoken -> if (!spoken) relay(reply, attemptsLeft - 1) }
-        // The protocol does not hint in: re-issuing is useless and left to the next request
+        // The protocol does not prompt for input: it is useless to resend it, just leave it to the next request.
         if (!accepted) hold(reply)
     }
 
@@ -172,10 +172,10 @@ class PhoneDesk(
         "The owner can't be reached right now. Don't commit to anything; offer to get back to the caller later.")
 
     companion object {
-        /** The beginning of the tip: Tell the model that it's not what the other side says, and don't read it. */
-        const val CUE_MARK = "[ULTRON-PRO hints to you, not the other one. Don't read it.] "
+        /** The beginning of the prompt: Tell the model that this is not what the other person said, and don't read it. */
+        const val CUE_MARK = "[The tips ULTRON-PRO gives you are not what the other party said, so don’t take them seriously] "
         const val CUE_MARK_EN = "[ULTRON-PRO hint for you, not spoken by the other party; do not read verbatim] "
-        const val OWNER_TASK_PREFIX = "This phone call is for the following tasks:"
+        const val OWNER_TASK_PREFIX = "The task this call belongs to:"
         const val OWNER_TASK_PREFIX_EN = "Call task status: "
         const val MAX_QUESTION_CHARS = 300
 
@@ -185,9 +185,9 @@ class PhoneDesk(
         fun cueMarkFor(languageTag: String? = null): String =
             if (isChinese(languageTag)) CUE_MARK else CUE_MARK_EN
 
-        /** The owner replies to the prompt given to the model. */
+        /** The master replies to the prompt given to the model. */
         fun replyCue(reply: String, languageTag: String? = null): String =
-            if (isChinese(languageTag)) CUE_MARK + "The master answered your request:" + reply + "\"I'm not sure if I'm going to be able to get a chance to get a chance to get a chance to get a chance to get a chance to get a chance to get a better chance.\""
+            if (isChinese(languageTag)) CUE_MARK + "The master replied to your request just now: \"" + reply + "”. Tell the person briefly in your own words."
             else CUE_MARK_EN + "The owner replied to your question: \"" + reply + "\". Relay this briefly in your own words."
 
         /** Trailing notes for standard calls: Get the current state of [owner] before each model adjustment, without entering the system prompt (keep the cache prefix). */
@@ -197,11 +197,11 @@ class PhoneDesk(
         fun renderOwnerTask(state: TaskState?, languageTag: String? = null): String? = state?.let {
             if (isChinese(languageTag)) {
                 OWNER_TASK_PREFIX + when (deskPhaseOf(it)) {
-                    DeskTaskPhase.Running -> "Ongoing"
-                    DeskTaskPhase.Queued -> "Line up"
-                    DeskTaskPhase.NeedsYou -> "Wait for the master to take care of it"
+                    DeskTaskPhase.Running -> "In progress"
+                    DeskTaskPhase.Queued -> "Queuing"
+                    DeskTaskPhase.NeedsYou -> "Waiting for the owner to handle"
                     DeskTaskPhase.Done -> "Completed"
-                    DeskTaskPhase.Failed -> "It didn't work out"
+                    DeskTaskPhase.Failed -> "Not done"
                     DeskTaskPhase.Cancelled -> "Canceled"
                 }
             } else {
@@ -217,8 +217,8 @@ class PhoneDesk(
         }
 
         /**
-         * Phone system prompts: The existing phone prompt ([phonePrompt], including call rules and this task) is at the front, and the front desk instructions are at the back.
-         * [openingOwnerTask] is only given in real-time calls (task status when opening); the status of standard calls is appended with annotations, and the prompts keep the bytes unchanged.
+         * System prompts for phone calls: The existing phone prompts ([phonePrompt], including call rules and this task) are at the front, and the front desk instructions are at the back.
+         * [openingOwnerTask] is only given in real-time calls (task status at the beginning); the status of standard calls is appended with annotations, indicating that the bytes remain unchanged.
          */
         fun systemPrompt(
             phonePrompt: String,
@@ -230,8 +230,8 @@ class PhoneDesk(
             val chinese = isChinese(languageTag)
             val brief = buildString {
                 if (chinese) {
-                    append(task?.let { "Objectives:" + it.goal } ?: "The current telephone call did not address specific targets.")
-                    task?.questions?.takeIf { it.isNotEmpty() }?.let { append("\n must ask:").append(it.joinToString("；")) }
+                    append(task?.let { "Goal:" + it.goal } ?: "The call did not specify specific goals.")
+                    task?.questions?.takeIf { it.isNotEmpty() }?.let { append("\nRequired questions:").append(it.joinToString("；")) }
                     openingOwnerTask?.let { append('\n').append(it) }
                     append('\n').append(if (canCue) RELAY_BY_CUE else RELAY_BY_ASKING)
                 } else {
@@ -244,22 +244,22 @@ class PhoneDesk(
             return phonePrompt + "\n\n" + DeskPrompt.phone(brief, if (chinese) POLICY else POLICY_EN)
         }
 
-        private const val POLICY = "Depending on the rules of call and authorized boundaries above; in case of conflict with above."
+        private const val POLICY = "The call rules and authorization boundaries above shall prevail; any conflict with the above shall apply strictly."
         private const val POLICY_EN = "Follow the call rules and authorization boundaries above; if anything conflicts, apply the stricter rule."
 
         /**
-         * The call will give the hint to the model, which will continue: a standard call (the round of model history) and a real-time protocol (plus a reply to the system text) that will add to the system text item;
-         * The text that the duplex conversation protocol can give to the model can only be read in the speech_text_buffer, but not the text. Be consistent with sendCue of each session.
+         * Can this call give the prompt to the model and let it continue: standard call (recorded in the model's history) and real-time protocol that can add system text items (add an item and then ask it to reply);
+         * The only text that the duplex conversation protocol can give to the model is the speech_text_buffer, not the speech_text_buffer. Be consistent with sendCue of each session.
          */
         fun canCue(standard: Boolean, protocol: CallVoiceProtocol): Boolean = standard || protocol == CallVoiceProtocol.OPENAI_REALTIME
 
-        /** Calls that can receive prompts: the reply will be sent by itself. */
-        const val RELAY_BY_CUE = "The owner's reply will be sent to you with a hint starting with \"(ULTRON-PRO hints...\"): Tell each other in your own words, not to take the hint."
+        /** For calls that can receive reminders: the reply will be sent by itself. */
+        const val RELAY_BY_CUE = "The owner's reply will be sent to you with a prompt starting with \"[ULTRON-PRO gives you a tip...]\": tell the other party in your own words, do not read the prompts."
         const val RELAY_BY_CUE_EN = "The owner's reply will arrive as a hint starting with \"[ULTRON-PRO hint for you...]\"; relay it in your own words without reading the hint verbatim."
 
         /** Unable to receive the prompt call: the reply will not arrive by itself, and you have to ask for instructions again to get it. */
-        const val RELAY_BY_ASKING = "The owner ' s reply will not be sent to you: after the instructions, the other party is waiting or later, calling the owner again to get them;" +
-            "If the result is owner_replied, tell the other party in your own words. If the result is still_waiting, please ask the other party to wait or reply later. "
+        const val RELAY_BY_ASKING = "The master's reply will not be sent to you by itself: after requesting instructions, the other party will wait or after a while, call the master again to ask for instructions;" +
+            "If the result is owner_replied, tell the other party in your own words. If the result is still_waiting, ask the other party to wait or reply later."
         const val RELAY_BY_ASKING_EN = "The owner's reply will not arrive automatically: after asking, if the other party is waiting or after a brief pause, call ask_owner again to collect it; if the status is owner_replied, relay it in your own words, and if it is still_waiting, ask them to hold or offer to follow up later."
     }
 }

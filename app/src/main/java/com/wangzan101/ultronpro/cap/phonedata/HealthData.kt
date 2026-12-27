@@ -36,8 +36,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * The health data system Health Connect (Anjo 14 has been brought with it) reads and writes. Earlier, the system or the manufacturer only places the data in its own App
- * If it is reported as unavailable/no data, the model can be changed to operate the interface of that health app.
+ * Health data is read and written via the system's Health Connect (from Android 14 onwards, it is built-in to the system). Earlier systems or vendors only stored data in their own apps,
+ * If the data is truthfully reported as unavailable or no data, the model can switch to operating the health app interface.
  */
 internal class HealthData(private val context: Context) {
     companion object {

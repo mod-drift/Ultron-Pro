@@ -21,21 +21,21 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * OpenAI Chat Completions compatible endpoints (DeepSeek/Qwen/Kimi/GLM/OpenRouter/local services, etc.). The difference is only in [capabilities].
+ * OpenAI Chat Completions compatible endpoints (DeepSeek/Qwen/Kimi/GLM/OpenRouter/local services, etc.). Differences are only placed in [capabilities].
  *
- * The place where thinking content is placed is different: `reasoning_content`, `reasoning`, or `content` is a block array, and thinking is in the `thinking` block.
- * Note down which address and location the received thinking comes from ([ReasoningVia], exists [Part.Thinking.opaque]), and put the request with the tool back to its original place:
- * Some service providers ask that the tool be called and then retrace the thought, or refuse to return it
- * (Service providers that do not recognize this field will not receive it). [reasoningField] is the reasoning field specified in the model list (`reasoning_content` or
- * `reasoning`): Specified and unknown thoughts (history saved in the old version) are also returned according to it.
- * When thinking intensity is selected, `reasoning_effort` will be sent separately; if the service provider does not write the gear in the list, the value will not be received here.
+ * Different schools place their thinking content differently: `reasoning_content`, `reasoning`, or `content` is a block array, and the thinking is in `thinking` blocks.
+ * Write down the received thoughts from which address and location ([[ReasoningVia], where [Part.Thinking.opaque]]), and return the request with the tool to its original location:
+ * Some providers require the tool to think before and after the call and then return it, refusing to send it back. Only send messages received from this address; don't send reflections from other sources
+ * (Service providers who do not recognize this field will not receive it.) [reasoningField] is the thinking field specified in the model list (`reasoning_content` or 
+ * `reasoning`): Clearly written thoughts with unknown origins (the history preserved in the old version) are also transmitted as they are.
+ * When Thinking Intensity is selected, another `reasoning_effort`; If the service provider does not specify the tier in the list, the value will not be received here.
  *
- * The upper limit of reply is only sent when the upper limit is specified in the model data. `max_tokens`([OutputLimit.known]) is sent. If it is not specified, the server defaults. Everyone has different opinions on it
- * (The o series only recognizes `max_completion_tokens`, some service providers have their own upper limit). When the caller only executes one tool call per round ([SingleToolCall])
- * Send requests with tools with `parallel_tool_calls: false`, which many unofficial service providers will not recognize. For such dispensable fields ([OPTIONAL_FIELDS]), the server returns 400 (or 422, such as Mistral, which does not accept redundant fields)
- * Remove it and send it again when named. This model will not be included in the future (see [withoutRejectedFields]), and the request will not fail because of them.
- * When [promptCacheKey] (the session number of the conversation) is given, `prompt_cache_key` is sent, and OpenAI will route requests for the same conversation to one place and hit the prompt word cache accordingly;
- * It is also an optional field. If the service provider does not recognize it, delete it as above.
+ * Reply to the upper limit only when the model data specifies the upper limit; if noted, use the server's default. Different interpretations of it vary
+ * (The o series only recognizes `max_completion_tokens`; some providers have their own limits.) When the caller executes only one tool call per round ([[SingleToolCall])
+ * Requests with tools `parallel_tool_calls: false` are not recognized by many unofficial service providers. These optional fields ([[OPTIONAL_FIELDS]) Server returns 400 (or 422, e.g., Mistral does not accept redundant fields)
+ * Remove the name when called and resend it; this model will not be added after that (see [withoutRejectedFields]), so the request will not fail because of them.
+ * When given [promptCacheKey] (the conversation's session number), it sends `prompt_cache_key`, and OpenAI routes requests from the same conversation to a single location to hit the prompt cache;
+ * This is also an optional field; if you don't recognize the service provider, remove it from the photo.
  */
 class OpenAiCompatModel(
     baseUrl: String,
@@ -44,14 +44,14 @@ class OpenAiCompatModel(
     override val capabilities: Capabilities,
     private val http: OkHttpClient,
     reasoningField: String? = null,
-    /** The headers carried by each request (client identification, session number required by the service provider, etc., see [ClientHeaders]); the Key header is added by the adapter itself. */
+    /** Each request is accompanied by a header (client ID, session number required by the service provider, etc., see [ClientHeaders]); The head of the Key is added by the adapter itself. */
     private val headers: Map<String, String> = emptyMap(),
-    /** The thinking intensity selected by the user (`reasoning_effort`); null is not sent. */
+    /** User-selected thinking intensity (`reasoning_effort`); null does not issue. */
     private val reasoningEffort: String? = null,
     private val keySupplier: (() -> String?)? = null,
-    /** The result of each key is handed over to the key pool for accounting: if it is rejected (429/401/403), it will bring the HTTP status code, and if it is used successfully, it will be reported (see [KeyLedger]). */
+    /** Each key result is submitted to the key pool for accounting: rejected (429/401/403) with HTTP status code, and a successful notification (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
-    /** The session number of the generated `prompt_cache_key`; null is not sent. */
+    /** Conversation session number that triggers `prompt_cache_key`; null does not issue. */
     private val promptCacheKey: String? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
@@ -59,11 +59,11 @@ class OpenAiCompatModel(
     private val declaredVia = ReasoningVia.ofField(reasoningField)
     private val json = Json { ignoreUnknownKeys = true }
     private val maxTokens = OutputLimit.known(capabilities)
-    /** Optional fields ([OPTIONAL_FIELDS]) rejected by the server and will not be sent again. Build a model for each task, and several coroutines may be used at the same time. */
+    /** Optional fields rejected by the server ([OPTIONAL_FIELDS]), and will not be sent afterward. Each task builds a model, possibly using several coroutines simultaneously. */
     private val rejectedFields: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     /**
-     * This end-point non-flowing reply recognizes "`finishReason: tool_calls`" but does not give `tool_calls`
-     * (The non-streaming channel conversion for a class of AgentScope Platform compatible endpoints is defective). After setting, all requests go through streaming, and the streaming channel is complete.
+     * The non-stream reply from this endpoint recognizes "to call the tool" (`finishReason: tool_calls`) but fails to provide [`tool_calls`
+     * (Non-streaming channel conversion for compatible endpoints in AgentScope Platform has a defect). After placement, all requests go through streaming, and the stream channel is complete.
      */
     private val streamForToolCalls = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -72,18 +72,18 @@ class OpenAiCompatModel(
     private companion object {
         val MARKABLE_ROLES = setOf("system", "user", "tool")
         val EPHEMERAL = buildJsonObject { put("type", "ephemeral") }
-        /** The last thing about SSE: it’s not finished until you receive it. */
+        /** The last SSE: only after receiving it is the end of the story. */
         const val STREAM_DONE = "[DONE]"
         const val MAX_TOKENS = "max_tokens"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
         const val PROMPT_CACHE_KEY = "prompt_cache_key"
-        /** Fields that can be used without sending and can be removed if the server does not recognize them. */
+        /** Fields that can be used without being published, and can be removed when the server does not recognize them. */
         val OPTIONAL_FIELDS = listOf(MAX_TOKENS, PARALLEL_TOOL_CALLS, PROMPT_CACHE_KEY)
     }
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        // This endpoint recognises "To call tools" without giving tool_calls (see [streamForToolCalls]): The flow channel is complete, and the traffic is not going to be allowed to be used
-        // Reissued in a current format and re-scrambled requests for this purpose, and this non-scramble request was not wasted.
+        // This endpoint acknowledges "to call the tool" but does not provide tool_calls (see [streamForToolCalls]): the streaming channel is complete,
+        // Resend it once using streaming, and change all requests to streaming, so that this non-stream request is not wasted afterward.
         if (streamForToolCalls.get()) return completeStreaming(system, messages, tools) {}
         val reply = completeOnce(system, messages, tools)
         if (reply.stopReason == StopReason.ToolUse && reply.parts.none { it is Part.ToolCall }) {
@@ -93,7 +93,7 @@ class OpenAiCompatModel(
         return reply
     }
 
-    /** A non-streaming request; when the reply is actually SSE, read it in a stream and then spell it out. */
+    /** One non-stream request; The reply actually means reading the SSE stream before sparring. */
     private suspend fun completeOnce(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         val single = SingleToolCall.active()
         val response = requestWithKeyRotation(::resolveKey, keyLedger, ::mapError) { key ->
@@ -101,7 +101,7 @@ class OpenAiCompatModel(
         }
         val (status, retryAfter, text) = response
         if (status !in 200..299) throw mapError(status, retryAfter, text)
-        // Some compatible endpoints do not follow the OpenAI default: no flow style is allowed back to SSE (self-built services are common on local, local networks). Read and spell as well, do not treat `data:` as bad.
+        // Some compatible endpoints do not follow OpenAI's defaults: even without streaming, SSE still returns (common for custom services on local and local networks). Read by stream before sparring; don't treat `data:` as bad JSON.
         if (!looksLikeEvents(text)) return parse(text)
         val stream = OpenAiStream({}, ::parseUsage, ::thinking)
         response.replay(eventsOf(text), stream::accept)
@@ -118,7 +118,7 @@ class OpenAiCompatModel(
                 stream = OpenAiStream(onText, ::parseUsage, ::thinking)
                 var raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, omit = omit, single = single, key = key), stream::accept)
                 if (raw.status == 400 && raw.body.contains("stream_options")) {
-                    // Some compatible endpoints can be streamed, but have no usage options.
+                    // Some compatible endpoints can stream generate but do not have a usage option.
                     stream = OpenAiStream(onText, ::parseUsage, ::thinking)
                     raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, includeUsage = false, omit = omit, single = single, key = key), stream::accept)
                 }
@@ -127,8 +127,8 @@ class OpenAiCompatModel(
         }
         val (status, retryAfter, text) = response
         if (status !in 200..299) {
-            // Compatible endpoints that do not support streaming can still complete the task according to the original interface; but they have switched to streaming endpoints due to the lack of tool_calls in non-streaming.
-            // If neither method works, report an error directly. Don’t resend back and forth between the two.
+            // Compatible endpoints that do not support streaming can still complete tasks using the original interface; But due to the lack of tool_calls in non-streaming, stream-based endpoints have been switched instead
+            // If neither option works, just report an error and don't resend back and forth between the two
             if (status == 400 && text.contains("stream", ignoreCase = true) && !streamForToolCalls.get()) {
                 return complete(system, messages, tools).also {
                     it.parts.filterIsInstance<Part.Text>().joinToString("") { part -> part.text }.takeIf(String::isNotEmpty)?.let(onText)
@@ -143,8 +143,8 @@ class OpenAiCompatModel(
     }
 
     /**
-     * Sent once; when the optional fields ([OPTIONAL_FIELDS]) brought this time are returned by the server with 400 or 422 (this field is not recognized, or the number exceeds the upper limit of this model),
-     * Remove it and send it again. Subsequent requests will not include it, and the server will default. Go to each field at most once. [send] received fields that are not sent this time.
+     * Issue once; This time, when the optional field ([OPTIONAL_FIELDS]) is returned by the server with 400 or 422 (not recognizing this field, or the number exceeds the model's limit),
+     * Remove it before sending it; no subsequent requests will be included, just follow the server's default. Each field can be accessed at most once. [send] Received the field that was not sent this time.
      */
     private suspend fun withoutRejectedFields(
         tools: List<ToolSpec>, single: Boolean, send: suspend (omit: Set<String>) -> RawResponse,
@@ -174,9 +174,9 @@ class OpenAiCompatModel(
             put("model", model)
             if (MAX_TOKENS !in omit) maxTokens?.let { put(MAX_TOKENS, it) }
             reasoningEffort?.let { put("reasoning_effort", it) }
-            // Think back only in the request with the tool (to think back when the tool calls one step after another); no side call without the tool is required
+            // Thinking only returns in requests with tools (think continuously as tool calls proceed step by step); Toolless bypass calls are not required
             val replayReasoning = tools.isNotEmpty()
-            // uncached messages that change every time at the end do not participate in tags: the moving cache tags fall in front of them
+            // Uncached messages that change at the end each time do not participate in tagging: moved cache tags fall before them
             val stable = messages.size - messages.takeLastWhile { it.uncached }.size
             val wire = listOf(buildJsonObject { put("role", "system"); put("content", system) }) +
                 messages.take(stable).flatMap { serialize(it, replayReasoning) }
@@ -189,7 +189,7 @@ class OpenAiCompatModel(
                 put("stream", true)
                 if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
             } else {
-                // Write not to flow: save the compatible endpoints that exist when pressing SSE back
+                // Specify not streaming: omit this item, and some compatible endpoints default to SSE by default
                 put("stream", false)
             }
         }
@@ -202,9 +202,9 @@ class OpenAiCompatModel(
     }
 
     /**
-     * Explicit caching: mark on the system prompt word (the same every time), and then mark on the last message that can be marked (caching the entire conversation up to this time,
-     * When the beginning of the next request is the same, it will be fetched from the cache). The server looks back from the mark to the same beginning, so earlier messages cannot be overwritten.
-     * If the content is a string, replace it with a text block and then mark it; assistant messages (may only be tool calls) are not marked.
+     * Explicit cache: Mark on the system prompt (always the same), then on the last message you can tag (cache the entire conversation up to this point,
+     * If the start of the next request matches it, it will be accessed from the cache). The server searches back from the marker to the same beginning, so earlier messages cannot be rewritten.
+     * If the content is a string, replace it with a block of text and label it; Assistant messages (which may only be tool calls) are not marked.
      */
     private fun withCacheMarks(wire: List<JsonObject>): List<JsonObject> {
         val last = wire.indexOfLast { (it["role"] as? JsonPrimitive)?.contentOrNull in MARKABLE_ROLES && it["content"] !is JsonNull }
@@ -230,12 +230,12 @@ class OpenAiCompatModel(
             put("name", t.name)
             put("description", t.description)
             put("parameters", try { json.parseToJsonElement(t.parametersJsonSchema) } catch (e: Exception) {
-                throw IllegalArgumentException("Parameters for tool ${t.name}", e)
+                throw IllegalArgumentException("The parameter schema of tool ${t.name} is not valid JSON", e)
             })
         }
     }
 
-    /** An internal message may be expanded into multiple online messages (tool results occupy one each, and pictures can only contain user messages). */
+    /** An internal message may expand into multiple online messages (tool results occupy one each, images can only contain user messages). */
     private fun serialize(m: Message, replayReasoning: Boolean): List<JsonObject> {
         if (m.role == Role.Assistant) return listOf(assistantJson(m, replayReasoning))
         val out = mutableListOf<JsonObject>()
@@ -277,10 +277,10 @@ class OpenAiCompatModel(
         else -> ""
     }
 
-    /** Thoughts on receipt: write down this address and the location where it was received, and recognize it during playback. */
+    /** A thought from the received message: Record this address and the location where it was received, and recognize it when playback. */
     private fun thinking(text: String, via: ReasoningVia) = Part.Thinking(text, via.tag(endpoint))
 
-    /** The thoughts and places that can be returned to this address in this assistant message: the received position from here; the fields specified in the list for unknown sources; none of them are null. */
+    /** Thoughts and where to return messages that can be sent back to this address in this assistant message: receive from here by location; Fields of unknown origin listed in a list; None of them are null. */
     private fun replayable(m: Message): Pair<String, ReasoningVia>? {
         val parts = m.parts.filterIsInstance<Part.Thinking>()
         val own = parts.mapNotNull { p -> ReasoningVia.of(p.opaque, endpoint)?.let { p.text to it } }
@@ -297,7 +297,7 @@ class OpenAiCompatModel(
         return buildJsonObject {
             put("role", "assistant")
             when {
-                // The split family wants the whole thing put back: the think piece is ahead, the text piece is behind
+                // The one that divides the block should put the entire strip back as is: the thinking block first, the text block behind
                 replay?.second == ReasoningVia.ThinkingChunks -> putJsonArray("content") {
                     addJsonObject {
                         put("type", "thinking")
@@ -320,13 +320,13 @@ class OpenAiCompatModel(
         }
     }
 
-    /** Is the entire response SSE (`data: …` one by one) or JSON. */
+    /** Is the entire response SSE (`data: …` individual items) or a single JSON? */
     private fun looksLikeEvents(body: String): Boolean {
         val head = body.trimStart()
         return head.startsWith("data:") || head.startsWith("event:")
     }
 
-    /** Split the entire SSE reply into one event; the content has been collected, and if there is a missing end mark, add one and treat it as normal. */
+    /** Break down the entire SSE response into individual events; The content has been collected; if the end mark is missing, add one and treat it as normal speech. */
     private fun eventsOf(body: String): List<String> {
         val out = mutableListOf<String>()
         val framer = SseFramer()
@@ -346,8 +346,8 @@ class OpenAiCompatModel(
             ReasoningVia.fields.firstNotNullOfOrNull { via ->
                 (msg[via.field!!] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { it to via }
             }?.let { (t, via) -> parts += thinking(t, via) }
-            // Some of the compatible endpoints (AgentScope Platform) are not-streamed with camelCase fields: text in `stringContent`, and the text is not-- it is not-- it is not-- it is not-- it is not-- it is not-- it is not-- it is not-- it is not-- it is not--- it is not-- it is not-- it is not--- it is not--- it is not--- it is not--- it is not--- it is not--- it is not---- it is not----it is not-------it is not-----it is not-------it is not------it is not-------it--it-it is not-----it-it-it-it-it-it-it-it--it-it-it----it--it----it--it-it--it
-            // `content` gives an empty string (not null), so press "Screen for Next"
+            // Some compatible endpoints (AgentScope Platform) use the camelCase field for non-streaming responses: the body is in `stringContent`,
+            // `content` gives an empty string (not null), so click 'Empty and replace with the next one'
             val content = when (val c = msg["content"]) {
                 is JsonPrimitive -> c.takeIf { !it.contentOrNull.isNullOrEmpty() } ?: msg["stringContent"]
                 else -> c ?: msg["stringContent"]
@@ -367,11 +367,11 @@ class OpenAiCompatModel(
                 parts += Part.ToolCall(
                     c["id"]!!.jsonPrimitive.content,
                     fn["name"]!!.jsonPrimitive.content,
-                    // Some adapters give empty strings to tools without parameters: as `{}`, otherwise the caller will fail to parse JSON
+                    // Some adapters give empty strings to tools without parameters: treat them as `{}`; otherwise, the caller will fail to parse them using JSON
                     fn["arguments"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "{}",
                 )
             }
-            // Idem: `finish_reason`, camelCase
+            // Same as above: Recognize `finish_reason`, also recognize camelCase's `finishReason`
             val finish = ((choice["finish_reason"] ?: choice["finishReason"]) as? JsonPrimitive)?.contentOrNull
             Refusal.check(finish == Refusal.CHAT_FINISH || !(msg["refusal"] as? JsonPrimitive)?.contentOrNull.isNullOrEmpty())
             val stop = when (finish) {
@@ -380,7 +380,7 @@ class OpenAiCompatModel(
                 "length" -> StopReason.MaxTokens
                 else -> if (parts.any { it is Part.ToolCall }) StopReason.ToolUse else StopReason.Other
             }
-            // Some models throw tools to the body: call them back, or they just rip them off, and don't turn them over to the interface (see LeakedToolMarkup)
+            // Some models will directly spit the tool call tag into the main text: first restore it as a call; if it can't be restored, peel it off. Don't hand garbled text to the interface (see LeakedToolMarkup).
             return LeakedToolMarkup.repair(ModelReply(parts, stop, parseUsage(root["usage"])))
         } catch (e: ModelError) {
             throw e
@@ -391,23 +391,23 @@ class OpenAiCompatModel(
 
     private fun parseUsage(el: JsonElement?): Usage? {
         val u = el as? JsonObject ?: return null
-        // snake_case is the writing method of OpenAI, and camelCase (non-streaming reply such as AgentScope Platform) is recognized together.
+        // snake_case is OpenAI's notation, and camelCase (non-stream replies like AgentScope Platform) are recognized together
         fun int(o: JsonObject?, vararg keys: String): Int? =
             keys.firstNotNullOfOrNull { k -> (o?.get(k) as? JsonPrimitive)?.intOrNull }
-        // Compatibility interfaces have two hit field names; whether values are available by field
+        // Compatible interfaces have two types of hit field names; Value based on whether the field exists
         val hit = int(u, "prompt_cache_hit_tokens")
         val miss = int(u, "prompt_cache_miss_tokens")
         val inT = int(u, "prompt_tokens", "promptTokens") ?: if (hit != null && miss != null) hit + miss else return null
         val outT = int(u, "completion_tokens", "completionTokens") ?: 0
         val detail = int(u["prompt_tokens_details"] as? JsonObject ?: u["promptTokensDetails"] as? JsonObject, "cached_tokens", "cachedTokens")
         val cached = maxOf(detail ?: 0, hit ?: 0).coerceAtMost(inT)
-        // completion_tokens includes thinking; some service providers report it separately in completion_tokens_details.reasoning_tokens
+        // completion_tokens Includes thinking; Some service providers report separately in completion_tokens_details.reasoning_tokens
         val reasoning = (int(u["completion_tokens_details"] as? JsonObject ?: u["completionTokensDetails"] as? JsonObject, "reasoning_tokens", "reasoningTokens") ?: 0).coerceIn(0, outT)
         return Usage(inT, outT, cached, reasoning, cacheReported = detail != null || hit != null)
     }
 }
 
-/** Chat Completions can break the name and parameters of the same tool into multiple frames. */
+/** The delta in Chat Completions can split the name and parameters of the same tool into multiple frames. */
 private class OpenAiStream(
     private val onText: (String) -> Unit,
     private val usageOf: (JsonElement?) -> Usage?,
@@ -430,8 +430,8 @@ private class OpenAiStream(
     fun accept(data: String): Boolean {
         if (data == "[DONE]") { done = true; return true }
         val root = try { json.parseToJsonElement(data).jsonObject }
-        catch (e: Exception) { throw ModelError.BadResponse("Fluid response is not legal JSON", e, inStream = true) }
-        // Some service stream requests return to 200 at the beginning of the error and retry and provide for them by type of error
+        catch (e: Exception) { throw ModelError.BadResponse("Streaming responses are not valid JSON", e, inStream = true) }
+        // Some service stream requests return 200 when the error starts and require retry and backup based on the error type
         ModelHttp.streamError(root)?.let { throw it }
         chunks++
         usageOf(root["usage"])?.let { usage = it }
@@ -463,7 +463,7 @@ private class OpenAiStream(
         return done
     }
 
-    /** When thinking about a reply, only the location received first will be recorded (the same company will not change locations; only one copy will be recorded when both fields are given). */
+    /** In one reply, I only remember the location of the first reply (the same store won't change locations; If both fields are given, only one copy is recorded). */
     private fun appendThinking(t: String, via: ReasoningVia) {
         if (t.isEmpty()) return
         if (thinkingVia == null) thinkingVia = via
@@ -473,20 +473,20 @@ private class OpenAiStream(
     private fun appendVisible(t: String) {
         if (t.isEmpty()) return
         visible.append(t)
-        // And the preview is also stripped: when the model throws the tool in the text, don't let the user watch the code flow
+        // Preview it first: when the model spits tool call marks into the main text, don't let users watch the garbled text flow
         onText(LeakedToolMarkup.stripMarkup(visible.toString()))
     }
 
     fun finish(): ModelReply {
-        // Copy finish_reason. Even if you answer complete: some compatible endpoints do not send [DONE]. Neither is connected to a cut-off
+        // Received finish_reason Even if the reply is complete: some compatible endpoints do not send [DONE]. Neither connection was interrupted midway
         if (!done && reason == null) throw ModelError.StreamCut()
-        if (chunks == 0) throw ModelError.BadResponse("Fluent response has no content", inStream = true)
+        if (chunks == 0) throw ModelError.BadResponse("Stream response contains no content", inStream = true)
         Refusal.check(refused || reason == Refusal.CHAT_FINISH)
         val parts = buildList<Part> {
             thinkingVia?.takeIf { thinking.isNotEmpty() }?.let { add(thinkingOf(thinking.toString(), it)) }
             if (visible.isNotEmpty()) add(Part.Text(visible.toString()))
             calls.values.forEach { c ->
-                if (c.name.isEmpty() || c.id.isEmpty()) throw ModelError.BadResponse("Tool Call Stream Missing Name or Numbering", inStream = true)
+                if (c.name.isEmpty() || c.id.isEmpty()) throw ModelError.BadResponse("The tool call flow is missing a name or number", inStream = true)
                 add(Part.ToolCall(c.id.toString(), c.name.toString(), c.args.toString().ifEmpty { "{}" }))
             }
         }
@@ -501,8 +501,8 @@ private class OpenAiStream(
 }
 
 /**
- * Compatible interface where to put thinking: [field] is the field name on the assistant message; [ThinkingChunks] is `content` as a chunked array, thinking in the `thinking` block.
- * What is recorded in [Part.Thinking.opaque] is `{"endpoint":…,"via":…}`.
+ * Where to place the compatibility interface's thinking: [field] is the field name in the assistant message; [ThinkingChunks] is `content` as a block array, thinking inside `thinking` blocks.
+ * Entries in [Part.Thinking.opaque] are `{"endpoint":…,"via":…}`.
  */
 internal enum class ReasoningVia(val wire: String, val field: String?) {
     ReasoningContent("reasoning_content", "reasoning_content"),
@@ -512,12 +512,12 @@ internal enum class ReasoningVia(val wire: String, val field: String?) {
     fun tag(endpoint: String): String = buildJsonObject { put("endpoint", endpoint); put("via", wire) }.toString()
 
     companion object {
-        /** The several types placed on the message field are recognized in this order (if both are given, take `reasoning_content`). */
+        /** The types placed in the message field are identified in this order (both are given as `reasoning_content`). */
         val fields = listOf(ReasoningContent, Reasoning)
 
         fun ofField(name: String?): ReasoningVia? = fields.firstOrNull { it.field == name }
 
-        /** [opaque] is the position given when thinking received from [endpoint]; if it comes from elsewhere and cannot be recognized, it is null. */
+        /** [opaque] is the position given when a thought is received from [endpoint]; Those from elsewhere that are unrecognizable are null. */
         fun of(opaque: String?, endpoint: String): ReasoningVia? {
             val o = opaque?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
             if ((o["endpoint"] as? JsonPrimitive)?.contentOrNull != endpoint) return null
@@ -527,7 +527,7 @@ internal enum class ReasoningVia(val wire: String, val field: String?) {
     }
 }
 
-/** When `content` is a block array: the `text` block is spelled into answer, and the `thinking` block (with a `text` block inside) is spelled into thinking. I don’t recognize other blocks. */
+/** When `content` is a block array: `text` block forms an answer, `thinking` block (which contains another `text` block) forms thinking. No other pieces are recognized. */
 private class ContentChunks(val text: String, val thinking: String) {
     companion object {
         fun of(content: JsonArray): ContentChunks {

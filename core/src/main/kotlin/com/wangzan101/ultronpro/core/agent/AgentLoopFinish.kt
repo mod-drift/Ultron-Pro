@@ -22,11 +22,11 @@ import kotlinx.coroutines.selects.select
 import com.wangzan101.ultronpro.core.agent.AgentLoop.Companion.VERIFYING_NOTE
 import com.wangzan101.ultronpro.core.agent.AgentLoop.Companion.UNCONFIRMED_NOTE
 
-//Agent loop: end, interruption, diversion and final wheel
+// Agent cycle: end, interrupt, reroute, and finish cycle
 /**
- * The reply without the call has been recorded in the history and displayed. At this time, there is an interruption: connect the interruption and continue (return true).
- * Keep the reply on the screen: the real-time text on the interface will be cleared as soon as the next step starts, so send `reply_finished_before_steer` and hang it above the interrupt.
- * If there is no interruption, return false and do nothing.
+ * Replies without calls have already been recorded in the history and displayed. At this point, there is an interjection: continue the interjection (returns true).
+ * Keep the reply on the screen: Next, the live text on the interface will be cleared at the start, so send `reply_finished_before_steer` to hang it above the interjection.
+ * No interjection returns false, nothing is done.
  */
 internal suspend fun AgentLoop.keepFinished(history: MutableList<Message>, inbox: RunInbox?): Boolean {
     val steers = inbox?.takeSteers().orEmpty()
@@ -34,13 +34,13 @@ internal suspend fun AgentLoop.keepFinished(history: MutableList<Message>, inbox
     val current = _state.value as? TaskState.Running
     val shown = current?.preview?.trim()
     if (current?.preview != null) _state.value = current.copy(preview = null)
-    // No truncation: This is a complete answer, and the interface should display the full text as if there were no interruptions (the length is inherently constrained by the upper limit of model output)
+    // No truncation: This is a complete answer. The interface should display the full text just like when there was no interruption (the length is naturally limited by the model's output limit).
     if (!shown.isNullOrEmpty()) emit(RunEvent.State(now(), RunEvent.State.REPLY_FINISHED_BEFORE_STEER, Redactor.text(shown)))
     appendSteers(history, steers)
     return true
 }
 
-/** Interrupting only cancels the waiting model request (this step is not written into the history, and the next step is to ask again with the interruption); the tool call is completed by itself after entering the execution entrance. */
+/** Interjection only cancels the waiting model request (this step does not write it to history; next step asks again with the interjection); After the tool call enters the execution entry, it completes it automatically. */
 internal suspend fun AgentLoop.routedOrRedirect(
     inbox: RunInbox?, history: List<Message>, specs: List<ToolSpec>, track: StepTrack, step: Int, restarted: (Long) -> Unit,
     onText: ((String) -> Unit)?,
@@ -59,9 +59,9 @@ internal suspend fun AgentLoop.routedOrRedirect(
 }
 
 /**
- * Interrupted and removed the request in step [step]: the text that the user has seen (preview on the interface) is recorded in history as a text-only reply,
- * Then comes the interjection, and what the model sees next is the same as what the user sees. Remember nothing when you don’t see the words or interrupt.
- * The thinking content and partial tool calls are not in the preview. The words on the interface are cleared here, and the `reply_interrupted` event is hung above the interruption.
+ * The interjection removed the request from step [step]: the text already seen by the user (the preview on the interface) was recorded as a text-only reply in the history,
+ * Then comes the interjection, and the next thing the model sees is exactly what the user sees. If you don't see the words or interrupt, you don't remember anything.
+ * Thoughts and half-tool calls are not originally in the preview. The text on the interface is cleared here, replaced by the `reply_interrupted` event hanging above the interjection.
  */
 internal suspend fun AgentLoop.keepInterrupted(history: MutableList<Message>, inbox: RunInbox?, step: Int) {
     val steers = inbox?.takeSteers().orEmpty()
@@ -77,8 +77,8 @@ internal suspend fun AgentLoop.keepInterrupted(history: MutableList<Message>, in
 }
 
 /**
- * The operation that the user agreed to but has not used yet, or the follow-up question that was answered ([answered] is that question, and if he did something else afterwards, it is null): answer the following that is still owed before handing over;
- * None are null.
+ * The action the user agreed to but hasn't used yet, or the follow-up question answered ([answered] is that question, and if something else is done afterward, it's null): Answering the unresolved follow-up before handing it over;
+ * None of them are null.
  */
 internal fun AgentLoop.owedFollowUp(answered: String?): String? {
     confirmations?.granted?.let { r ->
@@ -89,12 +89,12 @@ internal fun AgentLoop.owedFollowUp(answered: String?): String? {
 }
 
 /**
- * The reply in step [step] does not adjust the tool. The text [reply] is the final answer: check by risk ([AnswerReview]), and the source is found in the code.
- * If the check is not correct: if it can be returned ([history] is not null, and this task has not been returned yet), remind the model once, return null and continue;
- * Otherwise, it will be handed over as usual, and the missing parts will be marked as unconfirmed. [facts] is the task status to be checked (see [ReviewFacts]).
+ * The reply in step [[step] didn't use the tool; the text [reply] is the final answer: check by risk ([[AnswerReview]), source found in code.
+ * If verification fails: it can return ([history] is not null, and this task has not been reverted before), then it reminds the model once and returns null to continue;
+ * Otherwise, hand it over as usual, marking the missing spots as unconfirmed. [facts] is the status of the task to be checked (see [ReviewFacts]).
  */
 internal suspend fun AgentLoop.conclude(task: String, reply: String, step: Int, facts: ReviewFacts, history: MutableList<Message>?): TaskState? {
-    // The text was written next to the last call, and the answer was "as above": "Come back and hand it over."
+    // The main text was written next to the last call, with only one sentence left in the reply: 'Take it back and hand it over together (see [AnswerCarry])
     val answer = AnswerCarry.merge(carriedBody, reply)
     if (!reviewFinalAnswer) {
         val sources = review.sourcesOnly(task, answer, media)
@@ -118,8 +118,8 @@ internal suspend fun AgentLoop.conclude(task: String, reply: String, step: Int, 
 }
 
 /**
- * After the number of steps is used up, the final round is given, and only the tool is left. end_not_done: answer with text after you have finished (check as usual, but will not return it, and mark the unconfirmed ones as unconfirmed),
- * What did you say you had? This round was empty.
+ * After using up the steps, give one last round, and the tool only end_not_done: after finishing, answer in text (check as usual, but no returns; if not matched, mark it as unconfirmed).
+ * If you can't do it, honestly state what you checked. If nothing is given (or cut) in this round, it counts as a full move.
  */
 internal suspend fun AgentLoop.finalTurn(
     task: String, history: MutableList<Message>, specs: List<ToolSpec>, step: Int, labels: Map<String, String>, place: Place?, recorder: ActionRecorder,
@@ -157,7 +157,7 @@ internal suspend fun AgentLoop.finalTurn(
             model = used.name, role = if (caller.recordRoles) caller.roleOf(used) else null,
             group = caller.groupOf(used), repliedAtMs = repliedAtMs,
         ))
-        // The end-of-pipe model may also receive a plugin when it is being generated.
+        // The finishing model may also receive a interruption while it is being generated. You can reanswer up to two times, and the rest will be given to the next task.
         if (attempt < 2 && inbox?.hasSteers() == true) {
             if (!calls.isEmpty) history += calls.results()
             if (keepFinished(history, inbox)) return@repeat
@@ -171,7 +171,7 @@ internal suspend fun AgentLoop.finalTurn(
             return conclude(task, text, step, facts, history = null)!!
         }
         val started = now()
-        // We're just giving up. We're not changing the phone
+        // All that's left is to give up, not change your phone
         val exec = tools.executeRead(call)
         recorder.result(step, call.name, tools.verb(call.name), exec.content, exec.record, null, null, now() - started, "model", call.id)
         return StopRules.afterFinalTurn(exec.outcome, maxSteps)

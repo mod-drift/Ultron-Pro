@@ -199,7 +199,7 @@ class SttSelectionControllerTest {
         return seen
     }
 
-    @Test fun `self-hosted streaming recognition speaks the language set on the service, and none when it is left on automatic`() {
+    @Test fun `self-hosted streaming recognition speaks the language set on the service and none when it is left on automatic`() {
         fun funAsr(language: String) = VoiceModel("s", "m", "M", stt = SttBinding(SttProtocol.FunAsrStreaming, endpoint = "ws://h:1", language = language))
         // No: no language specified, no caller (interface language)
         assertEquals("", spokenLanguage(funAsr(""), "zh-CN"))

@@ -39,21 +39,21 @@ import com.wangzan101.ultronpro.core.screen.uistate.withPortRef
 
 private const val KEYCODE_ENTER = 66
 
-/** Enter and clear the additional parameters: the coordinates of a point (ref can also be @vN found by looking at the picture). When the tree cannot read the input box, type directly to that point. */
+/** Enter and clear additional parameters: coordinates of a point (ref can also be found by looking at the @vN). If the tree cannot read the input box, type directly to that point. */
 private val POINT_ARGS = mapOf(
     "x" to int("Instead of a ref: the input box's point (e.g. a visibleText center), tapped before typing. $COORD", 0, 999),
     "y" to int(COORD, 0, 999),
 )
 
-/** Where to type: an element (number) in the tree, or a point (pixel; [located] is found by looking at the picture @vN, not null). */
+/** Where to type: elements in the tree (number), or a point (pixel; [located] is the @vN found by looking at the image, not null). */
 private sealed interface FieldAim {
     data class Ref(val ref: Pair<String, String>?) : FieldAim
     data class Point(val x: Int, val y: Int, val located: String?) : FieldAim
 }
 
 /**
- * Determine where to type according to parameters: when no point is given, it is the number (or the frame where the focus is); when coordinates or @vN are given, it is the point. @vN must match the picture when found.
- * Unavailable @vN failure result returned to the model.
+ * Specify where to type according to parameters: if no dot is given, it is numbered (or the box where the focus is located); When coordinates or @vN are given, that point is the point; @vN must match the image when found.
+ * Unavailable @vN returns failure results to the model.
  */
 private suspend fun aim(a: Args, ctx: ToolContext): Pair<FieldAim?, ToolExecution?> {
     val ref = a.ref(located = true)
@@ -72,7 +72,7 @@ private suspend fun aim(a: Args, ctx: ToolContext): Pair<FieldAim?, ToolExecutio
     return FieldAim.Ref(ref) to null
 }
 
-/** Type on the point found when looking at the picture, and when clearing it, write what you are looking for in the result; mark the points without supporting evidence. */
+/** When typing or clearing the points found in the picture, write what you are looking for in the results; Highlight unsupported points. */
 private fun located(ctx: ToolContext, aim: FieldAim?, r: ToolExecution): ToolExecution {
     val ref = (aim as? FieldAim.Point)?.located ?: return r
     val info = ctx.locatedInfo[ref] ?: return r
@@ -80,12 +80,12 @@ private fun located(ctx: ToolContext, aim: FieldAim?, r: ToolExecution): ToolExe
     return if (extra.isEmpty()) r else r.with(content = JsonObject(r.content + extra))
 }
 
-/** Input (it may be sent when bringing back the carriage, it must be judged irreversible according to the target). */
+/** Input (may be sent when pressing Enter, but must be determined as irreversible by target). */
 internal class TypeText(f: ScreenFamily) : ScreenTool(f, "type_text") {
     override val verb = Verb.TypeText
     override val batchable = true
     override val routable = f.routable
-    override val label = "Enter Text"
+    override val label = "Enter text"
     override val risk = Risk.External
     override val gateTarget = GateTarget.Enter
     override val showsScreenAfter = true
@@ -124,7 +124,7 @@ internal class TypeText(f: ScreenFamily) : ScreenTool(f, "type_text") {
             put("recoverable", true)
         })
         val switched = typed.appSwitched
-        // If you can't read it back, you can't press the car: you can send something you didn't get in there; you can call another App when you're cut off
+        // If you can't read back, don't press Enter: you might submit content that didn't enter it; When the front end is cut off, pressing Enter will redirect to another app
         val pressEnter = enter && v != Verification.UNKNOWN && switched == null
         if (pressEnter) {
             val k = screen.pressKey(KEYCODE_ENTER)
@@ -150,7 +150,7 @@ internal class TypeText(f: ScreenFamily) : ScreenTool(f, "type_text") {
 
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = refTarget(o, r, ctx.lastSnapshot) ?: pointTarget(o)
 
-    // Only words entered are written when the port expressly states that they are not password frames
+    // Only when the port explicitly states it is not a password box will the input text be written
     override fun logTyped(o: JsonObject, r: ToolExecution) =
         o.argStr("text")?.takeIf { r.content["secret"] == JsonPrimitive(false) }?.let { "「${it.take(40)}」" }
 }
@@ -159,7 +159,7 @@ internal class ClearText(f: ScreenFamily) : ScreenTool(f, "clear_text") {
     override val verb = Verb.ClearText
     override val batchable = true
     override val routable = f.routable
-    override val label = "Empty Input Box"
+    override val label = "Clear the input box"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val reportsEffect = true
@@ -179,5 +179,5 @@ internal class ClearText(f: ScreenFamily) : ScreenTool(f, "clear_text") {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = refTarget(o, r, ctx.lastSnapshot) ?: pointTarget(o)
 }
 
-/** The object written in the action list when typing on the coordinate point and clearing it. */
+/** Objects listed in the action list when typing or clearing coordinate points. */
 private fun pointTarget(o: JsonObject): String? = o["x"]?.let { x -> "${x},${o["y"]}" }

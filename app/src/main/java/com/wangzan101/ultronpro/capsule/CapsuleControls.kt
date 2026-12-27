@@ -41,7 +41,7 @@ object CapsuleEdge {
         else -> current.kind != CapsuleKind.Idle && current != previous
     }
 
-    /** The edge semicircle only displays dynamic light effects during task execution (and there is nothing for you to deal with); standby, other conditions, results, etc. remain quiet. */
+    /** The edged semicircle only displays dynamic light effects when the task is being executed (and there is nothing for you to deal with); standby, other conditions, results, etc. remain quiet. */
     fun showsRunningGlow(kind: CapsuleKind, needs: Int = 0): Boolean =
         kind == CapsuleKind.Running && needs == 0
 
@@ -52,7 +52,7 @@ object CapsuleEdge {
     /**
      * Where to place the window when it is hidden: The window is always as big as a star ([extra] is the section wider than the semicircle), and the entire window is moved out of the screen.
      * Leave only the semicircle attached to the solid edge. The part outside the screen cannot be clicked and will not block the app below; the window size remains unchanged from beginning to end.
-     * Only move the position when dragging it out, the system will not run the window zoom transition, and the capsule will follow you from the first frame.
+     * When dragging it out, it only moves the position. The system will not run the window zoom transition, and the capsule will follow you from the first frame.
      */
     fun tuckedOffset(side: DockSide, area: DockArea, room: Int, extra: Int): Int = offset(side, area, room) - extra
 }

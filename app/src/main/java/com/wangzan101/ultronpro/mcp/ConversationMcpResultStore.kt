@@ -7,8 +7,8 @@ import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 import java.util.UUID
 
 /**
- * The long results of external MCP tools and the binary data (pictures, audios, files) in the results are written into the current task workspace, and the model can be read using tools such as read_file.
- * Only write `mcp-results/`, server/tool in the file name only retains safe characters.
+ * Long results from external MCP tools and binaries (images, audio, files) from the results are written to the current task workspace, and the model can be read using tools like read_file.
+ * Only write `mcp-results/`, and only keep the security character in server/tool in the filename.
  */
 class ConversationMcpResultStore(
     private val dirs: SandboxDirs,
@@ -42,7 +42,7 @@ class ConversationMcpResultStore(
             "text/plain" to "txt", "text/csv" to "csv", "text/html" to "html",
         )
 
-        /** Give the extension name according to mime, so that tools such as read_file / picture viewing / playback can recognize the type; if you don’t know it, use bin. */
+        /** Assign extensions to mime so that read_file, View, or Play tools can recognize the type; If you don't recognize it, use bin. */
         internal fun extension(mimeType: String): String =
             EXTENSIONS[mimeType.substringBefore(';').trim().lowercase()] ?: "bin"
     }

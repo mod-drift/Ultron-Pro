@@ -68,8 +68,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * 「<Service provider> · All Models":The search box is fixed below the top bar,Lists only roll down(Models are often typed as needed);Reset right top corner once.
- * The point model also pops up "used"
+ * "<Service providers> · " All Models": The search box is fixed below the top bar, and the list only scrolls below (layout as needed when there are many models); Refresh the top right corner and relist it again.
+ * The dot model also pops up with "Use."
  */
 @Composable
 fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
@@ -112,14 +112,14 @@ fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActio
     using?.let { model -> UseAsSheet(ui, p, model, actions, onDismiss = { using = null }) }
 }
 
-/** When a card is split into lazy-loaded rows, the rounded corners of each row: the first row is rounded at the top, and the last row is rounded at the bottom. */
+/** When a card is split into rows for lazy loading, the rounded corners of each row are: first row top rounded, last row bottom rounded. */
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = UltronProRadius.Card
     return RoundedCornerShape(topStart = if (i == 0) r else 0.dp, topEnd = if (i == 0) r else 0.dp,
         bottomStart = if (i == n - 1) r else 0.dp, bottomEnd = if (i == n - 1) r else 0.dp)
 }
 
-/** One line of model: model name (same width) and label. The right side indicates what purpose it is working for. */
+/** Model row: model name (monospaced) and label, with the right side indicating what purpose it is working for. */
 @Composable
 internal fun ModelListRow(o: ModelOption, ui: ModelSetupUi, providerId: String, first: Boolean, onClick: () -> Unit) {
     Column {
@@ -140,19 +140,19 @@ internal fun ModelListRow(o: ModelOption, ui: ModelSetupUi, providerId: String, 
 }
 
 /**
- * Click a model and open the "used" panel from the bottom. It's for the dialogue, and it's called: the main model is tested once
- * (Those that have passed will not be tried again, see [ModelSetupViewModel.useFromProvider]), the progress and reasons are displayed below, and those that have failed will not be changed.
+ * After clicking on a model, open the "Use" panel from the bottom (hand-filled models are also fine). The above is for dialogs. Click and use: try calling the main model once
+ * (If you have passed, do not attempt again; see [ModelSetupViewModel.useFromProvider]), progress and reasons are shown below; if you fail, do not change.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: ProviderDetailActions, onDismiss: () -> Unit) {
     val c = UltronProTheme.colors
     val option = ui.options(p).firstOrNull { it.id == model }
-    // It says that a model that ULTRON-PRO does not speak (e.g. read only) is not given to the chosen dialogue; hand-filled (not in the directory) is used to dialogue model and then tested for call
+    // Models specified in the catalog that ULTRON-PRO will not speak (such as reading aloud) will not be selected for dialogue use; The hand-filled (not in the directory) is first used as the dialogue model, and when selected, try calling validation
     val chatCapable = option != null || p.models.orEmpty().none { it.id == model }
     val pick = ui.manualPick[p.id]
     val running = pick == ListState.Running
-    //The results of the last save and trial call saved elsewhere are not brought in.
+    // The results saved or tried elsewhere last time are not brought in
     LaunchedEffect(p.id, model) { actions.clearPick() }
     UltronProSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp).testTag("use-as")) {
@@ -169,7 +169,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
                     )
                 }
             } else {
-                // The directory shows a model of a different interface: no dialogue
+                // Models with only other interfaces listed in the directory: Dialogue purpose not listed (setting it won't do anything)
                 FooterNote(tr(R.string.model_not_chat_capable), Modifier.testTag("use-as-not-chat-capable"))
             }
             when {

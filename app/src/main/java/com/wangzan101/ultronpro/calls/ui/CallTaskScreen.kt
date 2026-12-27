@@ -64,10 +64,10 @@ internal class CallTaskDraft {
     var questions by mutableStateOf("")
     var context by mutableStateOf("")
     var constraints by mutableStateOf("")
-    /** The category of this call ([PhoneCallScene.id]), when applying a call template with category; empty = none. */
+    /** The category of this call ([PhoneCallScene.id]) is provided when applying a call template with category; empty = none. */
     var scene by mutableStateOf("")
     var simOverride by mutableStateOf<String?>(null)
-    /** When the number comes from the address book or template, the contact name and the current number; if the number is changed to something else, the name will no longer be displayed. It is only used for display, not for dialing tasks. */
+    /** When the number comes from the address book or template, the contact name and the current number will be used; if the number is changed to something else, the name will no longer be displayed. It is only used for display, not for dialing tasks. */
     private var contact by mutableStateOf("")
     private var contactNumber by mutableStateOf("")
 
@@ -89,11 +89,11 @@ internal class CallTaskDraft {
         get() = number.isNotEmpty() || goal.isNotEmpty() || questions.isNotEmpty() ||
             context.isNotEmpty() || constraints.isNotEmpty() || scene.isNotEmpty()
 
-    /** Applying [t] will replace the already written tasks (the number is not counted). */
+    /** Will applying [t] replace the already written tasks (numbers are not counted). */
     fun wouldReplaceTask(t: CallTemplate): Boolean =
         (goal.isNotBlank() && goal.trim() != t.task.trim()) || questions.isNotBlank() || context.isNotBlank() || constraints.isNotBlank()
 
-    /** The number saved in the template is different from the filled-in number: before applying, you need to ask whether the number should be changed. */
+    /** The number saved in the template is different from the number already filled in: before applying, you need to ask whether the number should be changed. */
     fun templateNumberConflict(t: CallTemplate): Boolean =
         t.number.isNotBlank() && number.isNotBlank() && CallPolicy.outgoingNumber(number) != CallPolicy.outgoingNumber(t.number)
 
@@ -212,7 +212,7 @@ internal fun CallTaskScreen(
     val contextLength = draft.context.trim().length
     val constraintsLength = draft.constraints.trim().length
     val preferred = state.simOptions.firstOrNull { it.id == config.defaultOutgoingSimId }
-    // I don't have a card line, I'm gonna use this card
+    // There is no card selection line on single-SIM mobile phones. If you change the card you remember, you can use this one directly.
     val sim = CallPolicy.chooseOutgoingSim(state.simOptions, draft.simOverride, config.defaultOutgoingSimId)
         ?: state.simOptions.singleOrNull()
     val missingSim = stringResource(R.string.calls_task_pick_sim)
@@ -222,7 +222,7 @@ internal fun CallTaskScreen(
 
     feedback?.let { CallFeedback(it) }
     val numberError = draft.number.isNotBlank() && number == null
-    //Select a number from the address book (system selector, no address book permission required); when you select a number that cannot be dialed, say something below the number
+    // Select a number from the address book (system selector, address book permission is not required); when you select a number that cannot be dialed, say something below the number
     var pickProblem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(draft.number) { pickProblem = null }
     val noPicker = stringResource(R.string.calls_pick_contact_none)
@@ -273,7 +273,7 @@ internal fun CallTaskScreen(
         }
     }
 
-    //Three options are collected in one line; the filled-in draft (for example, reused from the record) is directly expanded
+    // Three options are collected in one line; filled in drafts (such as reusing from records) are directly expanded
     val filledExtras = listOf(questions.isNotEmpty(), draft.context.isNotBlank(), draft.constraints.isNotBlank()).count { it }
     val anyExtra = filledExtras > 0
     var extrasOpen by rememberSaveable { mutableStateOf(false) }
@@ -310,7 +310,7 @@ internal fun CallTaskScreen(
         }
     }
 
-    // Phone voice is in the phone settings; the cards are available only on the double-card cell phone
+    // Call voice is in the phone settings; outgoing card only needs to be selected on dual-SIM phones.
     if (state.simOptions.size > 1) GroupCard(Modifier.padding(top = 12.dp)) {
         val simValue = when {
             sim != null -> sim.label
@@ -376,7 +376,7 @@ internal fun CallTaskScreen(
 }
 
 /**
- * Input row in the group: icon block on the left, borderless input box on the right ([placeholder] is displayed when empty), and a line of red text below when an error occurs.
+ * Input lines in the group: icon block on the left, borderless input box on the right (displays [placeholder] when empty), and a line of red text below when an error occurs.
  * Shares a left line with [ListRow] in the same group.
  */
 @Composable
@@ -527,7 +527,7 @@ private fun CallFieldRow(
 private fun CallFieldRowFrame(
     icon: ImageVector, empty: Boolean, placeholder: String, single: Boolean, error: String?,
     trailing: (@Composable () -> Unit)? = null,
-    /** A line of gray text below the input box (the contact name corresponding to the number); if there is an error, an error will be displayed. */
+    /** There is a line of gray text below the input box (the contact name corresponding to the number); if there is an error, an error will be displayed. */
     note: String? = null,
     field: @Composable () -> Unit,
 ) {

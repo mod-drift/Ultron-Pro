@@ -14,7 +14,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
-/** Pricing of DeepSeek official interface: RMB; during peak hours on weekdays in Beijing time, the peak price may be used, and the period is recorded as [PEAK]. */
+/** Pricing for the official DeepSeek interface: RMB; During peak hours on Beijing Standard Time weekdays, the peak price may be used, and the time period may be recorded as [PEAK]. */
 object DeepSeekTariff : Tariff {
     override val id = "deepseek"
     override val currency = "CNY"
@@ -27,7 +27,7 @@ object DeepSeekTariff : Tariff {
 
     override fun bucket(time: Instant): Int {
         val local = time.atZone(china)
-        // The nominal peak of the working day may also be official holidays, calculated separately at two rates.
+        // Nominal peak hours on weekdays may also be statutory holidays, calculated separately at two prices.
         val peak = local.dayOfWeek.value <= 5 && peakWindows.any { (from, to) -> local.toLocalTime() >= from && local.toLocalTime() < to }
         return if (peak) PEAK else OFF_PEAK
     }
@@ -36,7 +36,7 @@ object DeepSeekTariff : Tariff {
 }
 
 class DeepSeekPriceTable private constructor(private val models: Map<String, Pair<Rates, Rates>>) : PriceTable {
-    /** There are only idle prices during idle periods; possible peak periods are between idle prices and peak prices. */
+    /** During free periods, only free prices are available; Possible peak periods are between the idle price and the peak price. */
     override fun rates(model: String, bucket: Int): Pair<Rates, Rates>? = models[model]?.let { (offPeak, peak) ->
         if (bucket == DeepSeekTariff.PEAK) offPeak to peak else offPeak to offPeak
     }
@@ -44,8 +44,8 @@ class DeepSeekPriceTable private constructor(private val models: Map<String, Pai
     companion object {
         private val directUrls = setOf("https://api.deepseek.com", "https://api.deepseek.com/v1", "https://api.deepseek.com/anthropic")
         private val modelId = Regex("(deepseek-[a-z0-9-]+)(?:\\([0-9]+\\))?")
-        private val yuan = Regex("([0-9]{1,7}(? \\.[0-9]{1,8}) Dollar?")
-        private val peakPolicy = Regex("Monday to Friday Beijing Time [([] does not include Chinese official holidays[]] 9:00[-/] 12:00, 14:00[-/] 18:00 is the peak time period")
+        private val yuan = Regex("([0-9]{1,7}(?:\\.[0-9]{1,8})?)\u5143")
+        private val peakPolicy = Regex("\u5317\u4eac\u65f6\u95f4\u5468\u4e00\u81f3\u5468\u4e94[\uff08(]\u4e0d\u542b\u4e2d\u56fd\u6cd5\u5b9a\u8282\u5047\u65e5[\uff09)]9:00[-\u2013]12:00\u300114:00[-\u2013]18:00\u4e3a\u9ad8\u5cf0\u65f6\u6bb5")
 
         fun isOfficialEndpoint(baseUrl: String): Boolean = baseUrl.trim().toHttpUrlOrNull()?.toString()?.trimEnd('/') in directUrls
 
@@ -63,14 +63,14 @@ class DeepSeekPriceTable private constructor(private val models: Map<String, Pai
                 if (row.size != header.size) return null
                 val category = row[1].filterNot(Char::isWhitespace)
                 val meter = when {
-                    category.startsWith("Millions of tokens input") && "Cache Uncut" in category -> 1
-                    category.startsWith("Millions of tokens input") && "Cache" in category -> 0
+                    category.startsWith("Millions of tokens input") && "Cache missed" in category -> 1
+                    category.startsWith("Millions of tokens input") && "Cache hit" in category -> 0
                     category == "Millions of tokens output" -> 2
                     else -> return null
                 }
                 val peak = when (row[2]) {
-                    "peak hours" -> true
-                    "idle period" -> false
+                    "During peak hours" -> true
+                    "Downtime" -> false
                     else -> return null
                 }
                 val amounts = row.drop(3).map { yuan.matchEntire(it)?.groupValues?.get(1)?.toBigDecimalOrNull() ?: return null }
@@ -84,7 +84,7 @@ class DeepSeekPriceTable private constructor(private val models: Map<String, Pai
                 id to (at(false) to at(true))
             }.toMap().toMutableMap()
             rates["deepseek-flash"]?.let { flash ->
-                if ("At Flash prices" in compact) {
+                if ("Billed at Flash rates" in compact) {
                     for (alias in listOf("deepseek-v4-flash", "deepseek-v4-flash-vision-exp")) {
                         if ("`$alias`" in markdown) rates.putIfAbsent(alias, flash)
                     }
@@ -95,7 +95,7 @@ class DeepSeekPriceTable private constructor(private val models: Map<String, Pai
     }
 }
 
-/** The price list is published by the official website. When a single read fails, the verified price list will be used for a short period of time. */
+/** The price list is published on the official website. When a single read fails, the verified price list is reused for a short time. */
 class DeepSeekPriceCache(http: OkHttpClient, private val now: () -> Instant = Instant::now) {
     private val http = http.newBuilder().followRedirects(false).callTimeout(1500, TimeUnit.MILLISECONDS).build()
     private val mutex = Mutex()

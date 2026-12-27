@@ -23,13 +23,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Turn a scroll wheel selector (time, date, region...) to a value: a call to turn the position in the port (enter if you can enter, scroll if you can scroll without obstacles,
- * If it doesn’t work, just drag it one higher than the previous one. You don’t need to model the model one by one. If it cannot be transferred, the value displayed at this moment will be reported accordingly.
+ * Put a scroll selector (time, date, region......) Go to a value: one call in the port to the right position (input if possible, roll without obstacles,
+ * If not, just drag by the 'one bar higher level'), don't use the model to check frame by frame. If it cannot be turned, the current displayed value is reported as it is.
  */
 internal object SetWheel : PhoneTool {
     override val verb = Verb.SetWheel
     override val batchable = true
-    override val label = "Dial Wheel"
+    override val label = "Flip the scroll wheel"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val reportsEffect = true

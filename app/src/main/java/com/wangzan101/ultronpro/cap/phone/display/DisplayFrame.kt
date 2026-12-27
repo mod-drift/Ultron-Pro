@@ -6,8 +6,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 
 /**
- * The system rotates the logical image from clockwise to a fixed physical buffer; reverses back, allowing previews, PNG and OCR to use the applied logical coordinates.
- * Draws the target size without a full-size middle map for each preview; the source rectangle does not contain ImageReader line fill.
+ * The system rotates the logical screen clockwise to a fixed physical buffer; Reverse backward so that preview, PNG, and OCR all use the app's logical coordinates.
+ * Draw directly to the target dimensions, without creating a full-size intermediate image for each preview; The source rectangle does not contain line padding from ImageReader.
  */
 internal fun uprightDisplayFrame(
     buffer: Bitmap,

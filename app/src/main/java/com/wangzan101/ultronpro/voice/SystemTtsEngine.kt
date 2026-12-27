@@ -6,12 +6,12 @@ import android.speech.tts.UtteranceProgressListener
 import java.io.File
 import java.util.Locale
 
-/** The result of setting the timbre by name: it is used, this engine does not have this timbre (or the timbre data is not installed), and the engine has an error. */
+/** The result of setting the timbre by name: it is used, this timbre does not exist in this engine (or the timbre data is not installed), and the engine error occurs. */
 enum class SystemVoiceResult { Applied, NotOffered, Failed }
 
 /**
- * A one-time facade for system [TextToSpeech]. Each synthesis operation creates a new engine and [shutdown] it when used.
- * So the engine is made into an injectable interface: the JVM test uses a fake engine to drive the synthetic state machine, and the real machine touches [TextToSpeech].
+ * A one-time facade for system [TextToSpeech]. Each synthesis operation creates a new engine, which is [shutdown] when used.
+ * Therefore, the engine is made into an injectable interface: the JVM test uses a fake engine to drive the synthetic state machine, and the real machine only touches [TextToSpeech].
  * The interface only uses JVM types (Locale/File/Function), the callback is an ordinary lambda, and no Android listener appears in the interface.
  */
 interface SystemTtsEngine {
@@ -23,13 +23,13 @@ interface SystemTtsEngine {
 
     fun setSpeechRate(rate: Float): Int
 
-    /** Press [android.speech.tts.Voice.getName] to set the voice. */
+    /** Press [android.speech.tts.Voice.getName] to set the tone. */
     fun setVoice(voiceName: String): SystemVoiceResult
 
     /** Register the synthesis progress callback; [onError] only takes utteranceId, and the error code is normalized by the real engine. */
     fun setOnUtteranceProgressListener(onDone: (utteranceId: String) -> Unit, onError: (utteranceId: String) -> Unit)
 
-    /** Synthesize to [file]; return TextToSpeech.SUCCESS or TextToSpeech.ERROR. */
+    /** Synthesizes to [file]; returns TextToSpeech.SUCCESS or TextToSpeech.ERROR. */
     fun synthesizeToFile(text: String, file: File, utteranceId: String): Int
 
     fun stop()
@@ -38,9 +38,9 @@ interface SystemTtsEngine {
 }
 
 /**
- * Real implementation: Each instance holds its own [TextToSpeech], and the caller is guaranteed to close it after one synthesis.
- * If [enginePackage] is empty, the default engine of the phone will be used; if the specified engine is not installed, [TextToSpeech] will connect to the default engine.
- * When the connection fails but the initialization fails, return to the default engine and try again.
+ * Real implementation: Each instance holds its own [TextToSpeech], and the caller is guaranteed to shut down after one synthesis.
+ * [enginePackage] If empty, the phone's default engine will be used; if the specified engine is not installed, [TextToSpeech] will connect to the default engine.
+ * When the connection is connected but the initialization fails, return to the default engine and try again.
  */
 class AndroidSystemTtsEngine(
     context: Context,
@@ -74,7 +74,7 @@ class AndroidSystemTtsEngine(
                 ?: return SystemVoiceResult.NotOffered
             if (t.setVoice(voice) == TextToSpeech.SUCCESS) SystemVoiceResult.Applied else SystemVoiceResult.Failed
         } catch (e: RuntimeException) {
-            // When the engine process dies, getVoices/setVoice may throw it
+            // When the engine process dies, getVoices/setVoice may directly throw
             SystemVoiceResult.Failed
         }
     }
@@ -103,6 +103,6 @@ class AndroidSystemTtsEngine(
     }
 }
 
-/** The engine says that the data for this tone has not been downloaded to the phone yet. */
+/** The engine says that the data for this sound has not yet been downloaded to the phone. */
 internal fun android.speech.tts.Voice.notInstalled(): Boolean =
     features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true

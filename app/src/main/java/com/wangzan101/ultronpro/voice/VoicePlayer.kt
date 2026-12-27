@@ -29,7 +29,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** The reading status of ULTRON-PRO at this moment. */
+/** ULTRON-PRO's current reading status. */
 sealed interface VoicePlayback {
     data object Idle : VoicePlayback
     data object Loading : VoicePlayback
@@ -38,9 +38,9 @@ sealed interface VoicePlayback {
 }
 
 /**
- * Native reading. Upon arrival, the streaming PCM data is sent to AudioTrack, and the synthesized audio write cache file is passed to MediaPlayer.
+ * Read aloud by the machine. Upon arrival, the streaming PCM data is sent to AudioTrack, and the synthesized audio write cache file is passed to MediaPlayer.
  * Only one broadcast is played at the same time, and the new one replaces the old one: one generation is received each time the broadcast is started, and the callbacks of prepare on the road and the callbacks of the old player will not be implemented.
- * Apply for system audio focus (voice content, short-term exclusive), pause/lower when incoming calls or other apps make sounds, and release when playback ends, an error occurs, or is stopped.
+ * Apply for system audio focus (voice content, short-term exclusive), pause/lower when there is an incoming call or other apps making sounds, and release when playback ends, an error occurs, or is stopped.
  */
 class VoicePlayer(private val context: Context) {
     private val _state = MutableStateFlow<VoicePlayback>(VoicePlayback.Idle)
@@ -58,7 +58,7 @@ class VoicePlayer(private val context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    /** Play a piece of synthesized audio; the format guesses the extension from [mime], and MediaPlayer decodes it according to the file content. */
+    /** Play a piece of synthesized audio; the format is from [mime], guess the extension, and MediaPlayer decodes it according to the file content. */
     suspend fun play(bytes: ByteArray, mime: String) = loadAndPlay { ticket ->
         prepareFile(ticket, bytes, mime)
     }
@@ -71,7 +71,7 @@ class VoicePlayer(private val context: Context) {
         if (result is VoicePlayback.Error) error(result.message)
     }
 
-    /** Play while compositing when the service supports it, other services or speech rates continue to use the full audio response. */
+    /** Composite and playback when the service supports it, other services or speech rates continue to use the full audio response. */
     suspend fun play(
         model: TtsModel,
         request: TtsRequest,
@@ -93,18 +93,18 @@ class VoicePlayer(private val context: Context) {
         } else {
             null
         }
-        // • A full-part audio: this segment is shown without a symmetrical synthesis between the following paragraph and the paragraph.
+        // Synthesize the entire audio segment piece by piece: while playing this segment, synthesize the next segment first, without waiting for synthesis between segments.
         coroutineScope {
             var next: Deferred<Result<TtsResponse>>? = null
             for (index in (fallback?.index ?: 0)..requests.lastIndex) {
                 val audio = when {
                     fallback?.index == index -> fallback.response
                     next != null -> next.await().getOrThrow()
-                    // Synthetics may be blocked (system TTS initialize / synthesis, vendor resolve) to the IO thread, to the BCD main thread
+                    // Synthesis may block (system TTS initialization/synthesis, supplier resolution), put it in the IO thread, do not block the main thread
                     else -> withContext(Dispatchers.IO) { model.synthesize(requests[index]) }
                 }
                 val hasNext = index < requests.lastIndex
-                // Remember if the synthesis of the next segment fails, wait until this segment is finished and report again.
+                // If the synthesis of the next section fails, remember it first and report again after this section is finished.
                 next = if (hasNext) async(Dispatchers.IO) { runCatching { model.synthesize(requests[index + 1]) } } else null
                 _state.value = VoicePlayback.Loading
                 val completion = if (hasNext) CompletableDeferred<VoicePlayback>(currentCoroutineContext().job) else null
@@ -117,7 +117,7 @@ class VoicePlayer(private val context: Context) {
 
     private suspend fun loadAndPlay(block: suspend (Long) -> Unit) = withContext(Dispatchers.Main.immediate) {
         stop()
-        // Start the generation first and then suspend: If a new request comes during the synthesis/writing of files, this generation will be invalidated, and subsequent callbacks will not be implemented.
+        // Lead the generation first and then suspend: If a new request comes during the synthesis/writing of files, this generation will be invalidated, and subsequent callbacks will not be implemented.
         val ticket = tickets.begin()
         val job = currentCoroutineContext().job
         pendingPlayback = job
@@ -200,7 +200,7 @@ class VoicePlayer(private val context: Context) {
                 }
             }
         }.catch { error ->
-            // After the PCM has been received, report the subsequent synthesis failure.
+            // After broadcasting the received PCM, the subsequent synthesis failure will be reported.
             if (error is CancellationException || error !is Exception) throw error
             emit(StreamEvent.Failed(error))
         }.buffer(PCM_LOOKAHEAD_CHUNKS)
@@ -208,7 +208,7 @@ class VoicePlayer(private val context: Context) {
     private suspend fun drainPcm(nextState: VoicePlayback = VoicePlayback.Idle) {
         val audio = pcmTrack ?: return
         audio.drain()
-        // Only PCM resources: flow sessions may continue (changed / back to whole section) and cannot be invalidated by generation
+        // Only PCM resources are collected: the streaming session may still be continuing (format changes/reverting to the entire segment), and the generation cannot be invalidated
         pcmTrack = null
         runCatching { audio.close() }
         focus?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }
@@ -253,7 +253,7 @@ class VoicePlayer(private val context: Context) {
         hasNext: Boolean = false,
     ) {
         fun finishSegment(result: VoicePlayback) {
-            // Only media resources will be collected after the middle segment is broadcast, and subsequent segments in the same round will continue to use this generation.
+            // After the middle segment is played, only media resources will be collected. Subsequent segments in the same round will continue to use this generation.
             if (hasNext && result == VoicePlayback.Idle) {
                 releaseMedia(VoicePlayback.Loading)
             } else {
@@ -269,12 +269,12 @@ class VoicePlayer(private val context: Context) {
                 dir.mkdirs()
                 f.writeBytes(bytes)
             }
-            // New requests were made during the writing of the document: this generation is disabled, no player is built, no state is touched (file is cleared by finally).
-            // We have to throw the cancellation instead of returning quietly, or this deferred program will hang up forever
+            // A new request came during the writing of the file: this generation is invalid, the player is not built, and the state is not touched (the file is cleared by finally).
+            // Cancellation must be thrown instead of returning silently, otherwise the coroutine waiting for this deferred will hang forever.
             if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             file = f
             val mp = MediaPlayer()
-            // Set data sources and so forth, mp has not been handed to player, or released here, or left out the original player
+            // When an exception is thrown when setting the data source, etc., the mp has not been handed over to the player. If it is not released here, the native player will be missed.
             try {
                 mp.apply {
                     setAudioAttributes(attributes)
@@ -305,11 +305,11 @@ class VoicePlayer(private val context: Context) {
             if (tickets.owns(ticket)) release(VoicePlayback.Idle)
             throw e
         } catch (e: Exception) {
-            //Old requests whose generation has been invalidated: this round has been replaced, and it is also exited with cancellation, leaving no deferred that cannot be waited for.
+            // Old requests whose generation has been invalidated: this round has been replaced, and it is also exited with cancellation, leaving no deferred that cannot be waited for.
             if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             finishSegment(VoicePlayback.Error(e.message ?: "cannot play audio"))
         } finally {
-            // Unlocated temporary files (replaced by new request, cancelled by stopover) are not left on the disk
+            // Temporary files that have not been implemented (replaced by new requests, canceled midway) are not left on the disk.
             if (file !== f) f.delete()
         }
     }
@@ -323,7 +323,7 @@ class VoicePlayer(private val context: Context) {
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { change ->
-                // Focusing back on the old player, incompatibilities and examples, and simply ignores
+                // When the focus callback is hung on the old player, the generation and instance are not consistent and are ignored directly.
                 if (!tickets.owns(ticket) || player !== mp) return@setOnAudioFocusChangeListener
                 when (change) {
                     AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (mp.isPlaying) mp.pause()
@@ -385,7 +385,7 @@ class VoicePlayer(private val context: Context) {
     }
 
     private companion object {
-        // Each block has a maximum 8 KiB, 44.1 kHz monochannel of approximately 2.2 seconds.
+        // Up to 8 KiB per block, approximately 2.2 seconds read-ahead for 44.1 kHz mono.
         const val PCM_LOOKAHEAD_CHUNKS = 24
         const val SEGMENT_PAUSE_MS = 90
     }

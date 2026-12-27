@@ -9,18 +9,18 @@ import javax.crypto.AEADBadTagException
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 
-/** The type of service advertised by adbd via mDNS. */
+/** adbd publishes service types via mDNS. */
 object AdbServiceTypes {
-    /** The dialogue box "Use pairing" is only published when it is open. */
+    /** The "Pair with Pairing Code" dialog box is only announced when open. */
     const val PAIRING = "_adb-tls-pairing._tcp"
-    /** Published when wireless debugging is on; the port will change every time wireless debugging is turned on and off. */
+    /** Wireless debugging is announced when enabled; Ports change each time wireless debugging is switched on. */
     const val CONNECT = "_adb-tls-connect._tcp"
 }
 
-/** Find the service port published by adbd on the local network; if not found (timeout), null is returned. */
+/** Find the service port published by adbd on the local network; Not found (timeout) returned null. */
 /**
- * Find the service port published by adbd on this machine. Several entries may be found for the same service (after turning wireless debugging off and on again, the old one may still remain in mDNS, and the new one may be renamed with a serial number).
- * Hand over all, the one found first comes first, and the caller will try them one by one.
+ * Locate the service port published by the local adbd. The same service may find several entries (after turning off and restarting wireless debugging, the old one might still remain in mDNS, and the new one is renamed with the serial number).
+ * All are handed over, with the first to be found, and the caller tests them one by one.
  */
 fun interface AdbServiceFinder {
     suspend fun findPorts(serviceType: String, timeoutMs: Long): List<Int>
@@ -28,23 +28,23 @@ fun interface AdbServiceFinder {
 
 class AdbPairingException(val reason: Reason, message: String, cause: Throwable? = null) : IOException(message, cause) {
     enum class Reason {
-        /** The target is not the owner ' s address: Socket was refused before building it, and the re-testing cannot be done by network failure. */
+        /** The target is not a local address: Reject before socket creation and cannot retry due to network failure. */
         NOT_LOCAL,
         CONNECT_FAILED, TLS_FAILED, WRONG_CODE, PROTOCOL,
     }
 }
 
-/** The identity reported by the device when pairing is successful (usually the device GUID of type=1). */
+/** The identity reported by the device upon successful pairing (usually the device GUID with type=1). */
 class AdbPeerInfo(val type: Int, val data: String)
 
 /**
- * Pairing code pairing for wireless debugging (client). Process:
- * TLS 1.3 → Export 64-byte key ("adb-label\0") → Password = Pairing Code + Export Key → Exchange SPAKE2 messages →
- * Use the negotiated AES-GCM to exchange the 8192-byte PeerInfo (we send the adb public key, and the device returns the GUID).
- * There is a 6-byte header in front of each package: version (1), type (0=SPAKE2,1=PEER_INFO), payload length (big-endian uint32).
+ * Wireless debugging pairing code pairing (client). Process:
+ * TLS 1.3 → Export 64-byte key ("adb-label\0")→ Password = Pair code + Export key → Exchange SPAKE2 message →
+ * Exchange 8192 bytes of PeerInfo with the negotiated AES-GCM (we send the adb public key, device returns GUID).
+ * Each package has a 6-byte header: version (1), type (0=SPAKE2, 1=PEER_INFO), payload length (bigendan uint32).
  */
 class AdbPairing(private val tls: AdbTls) {
-    /** Pair with the local device; the verification result is the actual connection address at the same time, and the original host is no longer parsed. */
+    /** Paired with local equipment; The verification result also shows the actual connection address, no longer resolving the original host. */
     fun pair(host: String, port: Int, code: String, timeoutMs: Int = 15_000): AdbPeerInfo {
         val target = AdbHosts.ownSocketAddress(host, port) ?: throw AdbPairingException(
             AdbPairingException.Reason.NOT_LOCAL,
@@ -81,7 +81,7 @@ class AdbPairing(private val tls: AdbTls) {
         System.arraycopy(key, 0, info, 1, key.size)
         writePacket(output, TYPE_PEER_INFO, auth.encrypt(info))
 
-        // When the pairing is wrong, the device can't untie our PeerInfo
+        // If the pairing code is incorrect, the device cannot unlock our PeerInfo and will disconnect directly
         val sealed = try {
             readPacket(input, TYPE_PEER_INFO)
         } catch (e: IOException) {
@@ -118,7 +118,7 @@ class AdbPairing(private val tls: AdbTls) {
             out.flush()
         }
 
-        /** Read a packet and check the type; the other party disconnects before the packet header and returns null. */
+        /** Read a package and check the type; The other party disconnects before the packet header and returns null. */
         fun readPacket(input: DataInputStream, expectedType: Byte): ByteArray? {
             val header = ByteArray(6)
             try {

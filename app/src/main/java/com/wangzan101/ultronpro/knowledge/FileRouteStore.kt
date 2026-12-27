@@ -17,12 +17,12 @@ import com.wangzan101.ultronpro.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * Course stored. `<dir>/<First Package Name>/<id>.json`;More than [max] The longest-descriptions are useless.
+ * Routes are saved as '<dir>/<First package name>/<id>.json'; if there are more than [max], delete the ones that have been unused for a long time.
  * Files that cannot be read are deleted directly (the format changes during the development period and will not be compatible). The product path uses [shared], one instance and one lock for the whole process.
  */
 class FileRouteStore(
     private val dir: File, private val max: Int = 200,
-    /** Replace the old tool name with the current one when reading out the route noted before the name change. */
+    /** Replace the old tool name with the current one when reading out the route you noted before changing the name. */
     private val legacy: LegacyNames = legacyNames(), private val tools: ToolIndex = knownTools(),
 ) : RouteStore {
     init { require(max > 0) { "max must be positive" } }
@@ -61,9 +61,9 @@ class FileRouteStore(
         require(r.steps.size <= MAX_ROUTE_STEPS && bytes.size <= MAX_ROUTE_BYTES) { "route ${r.id} too large" }
         val f = fileOf(r)
         f.parentFile?.mkdirs()
-        // Atomic replacement: old files are intact until new ones are in place
+        // Atomic replacement: old files remain intact until new files are in place
         AtomicFiles.write(f, bytes, durable = true)
-        // id changed its first package name: the old one was deleted
+        // Changed the first package name with the same id: delete the copy at the old location
         existing.filter { it.second.id == r.id && it.first.absoluteFile != f.absoluteFile }.forEach { it.first.delete() }
         val kept = existing.filter { it.second.id != r.id } + (f to r)
         kept.sortedBy { it.second.lastUsedMs }.take((kept.size - max).coerceAtLeast(0)).forEach { it.first.delete() }
@@ -88,7 +88,7 @@ class FileRouteStore(
         dir.listFiles()?.filter { it.isDirectory && it.list()?.isEmpty() == true }?.forEach { it.delete() }
     }
 
-    /** Gives the Application in the process. */
+    /** Give the application in the process. */
     interface Owner {
         val routes: FileRouteStore
     }
@@ -102,7 +102,7 @@ class FileRouteStore(
         /** The copy in the product (App built): files/routes. */
         fun create(context: Context): FileRouteStore = FileRouteStore(File(context.applicationContext.filesDir, DIR))
 
-        /** The share shared within the App (given by [Owner]; it is used for task end records and settings page clearing): one instance and one lock for the whole process. */
+        /** The share shared within the App (given by [Owner]; it is used for task end records and settings page clearing): one instance and one lock for the entire process. */
         fun shared(context: Context): FileRouteStore = (context.applicationContext as? Owner)?.routes
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement FileRouteStore.Owner to give the route store")
     }

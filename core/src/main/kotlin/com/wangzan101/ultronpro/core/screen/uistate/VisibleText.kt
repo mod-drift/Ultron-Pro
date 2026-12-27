@@ -6,16 +6,16 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** OCR only compensates for visible text that is not available in the accessibility tree, and does not mistake the text on the image for clickable controls. */
+/** OCR only fills in visible text not found in the accessibility tree, and does not mistake the words in the image for clickable controls. */
 internal object VisibleText {
-    /** ML Kit discards rows that have a confidence level that is lower than this value; leave rows that do not have a confidence level. */
+    /** ML Kit gives confidence but does not line below this value; Photos that weren't given were left behind. */
     private const val MIN_CONFIDENCE = 0.4f
-    /** On a screen that is mainly in Chinese, only fragmentary strings that do not contain Chinese characters and do not exceed this number of letters and numbers may be mistaken. */
+    /** On screens dominated by Chinese, only fragmented strings without Chinese characters or fewer letters or numbers could be mistaken. */
     private const val FRAGMENT = 4
 
     /**
-     * Remove the wrongly acknowledged lines: those with low confidence; those without a single letter or number; those with more symbols than words; fragmentary strings that do not contain Chinese characters on a screen that is mainly in Chinese
-     * (Single letters, or within [FRAGMENT] letters, letters and numbers or symbols mixed together, most likely avatars and icons are recognized as words). Pure numbers (time, quantity) and complete short words are retained.
+     * Remove the row of admitting fault: low confidence; Not a single letter or number; There are more symbols than words; Fragmented threads without Chinese on the screen mainly in Chinese
+     * (Single letters, or [FRAGMENT] letters, numbers, or symbols mixed together, are mostly portraits or icons recognized as characters.) Pure numbers (time, quantity) and complete short word photos.
      */
     fun legible(lines: List<VisibleTextLine>): List<VisibleTextLine> {
         val letters = lines.flatMap { line -> line.text.filter(Char::isLetter).toList() }
@@ -67,7 +67,7 @@ internal object VisibleText {
         for (line in lines) add(buildJsonObject {
             put("text", line.text)
             put("bounds", JsonArray(line.bounds.map(::JsonPrimitive)))
-            // The same x/y coordinates as the 0-999 for tap, the model is not converted itself
+            // The same set of 0–999 coordinates as tap's x/y does not require the model to convert it manually
             put("center", JsonArray(listOf(JsonPrimitive((line.bounds[0] + line.bounds[2]) / 2), JsonPrimitive((line.bounds[1] + line.bounds[3]) / 2))))
             put("source", "ocr")
         })
@@ -77,7 +77,7 @@ internal object VisibleText {
 
     private fun same(a: String, b: String) = a == b || a.length >= 3 && b.contains(a) || b.length >= 3 && a.contains(b)
 
-    /** The ratio of intersection to the area of the OCR line itself; large container nodes will not obscure line text by equal areas. */
+    /** The proportion of intersection to the area of the OCR row itself; Large container nodes do not mask line text by equal size. */
     private fun overlap(a: List<Int>, b: List<Int>): Double {
         if (b.size != 4) return 0.0
         val width = (minOf(a[2], b[2]) - maxOf(a[0], b[0])).coerceAtLeast(0)

@@ -20,19 +20,19 @@ import kotlinx.serialization.json.contentOrNull
 enum class NoteKind { added, updated, forgot, pending }
 
 /**
- * A row below the results card. Only contains type and number, without memory content: the conversation file is plain text, and the content is fetched from the encrypted memory each time ([text]).
- * [undoToken] is given to [MemoryStore.undo]. [NoteKind.pending] and [pendingId] were saved when approval was required in the previous method. They were only reserved for reading old conversations and are no longer generated.
+ * A line below the result card. Only type and number, no memory content: the conversation file is plaintext, and the content is extracted from encrypted memory each time ([text]).
+ * [undoToken] to [MemoryStore.undo]. [NoteKind.pending] and [pendingId] were saved when the previous approach was to be approved, reserved only for reading old dialogues, and no longer generate anymore.
  */
 @kotlinx.serialization.Serializable
 data class MemoryNote(val kind: NoteKind, val memoryId: String, val undoToken: String?, val pendingId: String?) {
-    /** [item] is the one that is now [memoryId]; it is no longer written "a deleted memory" when it is deleted. */
+    /** [item] is the one [memoryId] that is at this moment; When no longer exists (deleted, cleared), write "a deleted memory." */
     fun text(item: MemoryItem?): String {
         val content = item?.content ?: DELETED
         return when (kind) {
-            NoteKind.added -> "Remember: $content"
-            NoteKind.updated -> "Update: $content" + (item?.replaces?.let { "(Original: $it)" } ?: "")
-            NoteKind.forgot -> if (item == null) "I forgot a memory" else "Forget it: $content"
-            NoteKind.pending -> "Do you want me to do this again? $content?"
+            NoteKind.added -> "Remembered: $content"
+            NoteKind.updated -> "Updated: $content" + (item?.replaces?.let { "(Original: $it)" } ?: "")
+            NoteKind.forgot -> if (item == null) "A memory was forgotten" else "Forgot: $content"
+            NoteKind.pending -> "Do you want me to do this all the time from now on? $content"
         }
     }
 
@@ -42,8 +42,8 @@ data class MemoryNote(val kind: NoteKind, val memoryId: String, val undoToken: S
 }
 
 /**
- * A separate call after the task ends (lightweight model, without tools): only look at what the user said this time and related existing memories, and provide additions, modifications and deletions.
- * Every item given by the model is checked again by the code; when the model makes an error or the response is unqualified, nothing will be done, and the outcome of the task will not be affected.
+ * A single call after the task ends (lightweight model, no tools): only the user's current statements and related memories are considered, and the user provides adds, changes, and deletions.
+ * Each item provided by the model is checked again by code; If the model makes an error or the response is unqualified, doing nothing does not affect the task outcome.
  */
 class MemoryExtractor(private val model: ChatModel) {
     suspend fun extract(utterances: List<String>, related: List<MemoryItem>, store: MemoryStore, source: (String) -> MemorySource): List<Change> {
@@ -66,7 +66,7 @@ class MemoryExtractor(private val model: ChatModel) {
         val keywords = (o["keywords"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
         val target = str("target")?.let { t -> labels[t] ?: labels["#$t"] }
         fun fromUser(content: String) = (listOf(content) + keywords).all { said.unsupportedSpecifics(it, quote).isEmpty() }
-        // The quote is for user to remember ( "Remember my wifi password is..."): the user's request is based on the fact that he no longer passes the sensitive information level
+        // The quote is something the user wants to remember ("Remember my home WiFi password..."): the user's request is the basis, no longer passing the sensitive information threshold
         val asked = said.quotedClauses(quote).any { clauses -> clauses.any(MemoryRequests::asksToRemember) }
         return when (str("op")) {
             "add" -> {
@@ -91,12 +91,12 @@ class MemoryExtractor(private val model: ChatModel) {
     }
 
     private fun request(utterances: List<String>, labels: Map<String, MemoryItem>) = buildString {
-        appendLine("Users' words:")
+        appendLine("What the user said this time:")
         utterances.filter { it.isNotBlank() }.forEachIndexed { i, u -> appendLine("${i + 1}. $u") }
         appendLine()
-        if (labels.isEmpty()) append("Existing relevant memory: none")
+        if (labels.isEmpty()) append("Existing relevant memories: None")
         else {
-            appendLine("The memory of the current event:")
+            appendLine("Relevant memories already exist:")
             labels.forEach { (label, m) -> appendLine("$label [${m.kind.name}] ${m.content}") }
         }
     }.trimEnd()
@@ -104,16 +104,16 @@ class MemoryExtractor(private val model: ChatModel) {
     companion object {
         const val MAX_OPS = 5
         const val MAX_RELATED = 10
-        private val FORGET = Regex("Don't forget, don't forget, don't forget, don't forget, don't forget, don't forget, don't forget, don't forget, don't forget, don't forget, don't", RegexOption.IGNORE_CASE)
-        private val ONE_OFF = Regex("This time, this time, we'll start today with this 1KT", RegexOption.IGNORE_CASE)
+        private val FORGET = Regex("\u5fd8|\u522b\u8bb0|\u5220|\u4e0d\u7528\u8bb0|forget", RegexOption.IGNORE_CASE)
+        private val ONE_OFF = Regex("\u8fd9\u6b21|\u8fd9\u4e00\u6b21|\u4eca\u5929\u5148|this time", RegexOption.IGNORE_CASE)
 
         val PROMPT: String by lazy { Prompts.role("memory_extract") }
 
-        /** Existing memories related to what was said this time (those awaiting approval will also be given to avoid repeating the same approach). */
+        /** Existing memories related to what was said this time (also provide those pending approval to avoid repeating the same approach). */
         fun related(utterances: List<String>, items: List<MemoryItem>): List<MemoryItem> =
             MemoryIndex(items).search(utterances.joinToString("\n"), MAX_RELATED, includePending = true).map { it.first }
 
-        /** Change the prompt line under the result card. */
+        /** Change to the prompt line below the result card. */
         fun notes(changes: List<Change>): List<MemoryNote> = changes.map { c ->
             when (c) {
                 is Change.Added -> MemoryNote(NoteKind.added, c.item.id, c.undoToken, null)
@@ -122,7 +122,7 @@ class MemoryExtractor(private val model: ChatModel) {
             }
         }
 
-        /** The first readable JSON object in the reply (see [ModelJson]); returns null if unqualified. */
+        /** The first readable JSON object in the reply (see [ModelJson]); Failed returned null. */
         internal fun parse(text: String): List<JsonObject>? {
             val obj = ModelJson.firstObject(text) ?: return null
             return (obj.field("ops", "operations") as? JsonArray)?.mapNotNull { it as? JsonObject }

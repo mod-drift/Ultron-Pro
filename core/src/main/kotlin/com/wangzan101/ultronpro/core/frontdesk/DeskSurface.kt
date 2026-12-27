@@ -1,17 +1,17 @@
 package com.wangzan101.ultronpro.core.frontdesk
 
-/** A report to be made by the front desk: [event] is the change of the background task, [title] is the short name given to the task when dispatching the order. */
+/** A report for the front desk is: [event] is a change in the backend task, and [title] is the short name given to this task when assigning an order. */
 data class DeskReport(val event: DeskEvent, val title: String)
 
 /**
- * Now follow the entrance to the front desk (chat page, voice call, phone...) and speak out the report in your own way.
- * Returning false means that the entrance is not online and has not been spoken; [kotlinx.coroutines.CancellationException] will be thrown when interrupted by the user in mid-sentence.
+ * At this moment, I followed the front desk entry (chat page, voice call, phone ......), and presented my report in my own manner.
+ * Returning false means the entry point is offline and no explanation is given; When interrupted by a user halfway through, he threw [kotlinx.coroutines.CancellationException].
  */
 interface DeskSurface {
     suspend fun deliver(report: DeskReport): Boolean
 }
 
-/** The bottom line when there is no entrance online: writing back this session and sending notifications are implemented by the app layer. */
+/** A backup plan when there is no entry point online: write back to this session, send notifications, and the app layer implements this. */
 interface DeskSink {
     suspend fun record(conversationId: String, report: DeskReport)
 }

@@ -19,10 +19,10 @@ import java.net.UnknownHostException
 import java.util.Base64
 
 /**
- * The common process for the type of video interface "Submit jobs → → Get download addresses" ; each family only writes how to submit, how to read a task number, how to look for it, how to read the status.
+ * Common video interface processes such as "submit task → poll → get download link"; Each company only writes how to submit, how to read task numbers, how to check, and how to read status.
  *
- * Billing security is the same as [ArkSeedanceModel]: submission is not automatically resent (connection failure is not retried); after the request is sent, the connection is broken and [VideoModelError.Unconfirmed] is thrown;
- * Polling has a total time limit, and occasional network / 5xx / current limit tolerance is tolerated several times. The documents of these companies do not have an interface to cancel the task. When the local abandonment occurs, the task will still be completed at the service provider.
+ * Billing security and [ArkSeedanceModel] are the same: submissions are not automatically resent (connection failures are not retried); After the request is sent, the connection is disconnected and thrown [[VideoModelError.Unconfirmed];
+ * There is a total time limit for polling; occasional network / 5xx / bandwidth limits can be tolerated several times. None of these documents have an interface to cancel tasks; when abandoned locally, tasks still finish on the provider's side.
  */
 abstract class AsyncVideoModel(
     protected val endpoint: VideoEndpoint,
@@ -35,29 +35,29 @@ abstract class AsyncVideoModel(
     protected val json = Json { ignoreUnknownKeys = true }
     private val submitHttp = endpoint.http.newBuilder().retryOnConnectionFailure(false).build()
 
-    /** The step read by polling. */
+    /** Polling reads the steps. */
     sealed interface Poll {
         data class Done(val url: String) : Poll
         data class Failed(val reason: String) : Poll
         data class Waiting(val stage: VideoJobStage?) : Poll
     }
 
-    /** Submit request; [key] has been retrieved. */
+    /** Submit a request; [key] has been taken out. */
     protected abstract fun submitRequest(request: VideoRequest, key: String): Request
 
     /** Read the task number from the submitted reply. */
     protected abstract fun jobIdOf(body: JsonObject): String?
 
-    /** Check the request for a task. */
+    /** Check a request for a task. */
     protected abstract fun pollRequest(jobId: String, key: String): Request
 
-    /** Read the query results; after success, you need to check one more step to find the address (MiniMax file) in [resolve]. */
+    /** Read query results; After success, you need to check again to get the address (MiniMax file) in [resolve]. */
     protected abstract fun pollOf(body: JsonObject): Poll
 
-    /** After success, turn the result given by the service provider into a downloadable address; most homes are themselves. */
+    /** After success, the service provider's result will be converted into a downloadable address; Most families are just that. */
     protected open suspend fun resolve(done: String, key: String): String = done
 
-    /** The answer is 200 but the service provider reported errors in body (MiniMax base_resp): returns the error for reasons not null. */
+    /** The response is 200, but the service provider reports an error in the body (MiniMax base_resp): returns the error reason, not null. */
     protected open fun bodyError(body: JsonObject): String? = null
 
     override suspend fun generate(request: VideoRequest, onProgress: suspend (VideoJobStage) -> Unit): VideoOutput {
@@ -128,7 +128,7 @@ abstract class AsyncVideoModel(
     private fun parse(body: String): JsonObject =
         runCatching { json.parseToJsonElement(body).jsonObject }.getOrElse { throw VideoModelError.BadResponse("bad response") }
 
-    // ---- Gadgets shared by everyone ----
+    // ---- Gadgets shared by various families ----
 
     protected fun post(url: String, key: String, body: JsonObject, extra: Map<String, String> = emptyMap()): Request =
         Request.Builder().url(url).withHeaders(endpoint.headers).apply { extra.forEach { (k, v) -> header(k, v) } }
@@ -149,7 +149,7 @@ abstract class AsyncVideoModel(
         private fun ModelError.transient(): Boolean =
             this is ModelError.Network || this is ModelError.RateLimited || (this is ModelError.Server && status >= 500)
 
-        /** Get the string going down [path]; get the first one in the array. */
+        /** Retrieve strings down [path]; The array takes the first one. */
         internal fun JsonElement?.at(vararg path: String): String? {
             var cur: JsonElement? = this
             for (p in path) {
@@ -160,7 +160,7 @@ abstract class AsyncVideoModel(
             return (cur as? JsonPrimitive)?.contentOrNull
         }
 
-        /** The scheme + host (+ port) of the address, each task interface is hung on the root and is not in the path of the compatible address. */
+        /** Address scheme + host (+ port), each task's interface is attached to the root, not on the path of a compatible address. */
         internal fun origin(baseUrl: String): String {
             val u = baseUrl.trim().toHttpUrlOrNull() ?: return baseUrl.trimEnd('/')
             return u.newBuilder().encodedPath("/").query(null).build().toString().trimEnd('/')

@@ -10,8 +10,8 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 
 /**
- * Export PDF: Put this HTML export (the attachments and screenshots are in the temporary storage directory) into a non-displayed WebView, and then hand it to the system for printing after formatting.
- * Users select "Save PDF" in the system print interface. System printing and "Save PDF" are taken by Andre, all mobile phones are available, and no separate PDF library is required.
+ * Export PDF: Put this HTML export (the attachments and screenshots are in the temporary directory) into a non-displayed WebView, and then hand it to the system for printing after formatting.
+ * The user selects "Save as PDF" in the system printing interface. System printing and "Save as PDF" are built-in with Android and are available on all mobile phones. There is no need to bring a separate PDF library.
  * Release the WebView and temporary directory after the printing interface is closed (saved or canceled).
  */
 internal object ExportPdf {

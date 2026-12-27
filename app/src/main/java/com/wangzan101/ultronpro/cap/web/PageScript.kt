@@ -25,7 +25,7 @@ import kotlinx.serialization.json.put
 import java.util.UUID
 import kotlin.coroutines.resume
 
-/** Check by number before clicking: the point is obtained ([x], [y] are the top viewport CSS pixels), covered by other elements, outside the viewport, and the element is no longer there. */
+/** Check by number before clicking: click to get ([x], [[y] is the top-level viewport CSS pixel), covered by another element, outside the viewport, or no longer present. */
 sealed interface HitResult {
     data class Hit(val x: Int, val y: Int) : HitResult
     data class Obscured(val byName: String) : HitResult
@@ -33,10 +33,10 @@ sealed interface HitResult {
     data object Gone : HitResult
 }
 
-/** Used for obstacle determination: whether there is a password box on the page and the complete address of the cross-origin frame. */
+/** Obstacle determination: whether the page has a password box and the full address of the cross-source frame. */
 data class PageFacts(val passwordField: Boolean, val frameUrls: List<String>)
 
-/** The current value of the input box; the password box only gives the length. */
+/** Current value of the input box; Password boxes only provide length. */
 sealed interface FieldValue {
     data class Text(val value: String) : FieldValue
     data class Password(val length: Int) : FieldValue
@@ -44,18 +44,18 @@ sealed interface FieldValue {
 }
 
 /**
- * App side of page script assets/web/page.js: inject, call, and poll asynchronous results. The script written by the model does not go through here
- * (Reading scripts and page scripts each run in their own isolated world), only our own fixed code is called here.
- * The system supports by injection at the beginning of each document (preliminary to the page ' s own script, the original entry will not be changed by the page), or by injection after loading.
- * There is only a bridge function with a random name on the page. You need to use a key known only here to get the interface; the page cannot get any entrance to the App.
- * All results are retrieved from here via evaluateJavascript. When the main document is changed and the script is not there, the next time it is called, it will be automatically injected.
+ * App side of the page script assets/web/page.js: inject, call, and poll asynchronous results. The script written by the model does not go through here
+ * (Read scripts and page scripts run in their own isolated worlds), only our own fixed code is called here.
+ * The system supports injecting at the start of each document (before the page's own script; the original entry point is not modified by the page first); otherwise, it is injected after loading is complete.
+ * There is only one randomly named bridge function on the page, and you need a key known only here to access the interface; The page doesn't provide any entry points to the app,
+ * All results are retrieved here via evaluateJavascript. If the main document is changed but the script is absent, the next call will automatically inject the auto-inject.
  */
 /**
- * When [useDocumentStart] is false, it is only injected after loading is completed (this is the case when the system does not support document injection at the beginning; it is also used for testing).
- * [downloadsOnly] is the only downloadable section of the real-time page (reading blob:, taking download names), and the DOM listening without the read screen: the user uses it for its own browser.
+ * [useDocumentStart] If set to false, injection is only done after loading is complete (the system does not support injecting documents when they start; Testing also uses it).
+ * [downloadsOnly] When set to true, only the parts needed for download are installed on the page (read blob:, get the download name), and do not use the DOM for screen reading: the user's own browser uses it.
  */
 class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean = true, private val downloadsOnly: Boolean = false) {
-    /** The name of the bridge function on the page; change one for each document (together with the key) when injecting after loading is completed. When the document starts to be injected, the pair at the time of registration is fixed. */
+    /** The name of the bridge function on the page; After loading is complete, each document is replaced with one (including the key) during injection, and the document is fixed to the same pair as when injected. */
     @Volatile internal var bridgeName = newBridgeName()
         private set
     @Volatile private var secret = UUID.randomUUID().toString()
@@ -66,19 +66,19 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         "(\n$source\n)(${quote(bridgeName)},${quote(secret)}${if (downloadsOnly) ",{downloadsOnly:true}" else ""})"
     private var documentStartRegistered = false
 
-    /** Whether to start injecting from the document; when false, the page script may change the global object before this script. */
+    /** Whether to start injection via the document; When false, the page script may modify the global object before this script. */
     var documentStart: Boolean = false
         private set
 
-    /** Register the document to start injecting (only do it once), and inject it when it is not in the current document. */
+    /** Register documents to start injection (only once) and inject if the current document is not yet present. */
     suspend fun install() {
         withContext(Dispatchers.Main) { registerDocumentStart() }
         if (!present()) inject()
     }
 
     /**
-     * Only register the document to start injecting (only do it once; main thread). The current document does not matter: the label is just created and not loaded yet. It is called from the first page.
-     * If the system does not support it, do nothing, and the script will be injected again when it is called for the first time.
+     * Register only the document to start injection (only once; Main thread), the current document does not matter: tags are just created but not loaded yet, but they are present from page one.
+     * If the system doesn't support it, do nothing; leave the script for the first call to inject it.
      */
     fun registerDocumentStart() {
         if (documentStartRegistered) return
@@ -92,7 +92,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     private suspend fun present(): Boolean =
         raw("(function(){var g=window[${quote(bridgeName)}];return typeof g==='function'&&!!g(${quote(secret)});})()") == "true"
 
-    // Injecting after loading: Each new document with a new name and key, the name leaked in the previous document is not useful for the new document
+    // After loading is complete, inject: each new document uses a new name and key; the name leaked in the previous document is useless for the new document
     private suspend fun inject() {
         if (!documentStart) {
             bridgeName = newBridgeName()
@@ -102,15 +102,15 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * JSON of visible elements in the viewport (input format of PageTree); an empty tree is given when the page cannot be read.
-     * The number table is saved according to [key] (snapshot number), and the most recent pictures are retained on the page; when [key] is null, it is read-only and not registered.
+     * JSON (input format for PageTree) of visible elements within the viewport; Give an empty tree when the page cannot be read.
+     * The numbering table is stored by [key] (snapshot number), and the page keeps the most recent ones; [key] is read-only without registration when null.
      */
     suspend fun tree(key: String? = DEFAULT_KEY): String =
         call("tree(${key?.let(::quote) ?: "null"})")?.takeIf { it is JsonObject }?.toString() ?: EMPTY_TREE
 
     /**
-     * Expression evaluated in the main environment of the page via DevTools: Returns an array of elements in the number table [key] (null is the most recent screen read), or null when the script is not available.
-     * Only used by DevTools (the element object is returned), without [call].
+     * Expression evaluated by DevTools in the main page environment: returns an array of elements in the numbered table [key] (null is the most recent screen read); null when the script is absent.
+     * Only for DevTools (returns element objects), without going through [call].
      */
     internal fun refNodesExpression(key: String?): String =
         "(function(){var g=window[${quote(bridgeName)}];var m=typeof g==='function'&&g(${quote(secret)});" +
@@ -124,7 +124,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     suspend fun mutationCount(): Long = (call("mutationCount()") as? JsonPrimitive)?.long ?: 0L
 
-    /** First scroll the element into the center of the viewport, and then give it the center of the visible part (the top viewport CSS pixel); the element is no longer null. */
+    /** First, roll the element into the center of the viewport, then center the visible part (the top-level viewport CSS pixels); The element is no longer null. */
     suspend fun centerOf(ref: String, key: String = DEFAULT_KEY): Pair<Int, Int>? = pair(call("centerOf(${quote(ref)},${quote(key)})"))
 
     suspend fun hitTest(ref: String, key: String = DEFAULT_KEY): HitResult {
@@ -137,17 +137,17 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         }
     }
 
-    /** When [ref] is null, read the input box where the current focus is. */
-    /** A blob in the page: the content of the URL; give the reason when it cannot be read or exceeds [maxBytes]. */
+    /** [ref] reads the input box where the current focus is located when it is null. */
+    /** A blob on the page: the content of the URL; Cannot read or exceeds [maxBytes] and gives a reason. */
     sealed interface Blob {
         class Ok(val mime: String?, val bytes: ByteArray) : Blob
         class Failed(val error: String) : Blob
     }
 
     /**
-     * Let the page script read the blob: content into base64, retrieve it in segments and then decode it. The length of the page and each piece of content are calculated according to the upper limit of [BlobChunks];
-     * The web page has been taken off the blob: site, and the page script is read with the contents recorded during the injection (see page.js "blob: Download").
-     * Each session of about 2MB is parsed, spliced and decoded in a background thread. When the result times out, makes an error, or is canceled, the page will lose this content (there is also expiration and self-clearing on the page).
+     * Have the page script read the blob: content as base64, retrieve it in segments, and then decode it. The length of the page report and each paragraph of content are set according to the upper limit of [BlobChunks];
+     * For the blob: URL that has been revoked on the webpage, the page script reads the content recorded during injection (see page.js "blob: download").
+     * Each message of about 2MB parsing, splicing, and decoding is handled by background threads. If the result times out, errors, or is canceled, the page will discard the content (the page will have a self-clearing due date).
      */
     suspend fun readBlob(url: String, maxBytes: Long): Blob = withContext(Dispatchers.Default) { readBlobChunks(url, maxBytes) }
 
@@ -175,18 +175,18 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * The download name (`<a download="…">`) given by the page on the link pointing to [url]: recorded by the page script when clicked, or on the link pointing to it in the document.
-     * None is null. The name is given by the web page and is cleaned by the downloader according to the file name rules. Very long data: URLs cannot be compared.
+     * The download name given by the page on the link pointing to [[url]]): recorded in the page script when clicked, or on the link in the document pointing to it.
+     * Not null. The name is provided by the webpage and is cleaned by the download side according to the filename rules. Long data: URLs are not used for comparison.
      */
     suspend fun downloadName(url: String): String? {
         if (url.length > MAX_NAMED_URL_CHARS) return null
         return (call("downloadName(${quote(url)})") as? JsonPrimitive)?.takeIf { it.isString }?.content
     }
 
-    /** The HTTP status of the main document response; null if not available. */
+    /** HTTP status of the main document response; Cannot be obtained as null. */
     suspend fun navStatus(): Int? = (call("navStatus()") as? JsonPrimitive)?.intOrNull
 
-    /** Whether the current focus is on this element (or in its editable area). */
+    /** The current focus is not on this element (or within its editable area). */
     suspend fun isActive(ref: String, key: String = DEFAULT_KEY): Boolean =
         (call("isActive(${quote(ref)},${quote(key)})") as? JsonPrimitive)?.booleanOrNull == true
 
@@ -200,8 +200,8 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * The entire page is readable text (JSON for PageText). [scroll] rolls down to the 5 screen before reading the first page at the time of the event, and starts with latting and double-reading;
-     * Use false when verifying results, without touching the scroll position of the page. When [whole] is true, read the entire body, not just the main content area.
+     * Full-page readable text (JSON of PageText). [scroll] When true, scroll down to 5 screens before reading the first page, trigger lazy loading, and reset after reading;
+     * Use false when verifying results, and do not touch the page's scrolling position. [whole] reads the entire body when true, not just the main content area.
      */
     suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true, whole: Boolean = false): String {
         val token = nextToken()
@@ -215,11 +215,11 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return r.toString()
     }
 
-    /** Matches the entire page of visible text within the page; returns null if it cannot be read. */
+    /** Match the entire page of visible text within the page; Returns null if not read. */
     suspend fun containsText(value: String): Boolean? =
         (call("containsText(${quote(value)})") as? JsonPrimitive)?.booleanOrNull
 
-    /** web_read_page reads the entire page (segments, collapsible list blocks, quality signs; see PageDigest for format), no scrolling; null if not read. */
+    /** web_read_page full-page read (segments, collapsible list blocks, quality indicators; Format see PageDigest), no scrolling; Cannot read as null. */
     suspend fun digest(): JsonObject? {
         val token = nextToken()
         if (call("startDigest(${quote(token)},${PageDigest.scriptOptions})") == null) return null
@@ -228,11 +228,11 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return (r as? JsonObject)?.takeIf { it["error"] == null }
     }
 
-    /** The (length, abstract) of the text, used to judge whether the text is stable; it is null if it cannot be read. */
+    /** Main text (length, summary), used to check the stability of the main text; Cannot read as null. */
     suspend fun contentSample(): Pair<Int, Int>? = runCatching { pair(call("contentSample()")) }.getOrNull()
 
     /**
-     * Scroll down a few screens to trigger lazy loading, and then return after scrolling; then [endLazy] must be called to reset the scroll position. Returns the token; null if page script is not present.
+     * Scroll down a few screens to trigger lazy loading, then return after finishing; You must then adjust the [endLazy] reset scroll position. Return token; Null when the page script is absent.
      */
     suspend fun startLazy(): String? {
         val token = nextToken()
@@ -245,7 +245,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         call("endLazy(${quote(token)})")
     }
 
-    /** Scroll position (CSS pixels); when [ref] is null, it is the page itself. The element is no longer null. */
+    /** Scroll position (CSS pixels); [ref] is the page itself when null. The element is no longer null. */
     suspend fun scrollState(ref: String?, key: String = DEFAULT_KEY): Pair<Int, Int>? =
         pair(call("scrollState(${ref?.let(::quote) ?: "null"},${quote(key)})"))
 
@@ -260,7 +260,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return null
     }
 
-    /** A method to call the page script; inject it and try again when the script is no longer available (the main document has been changed). If the result cannot be obtained, it is null. */
+    /** A method to call a page script; The script does not retry after injection when the main document has been replaced. Result is null if not retrieved. */
     private suspend fun call(expr: String): JsonElement? {
         repeat(2) { attempt ->
             val js = "(function(){var g=window[${quote(bridgeName)}];var m=typeof g==='function'&&g(${quote(secret)});" +
@@ -274,7 +274,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return null
     }
 
-    /** Raw callback string for evaluateJavascript; null on timeout or tag has been invalidated. */
+    /** evaluateJavascript's original callback string; Timeout or label has been invalidated to null. */
     private suspend fun raw(js: String, timeoutMs: Long = CALL_TIMEOUT_MS): String? {
         if (tab.crashed) return null
         return withTimeoutOrNull(timeoutMs) {
@@ -304,11 +304,11 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         private fun newBridgeName() = "_" + UUID.randomUUID().toString().replace("-", "").take(16)
         private const val ASSET = "web/page.js"
         private const val MAX_NAMED_URL_CHARS = 100_000
-        /** The number table used by the page script when the snapshot number is not specified. */
+        /** Numbering table used by page scripts when snapshot numbers are not specified. */
         const val DEFAULT_KEY = "default"
         private const val MAX_READ_CHARS = 30_000
         private const val READ_TIMEOUT_MS = 15_000L
-        /** Scroll a few screens and wait for a while for each screen. Normally, the scroll will be completed within two seconds; when the page is stuck, the reading page will not be dragged for it. */
+        /** Scroll a few screens, wait a moment each time, normally finish within two seconds; When a page is stuck, do not drag the reading page for it. */
         private const val LAZY_TIMEOUT_MS = 5_000L
         private const val BLOB_TIMEOUT_MS = 30_000L
         private const val CALL_TIMEOUT_MS = 5_000L

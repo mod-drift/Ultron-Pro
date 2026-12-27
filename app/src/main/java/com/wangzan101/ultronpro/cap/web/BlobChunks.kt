@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.cap.web
 
 /**
- * The blob content (base64) returned by page segments. I don’t believe the length, length of each paragraph, and cumulative length reported on the page:
- * If the reported length exceeds the upper limit of [maxBytes] converted to base64 (4 words per 3 bytes, plus padding margin), it will be rejected before allocation;
- * Not pre-allocated according to the length of the report; each paragraph can be up to [chunk] words, and the total length does not exceed the length of the report.
+ * Blob content returned by page segments (base64). I don't trust the page length, each segment length, or the cumulative length:
+ * If the report length exceeds [maxBytes] converted to the base64 limit (4 words per 3 bytes, plus padding margin), it will be rejected before allocation;
+ * Do not pre-allocate according to the reported length; Each paragraph contains up to [chunk] characters, with a total not exceeding the reported length.
  */
 internal class BlobChunks(private val declared: Int, private val maxBytes: Long, private val chunk: Int = CHUNK) {
     sealed interface Outcome {
@@ -13,7 +13,7 @@ internal class BlobChunks(private val declared: Int, private val maxBytes: Long,
 
     private val sb = StringBuilder()
 
-    /** Whether the reported length can be accepted; if not, give the reason. */
+    /** Can the length of the report be accepted; Unable to provide reasons in time. */
     fun refusal(): String? = when {
         declared < 0 -> UNREADABLE
         declared > maxBase64(maxBytes) -> WebDownloads.TOO_LARGE
@@ -23,7 +23,7 @@ internal class BlobChunks(private val declared: Int, private val maxBytes: Long,
     val received: Int get() = sb.length
     val complete: Boolean get() = sb.length >= declared
 
-    /** Accept the next paragraph; if it is too long or exceeds the reported length, it will be a failure reason. */
+    /** Accept the next section; If the length is too long or exceeds the reported length, it is a failure reason. */
     fun add(part: String): String? {
         if (part.length > chunk) return UNREADABLE
         if (sb.length.toLong() + part.length > declared) return UNREADABLE
@@ -38,7 +38,7 @@ internal class BlobChunks(private val declared: Int, private val maxBytes: Long,
     }
 
     companion object {
-        /** Consistent with BLOB_CHUNK of page.js. */
+        /** Consistent with page.js BLOB_CHUNK. */
         const val CHUNK = 1 shl 20
         const val UNREADABLE = "unreadable"
 

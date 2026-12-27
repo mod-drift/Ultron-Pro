@@ -72,7 +72,7 @@ class LegacyVoiceMigration(
                 models = models.values.toList(),
                 selections = VoiceSelections(
                     stt = legacySpeech.selection.toSttSelection(),
-                    // A new installation (without the old reading selection) defaults to the built-in system TTS; the existing cloud selection remains unchanged.
+                    // Fresh installations (without the old read-aloud selection) default to the built-in system TTS; existing cloud selections remain intact.
                     tts = legacyTts.choice?.ref() ?: TtsSelectionController.SYSTEM_TTS_REF,
                     realtime = legacyRealtime.profiles.firstOrNull {
                         it.profile.id == legacyRealtime.activeProfileId

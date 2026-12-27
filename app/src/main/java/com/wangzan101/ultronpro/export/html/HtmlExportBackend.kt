@@ -19,7 +19,7 @@ import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import java.util.Locale
 
-/** Self-contained HTML: inline styles, strict CSP, no scripts, assets only use relative addresses within the package. */
+/** Self-contained HTML: inline styles, strict CSP, no scripts, assets only use package-relative addresses. */
 class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English) : ExportBackend {
     override val extension = "html"
 
@@ -69,7 +69,7 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
 
     private fun user(out: Appendable, block: ExportBlock.UserMessage) {
         out.appendLine("<section class=\"turn\">")
-        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.user)}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}</div>")
+        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.user)}${block.atMs?.let { " \u00b7 ${labels.time(it)}" }.orEmpty()}</div>")
         block.quote?.let {
             out.appendLine("<blockquote class=\"quote\">${HtmlText.escape(it.text)}</blockquote>")
         }
@@ -112,7 +112,7 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
 
     private fun answer(out: Appendable, block: ExportBlock.Answer) {
         out.appendLine("<section class=\"turn answer\">")
-        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.ultronpro)}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}</div>")
+        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.ultronpro)}${block.atMs?.let { " \u00b7 ${labels.time(it)}" }.orEmpty()}</div>")
         block.model?.takeIf { it.isNotBlank() }?.let {
             out.appendLine("<p class=\"meta\">${HtmlText.escape(labels.model)}: ${HtmlText.escape(it)}</p>")
         }

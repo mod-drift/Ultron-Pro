@@ -14,8 +14,8 @@ import com.wangzan101.ultronpro.voice.model.VoiceModelError
 import java.io.File
 
 /**
- * Built-in Android system TTS: synthesizes a complete WAV at one time, non-streaming, and the capability statement is not handed over to the cloud or a second set of playback paths.
- * Which engine to use to see [com.wangzan101.ultronpro.voice.model.TtsBinding.engine] in the binding (empty = mobile phone default engine).
+ * Built-in Android system TTS: synthesize a complete WAV at one time, non-streaming, and the capability statement is not handed over to the cloud or a second set of playback paths.
+ * Which engine to use? Look at [com.wangzan101.ultronpro.voice.model.TtsBinding.engine] in the binding (empty = mobile phone default engine).
  */
 class AndroidSystemTtsAdapter(
     private val engineFactory: (context: Context, enginePackage: String?) -> SystemTtsEngine =

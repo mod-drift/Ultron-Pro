@@ -9,26 +9,26 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Element fusion: The element table of the page script (the visible and uncovered columns) and the DevTools accessibility tree are combined into one element list based on backendNodeId. Pure function.
- * - Both sides have: name, role, disabled/focus and other status to get the accessibility tree, position, visible, occlusion to get the page script. Ignored nodes in the accessibility tree are not considered.
- * Input boxes and drop-down boxes with filled-in values in their names retain page scripts; file controls and embedded page placeholder roles retain page scripts.
- * - Only accessible trees are: interactive only. The cross-source frame that cannot be read in the page script (which lists only one "inline page" position) is available
- * The frame is cut into the visible range of the placeholder and inserted behind the placeholder; in the document that can be read by the page script (such as a closed shadow root), hit detection must be confirmed at the top before being closed.
- * - Only the page script has: keep it as it is; the plain text/image with the click listener attached to the element itself will be upgraded to clickable.
- * Order: Document order. When [Input.budget] is exceeded, the ones with no information will be discarded first, then the plain text will be discarded, and finally the interactive ones will be discarded. The number of discarded items will be recorded in omitted.
- * The numbers are re-arranged in order @e1...;[Result.pageRefs] is the new number → the number in the page script number table (only the elements in the accessibility tree are not).
+ * Element fusion: The element list in the page script (visible and uncovered columns) is combined with the DevTools accessibility tree to form an element list by backendNodeId. Pure function.
+ * - Both sides have: Name, Role, Disable/Focused, etc., take the accessibility tree; location, visibility, and occlusion take the page script. Nodes ignored in the accessibility tree are not accepted.
+ *   Input boxes and dropdown boxes with pre-filled values are kept in the page script; File controls and embedded page placeholders retain page scripts.
+ * - Only accessible trees have: only interacting characters are accepted. The cross-source framework that the page script cannot read (it only lists one "embedded page" for placeholders),
+ *   Cut the frame to the visible area of the placeholder and insert it behind the placeholder; For documents that page scripts can read (such as closed shadow roots), hit detection confirmation must be confirmed at the top before retracting.
+ * - Only page scripts have: keep as is; The element itself is upgraded to clickable by clicking the listener's plain text/image.
+ * Order: The order of documents. When exceeding [Input.budget], the informative ones are dropped first, then the plain text, and finally the interactive ones. The number of discarded items is recorded in omitted.
+ * Renumbering in order into @e1...; [Result.pageRefs] is the number in the new numbered → page script number table (elements only present in accessibility trees do not).
  */
 object ElementFusion {
     const val DEFAULT_BUDGET = 400
-    /** Only the accessibility tree has elements that can be filled in at most this many times (each requires one frame removal and one hit detection). */
+    /** Only accessible trees have elements that can be supplemented with at most this many (each requiring one box and one hit check). */
     const val MAX_CANDIDATES = 60
-    /** Check listeners for up to this many page script elements. */
+    /** At most, the page script element can be checked by the listener. */
     const val MAX_LISTENER_PROBES = 40
     private const val NAME_CHARS = 80
 
     /**
-     * A node in the accessibility tree. [id]/[parent] is the node number in the tree of this frame, [order] is the depth-first order of the tree of this frame;
-     * [states] is the true Boolean/three-state attribute name (disabled, focused, readonly, editable, checked...).
+     * A node in the accessibility tree. [id]/[[parent] are node numbers in the frame tree, [order] are the order of depth priority in this frame tree;
+     * [states] is the true Boolean or tristate attribute name (disabled, focused, readonly, editable, checked...).
      */
     data class AxNode(
         val id: String,
@@ -42,7 +42,7 @@ object ElementFusion {
         val states: Set<String> = emptySet(),
     )
 
-    /** A rectangle of top-level viewport CSS pixels. */
+    /** Rectangle of the top-level viewport CSS pixels. */
     data class Box(val l: Double, val t: Double, val r: Double, val b: Double) {
         val cx get() = (l + r) / 2
         val cy get() = (t + b) / 2
@@ -53,9 +53,9 @@ object ElementFusion {
     enum class Origin { PAGE, BOTH, AX }
 
     /**
-     * [page] is the result of PageTree (view pixels), [pageIds] is subscript-aligned with it; [owners] is the backendNodeId of the frame element → the frameId of the document inside it.
-     * [boxes]/[onTop] Give only candidate nodes in the accessibility tree (by backendNodeId): boxes (replaced with top-level viewport coordinates) and hit detection results.
-     * [listeners] are elements with click listeners attached. [scale] is a multiple of CSS pixels → view pixels.
+     * [page] is the result of the PageTree (view pixels), and [pageIds] is aligned to its index; [owners] is the backendNodeId of the frame element → the frameId of the document inside it.
+     * [boxes]/[[onTop] Assign a box (replaced with top-level viewport coordinates) for candidate nodes that only have accessibility trees (by backendNodeId): box (replaced with top-level viewport coordinates) and hit detection results.
+     * [listeners] is an element attached to a click-type listener. [scale] is a multiple of CSS pixels → view pixels.
      */
     class Input(
         val page: List<UiElement>,
@@ -77,26 +77,26 @@ object ElementFusion {
         val pageRefs: Map<String, String>,
         val backendIds: Map<String, Int>,
         val origins: Map<String, Origin>,
-        /** Only the placeholder element of the frame where the element in the accessibility tree is located (new number → backendNodeId of the placeholder); it is empty in the main document. */
+        /** The placeholder element of the frame containing elements that only have accessibility trees (the backendNodeId of the new number → the placeholder); Empty in the main document. */
         val frameOwners: Map<String, Int>,
         val omitted: Int,
     )
 
-    /** A candidate node: [placeholder] is the placeholder subscript of the cross-source framework in which it is located in the page script element table, and is null in the document read by the page script. */
+    /** A candidate node: [placeholder] is the placeholder index in the page script element table of the cross-source framework it belongs to, and is null in documents readable by page scripts. */
     class Candidate(val node: AxNode, val placeholder: Int?, val ownerId: Int?)
 
-    // ---------- role ----------
+    // ---------- Characters ----------
 
     private val CLICK_ROLES = setOf(
         "link", "button", "checkbox", "radio", "combobox", "switch", "tab", "menuitem", "option", "slider",
         "menuitemcheckbox", "menuitemradio", "treeitem", "listbox",
     )
     private val EDIT_ROLES = setOf("textbox")
-    /** These roles given by the page script do not allow accessibility changes: file is required for uploading, and frame is a placeholder for the cross-origin framework. */
+    /** The roles assigned by page scripts do not allow accessibility tree modifications: file is recognized for uploading, frame is for cross-source frame placement. */
     private val KEEP_PAGE_ROLES = setOf("file", "frame")
     private val NON_INTERACTIVE_ROLES = setOf("heading", "image")
 
-    /** The role of the accessibility tree → is the same set of words as the page script; those without semantics (generic, StaticText...) are null. */
+    /** The role of the accessibility tree → is the same word as the page script; No semantics (generic, StaticText...) null. */
     fun role(ax: String): String? = when (ax) {
         "searchbox", "spinbutton" -> "textbox"
         "img" -> "image"
@@ -109,9 +109,9 @@ object ElementFusion {
 
     private fun interactive(role: String?) = role != null && (role in CLICK_ROLES || role in EDIT_ROLES)
 
-    // ---------- Step 1: Candidates for frame filling ----------
+    // ---------- Step 1: Candidates to fill the box ----------
 
-    /** Only the nodes in the accessibility tree that are interactive and worth adding; the first ones in the cross-origin framework that cannot be read by page scripts. */
+    /** Only accessible trees have interactive, worthwhile nodes; Page scripts cannot read the top of the cross-source framework. */
     fun candidates(input: Input): List<Candidate> {
         val matched = input.pageIds.filterNotNull().toSet()
         val byFrame = input.ax.groupBy { it.frameId }.mapValues { (_, l) -> l.associateBy { it.id } }
@@ -123,7 +123,7 @@ object ElementFusion {
             if (n.ignored || id in matched || !interactive(role(n.role))) continue
             val ph = behind[n.frameId]
             if (ph == null) {
-                // Readable documents have interactive elements listed in the page script on the outer layer: the page script sees the outer layer but does not list it, mostly covered or only part of the outer layer
+                // In documents that can be read, the outer layer contains interactive elements already listed by the page script: the page script sees the outer layer but does not list it, so it is usually covered or only part of the outer layer
                 val nodes = byFrame[n.frameId].orEmpty()
                 var p = n.parent?.let(nodes::get)
                 var covered = false
@@ -139,7 +139,7 @@ object ElementFusion {
         return out.sortedBy { if (it.placeholder != null) 0 else 1 }.take(MAX_CANDIDATES)
     }
 
-    /** frameId → (subscript in the table of script elements of the page, slotted backendNodeId): The placeting frame itself and the frame it contains. */
+    /** frameId → (the indices in the page script element table, backendNodeId): the placeholder frame itself and the frames it encloses. */
     private fun placeholders(input: Input): Map<String, Pair<Int, Int>> {
         val direct = HashMap<String, Pair<Int, Int>>()
         input.pageIds.forEachIndexed { i, id ->
@@ -160,7 +160,7 @@ object ElementFusion {
         return out
     }
 
-    /** The backendNodeId: hit test for a node in the barrier-free tree in this frame counted it. */
+    /** A node's descendants (including itself) in the frame's accessibility tree correspond to the backendNodeId: hit detection that lands on these nodes counts as a point to it. */
     fun subtreeIds(ax: List<AxNode>, node: AxNode): Set<Int> {
         val children = ax.filter { it.frameId == node.frameId }.groupBy { it.parent }
         val out = HashSet<Int>()
@@ -173,7 +173,7 @@ object ElementFusion {
         return out
     }
 
-    /** Visible range of candidate nodes (CSS pixels): The visible part of the cross-source frame is the placeholder, and the rest is the viewport. The hit detection point is the center of the intersection of the box and it. */
+    /** Visibility of candidate nodes (CSS pixels): Within the cross-source frame, the visible portion is placed, and the rest is the viewport. Hit detection point to the center of the intersection of the box and its intersection. */
     fun clip(input: Input, c: Candidate): Box {
         val k = input.scale.takeIf { it > 0 } ?: 1.0
         val r = c.placeholder?.let { rectOf(input.page[it], input.width, input.height) }
@@ -181,7 +181,7 @@ object ElementFusion {
         return Box(r.l / k, r.t / k, r.r / k, r.b / k)
     }
 
-    /** The subscript of the page script element to be checked for the listener: plain text and pictures that cannot be clicked, and the accessibility tree does not say that it is interactive. */
+    /** To check the script element subscript of the listener: non-clickable plain text or images, and the accessibility tree doesn't mention interaction. */
     fun listenerProbes(input: Input): List<Int> {
         val axById = axByBackend(input.ax)
         return input.page.indices.filter { i ->
@@ -211,7 +211,7 @@ object ElementFusion {
             Item(merge(e, id?.let(axById::get), id != null && id in input.listeners), id, e.ref, if (id?.let(axById::get) != null) Origin.BOTH else Origin.PAGE, null)
         }
         val extra = axOnly(input)
-        // Insert: Following the position in the cross-source frame; reading the following in the document in the same frame following the last paired element in front of it
+        // Insertion: Insert in cross-source frameworks following placeholders; The readable document follows the barrier-free tree within the same frame in order after the last element that has been matched before it
         val pageOrder = HashMap<Int, Pair<String, Int>>()
         input.pageIds.forEachIndexed { i, id -> id?.let(axById::get)?.let { pageOrder[i] = it.frameId to it.order } }
         val after = extra.groupBy { c ->
@@ -257,7 +257,7 @@ object ElementFusion {
             else -> base.role
         }
         val axName = cut(ax.name)
-        // Enter the value of the name of the box, the bottom box, the slider (the password box is only a few filled): the one that keeps the page script
+        // Input boxes, dropdown boxes, and slider names contain values (password boxes only say how many digits were entered): keep the page script
         val valued = base.editable || base.role in setOf("textbox", "combobox", "slider") || roleOut in EDIT_ROLES
         val name = when {
             valued -> base.name.ifBlank { axName }
@@ -288,7 +288,7 @@ object ElementFusion {
             val id = c.node.backendId ?: continue
             val box = input.boxes[id] ?: continue
             val top = input.onTop[id]
-            // Readable documents: page scripts are not listed, so hit tests are at the top; cross-source frames: hit tests say they're covered to be rejected
+            // In documents that can be read: the page script doesn't list it, but hit detection must be clearly stated at the top; In cross-source frameworks: hit detection says it won't be collected if it's covered
             if (c.placeholder == null && top != true) continue
             if (c.placeholder != null && top == false) continue
             val clip = c.placeholder?.let { pageRects[it] } ?: view
@@ -297,7 +297,7 @@ object ElementFusion {
             if (vis.r - vis.l < 1 || vis.b - vis.t < 1) continue
             val roleOut = role(c.node.role) ?: continue
             val name = cut(c.node.name)
-            // Page script does not have a node on it, but it is the same element (same name or interactive and mostly overlapping): do not repeat column
+            // The page script does not match the node number, but it is actually the same element (with the same name or interaction, mostly overlapping): no duplicate columns
             val dup = input.page.indices.any { i ->
                 val e = input.page[i]
                 if (input.pageIds[i] != null || e.role == "frame") return@any false
@@ -305,7 +305,7 @@ object ElementFusion {
                 r.contains(vis.cx, vis.cy) && (e.name.equals(name, ignoreCase = true) || ((e.clickable || e.editable) && r.iou(vis) > 0.5))
             }
             if (dup) continue
-            // The same name in the barrier-free tree is interactive (button in link), the same role is almost the same: only the first / in the outer layer
+            // Interactive nodes with the same name nestled in the accessibility tree (buttons in links), characters with the same name and almost the same frame: only the outer layer/first one remains
             val nested = keptRects.any { (k, r) ->
                 val sameName = k.item.element.name.equals(name, ignoreCase = true)
                 (sameName || name.isBlank()) && isAncestor(nodesByFrame[c.node.frameId].orEmpty(), k.node, c.node) ||
@@ -330,7 +330,7 @@ object ElementFusion {
                 scrollable = false,
                 focused = "focused" in c.node.states,
                 states = c.node.states.filter { it in UiStates.ALL }.toSet(),
-                // Input boxes (cross-source frames, screen-reading scripts not listed) only visible in accessible trees: not clear if it is a password frame, by using a password box
+                // Input boxes visible only in accessibility trees (cross-source frameworks and screen reading scripts not listed): can't tell if it's a password box, count by password
                 secret = !disabled && "readonly" !in c.node.states && roleOut in EDIT_ROLES,
             )
             val x = Extra(c.node, c.placeholder, Item(el, id, null, Origin.AX, c.ownerId))
@@ -351,7 +351,7 @@ object ElementFusion {
         return false
     }
 
-    /** Overbudget is carried forward in the order in which "no information, pure text, etc., cannot be interactive, " and each is thrown back forward, and the reservation remains in the same order. */
+    /** When the budget is exceeded, the items are discarded in the order of "No Information→ Plain Text → Interactive," from back to front, while retaining items remain in the original order. */
     private fun budget(all: List<Item>, budget: Int): List<Item> {
         if (all.size <= budget) return all
         fun tier(e: UiElement) = when {
@@ -391,7 +391,7 @@ object ElementFusion {
         }
     }
 
-    // 0-999 for image; error of less than one pixel
+    // Normalized 0–999 swaps back view pixels; The error is less than one pixel
     private fun rectOf(e: UiElement, w: Int, h: Int): Rect {
         fun dx(v: Int) = v * (w - 1).coerceAtLeast(1) / 999.0
         fun dy(v: Int) = v * (h - 1).coerceAtLeast(1) / 999.0

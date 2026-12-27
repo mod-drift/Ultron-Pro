@@ -158,7 +158,7 @@ class LlmBrainTest {
     }
 
     @Test
-    fun `streaming text is spoken as it arrives, then the rest`() = runBlocking {
+    fun `streaming text is spoken as it arrives then the rest`() = runBlocking {
         val model = object : StreamingChatModel {
             override val capabilities = caps
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("unused")

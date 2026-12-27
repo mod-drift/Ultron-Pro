@@ -6,8 +6,8 @@ import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 
 /**
- * Read a page of HTML into text for the model: title, body text (add # before the title line, add - before the list item) and links in the page.
- * Remove scripts, styles, navigation, footers, sidebars and forms; when there is only one article in the page, only read it. Otherwise, if there is main and read main, the entire body will not be read.
+ * Read a page of HTML into text for the model: title, body (# before the title line, -) before the list item), and links within the page.
+ * Remove scripts, styles, navigation, footer, sidebars, and forms; If there is only one article on the page, only read it; otherwise, if there is a main, read main, but the entire body is not read.
  */
 internal object HtmlReader {
     data class Read(val title: String, val text: String, val links: List<String>)
@@ -34,7 +34,7 @@ internal object HtmlReader {
         return Read(title, blocks.joinToString("\n\n"), links)
     }
 
-    /** [cell] If true, it means walking in the table cell (see the pre one). */
+    /** [cell] is true means the cell is currently in the table (see the pre branch). */
     private fun render(node: Node, out: StringBuilder, blocks: MutableList<String>, cell: Boolean = false) {
         when (node) {
             is TextNode -> out.append(node.text())
@@ -47,7 +47,7 @@ internal object HtmlReader {
                         node.childNodes().forEach { render(it, out, blocks, cell) }
                         out.append("\n\n")
                     }
-                    // Lines between list entries are not empty: each line is changed only in front, the list itself is a block and the line is changed at the end
+                    // No blank lines between list items: each item only wraps before the line; the list itself is a block, and wraps at the end
                     tag == "li" -> {
                         out.append("\n- ")
                         node.childNodes().forEach { render(it, out, blocks, cell) }
@@ -55,7 +55,7 @@ internal object HtmlReader {
                     tag == "pre" -> {
                         val pre = node.wholeText()
                         if (pre.isNotBlank()) {
-                            // pre in the cell is the text of this cell: connect to the main flow, and the "sing" in the back is the text; separate blocks will tear this line apart
+                            // The pre in the cell is the text in this cell: Continue into the main text flow, followed by the " | " Only then can it be connected; Individual blocks will break this line apart
                             if (cell) out.append(pre)
                             else {
                                 flushProse(out, blocks)
@@ -78,14 +78,14 @@ internal object HtmlReader {
         }
     }
 
-    /** The text is sorted with blank lines and spaces as usual, and the preformatted blocks are kept separately. */
+    /** The main text should continue to organize blank lines and spaces as usual, and preformatted blocks should be kept separately. */
     private fun flushProse(prose: StringBuilder, blocks: MutableList<String>) {
         val text = tidy(prose)
         if (text.isNotEmpty()) blocks += text
         prose.clear()
     }
 
-    /** Remove leading and trailing blanks from each line, and merge consecutive blank lines into one. */
+    /** Each line removes the blank spaces at the beginning and end, merging connected blank lines into one. */
     private fun tidy(raw: CharSequence): String {
         val lines = raw.lines().map { it.replace(SPACES, " ").trim().removeSuffix(" |").trim() }
         val out = StringBuilder()

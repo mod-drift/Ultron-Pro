@@ -4,12 +4,12 @@ import com.wangzan101.ultronpro.core.model.VideoBackend
 import com.wangzan101.ultronpro.core.model.VideoBackends
 import com.wangzan101.ultronpro.core.model.VideoCapabilities
 
-/** A service provider that can generate videos, and the video protocol it talks about. */
+/** A service provider capable of generating videos, and the video protocol it mentions. */
 data class VideoProvider(val provider: Provider, val backend: VideoBackend)
 
 /**
- * The one that generated the video: the added service provider ([provider] is not null, Key and request header are taken from it),
- * Or the service added on the video page ([provider] is null, Key is [VideoSettings.serviceKey]).
+ * The company that generated the video: the added service provider ([provider] does not take it for null, Key, or request header),
+ * Or add services to the video page ([provider] is null, Key is [VideoSettings.serviceKey]).
  */
 data class VideoTarget(val id: String, val baseUrl: String, val backend: VideoBackend, val provider: Provider? = null) {
     companion object {
@@ -18,14 +18,14 @@ data class VideoTarget(val id: String, val baseUrl: String, val backend: VideoBa
 }
 
 /**
- * Are the saved video selections compatible with the current service provider?
- * Do not clear the selection when it does not match ([Stale]) (the user can continue to use it by changing the address back), but there is no generated port in the task, the setting page explains the reason, and the request will never be sent to an address that does not speak this protocol.
+ * Does the available video selection match the current service provider?
+ * If the match ([Stale]) does not clear, the selection is not cleared (the user can continue using the address after changing it back), but do not create a generation port or settings page in the task to explain the reason. Never send requests to addresses that do not mention such protocols.
  */
 sealed interface VideoSelection {
-    /** The service provider has not been selected yet. */
+    /** I haven't chosen a service provider yet. */
     data object None : VideoSelection
 
-    /** An available service provider has been selected, but the model has not been filled in yet. */
+    /** I chose a service provider that could be used, but I haven't filled out the model yet. */
     data class NoModel(val target: VideoTarget) : VideoSelection
 
     data class Ready(val target: VideoTarget, val model: String, val capabilities: VideoCapabilities) : VideoSelection
@@ -33,22 +33,22 @@ sealed interface VideoSelection {
     data class Stale(val reason: Reason) : VideoSelection
 
     enum class Reason {
-        /** The selected service provider has been deleted. */
+        /** The chosen service provider has been deleted. */
         ProviderRemoved,
 
-        /** The service provider is still there, but the address has been changed, and it no longer says the video protocol originally selected (or this version does not recognize that protocol). */
+        /** The service provider is still there, but the address has changed, no longer mentioning the video protocol you chose (or that this version doesn't recognize that protocol). */
         NoLongerCompatible,
     }
 }
 
-/** Filter service providers according to the declaration of [VideoBackends] and check the stored selections; pure function, does not touch storage. */
+/** Filter service providers by [VideoBackends] declarations and verify existing selections; Pure functions, no storage touch. */
 object VideoProviders {
     fun compatible(providers: List<Provider>): List<VideoProvider> =
         providers.mapNotNull { p -> VideoBackends.forBaseUrl(p.baseUrl)?.let { VideoProvider(p, it) } }
 
     /**
-     * [services] are services added on the video page: their addresses do not have to be official, the protocol is the one selected by the user;
-     * The added service providers still only recognize the address specified in [VideoBackend.serves].
+     * [services] are services added to video pages: their addresses don't have to be official, and the protocol should be the user-chosen type;
+     * Added providers still only recognize addresses specified in [VideoBackend.serves].
      */
     fun resolve(choice: VideoChoice?, providers: List<Provider>, services: List<VideoService> = emptyList()): VideoSelection {
         choice ?: return VideoSelection.None

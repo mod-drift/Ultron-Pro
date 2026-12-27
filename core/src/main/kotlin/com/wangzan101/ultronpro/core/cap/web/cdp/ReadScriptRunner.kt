@@ -26,10 +26,10 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * A script for a label (see [ReadScriptProtocol]): Run in the world of reading in the main frame, one at a time.
- * Read the world and build it once and keep it for use (state is retained across calls). If the page changes to the document, it will be gone. Build it again next time (fresh=true in the result).
- * Bottom line: any network request made by the script while running, or the main frame jumping (first `Page.stopLoading`) will end with an error.
- * sleep failed before the deadline; even this did not wait for a response (Sync Death Cycle is on the page).
+ * A tag read script (see [ReadScriptProtocol]): runs through the main framework's read world, one at a time.
+ * Read the world once and keep it for use (state is kept across calls). If the page changes documents, it disappears, so you can rebuild it next time (in the result, fresh=true).
+ * Catch: Any network request made by the script while running, or the main framework jumping (first `Page.stopLoading`), would result in an error in this incident.
+ * When the time limit is reached, the sleep after the script fails; Even this doesn't wait for a response (the synchronization loop occupies the page) before interrupting execution.
  */
 class ReadScriptRunner(val session: CdpSession, private val sessionId: String? = null) {
     private val lock = Mutex()
@@ -38,7 +38,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
 
     private class World(val frameId: String, val context: Int, val origin: String?, val fresh: Boolean)
 
-    /** [CdpConnectionClosedException] is thrown when the connection is broken (it is up to the caller to determine whether the label has collapsed). */
+    /** If the connection is broken, throw [CdpConnectionClosedException] (the caller determines whether the tag is broken). */
     suspend fun run(code: String, args: JsonObject?, timeoutMs: Long): EvalJs = lock.withLock {
         coroutineScope {
             val outcome = CompletableDeferred<EvalJs>()
@@ -47,7 +47,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
             val stopNavigation = AtomicBoolean(false)
             var world: World? = null
 
-            // Subscribe first and then act: event stream does not replay
+            // Subscribe before acting: event streams do not replay
             launch(start = CoroutineStart.UNDISPATCHED) {
                 session.events.collect { e ->
                     if (e.sessionId != sessionId) return@collect
@@ -56,13 +56,13 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
                     when (e.method) {
                         "Runtime.executionContextDestroyed" -> if ((p["executionContextId"] as? JsonPrimitive)?.intOrNull == w.context) gone(outcome)
                         "Runtime.executionContextsCleared" -> gone(outcome)
-                        // There is no context destruction event when the Runtime is not enabled: if the main frame changes the document, the world will be gone.
+                        // When the runtime is not enabled, there is no context destruction event: if the main framework changes documentation, the world disappears
                         "Page.frameNavigated" -> if (mainFrameNavigated(p, w.frameId)) gone(outcome)
                         "Network.requestWillBeSent" -> if (running.get()) ReadScriptProtocol.requestViolation(p)?.let {
                             outcome.complete(EvalJs.Failed(BLOCKED_NETWORK, it))
                         }
                         "Page.frameRequestedNavigation" -> if (running.get() && (p["frameId"] as? JsonPrimitive)?.contentOrNull == w.frameId) {
-                            stopNavigation.set(true) // Send in the end: the other co-ordinated will be canceled by cancelChildren, probably not sent at all
+                            stopNavigation.set(true) // Send in the closing section: The new coroutine will be canceled by the cancelChildren at the end, so it might not be sent at all
                             outcome.complete(EvalJs.Failed(BLOCKED_NAVIGATION,
                                 "the page tried to navigate to ${(p["url"] as? JsonPrimitive)?.contentOrNull.orEmpty().take(200)} while the read script ran; it was stopped. Read scripts cannot navigate: use web_navigate or web_tap"))
                         }
@@ -123,7 +123,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
         outcome.complete(EvalJs.Failed(NAVIGATED, "the page loaded a new document while the script ran, so the script stopped and its state is gone; read the new page"))
     }
 
-    /** End the script before it has finished running: first let the subsequent sleep fail; it will not wait until the response, it is running a synchronous infinite loop, and then interrupt. */
+    /** Finish before the script finishes: let the sleep after it fail; All of this was interrupted when it ran a synchronized deadloop without a response. */
     private suspend fun stop(ctx: Int) {
         val answeredStop = try {
             session.send("Runtime.evaluate", buildJsonObject { put("expression", ReadScriptProtocol.STOP); put("contextId", ctx) }, sessionId, STEP_TIMEOUT_MS)
@@ -136,10 +136,10 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
         if (!answeredStop) runCatching { session.send("Runtime.terminateExecution", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS) }
     }
 
-    /** If the reserved world is still available, use it. If not (or for the first time), create one and install the pre-script. */
+    /** If the read world is still there, use it; if not, (or the first time), build one and install prerequisite scripts. */
     private suspend fun ensureWorld(): World {
-        // The page could detect debuggers without Runtime: driving it; it was not needed to isolate the world and to seek value
-        // Events to check out: jump requests, network requests (it doesn’t hurt to open them again if they are already open)
+        // Runtime off: When running, the page can detect the debugger (some websites keep reloading because of this); It is unnecessary to isolate the world or evaluate it
+        // Events to watch as a backup: jump requests, network requests (if already enabled, reopening is fine)
         session.send("Page.enable", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)
         session.send("Network.enable", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)
         val frameId = session.send("Page.getFrameTree", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)["frameTree"]
@@ -149,7 +149,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
         context = null
         val ctx = session.send("Page.createIsolatedWorld", buildJsonObject {
             put("frameId", frameId); put("worldName", worldName)
-            // That's how the parameters in the protocol are defined
+            // That's how the parameter names in the protocol are spelled
             put("grantUniveralAccess", false)
         }, sessionId, STEP_TIMEOUT_MS)["executionContextId"]?.jsonPrimitive?.intOrNull
             ?: throw CdpException(0, "no execution context", "Page.createIsolatedWorld")
@@ -162,7 +162,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
         return World(frameId, ctx, origin, fresh = true)
     }
 
-    /** When reading the world, it is the source of the page; when the world is gone or not installed, it is null. */
+    /** Read the world as the source of the page when installed; The world is gone or not installed as null. */
     private suspend fun probe(ctx: Int): String? = try {
         val r = session.send("Runtime.evaluate", buildJsonObject {
             put("expression", ReadScriptProtocol.PROBE); put("contextId", ctx); put("returnByValue", true)

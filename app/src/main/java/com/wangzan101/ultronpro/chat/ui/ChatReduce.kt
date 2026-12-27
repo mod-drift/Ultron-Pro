@@ -20,7 +20,7 @@ import com.wangzan101.ultronpro.task.SteerState
 import kotlinx.coroutines.flow.map
 import com.wangzan101.ultronpro.settings.ui.StatusCopy
 
-/** Convert task status and running events into questions and answers on the chat card (pure function). */
+/** Fold task status and running events into a Q&A (pure function) on chat cards. */
 internal object ChatReduce {
     internal fun TaskState.active() = when (this) {
         TaskState.Idle, is TaskState.Succeeded, is TaskState.Failed, TaskState.Cancelled -> false
@@ -42,8 +42,8 @@ internal object ChatReduce {
         }
 
     /**
-     * The card that asks you to do something you are doing now (accept, agree once, ask you to do something first) is the same as the one in the Q&A on the chat page;
-     * Not these types (including queuing, lock screen automatic continuation) are null. The main chat question card uses it, and the button acts directly on that one.
+     * The card you need to take action on a task at the moment (take over, agree once, ask you to finish one task first) is the same type as the Q&A on the chat page;
+     * Not these types (including queuing or automatic lock screen resume) are null. Use it to block the main chat question, and the button directly applies to that item.
      */
     internal fun needStatus(s: TaskState, appLabel: (String) -> String): ExchangeStatus? = when (s) {
         is TaskState.WaitingTakeover -> ExchangeStatus.NeedsTakeover(s.reason, s.message, s.item, s.amount, s.address)
@@ -62,9 +62,9 @@ internal object ChatReduce {
         TaskState.Idle -> ex
         is TaskState.Running -> {
             val goals = (s.progress as? RunProgress.Task)?.goals
-            // MCP is in the middle of a process
+            // Adjusting MCP to specify which connector to use first, overriding what the model writes
             val progress = s.mcpConnector?.let(StatusCopy::callingMcp) ?: s.progress?.takeIf { goals == null }?.let(StatusCopy::progress)
-            // "What are you doing?" Use the model to write. No more calls
+            // If you first write 'what are you doing' using the model as needed, you don't need to use the intended invocation again
             val said = (s.narration ?: s.reason)?.takeIf(String::isNotBlank)
             val waiting = progress == null && s.tool == null && said == null
             ex.copy(
@@ -73,11 +73,11 @@ internal object ChatReduce {
                 notes = if (s.step > 0 && said != null) ex.notes + (s.step to said) else ex.notes,
             )
         }
-        // Wait for cell phone seats: Still working, who's that line waiting for?
+        // Waiting for the phone seat: still working, that line says who is waiting
         is TaskState.Held -> if (s.reason.waitingSeat) {
             ex.copy(status = ExchangeStatus.Working, waitingForModel = false, draft = null, line = s.reason.why, seatHolder = s.reason.ref)
         } else ex.copy(
-            // Preconditions for the capacity: to continue automatically when the screen is locked; to start in line; to continue only if the rest of the points continue
+            // Prerequisites for such abilities: automatically resume when the screen is locked; Waiting in line to start; Only those who can click continue will be allowed to continue
             status = when {
                 s.reason == TaskGate.LOCKED -> ExchangeStatus.WaitingUnlock
                 s.reason.queued -> ExchangeStatus.Queued(s.reason.why)
@@ -96,7 +96,7 @@ internal object ChatReduce {
                 ConfirmationNotifier.requestKey(s), s.taskWide,
             ),
         )
-        // Answer as shown (no more modeled base section); source given by the code in the operating record
+        // Answers are displayed as is (no longer have the basis paragraph written by the model); The source is provided by the code recorded in the runtime log
         is TaskState.Succeeded -> ex.copy(status = ExchangeStatus.Done(s.answer.trim(), null, s.verified, s.note, s.unconfirmed, s.reviewed),
             waitingForModel = false, draft = null, line = "")
         is TaskState.Failed -> ex.copy(status = ExchangeStatus.Failed(s.reason), waitingForModel = false, draft = null, line = "")
@@ -104,11 +104,11 @@ internal object ChatReduce {
     }
 
     /**
-     * Step list: a line for each item actually done. Read classes only appear when they know where they are read, and read the same line together ( " A chat list of micro-credits " );
-     * Action writing "Click .Wind" is done using the words of the model; failure is not successful, it does not show the wrong code.
-     * The status of the last line follows this question and answer: running, waiting for you, finished.
+     * Step list: one line for each actual action done. The read class only appears when you know where to read, combining the same reading into a line ("Viewed WeChat chat list");
+     * Write the action as "Click · WeChat," in that step, the model writes its words and uses it; If unsuccessful, just say 'no success' and no error code will be displayed.
+     * The last line's status follows this question and answer: running, waiting for you, finished.
      */
-    /** The line below the failed step: the reason for the rule of confiscation is that the rest said "not successful". */
+    /** For the failed step, the small text below read: confiscate according to the rules, explain the reason; the rest say 'unsuccessful.' */
     internal fun failedLabel(a: RunEvent.Activity) = ChatCopy.declinedLabel(a.effect) ?: tr(R.string.step_failed)
 
     internal fun rows(ex: Exchange, toolLabel: (String) -> String, appLabel: (String) -> String): List<StepRow> {
@@ -118,10 +118,10 @@ internal object ChatReduce {
             val where = a.target?.let { where(it, appLabel) }
             val mcp = a.mcpConnector?.let(StatusCopy::calledMcp)
             if (mcp != null) {
-                // A single line saying connector via MCP; failure also shows which connector
+                // Via MCP call, single column single line says connector; Failure also shows which connector it is
                 out += StepRow(a.step, mcp, if (a.failed) failedLabel(a) else "", StepState.Ok)
             } else if (a.kind == "observe") {
-                // It works without knowing where it is: no, no, no
+                // Successfully read but don't know where to read: not listed; Lists those that haven't been pronounced as well
                 if (where == null && !a.failed) continue
                 val text = if (where == null) toolLabel(a.label)
                     else a.title?.takeIf(String::isNotBlank)?.let { tr(R.string.step_viewed_part, where, it) } ?: tr(R.string.step_viewed, where)
@@ -145,7 +145,7 @@ internal object ChatReduce {
         return out
     }
 
-    /** The way the active object is viewed by others: the package name is replaced with the App name, and only the domain name is left on the web page (when the web page fails to be opened, the object may be the entire URL with query parameters). */
+    /** Explanation for the activity target: Change the package name to the app name, and leave only the domain name on the webpage (if the webpage fails to open, the target may be the entire URL with query parameters). */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
         target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX)
@@ -155,7 +155,7 @@ internal object ChatReduce {
     }
 
     internal fun fromTurn(t: Turn): Exchange {
-        // The front desk's writing round (talking, talking back to the front desk, and reporting on it): drawing a line to the front desk, drawing a card for each assignment
+        // The front desk writes a round (if the front desk replies during chats or calls, and reports to them): draw a line for the front desk and draw a card for each assigned task
         if (DeskTurn.isDesk(t)) {
             val status = DeskTurn.failure(t)?.let { ExchangeStatus.Failed(it) } ?: ExchangeStatus.Done(t.outcome, null)
             return Exchange(t.userText, emptyList(), status, live = false, runId = t.runId, deskReply = t.outcome, deskTasks = t.deskTasks,
@@ -164,7 +164,7 @@ internal object ChatReduce {
         }
         val status = when (t.status) {
             "succeeded" -> answerParts(t.outcome).let { (a, e) -> ExchangeStatus.Done(a, e) }
-            // The reply to the fixed reminder has not yet been confirmed, and the text is still pending. It has not been verified and is not "completed".
+            // The receipt for the fixed reminder has not yet been confirmed, but the main text already has a confirmation reminder. It did not go through answer verification and did not add "done."
             "unverified" -> if (t.runId?.startsWith(REMINDER_RUN_PREFIX) == true) {
                 ExchangeStatus.Done(t.outcome, null, verified = false, reviewed = false)
             } else answerParts(t.outcome).let { (a, e) ->
@@ -192,7 +192,7 @@ internal object ChatReduce {
             })
     }
 
-    /** End message, every Annex I line:"Annex:/workspace/inbox/<Name>(<Size>)」;[files] It's after copying into the workspace. (Path, Bytes)。 */
+    /** One line at the end of each attachment in the message: "Attachment: /workspace/inbox/<Name>(<Size>)"; [files] is the (path, number of bytes) after being copied into the workspace. */
     internal fun withAttachments(text: String, files: List<Pair<String, Long>>): String =
         AttachmentLines.composeBytes(text, files)
 

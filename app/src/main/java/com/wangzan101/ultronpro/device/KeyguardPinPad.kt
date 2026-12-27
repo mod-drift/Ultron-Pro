@@ -2,7 +2,7 @@ package com.wangzan101.ultronpro.device
 
 import kotlin.math.abs
 
-/** When there is no password input node, use a complete and spatially consistent 3×4 numeric keypad to identify the system PIN page. */
+/** When there is no password entry node, a complete and spatially consistent 3×4 numeric keypad is used to identify the system PIN page. */
 internal object KeyguardPinPad {
     data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
     data class DigitKey(val digit: Char, val bounds: Bounds)
@@ -21,7 +21,7 @@ internal object KeyguardPinPad {
                 if (!valid(key.bounds) || !inside(key.bounds, window)) return false
                 key.normalized()
             }
-            // The same key may be exposed to both the parent and the text subnode; the concentric node counts only one key.
+            // The same key may expose both a clickable parent node and a text child node; concentric nodes only count as one key.
             if (validKeys.map { it.x to it.y }.distinct().size != 1) return false
             digits[digit] = validKeys.minBy { it.width + it.height }
         }

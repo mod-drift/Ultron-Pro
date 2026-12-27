@@ -23,11 +23,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Own tools: read own status, open own pages/files, send notifications, and write to the clipboard.
+ * Built-in tools: Read your own status, open your own page/file, send notifications, write to clipboard.
  *
- * These tools do not touch the screen (offScreen) and do not pass through the screen level of the mobile phone/web page; they are only for the main UI tasks of the user on the mobile phone.
- * For sensitive actions, [com.wangzan101.ultronpro.core.tool.AskPort] must be used in execute to ask the user.
- * The mobile tool still cannot touch the ULTRON-PRO own package (see ConfirmDecision.ownApp), here is not a way around it, but another front door.
+ * These tools do not move the screen (offScreen), and do not go through the screen-level settings of mobile phones or websites; Only for main UI tasks on the phone that have users,
+ * Sensitive actions should also be queried by the user when using [com.wangzan101.ultronpro.core.tool.AskPort] in execute.
+ * Mobile tools still cannot touch ULTRON-PRO's own bag (see ConfirmDecision.ownApp), which is not bypassing it but another front door.
  */
 internal interface SelfTool : AgentTool {
     override val offScreen: Boolean get() = true
@@ -40,12 +40,12 @@ private fun port(ctx: ToolContext): SelfPort =
 private fun operate(ctx: ToolContext): SelfPort =
     ctx.config.selfOperate ?: error("self tools are only offered to UI tasks")
 
-/** Read only: self status. */
+/** Read-only: own state. */
 internal object UltronProStatus : SelfTool {
     override val verb = Verb.SelfStatus
-    override val label = "View Self Status"
+    override val label = "Check your own status"
     override val risk = Risk.Read
-    /** Read only, do not touch the screen; take the path of read-only calling, without passing through the write operation entrance. */
+    /** read-only, no touching screen; Takes the read-only call route without going through the write operation entry. */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("ultronpro_status", Prompts.tool("ultronpro_status"))
@@ -56,10 +56,10 @@ internal object UltronProStatus : SelfTool {
     }
 }
 
-/** Opens a page of ULTRON-PRO itself; changes only the page in front of the user, without any settings. */
+/** Open a page of ULTRON-PRO itself; Only modify the page in front of the user, without changing any settings. */
 internal object UltronProOpenScreen : SelfTool {
     override val verb = Verb.SelfOpenScreen
-    override val label = "Open page of ULTRON-PRO"
+    override val label = "Open the ULTRON-PRO page"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_open_screen",
@@ -81,10 +81,10 @@ internal object UltronProOpenScreen : SelfTool {
     }
 }
 
-/** Open a file in the workspace using the in-app viewer. */
+/** Open files in the workspace using the in-app viewer. */
 internal object UltronProOpenFile : SelfTool {
     override val verb = Verb.SelfOpenFile
-    override val label = "Open File"
+    override val label = "Open the file"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_open_file",
@@ -108,10 +108,10 @@ internal object UltronProOpenFile : SelfTool {
     }
 }
 
-/** Send a notification to the user; up to 3 per task. */
+/** Send a notification to the user; Up to 3 items per task. */
 internal object UltronProNotify : SelfTool {
     override val verb = Verb.SelfNotify
-    override val label = "Announcements"
+    override val label = "Notice issued"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_notify",
@@ -141,10 +141,10 @@ internal object UltronProNotify : SelfTool {
     private const val MAX_NOTIFY = 3
 }
 
-/** Write to the clipboard; do not read. */
+/** Writing clipboards; but did not read it. */
 internal object UltronProCopy : SelfTool {
     override val verb = Verb.SelfCopy
-    override val label = "Copy Text"
+    override val label = "Copy text"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_copy",
@@ -162,10 +162,10 @@ internal object UltronProCopy : SelfTool {
     }
 }
 
-/** Open a page in a browser visible to the user; the user nods to open it. */
+/** Open a page in a browser visible to the user; The user nodded at the moment before opening. */
 internal object UltronProOpenInBrowser : SelfTool {
     override val verb = Verb.SelfOpenBrowser
-    override val label = "Open in browser"
+    override val label = "Open it in your browser"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -196,10 +196,10 @@ internal object UltronProOpenInBrowser : SelfTool {
         o.argStr("url")?.let(SelfUrlPolicy::host) ?: o.argStr("url")
 }
 
-/** Search and open the result page using the browser ' s default search engine. */
+/** Search and open the results page using the browser's default search engine. */
 internal object UltronProSearchInBrowser : SelfTool {
     override val verb = Verb.SelfSearch
-    override val label = "Search in browser"
+    override val label = "Search in the browser"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -229,12 +229,12 @@ internal object UltronProSearchInBrowser : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("query")
 }
 
-/** Site registration form: Which ones have been logged in and which ones have been blocked by verification code/risk control recently. Read only. */
+/** Site registration form: which have logged in, and which have recently been blocked by CAPTCHA/risk control. Read-only. */
 internal object UltronProSites : SelfTool {
     override val verb = Verb.SelfSites
-    override val label = "View website login"
+    override val label = "View website logins"
     override val risk = Risk.Read
-    /** Take the path of read-only calling without touching the screen. */
+    /** Take the read-only call route without touching the screen. */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("ultronpro_sites", Prompts.tool("ultronpro_sites"))
@@ -257,10 +257,10 @@ internal object UltronProSites : SelfTool {
     }
 }
 
-/** User browser page at this time; read-only. */
+/** The current page in the user's browser; Read-only. */
 internal object UltronProUserPage : SelfTool {
     override val verb = Verb.SelfUserPage
-    override val label = "View the page under review"
+    override val label = "View the webpage you are viewing"
     override val risk = Risk.Read
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
@@ -281,7 +281,7 @@ internal object UltronProUserPage : SelfTool {
     }
 }
 
-/** Open the "To ULTRON-PRO Login" page to allow users to log in. */
+/** Open the "Log in to ULTRON-PRO" page and let users log in themselves. */
 internal object UltronProLoginSite : SelfTool {
     override val verb = Verb.SelfLogin
     override val label = "Please log in to the website"
@@ -309,7 +309,7 @@ internal object UltronProLoginSite : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("host")
 }
 
-/** The user says that he or she is logged in: check it once and write down the login status. */
+/** When the user says login is complete, check once and note the login status. */
 internal object UltronProConfirmLogin : SelfTool {
     override val verb = Verb.SelfConfirmLogin
     override val label = "Check login"
@@ -323,10 +323,10 @@ internal object UltronProConfirmLogin : SelfTool {
         ToolExecution(operate(ctx).confirmLogin().toJson())
 }
 
-/** Commonly used websites: list / add / remove; changes are reversible, do not agree at the time. */
+/** Common websites: list / add / remove; Changes are reversible; do not agree to them at the same time. */
 internal object UltronProFavorites : SelfTool {
     override val verb = Verb.SelfFavorites
-    override val label = "Common website"
+    override val label = "Common websites"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef(

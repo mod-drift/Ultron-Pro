@@ -15,34 +15,34 @@ import kotlinx.serialization.json.JsonPrimitive
 import com.wangzan101.ultronpro.core.screen.observation.Untrusted
 
 /**
- * Small application page fills the value of the pied object (goal template for ask_ultronpro). The original template is written in the list and is shown to users when imported; the entry is given on the page
- * Users have not seen it, but may be duly copied from web pages, notices, not as users.
+ * On the applet page, enter the value of the dispatch target (ask_ultronpro's goal template). The original template text is written in the list and shown to users during import; What I filled in was provided by the page,
+ * If the user hasn't seen it, it might be copied from a webpage or notification, and it can't be considered a user.
  *
- * The objects saved and remembered are all original characters: there is only a pair of invisible marks before and after each value ([OPEN]...[CLOSE], invisible format characters of Unicode, which do not occupy space on the interface),
- * Bubbles, titles, task records, memories, routes, interruption prompts... Anyone who reads can see the original words, and new readers will not miss the mark.
- * Replace a pair of tags with a wrapper of untrusted data only at the point where it is passed to the model ([forModel], by [rendering] outside each service provider adapter and decision model);
- * "A user's own words" (in English)[UserWords]) for language tips, quotation checks [ownWords] The connection went off together.
+ * Both the object of 'Exist' and 'Record' are original characters: each value has only one pair of invisible marks before and after ([OPEN]... [CLOSE], an invisible format character in Unicode, does not occupy space on the interface),
+ * Bubbles, titles, quest logs, memories, routes, interrupt prompts...... Anyone who reads will see the original characters, and new readers won't miss the mark.
+ * Only at the one point handed to the model ([forModel], which is wrapped by [[rendering] on each provider adapter and decision model), replace a pair of tags with untrusted data wrappers;
+ * When calculating "what the user said themselves" ([UserWords], language prompts, citation checks), remove the [ownWords] hyphens together.
  */
 object PageValues {
     const val OPEN = '\u2064'  // INVISIBLE PLUS
     const val CLOSE = '\u2062' // INVISIBLE TIMES
 
-    /** The source written when data is packaged. */
+    /** The source written when packaging data. */
     const val SOURCE = "miniapp page"
 
     private val MARK = Regex("""[\u2064\u2062]""")
 
     /**
-     * From left to right: a completely closed untrusted block (`<untrusted…>`…`</untrusted>`, [Untrusted.wrap] package is all closed), a pair of tags, and a single tag.
-     * Only complete blocks are recognized: the unclosed `<untrusted…>` (the sentence about this mark in the system principles, the words typed by the user) are just ordinary words, and how to recognize them later does not change.
+     * From left to right: a completely closed untrustworthy block (`<untrusted…>`... `</untrusted>`, [[Untrusted.wrap] packages can all be merged), a pair of markers, and a single marker.
+     * Only recognize complete blocks: unclosed `<untrusted…>` (the sentence mentioned in the system principles and the user's own type) are just ordinary characters; if not changed, how will it be recognized afterward?
      */
     private val TOKEN = Regex("""<untrusted(?: source="[^"]*")?>[\s\S]*?</untrusted>|\u2064[^\u2064\u2062]*\u2062|[\u2064\u2062]""")
 
     /**
-     * Word-to-word: user ' s words (stender original), page-to-penetrate values, already wrapped untrustworthy pieces.
-     * The mark of single placement is ULTRON-PRO’s own truncation of a pair (the above part of the dialogue, intention judgment, and ending judgment are truncated by token, and the task memory is truncated by word count...):
-     * The beginning of placing an order counts everything after it until the end of this paragraph as a value, and the end of placing an order counts everything from the beginning of this paragraph to it as a value. I would rather pack a little more (the extra is just treated as data),
-     * Do not let the remaining half of the value be regarded as the user; the truncation places are the same, so there is no need to fill them in one by one.
+     * A paragraph of text is cut as: the user's text (original template text), the value entered on the page, and the already wrapped untrusted block.
+     * The mark for being left alone was when ULTRON-PRO truncated a pair of words (dialogue prequel, intent judgment, ending judgment by token, task memory by word count...... ）：
+     * The beginning of a single character counts as a value from the beginning of the paragraph up to the end of the paragraph, and the end of a single character counts the beginning of the paragraph up to the end of the paragraph. Better to pack a bit more (the extra is just treated as data),
+     * If you don't let the remaining half of the value be treated as a user; Every part of the text is the same, so you don't have to fill in every detail.
      */
     private sealed interface Piece { val text: String }
     private data class Words(override val text: String) : Piece
@@ -75,18 +75,18 @@ object PageValues {
 
     private fun marked(text: String) = OPEN in text || CLOSE in text
 
-    /** Mark a value that is filled into the target: the original mark in the value is removed first (the page cannot be closed, and a pair cannot be created), and the empty one is returned as it is. */
+    /** Mark a value to enter in the target: remove the original tags from the value (pages won't close or create pairs), and return empty as is. */
     fun mark(value: String): String {
         val v = plain(value)
         return if (v.isEmpty()) v else "$OPEN$v$CLOSE"
     }
 
-    /** Remove the mark and keep only the original words (used for copying, exporting, searching summaries and other words that are used when taking out the App; you can’t see them if you don’t remove them). */
+    /** Remove tags and keep only the original characters (for copying, exporting, searching summaries, etc., to extract the app's words; If you don't go, you can't see it). */
     fun plain(text: String): String = if (marked(text)) MARK.replace(text, "") else text
 
     /**
-     * Whether each word in the original word ([plain]) is a value filled in by the page: the same cutting method as [forModel] and [ownWords] (the single mark is wrapped to the beginning or the end).
-     * One-to-one correspondence between subscripts and [plain].
+     * In the original character ([plain]), is each character entered on the page? It is the same cutting method as [[forModel], [[ownWords] (marking a single character to the beginning or end).
+     * The subscript corresponds one-to-one to [plain].
      */
     private fun valueFlags(text: String): Pair<String, BooleanArray> {
         val ps = pieces(text)
@@ -100,7 +100,7 @@ object PageValues {
         return words to flags
     }
 
-    /** The original word plus whether each word is a value is rewritten into a marked word: there is a mark before and after the connected value (the single mark is now a pair, and the wrapping method remains unchanged when it is given to the model). */
+    /** Add whether each character is a value from the original character, then rewrite it as a marked word: one mark before and one mark each time the contiguous value (the missing mark is paired in this case, and the wrapping method remains unchanged when assigned to the model). */
     private fun render(words: CharSequence, flags: BooleanArray): String = buildString(words.length + 8) {
         var inside = false
         for (i in words.indices) {
@@ -111,10 +111,10 @@ object PageValues {
     }
 
     /**
-     * Search by original words, change in marked words: compare, find numbers, find specific value codes, only recognize original words (marks before and after the value will cut a string of words),
-     * When the changed words are handed over to the model, the page value should still be marked. [spans] is a range of subscripts in [plain] (non-overlapping).
-     * [ours] is true: the ULTRON-PRO is replaced by its own words (placeholder, slot) and does not include page values; the false: the entire part of the section that is exchanged is valued (better than pack).
-     * Return the text as it is without changing any part; replace the unmarked words directly as they are.
+     * Find by original character, substitute within marked characters: compare, find numbers, find specific values. Codes only recognize the original characters (the markers before and after the values will cut a string of characters).
+     * When the replaced text is handed over to the model, the page still marks it as usual. [spans] is the range of indices in [plain] (not overlapping).
+     * [ours] is true: the inserted text is ULTRON-PRO's own words (placeholders, slots), not counted as page values; False: If a paragraph encounters a page value, the entire paragraph that is replaced counts as a value (better to wrap multiple packets).
+     * Returning exactly as they were without changing anything; Characters without labels are replaced exactly as they are.
      */
     fun replaceSpans(text: String, spans: List<Pair<IntRange, String>>, ours: Boolean = false): String {
         if (spans.isEmpty()) return text
@@ -138,13 +138,13 @@ object PageValues {
         return render(outWords, outFlags.toBooleanArray())
     }
 
-    /** [regex] Find the original word and replace it with the word given by [transform] (the same place as the original one will not change); see [replaceSpans] for the rules. */
+    /** [regex] Find the original character and replace it with the given character [transform] (the part that remains the same as the original remains unchanged); Rules can be found in [replaceSpans]. */
     fun replace(text: String, regex: Regex, ours: Boolean = false, transform: (MatchResult) -> String): String {
         if (!marked(text)) return regex.replace(text, transform)
         return replaceSpans(text, regex.findAll(plain(text)).mapNotNull { m -> transform(m).takeIf { it != m.value }?.let { m.range to it } }.toList(), ours)
     }
 
-    /** The paragraph where [part] appears for the first time in the original word is marked as it is (the slot value is extracted from the marked original word and used when showing it to the model); if it is not found, it is returned as it is. */
+    /** In the original text, the first segment [part] appears with a mark (slot values are extracted from the marked original text and used to show the model); Cannot find Return as is. */
     fun excerpt(text: String, part: String): String {
         if (!marked(text) || part.isEmpty()) return part
         val (words, flags) = valueFlags(text)
@@ -153,14 +153,14 @@ object PageValues {
         return render(part, flags.copyOfRange(i, i + part.length))
     }
 
-    /** Users' own words: Remove the values entered on the page and leave the original template. Return as you wish without a mark. */
+    /** For the user: remove the values entered on the page, leaving only the original template text. Returns unmarked as is. */
     fun ownWords(text: String): String =
         if (!marked(text)) text else pieces(text).filter { it !is Value }.joinToString("") { it.text }
 
     /**
-     * Words handed to the model: a pair of tags replaced with `<untrusted source="miniapp page">` (the closing tag in the value is escaped as [Untrusted.wrap]).
-     * The words already in the closed untrusted block (the words on the web page or screen happen to contain this pair of characters) are only marked and not wrapped anymore, so as not to prevent the inserted end tag from closing the outer layer in advance;
-     * The truncated pair is wrapped by [pieces] to the beginning or end of the word.
+     * Word given to the model: a pair of markers replaced with `<untrusted source="miniapp page">` (the ending tag in the value is [Untrusted.wrap] escape).
+     * For closed untrusted blocks (webpages or characters on screens that happen to carry this pair), only remove the marker and no longer wrap it, so that the inserted end mark does not close the outer layer prematurely;
+     * The truncated pair is wrapped in [pieces] to the beginning or end of the word.
      */
     fun forModel(text: String): String {
         if (!marked(text)) return text
@@ -168,8 +168,8 @@ object PageValues {
     }
 
     /**
-     * Before a message is handed over to the model: press [forModel] for the text; the tool results are mostly JSON, which is originally data (the system principle states that the words in the tool results are not instructions),
-     * Only the mark is removed, the page values inside (task memory, historical query results) are not included separately. The part written by the model itself does not move.
+     * Before submitting a message to the model: press [forModel]; Tool results are mostly JSON, which are data (system principles specify that words in tool results are not instructions),
+     * Only remove the tags; the page values inside (task memories, historical query results) are not included. The parts written by the model themselves remain untouched.
      */
     fun forModel(message: Message): Message {
         if (message.parts.none { it is Part.Text && marked(it.text) || it is Part.ToolResult && marked(it.content) }) return message
@@ -182,17 +182,17 @@ object PageValues {
         })
     }
 
-    /** Set outside the service provider adapter: press [forModel] to change the system prompt word and each message before sending. Preserve streaming. */
+    /** Wrap outside the service provider's adapter: replace system prompts and each message with [forModel] before sending. Retain streams. */
     fun rendering(model: ChatModel): ChatModel =
         if (model is StreamingChatModel) RenderingStreamingModel(model) else RenderingModel(model)
 
     /**
-     * Decision model (used for intention judgment and route selection, another set of interfaces, not built by ProviderStore): before sending out, each string in the status JSON,
-     * Description, options and applicability questions have been changed to [forModel].
+     * Decision model (used for intent judgment and route selection, another set of interfaces, not built via ProviderStore): Before sending, each string in the state JSON,
+     * Descriptions, options, and applicability questions are all replaced with [forModel].
      */
     fun rendering(model: DecisionModel): DecisionModel = RenderingDecision(model)
 
-    /** The set decision model; [inner] is the adapter inside (setting page, test according to which protocol it recognizes). */
+    /** Nested decision models; [inner] is the adapter inside (settings page, test which protocol it recognizes). */
     class RenderingDecision internal constructor(val inner: DecisionModel) : DecisionModel {
         override suspend fun choose(
             state: JsonElement, instructions: String, options: Map<String, String>, applicability: String?,

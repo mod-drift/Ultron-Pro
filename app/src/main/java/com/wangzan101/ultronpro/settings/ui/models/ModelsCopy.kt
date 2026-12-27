@@ -27,7 +27,7 @@ import com.wangzan101.ultronpro.voice.SpeechOptions
 import com.wangzan101.ultronpro.voice.model.VoiceModelRef
 import com.wangzan101.ultronpro.chat.ui.Exchange
 
-/** The text of the model page (purpose, selection page, service provider details, all models) (pure function, easy for testing). All three uses are available in the App only here. */
+/** Text on the model page (purpose, selection page, vendor details, all models) (pure function, easy to test). The three uses of the entire app are only here. */
 object ModelsCopy {
     val TITLE: String get() = tr(R.string.settings_model)
     val LEAD: String get() = tr(R.string.models_lead)
@@ -70,7 +70,7 @@ object ModelsCopy {
     val RETEST: String get() = tr(R.string.models_retest)
     val SEES_IMAGES: String get() = tr(R.string.models_sees_images)
 
-    // ---------- Model group ----------
+    // ---------- Model Group ----------
 
     val GROUPS: String get() = tr(R.string.models_groups)
     val NEW_GROUP: String get() = tr(R.string.models_group_new)
@@ -123,7 +123,7 @@ object ModelsCopy {
         GroupStrategy.CostFirst -> R.string.models_group_strategy_cost_note
     })
 
-    /** The description under the "Seeable" switch: used as a visual, listed, unrecognized. */
+    /** Explanation under the "Able to View Images" switch: Items the user has mentioned, used for viewing images, listed as explicit, undocumented, unconfirmed. */
     fun seesNote(o: ModelOption, usedForVision: Boolean): String = tr(when {
         o.visionByUser != null -> R.string.models_sees_note_user
         usedForVision -> R.string.models_sees_note_vision
@@ -152,8 +152,8 @@ object ModelsCopy {
     val CHATGPT_REVOKE_UNCONFIRMED: String get() = tr(R.string.chatgpt_revoke_unconfirmed)
 
     /**
-     * The reason why login using ChatGPT failed (the interface and callback webpage are shared). You can tell me the specific reasons; only the server mentioned the package and permissions.
-     * Only mention Plus and Pro if there is no package item in the granted permission; otherwise, if you are rejected, you will have an error code [code] (not confidential).
+     * Reasons why ChatGPT login fails (interface and callback webpage are shared). If you can give a specific reason, just say it; Only the server mentioned the package and permissions,
+     * Or only add Plus or Pro when the granted permissions don't include the package item; Other rejected items carry error codes [code] (not confidential).
      */
     fun chatGptFailure(reason: SignInFailure, code: String? = null): String = when (reason) {
         SignInFailure.Denied -> tr(R.string.chatgpt_fail_denied)
@@ -170,8 +170,8 @@ object ModelsCopy {
     }
 
     /**
-     * List the reasons why the model failed. [ListFailure] The built-in text is only in Chinese. Here, the resources of the current interface language are taken according to the failure type; the address is illegal, the characters of the Key,
-     * The two failures of the agent and the existing statements are the same thing and are directly re-used. The details are still "causes" (details), which are not translated (service-end or system-specific).
+     * The reason why the model failed to be listed. [ListFailure] The built-in text is only Chinese; here, the resource for the current interface language is retrieved by failure type; Invalid address, key characters,
+     * The two failures of the proxy and the existing claim are the same thing, directly reused. When including details, it still uses 'reason (detail)'; details (the original language of the server or system) are not translated.
      */
     fun listFailure(r: ModelListResult.Failed): String {
         val reason = when (r.reason) {
@@ -198,9 +198,9 @@ object ModelsCopy {
     val SIGN_IN_BUSY: String get() = tr(R.string.signin_busy)
 
     /**
-     * The name of the service provider on the interface should be used everywhere: the authorized OpenRouter, add a source, and the one where the user fills in the Key;
-     * A comment was made (see [Provider.nickname]) as "names"; a Cloudflare without comment was distinguished at the end of the account number.
-     * How to write brackets is determined by provider_name_with_note in each language.
+     * The name of the service provider is used everywhere on the interface: the authorized OpenRouter is followed by a source line, distinguishing it from the one where the user fills in the key;
+     * A note was added (see [Provider.nickname]) written as "Name (Note)"; Cloudflare, which doesn't have a note, distinguishes it by the beginning and end of the account number.
+     * How parentheses are written is determined by the provider_name_with_note of each language.
      */
     fun providerName(p: Provider): String {
         val base = if (p.signIn == ProviderStore.OPENROUTER_SIGN_IN) tr(R.string.signin_openrouter_name, p.name) else p.name
@@ -223,12 +223,12 @@ object ModelsCopy {
     val SET_MAIN: String get() = tr(R.string.signin_set_main)
     val SET_MAIN_NOTE: String get() = tr(R.string.signin_set_main_note)
     val SIGN_OUT_NOTE: String get() = tr(R.string.signin_sign_out_note)
-    /** xAI’s account page. */
+    /** xAI's account page. */
     const val ACCOUNT_MANAGE_URL = "https://accounts.x.ai"
 
     fun codeValid(minutes: Int) = tr(R.string.signin_xai_code_valid, minutes)
 
-    /** The line below each of the units is "entry by account" */
+    /** In the 'Login with Account' group, the small text below each store. */
     fun signInRowLine(kind: SignInKind) = when (kind) {
         SignInKind.ChatGpt -> tr(R.string.signin_row_chatgpt)
         SignInKind.Xai -> tr(R.string.signin_row_xai)
@@ -247,10 +247,10 @@ object ModelsCopy {
         SignInKind.OpenRouter -> tr(R.string.signin_openrouter_body)
     }
 
-    /** The risks that need to be explained before logging in (yellow background); if not, it is null. */
+    /** Risks must be clearly explained before logging in (yellow background); Not null. */
     fun signInRisk(kind: SignInKind): String? = if (kind == SignInKind.Xai) tr(R.string.signin_xai_risk) else null
 
-    /** Supplementary instructions before login (grey background); null if not. */
+    /** Pre-login supplementary notes (gray background); Not null. */
     fun signInInfo(kind: SignInKind): String? = when (kind) {
         SignInKind.ChatGpt -> null
         SignInKind.Xai -> tr(R.string.signin_stored_note)
@@ -274,7 +274,7 @@ object ModelsCopy {
         else -> tr(R.string.account_manage_xai)
     }
 
-    /** Instructions below the account login details: what you are using and what will happen after you log out. */
+    /** Account login details below the instructions: what to use and what happens after logging out. */
     fun accountNote(kind: SignInKind, signedIn: Boolean) = when (kind) {
         SignInKind.OpenRouter -> tr(if (signedIn) R.string.signin_openrouter_signed_in_note else R.string.signin_openrouter_signed_out_note)
         else -> tr(if (signedIn) R.string.account_signed_in_note_xai else R.string.account_signed_out_note)
@@ -290,10 +290,10 @@ object ModelsCopy {
         AccountSignInFailure.BadIssuer -> tr(R.string.account_fail_issuer)
     }
 
-    /** The following line on the purpose card: [title] is a model name ([isModel]), "Use the main model" "no" or "unset" ([unset]), and [subtitle] is a supplementary description. */
+    /** A line on the purpose card: [title] is the model name ([isModel]), 'Use the main model', 'Not used', or 'Not set' ([[unset]]), and [subtitle] is a supplementary explanation. */
     data class RoleLine(
         val title: String, val subtitle: String, val isModel: Boolean = false, val unset: Boolean = false,
-        /** The subtitles are "available" green (speaks in offline). */
+        /** Subtitles are in green for "Available" (text-to-text written as "Offline"). */
         val subtitleOk: Boolean = false,
     )
 
@@ -303,7 +303,7 @@ object ModelsCopy {
         ModelRole.Light -> tr(R.string.role_light)
     }
 
-    /** What does this use do. */
+    /** What is this purpose for? */
     fun roleWhat(role: ModelRole) = when (role) {
         ModelRole.Main -> tr(R.string.role_main_what)
         ModelRole.Vision -> tr(R.string.role_vision_what)
@@ -312,14 +312,14 @@ object ModelsCopy {
 
     fun roleLabel(role: ModelRole) = roleName(role)
 
-    /** Select the description at the top of the page. */
+    /** Select the caption at the top of the page. */
     fun roleHint(role: ModelRole) = when (role) {
         ModelRole.Main -> tr(R.string.role_main_hint)
         ModelRole.Vision -> tr(R.string.role_vision_hint)
         ModelRole.Light -> tr(R.string.role_light_hint)
     }
 
-    /** The fourth use of "speaks text" is not in [ModelRole], and the icon of the card, the two rows on the right, is here. */
+    /** The fourth use, "speech-to-text," is not in [ModelRole] (it is not a dialogue model); the card icon and the two rows on the right are here. */
     val SPEECH_ICON: ImageVector get() = UltronProIcons.Mic
 
     fun speechLine(ui: ModelSetupUi): RoleLine {
@@ -328,7 +328,7 @@ object ModelsCopy {
         return RoleLine(s.title, s.sub.orEmpty(), isModel = !unset && (ui.speech is SpeechChoice.Provider || ui.speech is SpeechChoice.Doubao || ui.speech is SpeechChoice.FunAsr || ui.speech is SpeechChoice.Bailian), unset = unset, subtitleOk = s.subOk)
     }
 
-    /** The card icon, name and two lines on the right of the main model backup (project 3): the same set of terms as the purpose card. */
+    /** The card icon, name, and the two lines on the right of the main model backup (Project 3) are the same as the usage card. */
     val FALLBACK_ICON: ImageVector get() = UltronProIcons.Refresh
     val FALLBACK_CLEAR: String get() = tr(R.string.main_fallback_clear)
 
@@ -355,13 +355,13 @@ object ModelsCopy {
         return RoleLine(UNSET, tr(R.string.role_voice_what), unset = true)
     }
 
-    /** The icon of the image model entrance. */
+    /** Icon for the image model entry. */
     val IMAGE_ICON: ImageVector get() = UltronProIcons.Photo
 
-    /** The value to the right of the line of pictures, video models: the model name used; no "unset" selected. */
+    /** Value on the right side of the image and video model line: model name used; I didn't select 'Not Set.' */
     fun mediaModelValue(model: String?): String = if (model.isNullOrBlank()) UNSET else model
 
-    /** Video Model: Generate short videos, which are also not in [ModelRole]. */
+    /** "Video Model": Generates short videos, also not in [ModelRole]. */
     val VIDEO_ICON: ImageVector get() = UltronProIcons.Camera
 
     fun roleIcon(role: ModelRole): ImageVector = when (role) {
@@ -370,7 +370,7 @@ object ModelsCopy {
         ModelRole.Light -> UltronProIcons.Leaf
     }
 
-    /** The use card says what: Modelling name and service provider selected; who is the main model written in the main model; and Word Reader only. */
+    /** What to write on the usage card: Select the model, write the model name and service provider; "Use the main model" to write who the main model is; "No need" to write relying solely on text screen reading. */
     fun roleLine(ui: ModelSetupUi, role: ModelRole): RoleLine {
         fun modelLine(cfg: ProviderConfig) = RoleLine(cfg.model, ui.providerOf(cfg)?.let(::providerName) ?: cfg.name, isModel = true)
         val main = ui.configFor(ModelRole.Main)
@@ -398,7 +398,7 @@ object ModelsCopy {
 
     fun deleteTitle(name: String) = tr(R.string.models_delete_title, name)
 
-    /** Before deleting, please explain clearly which uses and which voice models will be affected. */
+    /** Before deleting, clearly state which uses and which speech models will be affected. */
     fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList(), usedForThink: Boolean = false) = buildString {
         append(tr(R.string.models_delete_body))
         if (roles.isEmpty() && !usedForThink && voiceModels.isEmpty()) append(tr(R.string.models_delete_unused))
@@ -434,14 +434,14 @@ object ModelsCopy {
 
     fun shortUrl(url: String) = url.removePrefix("https://").removePrefix("http://")
 
-    /** The number of remembered models; if it is not listed yet, it will be empty, and if the service does not provide a list, it will be explained. */
+    /** Number of models remembered; If not listed yet, it is empty; if the service does not provide a list, specify it. */
     fun modelCount(p: Provider): String? = when {
         p.models == null -> null
         p.models.isEmpty() -> tr(R.string.models_no_list)
         else -> trPlural(R.plurals.models_count, p.models.count { it.usable })
     }
 
-    /** Description of the service provider line: Connected · N models · Which purposes are in use; description when refresh fails. */
+    /** Description of the service provider's line: Connected · N models · which uses are in use; Explanation when refresh fails. */
     fun providerLine(p: Provider, ui: ModelSetupUi): String {
         if (ui.listing[p.id] is ListState.Failed) return LIST_FAILED
         val uses = ui.rolesOf(p).mapTo(mutableListOf(), ::roleName)

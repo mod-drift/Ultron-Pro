@@ -68,13 +68,13 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             Toast.makeText(context, if (ok) R.string.report_saved else R.string.report_save_failed, Toast.LENGTH_LONG).show()
         }
     }
-    // Both copying and sharing are done directly in the body of the report, saving the steps for landing the disk before opening the copy.
+    // Both copying and sharing use the report text directly, eliminating the need to first download and then open the copy.
     fun copy(text: String) {
         context.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.report_title), text))
         Toast.makeText(context, R.string.report_copied, Toast.LENGTH_SHORT).show()
     }
-    // Plain text sharing EXTRA_TEXT; too long to hit Binder limits, with a clear hint to share files instead.
+    // For plain text sharing, use EXTRA_TEXT; if it is too long, it will hit the Binder limit, and you will be clearly prompted to use file sharing instead.
     fun shareText(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         try {
@@ -85,7 +85,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             Toast.makeText(context, R.string.report_share_failed, Toast.LENGTH_LONG).show()
         }
     }
-    // TXT / Markdown / Word is first written into the cache and then handed over to the sharing panel with a read-only content:// address, which is not limited by text length.
+    // TXT / Markdown / Word are first written into the cache and then handed over to the sharing panel with a read-only content:// address, without any text length restrictions.
     fun shareFile(format: TaskReportExport.Format) {
         val r = report ?: return
         sharing = true
@@ -107,7 +107,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             }
             val send = Intent(Intent.ACTION_SEND).setType(format.mime).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            // Some recipients rely on ClipData to get file names and types and to get read authorization.
+            // Some receivers rely on ClipData to obtain the file name and type, and also rely on it to obtain read authorization.
             send.clipData = ClipData.newUri(context.contentResolver, "", uri)
             try {
                 context.startActivity(Intent.createChooser(send, context.getString(R.string.report_title)))

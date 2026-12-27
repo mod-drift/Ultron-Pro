@@ -23,7 +23,7 @@ enum class VoiceTrait { Live, AfterSpeech, Free, StreamingRead, WholeRead, Inter
 /** Where a choice comes from, shown under its name. */
 sealed interface VoiceSource {
     data object Device : VoiceSource
-    /** The radio is offline: the list indicates "this machine is offline". */
+    /** Local offline voice package: Mark "Local·Offline" in the list. */
     data object OnDevice : VoiceSource
     data class ChatAccount(val name: String) : VoiceSource
     data class Service(val name: String) : VoiceSource
@@ -92,7 +92,7 @@ internal fun VoiceModel.traits(capability: VoiceCapability): List<VoiceTrait> = 
         SttProtocol.ElevenLabsUpload, SttProtocol.DeepgramUpload, SttProtocol.AzureShortAudio,
         SttProtocol.TencentSentence, SttProtocol.XfyunDictation, SttProtocol.BailianQwenAsr,
         -> listOf(VoiceTrait.AfterSpeech)
-        // This machine's voice package: transact the whole thing without charge
+        // Native voice package: Transcribe the entire paragraph after letting go, free of charge (mark "Local · Offline" in the list, see [VoiceSource.OnDevice])
         SttProtocol.OnDevice -> listOf(VoiceTrait.AfterSpeech, VoiceTrait.Free)
         null -> emptyList()
     }

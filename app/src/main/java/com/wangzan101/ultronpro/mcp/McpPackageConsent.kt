@@ -7,8 +7,8 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * stdio package download confirmed: consent to bind "Packname + Exact Version + Source" (data class equal, ecological) and to reconfirm any change.
- * Confirm that it is a persistent user decision: write to disk when [file] is passed in, and it will still be valid after reinstalling the app; if not passed, it will be temporarily stored in the process (for testing).
+ * stdio package download confirmation: agree to bind "package name + exact version + source" (data class equal, including ecosystem). Any changes must be reconfirmed.
+ * Confirm persistent user decision: write to disk when passing [file] and remain valid after reinstalling the app; If not passed, it is stored in the process (for testing purposes).
  */
 class McpPackageConsent(private val file: File? = null) {
     private val accepted = mutableSetOf<McpPackageSpec>()

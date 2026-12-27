@@ -23,17 +23,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Fetch a page into text without opening the browser (see [WebFetch]); segment long pages into sections and use offset to continue reading.
- * When the text cannot be obtained, explicitly ask the model to use the built-in browser to read the page instead of opening it by itself.
+ * Extracting a page as text without opening a browser (see [WebFetch]); Long page sections, continue reading with offset.
+ * If the main text cannot be retrieved, explicitly ask the model to switch to the built-in browser to read this page, not open it manually.
  */
 internal object WebFetchTool : AgentTool {
-    /** Maximum of so many text characters at a time: do not send the entire page of untrusted content to the model context at once. */
+    /** Carry at most this many body characters at once: don't send the entire page of untrusted content into the model's context at once. */
     const val MAX_CHARS = 30_000
     private const val DEFAULT_CHARS = 12_000
     private const val MAX_LINKS = 30
 
     override val verb = Verb.WebFetch
-    override val label = "Read the web page"
+    override val label = "Read web pages"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe

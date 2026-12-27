@@ -5,17 +5,17 @@ import com.wangzan101.ultronpro.settings.ui.SettingsDestination.ModelRoute
 import com.wangzan101.ultronpro.settings.ui.SettingsDestination.Page
 
 /**
- * Set the pages and in-page items that can be found by search. The order is the order of the same time sharing, from top to bottom according to the setting home page, and then to the sub-pages at all levels.
+ * Set the pages and in-page entries that can be found in search. The order is the same order when splitting the page, arranged according to the set homepage from top to bottom, then to each level of subpages.
  *
- * Added a new settings subpage ([SettingsPage]), register one here, or indicate why not to register in [unindexedPages];
- * `SettingsSearchIndexTest` will check both sides. The title, location and synonym options of the entry all use the original string resources in the settings.
- * Therefore, the 13 interface languages are automatically followed without writing additional keywords.
+ * A new settings subpage ([SettingsPage]) has been added to register a note here, or to specify why not to register it in [unindexedPages];
+ * `SettingsSearchIndexTest` will check both sides. The entry's title, location, and synonym options all use the original string resources in the settings,
+ * So 13 interface languages automatically follow without adding keywords.
  */
 internal object SettingsSearchIndex {
     private val MODEL = R.string.settings_model
     private val PERMISSIONS = R.string.settings_permissions
     private val ADVANCED = R.string.settings_advanced
-    /** The function in the sidebar list is not in the settings. Search can be found as well. Location is written as " Sidebar". */
+    /** Functions in the sidebar list are not in Settings, but you can still find them by searching, and the location is labeled "Sidebar." */
     private val SIDEBAR = R.string.settings_path_sidebar
 
     private fun pageItem(
@@ -126,23 +126,23 @@ internal object SettingsSearchIndex {
 
         SettingsSearchEntry("about", SettingsDestination.About, R.string.settings_about, emptyList()),
 
-        // The functions in the sidebar function list are in the same order as the sidebar default
+        // The functions in the sidebar function list follow the default order of the sidebar
         SettingsSearchEntry("plans", SettingsDestination.Plans, R.string.drawer_plans, listOf(SIDEBAR)),
         SettingsSearchEntry("miniapps", SettingsDestination.MiniApps, R.string.miniapp_flag_title, listOf(SIDEBAR)),
         SettingsSearchEntry("files", SettingsDestination.Files, R.string.file_library_title, listOf(SIDEBAR)),
         SettingsSearchEntry("recommendations", Page(SettingsPage.Recommendations), R.string.recommendations_title, listOf(SIDEBAR)),
     )
 
-    /** There are subpages in the settings, but they are not searched, and the reasons why they are not registered. */
+    /** There are subpages in the settings but not searched, and reasons for not registering them. */
     val unindexedPages: Map<SettingsPage, String> = mapOf(
-        SettingsPage.Home to "Set the front page itself, the search box is on this page",
+        SettingsPage.Home to "Set the homepage itself, and the search box is on this page",
     )
 
-    /** Entries visible in [have] settings under these capabilities. */
+    /** Entries visible under the [have] capabilities. */
     fun available(have: Set<SettingsRequirement>): List<SettingsSearchEntry> =
         entries.filter { e -> e.requires.let { it == null || it in have } }
 
-    /** Get the word according to the current interface language ([text] gets the word from the string resource number). */
+    /** Characters are retrieved according to the current interface language ([text] is derived from string resource numbers). */
     fun resolve(entries: List<SettingsSearchEntry>, text: (Int) -> String): List<SettingsSearchItem> =
         entries.map { e ->
             SettingsSearchItem(e, text(e.title), e.path.joinToString(PATH_SEPARATOR) { text(it) }, e.aliases.map(text))

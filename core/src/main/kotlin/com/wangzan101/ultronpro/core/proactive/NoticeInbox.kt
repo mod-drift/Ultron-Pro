@@ -6,15 +6,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** A piece of text that has been displayed successively for the same notification (same key); [atMs] is the sending time of that time. */
+/** A segment of text that has been displayed in the same notification (same key) in sequence; [atMs] is the time of issuance of that time. */
 data class NoticeLine(val title: String, val text: String, val atMs: Long)
 
 /**
- * Inbox: only in memory, up to [capacity] items, discard the oldest item when it is full; only the latest item will be kept for updates of the same notification key (moved to the latest position).
- * Some apps (such as WeChat) resend the same notification every time a sentence is sent, only changing the text, without a conversation-style message list:
- * This kind of notification also presses the button to record the different words that have been seen successively (from old to new, up to [historyLimit] paragraphs, and the same paragraph as the previous paragraph will not be recorded), so as to avoid the previous words being blocked.
- * Notifications with a message list will bring the previous messages themselves, without remembering them separately.
- * Also record two counts for the day: received (those that passed the whitelist) and filtered (those that passed the filtering and deduplication and entered the inbox); count from zero if the day is changed.
+ * Inbox: Only in memory, up to [capacity] entries; if full, throw the oldest ones; For updates on the same notification button, only the latest update is left (moved to the newest position).
+ * Some apps (like WeChat) resend the same notification with each sentence, only changing the body, and have a message list without conversation style:
+ * For this type of notification, you can also press a button to record the different text you have seen in order (from oldest to newest, at most [historyLimit] paragraphs, and don't remember the same as the previous one), so that the previous text isn't overlooked.
+ * Notifications with message lists include the previous messages and do not record them separately.
+ * Also record two counts for the day: received (those that passed the whitelist) and post-screening (those that passed screening, deduplication, and entered the inbox); Swapping for a day starts from zero.
  */
 class NoticeInbox(
     private val capacity: Int = DEFAULT_CAPACITY,
@@ -23,8 +23,8 @@ class NoticeInbox(
     private val historyLimit: Int = HISTORY_LIMIT,
 ) {
     /**
-     * [records] from old to new, each record is the latest status of this key; [day] is the day of counting (the epoch day of the local date).
-     * The [history] button gives the text that has been seen successively (from old to new, the last paragraph is the text that records the present) when there is no message list.
+     * [records] From oldest to newest, each key is in the latest state; [day] is the day the count is counted (the epoch day of the local date).
+     * [[history] The key gives notifications without a message list and the text they have seen (from oldest to newest; the last paragraph records the current text).
      */
     data class Snapshot(
         val records: List<NoticeRecord>,
@@ -42,14 +42,14 @@ class NoticeInbox(
     private val mutable = MutableStateFlow(Snapshot(emptyList(), day, 0, 0))
     val state: StateFlow<Snapshot> = mutable.asStateFlow()
 
-    /** A notification that has passed the whitelist has arrived (regardless of whether it will be kept later). */
+    /** A notice about passing the whitelist arrived (regardless of whether it stayed later or not). */
     @Synchronized fun noteReceived() {
         rollDay()
         received++
         publish()
     }
 
-    /** Put in a filtered and overweighted record. */
+    /** Enter a record that has been filtered and removed from excessive weight. */
     @Synchronized fun add(record: NoticeRecord) {
         rollDay()
         kept++
@@ -61,15 +61,15 @@ class NoticeInbox(
         publish()
     }
 
-    /** Notifications that the user has viewed (clicked on or crossed out). */
+    /** Notifications the user has already viewed (clicked or crossed out). */
     @Synchronized fun remove(key: String) {
         history.remove(key)
         if (records.remove(key) != null) publish()
     }
 
     /**
-     * Check with the notification bar: [active] is the key for all notifications currently in the notification bar. Records that are not in the notification bar are removed (processed by the user during the lock screen, withdrawn by the App, etc.)
-     * Time out - the wiretaps were untied and confiscated to the removed echo. A few were removed. Only once could you read the message bar: it was not "empty."
+     * Compare it with the notification bar: [active] is the key for all notifications currently in the notification bar. Remove records not included (handled by the user during lock screen, recalled by the app,
+     * Timed out—that listening session was unbinding, no removal callback received). Returned and removed a few entries. You can only use a notification box that was read once: if you can't read it, it's not 'empty.'
      */
     @Synchronized fun retainKeys(active: Set<String>): Int {
         val gone = records.keys.filter { it !in active }
@@ -79,7 +79,7 @@ class NoticeInbox(
         return gone.size
     }
 
-    /** When an App is no longer checked, its records will be removed as well. */
+    /** When an app is no longer checked, its records are removed as well. */
     @Synchronized fun removePackages(keep: (String) -> Boolean) {
         if (records.values.removeAll { !keep(it.packageName) }) {
             dropOrphanHistory()
@@ -99,7 +99,7 @@ class NoticeInbox(
         return mutable.value
     }
 
-    /** If there is a message list, do not remember it separately (and discard the previous one); If it is the same as the previous paragraph, do not remember it; only keep the most recent [historyLimit] paragraph. */
+    /** Do not record messages with a list (and discard previously recorded ones); Just like the previous passage, I don't remember it; Keep only the most recent [historyLimit] paragraph. */
     private fun remember(record: NoticeRecord) {
         if (record.messages.isNotEmpty()) {
             history.remove(record.key)
@@ -107,12 +107,12 @@ class NoticeInbox(
         }
         val before = history[record.key].orEmpty()
         val last = before.lastOrNull()
-        // Who said every part of the band?
+        // Each paragraph in the group includes who said it (see [NoticeRecord.said])
         if (last != null && last.title == record.title && last.text == record.said) return
         history[record.key] = (before + NoticeLine(record.title, record.said, record.postedAtMs)).takeLast(historyLimit)
     }
 
-    /** The key whose record is gone (squeezed out when full, removed by package name) will not retain its text record. */
+    /** Keys that are missing records (when full, squeezed out, or removed by package name) are also deleted, and its text records are not kept. */
     private fun dropOrphanHistory() {
         history.keys.retainAll(records.keys)
     }

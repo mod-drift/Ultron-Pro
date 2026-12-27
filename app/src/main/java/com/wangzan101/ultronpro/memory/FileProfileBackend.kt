@@ -8,7 +8,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
-/** User portrait file separated from ordinary memory; full atomic replacement, retaining the replaced entries. */
+/** User portrait file separate from ordinary memory; full atomic replacement, retaining the replaced entries. */
 class FileProfileBackend(private val file: File, private val cipher: KeyCipher) : ProfileBackend {
     private val codec = ListSerializer(ProfileEntry.serializer())
 

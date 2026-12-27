@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.run
 import com.wangzan101.ultronpro.core.action.ConfirmChoice
 
 /**
- * Channel entry verifies the owner, question number and confirmation authority here; ordinary new messages always open new tasks, stop commands ([ChannelCommands]) and
- * The government has already been able to provide a comprehensive response to the crisis, except for the response when it is agreed (to return to 1, and to return to 1, all the others are not agreed).
+ * Channel inbound checks owner, issue number, and confirmation permissions here; Normal new messages always start a new task, stop command ([ChannelCommands]) and 
+ * Except for replies made when agreeing (reply to '1' agrees, everything else counts as disagree).
  */
 class ChannelGateway(
     private val owners: OwnerIdentity,
@@ -18,8 +18,8 @@ class ChannelGateway(
         suspend fun stop(runId: RunId)
         suspend fun cancelAsk(threadId: String)
         /**
-         * The owner issued a stop command ([ChannelCommands.isStop]): Stop the running and queued tasks in this conversation, and try your best to reply.
-         * Unsupported platforms will still be used as new tasks.
+         * The master sent a stop command ([ChannelCommands.isStop]): Stop the ongoing and scheduled tasks in this conversation, and try to reply with a sentence.
+         * Unsupported channels remain as new tasks.
          */
         suspend fun stopThread(peer: ChannelPeer, messageId: String, text: String) = newTask(peer, messageId, text)
     }
@@ -29,17 +29,17 @@ class ChannelGateway(
         when (input) {
             is ChannelInput.Stop -> route.stop(input.runId)
             is ChannelInput.Text -> {
-                // Stop commands are not scheduled behind the stuck task (#861); those who respond explicitly to ULTRON-PRO questions will remain on the list of answers
+                // Stop instructions do not follow stuck tasks (#861); Clear responses to ULTRON-PRO's questions will still be treated as answers
                 if (input.replyToAskId == null && ChannelCommands.isStop(input.text)) {
                     route.stopThread(input.peer, input.messageId, input.text)
                     channel.acknowledge(input.messageId)
                     return@ChannelInputSink
                 }
                 val ask = activeAsk(input.peer.threadId)
-                // Waiting for the owner to agree (dial, reset empty): Returning to 1 is agreed, and the other responses are not agreed, and no other task is called
+                // Wait for the owner to agree (dial, reset and clear): Reply to "1" means agree; other replies mean no and no new task will be started
                 if (ask?.kind == Delivery.Ask.Kind.Confirm && (input.replyToAskId == null || input.replyToAskId == ask.askId)) {
                     val approve = ChannelCommands.isApproval(input.text)
-                    // That question just came to an end: "1" is over, and it's not gonna be a new assignment
+                    // That question ended just now: "1" ended there, and everything else went on as usual
                     if (route.confirm(input.peer.threadId, ask.askId, if (approve) ConfirmChoice.Once else ConfirmChoice.Deny) || approve) {
                         channel.acknowledge(input.messageId)
                     } else route.newTask(input.peer, input.messageId, input.text)

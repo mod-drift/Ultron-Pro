@@ -3,19 +3,19 @@ package com.wangzan101.ultronpro.setup.ui
 import android.content.Context
 import com.wangzan101.ultronpro.settings.ui.models.edit
 
-/** Three steps to get started for the first time. */
+/** Three steps for the first time. */
 enum class OnboardingStep { Welcome, Model, Phone }
 
 /**
- * Which steps are taken when you open it for the first time (pure function, easy to test)
- * - Welcome and configure the model: You should go there if you don’t have a main model and you haven’t configured a model in the getting started process. Those who have already configured models (including old users) can skip it directly.
- * - Mobile phone operation: The system is new enough, but the mobile phone operation is not ready yet, and the guide is out of date without viewing it.
+ * What steps do you take when opening for the first time (pure functions, easy to test). Just like with the phone's guidance, click 'Have you watched or not' to judge it; it doesn't pop up every time:
+ * - Welcome and configure models: Only leave if you don't have a main model yet, nor have you matched models in the onboarding process. Models that have already been configured (including existing users) can skip directly.
+ * - Mobile Control: If the system is new, the phone is not yet ready to operate, or the guidance hasn't been viewed, it will be used to leave.
  */
 object Onboarding {
     data class Inputs(
         val hasMainModel: Boolean,
         val modelSetupDone: Boolean,
-        /** The system is new enough and mobile operation is not yet ready. */
+        /** The system is new and the phone is not yet ready to operate. */
         val phoneNeeded: Boolean,
         val phoneGuideSeen: Boolean,
     )
@@ -26,19 +26,19 @@ object Onboarding {
         else -> null
     }
 
-    /** [step] The next step after completion; if there is no more, it is null (enter the dialogue). */
+    /** [step] The next step after finishing; No more null (enter conversation). */
     fun next(step: OnboardingStep, i: Inputs): OnboardingStep? = when (step) {
         OnboardingStep.Welcome -> OnboardingStep.Model
         OnboardingStep.Model -> if (i.phoneNeeded && !i.phoneGuideSeen) OnboardingStep.Phone else null
         OnboardingStep.Phone -> null
     }
 
-    /** Bottom pagination point: Which step among the three steps. */
+    /** Bottom section page point: Which step in the three steps. */
     fun dot(step: OnboardingStep): Int = step.ordinal
     const val DOTS = 3
 }
 
-/** The configuration model is not finished in the manual process; it exists. */
+/** Have you finished "configuring the model" in the onboarding process? Exists locally. */
 class OnboardingState(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

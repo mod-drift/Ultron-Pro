@@ -1,23 +1,23 @@
 package com.wangzan101.ultronpro.core.run
 
 /**
- * Outbound text processing shared by four chat channels: first convert the Markdown written by the model into a format that the other party can display according to the channel.
- * Then cut into multiple strips according to the maximum length of a single strip of the channel. Each channel API should go here before sending text, no longer write one copy each.
+ * Outbound text processing shared by the four chat channels: First, convert the model's Markdown according to the channel into a format that the other party can display,
+ * Then, according to the maximum length limit of a single channel line, it is cut into multiple strips. All API channels go here before posting text, no longer writing one copy each.
  */
 enum class ChannelMarkup {
-    /** Discord natively supports Markdown and is sent as is. */
+    /** Discord natively supports Markdown, sending as is. */
     Markdown,
 
     /** Slack mrkdwn: single asterisk bold, underline italic, `<url|text>` link. */
     SlackMrkdwn,
 
-    /** Plain text with the mark removed: WeChat, Telegram (parse_mode is not enabled, the mark will be displayed as is). */
+    /** Remove plain text marks: WeChat, Telegram (parse_mode not enabled, markings will be displayed as is). */
     Plain,
 }
 
 object ChannelText {
 
-    /** Convert to format and then split; empty text returns an empty list. Only plain text channels retain the indentation of the line following the cut (see [split]). */
+    /** Split after converting format; Empty text returns an empty list. Only plain text channels retain the indentation of the line after the cut (see [split]). */
     fun prepare(text: String, markup: ChannelMarkup, maxLen: Int): List<String> =
         split(format(text, markup), maxLen, keepIndent = markup == ChannelMarkup.Plain)
 
@@ -28,10 +28,10 @@ object ChannelText {
     }
 
     /**
-     * No more than [maxLen] UTF-16 units per segment. In the last 2/3 of the window, look for: blank line (paragraph), line break,
-     * Punctuation at the end of the sentence (.!?;!? and followed by blank .) and spaces will be hard-cut. Hard-cut will not break the pair.
-     * The blank space at the incision does not enter the next line; when [keepIndent] is used, the indentation of the line at the beginning of the next line is retained. Markdown channels are not preserved:
-     * Cutouts will not fill code block fences, where indentation at the beginning of a line may be used as formatting.
+     * Each segment must not exceed [maxLen] UTF-16 units. In the last two-thirds of the window, search: blank line (paragraph), line break,
+     * Punctuation at the end of sentences (.!?;!? and followed by a blank .), space; Only if none are available do you force a cut; force cut without dismantling the agent.
+     * Blank spaces at the cut do not proceed to the next entry; [keepIndent] The increasingment of the line at the beginning of the next line is preserved. Markdown channels are not retained:
+     * Cutouts do not reopen the code block fence, and line indentation may be treated as formatting there.
      */
     fun split(text: String, maxLen: Int, keepIndent: Boolean = true): List<String> {
         require(maxLen > 1)
@@ -55,14 +55,14 @@ object ChannelText {
             pos += cut
             val skipFrom = pos
             while (pos < normalized.length && normalized[pos].isWhitespace()) pos++
-            // Skipping blanks with line breaks back to after the last line break: Keep the indent at the beginning of the next line (code, stack)
+            // If there is a line break in the skipped space, revert to after the last line break: keep the indentation at the beginning of the next line (code, stack).
             val lineStart = normalized.lastIndexOf('\n', pos - 1)
             if (keepIndent && lineStart >= skipFrom) pos = lineStart + 1
         }
         return out.filter { it.isNotEmpty() }
     }
 
-    /** The position after the end of the last sentence (cut after the punctuation), if not found, returns -1. */
+    /** Position after the end of the last sentence (cut after punctuation), no return -1 found. */
     private fun sentenceEnd(slice: String): Int {
         for (i in slice.length - 1 downTo 0) {
             val c = slice[i]
@@ -81,7 +81,7 @@ object ChannelText {
             val bodyStart = open.range.last + 1
             val close = FENCE_CLOSE.find(rest, bodyStart)
             val body = if (close == null) rest.substring(bodyStart) else rest.substring(bodyStart, close.range.first)
-            // Keep the content of the code block as it is; Slack uses ``` fences without language tags, and plain text directly removes the fences.
+            // Keep the code block content as is; Slack uses a ``' fence without language tags, and plain text removes the fence directly.
             if (slack) out.append("```").append(escapeSlack(body.trimEnd('\n'))).append("```")
             else out.append(body.trimEnd('\n'))
             if (close == null) { rest = ""; break }
@@ -93,7 +93,7 @@ object ChannelText {
 
     private fun convertProse(text: String, slack: Boolean): String {
         if (text.isEmpty()) return text
-        // Line code is changed to placeholder with an asterisk, square brackets, and three inverted inverted signs before a single inverted inverted sign.
+        // Inline code is first replaced with placeholders; the asterisks and square brackets inside do not participate in the conversion; First recognize triple anti-negative quotation marks, then single anti-reverse quotation marks.
         val codes = mutableListOf<String>()
         var s = INLINE_TRIPLE_CODE.replace(text) { m ->
             codes += m.groupValues[1]
@@ -126,7 +126,7 @@ object ChannelText {
         }
     }
 
-    /** Slack requires escaping & < >; the > at the beginning of the line is a reference mark and should be retained. */
+    /** Slack requests escape & < >; The > at the beginning of the line is a reference mark, retained. */
     private fun escapeSlack(s: String): String = s.split('\n').joinToString("\n") { line ->
         val quote = if (line.startsWith(">")) ">" else ""
         quote + line.substring(quote.length).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -134,7 +134,7 @@ object ChannelText {
 
     private const val CJK_SENTENCE_END = "。！？；…"
     private const val ASCII_SENTENCE_END = ".!?;"
-    // Press CommonMark to identify the block of the fence: the opening and closing columns are at the beginning of the line (maximum 3 space indent), and the inside of the line is the ```x```.
+    // Recognize the fence code block by CommonMark: both open and closed columns are at the beginning of the line (up to 3 spaces indented), and the ``[`x`[`` within the line belongs to the inline code.
     private val FENCE_OPEN = Regex("(?m)^ {0,3}```[^\\n`]*(?:\\r?\\n|\\z)")
     private val FENCE_CLOSE = Regex("(?m)^ {0,3}```[ \\t]*(?=\\r?\\n|\\z)")
     private val INLINE_TRIPLE_CODE = Regex("```((?:(?!```)[^\\n])+?)```")

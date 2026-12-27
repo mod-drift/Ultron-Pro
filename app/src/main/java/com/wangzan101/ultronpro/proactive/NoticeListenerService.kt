@@ -10,15 +10,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Notification monitoring shared by active capabilities and small application notification data sources. The component is disabled by default and is enabled when the active capability is turned on or the notification data source is enabled.
- * (See [ListenerComponent]; only ULTRON-PRO is in the system 'notification right' list.
- * Here only the system callback is transferred to [ProactiveRuntime]; the newly arrived notification is first handed over to the data source distribution of the small application (regardless of whether the active capability is turned on or not).
- * Do not build it for these callbacks when the active capability is turned off and its runtime has not yet been built (see [runtimeOrNull]).
+ * Notification listening shared by proactive capabilities and the small app notification data source. Components are disabled by default and only enabled when active capabilities are enabled or notification data sources are enabled
+ * (See [ListenerComponent]; ULTRON-PRO is only listed in the system's "Notification Usage Rights" list).
+ * Here, only system callbacks are forwarded to [ProactiveRuntime]; For new notifications, first submit a data source distribution to the mini app (regardless of whether proactive capability is enabled).
+ * Active capability is off, and if it hasn't been built at runtime, don't build it for these callbacks (see [runtimeOrNull]).
  */
 class NoticeListenerService : NotificationListenerService() {
     private val app get() = application as UltronProApp
 
-    /** Give it when the active capability is on, or the runtime has been built (turned on and off); otherwise null - it will not read anything at this time. */
+    /** Give it when active abilities are enabled, or when already created (turned on and off again) during runtime; Otherwise, null—at this point, it wouldn't read anything anyway. */
     private fun runtimeOrNull(): ProactiveRuntime? =
         if (app.proactiveCreated || FeatureFlags.get(app).proactive()) app.proactive else null
 
@@ -29,7 +29,7 @@ class NoticeListenerService : NotificationListenerService() {
             runtime.onConnected(this)
             return
         }
-        // No time running: it was the one who asked the system to untie without being guarded; it was the only one who informed the data source whether or not to link it (to read the register, put it backstage)
+        // When not running: it sees the system is not on guard and asks the system to unbind; Now only the notification data source should be linked to this item (to read the registration and put it in the background).
         app.appScope.launch(Dispatchers.IO) {
             if (current === this@NoticeListenerService && !NoticeFeedListener.keepBound(app)) unbindQuietly()
         }
@@ -37,31 +37,31 @@ class NoticeListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         if (current === this) current = null
-        // No more wiretapping this listening method after disconnect; then only the static requestRebind system can be re-locked
+        // Once disconnected, you cannot adjust any other monitoring method; Afterwards, the system can only request rebinding via a static requestRebind via [ProactiveRuntime].
         runtimeOrNull()?.onDisconnected(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
-        // Data source for small applications: only team, backstage, swallow everything, without delay, without blocking the next active capacity
+        // Data sources for mini apps: only join the team, handled in the backend, swallow any mistakes that happen, and don't delay or block the initiative of the lower ranks
         if (sbn != null) runCatching { NoticeFeedDispatcher.post(this, sbn) }
         if (sbn != null) runtimeOrNull()?.onPosted(sbn)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
-        // User point open, cut, emptied: read it, removed from the inbox; App withdrew, timed out, etc
+        // Users click, cross out, and clear: have already viewed it, removed from inbox; App recalls, timeouts, etc. are not counted
         if (sbn != null && reason in SEEN_REASONS) runtimeOrNull()?.onSeen(sbn.key, reason)
     }
 
-    /** Please unbind the system; it is only valid when connected. If called when not connected, an exception will be thrown. Swallow it here. Returns whether the request has been sent. */
+    /** Please unbind the system; It only works when connected; calling it when not connected will throw an exception, so it is swallowed here. Return whether the request was sent. */
     fun unbindQuietly(): Boolean = runCatching { requestUnbind() }.isSuccess
 
     /**
-     * Existing notifications in the notification bar; cannot be read as null - the system may give null or throw an exception (not connected yet, just disconnected).
-     * The first one is not done, but it has to be tried again.
+     * Notices in the notification section; Cannot read as null—the system may give null or throw an exception (not connected yet, just disconnected).
+     * Cannot read and 'the notification box is empty' must be separated: the former means no additional charges were made this time, and they still have to try again.
      */
     fun activeOrNull(): Array<StatusBarNotification>? = runCatching { activeNotifications }.getOrNull()
 
-    /** The importance assigned by the system to this notification (NotificationManager.IMPORTANCE_*); if it cannot be read (not connected yet, the system has not given it), it is null. */
+    /** The importance of the system ranking this notification (NotificationManager.IMPORTANCE_*); Cannot read (not connected yet, not provided by the system) as null. */
     fun importanceOf(key: String): Int? = runCatching {
         val ranking = Ranking()
         if (currentRanking.getRanking(key, ranking)) ranking.importance else null
@@ -71,8 +71,8 @@ class NoticeListenerService : NotificationListenerService() {
         val SEEN_REASONS = setOf(REASON_CLICK, REASON_CANCEL, REASON_CANCEL_ALL)
 
         /**
-         * The one that is connected at the moment (recorded when connected, clear when disconnected). The running time of the active ability is taken over from here later than when it is built;
-         * When ULTRON-PRO is turned off and not running, you can also ask the system to unbind it through it.
+         * The one connected at this moment (the note of connection on the upper stage, the clear note when disconnected). Active capabilities are installed later than the company is established, and the system is taken over from here;
+         * When closing ULTRON-PRO, if it is not running, you can also request the system to unbind it through it.
          */
         @Volatile var current: NoticeListenerService? = null
             private set

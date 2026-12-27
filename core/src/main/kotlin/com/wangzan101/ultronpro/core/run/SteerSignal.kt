@@ -10,20 +10,20 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * The signal "with user plug-in not given to the model" (as given by [RunInbox]) in this operation is in the context of the coordinated operation.
- * The call (purely waiting, stop and space before moving, just asking for a graphic model) is removed and then closed early on, as soon as the plugs arrive, and the next thing you know, you can see, you can see the image
- * Let the model read this sentence immediately; actions that have already started are not affected by it.
+ * The signal "a user has interrupted but not yet handed over to the model" (given by [[[0]]) in this run, is installed in the coroutine context of the run.
+ * Calls that remove and leave nothing (pure waiting, pause and interval before actions, only asking about the model for image viewing) are wrapped up by [waitOrSteer], and the interjection ends early as soon as it arrives.
+ * Make sure the model reads this sentence immediately; Actions that have already begun are not affected by it.
  */
 class SteerSignal internal constructor(internal val pending: StateFlow<Boolean>) : AbstractCoroutineContextElement(SteerSignal) {
     companion object Key : CoroutineContext.Key<SteerSignal>
 }
 
-/** The wrong number of the call to the model that was removed: this time nothing was done (waiting to be cut off, the stopover before the move was left behind), reading the user's new words. */
+/** Error code for the model called the withdrawn call: This time nothing was done (waiting for truncation, the pause before the action was not completed), first reading the user's new words. */
 const val SKIPPED_FOR_NEW_MESSAGE = "skipped_for_new_message"
 
 /**
- * Run a section to remove and leave nothing: the user's plug-in arrived while it was waiting or in progress, and then withdrew it and returned to null; otherwise it returned its result.
- * Run as usual when not running (without [SteerSignal]).
+ * Running a short run and undoing results in nothing [block]: If the user interjects while waiting or is in progress, it will be withdrawn and returned null; Otherwise, return its result.
+ * If not in operation (no [SteerSignal]), it will run as usual.
  */
 suspend fun <T : Any> waitOrSteer(block: suspend () -> T): T? {
     val pending = coroutineContext[SteerSignal]?.pending ?: return block()

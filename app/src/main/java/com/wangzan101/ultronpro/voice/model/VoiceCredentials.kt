@@ -127,9 +127,9 @@ class VoiceCredentialStore(
         private val SECRET_ID_UNSAFE = Regex("[^A-Za-z0-9._:-]")
 
         /**
-         * Replace any name (Chinese account name given by the user, service number with `/`...) into a credential number that can be saved: [prefix] + [name] and return it as it is.
+         * Replace any name (Chinese account name given by the user, service number with `/`...) into a credential number that can be saved: [prefix] + [name] and return it as it was.
          * (The Key saved before can still be found); if it cannot be used, replace other characters with `_`, truncate it, and then add a summary of [name]. The two names will not be replaced with the same number.
-         * Anyone who uses external input as the credential number must go here first, so that [VoiceCredentialStore.save] will not throw an exception because there are Chinese characters and spaces in the name.
+         * Anyone who uses external input as a credential number must go here first, so that [VoiceCredentialStore.save] will not throw an exception because there are Chinese characters or spaces in the name.
          */
         fun secretIdFor(name: String, prefix: String = ""): String {
             val plain = prefix + name

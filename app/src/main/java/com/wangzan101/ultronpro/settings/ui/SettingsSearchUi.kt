@@ -43,8 +43,8 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
 }
 
 /**
- * Search results: [available] is an item that can be seen in the settings at the moment. It matches [query] after taking the word according to the current interface language.
- * Write the title and where it is in each line (group › parent page), the hit word is highlighted; click on a line to hand it to [onOpen].
+ * Search result: [available] is the entry visible in the current settings, matched by the current interface language after selecting [query].
+ * Write the title and where it is on each line (Group › Parent Page), with the hit word highlighted; Point one line to [onOpen].
  */
 @Composable
 internal fun SettingsSearchResults(
@@ -88,7 +88,7 @@ private fun SettingsSearchResultRow(hit: SettingsSearchHit, accent: Color, onCli
     }
 }
 
-/** Make the [ranges] paragraphs bold and accent color. */
+/** Mark [ranges] with emphasis color and bold. */
 internal fun highlighted(text: String, ranges: List<IntRange>, color: Color): AnnotatedString = buildAnnotatedString {
     append(text)
     val style = SpanStyle(color = color, fontWeight = FontWeight.SemiBold)

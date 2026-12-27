@@ -25,7 +25,7 @@ class PocketDetector {
     fun failed() { fired = false; since = -1 }
 
     companion object {
-        /** It takes so long to be covered and darkened before it can be put into the pocket. */
+        /** Hidden and dark only counts as being in your pocket after it lasts this long. */
         const val SETTLE_MS = 2000L
     }
 }

@@ -9,12 +9,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * Which set of tools should be used at the front desk: when talking to the user himself, dispatching orders, supplementing, relaying answers, canceling, and reading the complete results of a task; when talking to the user on the phone, you can only ask the owner for instructions.
- * There are no query tools in the front desk: task status and related memories are put into the context each round by the code (see [DeskBackground]), and those who want to check information or surf the Internet are assigned to the background.
+ * Which set of tools does the front desk use: assigning orders, supplementing, forwarding answers, canceling, or reading the full result of a task when speaking to the user themselves; When speaking on behalf of the user on the phone, they can only consult the owner.
+ * The front end has no query tools: task status and related memories are placed into context each round of code (see [DeskBackground]), and those who need to look up information or browse the internet are assigned to the backend.
  */
 enum class DeskToolSet { User, Phone }
 
-/** The front-end tool definition (JSON Schema of name, description, and parameters) has the same shape as the real-time voice protocol tool, and [LlmBrain.toolSpec] can be directly converted. */
+/** Frontend tool definitions (name, description, parameters in JSON schema) have shapes consistent with real-time voice protocol tools, and [LlmBrain.toolSpec] can be directly converted. */
 object DeskTools {
     const val DISPATCH = "dispatch_task"
     const val ADD = "add_to_task"
@@ -23,18 +23,18 @@ object DeskTools {
     const val READ_RESULT = "read_task_result"
     const val ASK_OWNER = "ask_owner"
 
-    /** The original text defined by the user is used verbatim. */
-    private const val WORDS_DESCRIPTION = "The user said the same thing. Copy it verbatim. Don't rewrite it"
+    /** User-defined original text, used word for word. */
+    private const val WORDS_DESCRIPTION = "Copy the user's original words verbatim verbatim without rewriting"
 
-    /** Parameters that pass the result of a completed task together with the file it handed to the user (see [DeskToolExecutor]). */
+    /** Submit the results of a completed task along with the files it provides to the user along with the parameters (see [DeskToolExecutor]). */
     const val RESULT_OF = "result_of"
     private const val RESULT_OF_DESCRIPTION = "Optional. The task id of a finished task whose result this work needs " +
         "(to continue from it or act on it). Its result goes along as is, and the files it handed to the user (documents and " +
         "the like) are put into the new work's files; never paste them into words or note."
 
     /**
-     * What the mission sent out can actually do. The front desk only has these tools at hand. If not specified, the model will think that the entire environment has no execution capabilities (#1131).
-     * The tools for background tasks change with the settings. The ones listed here are those for each task; the prompt `roles/front_desk.md` has the same paragraph.
+     * Tasks sent out are actually things that can be done. The front end only has these few tools; if not specified, the model will think the entire environment lacks execution capability (#1131).
+     * The tools for background tasks change depending on the settings; here we describe those that each task has; The prompt `roles/front_desk.md` contains the same passage.
      */
     private const val WORK_CAN = "The work you start runs with far more tools than you have here: it operates apps " +
         "and the user's accounts on the phone, browses the web (search, read pages, download files), runs commands in " +

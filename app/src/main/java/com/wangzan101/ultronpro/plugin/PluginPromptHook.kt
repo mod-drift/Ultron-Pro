@@ -4,8 +4,8 @@ import com.wangzan101.ultronpro.core.tool.ScriptRunner
 import java.io.File
 
 /**
- * Prompt word hook: Pass the spelled system prompt words through each plug-in script with `promptTransform` enabled in sequence (stdin enters the original prompt word, and stdout comes out after rewriting).
- * If a single script times out in 3 seconds or exits non-zero, use the original prompt word to continue; `ULTRONPRO_MODEL` enters the script environment and presses the model scope. Results are cached by (content + model).
+ * Prompt word hook: pass the spelled system prompt word through each plug-in script that has `promptTransform` enabled (stdin enters the original prompt word, and stdout comes out after rewriting).
+ * If a single script times out in 3 seconds or exits non-zero, use the original prompt word to continue; `ULTRONPRO_MODEL` Enter the script environment and press the model scope. Results are cached by (content + model).
  */
 class PluginPromptHook(
     private val registry: PluginRegistry,

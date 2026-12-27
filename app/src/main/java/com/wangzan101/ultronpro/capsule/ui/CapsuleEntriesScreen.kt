@@ -46,14 +46,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings › Suspension Capsule › Entrance after clicking on the capsule:
- * Up there is the "Auto-Assist" status entrance and hide (yellow, no point); in the middle is a fixed four-spaced line, one line from the candidate, and drag and drag in the order of the handle
- * (Reading "Stand Up" "Step Down" for each line; below is "Long Clicking Capacitor." The capsules are stored on the spot and then changed over there.
+ * Above is the status entry and hiding of "auto-appear" (gray text, cannot be clicked); in the middle are four fixed grids, click on a row to change one from the candidates, hold down the handle and drag to sort.
+ * (Each line under the reading screen has "move up" and "move down"); below is "long press the capsule to speak directly". The changes are saved on the spot, and the capsule changes accordingly.
  */
 @Composable
 fun CapsuleEntriesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val flags = remember { FeatureFlags.get(context) }
-    // Common tasks and dialogue pages are the same; they are not read before (as are the settings for common tasks)
+    // Common tasks are the same as the conversation page; read it first if you haven’t read it yet (same as Settings › Common tasks)
     val store = remember {
         (context.applicationContext as? UltronProApp)?.recommendedTasks?.apply {
             ensureLoaded(seed = { ChatCopy.recommendationSeeds() }, retired = { ChatCopy.retiredRecommendationSeeds(context.applicationContext) })
@@ -62,9 +62,9 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
     val saved by remember(store) { store?.tasks ?: MutableStateFlow(emptyList()) }.collectAsState()
     val slots by remember(flags) { flags.capsuleSlotsChanges() }.collectAsState(flags.capsuleSlots())
     val holdToTalk by remember(flags) { flags.capsuleHoldToTalkChanges() }.collectAsState(flags.capsuleHoldToTalk())
-    // There's no "talk" in the fan without the sound
+    // When voice is not turned on, there is no "speak" in the sector, and the deleted cell will not be replaced with it (the same set as the sector, see CapsuleLauncher.resolve)
     val speech by remember { (context.applicationContext as? UltronProApp)?.speech?.choice ?: MutableStateFlow(SpeechChoice.Off) }.collectAsState()
-    // The name of the small application nailed to the four gres: read it backstage when there was a cell; the one that used the "small app" to go down without reading it
+    // The name of the small application pinned in the four grids: only when there is such a grid, the registration will be read once in the background; when it is not read (null), the box will be labeled as "small application", which does not mean that it has been deleted.
     val hasMiniApp = slots.any { it.entry == LaunchEntry.MiniApp }
     val miniApps by produceState<Map<String, String>?>(null, hasMiniApp) {
         value = if (!hasMiniApp) null else withContext(Dispatchers.IO) {
@@ -78,7 +78,7 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
         ids = slots.map(CapsuleLauncher::key), scroll = scroll,
         onStart = {},
         onSave = { order ->
-            // Four grids in the order of the dragout; no repetitions or gaps in reorder return as it is when it is not a sort of sequence
+            // The order after dragging is changed back to four cells; if it is not an arrangement of these four cells, reorder returns the same and will not save it as a duplicate or missing cell.
             flags.setCapsuleSlots(CapsuleLauncher.reorder(slots, order))
             true
         },
@@ -105,7 +105,7 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
                         val task = savedTask(slot, saved)
                         ListRow(
                             launchIcon(slot.entry), slotLabel(slot, task, miniApps),
-                            // The deleted one: "Show what entrance is in the fan's shape at this time."
+                            // The deleted item (common tasks, small applications): indicate which entry in the sector is to be replaced at this time
                             subtitle = shown.getOrNull(index)?.takeIf { slot.entry.hasId && it != slot }
                                 ?.let { stringResource(R.string.capsule_entries_deleted_detail, slotLabel(it, savedTask(it, saved), miniApps)) },
                             first = first, titleMaxLines = 1,
@@ -134,7 +134,7 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
         val title = stringResource(R.string.capsule_entries_swap, slotLabel(current, savedTask(current, saved), miniApps))
         val actions = CapsuleLauncher.candidates(slots, saved).map { candidate ->
             SheetAction(slotLabel(candidate, savedTask(candidate, saved)), launchIcon(candidate.entry)) {
-                // There are no candidates that are already in the four cells, and there will always be four non-duplicate ones when replaced (replace and keep another one)
+                // If there are no candidates already in the four cells, there will always be four non-duplicate ones when replaced (replace and keep another one)
                 flags.setCapsuleSlots(CapsuleLauncher.replace(slots, index, candidate))
             }
         }
@@ -142,13 +142,13 @@ fun CapsuleEntriesScreen(onBack: () -> Unit) {
     }
 }
 
-/** The common task that is replaced in this cell; it is null when it is not the common task, or the one has been deleted. */
+/** The frequently used task that this cell is replaced with; it is null if it is not the frequently used task, or the column has been deleted. */
 private fun savedTask(slot: LaunchSlot, saved: List<RecommendedTask>): RecommendedTask? =
     if (slot.entry == LaunchEntry.Saved) saved.firstOrNull { it.id == slot.taskId } else null
 
 /**
- * The first name: the name of the commonly used mission, which has been deleted by its title, and the name of the small application ([miniApps], which is not read in the small application), is used to describe the tasks as "unused."
- * The blog has been published in the blog of the blog of the blog @Assamblog, which is a blog for the blog of the blog #StandAssave #StandAsave #StandAsave — The blog — The #StandAsave — @AsaveAsa @AsaAsaveAsa @AsaAsaAsave @AsaAsave @AsaAsaAsaveAsa @AsaAsaAsaAsaAsa @AsaAsaAsave #AsaAvea — @AsaAsa #AsaAsa #AAAAAAAvestAvestAverea — #Asa #AAAvea — @AAsaAsaAsa #AAAAAAAAAAAAAAAAA
+ * One-box name: common tasks use its title, deleted ones indicate "deleted common tasks"; small applications use their names ([miniApps], use "small application" when you haven't read it yet),
+ * Write "deleted applet" when you read it but don't have it.
  */
 @Composable
 private fun slotLabel(slot: LaunchSlot, task: RecommendedTask?, miniApps: Map<String, String>? = null): String = when (slot.entry) {
@@ -161,14 +161,14 @@ private fun slotLabel(slot: LaunchSlot, task: RecommendedTask?, miniApps: Map<St
     else -> CapsuleLauncher.label(slot.entry)
 }
 
-/** What is the name of the box pinned to the small application: the registration has not been read, its name has been read, and it has been read but not (deleted). */
+/** What is the name of the box that pinned the small application: the registration has not been read, its name has been read, and it has been read but not (deleted). */
 internal sealed interface MiniAppSlotName {
     data object Loading : MiniAppSlotName
     data class Named(val name: String) : MiniAppSlotName
     data object Deleted : MiniAppSlotName
 }
 
-/** [miniApps] is the id → name in the registration, and is null if it has not been read yet. */
+/** [miniApps] is the id → name in the registration, and is null before it is read. */
 internal fun miniAppSlotName(appId: String?, miniApps: Map<String, String>?): MiniAppSlotName = when {
     miniApps == null -> MiniAppSlotName.Loading
     else -> miniApps[appId]?.let(MiniAppSlotName::Named) ?: MiniAppSlotName.Deleted

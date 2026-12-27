@@ -33,8 +33,8 @@ data class DiscordPairingSession(
 )
 
 /**
- * Single-account Discord bot runtime that only accepts private messages from the owner. Gateway long connections are kept alive by [DiscordService],
- * Tasks enter TaskService; routing, receipt rules, keep-alive services, and network switching all use the same set in `channel/` that is shared with WeChat and Telegram.
+ * A single account running Discord bot that only accepts private messages from the owner. The gateway long connection is kept alive by [DiscordService],
+ * Tasks enter TaskService; Routing, incoming rules, keep-alive services, and network switching all use the set shared by WeChat and Telegram in `channel/`.
  */
 class DiscordRuntime(
     context: Context,
@@ -47,7 +47,7 @@ class DiscordRuntime(
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS),
     )
-    /** The same proxy settings and connection pool; long connections do not have a read timeout and are kept alive by ping. */
+    /** The same proxy settings and connection pool; long connections have no read timeout and rely on ping to keep them alive. */
     private val socketHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     private val api = DiscordApi(http)
     private val gateway = DiscordGateway(socketHttp)
@@ -79,20 +79,20 @@ class DiscordRuntime(
     override fun clearBinding() = store.clear()
     override fun isRevoked(e: Exception) = e is DiscordAuthException
 
-    /** Gateway connection information, cleared each time monitoring is restarted. */
+    /** Gateway continues information and clears it each time listening resumes. */
     @Volatile private var resume = DiscordGateway.ResumeState()
     override fun onMonitorStart() { resume = DiscordGateway.ResumeState() }
 
     override suspend fun runSession(connected: () -> Unit) {
         val account = store.current()?.takeIf { it.enabled } ?: return
-        // The server message is ordered after the switch is turned on; the switch is reconnected as soon as it changes (setGroupPolicy), and the continuation is cleared and re-logged in as new intent is required
+        // Subscribe to server messages only when the group chat switch is on; When the switch changes, reconnect (setGroupPolicy), the resume status is cleared, and you log in again with the new intent
         resume = gateway.runSession(api.getGatewayUrl(account.botToken), account.botToken, resume,
             includeGuilds = groupPolicy.value.allowGroupMentions) { event ->
             when (event) {
                 is DiscordGateway.Event.Connected -> {
                     connected()
                     channel.replayPending()
-                    // Recovering messages received during offline; no real-time receipt
+                    // Catch-up messages from offline periods; If you can't make up for it, don't block real-time receipt
                     try { channel.catchUp() } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { UltronProLog.w(tag, "Discord catch-up failed", e) }
                 }
@@ -115,8 +115,8 @@ class DiscordRuntime(
     }
 
     /**
-     * Wait for the user to send the pairing code in a private message. The gateway may allow the session to end normally at any time (requiring reconnection, session invalidation), then continue to connect,
-     * Until the pairing code is received; connection errors (token rejection, etc.) are directly thrown to the caller, and will not be stuck in waiting.
+     * Waiting for users to send matching codes via private messages. The gateway can allow the session to end normally at any time (requiring reconnection or session invalidation), so it will continue to connect.
+     * Until you receive the matching code; Connection errors (such as token rejection) are thrown directly to the caller, so you won't be stuck waiting forever.
      */
     suspend fun awaitPairing(
         rawToken: String,

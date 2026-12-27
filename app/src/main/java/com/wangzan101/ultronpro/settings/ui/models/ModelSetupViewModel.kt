@@ -28,23 +28,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Configure the status and actions of the model. This is the case when the server is added to the list of models "test and save " ; a recommended test call is used when the master model is not available.
- * If the service provider, address or Key is changed, the ongoing test will be invalidated. Purpose: Select from the models remembered by all connected service providers; the main model must be tried and passed first
- * (Try not to try) The visual, light, and standby selection is effective; the visual can also be "no" and light can be "no" to use.
- * First time getting started and setting up › Model sharing.
+ * Configure the status and actions of the model. When adding a service provider, "Test and Save" lists the model and saves it from this provider; If there is no master model yet, then have the recommended trial call used; only after passing does it become the main model.
+ * If the service provider, address, or key is changed, the ongoing test will be voided. Purpose: Select from models remembered by all connected service providers; The main model must first pass the trial call
+ * (If you have passed the trial, you will not be retested). Selecting the chart, lightweight, or backup will take effect; You can also use the main model for viewing images, or use the main model for lightweight use.
+ * Get Started and Set Up › Model Sharing.
  */
 class ModelSetupViewModel(
     internal val store: ProviderStore,
     internal val scope: CoroutineScope,
     internal val io: CoroutineDispatcher = Dispatchers.IO,
     internal val browser: SignInBrowser? = null,
-    /** Where to log in: The interface is for the App (it goes back to the background, the interface is rebuilt continuously, and the front-end service is turned on during this period); use [scope] in the test. */
+    /** Where to log in: The interface gives you the app (backend and interface rebuild continuously, with frontend services enabled); In testing, [scope] is used. */
     internal val signIns: ChatGptSignIns = ChatGptSignIns(scope),
-    /** Speech-to-text selection; if the test and start-up process is not transmitted, the card will not appear. */
+    /** Choice of speech-to-text options; If the testing and onboarding process is not shared, the card will not appear. */
     internal val speech: SpeechSettings? = null,
     internal val systemSpeech: () -> SystemCapability = { SystemCapability(available = false, onDevice = false) },
     internal val stt: SttSelectionController? = null,
-    /** Unified voice directory account management: When deleting a service provider, clear the voice models that rely on it as well; the testing and start-up process does not need to be uploaded. */
+    /** Account management for unified voice directories: when deleting service providers, the voice models that depend on them are also cleared; Testing and onboarding procedures can be passed down without sharing. */
     internal val voiceAccounts: com.wangzan101.ultronpro.voice.model.VoiceAccountManager? = null,
 ) {
     internal val _state = MutableStateFlow(snapshot(ModelSetupUi(AddForm.of(ProviderPresets.all.first()))))
@@ -52,19 +52,19 @@ class ModelSetupViewModel(
 
     internal val _speechProbe = MutableStateFlow<Map<String, String>>(emptyMap())
 
-    /** Service provider id -> The reason why the trial transfer failed when selecting its voice model (using the current term); cleared when it is selected or re-selected. */
+    /** Service provider id -> reason why the trial transfer failed when selecting its voice model (using existing terms); Clear when selected or reselected. */
     val speechProbe: StateFlow<Map<String, String>> = _speechProbe.asStateFlow()
 
     internal var testJob: Job? = null
     internal val refreshJobs = mutableMapOf<String, Job>()
 
     init {
-        // Update when you change storage elsewhere (developer options, etc.)
+        // When storage is changed elsewhere (such as developer options), updates follow up
         scope.launch { merge(store.providers, store.configs, store.roles, store.groups, store.rejectedProviderKeys).collect { sync() } }
         speech?.let { s -> scope.launch { s.choice.collect { sync() } } }
         stt?.let { controller -> scope.launch { controller.catalog.state.collect { sync() } } }
         voiceAccounts?.let { accounts -> scope.launch { accounts.catalogState.collect { sync() } } }
-        // Login started before it was terminated elsewhere (notification cancelled) or the interface was rebuilt: following its pace
+        // Login starts before ending elsewhere (canceled in notifications) or before the interface is rebuilt: follow its progress
         scope.launch {
             signIns.running.collect { running ->
                 val prompt = signIns.devicePrompt
@@ -89,7 +89,7 @@ class ModelSetupViewModel(
                 }
             }
         }
-        // The short code of the device code may not be here until the interface is rebuilt
+        // Device code shortcodes may only appear after the interface is rebuilt
         scope.launch {
             signIns.device.collect { prompt ->
                 if (prompt == null) return@collect
@@ -102,7 +102,7 @@ class ModelSetupViewModel(
                 }
             }
         }
-        // The account login results are now available to this interface
+        // The login result is handled by the current interface (login may have started from the pre-rebuild interface).
         scope.launch {
             signIns.outcome.collect { o ->
                 if (o == null) return@collect
@@ -139,10 +139,10 @@ class ModelSetupViewModel(
 
     internal fun sync() = _state.update(::snapshot)
 
-    // ---------- Add service provider ----------
+    // ---------- Add Service Provider ----------
 
     /**
-     * Conclusion of the trial call: passed, [model] did not call the tool, failed ([message] is the reason for people to see).
+     * Conclusion of trial calls: Passed by, [model] did not call the tool, failed ([message] is the reason for showing people).
      */
     internal sealed interface ProbeOutcome {
         data object Passed : ProbeOutcome
@@ -151,10 +151,10 @@ class ModelSetupViewModel(
     }
 
     companion object {
-        /** The user specifies the maximum waiting time for trial calls of the model. */
+        /** The user specifies how long the model trial call waits at most. */
         const val PROBE_TIMEOUT_MS = 20_000L
 
-        /** The name of the customized service provider can be up to a few words (the service provider list can fit in one line). */
+        /** Customize the provider's name at most a few characters (one line in the provider list fits). */
         const val MAX_NAME = 32
     }
 }

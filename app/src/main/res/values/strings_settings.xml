@@ -8,8 +8,8 @@
     <string name="language_prompt_confirm">Confirm</string>
     <string name="language_prompt_dismiss">Not now</string>
     <string name="language_system">Follow system</string>
-    <string name="language_simplified_chinese" translatable="false">CREDIT Chinese</string>
-    <string name="language_traditional_chinese" translatable="false">Chinese</string>
+    <string name="language_simplified_chinese" translatable="false">Simplified Chinese</string>
+    <string name="language_traditional_chinese" translatable="false">Traditional Chinese</string>
     <string name="language_uyghur" translatable="false">ئۇيغۇرچە</string>
     <string name="language_uyghur_latin" translatable="false">Uyghurche</string>
     <string name="language_english" translatable="false">English</string>

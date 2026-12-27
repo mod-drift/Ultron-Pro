@@ -37,10 +37,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Model Settings: ChatGPT login with account number, exit
+// Model setup: ChatGPT login and logout with your account
 /**
- * Open the browser to log in to ChatGPT, change the token after the callback, check, list the model, save (or update) the ChatGPT service provider, and return to ULTRON-PRO.
- * If there is no main model yet, select one of its models as the main model. After successful registration for the first time, the amount of the package currently used will be indicated. If it fails, state the reason (and write it down for diagnostic information).
+ * Open your browser and log in to ChatGPT, then after the callback, change the token, verify, list the model, save (or update) the ChatGPT service provider, and return to ULTRON-PRO.
+ * If there is no master model, select one of its models as the main model. After the first successful registration, the plan limit used for one time will be indicated. Failure is explained as the cause (and noted for diagnostic information).
  * Running in [signIns]: When the user logs in in the browser, ULTRON-PRO is in the background and cannot follow the interface.
  */
 fun ModelSetupViewModel.signInWithChatGpt() {
@@ -85,7 +85,7 @@ fun ModelSetupViewModel.signInWithChatGpt() {
     }
 }
 
-/** Abandon the ongoing login (the local callback is turned off). */
+/** Abandon ongoing logins (local callback will be turned off). */
 fun ModelSetupViewModel.cancelChatGptSignIn() {
     signIns.cancel()
     _state.update { it.copy(chatGptSignIn = ListState.Idle) }
@@ -94,10 +94,10 @@ fun ModelSetupViewModel.cancelChatGptSignIn() {
 fun ModelSetupViewModel.dismissChatGptWelcome() = _state.update { it.copy(chatGptWelcome = false) }
 
 /**
- * Log in to xAI or OpenRouter:xAI with your account, open the verified verification page in the browser, leave a short code on the interface, and wait for user confirmation;
- * OpenRouter opens the authorization page, and after agreeing, return to the local callback and change to a Key belonging to the user.
- * After success, list the models, save this one, select one if there is no main model, and then open its details page ([ModelSetupUi.signedInProvider]).
- * On failure, just say the category and error code (and write it down for diagnostic information). Runs in [signIns] like ChatGPT: ULTRON-PRO is in the background while the user is in the browser.
+ * Log in to xAI or OpenRouter with your account: xAI opens the verified verification page in the browser, leaves a short code on the interface, and waits for user confirmation;
+ * OpenRouter opens the authorization page, agrees, and returns to the local machine to call back to a key belonging to the user.
+ * After success, list the model and save this one. If there is no master model, select one and open its details page ([ModelSetupUi.signedInProvider]).
+ * Failure only states the category and error code (and records it for diagnostic information). Like ChatGPT, it runs inside [signIns]: when the user is in the browser, ULTRON-PRO runs in the background.
  */
 fun ModelSetupViewModel.signInWithAccount(provider: AccountProvider) {
     val browser = browser ?: return
@@ -137,7 +137,7 @@ fun ModelSetupViewModel.signInWithAccount(provider: AccountProvider) {
     if (!started) _state.update { it.copy(accountSignIn = AccountSignInUi()) }
 }
 
-/** xAI device code login, list models, save (or update) which one. */
+/** xAI device code login, list models, and save (or update) the provider. */
 internal suspend fun ModelSetupViewModel.connectXai(browser: SignInBrowser): Pair<Provider, ModelListResult> {
     val session = store.xaiAuth.signIn(openBrowser = browser::open, onChallenge = ::publishDevice)
     val existing = store.xaiProvider()
@@ -145,7 +145,7 @@ internal suspend fun ModelSetupViewModel.connectXai(browser: SignInBrowser): Pai
     return store.connectAccount(session, (listed as? ModelListResult.Ok)?.models ?: existing?.models.orEmpty()) to listed
 }
 
-/** OpenRouter authorization changes Key, lists models, and clicks OpenRouter to save (or update) the model by default. */
+/** OpenRouter authorization changes keys, lists models, and stores (or updates) according to OpenRouter's preset. */
 internal suspend fun ModelSetupViewModel.connectOpenRouter(browser: SignInBrowser): Pair<Provider, ModelListResult> {
     val key = signInWithOpenRouter(store.openRouterAuth, browser::open, page = { e -> browser.page(e?.let(ModelsCopy::accountFailure)) })
     val existing = store.openRouterAccount()
@@ -153,11 +153,11 @@ internal suspend fun ModelSetupViewModel.connectOpenRouter(browser: SignInBrowse
     return store.connectOpenRouter(key, (listed as? ModelListResult.Ok)?.models ?: existing?.models.orEmpty()) to listed
 }
 
-/** Leave the shortcode on the interface. Opening the browser is done by the login process, so I won’t open it again here. */
+/** Leave the short code on the interface. Opening the browser is done by the login process yourself; you won't open it again here. */
 internal fun ModelSetupViewModel.publishDevice(c: DeviceChallenge) {
     val openUrl = c.verificationUriComplete ?: c.verificationUri
     val expiresAt = System.currentTimeMillis() + c.expiresInSec * 1000
-    // Interface via signIns.device and then display (also received after reconstruction)
+    // The interface is then displayed via signIns.device (the rebuilt interface is also visible).
     signIns.showDevice(DevicePrompt(c.userCode, openUrl, expiresAt))
 }
 
@@ -168,10 +168,10 @@ fun ModelSetupViewModel.cancelAccountSignIn() {
 
 fun ModelSetupViewModel.dismissAccountFailure() = _state.update { it.copy(accountSignIn = AccountSignInUi()) }
 
-/** The details page has been opened. */
+/** The details page has opened. */
 fun ModelSetupViewModel.signedInShown() = _state.update { it.copy(signedInProvider = null) }
 
-/** Exit the account and log in: xAI clears the local token, OpenRouter deletes the local Key; keep the service provider and purpose, log in again and continue using it. */
+/** Log out and log in: xAI clears the local token, OpenRouter deletes the local key; Keep the service provider and purpose, then log in and continue using it. */
 fun ModelSetupViewModel.signOutAccount(providerId: String) {
     scope.launch {
         withContext(io) {
@@ -182,7 +182,7 @@ fun ModelSetupViewModel.signOutAccount(providerId: String) {
     }
 }
 
-/** Exit ChatGPT login: log out of the server and clear the token locally; the service provider and purpose remain unchanged, and you can continue to use it by logging in again. */
+/** Log out of ChatGPT login: logging out on the server side and clearing tokens locally; The service provider and purpose remain unchanged; just log in again and continue using it. */
 fun ModelSetupViewModel.signOutChatGpt(providerId: String) {
     scope.launch {
         val revoked = withContext(io) { store.signOutChatGpt(providerId) }

@@ -30,13 +30,13 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** The App field on the album approval card; it is not the real package name, it just means that this step falls on the album. */
+/** App fields on album approval cards; Not the real package name, just indicating that this step fell into the album. */
 private const val GALLERY_CONFIRM_APP = "ultronpro:gallery"
 
 internal object ImageGenerate : AgentTool {
     override val capability: String get() = IMAGE
     override val verb = Verb.ImageGenerate
-    override val label = "Generate Pictures"
+    override val label = "Generate images"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -82,7 +82,7 @@ internal object ImageGenerate : AgentTool {
         val stored = try {
             response.images.map { port.store(it, a.str("name", max = 120), prompt) }
         } catch (e: Throwable) {
-            // The figure has been generated and charged, and is not refunded; it is simply not written in the workspace.
+            // The map has already been generated and billed, so the quota will not be refunded; It's just not included in the workspace.
             return failure(e)
         }
         return result(port, cap, stored, response.images.map { it.bytes }, ctx, response.images.mapNotNull { it.revisedPrompt })
@@ -97,7 +97,7 @@ internal object ImageGenerate : AgentTool {
 internal object ImageEdit : AgentTool {
     override val capability: String get() = IMAGE
     override val verb = Verb.ImageEdit
-    override val label = "Modify Picture"
+    override val label = "Edit the picture"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -167,7 +167,7 @@ internal object ImageEdit : AgentTool {
 internal class ImageSave(private val ask: Boolean) : AgentTool {
     override val capability: String get() = IMAGE
     override val verb = Verb.ImageSave
-    override val label = "Save Picture"
+    override val label = "Save the picture"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -181,12 +181,12 @@ internal class ImageSave(private val ask: Boolean) : AgentTool {
     override fun available(ctx: ToolContext) = ctx[ImageCapability.KEY]?.let { it.port != null && it.saveEnabled } == true
 
     /**
-     * The saving is a step towards changing to the album: the default is to obtain the user ' s consent this time (the same approval card as the root command).
-     * The user turned "Question me before every time you save" and stopped asking; no one was able to keep a / remote / sub-mission still denied by [com.wangzan101.ultronpro.core.action.ApprovalPolicy].
+     * Save is the step to change to the album: by default, the user must agree to this time each time (same approval card as the root command).
+     * After turning off "Ask me before each save," users stop asking; Unattended/remote/subtask is still rejected by [com.wangzan101.ultronpro.core.action.ApprovalPolicy].
      */
     override fun approvalRisk(args: JsonObject): ApprovalRisk = if (ask) {
         ApprovalRisk(ActionRisk.Change, ask = ConfirmationRequest(
-            IrrevAction.other, "", "Save picture to album: ${nameOf(args)}", null, GALLERY_CONFIRM_APP,
+            IrrevAction.other, "", "Save image to album: ${nameOf(args)}", null, GALLERY_CONFIRM_APP,
         ))
     } else {
         ApprovalRisk(ActionRisk.Change)
@@ -244,7 +244,7 @@ private fun result(
     }
 }, images = if (ctx.config.visionEnabled) bytes else emptyList())
 
-/** Service provider/picture error -> Stable error code in tool results; description clearly states what to do next. */
+/** Service provider/image errors -> Stable error codes in the tool's results; Clearly state what the next step is. */
 private fun failure(e: Throwable): ToolExecution = when (e) {
     is ImageError.Unsupported -> fail("image_unsupported", e.message ?: "This image model does not support that request.")
     is ImageError.BadImage -> fail("image_bad_response", e.message ?: "The image service returned something that is not an image.")

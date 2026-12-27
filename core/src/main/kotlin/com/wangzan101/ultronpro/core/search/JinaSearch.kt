@@ -16,10 +16,10 @@ import okhttp3.Request
 import okhttp3.Response
 
 /**
- * Jina search: `POST https://s.jina.ai/`, requesting `{"q","num"}`, `Authorization: Bearer`;
- * With `X-Respond-With: no-content`, only the title, URL and abstract will be used, and the text of each page will not be pulled back. The result is in `data[]`, the summary takes description, if not, it takes content.
- * When none of them were found, Jina returned to 422 (actually: `{"code":422,"status":42206,"message":"No search results available for query …"}`)
- * This is "no result" and not a mistake; other 422s are always wrong.
+ * Jina search: 'POST [[[0]]], Request body '{"q","num"}','Authorization: Bearer';
+ * Only the title, URL, and summary with `X-Respond-With: no-content` do not pull back the body of each page. The result is at `data[]`, the abstract is taken as description, and if none exists, content is taken.
+ * When none were found, Jina replied with 422 (tested: `{"code":422,"status":42206,"message":"No search results available for query …"}`),
+ * This is 'no result,' not a mistake; Other 422s are treated as errors as usual.
  */
 class JinaSearch(
     apiKey: String,
@@ -55,7 +55,7 @@ class JinaSearch(
 
     companion object {
         const val URL = "https://s.jina.ai/"
-        /** Jina status in the error body when there is zero hit. */
+        /** Jina Zero Hit Error Status in the Body Error. */
         private const val NO_RESULTS_STATUS = 42206
         private const val MAX_ERROR_BODY = 16_384L
     }

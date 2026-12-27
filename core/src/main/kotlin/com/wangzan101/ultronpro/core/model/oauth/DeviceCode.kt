@@ -17,8 +17,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Device code shown to the user: user code, verification page, validity period and polling interval. The device code itself is not here, does not enter the interface, and does not enter the log.
- * [verificationUriComplete] has brought the user code, and the host must be in the allowed list to use it; otherwise, use [verificationUri].
+ * Device codes shown to users: user code, verification page, validity period, and polling interval. The device code itself is not here; it does not enter the interface or logs.
+ * [verificationUriComplete] The user code is included; the host must be on the allowlist to use it; Otherwise, use [verificationUri].
  */
 data class DeviceChallenge(
     val userCode: String,
@@ -28,13 +28,13 @@ data class DeviceChallenge(
     val intervalSec: Long,
 )
 
-/** One-time device code authorization. The device code is only reserved for polling and is not provided to the interface. */
+/** Primary device code authorization. Device codes are reserved only for polling and are not provided to the interface. */
 class DeviceGrant internal constructor(
     val challenge: DeviceChallenge,
     internal val deviceCode: String,
 )
 
-/** The result of one poll. There is only the code in the error, not the response body (the body may contain a token). */
+/** Results of one poll. The error contains only code, no response body (the body may contain tokens). */
 sealed interface DevicePoll {
     data object Pending : DevicePoll
     data object SlowDown : DevicePoll
@@ -44,8 +44,8 @@ sealed interface DevicePoll {
 }
 
 /**
- * RFC 8628 device code: Ask [deviceUrl] for a set of codes, and then ask [tokenUrl] to exchange the device code for a token.
- * The hosts of both addresses must be in [allowedHosts], and must be https except for local testing; if they do not match, [AccountSignInException] will be thrown, and the request will not be sent.
+ * RFC 8628 Device Code: Request a code set from [deviceUrl], then exchange the device code for a token from [tokenUrl].
+ * Both hosts must be in [allowedHosts], and except for local testing, they must be https; If it doesn't match, throw [AccountSignInException], and don't send the request.
  */
 class DeviceCodeClient(
     private val http: OkHttpClient,
@@ -75,7 +75,7 @@ class DeviceCodeClient(
             ?: throw AccountSignInException(AccountSignInFailure.Rejected, "no_user_code")
         val verify = root.str("verification_uri")?.takeIf { it.isNotEmpty() }
             ?: throw AccountSignInException(AccountSignInFailure.Rejected, "no_verification_uri")
-        // The authentication page is sent to the caller to check against his own host list and then open it
+        // The verification page is handed over to the caller to verify against their own host list before opening; it is not sent here
         val complete = root.str("verification_uri_complete")?.takeIf { it.isNotEmpty() }
         val expires = (root["expires_in"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 } ?: DEFAULT_EXPIRES_SEC
         val interval = (root["interval"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 } ?: DEFAULT_INTERVAL_SEC
@@ -85,7 +85,7 @@ class DeviceCodeClient(
         )
     }
 
-    /** Ask once. The device code is only placed in the form and does not appear in the returned error. */
+    /** Ask once. Device codes are only stored in the form and do not appear in the returned errors. */
     suspend fun poll(deviceCode: String): DevicePoll {
         val url = OauthUrls.check(tokenUrl, allowedHosts)
         val form = FormBody.Builder()
@@ -152,9 +152,9 @@ class DeviceCodeClient(
 }
 
 /**
- * Wait until the user finishes clicking in the browser, or times out, rejects, or cancels. The polling interval is as specified by the server; add 5 seconds to [slow_down] (RFC 8628).
- * When the user is in the browser, ULTRON-PRO is in the background, and the network may be temporarily unavailable: it will be considered a failure if it cannot be connected for [MAX_POLL_FAILURES] times, and it will wait for the next round as usual.
- * [sleep] is replaced with empty wait in the test; [delay] is used in the real machine.
+ * When the user finishes clicking in the browser, it may time out, reject, or cancel. Polling intervals are as the server says; [slow_down] Add 5 seconds (RFC 8628).
+ * When the user is in the browser and ULTRON-PRO is in the background, the network may be temporarily unavailable: failure only occurs if the connection fails after [MAX_POLL_FAILURES] connection, and the next round proceeds as usual.
+ * [sleep] In testing, switch to empty level; Real machines use [delay].
  */
 suspend fun awaitDeviceGrant(
     grant: DeviceGrant,
@@ -192,7 +192,7 @@ suspend fun awaitDeviceGrant(
     throw AccountSignInException(AccountSignInFailure.TimedOut, "expired")
 }
 
-/** Only accept https (except local testing) and the address of the host in the list. User information (userinfo) is always rejected. */
+/** Only accept https (except for local testing) addresses where the host is on the list. User information (userinfo) is rejected without exception. */
 object OauthUrls {
     fun check(url: String, allowedHosts: Set<String>): HttpUrl {
         if (!allowed(url, allowedHosts)) throw AccountSignInException(AccountSignInFailure.BadIssuer, "host")
@@ -208,7 +208,7 @@ object OauthUrls {
     }
 }
 
-/** The refresh token can no longer be used. */
+/** Refresh tokens can no longer be used. */
 internal val TERMINAL_REFRESH = setOf(
     "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired",
     "refresh_token_invalidated", "refresh_token_reused",
@@ -217,6 +217,6 @@ internal val TERMINAL_REFRESH = setOf(
 private const val SLOW_DOWN_MS = 5_000L
 private const val MAX_POLL_FAILURES = 3
 
-/** Please wait this long before asking next time on a real machine. Default parameters are referenced by functions to avoid the compiler not being able to handle hanging calls in lambdas. */
+/** Wait this long on the real device before asking next time. Default parameters are referenced by functions to avoid the compiler being unable to handle pending calls in the lambda. */
 internal suspend fun oauthSleep(ms: Long) = delay(ms)
 

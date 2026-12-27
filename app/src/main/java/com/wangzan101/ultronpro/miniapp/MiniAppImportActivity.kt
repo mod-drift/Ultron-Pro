@@ -20,8 +20,8 @@ import com.wangzan101.ultronpro.ui.theme.appearanceDark
 import com.wangzan101.ultronpro.ui.theme.systemBarsFor
 
 /**
- * Add small applications (design §12.2). Three ways to come: the other Apps "open" "share" to `.ultronproapp` (only content://s) for App
- * See [MiniAppTransfer.acceptsUri], "Import" selected files on the list page, and the package that is dropped in the application (annexes in the dialogue, downloads from the directory)
+ * Add a small application (Design Draft §12.2). Three sources: `.ultronproapp` from other Apps using "Open Method" and "Share" (only the content:// address of other Apps will be accepted.
+ * See [MiniAppTransfer.acceptsUri]), the file selected by "Import" on the list page, and the package dropped in the application (the attachment in the dialog, downloaded from the directory,
  * See [MiniAppTransfer.handoff]). They all show it to people on the import page first, and then install it after clicking Add.
  */
 class MiniAppImportActivity : ComponentActivity() {
@@ -60,7 +60,7 @@ class MiniAppImportActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** "Opening up" for data, or "Sharing" for EXTRA_STREAM. */
+    /** data for "Open with", or EXTRA_STREAM for "Share". */
     private fun incoming(intent: Intent): Uri? = when (intent.action) {
         Intent.ACTION_VIEW -> intent.data
         Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) {
@@ -75,12 +75,12 @@ class MiniAppImportActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_HANDOFF = "handoff"
 
-        /** Open the import page to view the package dropped in the application (the key given by [MiniAppTransfer.handoff]). */
+        /** Open the import page to see the package dropped in the application (the key given by [MiniAppTransfer.handoff]). */
         fun openHanded(context: Context, key: String) {
             context.startActivity(Intent(context, MiniAppImportActivity::class.java).putExtra(EXTRA_HANDOFF, key))
         }
 
-        /** Opens the import page to see the user selected file [uri] (List Page Import). */
+        /** Open the import page to see the file [uri] selected by the user (list page "Import"). */
         fun openUri(context: Context, uri: Uri) {
             context.startActivity(
                 Intent(context, MiniAppImportActivity::class.java).setAction(Intent.ACTION_VIEW).setData(uri)

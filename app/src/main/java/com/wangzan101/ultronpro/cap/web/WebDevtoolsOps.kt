@@ -38,8 +38,8 @@ import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.OFFSCREEN
 import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.DEVTOOLS_REF
 import com.wangzan101.ultronpro.cap.web.WebScreen.Companion.STALE
 
-// Web screen: debug protocol connection, web silent waiting, click and coordinate conversion
-/** The current tag for network and waiting: thrown according to the rules of reading pages during crash and takeover; no tag is null. */
+// Web screen: protocol debugging connection, network silent waiting, click and coordinate conversion
+/** Current tags for network and waiting: crash and takeover during read-from-view page rules; No tag is null. */
 internal fun WebScreen.netTab(): WebTab? {
     crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
     val tab = currentTab() ?: return null
@@ -60,9 +60,9 @@ internal fun WebScreen.uploadResult(r: ActionResult, handed: Boolean, prepared: 
 }
 
 /**
- * Number → Element still on the page. The elements in the snapshot can be used directly while they are still connected to the document (the page elements have real identities, so you are not afraid of list reuse);
- * Reread a screen when it is no longer available (re-rendering, changing the page), and find the only corresponding one according to the rules of M1. If it is not found, it will be null (ref_expired).
- * Both paths will scroll the element into the center of the viewport.
+ * Number → Elements still present on the page. Elements in snapshots are linked to the document and used directly (page elements have real identities, so no fear of list reuse);
+ * When no longer (re-rendered, page changed), reload a screen, find a unique corresponding according to M1's rules, and find no null (ref_expired).
+ * Both paths roll elements into the center of the viewport.
  */
 internal suspend fun WebScreen.resolve(tab: WebTab, ref: String, snapshotId: String): Target? {
     val snap = synchronized(history) { history.firstOrNull { it.id == snapshotId } } ?: return null
@@ -87,7 +87,7 @@ internal suspend fun WebScreen.resolve(tab: WebTab, ref: String, snapshotId: Str
     return Target(key, freshRef, now, now.name, fresh.scale)
 }
 
-/** Elements only known by the accessibility tree: scroll into the viewport via DevTools and reframe; null when the session is gone or the element is no longer there. */
+/** Elements known only to the accessibility tree: DevTools rolls into the viewport and reframes; Null when the session is lost or the element is no longer present. */
 internal suspend fun WebScreen.devtoolsTarget(tab: WebTab, snap: Snap, ref: String, key: String, element: UiElement, relocatedTo: String?): Target? {
     val anchor = snap.anchors[ref] ?: return null
     val session = tab.devtools.session(tab) ?: return null
@@ -100,7 +100,7 @@ internal suspend fun WebScreen.devtoolsTarget(tab: WebTab, snap: Snap, ref: Stri
         cssPoint = placed.x.roundToInt() to placed.y.roundToInt())
 }
 
-// It's a little bit of a chorus on the center; it's a little bit of a chorus, but it's a little bit of a choreographer
+// The target center is truly the target itself (or its descendants); When covered, say what is covering it
 internal suspend fun WebScreen.reachable(tab: WebTab, t: Target): Reach = if (t.devtools) {
     when {
         t.point == null || t.cssPoint == null -> Reach.Blocked(ActionResult.Failed(OFFSCREEN))
@@ -116,21 +116,21 @@ internal suspend fun WebScreen.reachable(tab: WebTab, t: Target): Reach = if (t.
     HitResult.Gone -> Reach.Blocked(STALE)
 }
 
-// Fingerprints are not the focus of the input box: click the button to get it to focus instead of "interface changes."
+// Fingerprints are not considered focal points for non-input boxes: tapping a button to get focus is not "interface changes"
 internal suspend fun WebScreen.state(tab: WebTab): PageState {
     val snap = read(tab, null, "w${tab.id}-state").snapshot
     val fingerprint = snap.elements.map { e -> listOf(e.role, e.name, e.bounds, e.editable && e.focused) }.hashCode()
-    // The script stops when the frame is hanging. The change count doesn't read
+    // When the popup is hanging, the page script stops and the change count cannot be read
     val mutations = if (snap.web?.dialog != null) -1L else script(tab).mutationCount()
     return PageState(snap.web?.url, mutations, fingerprint)
 }
 
-/** The action is pre-tone: get the network log of this label when there is DevTools (open if necessary) and write down "This action starts here". */
+/** Move start premonitor: When you have DevTools, get (open if necessary) the network record of this tag and note "This action starts here." */
 internal suspend fun WebScreen.network(tab: WebTab): NetworkTracker? = NetworkTracker.of(tab, clock)?.also { it.markAction() }
 
-/** If there are no page changes, the address remains unchanged, and the main document is not being loaded during [quietMs], it will be quiet; if it is not quiet until [capMs], it will return false. */
+/** Continuous [quietMs] is silent when there are no page changes, no address changes, and the main document is not loading; Returns false when [capMs] is still restless. */
 internal suspend fun WebScreen.awaitQuiet(tab: WebTab, quietMs: Long, capMs: Long): Boolean {
-    // Page-bulb frame: stop, stop, don't change, don't read
+    // Page pop-up hanging: The page is frozen, doesn't change, and can't be read
     if (tab.dialogs.current != null) return true
     val s = script(tab)
     val deadline = clock() + capMs
@@ -140,7 +140,7 @@ internal suspend fun WebScreen.awaitQuiet(tab: WebTab, quietMs: Long, capMs: Lon
     while (true) {
         delay(POLL_MS)
         if (tab.crashed) return false
-        // Action pops up a page frame: the page stops, it doesn't change, it doesn't work
+        // The action popped up a page pop-up: the page is frozen, won't change again, and won't be read
         if (tab.dialogs.current != null) return true
         val m = s.mutationCount()
         val u = url(tab)
@@ -155,15 +155,15 @@ internal suspend fun WebScreen.awaitQuiet(tab: WebTab, quietMs: Long, capMs: Lon
     }
 }
 
-/** The session that this tag can be used for input at the moment; null if there is no, broken, or Input is stuck. */
+/** This tag can be used for the current input session; None, broken, or stuck in Input is null. */
 internal fun WebScreen.devtools(tab: WebTab): CdpSession? {
     val s = runCatching { tab.devtools.session(tab) }.getOrNull()?.takeIf { !it.closed.value } ?: return null
     return s.takeIf { synchronized(inputStuck) { inputStuck[tab] } !== s }
 }
 
 /**
- * Use DevTools to make an input [block]: true when completed; false if no event is sent (no session, session has been disconnected, rejected on the first attempt),
- * The caller can change the native input; if it fails (including timeout) after sending the event, [InputUncertain] will be thrown, and the pressed key has been lifted.
+ * Input [block] with DevTools: Returns true; If no event is sent (no session, session disconnected, first call rejected), false,
+ * The caller can switch to native input; After sending an event, it failed (including timeout) and threw [InputUncertain], and the key held has been raised.
  */
 internal suspend fun WebScreen.cdp(tab: WebTab, what: String, block: suspend InputTrack.() -> Unit): Boolean {
     val s = devtools(tab) ?: return false
@@ -182,7 +182,7 @@ internal suspend fun WebScreen.cdp(tab: WebTab, what: String, block: suspend Inp
     }
 }
 
-/** The scroll wheel is only used for desktop versions and labels that are displayed on the window: the scroll wheel will get stuck on Input on pages in the background (not drawing). */
+/** The scroll wheel is only used for desktop tabs that are hanging on the window: on backend (not drawing) pages, the scroll wheel will get stuck on Input. */
 internal suspend fun WebScreen.wheelable(tab: WebTab): Boolean = !tab.devtools.isMobile(tab) && withContext(Dispatchers.Main) {
     val v = tab.view
     v.isAttachedToWindow && v.isShown && v.windowVisibility == android.view.View.VISIBLE
@@ -196,7 +196,7 @@ internal suspend fun WebScreen.click(tab: WebTab, p: Reach.Point) {
     if (!cdp(tab, "click") { mouseClick(p.cssX.toDouble(), p.cssY.toDouble()) }) input(tab).tap(p.x, p.y)
 }
 
-/** Change the drop point to CSS pixels: the number is parsed according to the click rules and occlusion checked; the coordinates are view pixels, converted according to the current viewport width. */
+/** Change the landing point to CSS pixels: the number is parsed and checked for occlusion according to the click rules; The coordinates are the view pixels, converted according to the current viewport width. */
 internal suspend fun WebScreen.cssPoint(tab: WebTab, at: WebPoint): Spot = when (at) {
     is WebPoint.Ref -> {
         val t = resolve(tab, at.ref, at.snapshotId)

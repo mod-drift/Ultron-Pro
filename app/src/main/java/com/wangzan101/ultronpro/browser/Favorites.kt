@@ -15,19 +15,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** The main location of the site is the main location of the site, which is the main location of the site, and whether it is registered in the ULTRON-PRO (any host name of the site is on the site). */
+/** In the "Frequently Used Websites" section: the hostname you visited when opening and whether you are logged in in ULTRON-PRO (any hostname on this website is considered logged in). */
 data class FavoriteSite(val host: String, val loggedIn: Boolean)
 
-/** User changes to "common website": added ([pinned], in order of accession) and removed from ([hidden]). */
+/** User changes to "frequently used websites": self-added ([pinned], in order of joining) and removed from ([[hidden]). */
 data class FavoriteEdits(val pinned: List<String> = emptyList(), val hidden: Set<String> = emptySet())
 
 /**
- * Browser page "A common website": Users add websites that are in front of them, followed by sites in the site registration form (Agent and user access; login is in front).
- * The same website (the same registrable domain name) only occupies one space. When opening, go to the shortest host name among them.
+ * Browser page "Frequently Used Websites": Websites added by the user appear first, followed by the sites listed in the site registration form (those visited by the agent and the user; Those who have logged in come first).
+ * The same website (same registrable domain name) occupies only one slot; when opening, remove the shortest hostname.
  *
- * Only user changes, no moving site registration form: removes only non-shows from the usual, and login status, Cookie and Agent are the same
- * (Exit login done on the set page "Web login"); add it back and then show it again.
- * There is a JSON file in the App private directory; the file is broken and restarts from the empty list.
+ * Only record user changes; do not modify the site registration form: removing from Frequently Used only hides display; login status, cookies, and agent registrations remain unchanged
+ * (Log out and log in in the settings page under "Website Login"); If you add it back, it shows again.
+ * Stored in a JSON file in the app's private directory; If the file is corrupted, restart from the empty table.
  */
 class BrowserFavorites(dir: File) {
     private val file = File(dir, FILE)
@@ -35,7 +35,7 @@ class BrowserFavorites(dir: File) {
 
     val edits: StateFlow<FavoriteEdits> = _edits.asStateFlow()
 
-    /** Add commonly used: Put it at the end of what you add; the website that has been removed before will be redisplayed. */
+    /** Add to Frequently Used: Put it at the end of your own additions; The previously removed website reappears. */
     @Synchronized
     fun add(host: String) {
         val h = norm(host) ?: return
@@ -44,7 +44,7 @@ class BrowserFavorites(dir: File) {
         save(FavoriteEdits(e.pinned.filter { siteKey(it) != site } + h, e.hidden - site))
     }
 
-    /** Remove from common: remove the ones added by yourself, and those from the registration list will no longer be displayed. */
+    /** Remove from Frequently Used: Remove the ones you added yourself, and those from the registration table will no longer be displayed. */
     @Synchronized
     fun remove(host: String) {
         val h = norm(host) ?: return
@@ -71,12 +71,12 @@ class BrowserFavorites(dir: File) {
             put("pinned", JsonArray(e.pinned.map(::JsonPrimitive)))
             put("hidden", JsonArray(e.hidden.sorted().map(::JsonPrimitive)))
         }.toString()
-        // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left.
+        // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
     }
 
     companion object {
-        /** The Internet is so many (one more "+" and four in one line and three in three). */
+        /** The grid can be as many as this (plus a "+", so one line has four or exactly three lines). */
         const val LIMIT = 11
         private const val FILE = "browser_favorites.json"
 
@@ -86,10 +86,10 @@ class BrowserFavorites(dir: File) {
             return WebUrlPolicy.host(if ("://" in s) s else "https://$s")
         }
 
-        /** The mark of the same website: the registrable domain name, sometimes the host name itself. */
+        /** Tags on the same website: domain names can be registered; if you can't get them correctly, it's the hostname itself. */
         fun siteKey(host: String): String = WebUrlPolicy.registrable(host) ?: host
 
-        /** Synthetic grid: Add the ones you add first (in order of joining), and then follow the order of the registration form; one grid for the same website, removed ones will not be displayed, up to [limit] grids. */
+        /** Composite grid: those you add first (in order of addition), then follow the order in the registration table; One cell on the same website; removed items will not be displayed, up to [limit] slots. */
         fun combine(edits: FavoriteEdits, registry: List<SiteEntry>, limit: Int = LIMIT): List<FavoriteSite> {
             val bySite = registry.groupBy { siteKey(it.host) }
             fun loggedIn(site: String) = bySite[site].orEmpty().any { it.loggedInByUser }
@@ -107,13 +107,13 @@ class BrowserFavorites(dir: File) {
             return out.values.take(limit)
         }
 
-        /** [host] Is the website where it is located logged in in ULTRON-PRO (any host name of this website in the registration table is logged in). */
+        /** [host] Is the website logged in ULTRON-PRO (any hostname of this website listed in the registration form is logged in). */
         fun loggedIn(registry: List<SiteEntry>, host: String): Boolean {
             val site = siteKey(host)
             return registry.any { it.loggedInByUser && siteKey(it.host) == site }
         }
 
-        /** Is the website where [host] is located in [sites]? */
+        /** The website where [host] is located is not in [sites]. */
         fun contains(sites: List<FavoriteSite>, host: String): Boolean {
             val site = siteKey(host)
             return sites.any { siteKey(it.host) == site }

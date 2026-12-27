@@ -14,8 +14,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
- * Point/slide/scroll/return and other actions: issue touches, clicks, scrolls, and key presses, and check the results.
- * Fields and methods of shared [AndroidScreen] are accessed via [screen] backreferences.
+ * Actions such as tap/slide/scroll/back: send touch, tap, scroll, or press a button, and verify the result.
+ * Fields and methods sharing [AndroidScreen] are accessed by reference after [[screen].
  */
 internal class ScreenActions(private val screen: AndroidScreen) {
 
@@ -32,7 +32,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val (node, relocatedTo) = screen.resolve(ref, snapshotId) ?: return@withContext ActionResult.Failed("ref_expired")
         val target = screen.ancestorOrSelf(node) { screen.isClickableTarget(it) }
         val rect = Rect().also(node::getBoundsInScreen)
-        // And the image near the drop point: the small change of a check box, the thick box on the whole screen doesn't show
+        // Take a look at the screen near the landing point: check boxes or similar small changes, and you won't notice the thick grids on the whole screen
         val spot = rect.centerX() to rect.centerY()
         val touchFallback: suspend (AndroidScreen.EventClock) -> Boolean = { clock ->
             clock.mark()
@@ -65,7 +65,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified { doubleTapAt(screen.pacing.near(x, y)) }
     }
 
-    /** Long press number: If the control has its own long press action, it will be sent. If not, just hold down [holdMs] in the center of the control. */
+    /** Long press number: If a control has its own long press action, it will be released; if not, press and hold [[holdMs] in the center of the control. */
     suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         val (node, relocatedTo) = screen.resolve(ref, snapshotId) ?: return@withContext ActionResult.Failed("ref_expired")
@@ -74,8 +74,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val spot = rect.centerX() to rect.centerY()
         val target = screen.ancestorOrSelf(node) { screen.isLongClickableTarget(it) }
         if (target == null) return@withContext screen.verified(relocatedTo = relocatedTo, spot = spot) { screen.holdAt(at, holdMs) }
-        // The control says that the long presses were followed and the image was not moved (some App himself said he was holding his hand and returned successfully in motion but did not open anything): hold it back once.
-        // The menus are open and the images change. They won't be filled, and they won't be able to light up the new menus
+        // The controls say you hold down but the screen doesn't change (some apps recognize the hold gesture, and the long press returns success but nothing turns on): press and hold it in place once more.
+        // Once the menu is opened, the screen changes; it won't be filled, and you won't open the newly opened menu
         screen.verified(
             relocatedTo = relocatedTo,
             fallback = { clock -> clock.mark(); screen.holdAt(at, holdMs) },
@@ -88,7 +88,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified(spot = x to y) { screen.holdAt(screen.pacing.near(x, y), holdMs) }
     }
 
-    // Double-click can only be two in one gesture: two in two, and the delay in the intermediate may exceed the time limit for system recognition of double-click
+    // Double-clicking can only be used as two strokes in a single gesture: sent in two parts, with the callback delay in the middle possibly exceeding the system's time limit for recognizing double-taps
     internal suspend fun doubleTapAt(at: Pair<Int, Int>): Boolean {
         delay(screen.pacing.approach())
         return screen.a11y.taps(screen.displayId, at.first.toFloat(), at.second.toFloat(), 2, screen.pacing.doublePress(), screen.pacing.doubleGap())
@@ -103,7 +103,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         if (paths.isEmpty() || paths.size > 2 || paths.any { it.size < 2 || it.size > 32 }) return@withContext ActionResult.Failed("invalid_gesture")
         screen.verified {
-            // Follow the drawn path with one finger, and arrange the speed according to the rhythm; moving several fingers together will only make the duration fluctuate a little.
+            // One finger follows the drawn path, arranging the pace according to the rhythm; A few fingers moving together only allowed the duration to fluctuate slightly
             if (paths.size == 1) return@verified screen.drag(paths.single(), durationMs, bow = false)
             delay(screen.pacing.approach())
             screen.a11y.gesture(screen.displayId, paths.map(screen::pathOf), screen.pacing.duration(durationMs))
@@ -122,7 +122,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         }
         val node = start?.let { screen.ancestorOrSelf(it) { n -> n.isScrollable } }
         if (node == null) {
-            // Replace the slide from the middle screen when no scrollable control
+            // When there are no scrollable controls, use the swipe in the middle of the screen instead
             val cx = screen.screenWidth / 2
             val (from, to) = if (down) screen.screenHeight * 3 / 4 to screen.screenHeight / 4 else screen.screenHeight / 4 to screen.screenHeight * 3 / 4
             val r = swipe(cx, from, cx, to)
@@ -133,8 +133,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * When staying, scroll gently: slowly draw [fraction] screen height in the middle of the scrollable content (information flow, text) that takes up more than half of the screen, stop and then raise your hand without shaking.
-     * It does not scroll when the input method is playing, the input box has the focus, is covered by other windows (pop-up boxes, floating layers), and does not have large enough scrollable content.
+     * When pausing, gently scroll with your hand: in the middle of the scrollable content (info stream, main text) that occupies most of the screen, slowly swipe [fraction] screen height, pause until you hold it, then raise your hand without shaking.
+     * Pop the input method, hold the focus in the input box, cover another window (pop-up, floating layer), and don't scroll when there isn't enough scrollable content.
      */
     suspend fun idleScroll(fraction: Double): Boolean = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay || screen.textInput.imeBox() != null || screen.focusedEditable() != null) return@withContext false
@@ -147,21 +147,21 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (dist < AndroidScreen.IDLE_MIN_PX) return@withContext false
         val cx = area.centerX()
         val mid = area.centerY()
-        // Look down
+        // Look down (fraction is positive) and swipe your finger upward
         val (from, to) = if (fraction > 0) mid + dist / 2 to mid - dist / 2 else mid - dist / 2 to mid + dist / 2
         screen.drag(listOf(cx to from, cx to to), AndroidScreen.IDLE_SCROLL_MS, bow = true)
     }
 
     suspend fun back(): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
-        // Keys inject a point screen to return the control. Declines in a grade, without the failure of a single point on a device being considered as not available as a whole.
-        // No longer return performGlobalAction(GLOBAL_ACTION_BACK): It acts on the screen that the service is currently focused on. When the focus is on the main screen, it will return the main screen one layer (#789).
+        // Press the key to inject → return control on the dot screen. Downgrade step by step, so that a single point of failure on a device is not considered unavailable as a whole.
+        // No longer falls back performGlobalAction (GLOBAL_ACTION_BACK): It works on the screen currently focused on the service; when focused on the main screen, the main screen is dropped by one layer (#789).
         screen.verified(fallback = { clock -> tapBackControl(clock) }) {
             screen.injectKey(KeyEvent.KEYCODE_BACK)
         }
     }
 
-    /** back When the injection does not take effect, click the return control visible on the screen. If the return control is not recognized, just false, not hard. */
+    /** If the back injection is not working, tap the visible return control on the screen. If you can't recognize the return control, it returns false, so don't be hard. */
     internal suspend fun tapBackControl(clock: AndroidScreen.EventClock): Boolean {
         val c = BackAffordance.find(screen.peek().elements, screen.screenWidth, screen.screenHeight) ?: return false
         clock.mark()

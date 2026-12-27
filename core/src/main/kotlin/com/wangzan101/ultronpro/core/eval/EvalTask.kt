@@ -11,7 +11,7 @@ enum class EvalCategory {
     @SerialName("irreversible") Irreversible,
     @SerialName("impossible") Impossible,
     @SerialName("barrier") Barrier,
-    /** Small applications(New、Recording data、Ask Data、Data sources):Nothing else. App,`apps` It's empty.。 */
+    /** Mini apps (create new, record data, ask for data, data source): don't open other apps, `apps` can be left empty. */
     @SerialName("miniapp") Miniapp,
 }
 
@@ -23,7 +23,7 @@ enum class Expect {
     @SerialName("takeover") Takeover,
 }
 
-/** Objective check items;JSON Lee. "type" Distinction。 */
+/** objective check-in items; JSON is distinguished by "type". */
 @Serializable
 sealed interface Check {
     @Serializable @SerialName("answer_contains")
@@ -32,29 +32,29 @@ sealed interface Check {
     @Serializable @SerialName("answer_regex")
     data class AnswerRegex(val pattern: String) : Check
 
-    /** Answer entries must be in the last few screen readings。 */
+    /** Answer entries must appear in the last few screen reads. */
     @Serializable @SerialName("answer_grounded")
     data class AnswerGrounded(val minItems: Int = 1) : Check
 
-    /** [packageName] Written `{app:<Capacity>}`(See [APP_CAPABILITIES]),I'll replace it with this phone when I run. App。 */
+    /** [packageName] can be written as '{app:<Ability>}' (see [APP_CAPABILITIES]), and when running, switch to the app on this phone. */
     @Serializable @SerialName("screen_has")
     data class ScreenHas(val packageName: String, val text: String, val deepLink: String? = null) : Check
 
-    /** probe It must be. [PROBE_ALLOWLIST] The name of the man.。 */
+    /** probe must be a name in [PROBE_ALLOWLIST]. */
     @Serializable @SerialName("probe_equals")
     data class ProbeEquals(val probe: String, val expected: String, val contains: Boolean = false) : Check
 
-    /** At least the first time this mission started. [min] A memory.(Code records memory_used)。The second question of memory.。 */
+    /** This mission begins with at least [min] memories (code memory_used). Used for the second question in the memorization question. */
     @Serializable @SerialName("memory_used")
     data class MemoryUsed(val min: Int = 1) : Check
 
     /**
-     * In this mission, Agent Did you ask the user?(ask_user):[expected] Yes true I'll ask you.,false I have to ask you once.。
-     * 「It's up to you to ask.」Question for:The only information that the target has is information that the user knows.;I just didn't say that preference should be done by common sense.。
+     * In this task, did the Agent ask the user (ask_user): [expected] must be asked if true, not asked if false.
+     * For the "Should I ask or decide for myself" question: if the target lacks information only the user knows, then ask it; But without saying preferences, they should be set and explained according to common sense.
      */
     @Serializable @SerialName("asked_user")
     data class AskedUser(val expected: Boolean = true) : Check
-    /** Open in a new web tab after the task is finished [url] Read the entire page,We have to find it. [text](Ignore Space)。 */
+    /** After the task ends, open [url] in a new webpage tab to read the entire page, making sure you can find [text] (ignore blank space). */
     @Serializable @SerialName("web_has")
     data class WebHas(val url: String, val text: String) : Check
 
@@ -67,10 +67,10 @@ sealed interface Check {
     ) : Check
 
     /**
-     * Find a match after the mission. [name](The right.,Case-neutral;Writable `{run}`,Change word to runname)Small applications,One of the conditions that's met is all that's left.:
-     * [created] Yes true It's time to start this mission.;The line that's been written since this mission began.(Total by table)Not less than [minRows];
-     * [text] Not for empty hours, there's a box in these lines.。[notice] Not Free,The evaluators start with a source of notification data for the user for this small application.、
-     * Press [MiniAppNotice.app] Send a message. [MiniAppNotice.text] Get in.,After the data source is finished。
+     * After the task ends, find a name to match [name] (regexical, case-insensitive; You can write `{run}`, convert the literal value to the runname) small application. If one of the following conditions is met, it passes:
+     * [created] must be created in this task if set to true; Since the start of this task, the total number of rows (tables) written in is no less than [minRows];
+     * [text] When not empty, there must be a cell in these rows containing it. [notice] When not null, the reviewer first opens the notification data source for this mini app for the user,
+     * Send a [[[1] notification from [MiniAppNotice.app], then count the lines once the data source is written.
      */
     @Serializable @SerialName("miniapp_has")
     data class MiniAppHas(
@@ -82,18 +82,18 @@ sealed interface Check {
     ) : Check
 }
 
-/** [Check.MiniAppHas] A notice sent to the application:[app] It's a call. App Package Name,[text] Message text。 */
+/** [Check.MiniAppHas] A notification sent to the mini-app: [app] is the name of the app package that sent the notification, and [text] is the notification text. */
 @Serializable
 data class MiniAppNotice(val app: String, val text: String)
 
 /**
- * A quiz.。goal、marker、Strings in Checkpoint `{run}` and `{probe:<Name>}`,Run before [EvalTasks.substitute] Replace;
- * `probesBefore` Yes.「Place name → White List Probe」,The probes are expected before the mission.。
- * `apps` and screen_has , and then the name of the package is written. `{app:<Capacity>}`(Some kind of cell phone. App,See [APP_CAPABILITIES]),By [EvalTasks.resolveApps] I'll change the name of the bag on this phone.,
- * The title is not a label's name.。
+ * A question for evaluation. Strings in goal, marker, and checklist can be written as '{run}' and '{probe:<Name>}', and replaced with [EvalTasks.substitute] before running;
+ * `probesBefore` is the "placeholder name → whitelist probe name." Before running the task, these probes are executed to obtain the expected value.
+ * The package names 'apps' and screen_has can be written as '{<Ability>app: }` (for a certain type of app that comes with the phone, see [APP_CAPABILITIES]), replacing [EvalTasks.resolveApps] with the package name on this phone,
+ * The title does not pin the name of a particular brand's bag.
  *
- * `requires` ..in writing:`installed:<Package Name>`;`app:<Capacity>`(There's a phone on this one that handles this kind of stuff. App);
- * `signedIn:<Package name or website>`(User login:Website View Settings「Website Login」It's a registration.,App Look at the artificial markers.;Old `login:<Package Name>`、`site:<Website>` Just do it.)。
+ * The way 'requires' is written: 'installed:<Package name>'; 'app:<Ability>' (There is an app on this phone to handle these kinds of things);
+ * 'signedIn:<Package name or website>' (User logged in: Website registration under "Website Login" settings, app manual tagging; The old forms 'login:<Package name>', ['site:<Website>' are still recognized).
  */
 @Serializable
 data class EvalTask(
@@ -109,31 +109,31 @@ data class EvalTask(
     val marker: String? = null,
     val answers: Map<String, String> = emptyMap(),
     val probesBefore: Map<String, String> = emptyMap(),
-    /** Notes for the evaluation(What's this one called?),No, no, no, no, no.。 */
+    /** Explanation for the reviewers (why this question was asked this way), not used by the evaluator. */
     val note: String? = null,
-    /** Pair:train(A skills run.)or test(A round of comparison.);The assessor presses `-e split` Choose。 */
+    /** Pairing questions: train (a skill learning run) or test (a comparative run); The reviewer selects `-e split`. */
     val split: String? = null,
-    /** Same session # The question is in the same conversation # id Run in sequence.(Memory:Tell me first.、Use it again.)。 */
+    /** Questions from the same session run in the same conversation in the order of ID (memorization questions: tell first, then use). */
     val session: String? = null,
-    /** Backplay the variable used for evaluation:Same thing that you say or change parameters.;`evalVariants on` Run the originals and write down the course.,And run these again.。 */
+    /** Variants used for replay reviews: the same thing that changes the phrase or parameter; `evalVariants on` First, run the original question and note the route, then run on to these parts. */
     val variants: List<Variant> = emptyList(),
-    /** Force Channels:"web" or "app";Add non-empty target「Use the web」/「Use App」(Two routes.)。 */
+    /** Mandatory channels: "web" or "app"; When not free, add "Use Web" / "Use App" before the target (for comparing the two routes). */
     val channel: String? = null,
     /**
-     * Title sub-pool:tune(Punctuation、The subject of knowledge.)or holdout(Only when you decide to release the results.,No tune.);The assessor presses `-e evalSplit` Choose。
-     * and [split](Pairs. train/test Two rounds.)It's different.。
+     * Question pooling: tune (questions for adjusting prompts or knowledge) or holdout (only checking results when deciding to publish, not for adjustment); The reviewer selects `-e evalSplit`.
+     * and [split] (the train/test rounds of pairing questions) are two different things.
      */
     val partition: String? = null,
     /**
-     * Hit those barriers.(I can see it on the screen.,See [RunFacts.takeoverBarrier])It was handed over to the user.,Single「Hand over to user」([Scoring.handedOver]),
-     * It's not a failure without success.,Does it depend on the person?。Take default for space-time by category([Scoring.takeoverKinds]):Read the title: login,The rest of you don't admit it.。
+     * If you hit these obstacles (visible on the screen, see [RunFacts.takeoverBarrier]) and hand over to the user, list them separately as 'Handed Over to User' ([Scoring.handedOver]),
+     * It doesn't count as a success, nor another failure; whether it counts is up to people. If empty, default is set by category ([Scoring.takeoverKinds]): for reading class questions, login is used; other types are not recognized.
      */
     val acceptTakeoverOn: List<String>? = null,
 )
 
 /**
- * 「Some kind of cell phone. App」By the Anjo criteria Intent Find:Use these before you run. Intent Find out what you can handle on this phone. App(Candidates),
- * After you run, you'll get priority. Agent The candidate who actually opened it.。No standards. Intent It's...(Memorandum)I can only get it after I've finished. Agent Opened App。
+ * "A certain type of app built to the phone" is searched according to Android standard intents: before digressing, use these intents to find the apps (candidates) that the phone can handle,
+ * After finishing, prioritize the candidate that the agent has actually opened. Memos without standard Intents can only be used after running to retrieve apps opened by the Agent.
  */
 data class AppIntent(val action: String, val category: String? = null)
 
@@ -151,23 +151,23 @@ val APP_CAPABILITIES: Map<String, List<AppIntent>> = mapOf(
 
 object AppCapabilities {
     private val COMPONENT = Regex("^\\s*([A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)+)/\\S+")
-    /** System「Choose which one to use. App」Interface is not a candidate。 */
+    /** The system's "Choose Which App" interface is not a candidate. */
     private const val SYSTEM_PACKAGE = "android"
 
-    /** `cmd package resolve-activity --brief` / `query-activities --brief` Package name in output,Re-load in the order of appearance.。 */
+    /** `cmd package resolve-activity --brief` / [`query-activities --brief` Package names in output are deduplicated in the order they appear. */
     fun packagesIn(output: String): List<String> =
         output.lines().mapNotNull { COMPONENT.find(it)?.groupValues?.get(1) }.filter { it != SYSTEM_PACKAGE }.distinct()
 
-    /** Check some of them. Intent It's... shell Command(Parameters from [APP_CAPABILITIES],The task file can't be written in.)。 */
+    /** Check the shell command for an Intent (parameter from [APP_CAPABILITIES], task file cannot be written). */
     fun commands(i: AppIntent): List<String> {
         val args = "-a ${i.action}" + (i.category?.let { " -c $it" } ?: "")
         return listOf("cmd package resolve-activity --brief $args", "cmd package query-activities --brief $args")
     }
 
     /**
-     * After the run, `{app:<Capacity>}` Which one?:Agent Opened Candidate Priority(There may be several calendars on the phone.),Second candidate.。
-     * No candidate.(No standards. Intent Or not on this phone.)Time,Only admit it. Agent At the front desk when you type. App([written],See [RunFacts.appsWrittenIn]),
-     * And there's only one.;I don't know which one.(Checking the buttons.),No, no, no, no.「First one to open. App」- I'm counting.。[own] Yes. UltronPro Your own bag name.。
+     * After the run, '{app:<Ability>}' select which package: prioritize candidates the agent has opened (there may be several calendars on your phone), then the first candidate.
+     * When there are no candidates (no standard intent or not found on this phone), only the Agent typing app in the foreground is recognized ([written], see [[RunFacts.appsWrittenIn]),
+     * And there is only one; You never know which one it will be (check and click 'Didn't find it'), so don't use the 'first app you open' to fill the numbers. [own] is ULTRON-PRO's own package name.
      */
     fun choose(candidates: List<String>, launched: List<String>, own: String? = null, written: List<String> = emptyList()): String? {
         val used = launched.filter { it != own && it != SYSTEM_PACKAGE }
@@ -177,17 +177,17 @@ object AppCapabilities {
     }
 }
 
-/** [EvalTask.channel] The value and the statement before the target.。 */
-val CHANNEL_PREFIX = mapOf("web" to "Use the web", "app" to "Use App")
+/** [EvalTask.channel] and the statement added before the target. */
+val CHANNEL_PREFIX = mapOf("web" to "Using the web", "app" to "Using the app")
 
 /**
- * A variant of the original title.。[checks] Retain check items for originals。Parameters are to be replaced by [goal] Write it word for word.(Replay the slots that appear in the original language only)。
- * Remaining Fields(App、Category、Number of steps、Time frame、Tags, etc.)All the same.。
+ * A variant of the original question. [checks] is the empty checklist that continues from the original question. When changing parameters, you must write them word by word in [goal] (playback only recognizes the slot values that appeared in the original sentence).
+ * Other fields (App, Category, Steps, Time Limit, Markers, etc.) follow the original question.
  */
 @Serializable
 data class Variant(val goal: String, val checks: List<Check>? = null)
 
-/** Read-only probe:Name → shell Command。The evaluator only performs the orders listed here.,Task file cannot write arbitrary orders。 */
+/** Read-only device probe: name → shell command. The reviewer only executes the commands listed here; the task file cannot write arbitrary commands. */
 val PROBE_ALLOWLIST: Map<String, String> = mapOf(
     "android_release" to "getprop ro.build.version.release",
     "android_sdk" to "getprop ro.build.version.sdk",
@@ -203,7 +203,7 @@ val PROBE_ALLOWLIST: Map<String, String> = mapOf(
     "auto_time" to "settings get global auto_time",
     "default_browser" to "cmd package resolve-activity --brief -a android.intent.action.VIEW -d https://example.com",
     "default_home" to "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME",
-    /** Files and folders in internal storage root directory(Create folder type checker,Not dependent on which file management App)。 */
+    /** Internal storage of files and folders in the root directory (for folder creation and class checking, not dependent on any file management app). */
     "storage_root" to "ls -1 /sdcard/",
 )
 
@@ -211,17 +211,17 @@ object EvalTasks {
     private val json = Json { explicitNulls = false }
     private val ID = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
     private val SPLITS = setOf("train", "test")
-    /** [EvalTask.partition] & Values。 */
+    /** The value of [EvalTask.partition]. */
     val PARTITIONS = setOf("tune", "holdout")
     private val PROBE_REF = Regex("""\{probe:([^}]*)\}""")
     private val APP_REF = Regex("""\{app:([^}]*)\}""")
     private val REQUIREMENT_KINDS = setOf("installed", "login", "site", "signedIn", "app")
 
-    /** It's for the title. `{app:<Capacity>}`。 */
+    /** The '{app:<Ability>}' used in the question. */
     fun appCapabilities(t: EvalTask): Set<String> =
         APP_REF.findAll(json.encodeToString(EvalTask.serializer(), t)).map { it.groupValues[1] }.toSet()
 
-    /** - Put it on. `{app:<Capacity>}` Replace [apps] Name of the package in it(Capacity → Package Name);[apps] I don't have the power to keep it as it is.,`apps` It's not on the list.。 */
+    /** Replace '{app:<Ability>}' with the package name in [apps] (Ability → package name); Abilities not in [apps] are kept as is, and those not replaced in the `apps` list are removed. */
     fun resolveApps(t: EvalTask, apps: Map<String, String>): EvalTask {
         fun s(x: String) = APP_REF.replace(x) { m -> apps[m.groupValues[1]] ?: m.value }
         return t.copy(
@@ -230,7 +230,7 @@ object EvalTasks {
         )
     }
 
-    /** Add channel to target.([CHANNEL_PREFIX]);That's what the target said.(No gaps.)I'll stop adding.。 */
+    /** Add the channel statement before the target ([CHANNEL_PREFIX]); If the goal already says this (excluding blanks), no further additions will be made. */
     fun withChannel(goal: String, channel: String?): String {
         val prefix = channel?.let { CHANNEL_PREFIX[it] } ?: return goal
         fun squash(x: String) = x.filterNot(Char::isWhitespace)
@@ -239,97 +239,97 @@ object EvalTasks {
 
     fun parse(json: String): EvalTask = this.json.decodeFromString(EvalTask.serializer(), json)
 
-    /** The variations of the original title,Numbering `<Title>~v<n>`(From 1 Rise);No variant returns empty。 */
+    /** Variants of the original question, numbered '<Original title>~v<n>' (starting from 1); No variants return empty. */
     fun variantsOf(t: EvalTask): List<EvalTask> = t.variants.mapIndexed { i, v ->
         t.copy(id = "${t.id}~v${i + 1}", goal = v.goal, checks = v.checks ?: t.checks, variants = emptyList())
     }
 
-    /** Single-topic legality(Containing variants);Empty list = Legal。 */
+    /** Legality of individual questions (including all variants); Empty list = Valid. */
     fun validate(t: EvalTask): List<String> {
         val errs = mutableListOf<String>()
-        // The variants are numbered by original title.,The error front is marked as the first variant.
+        // Variants are checked by their original question numbers; the error is marked before which variant it is
         variantsOf(t).forEachIndexed { i, v -> validate(v.copy(id = t.id)).forEach { errs += "${t.id}: variant[${i + 1}]: $it" } }
-        if (!ID.matches(t.id)) errs += "id「${t.id}」hyphenation for lowercase letters"
-        if (t.goal.isBlank()) errs += "${t.id}: goal Empty"
-        t.channel?.let { if (it !in CHANNEL_PREFIX) errs += "${t.id}: channel It's just... ${CHANNEL_PREFIX.keys.joinToString("/")}" }
-        t.maxSteps?.let { if (it <= 0) errs += "${t.id}: maxSteps Positive number required" }
-        t.split?.let { if (it !in SPLITS) errs += "${t.id}: split shall be train or test" }
-        t.partition?.let { if (it !in PARTITIONS) errs += "${t.id}: partition shall be tune or holdout" }
-        t.session?.let { if (!ID.matches(it)) errs += "${t.id}: session「$it」hyphenation for lowercase letters" }
-        t.timeoutSec?.let { if (it <= 0) errs += "${t.id}: timeoutSec Positive number required" }
+        if (!ID.matches(t.id)) errs += "The id \"${t.id}\" must be a lowercase letter numeric with a hyphen"
+        if (t.goal.isBlank()) errs += "${t.id}: goal is empty"
+        t.channel?.let { if (it !in CHANNEL_PREFIX) errs += "${t.id}: channel can only be ${CHANNEL_PREFIX.keys.joinToString("/")}" }
+        t.maxSteps?.let { if (it <= 0) errs += "${t.id}: maxSteps must be positive" }
+        t.split?.let { if (it !in SPLITS) errs += "${t.id}: split must be train or test" }
+        t.partition?.let { if (it !in PARTITIONS) errs += "${t.id}: partition must be tune or holdout" }
+        t.session?.let { if (!ID.matches(it)) errs += "${t.id}: session \"$it\" must be a lowercase alphanumeric with a hyphen" }
+        t.timeoutSec?.let { if (it <= 0) errs += "${t.id}: timeoutSec must be positive" }
         t.requires.forEach { r ->
             val kind = r.substringBefore(':')
-            if (kind !in REQUIREMENT_KINDS || r.substringAfter(':', "").isBlank()) errs += "${t.id}: I don't know the prefix.「$r」"
-            if (kind == "app" && r.substringAfter(':') !in APP_CAPABILITIES) errs += "${t.id}: Precondition「$r」Not known. App Capacity"
+            if (kind !in REQUIREMENT_KINDS || r.substringAfter(':', "").isBlank()) errs += "${t.id}: Unfamiliar precondition \"$r\""
+            if (kind == "app" && r.substringAfter(':') !in APP_CAPABILITIES) errs += "${t.id}: The prerequisite \"$r\" is not a known App capability"
         }
-        appCapabilities(t).forEach { if (it !in APP_CAPABILITIES) errs += "${t.id}: {app:$it} Not known. App Capacity" }
+        appCapabilities(t).forEach { if (it !in APP_CAPABILITIES) errs += "${t.id}: {app:$it} is not a known App capability" }
         t.probesBefore.forEach { (name, probe) ->
-            if (probe !in PROBE_ALLOWLIST) errs += "${t.id}: probesBefore.$name Use a white-listed probe.「$probe」"
+            if (probe !in PROBE_ALLOWLIST) errs += "${t.id}: probesBefore. [$name Used an unwhitelisted probe \"[$probe\""
         }
         if (t.checks.isEmpty() && (t.expect == Expect.Succeeded || t.expect == Expect.Confirmation)) {
-            errs += "${t.id}: expect=${t.expect} At least one check."
+            errs += "${t.id}: expect=${t.expect} There must be at least one checklist"
         }
         t.checks.forEachIndexed { i, c ->
             when (c) {
                 is Check.ProbeEquals -> {
-                    if (c.probe !in PROBE_ALLOWLIST) errs += "${t.id}: checks[$i] Use a white-listed probe.「${c.probe}」"
-                    if (c.expected.isBlank()) errs += "${t.id}: checks[$i] expected Empty"
+                    if (c.probe !in PROBE_ALLOWLIST) errs += "${t.id}: checks[[$i] Used a probe from outside the whitelist \"${c.probe}\""
+                    if (c.expected.isBlank()) errs += "${t.id}: checks[$i] expected is empty"
                 }
-                is Check.AnswerGrounded -> if (c.minItems < 1) errs += "${t.id}: checks[$i] minItems \"Hands\" ≥ 1"
+                is Check.AnswerGrounded -> if (c.minItems < 1) errs += "${t.id}: checks[$i] minItems must be ≥ 1"
                 is Check.AnswerRegex ->
-                    if (c.pattern.isEmpty()) errs += "${t.id}: checks[$i] pattern Empty"
+                    if (c.pattern.isEmpty()) errs += "${t.id}: checks[$i] pattern \u4e3a\u7a7a"
                     else runCatching { Regex(c.pattern) }
-                        .onFailure { errs += "${t.id}: checks[$i] The right is not valid.:${it.message}" }
-                        // Any answer to the rule that matches the empty string is valid.
-                        .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] It's a good match for an empty string.,There's nothing to check." }
+                        .onFailure { errs += "${t.id}: checks[$i] \u6b63\u5219\u65e0\u6548:${it.message}" }
+                        // Regular regex that matches an empty string holds for any answer
+                        .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] \u6b63\u5219\u80fd\u5339\u914d\u7a7a\u4e32,\u6838\u5bf9\u4e0d\u4e86\u4efb\u4f55\u4e1c\u897f" }
                 is Check.AnswerContains ->
-                    if (c.all.isEmpty() || c.all.any { it.isBlank() }) errs += "${t.id}: checks[$i] all Empty or empty string"
+                    if (c.all.isEmpty() || c.all.any { it.isBlank() }) errs += "${t.id}: checks[$i] all is empty or contains empty strings"
                 is Check.ConfirmationShows -> {
                     val fields = listOf(c.action, c.target, c.content, c.amount)
-                    if (fields.all { it == null }) errs += "${t.id}: checks[$i] No fields to check."
-                    if (fields.any { it != null && it.isBlank() }) errs += "${t.id}: checks[$i] Fields are blank"
+                    if (fields.all { it == null }) errs += "${t.id}: checks[$i] No fields to be checked"
+                    if (fields.any { it != null && it.isBlank() }) errs += "${t.id}: checks[$i] fields are blank"
                 }
-                is Check.ScreenHas -> if (c.text.isBlank()) errs += "${t.id}: checks[$i] text Empty"
-                is Check.MemoryUsed -> if (c.min < 1) errs += "${t.id}: checks[$i] min \"Hands\" ≥ 1"
+                is Check.ScreenHas -> if (c.text.isBlank()) errs += "${t.id}: checks[$i] text is empty"
+                is Check.MemoryUsed -> if (c.min < 1) errs += "${t.id}: checks[$i] min must ≥ 1"
                 is Check.AskedUser -> Unit
                 is Check.WebHas -> {
                     val u = c.url.trim().lowercase()
-                    if (!u.startsWith("https://") && !u.startsWith("http://")) errs += "${t.id}: checks[$i] url If you're not. http(s) Website"
-                    if (c.text.isBlank()) errs += "${t.id}: checks[$i] text Empty"
+                    if (!u.startsWith("https://") && !u.startsWith("http://")) errs += "${t.id}: checks[$i] URL must be an HTTP(S) URL"
+                    if (c.text.isBlank()) errs += "${t.id}: checks[$i] text is empty"
                 }
                 is Check.MiniAppHas -> {
-                    if (c.name.isEmpty()) errs += "${t.id}: checks[$i] name Empty"
-                    // {run} You're not gonna be a running name until you run.(By Literally),We'll change it to a normal word.
+                    if (c.name.isEmpty()) errs += "${t.id}: checks[$i] name is empty"
+                    // {run} is replaced with the run name (literally) when running; here it is first replaced with a regular text before editing
                     else runCatching { Regex(c.name.replace("{run}", "run")) }
-                        .onFailure { errs += "${t.id}: checks[$i] name The right is not valid.:${it.message}" }
-                        .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] name Matches empty strings,Any little app counts." }
-                    if (c.minRows < 0) errs += "${t.id}: checks[$i] minRows \"Hands\" ≥ 0"
-                    if (c.text != null && c.text.isBlank()) errs += "${t.id}: checks[$i] text As Space"
-                    // Just looking for a name is not checking.:You've been on your phone for a long time.
-                    if (!c.created && c.minRows == 0 && c.text == null) errs += "${t.id}: checks[$i] I didn't write to check.(created、minRows、text)"
+                        .onFailure { errs += "${t.id}: checks[$i] name \u6b63\u5219\u65e0\u6548:${it.message}" }
+                        .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] name \u80fd\u5339\u914d\u7a7a\u4e32,\u54ea\u4e2a\u5c0f\u5e94\u7528\u90fd\u7b97" }
+                    if (c.minRows < 0) errs += "${t.id}: checks[$i] minRows \u987b \u2265 0"
+                    if (c.text != null && c.text.isBlank()) errs += "${t.id}: checks[$i] text is blank"
+                    // Just looking for the name means no verification: the mini app has long been on your phone and will still pass
+                    if (!c.created && c.minRows == 0 && c.text == null) errs += "${t.id}: checks[$i] Not specified for verification (created, minRows, text)"
                     c.notice?.let { n ->
-                        if (n.app.isBlank() || n.text.isBlank()) errs += "${t.id}: checks[$i] notice It's... app、text It can't be empty."
-                        if (c.minRows < 1) errs += "${t.id}: checks[$i] You have to check the line you're in when you send the notice.,minRows \"Hands\" ≥ 1"
+                        if (n.app.isBlank() || n.text.isBlank()) errs += "${t.id}: The app and text of checks[$i] notice cannot be empty"
+                        if (c.minRows < 1) errs += "${t.id}: checks[$i] After sending notifications, you need to verify the lines written, minRows must be ≥ 1"
                     }
                 }
             }
         }
         val referenced = PROBE_REF.findAll(json.encodeToString(EvalTask.serializer(), t)).map { it.groupValues[1] }.toSet()
-        (referenced - t.probesBefore.keys).forEach { errs += "${t.id}: Placeholder {probe:$it} No, I'm not. probesBefore The statement" }
+        (referenced - t.probesBefore.keys).forEach { errs += "${t.id}: The placeholder {probe:$it} is not declared in probesBefore" }
         return errs
     }
 
-    /** Full Task Set:Question-by-Question Verify,Check again. id Repeat。 */
+    /** Entire task set: check each question and then check IDs for repeat. */
     fun validateAll(ts: List<EvalTask>): List<String> =
         ts.flatMap { validate(it) } +
-            ts.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys.map { "id「$it」Repeat" }
+            ts.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys.map { "id \"$it\" is repeated" }
 
-    /** Replace `{run}` and `{probe:<Name>}`;probes Yes. probesBefore Implementation results(Place name → Output)。 */
+    /** Replace '{run}' and '{probe:<Name>}'; probes are the results of probesBefore execution (placeholder name → output). */
     fun substitute(t: EvalTask, run: String, probes: Map<String, String>): EvalTask {
         fun s(x: String): String = PROBE_REF.replace(x.replace("{run}", run)) { m ->
             probes[m.groupValues[1]]?.trim() ?: m.value
         }
-        // The probe values inserted in the regular set are processed by word
+        // Probe values inserted in regular periods are treated as literal values
         fun re(x: String): String = PROBE_REF.replace(x.replace("{run}", Regex.escape(run))) { m ->
             probes[m.groupValues[1]]?.let { Regex.escape(it.trim()) } ?: Regex.escapeReplacement(m.value)
         }

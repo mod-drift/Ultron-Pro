@@ -15,7 +15,7 @@ import com.wangzan101.ultronpro.core.remote.RemoteTaskError
 import com.wangzan101.ultronpro.core.remote.RemoteTaskPage
 import kotlinx.serialization.json.Json
 
-/** The only version of remote receipt migration: v1 is upgraded to v2 including attachments, run numbers and token ownership at one time. */
+/** The only version of Remote Receipt Migration: v1 upgrades to v2 with attachments, run numbers and token ownership all in one go. */
 internal class RemoteTaskReceipts(
     context: Context, name: String = "remote-tasks.db",
     private val clock: () -> Long = System::currentTimeMillis, private val keep: Int = KEEP,
@@ -29,7 +29,7 @@ internal class RemoteTaskReceipts(
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         require(oldVersion == 1 && newVersion == 2) { "Unknown remote task receipt schema $oldVersion -> $newVersion" }
-        // This is an orderly migration. Do not declare incompatible v2s in different functions.
+        // This is an orderly migration. Do not declare mutually incompatible v2 in different functions.
         db.execSQL("ALTER TABLE receipts ADD COLUMN file_request TEXT")
         db.execSQL("ALTER TABLE receipts ADD COLUMN files TEXT")
         db.execSQL("ALTER TABLE receipts ADD COLUMN run_id TEXT")
@@ -75,7 +75,7 @@ internal class RemoteTaskReceipts(
             "owner IS NULL", null)
     }
 
-    /** In the old version, the ownership recorded by token summary is changed to token bit ([RemoteOwnership.USB] / [RemoteOwnership.NETWORK]). */
+    /** In the old version, the ownership recorded according to the token summary is changed to the token bit ([RemoteOwnership.USB] / [RemoteOwnership.NETWORK]). */
     fun migrateOwner(previousOwner: String, slot: String) {
         writableDatabase.update("receipts", ContentValues().apply { put("owner", slot) },
             "owner=?", arrayOf(previousOwner))

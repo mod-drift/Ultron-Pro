@@ -5,51 +5,51 @@ import com.wangzan101.ultronpro.core.screen.observation.Untrusted
 import java.time.LocalDate
 
 /**
- * The paragraph that brought in the message "from the notice": the sentence summarized that day (to this day, to this day, yesterday) and the user's awareness (established topics, contacts).
- * Pure function, no model adjustment: just arrange the things that have been saved and verified into a section. It is up to the caller to choose which ones to bring before giving them to you.
- * (For the selected App, see [qualifiedTopic]); here only the layout and length limit are concerned.
+ * The section "taken from the notification" that was brought into the task: sentences from the day's summary (from today to now, yesterday), and understanding of the user (established topics, contacts).
+ * Pure function, unadjusted model: simply arranging what has already been accumulated and validated into a paragraph. Which items to bring are selected by the caller before handing them over
+ * (For the selected app, see [qualifiedTopic]); Here, only formatting and length limits are concerned.
  *
- * This paragraph is not said by the user: the title line is written by us, and the content (the sentence written by the model according to the notification, the topic name, the name in the notification title) is all set in [Untrusted];
- * The mission was placed in a separate shell and credibility statement (see ContextKind.Observed), which was not mixed with the "user told you" section.
- * The total length should not exceed [MAX_TOKENS]: put today’s items first, then yesterday’s, then your understanding of users, and finally the summary of last week and last month. If you can’t put it down, leave it alone.
- * (For older ones that cannot be put down, use the notification reading tool to read them when the task requires them. See NoticesRead.)
+ * This paragraph is not what the user said: the title line is written by us, and the content (the sentence the model writes according to the notification, the topic name, the name in the notification title) is all embedded in [Untrusted];
+ * When adding tasks to tasks, they have their own shell and credibility notes (see ContextKind.Observed), and don't mix them with the 'User told you' section.
+ * Total length not exceeding [MAX_TOKENS]: first today's data, then yesterday's data, then user understanding, and finally summaries of last week and last month, with no releases for those that can't be let go.
+ * (For earlier and more difficult tasks, use the Notice Read tool when needed; see NoticesRead.) )
  */
 object ObservedContext {
     /**
-     * If this paragraph is included when the task is started, a status with this name will be recorded in the running record (only the length will be recorded, not the content).
-     * After the task is completed, the memory will not be automatically retrieved from what the user said this time: those words are mostly in response to what others wrote in this paragraph.
+     * When the task started, I included this section and recorded the status of this name in the run log (only the length, not the content).
+     * After the task ends, it does not automatically extract memory from the user's words: those words are mostly responses to things others wrote in that segment.
      */
     const val RUN_STATE = "notice_context"
 
-    /** The maximum number of tokens (by [TokenEstimate]): It carries each task and cannot squeeze out the user ' s own memory and reference. */
+    /** Maximum tokens for the entire segment (press [TokenEstimate]): Each task must be carried with it, and the user's own memories and references must not be squeezed out. */
     const val MAX_TOKENS = 600
 
     private val TAG = Regex("<\\s*/?\\s*untrusted", RegexOption.IGNORE_CASE)
 
     /**
-     * Summary of the week (month) that just ended: [start] to [end] are the days it manages (epoch day, both ends are counted), [lines] is the sentence to be included.
-     * [leftOut]: There are a few sentences that I couldn’t put down and didn’t see when I was doing that portion (see [DayDigest.leftOut]).
+     * The summary of the week (month) that just ended: [start] to [end] are the days it governs (epoch days, both ends count), [lines] are the sentences to be included.
+     * [leftOut]: How many sentences you couldn't let go of or didn't see while doing that part (see [DayDigest.leftOut]).
      */
     class Earlier(val start: Long, val end: Long, val lines: List<String>, val leftOut: Int = 0)
 
-    /** How to write a contact: name, person or group, relationship (set by the user, or guessed). */
+    /** How to write a contact: name, person or group, relationship (user-set or guessed). */
     class Person(val name: String, val group: Boolean, val relation: ContactRelation, val userSet: Boolean)
 
-    /** Section: title, lines (important first), share of the entire paragraph (percentage). */
+    /** Section 1: Title, each line (important ones come first), and the proportion of the entire paragraph (percentage). */
     private class Section(val title: String, val lines: List<String>, val share: Int)
 
     /**
-     * [today], [yesterday] are the sentences to be included in the summary of the two days (if not, leave them blank); [topics] are arranged according to strength, and [people] is the same.
-     * [todayAsOf] is the one that did the "to date" thing today.
-     * [lastWeek], [lastMonth] are the sentences to be included in the summary of the week and month that just ended (the complete copy; if not, we will not give it).
-     * [todayLeftOut], [yesterdayLeftOut]: There were a few sentences that I couldn’t put down and didn’t see when I was summarizing that day – I mentioned them in the title, lest the model take them as everything about that day.
-     * are all empty and return null (without this paragraph this time).
+     * [today], [[yesterday] are the sentences to be included in the summaries for those two days (if none, leave blanks); [topics] Sort by strength, [people] Likewise.
+     * [todayAsOf] is the time the user ordered the "up to now" version (the "up to now" version was made only after the user ordered; the later version is not included; so that the model is not considered the latest).
+     * [lastWeek], [[lastMonth] are sentences to be included in the summary of the week or month that just ended (the complete version; If not, then no giveaway).
+     * [todayLeftOut], [[yesterdayLeftOut]: When summarizing that day, there were a few sentences I couldn't put down or miss—say them in the title to avoid the model becoming the whole of that day.
+     * All return null (this time without this part).
      *
-     * The entire paragraph does not exceed [MAX_TOKENS]. Today, yesterday, and understanding of users each have their own share (the parts other than the opening sentence are divided into 45 / 25 / 30 points),
-     * Put it in your own portion first; skip the line that cannot be placed, and try the next one (the latter one may be shorter). There was no share last week or last month, so I ranked last and only took it if I had some left.
-     * If there is still some leftover space after three sections (some sections are missing or cannot be used up): first put one line in each section that does not have a line, and then fill in the skipped sections according to the order of the sections.
-     * Don’t follow the principle of “If there is a line in a section that cannot fit, then leave all the following sections alone”: If there are too many sentences from yesterday, the user’s understanding of the last week, last month, etc. will be gone.
-     * If the first line is too long, even the entire paragraph is omitted.
+     * The entire paragraph must not exceed [MAX_TOKENS]. Today, yesterday, and user awareness each have their own share (parts other than the initial explanation are scored 45 / 25 / 30 points).
+     * Put it in your own portion first; Skip the line you can't put down, then try the next one (the last one may be short). Last week and last month, there was no market share; only those who were last in line and had surplus will take hold.
+     * After placing three sections, there is still some space (some sections are missing or unused): First, place one row of sections that still have no lines, then add skipped sections in order.
+     * If you don't follow the rule of 'one line in a section you can't fit, don't put the rest of the rest at all': then as many sentences from yesterday happen, your understanding of users, last week, and last month will disappear.
+     * If the first line is too long, you may not include the entire paragraph.
      */
     fun render(
         today: List<String>, yesterday: List<String>, topics: List<ObservedTopic>, people: List<Person>, todayAsOf: String? = null,
@@ -76,7 +76,7 @@ object ObservedContext {
             }, "; ")
         }
         if (about.isNotEmpty()) sections += Section("Noticed about the user over several days:", about, 30)
-        // The date was written by ourselves: the sentence was written as it was written, and the title was the paragraph
+        // The date is written by ourselves: the sentence has already been written as required, and the title clarifies which paragraph it is
         fun earlier(name: String, e: Earlier?) = e?.takeIf { it.lines.isNotEmpty() }?.let {
             val dates = "${DAY.format(LocalDate.ofEpochDay(it.start))} to ${DAY.format(LocalDate.ofEpochDay(it.end))}"
             sections += Section(title(name, dates, partial(it.leftOut)), it.lines.map { l -> "- ${line(l)}" }, 0)
@@ -87,7 +87,7 @@ object ObservedContext {
 
         val kept = sections.map { java.util.TreeSet<Int>() }
         fun block(i: Int, lines: Collection<Int>) = sections[i].title + "\n" + Untrusted.wrap(lines.joinToString("\n") { sections[i].lines[it] })
-        // The estimation of token is not as simple as adding up each row, so each time it is calculated based on the entire segment.
+        // Estimating tokens is not as simple as adding rows together, so each time it is calculated as the entire assembled segment
         fun whole(extra: Pair<Int, Int>? = null) = buildString {
             append(HEADER)
             for (i in sections.indices) {
@@ -95,7 +95,7 @@ object ObservedContext {
                 if (lines.isNotEmpty()) append("\n\n").append(block(i, lines.sorted()))
             }
         }
-        // First round: share in one of your shares (share in the other part of the beginning)
+        // Round 1: Sections with shares are placed in your own share (shares are divided from parts other than the initial explanation)
         val room = MAX_TOKENS - TokenEstimate.of(HEADER)
         for (i in sections.indices) {
             val budget = room * sections[i].share / 100
@@ -103,11 +103,11 @@ object ObservedContext {
                 if (TokenEstimate.of(block(i, kept[i] + n)) <= budget && TokenEstimate.of(whole(i to n)) <= MAX_TOKENS) kept[i] += n
             }
         }
-        // Second round: the rest of the world is given to the sections that have not been given back (the last week, last month, or the first line, which exceeds their share)
+        // Second round: Return the remaining balance to each section with no line (last week, last month, or the section whose first row exceeded your share)......
         for (i in sections.indices) {
             if (kept[i].isEmpty()) sections[i].lines.indices.firstOrNull { TokenEstimate.of(whole(i to it)) <= MAX_TOKENS }?.let { kept[i] += it }
         }
-        //...and then supply the skipped lines in order of sections.
+        // …… Then supply skipped rows in order of the section
         for (i in sections.indices) {
             for (n in sections[i].lines.indices) {
                 if (n !in kept[i] && TokenEstimate.of(whole(i to n)) <= MAX_TOKENS) kept[i] += n
@@ -116,7 +116,7 @@ object ObservedContext {
         return if (kept.all { it.isEmpty() }) null else whole()
     }
 
-    /** Combine several items into one line, and the whole line should not exceed [JOINED_CHARS]: put the ones in front (more important) first, and don’t put the ones that can’t be placed. Put at least one item. */
+    /** Combine several items into one line, with no more than [JOINED_CHARS]: put the earlier (more important) items first, and don't leave those that can't. At least one item is included. */
     private fun joined(items: List<String>, separator: String): String {
         val out = StringBuilder()
         for (item in items) {
@@ -128,8 +128,8 @@ object ObservedContext {
     }
 
     /**
-     * Is this topic qualified enough to be brought into the task: just count [qualifies] recognized Apps (still selected, still being summarized) that have confirmed its life,
-     * It takes [LearnTuning.ESTABLISHED_DAYS] different days to count.
+     * Is this topic worthy of the task: Only count the apps [qualifies] that I recognize (still selecting, still summarizing) that have verified their days,
+     * It counts only when there are [LearnTuning.ESTABLISHED_DAYS] different days.
      */
     fun qualifiedTopic(t: ObservedTopic, qualifies: (String) -> Boolean): Boolean =
         t.evidence.filterKeys(qualifies).values.flatten().toSet().size >= LearnTuning.ESTABLISHED_DAYS
@@ -141,11 +141,11 @@ object ObservedContext {
     private val DAY = java.time.format.DateTimeFormatter.ISO_LOCAL_DATE
 
     /**
-     * The maximum number of words in a line is the same as the upper limit of stored summary sentences ([LearnTuning.DAY_LINE_MAX]): the stored sentences will not be cut into half sentences here
-     * (One sentence may be read in another sense) and skip the whole line.
+     * The maximum number of characters per line is the same as the maximum for stored inductive sentences ([LearnTuning.DAY_LINE_MAX]): the stored sentences are not truncated here into half a sentence
+     * (Half a sentence may mean something else), and if you can't put it down, you skip the entire line.
      */
     private const val LINE_CHARS = LearnTuning.DAY_LINE_MAX
-    /** The topic name and contact person combined into one line, the whole line can have up to this number of words. */
+    /** Combine them into a single line of topic titles and contacts, with the most words in the entire line. */
     private const val JOINED_CHARS = 240
 
     private fun line(s: String): String = NoticeFilter.clean(s, LINE_CHARS).replace(TAG, "(untrusted")

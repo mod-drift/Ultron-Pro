@@ -11,7 +11,7 @@ import android.graphics.Typeface
 import java.io.ByteArrayOutputStream
 private const val MARK_INK = 0xFFE23B2F.toInt()
 
-/** Draw annotations into the screenshot, mosaic and smudge out the pixels, and leave only the selection. When the whole screen is used up, it will be recycled by the caller, and another copy will not be saved here. */
+/** Draw annotations into the screenshot, mosaic and smudge out the pixels, leaving only the selection. When the whole screen is used up, it will be recycled by the caller, and another copy will not be saved here. */
 internal object RegionBitmap {
     const val JPEG_QUALITY = 88
 

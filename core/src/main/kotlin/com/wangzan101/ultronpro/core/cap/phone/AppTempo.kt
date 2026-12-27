@@ -1,20 +1,20 @@
 package com.wangzan101.ultronpro.core.cap.phone
 
 /**
- * A App that actually works on the rhythm in the task: the global level of the "operational rhythm" in the settings and the results of the analysis by application overlay
- * (See [OperatingPace] and per-app lists in app settings). And the two states in App knowledge [com.wangzan101.ultronpro.core.screen.uistate.PlacePace]
- * Separate: Knowledge only says "this App limits the speed of browsing" ([AppTempo.CAREFUL]), there is no "fast" — fast from user settings.
+ * Which rhythm does an app actually follow in a task: the global level of "Operation Rhythm" in the settings and the results parsed by app coverage
+ * (See [OperatingPace] and the app settings in the app list). and the two states in App knowledge [[com.wangzan101.ultronpro.core.screen.uistate.PlacePace]
+ * Separation: Knowledge only says "this app limits browsing speed" ([AppTempo.CAREFUL]), not "fast"—speed comes from the user's settings.
  */
 enum class AppTempo {
-    /** Fast: There is no pause between actions in this app, typing is done once, and there is no upper limit on the number of screens. */
+    /** Fast: In this app, actions don't pause, you can type in one go, and there's no screen limit. */
     FAST,
-    /** Standard: Stop on the same screen for a short while, change screens for a little longer, and type paragraph by paragraph. */
+    /** Standard: Pause briefly on the same screen, switch slightly longer, type segments one by one. */
     NORMAL,
-    /** Like people/limit browsing speed: pause longer, read by word count, type slower. */
+    /** Like people/restricting browsing speed: pause longer, read by word count, type slower. */
     CAREFUL;
 
     companion object {
-        /** The pace value of the App knowledge header (`careful`; not written or recognized as [NORMAL]). */
+        /** The pace value of the App knowledge header (`careful`; Not written or unrecognizable as [NORMAL]). */
         fun of(value: String?): AppTempo = if (value == "careful") CAREFUL else NORMAL
     }
 }

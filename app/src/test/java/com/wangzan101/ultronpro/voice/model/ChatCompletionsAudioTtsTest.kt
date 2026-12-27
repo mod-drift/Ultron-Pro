@@ -44,7 +44,7 @@ class ChatCompletionsAudioTtsTest {
         VendorTtsAdapter(TtsProtocol.ChatCompletionsAudio).create(ContextWrapper(null), model, TtsCapabilities()).synthesize(request)
     }
 
-    @Test fun `text goes in an assistant message with voice and wav format, base64 reply decodes to audio`() {
+    @Test fun `text goes in an assistant message with voice and wav format base64 reply decodes to audio`() {
         server.enqueue(audioReply())
         val binding = TtsBinding(TtsProtocol.ChatCompletionsAudio, server.url("/v1").toString(), voice = "Sugar")
         val response = speak(resolved(binding, ResolvedAccount.VoiceOwned("s", VoiceCredentials(apiKey = "mimo-key"))), TtsRequest("Hello"))
@@ -67,7 +67,7 @@ class ChatCompletionsAudioTtsTest {
         assertArrayEquals(samples, decoded.samples)
     }
 
-    @Test fun `a borrowed chat account supplies the address and key, the picked voice wins`() {
+    @Test fun `a borrowed chat account supplies the address and key the picked voice wins`() {
         server.enqueue(audioReply())
         val provider = Provider("p1", "MiMo", ProviderConfig.Kind.OpenAiCompat, server.url("/v1/").toString())
         val account = ResolvedAccount.ExistingProvider(provider, VoiceCredentials(apiKey = "chat-key"), emptyMap(), 0L)

@@ -13,16 +13,16 @@ class VoiceCallTaskLinkTest {
         ChatTurn("Thank you", "", "desk"),
     )
 
-    @Test fun `The one that opened and ran.`() {
+    @Test fun `The one that opened and ran`() {
         assertEquals("run-3", VoiceCallTaskLink.runFor(DeskTaskPhase.Running, "run-3") { saved })
         assertEquals("run-3", VoiceCallTaskLink.runFor(DeskTaskPhase.NeedsYou, "run-3") { saved })
     }
 
-    @Test fun `I'm not gonna take the last one when I'm running.`() {
+    @Test fun `I'm not gonna take the last one when I'm running`() {
         assertNull(VoiceCallTaskLink.runFor(DeskTaskPhase.Running, null) { saved })
     }
 
-    @Test fun `The line is still running.,Back Session`() {
+    @Test fun `The line is still running Back Session`() {
         assertNull(VoiceCallTaskLink.runFor(DeskTaskPhase.Queued, "run-3") { saved })
     }
 

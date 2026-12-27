@@ -16,7 +16,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
 
-/** The remote gateway only accepts HTTPS source addresses. HTTP loopback is only explicitly turned on for JVM integration testing, and the product does not have a downgrade switch. */
+/** Remote gateways only accept HTTPS source addresses. HTTP loopback is only available for explicit JVM integration testing; the product does not have a demotion switch. */
 class RelayGateway(val url: HttpUrl, private val http: OkHttpClient) {
     class Failure(val unauthorized: Boolean = false, val rateLimited: Boolean = false) : IOException("Remote gateway request failed")
 
@@ -59,8 +59,8 @@ class RelayGateway(val url: HttpUrl, private val http: OkHttpClient) {
     }
 
     /**
-     * When the gateway rejects pairing, it returns 401/403. Add JSON text, `error` to explain the reason: invalid pairing code `invalid_pairing_code`, too frequent pairing `access_denied`.
-     * The pages, empty text, and other error codes that the middle device stops are not gateway pairs.
+     * When the gateway refuses pairing, it returns a 401/403 with JSON body, `error` Explanation: invalid pairing code [`invalid_pairing_code`, pairing too frequently `access_denied`.
+     * The page, empty text, and other error codes intercepted by the intermediate device are not the gateway's pairing statements, so null. Reply to main text not progressing abnormally.
      */
     private fun gatewayError(response: Response): String? {
         if (response.code !in listOf(401, 403)) return null
@@ -84,7 +84,7 @@ class RelayGateway(val url: HttpUrl, private val http: OkHttpClient) {
     }
 }
 
-/** data class is not required to generate a documented toString. The entire configuration is only stored in encrypted storage on a mobile phone. */
+/** Avoid generating toStrings with credentials instead of using data classes. The entire configuration is retained only through the phone's encrypted storage. */
 class RelayPairing(val gateway: String, val deviceToken: String)
 
 @Serializable private data class PairRequest(val code: String)

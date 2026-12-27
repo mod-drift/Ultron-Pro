@@ -4,9 +4,9 @@ import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * During the takeover period, count the number of times the user clicks, inputs, and scrolls on [packageName] on the home screen; one swipe will send many scrolling events in succession.
- * The intervals of less than [MERGE_MS] are counted as the same time; the text changes in the same input box are the same. The longest number of bursts [BURST_CAP_MS],
- * The excess part will be counted separately to avoid long-term swiping or typing and only count it once. By the way, write down the short name of the activity last switched to by the package, which can be used when the page title cannot be obtained.
+ * During the takeover period, count the number of clicks, inputs, and scrolls of the user on [packageName] on the home screen; one swipe will send many scroll events in succession.
+ * The intervals between them are less than [MERGE_MS] and are counted as the same time; the text changes in the same input box are the same. The longest string of bursts is [BURST_CAP_MS],
+ * The excess part will be counted once, so that you can avoid swiping or typing for a long time and only remember it once. By the way, write down the short name of the activity last switched to by the package, which can be used when the page title cannot be obtained.
  * The event comes from the coroutine where the accessibility callback is located, and the reading comes from the returned coroutine, so it is locked.
  */
 class HandoverActivityCounter(val packageName: String) {
@@ -25,7 +25,7 @@ class HandoverActivityCounter(val packageName: String) {
         when (eventType) {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> count++
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
-                // Change the input box to be a new one
+                // Changing the input box is a new one
                 if (typingSource != source) typingBurst = null
                 typingSource = source
                 typingBurst = advance(typingBurst, timeMs)
@@ -54,7 +54,7 @@ class HandoverActivityCounter(val packageName: String) {
 }
 
 /**
- * "Where to stop": the window title is often a App name, which is then a short name for the page (Activity), which is both and is not the same as the other one
+ * "Where to stop": The window title is often just the App name. In this case, the page (Activity) short name is used. Both are included and different before they are put together;
  * If the title cannot be obtained, use the page abbreviation.
  */
 fun stoppedAt(title: String?, appLabel: String?, activity: String?): String? {

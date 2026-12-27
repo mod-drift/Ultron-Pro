@@ -42,7 +42,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
-/** Long press the camera in the card: hide your floating layer and immediately capture the entire screen, laying it out as a 1:1 freeze frame for the user to select. Canceling does not change the existing input and pending drawings. */
+/** Long press the camera in the card: hide your floating layer and immediately capture the entire screen, laying out a 1:1 freeze frame for the user to select. Canceling does not change the existing input and pending drawings. */
 internal fun CapsuleController.startRegionCapture() {
     if (capturing) return
     capturing = true
@@ -51,8 +51,8 @@ internal fun CapsuleController.startRegionCapture() {
 }
 
 /**
- * Hide the floating layer and then capture the entire screen and frame it. When [into] is empty, hang back the currently opened card (long press on the camera);
- * The chat card selected for the fan "Question this Screen" is open and hung on the electoral district only when completed, and it is cancelled without opening or changing the input.
+ * After hiding the floating layer, capture the entire screen and frame it. When [into] is empty, hang back the currently opened card (long press on the camera);
+ * When you select the chat card for the fan-shaped "Ask This Screen", open it and attach the selection when it is completed. Cancel it without opening it or changing the input.
  * [capturing] must be set to true before calling, and the capsule and sector will remain hidden during the frame selection.
  */
 internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, into: CardView.Chat?) {
@@ -87,14 +87,14 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
                         val edit = editRegion(bmp, fresh.area.insetTop, fresh.area.insetBottom)
                         val crop = edit?.crop
                         val delivery = regionDelivery(edit)
-                        // Finish only to be posted, not to call for sending, and not to write to the system album.
+                        // After completion, only the picture to be sent is hung, and the sending is not called, nor is it written to the system album.
                         if (delivery == RegionDelivery.Restore || edit == null || crop == null) {
                             confirmed = false
                         } else if (fresh.sources.any { !(context.applicationContext as UltronProApp).appAccess.current().canShare(it) }) {
                             Toast.makeText(context, tr(R.string.appaccess_share_expired), Toast.LENGTH_SHORT).show()
                             confirmed = false
                         } else {
-                            // Recognizes and drops after completion. The box is not copied, and OCR is not made.
+                            // Identification is left until completion. During the frame selection process, the entire image will not be copied or OCR performed.
                             val recognized = if (snap != null && UserScreenText.needsOcr(snap)) recognizeRegion(bmp) else null
                             val spans = spansOf(
                                 fresh.read?.entries?.map { it.element }.orEmpty(),
@@ -148,13 +148,13 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
     refresh()
 }
 
-/** Cancel and leave the original picture to be sent; confirm that only the picture to be sent is replaced with a selection, and the words in the input box will not change. */
+/** Cancel and leave the original picture to be sent; confirm that only the picture to be sent is replaced by a selection, and the words in the input box do not change. */
 internal fun CapsuleController.restoreRegionInput(snapshot: CardInputUi, pending: PendingScreen?) {
     val previous = if (snapshot.screen != null) PREVIOUS_SCREEN else null
     val replacement = if (pending != null) REGION_SCREEN else null
     val after = regionInputAfter(RegionInputState(snapshot.draft, snapshot.open, previous), replacement)
     val screen = if (after.screenToken == REGION_SCREEN) pending else snapshot.screen
-    // Open is written as false first, so that openInput can really get the focus and input method back.
+    // Open is first written as false, so that openInput can really get the focus and input method back.
     inputUi = snapshot.copy(draft = after.draft, open = false, screen = screen)
 }
 

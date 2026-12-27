@@ -6,9 +6,9 @@ import android.os.Bundle
 import com.wangzan101.ultronpro.ui.MainActivity
 
 /**
- * The system presses `ACTION_ASSIST` / `VOICE_COMMAND` and falls here when looking for the assistant interface (power button, assistant button, Bluetooth headset button, and does not hand over the voice interaction service to ULTRON-PRO,
- * Only the Activity starter system. ULTRON-PRO is being tied to the system to open the same assistant panel as the long power key when the voice is interactive, otherwise it is open to ULTRON-PRO.
- * The full name registered in the list cannot be changed.
+ * When the system presses `ACTION_ASSIST` / [`VOICE_COMMAND` to find the assistant interface, it ends up here (power button, assistant button, Bluetooth headset button, and not handing voice interaction services to ULTRON-PRO,
+ * Start the assistant's system only by pressing Activity). ULTRON-PRO is tied to the system and is on the same assistant panel when voice interaction is enabled; otherwise, open ULTRON-PRO.
+ * The full name registered on the list cannot be changed.
  */
 class UltronProAssistActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

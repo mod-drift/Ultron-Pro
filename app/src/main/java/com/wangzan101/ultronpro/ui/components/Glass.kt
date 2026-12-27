@@ -44,8 +44,8 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * All texture parameters of a piece of glass. blur unit is dp, tint is the mask coverage 0..1,
- * refraction / dispersion / saturation / rim are left to hero refraction (see the UpdateGlassSurface shader).
+ * All the texture parameters of a single piece of glass. blur unit dp, tint is the cover coverage 0:1,
+ * Refraction / Dispersion / Saturation / rim are left to hero refraction (see UpdateGlassSurface shader).
  */
 @Stable
 data class GlassMaterial(
@@ -56,48 +56,48 @@ data class GlassMaterial(
     val saturation: Float = 1.3f,
     val rim: Float = 0f,
     val specular: Float = 0.4f,
-    /** The fillet radius (dp) of the refractive lens must be consistent with the fillet of [shape], and the edge refraction will be close to the edge. */
+    /** The fillet radius (dp) of the refracting lens must match the fillet of [shape] for edge refraction to align with the edge. */
     val radius: Float = 0f,
-    /** The brightness gain of refraction. */
+    /** Refraction brightness gain. */
     val brightness: Float = 1f,
-    /** The background color of refraction in dark colors. */
+    /** The background color refracting under dark colors. */
     val darkBackdrop: Color = Color(0xFF172C29),
 )
 
-/** Input field/bottom bar/floating button. */
+/** Input bar / bottom bar / floating button. */
 val GlassBarMaterial = GlassMaterial(blur = 22f, tint = 0.55f, specular = 0.35f)
 
 /** Small glass blocks, capsules, buttons. */
 val GlassSurfaceMaterial = GlassMaterial(blur = 26f, tint = 0.5f, specular = 0.5f)
 
-/** Card/group panel: more solid to ensure the text is readable. */
+/** Card / Group Panel: More solid, ensuring readable text. */
 val GlassPanelMaterial = GlassMaterial(blur = 24f, tint = 0.62f, specular = 0.4f)
 
-/** hero surface (status card, dialog box): true refraction + dispersion. radius 16 Align UltronProShapes.Card. */
+/** hero face (status card, dialog): true refraction + dispersion. radius 16 aligns with UltronProShapes.Card. */
 val GlassHeroMaterial = GlassMaterial(
     blur = 12f, tint = 0.42f, refraction = 1.35f, dispersion = 0.18f, saturation = 1.45f, rim = 24f, specular = 0.5f,
     radius = 16f, brightness = 1.08f, darkBackdrop = Color(0xFF16161A),
 )
 
 /**
- * Haze state shared by a piece of glass. `remember { HazeState() }` at the root of the screen for later use
- * `CompositionLocalProvider(LocalGlassHaze provides it)` is provided, and the background content is added with `.hazeSource(it)`;
- * [UltronProGlass] Automatically pick it up from the nearest location, instead of transmitting backdrop to every glass surface.
+ * Haze state shared by a single piece of glass. Use after `remember { HazeState() }` at the root of the screen
+ * `CompositionLocalProvider(LocalGlassHaze provides it)` provided, background content added `.hazeSource(it)`;
+ * [UltronProGlass] Automatically pick it up nearby, no need to send backdrop to every glass face.
  */
 val LocalGlassHaze = staticCompositionLocalOf<HazeState?> { null }
 
 /**
- * hero background layer for refraction. PageBackground records the page bottom into [GlassBackdrop] and uses it to provide it.
- * The Hero material of [UltronProGlass] uses the nearest material for refraction; non-refracting surfaces are not affected.
+ * Hero is a background layer for refraction. PageBackground records the bottom of the page into [GlassBackdrop] and then uses it to provide it,
+ * [UltronProGlass] Hero material is used nearby for refraction; Non-refracted surfaces are not affected.
  */
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
 /**
- * Unified glass surface: Haze background blur + overlay + specular highlight edge + top glow + floating shadow + press bounce.
- * [haze] Explicitly pass which glass source; if not, use [LocalGlassHaze] (provided by the theme root, PageBackground records the source).
- * When there is neither (or the system < Android 12, Haze automatically returns), it will return to the solid color base and never come out of the white box.
- * [backdrop] Pass the refraction background explicitly; if not, use [LocalGlassBackdrop]. [material.refraction] > 0 and
- * Use true refraction + dispersion when there is a background and the system is ≥ Android 13, otherwise it will return to blur.
+ * Consistent glass surface: Haze background blur + overlay + mirror highlight edge + top glow + floating shadow + press bounce.
+ * [haze] Explicitly transmit which glass source; Use [LocalGlassHaze] (topic root provision, PageBackground source recording) without passing.
+ * If neither is available (or system < Android 12, Haze automatically returns it), it reverts to a solid color background and never comes out of the white box.
+ * [backdrop] Explicit transfer refraction background; If not passed on, use [LocalGlassBackdrop]. [material.refraction] > 0 and
+ * For backgrounds, system ≥ Android 13, use true refraction + dispersion; otherwise, it will revert to blur.
  */
 @Composable
 fun UltronProGlass(
@@ -138,8 +138,8 @@ fun UltronProGlass(
 }
 
 /**
- *Visual layer of glass: crop + blur (or solid base) + top glow + specular highlight edge.
- * [UltronProGlass] and [cardSurface] are shared to ensure that the entire app glass comes from the same engine.
+ * Glass visual layer: crop + blur (or solid background) + top glow + mirror highlight edge.
+ * [UltronProGlass] and [[cardSurface] are shared to ensure the entire app glass comes from the same engine.
  */
 internal fun Modifier.glassSurface(haze: HazeState?, c: UltronProColors, material: GlassMaterial, shape: Shape): Modifier = composed {
     val dark = c.isDark
@@ -169,8 +169,8 @@ internal fun Modifier.glassSurface(haze: HazeState?, c: UltronProColors, materia
 }
 
 /**
- * True refraction of the hero surface: use RuntimeShader refraction + dispersion for the background noted by [GlassBackdrop] (Android 13+),
- * Reapply cover and top glow. Structure alignment UpdateGlassSurface.
+ * True refraction of the hero face: Refract the background recorded in [GlassBackdrop] using RuntimeShader + dispersion (Android 13+),
+ * Then cover with a cover layer and glow on top. Structure alignment UpdateGlassSurface.
  */
 @Composable
 private fun RefractionSurface(
@@ -242,7 +242,7 @@ private fun refractedEffect(
     ).asComposeRenderEffect()
 }
 
-/** Stroke of light-colored glass: a circle of uniform light gray thin lines, dividing the glass on a white background; the body remains white. */
+/** Border on light-colored glass: a uniform circle of light gray lines on a white background to mark the glass boundaries; The body remains white. */
 private fun lightEdgeBrush(): Brush = SolidColor(Color.Black.copy(alpha = 0.12f))
 
 private fun darkEdgeBrush(): Brush = Brush.linearGradient(

@@ -10,15 +10,15 @@ data class PhoneCallTask(
     val questions: List<String> = emptyList(),
     val context: String = "",
     val constraints: String = "",
-    /** What kind of phone is this? (Pilot calls are from user templates); null = no, no, the call is made using the generic method. */
+    /** What type of call does this call belong to (brought by the user's call template); null = No explanation, call the phone as usual. */
     val scene: PhoneCallScene? = null,
 ) {
     override fun toString() = "PhoneCallTask(questions=${questions.size})"
 }
 
 /**
- * What kind of a call is an outside phone call?
- * Does not change authorization boundaries. [id] is the way it is written in tool parameters and storage, and does not change the name; a new item is added to the new category.
+ * What kind of thing does an outbound call belong to? It is only used to add a line to the call prompt: "What do the other party often ask on this kind of call?" to help ULTRON-PRO plan ahead how to respond,
+ * Do not alter the authorization boundaries. [id] is the way it is written in tool parameters and storage, and does not change its name; New category plus a new item.
  */
 enum class PhoneCallScene(val id: String) {
     Restaurant("restaurant"),
@@ -36,8 +36,8 @@ enum class PhoneCallScene(val id: String) {
 }
 
 /**
- * A call template saved by the user in the phone settings is listed for the model to apply. [number] is the number pre-stored by the user for the template (empty = not saved),
- * [contact] is the contact name for the call number from the address book, which template is used to make the model recognize "Call to Three".
+ * A call template saved by the user in the phone settings is listed and applied to the model. [number] is the number pre-saved by the user for the template (blank = unsaved),
+ * [contact] is the contact name used when selecting a number from the contacts, only to help the model recognize which template "call Zhang San" refers to.
  */
 data class PhoneCallTemplate(
     val name: String,

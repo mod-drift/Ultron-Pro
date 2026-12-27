@@ -8,7 +8,7 @@ import com.wangzan101.ultronpro.core.prompt.Prompts
 import com.wangzan101.ultronpro.core.tool.AgentTool
 import com.wangzan101.ultronpro.core.tool.ToolContext
 
-/** Video capabilities: watch videos (metadata + frame extraction), save videos into the video library. If there is no port, it will not be installed. */
+/** Video capabilities: Watch videos (metadata + frame extraction), save videos to the movie library. Do not install when there is no port. */
 const val VIDEO = "video"
 
 internal class VideoCapability(

@@ -26,9 +26,9 @@ import java.util.UUID
 
 /**
  * Personal skills `skills/personal/<name>/`, draft to be accepted `skills/pending/<id>/`, each contains `SKILL.md` + `meta.json`, plain text
- * (Personal information has been removed from the sediment for easy viewing and debugging. SKILL.md is listed as it is when it is not read or missing, and the skills catalogue is "battered" and disappears without a moment of silence.
+ * (Personal information has been removed during precipitation to facilitate viewing and debugging). If SKILL.md cannot be read or is missing, it will still be listed. The skill directory will report "broken" and will not disappear silently.
  * The entire directory of imported standard skills from other companies exists in the same place (in addition to SKILL.md, there are also scripts/, references/ and other attachments), and the source is written in `origin` of meta.json;
- * The files used and tested for these skills are synchronised with [importedFiles] into the sandbox.
+ * The files of these skills in use and trial have been synchronized into the sandbox by [importedFiles] `/opt/ultronpro/skills/imported/<name>/`.
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
     private val root = File(dir, "skills")
@@ -44,8 +44,8 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
             .filter { it.isDirectory && PersonalSkills.NAME.matches(it.name) }
             .forEach { finishRestore(it) }
         // In the previous version, the skills drafted by ULTRON-PRO were left waiting for the user to accept them on the skills page. That page is gone now: accept them for trial according to the new rules. If left, it will not inject,
-        // The draft of the model instruction has its own review interface and is not moving.
-        // The latest draft of the original version, which was drafted and changed, cannot be collected: "No" is the word for it, so it does not remain a name.
+        // You can't see it on the skill page, it still has a name (save it, and get out of the way when you draft it again). The draft of the demonstration teaching has its own review interface and does not move.
+        // If you draft an update draft for an old version and the original skills have been modified, you cannot accept it: press "Don't" to accept it, don't let it continue to occupy the name.
         drafts().forEach { (id, draft) -> if (!TeachSkill.isDemonstrated(draft)) approve(id) ?: reject(id) }
     }
 
@@ -65,7 +65,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val current = get(name) ?: return null
         val next = transform(current) ?: return null
         require(next.name == name) { "update must keep the name" }
-        // Every time a run is done, a result is recorded (tried change, disabled); only the result is that the / state is not a change of skill content
+        // Every time a mission is completed, a result will be recorded (trial to regular, deactivated); only the result/status changes does not count as changing the skill content.
         // Do not copy the entire skill directory or write a change log - otherwise the entire imported skill (maximum 10MB/1000 files) will be archived every time it is used.
         // changes.jsonl also grows infinitely.
         val sameContent = next.copy(outcomes = current.outcomes, status = current.status) == current
@@ -99,11 +99,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         if (!ID.matches(id)) return null
         val draftDir = File(pendingDir, id)
         val draft = read(draftDir, null) ?: return null
-        // Update the draft and cover the skills it points to
+        // After the update draft is accepted, it overwrites the existing skill it points to.
         val name = draft.replacesDraftOf?.takeIf { PersonalSkills.NAME.matches(it) } ?: draft.name
         if (draft.replacesDraftOf != null && draft.baseHash != null &&
             get(name)?.markdown?.let { PersonalSkills.fingerprint(it) } != draft.baseHash) return null
-        // Head and stored names: updated drafts, user-modified full text may not be available; original format is not maintained in the original format and head is not changed
+        // The header name follows the stored name: the updated draft or the full text modified by the user may not match; other companies’ standard formats are saved as they are without changing the header.
         val text = editedMarkdown ?: draft.markdown
         val markdown = if (draft.standardImport) text else PersonalSkills.withName(text, name)
         val skill = draft.copy(name = name, markdown = markdown, status = SkillStatus.trial, replacesDraftOf = null, baseHash = null,
@@ -133,7 +133,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
 
     /**
      * Undo a deletion or overwrite: only accept old versions in the local change log and do not read from external paths.
-     * Only the rows that can be restored by [restore] are listed (the archive directory is still there); the current copy saved during restoration is also recorded as a row, so restore again and return to the copy before restoration.
+     * Only the rows that can be restored are listed in [restore] (the archive directory is still there); the current copy saved during recovery is also recorded as a row, so restore again and return to the copy before recovery.
      */
     @Synchronized override fun revisions(name: String): List<SkillRevision> {
         if (!PersonalSkills.NAME.matches(name)) return emptyList()
@@ -191,8 +191,8 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     }
 
     /**
-     * "All Clear": the entire skill catalogue (skills, drafts, filings, changing logs, and the temporary saving left in the "restoration of the previous edition") was deleted.
-     * The imported skill files ([importedFiles]) placed in the cache are also invalidated, and the copy in `/opt/ultronpro/skills/imported/` in the sandbox will be lost during the next synchronization.
+     * "Clear All": The entire skill directory (skills, drafts, archives, change logs, and temporary saves left during "Restore to Previous Version") are deleted.
+     * The imported skill files ([importedFiles]) that were put into the cache are also invalidated, and the copy of `/opt/ultronpro/skills/imported/` in the sandbox will be gone during the next synchronization.
      */
     @Synchronized fun clearAll() {
         root.deleteRecursively()
@@ -219,7 +219,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
             require(ID.matches(pendingId)) { "invalid draft id: $pendingId" }
             File(pendingDir, pendingId)
         }
-        // Replace the whole: no attachments from the previous edition
+        // Replace the entire copy: extra attachments from the previous version will not be retained.
         d.deleteRecursively()
         write(d, if (pendingId == null) s else s.copy(status = SkillStatus.pending))
         writeFiles(d, files)
@@ -232,8 +232,8 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private fun changed() { generation++ }
 
     /**
-     * Standard skills for imported in use, tested, to be placed in sandbox files:`imported/<name>/<Relative Path>`,Add a script and a dependent.
-     * `imported/<name>/scripts/manifest.json` (manifest recognized by run_bundled_script). Cache by change algebra.
+     * Files for imported standard skills in use and trial to be put into the sandbox: 'imported/<name>/<Relative path>', plus a copy generated based on scripts and dependencies
+     * `imported/<name>/scripts/manifest.json`(list recognized by run_bundled_script). Cache by change algebra.
      */
     fun importedFiles(): Map<String, ByteArray> {
         val g = generation
@@ -292,15 +292,15 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     }
 
     /**
-     * Archive retention limit. The total size of the imported standard skills can be up to 10MB/1000 files. If you do not cut it, a copy will be kept for each change and will never be deleted:
-     * - Each skill retains the most recent [KEEP_PER_SKILL] old versions that can be restored;
+     * The maximum retention limit for archives. The total size of the imported standard skills can be up to 10MB/1000 files. If you do not cut it, a copy will be kept for each change and will never be deleted:
+     * - Each skill retains the latest [KEEP_PER_SKILL] old versions that can be restored;
      * - There is no restoration entry for rejected drafts, only the most recent [KEEP_REJECTED] copies are retained;
-     * - The total number of archive directories does not exceed [MAX_ARCHIVES], exceeding the last one, but the old version of each skill must be kept (which is the basis for "restoring the previous edition");
+     * - The total number of archive directories does not exceed [MAX_ARCHIVES]. If it exceeds, the oldest one will be deleted first, but the latest old version of each skill must be kept ("restore the previous version" depends on this);
      * - The archive directory that is not mentioned in the change log (copied halfway, or that line is not written) does not have a recovery entry, so it will be cleared together;
-     * - The change log only retains lines that still point to the archive - lines pointing to the deleted archive [revisions] are not listed and [restore] cannot be read.
+     * - The change log only retains lines that still point to the archive - the line [revisions] pointing to the deleted archive is not originally listed, and [restore] cannot be read.
      *
-     * Try your best throughout the process: nothing will happen if the log cannot be read; change the log atoms first and then delete the archive directory. Failure in any step will not affect the write just now.
-     * The extra directories will be cleared next time. [protect] is the archive being read (during recovery), and this copy will remain unchanged.
+     * Try your best throughout the process: nothing will be moved if the log cannot be read; change the log atoms first and then delete the archive directory. Failure in any step will not affect the write just now.
+     * The extra directories will be cleared next time. [protect] is the archive being read (during recovery), and this copy remains unchanged.
      */
     private fun prune(protect: String? = null) {
         runCatching {
@@ -330,7 +330,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }
     }
 
-    /** A line in the change log that also points to the archive directory. [at] is its order in the log (the original order is maintained when rewriting the log). */
+    /** There is also a line in the changelog that points to the archive directory. [at] is its order in the log (the original order is maintained when rewriting the log). */
     private class ArchiveRow(val at: Int, val raw: String, val revision: String, val name: String, val restorable: Boolean)
 
     private fun readAll(root: File): List<PersonalSkill> =
@@ -385,11 +385,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         const val SKILL_FILE = "SKILL.md"
         const val META = "meta.json"
         val ID = Regex("[A-Za-z0-9_-]+")
-        /** Each skill keeps several old versions that can be restored (the interface provides only "restoration of the previous edition" and several more are intended to be attached to recovery and undo recovery). */
+        /** Each skill retains several old versions that can be restored (the interface only provides "restore the previous version", and several extra versions are left for continuous restoration and undo restoration). */
         const val KEEP_PER_SKILL = 5
-        /** Rejected drafts are kept in the archive in their entirety. There is no recovery entry, just a bottom copy: how many copies are left at most. */
+        /** Rejected drafts are kept in the archive in their entirety. There is no recovery entry, but only a bottom copy: a maximum of a few copies. */
         const val KEEP_REJECTED = 3
-        /** The upper limit of the total number of archive directories: when there are many skills and each copy has been modified multiple times (the latest old version of each skill must be kept). */
+        /** The upper limit of the total number of archive directories: when there are many skills and each copy has been modified many times (the latest old version of each skill must be kept). */
         const val MAX_ARCHIVES = 50
     }
 }

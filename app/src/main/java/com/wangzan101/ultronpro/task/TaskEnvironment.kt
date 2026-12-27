@@ -20,21 +20,21 @@ import kotlinx.coroutines.flow.combine
  * Test to replace the model sources and hooks inside.
  */
 class TaskEnvironment {
-    /** The virtual screen number of the task being displayed; it is -1 when there is no task, or the screen has not been created yet (using system commands, event tools, or when the app is opened for the first time). */
+    /** The virtual screen number of the task being displayed; it is -1 when there is no task, or the screen has not been created (using system commands, event tools, or when the app is opened for the first time). */
     val agentDisplayId = MutableStateFlow(-1)
-    /** The task being displayed has already opened an App on the virtual screen (it does not count after the screen is built: the screen is empty when only running system commands). */
+    /** The task being displayed has already opened an app on the virtual screen (it does not count if the screen is built: the screen is empty when only running system commands). */
     val agentAppShown = MutableStateFlow(false)
-    /** The task being displayed is using the built-in browser (picture-in-picture needs to display the web page). */
+    /** The task being displayed is using the built-in browser (picture-in-picture displays web pages). */
     val webScreenOpen = MutableStateFlow(false)
-    /** There is a picture to be viewed in picture-in-picture: an app has been opened on the virtual screen, or the built-in browser is being used. Tasks that only create a blank screen are not counted. */
+    /** There is a picture to watch in picture-in-picture: an app is open on the virtual screen, or the built-in browser is being used. Tasks that only create a blank screen are not counted. */
     val previewOpen: Flow<Boolean> = combine(agentAppShown, webScreenOpen) { app, web -> app || web }
 
     // The ModelSession of the three factories is the conversation to which this call belongs (ModelSession.of(conversation id)): the models built in the same conversation are all given to the same one.
-    // The server wants the session number by its route, re-routing the cache
+    // If the service provider wants a session number, just route it and reuse the cache.
 
     /** The main model comes from the model configuration in the settings; the test can be replaced by a script model. */
     @Volatile var modelFactory: (Context, ModelSession) -> ChatModel? = defaultModelFactory
-    /** Lightweight model (listing success criteria, etc.); when empty, the main model takes over. When testing the main model, replace it together to avoid adjusting to the real model in the settings. */
+    /** Lightweight model (lists success criteria, etc.); when empty, the main model takes over. When testing the main model, replace it together to avoid having to adjust to the real model in the settings. */
     @Volatile var lightModelFactory: (Context, ModelSession) -> ChatModel? = defaultLightModelFactory
     /** Visual model (see screenshot when checking); it is empty when there is no model that can be viewed in the settings. */
     @Volatile var visionModelFactory: (Context, ModelSession) -> ChatModel? = defaultVisionModelFactory
@@ -42,7 +42,7 @@ class TaskEnvironment {
     @Volatile var visionFallbackFactory: (Context, ModelSession) -> List<ChatModel> = defaultVisionFallbackFactory
     /** Lightweight model backup chain */
     @Volatile var lightFallbackFactory: (Context, ModelSession) -> List<ChatModel> = defaultLightFallbackFactory
-    /** Independent decision-making interface, does not occupy main/visual/lightweight purposes. Tests are injectable; real decision services are not implicitly called when replacing the main model. */
+    /** An independent decision-making interface that does not occupy main/visual/lightweight purposes. Tests are injectable; real decision services are not implicitly called when replacing the main model. */
     @Volatile var decisionModelFactory: (Context) -> DecisionModel? = defaultDecisionModelFactory
 
     fun decisionModel(context: Context): DecisionModel? =
@@ -50,8 +50,8 @@ class TaskEnvironment {
         else decisionModelFactory(context)
 
     /**
-     * Task starts with only model snapshot. The default source is parsed by conversation coverage; the test/evaluation that replaces the main model does not touch the real ProviderStore at all.
-     * Only use explicitly injected other factories to avoid default factories secretly calling back service providers in the settings.
+     * The task starts with a snapshot of the model only. The default source is parsed by conversation coverage; the test/evaluation that replaces the main model does not touch the real ProviderStore at all.
+     * Only use other factories that are explicitly injected to avoid the default factory secretly calling back the service provider in the settings.
      */
     fun modelSnapshot(
         context: Context,
@@ -82,7 +82,7 @@ class TaskEnvironment {
     /** Hook used to evaluate running machines; all products have default values. */
     val evalHooks = EvalHooks()
 
-    /** Gives the Application in the process. */
+    /** Give the application in the process. */
     interface Owner {
         val tasks: TaskEnvironment
     }

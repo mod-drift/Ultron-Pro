@@ -17,7 +17,7 @@ internal data class PxRect(val l: Int, val t: Int, val r: Int, val b: Int) {
 
     fun contains(x: Int, y: Int): Boolean = x in l until r && y in t until b
 
-    /** [other] falls entirely inside. Edges can be outwardly tolerant [tolerance] pixels to absorb the rounding of 0–999 scaling back and forth. */
+    /** [other] The whole thing falls inside. Edges can be offset outward by [tolerance] pixels to absorb rounding from 0–999 back and forth. */
     fun contains(other: PxRect, tolerance: Int = 0): Boolean =
         other.l >= l - tolerance && other.t >= t - tolerance && other.r <= r + tolerance && other.b <= b + tolerance
 
@@ -31,8 +31,8 @@ internal data class PxRect(val l: Int, val t: Int, val r: Int, val b: Int) {
 }
 
 /**
- * The position where the freeze frame is laid out on the full screen. When the aspect ratio is the same, it fills the screen (the same size is 1:1);
- * Only if the aspect ratio is different, black borders will be left on the extra sides. Use this to map the frame selection coordinates back to the screenshot pixels.
+ * The position where the freeze frame tiles across the full screen. When the aspect ratio is the same, it fills the screen (the same size is 1:1);
+ * Only if the aspect ratio is different, black borders will be left on the extra edges. Use this to map the frame selection coordinates back to the screenshot pixels.
  */
 internal data class FrameMap(
     val viewW: Int,
@@ -52,7 +52,7 @@ internal data class FrameMap(
         return bx.coerceIn(0f, bitmapW.toFloat()) to by.coerceIn(0f, bitmapH.toFloat())
     }
 
-    /** When dragging out of the screen and pasting it to the edge of the screen, the selection can still be pulled to the edge. */
+    /** When dragging out of the screen and pasting it to the edge of the screen, the selection can still be stretched to the edge. */
     fun viewToBitmapClamped(x: Float, y: Float): Pair<Float, Float> {
         if (scale <= 0f) return 0f to 0f
         val bx = ((x - originX) / scale).coerceIn(0f, bitmapW.toFloat())
@@ -110,7 +110,7 @@ internal fun fitCrop(
     return ViewRect(l, t, l + w, t + h)
 }
 
-/** Map the area of the cropped image on the screen back to the pixels of the entire screenshot. Points outside the box will fall outside the selection. */
+/** Map the area of the cropped image back to the pixels of the entire screenshot. Points outside the box will fall outside the selection. */
 internal fun cropFrame(viewW: Int, viewH: Int, bitmapW: Int, bitmapH: Int, crop: PxRect, dst: ViewRect): FrameMap {
     val scale = if (crop.width > 0) dst.width / crop.width else 1f
     return FrameMap(viewW, viewH, bitmapW, bitmapH, scale, dst.l - crop.l * scale, dst.t - crop.t * scale)
@@ -121,7 +121,7 @@ internal data class DimBand(val l: Float, val t: Float, val r: Float, val b: Flo
 
 /**
  * Only these rectangles are drawn on the mask layer, and the frozen frames underneath do not need to be redrawn.
- * When there is no selection, it will be spread from the bottom edge of the status bar; when there is a selection, it will bypass the hole and not cover [insetTop].
+ * When there is no selection, it will be spread from the bottom edge of the status bar; when there is a selection, it will bypass the hole and not cover anything above [insetTop].
  */
 internal fun dimBands(viewW: Float, viewH: Float, insetTop: Float, hole: ViewRect?): List<DimBand> {
     if (viewW <= 0f || viewH <= 0f) return emptyList()
@@ -143,7 +143,7 @@ internal fun dimBands(viewW: Float, viewH: Float, insetTop: Float, hole: ViewRec
     )
 }
 
-/** The view aspect ratio has changed so much compared to the beginning, so it is treated as if the screen has been rotated: the old freeze frame does not match, so this time it is cancelled. */
+/** The view aspect ratio has changed so much compared to the beginning, so it is treated as if the screen has been rotated: the old freeze frame does not match, so it is canceled this time. */
 internal fun aspectShift(w1: Int, h1: Int, w2: Int, h2: Int): Boolean {
     if (minOf(w1, h1, w2, h2) <= 0) return false
     val a = w1.toFloat() / h1
@@ -151,7 +151,7 @@ internal fun aspectShift(w1: Int, h1: Int, w2: Int, h2: Int): Boolean {
     return abs(a - b) / max(a, b) > ASPECT_SHIFT
 }
 
-/** 0–999 maps to `0..size` (size is the exclusive right/bottom). and [com.wangzan101.ultronpro.core.screen.uistate.normalize] are inverse to each other to within the rounding error. */
+/** 0–999 maps to `0..size` (size is the exclusive right/bottom). and [com.wangzan101.ultronpro.core.screen.uistate.normalize] are reciprocal to within rounding error. */
 internal fun normToPx(n: Int, size: Int): Int {
     if (size <= 0) return 0
     return (n.coerceIn(0, 999) * size / 999.0).roundToInt().coerceIn(0, size)
@@ -165,7 +165,7 @@ internal fun scaleRect(rect: PxRect, fromW: Int, fromH: Int, toW: Int, toH: Int)
     return boxInside(sx(rect.l), sy(rect.t), sx(rect.r), sy(rect.b), PxRect(0, 0, toW, toH))
 }
 
-/** Collapse possible upside-down or out-of-bounds edges into a rectangle of at least 1 pixel in the screen. It is an empty rectangle when there are no pixels in the picture itself. */
+/** Consolidate possible upside-down or out-of-bounds edges into a rectangle of at least 1 pixel in the image. It is an empty rectangle when there are no pixels in the picture itself. */
 internal fun boxInside(l0: Int, t0: Int, r0: Int, b0: Int, bounds: PxRect): PxRect {
     if (bounds.width <= 0 || bounds.height <= 0) return PxRect(bounds.l, bounds.t, bounds.l, bounds.t)
     var l = min(l0, r0)

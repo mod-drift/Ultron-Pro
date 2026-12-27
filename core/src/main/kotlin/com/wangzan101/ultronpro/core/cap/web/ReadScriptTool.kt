@@ -25,7 +25,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.lastSnapshot
 
 private fun timeoutProp() = int("Time limit, 1000-$READ_SCRIPT_MAX_TIMEOUT_MS ms (default $READ_SCRIPT_DEFAULT_TIMEOUT_MS).", 1000, READ_SCRIPT_MAX_TIMEOUT_MS)
 
-/** Read scripts (read data scripts, site commands) run on the port; the results come from the web page, are marked as untrustworthy when submitted to the model, and are also submitted for verification as observations. */
+/** Read scripts (read data scripts, site commands) run on the port; The results come from web pages, are marked as untrusted when handed to the model, and are also used as observations for verification. */
 private suspend fun readScript(ctx: ToolContext, code: String, args: JsonObject?, timeoutMs: Int, what: String): ToolExecution {
     val r = try {
         ctx.web!!.evaluate(code, timeoutMs.toLong(), args)
@@ -43,14 +43,14 @@ private suspend fun readScript(ctx: ToolContext, code: String, args: JsonObject?
             put("result", Untrusted.wrap(r.json))
             put("truncated", r.truncated)
             if (r.fresh) put("state", "new")
-        }.observing(webRead("$what(${url ?: "Current Page"})\n${r.json}", url))
+        }.observing(webRead("$what(${url ?: "current page"})\n${r.json}", url))
     }
 }
 
-/** Read data script: Run read-only in the reading world of the current page (real DOM, same-origin GET); use the action tool to move the page. */
+/** Read data script: runs read-only in the current page's read world (real DOM, same-origin GET); To move the page, use the Action Tool. */
 internal object EvaluateJs : WebTool {
     override val verb = Verb.EvaluateJs
-    override val label = "Read web data"
+    override val label = "Read web page data"
     override val risk = Risk.Read
     override val def = ToolDef("web_evaluate_js",
         Prompts.tool("web_evaluate_js", "result_max" to EVAL_RESULT_MAX_CHARS, "default_seconds" to READ_SCRIPT_DEFAULT_TIMEOUT_MS / 1000),
@@ -64,17 +64,17 @@ internal object EvaluateJs : WebTool {
         val script = a.str("script", max = EVAL_SCRIPT_MAX_CHARS)!!
         PageScriptProtocol.codeProblem(script)?.let { throw ArgError("script", it) }
         val timeout = a.int("timeoutMs", 1000, READ_SCRIPT_MAX_TIMEOUT_MS) ?: READ_SCRIPT_DEFAULT_TIMEOUT_MS
-        return readScript(ctx, script, null, timeout, "Results of web-based data scripts")
+        return readScript(ctx, script, null, timeout, "Results of web data scripts")
     }
 }
 
 /**
- * Site command: `scripts/<name>.js` declared in the current site knowledge is run read-only in the reading world, and the parameters are verified according to the declaration.
- * Only provided if there are site commands in the built-in knowledge; only the commands of the site to which the current page belongs are recognized.
+ * Site command: The `scripts/<name>.js` declared in the current site knowledge runs read-only in the read world, with parameters checked according to the declaration.
+ * Only provided when site commands are included in built-in knowledge; Commands that only recognize the site to which the current page belongs.
  */
 internal object RunSiteCommand : WebTool {
     override val verb = Verb.SiteCommand
-    override val label = "Run site command"
+    override val label = "Run the site command"
     override val risk = Risk.Read
     override fun available(ctx: ToolContext) = ctx.web != null && ctx.config.skills?.hasSiteCommands() == true
     override val def = ToolDef("web_run_site_command",
@@ -104,10 +104,10 @@ internal object RunSiteCommand : WebTool {
                 if (commands.isEmpty()) "$host has no site commands; read the page with web_read_page or web_evaluate_js."
                 else "$host has no command '$name'. Its commands: ${commands.joinToString { it.decl.name }}.")
         SiteCommandFile.checkArgs(command.decl, args)?.let { throw ArgError("args", it) }
-        return readScript(ctx, command.body, args, timeout, "Site command ${command.site}/${command.decl.name}")
+        return readScript(ctx, command.body, args, timeout, "Result of the site command ${command.site}/${command.decl.name}.")
     }
 
-    /** The URL of the current tag: According to the tag list, if it cannot be read, the most recent screen reading will be used. */
+    /** Current tag URL: by tag list; if you can't read it, use the most recent screen read. */
     private suspend fun currentUrl(ctx: ToolContext): String? {
         val tabs = try { ctx.web!!.tabs() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         return tabs.firstOrNull { it.current }?.url?.takeIf { it.isNotBlank() } ?: ctx.lastSnapshot?.web?.url

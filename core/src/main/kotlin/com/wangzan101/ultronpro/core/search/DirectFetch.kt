@@ -9,9 +9,9 @@ import org.jsoup.Jsoup
 import java.io.IOException
 
 /**
- * Use HTTP to fetch a page directly without any service. HTML is read into text by [HtmlReader]; plain text, JSON, and XML are given as they are.
- * No scripting: non-2xx, content that is not a web page, and content that requires running a script (or is blocked) are not retrieved. Web_fetch allows the model to use the browser instead.
- * Short text itself does not count: static pages that are already short are still given, see [needsScripts].
+ * Without any service, directly fetch a page via HTTP, and HTML is read into text via [HtmlReader]; Plain text, JSON, and XML are provided as-is.
+ * No scripting: Non-2xx content, non-webpage content, or content that needs to run scripts to generate (or blocked) counts as not being fetched. web_fetch has the model switch to a browser.
+ * The main text itself is not counted: static pages that are already short are given as usual, see [needsScripts].
  */
 class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {
@@ -37,13 +37,13 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         val type = body.contentType()
         val mime = type?.let { "${it.type}/${it.subtype}".lowercase() }
         val source = body.source()
-        // Read-only ones above the limit: the text of the long pages is mostly in front, and the entire page fails to get anything; the unreadable [WebPage.cut] tells the model
+        // If you exceed the limit, only read the first ones: the main text on long pages is mostly at the front, and if the whole page fails, you get nothing; Unread data is told to the model by [WebPage.cut].
         val cut = source.request(MAX_BYTES + 1)
         val bytes = source.buffer.readByteArray(minOf(source.buffer.size, MAX_BYTES))
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
                 val doc = Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), final)
-                // The script signs are read before the text: when it is read, script, noscript will be removed
+                // Signs of script should be checked before reading the main text: script and noscript will be removed when reading
                 val signs = ScriptSigns(doc.select("noscript").isNotEmpty(), doc.select("script").sumOf { it.data().length })
                 val page = HtmlReader.read(doc)
                 if (needsScripts(page.text, signs)) {
@@ -69,18 +69,18 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
 
     companion object {
         /**
-         * If the text read without running the script does not contain the content: there is not a word; or there are few words, and the page looks like it relies on the script to produce the content.
-         * (There is a `<noscript>` prompt, or the inline script is longer than the text, such as the shell of a single-page application and the human-machine verification page). Less words but no signs of these are pages that are already short.
+         * Does the main text read without running the script capture the content: not a single word; Or there are few words, and the page looks like it relies on scripts to produce content
+         * (There may be `<noscript>` prompts, or inline scripts longer than the main text, such as single-page application shells or human-machine verification pages.) Pages with few words but without these signs are already short.
          */
         internal fun needsScripts(text: String, signs: ScriptSigns): Boolean =
             text.isEmpty() || (text.length < MIN_HTML_CHARS && (signs.noscript || signs.inlineScriptChars > text.length))
 
-        /** Read only this many bytes: enough HTML for a long article without pulling down the entire huge file. */
+        /** Reading only a few bytes: enough HTML for a long article, without dragging down an entire huge file. */
         private const val MAX_BYTES = 3L * 1024 * 1024
-        /** When the HTML is read less than this number of words, check to see if there are any signs of scripting (see [needsScripts]). */
+        /** When HTML reads fewer than this many words, look for signs that scripting is needed (see [needsScripts]). */
         const val MIN_HTML_CHARS = 200
         private const val TIMEOUT_SEC = 30
-        /** Many websites reject unrecognized clients: press Chrome on Android to report. */
+        /** Many websites refuse unrecognized clients: report via Chrome on Android. */
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     }

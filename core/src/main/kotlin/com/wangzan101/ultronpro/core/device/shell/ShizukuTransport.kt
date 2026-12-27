@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.core.device.shell
 
-/** Shizuku status seen on the platform: whether it is installed, whether the service is running, and whether ULTRON-PRO is authorized. */
+/** Shizuku status seen on the platform: installed or not, service running, and whether ULTRON-PRO is authorized. */
 data class ShizukuPlatformState(
     val installed: Boolean = false,
     val running: Boolean = false,

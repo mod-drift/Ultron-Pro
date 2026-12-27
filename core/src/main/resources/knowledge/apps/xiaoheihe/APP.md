@@ -1,40 +1,40 @@
 ---
 name: xiaoheihe
-display: Xiaoheihe
+display: Little black box
 packages: ["com.max.xiaoheihe"]
-aliases: ["xiaoheihe", "Xiaoheihe"]
+aliases: ["Little black box", "Heybox", "heybox", "Xiaoheihe", "xiaoheihe", "Black box"]
 sites: []
-open: Xiaoheihe
+open: Little black box
 pace: careful
-description: Information about Xiaoheihe
+description: Game communities, game libraries, and stores
 ---
 ## What is it?
-The black box is game community and game data. App,Package Name `com.max.xiaoheihe` `xiaoheihe.cn`,It's a public service company. PC/
+Xiao Heihe is a game community and game data app, with the package name `com.max.xiaoheihe`. The website is `xiaoheihe.cn`, which serves as the official site and PC/mobile client download page.
 
 ## Interface
-The bottom navigation is... Home Page｜Community｜＋｜Game library｜I'm...,Middle ＋ It's the launch entrance.,
+The bottom navigation is Home | Community | + | Game Library | Me, and the + in the middle is the publishing portal, not the switch page.
 
-The top of the front page is... Attention／Recommendations,Here are the smoother categories.(PCGames and specific games),There is also an icon on the right of the classification bar;The flow is the top of the list of big graphs and information.,·
+At the top of the homepage is Follow/Recommend, below is a swipe-in category bar (All, Hot List, PC Games, and several specific games). To the right of the bar is a settings icon; The information feed is a top-level carousel plus a list of information, each with a title, time zone, and number of comments.
 
-The community is the "Standover":(Like ),
+The community is a post stream: cards display the author's nickname and level, title, main text summary, cover image, and sections (such as Box Friends Chat, Shadow Blade Zero). The bottom line shows the number of favorites, likes, and comments.
 
-The game library has Recommendations／List Two. tab;Top row applet(),Here we go."I recommend it for you."Double-column Game Card,"It's a low-level thing."
+The game library has two tabs: Recommended/Leaderboard; The top row of mini-programs (Black Box Mall, Xijia Yi, Event Center, Black Box Voice), below is a double-row "Recommended for You" game cards, which have coupon tags, current price, original price, post-coupon price, discount percentage, "Super Low" mark, leaderboard ranking, and type labels.
 
-"I'm..." Attention/Fans/Collection/History Browser,And then, the next one. Data／Dynamic Two. tab(My orders.);And down, the platform page.(SteamSwitchPSNXboxEpic)I'm not gonna be able to get a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a card or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a document or a statement or a statement or a statement or a statement or a statement oror or a statement or a statement or a statement or a statement or a statement or a statement or or a statement or or a statement or a statement or or a statement or a statement or a statement or a statement or a document or a document or a document or or,And then... A wish card.／My score. and Game List(),Buttonable SteamWish list
+The upper half of the "Me" page includes avatar, nickname, level, signature, and following/followers/favorites/history browsing; below that are two tabs under Data/Activity, My Tasks, Mini Programs, and Black Box Mall (My Orders); Below that are the bound cards and achievement cards on the platform page (Steam, Switch, PSN, Xbox, Epic, mobile games, hardware), followed by Wishlist/My Rating and the game list (price, rating), which can be filtered by All Platforms, Discounted, All-Time Low, Steam Wishlist.
 
-Displays the title bar right of the page 30(Header word limit),Single column for text,Here we go."Add partitions and topics";Bottom Toolbar is ;The top right corner."Release"
+The right side of the title bar on the publishing page shows 30 (maximum number of characters in the title), with a separate main text column, and below is "Add Section and Topic"; The bottom toolbar shows albums, videos, screenshots from game libraries, and all templates; The top right corner is the "Publish" button.
 
-## Functions
-- **Home Page/Community**:,,
-- **Search**:Check the magnifier at the top right corner of the front page,
-- **Game library**:The price on the card is the coupon price.,The original price and discounts are listed together.;"More"Enter Full List,List tab
-- **Game account management**:Setup icon to the right of the platform page,Buttonable Switch／Steam／Epic Wait.,Resize the performance card and prioritize the platform,Bound Game(♪ Like a boat of tomorrow ♪)
-- **Business City and Orders**:Black Box Business in the game library program."I'm..."There's an entrance to the page.,"I'm..."
-- **Release**:Title 30 Word cap,Optional partitions and topics,
+## Features
+- **Homepage/Community**: News and posts are organized by time and section. The numbers on the cards represent comments, likes, and favorites, not views.
+- **Search**: Enter the search using the magnifying glass at the top right corner of the homepage; the envelope next to it is the message. Login is usually required.
+- **Game Library**: The price on the card is the post-coupon price, listing both the original price and the discount; "More" goes to the full list, and the chart tab shows the rankings.
+- **Game Account Management**: Enter the settings icon on the right side of the platform page, allowing you to bind Switch/Steam/Epic, adjust the size of battle record cards and platform preferences. Bound games (such as Arknights Gacha) are also here.
+- **Shop and Orders**: The Black Box Mall has both an entry in the Game Library mini program and the "Me" page. The "Me" page displays my orders.
+- **Publish**: Title cap of 30 characters, selectable sections and topics, supports albums, videos, game library screenshots, and templates.
 
-## Known phenomena
-;The price of the game library is..."Post-barrel price",Will vary with events and coupons,
+## Known Phenomena
+Information flow, popularity, price, and inventory are all dynamic content; The price of the game library is the "post-coupon price," which changes with promotions and coupons, and cannot be used as a fixed price.
 
-Start often by pushing a streamlined mode hint and signing to a bullet window(Sign to HCurrency and experience),It's a bullet window.,
+At startup, you often see push streamlined mode prompts and check-in pop-ups (checking in gives H coins and experience). These are pop-ups, not obstacles.
 
-"I'm..."Pages and messages need to be logged in for content.;Unbound platform,Show on card"Tie me up.…"
+The "Me" page and messages require login to have content; For platforms not bound, the card shows "Bound my..." and corresponding instructions.

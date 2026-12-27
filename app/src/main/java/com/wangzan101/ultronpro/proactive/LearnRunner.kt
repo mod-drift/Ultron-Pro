@@ -30,23 +30,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The "summary from the circular" movement, like [TriageRunner], ran on the [ProactiveRuntime] symbiosis, only alive while in custody ([watch]).
+ * The "summary from notification" scheduling runs on the [[1]]] serial coroutine, just like [TriageRunner], and only survives during the guard period ([watch]).
  *
- * Power saving: no timer, no polling. Only read it once when something happens ([evaluate]): the buffer changes (accept the next one), the lock screen status changes,
- * [TriageHooks.busy] has changed, and the switch / agrees that / budget / has changed. The "oldest 30 minutes past" is only seen at these times.
- * The request being sent while locked is cancelled, and that batch is still waiting to be summarized.
- * Only one batch is sent at a time, and there is only one App in a batch, with a maximum of 12 items. If it is not summarized (recorded as a failure), then it will stop for a while and then send the next batch. The more consecutive failures, the longer the pause will be.
- * ([LearnTuning.FAILURE_HOLD_MS]): Otherwise, if there is a problem with the model, the expired Apps will be sent out one after another and fail. After arriving, I waited for the next thing to happen before looking at it.
- * The batch itself: the models responded with errors, timed out, and the replies were incomprehensible, so they were discarded without retrying (the summary is originally to save statistics); the models were not connected at all (the models were only on the home network,
- * Keep it when people go out, etc., and then post it when you can get better. When the budget is used up: Stop quietly, keep the event, and no longer send it on the same day (recalculate only after changing the budget).
- * The log ([log]) only records the category and number of entries, not the notification text and topic name.
+ * Power saving: No timers, no polling. Only check once when something happens ([evaluate]): buffer changed (next post), lock screen status changed,
+ * [TriageHooks.busy] has changed, and the apps for toggling/consent/budgeting/non-aggregation have changed ([[poke]). "The oldest one is 30 minutes old" is only seen during these times.
+ * Requests sent while locked were canceled, and the batch remained unchanged to be summarized.
+ * Only one batch is sent at a time, with only one app and a maximum of 12 messages per batch. If you don't summarize it as (recording one failure), then pause for a while and then release the next batch, the more consecutive failures you have, the longer you stop
+ * ([LearnTuning.FAILURE_HOLD_MS]): Otherwise, if the model fails, expiring apps will be sent out in batches one after another and fail. When the time arrives, I wait until the next event happens before watching.
+ * That batch itself: if the model returns errors, times out, or replies that are unreadable, discard them and don't retry (summarizing is essentially a collection of statistics); I never connected to the model at all (the model was only on the home network,
+ * "People have gone out, etc.") keep it and wait until it connects before sending it. Budget Exhausted: Quietly stop, events are kept, no more issued on the same day (only recalculated after budget changes).
+ * Logs ([log]) only record the category and number of entries, not the notification text or topic name.
  *
- * The contact and relationship match the same request (when the contact can read it, the request says it can be given), no separate request will be sent. When using the results, click on this batch of events (the title is still there)
- * Calculate the identity, and then connect the topic; after that, the title and body will be cleared as usual.
+ * The contact and relationship make the same request (if the contact can read it, the request says it can be given), and no separate requests are sent. When using the results, click on this batch of events (title still intact)
+ * Calculate your identity, then connect the topic; After that, the title and body were cleared as usual.
  *
- * Switches and things that are stored: [on] is the switch, [digest] is the "summary of the news of the day." Turns off either, just stop receiving, stop sending and delete the notification
- * The items that have been summarized (topics, contacts, sentences summarized in sections, summarization at all levels) are retained and can be deleted by the user or deleted upon expiration. So there are several ways to clear, delete, and expire.
- * Do it when the switch is off, and it cannot be assumed that nothing is left.
+ * Switches and stored items: [on] is the main switch, [digest] is the "daily message summary." Turning off any of these means stopping the receipt or sending and deleting the original notice;
+ * Summarized items (topics, contacts, sentences summarized by sections, summaries at various levels) are kept, deleted by the user themselves or deleted by the deadline. So the paths of clearing, deleting, and expiring are the main paths
+ * Do the same when the switch is off; you can't assume "nothing is stored when it's closed."
  */
 internal class LearnRunner(
     internal val hooks: TriageHooks,
@@ -55,22 +55,22 @@ internal class LearnRunner(
     internal val budgetLimit: () -> Long,
     internal val language: () -> String,
     /**
-     * This is a App that can be summarized as follows: checked, not banned in the "Appliced Access" page
-     * Not to delete it (every App "not enough" when the list is not read), which is not cancelled by the user) -- delete the [forgetApps] roll call.
+     * Can this app now be summarized as: checked or not disabled in "App Access"? It is only used to decide whether to accept or send it;
+     * Don't use it to delete stored items (if the list can't be read and every app is "not qualified," that's not canceled by the user)—deletion is done by [forgetApps] by name.
      */
     internal val eligible: (String) -> Boolean,
-    /** and determine the common request slot (one request at a time); not one request is for yourself. */
+    /** and determination share request bits (sending only one backend request at a time); If you don't give it, you're the one yourself. */
     internal val slot: RequestSlot = RequestSlot(),
-    /** The "sensitive inference" is on (default off) or off. */
+    /** "Sensitive Inference" enabled or not (default off). */
     internal val sensitive: () -> Boolean,
     internal val store: TopicPoolStore,
     internal val contactStore: ContactPoolStore = NoContacts,
     internal val purges: LearnPurges = MemoryPurges(),
-    /** The day's news is summarized (the "job can ask for notice" on the page) is open (defaultly): the original notice is posted in the log, the disk. */
+    /** "Daily Message Summary" (called "Ask Notifications in Tasks" on the page) is enabled (default enabled): Only when enabled will the original notification text be recorded in the log and saved. */
     internal val digest: () -> Boolean = { false },
     internal val journalStore: NoticeJournalStore = NoJournal,
     internal val digestStore: DigestStore = NoDigest,
-    /** App name (read from system): used in input summarized on the day so that the model says "in micro-mail". */
+    /** App name (read from the system by package name): used in the day's summaries so the model says "in WeChat." */
     internal val appLabel: (String) -> String = { it },
     internal val clock: () -> Long = System::currentTimeMillis,
     internal val zone: () -> ZoneId = ZoneId::systemDefault,
@@ -82,75 +82,75 @@ internal class LearnRunner(
     internal val feed = HashMap<String, LearnFeed>()
     internal var lastDistilledAtMs: Long? = null
     internal var budgetOutDay: Long? = null
-    /** Several consecutive batches are not summarized, and when to stop accordingly (see [held]). */
+    /** Several batches were not summarized in succession, and when did it stop because of this (see [held]). */
     internal var failures = 0
     internal var holdUntilMs = 0L
-    /** Complementary deletion that has been done in the memory but has not yet been saved (see [purge]): cross it out from the memory at the moment it is saved. */
+    /** Additions and deletions that have already been deleted in memory but not yet saved (see [purge]): Cross out the saved items from the memorization at the moment of the save. */
     internal var topicPurgesApplied: Set<String> = emptySet()
-    /** The IDs of the topics in the file (note them when they are read out and each time they are saved): the extra ones in the memory (the ones that have just been summarized and have not yet been saved) are not included. */
+    /** The IDs of topics in the file (noted when reading and saving each time): extra ones in memory (just summarized but not yet saved) are not included. */
     internal var savedTopics: Set<String> = emptySet()
     internal var contactPurgesApplied: Set<String> = emptySet()
     internal var digestPurgesApplied: Set<String> = emptySet()
     internal var journalPurgesApplied: Set<String> = emptySet()
     /**
-     * Summarize that the copy was not saved last time: the one in the memory is newer than the one in the file. Save it before sending a request for segmentation, day, week, and month summary.
-     * It's not there yet — it's not there, it's just a one-time call from a white flower.
+     * Summarizing the last missed save: what's in memory is newer than in the file. Before submitting requests for segments, daily summaries, weekly, or monthly summaries, save it first,
+     * If you can't save it yet, don't send it—but if you can't keep it, sending it is just a wasted model call.
      */
     internal var digestUnsaved = false
-    /** Notification log: read out when used for the first time ([loadedJournal]); [journalUnsaved] is the number of changes that have not yet been saved. */
+    /** Notification log: Read out the first time you use it ([loadedJournal]); [journalUnsaved] is the number of changes that have not yet been saved. */
     internal var journal: NoticeJournal? = null
     internal var journalUnsaved = 0
-    /** Summarize and save sentences in sections: read them out when used for the first time ([loadedDigest]). */
+    /** Summarize the accumulated sentences in segments: read them out the first time you use them ([loadedDigest]). */
     internal var digestPool: DigestPool? = null
-    /** The batch of segmented summaries being sent is from which App (null if not being sent); shares [inFlight] with the batch summarizing topics, and only sends one at a time. */
+    /** Which app is the batch of segments being released (not null); Shared with the batch summarizing topics [inFlight], only one post at a time. */
     internal var notesApp: String? = null
-    /** Which day is the current day summary being done (not being done as null); also occupies [inFlight]. */
+    /** The summary of the day being done is for which day (not null); Also occupies [inFlight]. */
     internal var dayInFlight: Long? = null
-    /** The user ordered "summarized today" but not yet. */
+    /** The user clicked "Summary of Today to Present," but hadn't done it yet. */
     internal var todayWanted = false
-    /** The daily summary of each day has been tried several times in this process (don’t keep trying if the reply cannot be read). */
+    /** I've tried summarizing the daily summaries of each day several times in this process (replying that I don't always try when I don't understand the reading). */
     internal val dayTries = HashMap<Long, Int>()
     /**
-     * The "To Now" piece failed several times in the process, and it was written: "No [dayTries]" -
-     * Otherwise, I will not be able to read it even if I automatically do it several times today, and I will not try it tomorrow when it is time to do today’s complete portion, and the following days will also be waiting behind it.
+     * The "up to now" version (automated, user-clicked) has failed several times in this process. Note: It cannot be counted as [dayTries]—
+     * Otherwise, if you can't understand the automatic one done several times today, you won't try the complete one tomorrow, and the days to come will wait for it too.
      */
     internal val partialTries = HashMap<Long, Int>()
     internal val daysFlow = MutableStateFlow<List<DayDigest>>(emptyList())
-    /** Summarize the current day for each day, with the new one first. */
+    /** Summary of the day for each day, with new ones coming first. */
     val digestDays: StateFlow<List<DayDigest>> = daysFlow.asStateFlow()
-    /** Which week (month) is the week (month) summary being done (not being done is null); it also occupies [inFlight]. */
+    /** The weekly (month) summary being done is for which week (month) (not null); Also occupies [inFlight]. */
     internal var spanInFlight: Pair<SpanKind, Long>? = null
-    /** The user ordered "a summary of this week's work to date" and has not done so. */
+    /** The user clicked "Summary of this week (this month) up to now," but hasn't done it yet. */
     internal var weekWanted = false
     internal var monthWanted = false
-    /** Weekly and monthly summaries have been tried several times in this process. */
+    /** Weekly and monthly summaries have already been attempted several times in this process. */
     internal val spanTries = HashMap<Pair<SpanKind, Long>, Int>()
     internal val weeksFlow = MutableStateFlow<List<SpanDigest>>(emptyList())
     internal val monthsFlow = MutableStateFlow<List<SpanDigest>>(emptyList())
-    /** Weekly summary of each week, monthly summary of each month, newest first. */
+    /** Weekly summaries for each week, monthly summaries for each month, with new ones coming first. */
     val digestWeeks: StateFlow<List<SpanDigest>> = weeksFlow.asStateFlow()
     val digestMonths: StateFlow<List<SpanDigest>> = monthsFlow.asStateFlow()
     internal val removedFlow = MutableStateFlow<Set<Pair<SpanKind, Long>>>(emptySet())
-    /** Weekly (monthly) summary deleted by the user and no longer automatically performed. */
+    /** Weekly (monthly) summary of deleted by users and no longer automated. */
     val digestRemoved: StateFlow<Set<Pair<SpanKind, Long>>> = removedFlow.asStateFlow()
     internal val removedDaysFlow = MutableStateFlow<Set<Long>>(emptySet())
-    /** Those days (epoch day) that have been deleted by the user: it will no longer be done automatically, it should be said so on the page. */
+    /** The days summarized by the user for that day (epoch days): will no longer be automated, as stated on the page. */
     val digestRemovedDays: StateFlow<Set<Long>> = removedDaysFlow.asStateFlow()
     internal val topicsBlockedFlow = MutableStateFlow(0)
-    /** There are several topics that are no longer recorded after the user deletes them. */
+    /** There are several topics that users delete and no longer record. */
     val topicsBlocked: StateFlow<Int> = topicsBlockedFlow.asStateFlow()
     internal val notesFlow = MutableStateFlow<List<DigestNote>>(emptyList())
-    /** The post is part of a series of posts on the topic (the "message of the day" is closed and empty when it is not read). */
+    /** Accumulated paragraph summaries (the "Daily News Summary" is closed and empty before being read). */
     val digestNotes: StateFlow<List<DigestNote>> = notesFlow.asStateFlow()
     internal var status = LearnStatus.Off
 
     internal val mutable = MutableStateFlow(LearnState())
     val state: StateFlow<LearnState> = mutable.asStateFlow()
     internal val topicsFlow = MutableStateFlow<List<ObservedTopic>>(emptyList())
-    /** The current appearance of the topic pool; it is empty before opening the page ([open]) or when it cannot be read. */
+    /** The current state of the topic pool; Before opening the page ([open]) or when it cannot be read, it is empty. */
     val topics: StateFlow<List<ObservedTopic>> = topicsFlow.asStateFlow()
     internal val contactsFlow = MutableStateFlow(ContactsView())
-    /** The current appearance of the contact; it is empty before opening the page or when it cannot be read. */
+    /** The contact person's current appearance; The page is empty before opening or when it cannot be read. */
     val contactsView: StateFlow<ContactsView> = contactsFlow.asStateFlow()
 
     internal var host: CoroutineScope? = null
@@ -168,7 +168,7 @@ internal class LearnRunner(
                 inFlight = null
                 slot.release(this@LearnRunner)
                 slot.listen(this@LearnRunner) { evaluate() }
-                // The last guard left "who's in the air" and cleared it: if he kept it, the other request would be taken as it was, and the request would be cancelled
+                // The 'whose it was sent from' left by the guard last time is also cleared: if you keep it, other requests sent this time will be treated as theirs and mistakenly canceled
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
@@ -177,7 +177,7 @@ internal class LearnRunner(
                 this@LearnRunner.readLocked = readLocked
                 launch { buffer.state.collect { evaluate() } }
                 launch { locked.collect { evaluate() } }
-                // Notifications when the log is uncertain: every lock, every time the lock is unlocked, the expired is deleted, the unstocked is stored (mostly the process is taken away by the system after the screen is locked)
+                // Notification logs are irregular: each time you lock or unlock, delete expired ones and save unsaved ones (most processes are taken by the system after locking).
                 launch { locked.collect { tendJournal() } }
                 launch { hooks.busy.collect { evaluate() } }
                 awaitCancellation()
@@ -189,7 +189,7 @@ internal class LearnRunner(
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
-                // No more guarding (turn off ULTRON-PRO): Save what is not in the log
+                // No longer guarding (disable ULTRON-PRO): Save what wasn't saved in the log
                 if (on() && digest()) saveJournal()
                 buffer.abort()
                 publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
@@ -201,31 +201,31 @@ internal class LearnRunner(
     }
 
     /**
-     * One item has been received in the inbox (cleaned, filtered, and de-duplicated). The main switch is turned off and the App will not receive notifications when it is not summarized; it will not receive notifications when the user has not agreed to send notifications to the model——
-     * Without consent, nothing will be saved for the summary, and the original text will not be placed on the disk (the main switch is on but no model is configured, waiting for user confirmation).
-     * If you have agreed, but the service provider or model has changed and you are waiting for reconfirmation, you will still receive it: after confirmation, you will summarize it.
+     * The inbox received one (already cleaned, sieved, and overweighted). Main switch is off, and this app doesn't collect when it doesn't summarize; If the user hasn't agreed to send notifications to the model, it won't be accepted—
+     * If you don't agree, don't collect anything for summarization, and don't buy the original text (main switch is on but no model is provided, waiting for user confirmation).
+     * If you have agreed but only the service provider or model has changed and are waiting for reconfirmation, accept as usual: after confirmation, continue summarizing.
      */
     fun capture(record: NoticeRecord, newMessages: List<NoticeMessage> = emptyList()) {
         if (!on() || consent() == null || !eligible(record.packageName)) return
-        // The notification logs only contain those that were received and the "message of the day" is open
+        // The notification log only collects the summaries and the "daily message summary" must be enabled
         if (digest()) record(record)
         if (buffer.capture(record, newMessages)) bump(record.packageName) { it.copy(captured = it.captured + 1) }
     }
 
     /**
-     * This notification button is actually a status display that is repeatedly resent (navigation broadcast and the like, see [LiveUpdates]): it is received from [sinceMs] (this period of resending),
-     * The ones that have not been summarized are removed, as are the ones in the original notice. The same key is not moving earlier -- many Apps are all sent with a notice key.
+     * This notification key is actually a repeatedly resent status display (like navigation broadcasts, see [LiveUpdates]): it starts from [sinceMs] (this batch of reposts) and is received.
+     * Remove the items that haven't been summarized yet, and also remove those from the original notice. Earlier immobility on the same key — many apps share a notification button for all push notifications.
      */
     fun dropLive(key: String, packageName: String, sinceMs: Long) {
-        // There may be several of these in the requests: the one that is writing a subsumed App, or the one that is summarizing the subject.
-        // Cancel (as when a App was removed): Otherwise, the subject is left behind in the words they write.
-        // The group that was cancelled and summarized returned to be summarized and removed from the bottom (or the blocking, or so forth, will be sent out again); the rest will be sent back as usual
+        // Among the requests on the road, there might be a few items: the batch currently writing segment summaries for this app, or the batch summarizing topics, and the events in this key cluster.
+        // Cancel (same as when deleting an app): Otherwise, reply, save the sentences and topics you wrote based on them.
+        // The batch of topics that were canceled and summarized will be returned to pending induction, and removed below (otherwise, if you cancel the lock screen again, they will be sent out again); The rest will be sent as usual
         val stopped = notesApp == packageName || buffer.sending().any { it.key == key && it.postedAtMs >= sinceMs }
         if (stopped) stopRequest()
         buffer.forgetKey(key, sinceMs)
         if (on() && digest()) {
-            // The message is written down as it was written by App. It is not read at this time, and it is not stored
-            // Read it and do it -- otherwise they're not summarized, and the next segment is sent to the model
+            // In the original notification: Just like deleting via the app, note it down first (see [LearnPurges.journalPurges]). If you can't read it now, or if you don't save it,
+            // Supplement when you can read it—otherwise, they haven't been summarized yet, and the next segmental summation will be sent to the model
             val keyId = com.wangzan101.ultronpro.core.proactive.NoticeDedup.idOf(key)
             val mark = MARK_KEY + keyId + KEY_SINCE + sinceMs
             val j = loadedJournal()
@@ -240,7 +240,7 @@ internal class LearnRunner(
         if (stopped && host != null) evaluate()
     }
 
-    /** The "this notice key is off": "Hashi" is not the key, it's not the mark, it's not the null. */
+    /** Remember to remove this notification button during this period: the key's hash, from when it started; If this kind of notation is not used and the writing is incorrect, it is null. */
     internal fun keyIn(mark: String): Pair<String, Long>? {
         if (!mark.startsWith(MARK_KEY)) return null
         val parts = mark.removePrefix(MARK_KEY).split(KEY_SINCE)
@@ -248,7 +248,7 @@ internal class LearnRunner(
         return if (parts.size == 2 && parts[0].isNotEmpty() && since != null) parts[0] to since else null
     }
 
-    /** Record in the notification log; save enough [JOURNAL_FLUSH_EVERY] segments if they are not saved (the process disappeared between two saves, and the maximum number of segments lost is this many, or after the last lock screen). */
+    /** Entry notification log; Save all the [JOURNAL_FLUSH_EVERY] segments that haven't been saved at once (processes lose between two saves, at most this many segments or after the last lock screen). */
     internal fun record(record: NoticeRecord) {
         val j = loadedJournal() ?: return
         val added = j.add(record)
@@ -257,7 +257,7 @@ internal class LearnRunner(
         if (journalUnsaved >= JOURNAL_FLUSH_EVERY) saveJournal() else publish(status)
     }
 
-    /** The system says the notice was removed: click on, scratch off; "All clear" doesn't mean anything. It has been summed up and added to the subject it is. */
+    /** The system said this notification had been removed: click it, cross it off, and record it; "Wipe it all" doesn't mean anything. What has already been summarized is supplemented by the topic it belongs to. */
     fun removed(key: String, reason: Int) {
         val outcome = outcomeOf(reason)
         val late = buffer.outcome(key, outcome)
@@ -267,29 +267,29 @@ internal class LearnRunner(
     }
 
     /**
-     * The Apps are no longer summarized (the user has cancelled the ticking or is banned from "Application Access"): they have the original text of the notice, the sentence in the sub-section, and the text is not yet available
-     * The main switch is also to be closed.
-     * No name-calling, no "all that is not available": when reading the list of Apps, none of the Apps is enough, so that the remaining ones are completely erased.
-     * Summarize what you cannot read at this time, write it down, and make up for it when you can read it. To be adjusted in the serial coroutine.
+     * These apps no longer summarize (users uncheck or disable them in "App Access"): they retain the original notification text and paragraph summary sentences,
+     * and in the various levels of induction, sentences based on them are removed; Topics and contacts remain unchanged (delete "clear from it"). Do the same when the main switch is off.
+     * Delete by naming names, but don't click 'Delete all apps that don't meet the criteria': If you can't read the list of apps you read, and none of them are qualified, you'll delete everything you've saved.
+     * Summarize what you can't read at this time, write it down, and make it up when you can. Adjust the serial coroutine upward.
      */
     fun forgetApps(packages: Set<String>) {
         if (packages.isNotEmpty()) {
             if (on() && digest()) journalRemove(packages)
-            // The sentence of the App that just disappeared is probably in the summary of the day (week, month): Cancel, then redo the rest
+            // The summary for the day (week, month) of the current work might include the sentence for the app you just removed: cancel, then redo the remaining parts
             digestRemove(packages, stopRequests = true)
         }
         poke()
     }
 
-    /** The switch, consent, budget, and non-collected apps have been changed: the events of apps that are no longer collected are removed, and the requests that are being sent should be stopped and read again. To be adjusted in the serial coroutine. */
+    /** Apps that toggle off, agree, budget, and don't summarize have changed: Events for apps you no longer accept have been removed, requests that need to be stopped are stopped, and you can review them again. Adjust the serial coroutine upward. */
     fun poke() {
         val sending = buffer.sending().firstOrNull()?.packageName
         if (sending != null && (!on() || !eligible(sending))) stopRequest()
         notesApp?.let { if (!on() || !digest() || !eligible(it)) stopRequest() }
         if ((dayInFlight != null || spanInFlight != null) && (!on() || !digest())) stopRequest()
         buffer.purge(eligible)
-        // The text of the notification: The switch or "message of the day" is closed and deleted as a whole. The sentences and levels of aggregation already summarized do not follow the switch;
-        // Something that's stored in a App when it's not recapitulated is taken out of the forgetApps roll, and it's not stymied enough to delete it
+        // Original notice: If the main switch or 'Daily News Summary' is turned off, the entire document will be deleted. Sentences and summaries that have already been summarized should not be deleted with the switch;
+        // When an app no longer summarizes, its stored content is removed by forgetApps by name, not deleted based on whether it is sufficient or not
         if (!on() || !digest()) dropJournal()
         if (host != null) evaluate() else publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
@@ -300,7 +300,7 @@ internal class LearnRunner(
     }
 
     /**
-     * Turn off active capabilities: request cancellation, unprocessed events, notification original texts and counts are cleared. The summarized items (topics, contacts, sentences, summaries at all levels) will not move.
+     * Disable proactive capabilities: request cancellation, clear unresolved events, original notifications, and counts. Things that have already been summarized (topics, contacts, sentences, summaries at various levels) remain unchanged,
      * Deleted by the user themselves.
      */
     fun clear() {
@@ -317,11 +317,11 @@ internal class LearnRunner(
         publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
 
-    // ---- Operations on the page (uploaded in the serial coroutine) ----
+    // ---- Operations on the page (upscaling serial coroutines) ----
 
     /**
-     * When opening the page: read out the topic pool and contacts and sort them out (throw away forgotten ones, remove links pointing to topics that have disappeared); save any changes.
-     * The ones that stop after failure will no longer stop (the user is looking at this page, most likely because they have just changed the settings and want to see the results): if there is an expiration, try again, and if it fails again, it will continue to stretch.
+     * When opening the page: read out the topic pool and contacts and organize them (discard forgotten ones, remove links pointing to lost topics); If there are any changes, they are preserved.
+     * If it fails, it won't stop again (users reading this page probably just changed settings to see the result): if there is an expiration date, try again; if it fails again, it will continue to lengthen.
      */
     fun open() {
         holdUntilMs = 0L
@@ -337,27 +337,27 @@ internal class LearnRunner(
             }
         }
         loadedContacts()?.let { c -> if (c.maintain(clock(), p?.all()?.map { it.id }?.toSet())) saveContacts(c) }
-        // The summary of the maturity is deleted regardless of the switch
+        // Summary of expired items, delete them regardless of whether the switch is on or off (if it's closed, items are still retained, and the expiration date is calculated).
         freshDigest()
-        // The text of the announcement is also read: "Embrace it" on the page lists the only original App that has not been summarized
+        // Read the original notification text aloud: On the page, the "Clear from it" section should list apps that only have the original text and have not yet summarized the content (it hasn't been read while on guard)
         if (on() && digest()) loadedJournal()
         if (p == null) publish(LearnStatus.StoreUnavailable) else if (host != null) evaluate()
     }
 
     companion object {
-        /** The one in which the deleter is written is a "sensitive class"; all those not starting with a colon are the name of the package (there are no colons in the bag). */
+        /** Remember the item indicating "sensitive class" in the deletion section; Packages that do not start with a colon are package names (there is no colon in the package name). */
         const val PURGE_SENSITIVE = ":sensitive"
-        /** Remembered single deletion: followed by the number (topic, contact, one-sentence summary) or the epoch day (the starting day of the summary of a certain day, a certain week, a certain month). */
-        /** The "all clear" is: the whole piece is not deleted (not stored, not the file), and the whole thing is cleared when it can be read. */
+        /** Recorded single deletions: followed by numbers (topic, contact, summary in one sentence) or epoch day (the starting day of a day, week, or month summary). */
+        /** Remembered "Clear": The entire document was not deleted (couldn't be saved, files couldn't be deleted), and when it was readable, it cleared everything inside. */
         internal const val MARK_ALL = ":all"
         internal const val MARK_TOPIC = ":topic:"
         internal const val MARK_CONTACT = ":contact:"
-        /** The original text of the notification: the paragraphs of a certain notification key and a certain period. Followed by the hash of the key, [KEY_SINCE], since (milliseconds). */
+        /** In the original notification text: the segments of a certain notification key and a certain sequence. After that are the key's hash, [KEY_SINCE], and when (milliseconds). */
         internal const val MARK_KEY = ":key:"
         internal const val KEY_SINCE = "@"
-        /** How long is that period: the window to look back when the recognition status is displayed. */
+        /** How long was that period: the window when the status was displayed and looked back. */
         internal const val LIVE_WINDOW_MS = com.wangzan101.ultronpro.core.proactive.LiveUpdates.WINDOW_MS
-        /** A merge: followed by the merged topic id, [MERGE_INTO], and the merged topic id. Both the topic and the contact person can be remembered. */
+        /** Merge once: followed by the merged topic ID, [MERGE_INTO], and the merged topic ID. You might remember both the topic and contacts. */
         internal const val MARK_MERGE = ":merge:"
         internal const val MERGE_INTO = ">"
         internal const val MARK_NOTE = ":note:"
@@ -365,7 +365,7 @@ internal class LearnRunner(
         internal const val MARK_WEEK = ":week:"
         internal const val MARK_MONTH = ":month:"
 
-        /** Used when the contact is not remembered (tested, or not given a storage location): it is always empty when read, and it is not retained even if it is saved. */
+        /** Used when not remembering contacts (for testing or not providing a storage location): always empty when read, but not kept after storage. */
         internal object NoContacts : ContactPoolStore {
             override fun load() = ContactPoolData()
             override fun save(data: ContactPoolData) {}
@@ -373,28 +373,28 @@ internal class LearnRunner(
             override fun wipe() {}
         }
 
-        /** A maximum of a few topics and contacts can be placed in the paragraph that brings in the task (choose according to strength; there is a token upper limit for the entire paragraph). */
-        /** The most important thing is to write down the "no summap" weeks (month) at a time, and to write them right. */
+        /** In the section where you bring it into the task, you can put up as many topics and contacts as possible (choose by strength; There is also a token cap for the entire segment). */
+        /** At most, you can record several "unsummarized" weekly (month) summaries at once (to prevent mistakes and mistranslation issues). */
         internal const val AUTO_SPANS_MAX = 64
 
-        /** If the notification log has been saved for so many segments, it will be saved once. */
+        /** Notice logs accumulate enough segments; if you don't save anything, save it once. */
         const val JOURNAL_FLUSH_EVERY = 20
 
-        /** Do not store the current day's message in summary (test, or not given to the repository). */
+        /** Not used for summarizing daily messages (for testing or not providing a storage location). */
         internal object NoDigest : DigestStore {
             override fun load() = DigestData()
             override fun save(data: DigestData) {}
             override fun wipe() {}
         }
 
-        /** Used when the notification log is not saved (testing, or no storage location is provided). */
+        /** Used when notification logs are not saved (testing, or not provided to storage locations). */
         internal object NoJournal : NoticeJournalStore {
             override fun load(): NoticeJournalData? = null
             override fun save(data: NoticeJournalData) {}
             override fun wipe() {}
         }
 
-        /** Only remembered in memory (for testing; officially [ProactivePrefs]). */
+        /** Only stored in memory (for testing; The official one is [ProactivePrefs]). */
         internal class MemoryPurges : LearnPurges {
             override var topicPurges: Set<String> = emptySet()
             override var contactPurges: Set<String> = emptySet()
@@ -402,7 +402,7 @@ internal class LearnRunner(
             override var journalPurges: Set<String> = emptySet()
         }
 
-        /** The reason for the system's removal is what the user did. Clicking and cutting alone is the calculation; "All clear" and nothing else. */
+        /** Reason for system removal → What the user did. Click and check separately to count; "Wipe it all" and nothing else means much. */
         fun outcomeOf(reason: Int): LearnOutcome = when (reason) {
             NotificationListenerService.REASON_CLICK -> LearnOutcome.Opened
             NotificationListenerService.REASON_CANCEL -> LearnOutcome.Dismissed

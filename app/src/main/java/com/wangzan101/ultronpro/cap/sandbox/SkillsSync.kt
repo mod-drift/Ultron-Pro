@@ -16,22 +16,22 @@ import java.nio.file.LinkOption
 import java.security.MessageDigest
 
 /**
- * Synchronize the skill scripts (manifest + files listed in the manifest) packaged with the App to `files/sandbox/skills/`, and the sandbox is `/opt/ultronpro/skills`.
- * This directory can be written in the sandbox (the binding of PRoot is writable), so every time it is checked according to the actual content on the disk: it will not be moved unless it is exactly the same as the packaged one;
- * For extra, missing, modified files, or non-ordinary files such as links, write a new one next to it and then replace it as a whole.
+ * Sync the skill scripts packaged with the app (manifest + files listed in the list) to `files/sandbox/skills/`, with the sandbox set as `/opt/ultronpro/skills`.
+ * This directory can be written in the sandbox (PRoot binding is writable), so each time it checks against the actual contents on the disk: it matches exactly as packaged to stay unchanged;
+ * For redundant, missing, or modified files, or links appearing in unusual files, first write a new one next to it and then replace it as a whole.
  *
- * Parallel tasks: synchronization is performed serially by [lock]; at the moment of changing the directory, the script being started in another task may not be able to find the file and report an error (returning truthfully).
- * The interpreter that is already running has already read the script and is not affected. run_bundled_script will be checked byte by byte ([matches]) before running.
+ * Parallel tasks: synchronization is done by [lock] serial; At the moment of redirectory, the script running in another task might not find the file and throw an error (return as is),
+ * The interpreter that was already running had already read the script and was unaffected. run_bundled_script Before running, it will check byte by byte ([matches]).
  */
 object SkillsSync {
     private val lock = Mutex()
     private val packaged by lazy { GuideCatalog.loadBundled().scriptFiles() }
 
-    /** Only for real machine testing: temporarily add a test skill. The official code does not set it. */
+    /** For real device testing only: temporarily add a testing skill. The official code does not set it. */
     @VisibleForTesting
     @Volatile var extraForTests: Map<String, ByteArray> = emptyMap()
 
-    /** The standard skills imported by the user (in use and on trial) must be put into the file `imported/<name>/`; UltronProApp is connected to the personal skill storage. */
+    /** Standard skills imported by users (currently in use or trial) should be placed in files `imported/<name>/`; UltronProApp connects to personal skill storage. */
     @Volatile var imported: () -> Map<String, ByteArray> = { emptyMap() }
 
     val bundled: Map<String, ByteArray> get() {
@@ -40,8 +40,8 @@ object SkillsSync {
     }
 
     /**
-     * Mutually exclusive with installation and reset via [SandboxTree] (this step in the installation is run within the permission held by the installation); [proceed] Look again after getting the permission:
-     * Do not write until the operating environment is reset (no longer ready) during the licensing period, so as not to create a new skill directory in the newly deleted directory.
+     * and installation and reset are mutually exclusive (this step in installation runs within the license held by the installation); [proceed] After obtaining permission, review again:
+     * If the runtime environment is reset (no longer ready) during the licensing period, don't write it, so you don't have to create a skill directory in the just deleted directory.
      */
     suspend fun sync(dirs: SandboxDirs, files: Map<String, ByteArray> = bundled, proceed: () -> Boolean = { true }) = dirs.tree.shared { lock.withLock {
         withContext(Dispatchers.IO) {
@@ -51,20 +51,20 @@ object SkillsSync {
             RootfsExtractor.deleteTree(staging)
             staging.mkdirs()
             for ((rel, bytes) in files) {
-                // Paths from the pack list;shows the rule not to write outside the directory
+                // Paths from the packaged list; Still parse according to the rules, preventing it from being written outside the directory
                 val f = SandboxPaths.resolveHost(staging, rel) ?: continue
                 f.parentFile?.mkdirs()
                 f.writeBytes(bytes)
             }
-            // The skills inventory sandbox is moving: the whole deletion is by the handle, and the directory that was replaced by a link is not followed
+            // Skill directory sandbox works: delete entire trees by handle, and directories that get replaced with links midway are not followed
             dirs.gate.deleteTree(dirs.root, dirs.skills.name)
             check(staging.renameTo(dirs.skills)) { "could not move synced skills into place" }
-            // Old version is no longer used, as judged by tag file
+            // The old version is no longer used by the tag file
             File(dirs.root, "skills.sha256").delete()
         }
     } }
 
-    /** [rel] is byte-for-byte identical to packed [expected] on disk (read via gate, not following links). */
+    /** [rel] on disk (read via the gate, without following the link) is the same as the packaged [expected] byte-byte. */
     internal fun matches(dirs: SandboxDirs, rel: String, expected: ByteArray): Boolean = try {
         dirs.gate.openRead(dirs.skills, rel).use { g -> g.size == expected.size.toLong() && g.read(0, expected.size).contentEquals(expected) }
     } catch (e: SandboxError) {
@@ -73,7 +73,7 @@ object SkillsSync {
         false
     }
 
-    /** All files in the directory (relative path → content); if there are links, special files, or are too large or cannot be read, they will be null (will be treated as inconsistent). The directory is listed just to find the name, and the content is read through the pass. */
+    /** All files in the directory (relative path → content); Links included, special files, large files, or unreadable are null (always treated as inconsistencies). Listing the table of contents is just to find the names; the content is read through the pass. */
     private fun onDisk(dirs: SandboxDirs): Map<String, ByteArray>? {
         val base = dirs.skills.toPath()
         if (!Files.isDirectory(base, LinkOption.NOFOLLOW_LINKS)) return null
@@ -102,7 +102,7 @@ object SkillsSync {
         }
     }
 
-    /** The packaged skill scripts plus imported skills (maximum 10 MB each) are much smaller than this; large files stuffed into the sandbox are not read into the memory, and are directly resynchronized as inconsistent. */
+    /** The packaged skill scripts plus imported skills (up to 10 MB per copy) are much smaller than this; Large files stuffed into the sandbox are not read into memory; they are resynchronized as inconsistencies. */
     private const val MAX_ON_DISK = 256L shl 20
 
     internal fun hashOf(files: Map<String, ByteArray>): String {

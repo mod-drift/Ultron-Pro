@@ -28,17 +28,17 @@ import com.wangzan101.ultronpro.settings.ProviderStore.Companion.XAI_ACCOUNT
 import com.wangzan101.ultronpro.settings.ProviderStore.Companion.adapterFor
 import com.wangzan101.ultronpro.settings.ProviderStore.Companion.get
 
-// Service provider storage: development of searchable models and alternative chains by use, configuration and model group
+// Service provider storage: Create callable models and backup chains based on usage, configuration, and model groups
 /**
- * The actual configuration used for this purpose; null when not selected or not used. Click to view the image mark and push it out, regardless of whether the stored list data has been written:
- * Always true when selected individually as a view model; group members and other uses are based on [ModelOptions.seesImages] - what the user has said on this model shall prevail.
- * It's not like it's the same configuration (selecting the same model, or "using the main model"), but it's the same thing. It's just like the screenshots that are attached to it, and there's no need to set up another one.
+ * This configuration is for practical use; If not selected or not used, it is null. Refer to the image markers and push them out at the moment, without checking whether the saved list data is written:
+ * Always true when selected as a single viewing model; Group members and other uses are based on [ModelOptions.seesImages]—as stated by the user on this model,
+ * If you never mentioned it and use this configuration to view images (choosing the same model or "using the main model"), it still counts as viewable. Just attach the screenshot directly to it without needing to recall the image again.
  */
 fun ProviderStore.configFor(role: ModelRole): ProviderConfig? = configFor(role, _roles.value)
 
-/** Resolve representative configuration against a valid role selection; conversation overrides will not be written back to global roles. */
+/** Select a valid role as a parsed representative configuration; Dialogue overrides will not be written back to global roles. */
 internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): ProviderConfig? {
-    // Group press "Pilot enabler" to represent the interface; the real route is in primaryModelFor by members
+    // Group is represented by the "first enabled member" in the interface; The real route is run by member in primaryModelFor
     val id = choices.resolveConfig(role)
         ?: choices.resolveGroup(role)?.let(::group)?.enabledMembers?.firstOrNull()?.configId ?: return null
     val cfg = configById(id) ?: return null
@@ -47,7 +47,7 @@ internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): Pro
         forceVision = role == ModelRole.Vision && visionConfigId != null)
 }
 
-/** Whether an overlay can still be used as the main model at this moment; invalid overlays are retained in the file next to the dialog, and are only returned to the global during parsing. */
+/** Whether an overlay can still serve as the main model at this moment; Failure overrides are retained in the file next to the conversation and only return to global when parsing. */
 fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (choice) {
     is ModelChoice.Model -> choice.takeIf { c ->
         _configs.value.any { it.id == c.configId && it.canUseForChat() && it.capabilities.toolCalls }
@@ -57,9 +57,9 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
 }
 
 /**
- * The only coverage parsing entry shared by main model, SameAsMain, fallback and prompt metadata.
- * [mainEffort] is the main model thinking slot that talks about its own, replacing the global primary model slot (the use of the "master model" follows it); null follows the global context.
- * [effortCap] Pass through the last gear of each application again (for example, AI phone lowers the slower gear); if the application without a gear is passed in, null will be passed in.
+ * A unique overlay parsing entry point shared by the master model, SameAsMain, redundancy, and prompt metadata.
+ * [mainEffort] refers to the dialogue with the main model thinking level you choose, replacing the global main model gear (the purpose of "using the main model" follows it); null follows the global context.
+ * [effortCap] Then pass through the last level of each application (for example, the AI phone lowers the slower mode); If you don't set a gear, passing it in is null.
  */
 internal fun ProviderStore.effectiveRoles(
     mainOverride: ModelChoice? = null,
@@ -79,7 +79,7 @@ internal fun ProviderStore.effectiveRoles(
     }
 }
 
-/** The main model gives the home if it has not yet passed the test; use the same coverage resolution as this run. */
+/** The main model is given to the company before it passes testing; Use the same overwrite resolution as in this run. */
 fun ProviderStore.untestedMainProvider(mainOverride: ModelChoice? = null): Provider? {
     val choices = effectiveRoles(mainOverride)
     val cfg = configFor(ModelRole.Main, choices) ?: return null
@@ -89,10 +89,10 @@ fun ProviderStore.untestedMainProvider(mainOverride: ModelChoice? = null): Provi
 }
 
 /**
- * The model used for this purpose comes with its own backup chain and retry: the only entrance to the callable model is built in the App (active capability [proactiveModel]).
- * Use it directly for one-time calls (call summary, small application, teaching ULTRON-PRO, application classification...): if there is a temporary failure (current limiting, 5xx, network), try again on the same model first.
- * After giving up, change to the next one on the backup chain, the rules are the same as the main cycle of the task ([RetryingChatModel]). It is null when not selected or not used.
- * Use [primaryModelFor] to manage the backup chain and retries (task main loop, front desk) by yourself, so as to avoid having two layers of retries.
+ * The model used for this purpose comes with a backup chain and retry for this purpose: the app builds the only entry point to call the model (active capability goes [proactiveModel]).
+ * One-time calls (call summaries, mini apps, teaching ULTRON-PRO, application classification......) Directly using it: temporary faults (rate limiting, 5xx, network) retry on the same model first,
+ * After abandonment, the next backup chain is swapped, with the same rules as the main task loop ([RetryingChatModel]). If not selected or not used, it is null.
+ * For managing the backup chain and retries (main task loop, foreground), use [primaryModelFor] to avoid duplicate retries with two layers.
  */
 fun ProviderStore.modelFor(
     role: ModelRole,
@@ -105,10 +105,10 @@ fun ProviderStore.modelFor(
 }
 
 /**
- * The model selected for this purpose is itself measured, free of backup and retry; null is not selected, if not used. The image and light call in the name of [role] is used to mark the main model
- * The service provider and model are configured as the main model. Only the service chain is provided to yourself, where you try again (mission snapshots, front desk); and [modelFor] is used elsewhere.
- * Return to [GroupPool] when a model group is selected: members are measured individually, and the group itself is only responsible for selection and transfer.
- * [session] is the conversation to which this call belongs (the models built in the same conversation are all given to the same one); the service provider declares the session header, and every request carries it.
+ * For this purpose, choose the model itself, apply the metering properly, without redundancy or retry; If not selected or not used, it is null. Usage is recorded under [role]: for viewing and light calling of the "main model"
+ * Labeled as Visual, Lightweight, Service Provider and Model are configured by the main model. Only for places where you set up backup chains or retry (task snapshots, front end); Use [modelFor] elsewhere.
+ * When a model group is selected, returns [GroupPool]: Each member measures independently, and the group itself is only responsible for selection and transfer.
+ * [session] is the dialog to which this call belongs (all models built in the same dialogue are given the same one); The service provider declares the session header, and each request includes it.
  */
 fun ProviderStore.primaryModelFor(
     role: ModelRole,
@@ -118,7 +118,7 @@ fun ProviderStore.primaryModelFor(
     effortCap: ((String?) -> String?)? = null,
 ): ChatModel? {
     val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
-    // This use must be satisfied whether the group is from the dialogue coverage or from global settings (e.g., Vision can be viewed by at least one member).
+    // Whether the group comes from conversation coverage or global settings, it must meet this purpose (for example, at least one member of Vision can view the diagram).
     choices.resolveGroup(role)?.let(::group)?.let { group ->
         if (!groupUsable(group, role)) return null
         return groupModelFor(role, group, session, choices)
@@ -130,8 +130,8 @@ fun ProviderStore.primaryModelFor(
 }
 
 /**
- * [primaryModelFor] For the model built for this purpose, how long can a request wait at most (milliseconds): configure a separate read timeout and click it (slow local inference can be adjusted larger, #295),
- * What is not set is the global default; when a model group is selected, the longest among the enabled members will be used (it can wait for any member to be transferred to). The analysis is the same as [primaryModelFor], and it will be null when the model cannot be built.
+ * [primaryModelFor] For this purpose, the maximum wait time per request (milliseconds): If the configuration has a separate read timeout, press it (slow local inference can be adjusted to large, #295).
+ * If not set, it is the global default; When selecting a model group, choose the longest enabled member (you can wait to transfer to any member). Parsing is the same as [primaryModelFor]; if the model cannot be built, it is null.
  */
 fun ProviderStore.readTimeoutMsFor(role: ModelRole): Long? {
     val choices = effectiveRoles()
@@ -145,7 +145,7 @@ fun ProviderStore.readTimeoutMsFor(role: ModelRole): Long? {
     }
 }
 
-/** Each member is created in order of membership of the group; the context of the member, the reflection slot, the request header is assigned to each member. */
+/** Build each member in the order of group members; Members' context settings, thinking stages, and request headers are all configured according to their respective configurations. */
 internal fun ProviderStore.groupModelFor(
     role: ModelRole,
     group: ModelGroup,
@@ -173,17 +173,17 @@ internal fun ProviderStore.groupModelFor(
     )
 }
 
-/** Pass null when the member does not support the selected gear of the character, so as not to send out a value that the service provider does not recognize. */
+/** If a member does not support the level chosen by the role, null is passed to avoid sending a value that the provider does not recognize. */
 internal fun ProviderStore.memberReasoningEffort(cfg: ProviderConfig, p: Provider, effort: String?): String? {
     if (effort == null) return null
     val levels = ReasoningOptions.of(cfg, listedOf(cfg))?.levels ?: return null
     return effort.takeIf { it in levels }
 }
 
-/** [configId] This configuration itself (image tags are not pushed according to usage); if it does not exist, it is null. */
+/** [configId] This configuration itself (not by purpose or by application to view image markers); Does not exist as null. */
 fun ProviderStore.configById(configId: String): ProviderConfig? = _configs.value.firstOrNull { it.id == configId }
 
-/** Only the single model directly responsible for the image viewing request is forced to view the image. When selecting a group, members are still judged one by one so that the routing can skip models that cannot be viewed in pictures. */
+/** Only single-model models that directly handle the viewing request are forced to view images. When selecting, members are still judged individually so that routing skips models that cannot be viewed in the graph. */
 internal fun ProviderConfig.withEffectiveVision(
     provider: Provider?, visionConfigId: String? = null, forceVision: Boolean = false,
 ): ProviderConfig {
@@ -193,8 +193,8 @@ internal fun ProviderConfig.withEffectiveVision(
 }
 
 /**
- * Create a model based on the configuration ID for the specified role (for backup chain): metering and daily budget checks are all on the same path as the role.
- * Returns null if the configuration does not exist.
+ * Create a model for the specified role based on the configuration ID (for the fallback chain): metrics and daily budget checks follow the same path as that role.
+ * Configuration does not exist and is null.
  */
 fun ProviderStore.modelForRoleConfig(
     role: ModelRole,
@@ -226,8 +226,8 @@ fun ProviderStore.modelForRoleConfig(
 }
 
 /**
- * Return the backup model in the order of the backup chain of the specified role.
- * If the configuration is gone or the position that cannot be built is skipped, it can still run if the chain is shorter.
+ * Return the redundancy model in the order of the backup chain for the specified role.
+ * Skip the positions you can't build when you have no specs, and even with a shorter chain, you can still run.
  */
 fun ProviderStore.fallbackChain(
     role: ModelRole,
@@ -247,21 +247,21 @@ fun ProviderStore.fallbackChain(
     return models
 }
 
-/** Return fallback models in the order of [RoleChoices.mainFallbacks]. */
+/** Return the redundant model in the order of [RoleChoices.mainFallbacks]. */
 fun ProviderStore.mainFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
 ): List<ChatModel> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
 
-/** Visual model backup chain; SameAsMain excludes the main configuration itself according to the valid main model this time. */
+/** Visual model redundancy chain; SameAsMain excludes the main configuration itself based on the valid main model. */
 fun ProviderStore.visionFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
 ): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort)
 
-/** Lightweight model backup chain; SameAsMain excludes the main configuration itself based on this valid main model. */
+/** Lightweight model backup chain; SameAsMain excludes the main configuration itself based on the valid main model. */
 fun ProviderStore.lightFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
@@ -273,24 +273,24 @@ fun ProviderStore.mainProviderId(mainOverride: ModelChoice? = null): String? =
 
 internal fun ProviderStore.headers(sessionHeader: String?, session: ModelSession) = ClientHeaders.of(userAgent, sessionHeader, session)
 
-/** Requests that do not belong to any conversation (such as voice transcription) bring a header to this company: client ID, and use a new session number if the session header is declared. */
+/** Requests that do not belong to any conversation (such as voice transcription) are given to this company with a header: client identifier, declaring the session header to use a new session number. */
 fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh())
 
-/** If the model specifies the interface separately, select the adapter according to its protocol and use its address; otherwise, use the configured interface type and address. Keys are all from service providers. */
+/** The model specifies a separate interface, selecting adapters according to its protocol and using its address; Otherwise, according to the configured interface type and address. All keys are from the service provider. */
 /**
- * The first four protocols are required. The upper limit of replies ([ClientSetup.maxOutputTokens], used for short replies for connection tests and active capabilities) is only for Messages (required in the first place)
- * and generateContent;The undelivered one, by the adaptor's own method.([OutputLimit]):Model response cap from built-in model information([ModelFacts.outputTokens],
- * Check by service provider address) In the supplementary capabilities, four adapters and context reservations use it.
- * If the read timeout ([ClientSetup.readTimeoutSeconds]) is configured, the client (shared connection pool and proxy) is derived according to it, and the slow local inference can be adjusted (#295);
- * If not configured, use global default (120 seconds). Derivation only occurs once when building a model and does not affect other models.
- * Each adapter is covered with [PageValues.rendering]: The value filled in the target on the applet page is stored as the original word with an invisible mark, and is packaged into untrusted data here before being sent to the service provider.
+ * The first four protocols of the request are carried alike. Reply limit ([ClientSetup.maxOutputTokens], short replies for connection tests and proactive abilities) only for Messages (required by default)
+ * and generateContent; If not, follow the adapter's own method ([OutputLimit]): The model's recovery limit is based on the built-in model data ([ModelFacts.outputTokens],
+ * Check by service provider address) In the supplementary capability, all four adapters and context reservations use it.
+ * Read timeout ([ClientSetup.readTimeoutSeconds]) configured to derive client (shared connection pool and proxy), slow local inference adjustable (#295);
+ * If not configured, use global default (120 seconds). Derivation only occurs once during model construction and does not affect other models.
+ * Each adapter is wrapped outside [PageValues.rendering]: On the mini application page, the target value is stored as an invisible original word, and before sending to the service provider, it is wrapped here as untrusted data.
  */
 internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel =
     PageValues.rendering(adapter(cfg, apiKey, endpoint, setup))
 
 private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
     val (kind, adapterBase) = adapterFor(cfg, endpoint)
-    // Current address of the subscriber (possibly changed at login) with the configuration stored when added
+    // The current address of the service provider used for subscription login (may have been changed during login), and the configuration stores the address from when it was added
     val baseUrl = if (cfg.kind == ProviderConfig.Kind.Xai) {
         provider(cfg.providerId)?.baseUrl?.takeIf { it.isNotBlank() } ?: adapterBase
     } else adapterBase

@@ -14,23 +14,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Open App/Share/Link: Launch to the virtual screen, wait for it to come to the foreground, and the system will ask which selection box to open.
- * Fields and methods of shared [AndroidScreen] are accessed via [screen] backreferences.
+ * Open App / Share / Link: Launch to the virtual screen, wait for it to go to the front end, and when the system asks which option to open, select which one.
+ * Fields and methods sharing [AndroidScreen] are accessed by reference after [[screen].
  */
 internal class AppOpening(private val screen: AndroidScreen) {
 
     suspend fun openApp(packageName: String, cold: Boolean): ActionResult = open(packageName, null, cold)
 
     /**
-     * Open the copy installed in another user [userId] (the caller first checked by [appCopies]): Before starting the built-in assistant, check again according to the same rule whether the user can use the copy.
-     * This is not a copy_not_found; this is the only one that you can use or start cold. [userId] is the same as [openApp] when you use ULTRON-PRO as your own user.
+     * Open the one installed in another user [userId] (the caller first checked [appCopies]): before starting the built-in assistant, check again to see if that user can use it again,
+     * It cannot be used as a copy_not_found; Occupancy and cold start are only considered in this one. [userId] is the value of ULTRON-PRO's own user when equal to [openApp].
      */
     suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult =
         open(packageName, userId.takeIf { it != AndroidScreen.myUser }, cold)
 
     /**
-     * Wait for other tasks to be released [packageName] (wait when the model opens it): Release means that there is no longer it on other screens, and there are no other tasks occupying it in the occupation registration.
-     * Only makes sense when running parallel tasks, otherwise no other tasks will compete with it.
+     * Wait for other tasks to release [packageName] (when the model opens it, wait is enabled): Releasing means it is no longer on the other screen, and there are no other tasks occupied in the occupancy register.
+     * It only makes sense when doing parallel tasks; otherwise, there is no other task to compete with.
      */
     suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait {
         if (!screen.checkOtherTasks) return AppWait.Unsupported
@@ -40,23 +40,23 @@ internal class AppOpening(private val screen: AndroidScreen) {
         }
     }
 
-    /** This bag is on another screen of ULTRON-PRO (other task in hand) at this time. */
+    /** This package (the [user] one) is currently open on another screen of the ULTRON-PRO (in the hands of another task). */
     internal fun onOtherDisplay(packageName: String, user: Int?): Boolean {
         val other = runCatching { if (user == null) screen.shell.displayOfPackage(packageName) else screen.shell.displayOfPackageInUser(packageName, user) }.getOrDefault(-1)
         return other >= 0 && other != screen.display.current?.displayId
     }
 
-    /** The common part of [openApp] / [openAppCopy]; if [user] is empty, it is the original share. */
+    /** [openApp] / [[openAppCopy] common part; [user] To be empty is the original portion. */
     internal suspend fun open(packageName: String, user: Int?, cold: Boolean): ActionResult = withContext(Dispatchers.IO) {
-        // The same App cannot be on two screens: the system will move the whole mission, which is the same as taking it from another mission. Two, each one
+        // The same app cannot be on two screens at the same time: the system will move the entire task over, effectively taking it from another task. Loaded with two portions, each is considered its own
         if (screen.checkOtherTasks) {
             if (onOtherDisplay(packageName, user)) return@withContext AndroidScreen.IN_USE_BY_OTHER
             if (!(if (user == null) screen.reserve(packageName) else screen.reserveCopy(packageName, user))) return@withContext AndroidScreen.IN_USE_BY_OTHER
         }
-        // Open the top window: it could have emerged after this opening (the same selection box was last not selected and once opened)
+        // The topmost window before opening: only the selection box that appears after opening it may be triggered by this opening (if not selected last time and reopened again, it remains the same selection box).
         val before = if (screen.hasDisplay) screen.topWindowPackage().takeIf { it != screen.chooserPackage } else null
         val id = screen.display.get().displayId
-        // The image starts with this start: later screenshots, recognitions, and then frame (see FrameFreshness)
+        // Image freshness is calculated from this startup: subsequent screenshots and only frames that have arrived after this one (see FrameFreshness)
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, user)
         fun launch() = when {
@@ -79,15 +79,15 @@ internal class AppOpening(private val screen: AndroidScreen) {
             ShellService.START_USER_NOT_ALLOWED -> return@withContext ActionResult.Failed(AndroidScreen.COPY_NOT_FOUND)
             else -> return@withContext ActionResult.Failed("launch_failed")
         }
-        // The same App just goes back to the static page, and the old frame is still the current image; cold startup, another user, or App must wait for the new frame.
+        // The same app may only return to an existing static page without a new frame; the old frame remains the current frame; Cold starts, another user, or app changes must wait for new frames.
         val needsNewFrame = cold || user != null || before != packageName
         awaitOpened(packageName, before, hint = if (code == ShellService.START_OK_COLD_IGNORED) AndroidScreen.HINT_COLD_IGNORED else null, user = user,
             launchedAt = if (needsNewFrame) startedAt else 0L)
     }
 
     /**
-     * Share the text to [packageName]: Like [openApp], the screen is created only when it is used for the first time. It will not be opened when the user is using it on the home screen. After opening, it will also wait for it to come to the foreground.
-     * The recognition system asks which one to open. This App does not accept text sharing as cannot_share. Only the sharing page is opened, and the model clicked on that page is not posted.
+     * Share text to [packageName]: just like [[openApp], only create the screen the first time you use it; if the user is on the home screen and don't open it, after opening it you wait for it to go to the foreground.
+     * The system asked which one to open. This app does not accept text sharing as cannot_share. Only open the share page; whether to send or not is the model click on that page.
      */
     suspend fun shareText(packageName: String, text: String): ActionResult = withContext(Dispatchers.IO) {
         if (screen.checkOtherTasks) {
@@ -115,19 +115,19 @@ internal class AppOpening(private val screen: AndroidScreen) {
     val canShareImage: Boolean get() = screen.shareImageFile != null
     val canShareVideo: Boolean get() = screen.shareVideoFile != null
 
-    /** Hand over the audio to the target App, see [shareFile] for the process; the audio first changes from [AndroidScreen.shareAudioFile] to content URI. */
+    /** Send the audio to the target app; see [shareFile]; Audio first changes from [AndroidScreen.shareAudioFile] to a content URI. */
     suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult =
         shareFile(screen.shareAudioFile, packageName, path, text)
 
-    /** Same as [shareAudio], except that the image is given to the target App. */
+    /** Same as [shareAudio], just hand the image to the target app. */
     suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult =
         shareFile(screen.shareImageFile, packageName, path, text)
 
-    /** Same as [shareAudio], except that the video is handed over to the target App. */
+    /** Same as [shareAudio], but only hands the video over to the target app. */
     suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult =
         shareFile(screen.shareVideoFile, packageName, path, text)
 
-    /** The same open/occupy/wait process as [shareText]; the file first changes from [resolve] to content URI (null without this capability). Only open the sharing page and do not send it. */
+    /** The same open/occupy/wait process as [shareText]; The file first changes from [resolve] to a content URI (without this capability, it is null). Only open the share page, do not post. */
     private suspend fun shareFile(
         resolve: (suspend (path: String) -> ShareableFile?)?,
         packageName: String,
@@ -158,9 +158,9 @@ internal class AppOpening(private val screen: AndroidScreen) {
     }
 
     /**
-     * Open the compatibility self-test page of ULTRON-PRO on the ULTRON-PRO screen ([intent] specifies the component; only for compatibility self-test). That page is only open to shell-level callers.
-     * Let the built-in assistant boot directly to this screen as a shell (the assistant only recognizes this component); shell startup is not restricted by the background startup page, and it does not matter whether ULTRON-PRO is in the foreground or not.
-     * Then wait for it to reach the top of the ULTRON-PRO screen like [openApp]; build the screen when using it for the first time.
+     * Open the ULTRON-PRO compatibility self-test page on the ULTRON-PRO screen ([intent] specifies the component; For compatibility self-check only). That page is only open to callers at the shell level,
+     * Give it to the built-in assistant to launch directly to this screen as a shell (the assistant only recognizes this component); Shell startup is not restricted by the background startup page; ULTRON-PRO is the same whether it is in the foreground or not.
+     * Then, just like [openApp], wait for it to reach the top of the ULTRON-PRO screen; Screen setup on first use.
      */
     suspend fun openOwnPage(intent: Intent): ActionResult = withContext(Dispatchers.IO) {
         val before = if (screen.hasDisplay) screen.topWindowPackage().takeIf { it != screen.chooserPackage } else null
@@ -175,8 +175,8 @@ internal class AppOpening(private val screen: AndroidScreen) {
     }
 
     /**
-     * After startup is issued: wait until [packageName] reaches the top of the ULTRON-PRO screen, or the system asks which one to open first ([before] is the package where the top window is before startup).
-     * [sharing]: This time it is sharing (when the app has several sharing pages, the system asks which one to use, and the App name may not be included in the options): the window with the system package at the top is also counted as asking.
+     * After startup issuance: wait for [packageName] to reach the top of the ULTRON-PRO screen, or the system will first ask which one to open ([before] is the package containing the top window before startup).
+     * [sharing]: This time it's sharing (when the app has several sharing pages, the system asks which one to use; the options may not include the app name). The top window switched to a system package also counts as a question.
      */
     internal suspend fun awaitOpened(
         packageName: String, before: String?, hint: String?, sharing: Boolean = false, user: Int? = null, launchedAt: Long = 0L,
@@ -185,67 +185,67 @@ internal class AppOpening(private val screen: AndroidScreen) {
         screen.targetPackage = packageName
         screen.chooserPackage = null
         screen.requestedUser = user
-        // Protect all return paths (including the system selector) from the waiting window to the top, not only the last successful path blocks old frames.
-        // The App static page can be used without new frames, but not as a means of removing protections that were not released from the previous frame.
+        // All return paths (including system selectors) are protected from the wait window to the top, not only the last successful path blocking old frames.
+        // Static pages in the same app can be removed without waiting for a new frame, but this cannot be used to clear protection that has not been lifted by the previous frame.
         if (launchedAt > 0) screen.frameGuardSince = launchedAt
-        // Only if it is true that the original page is still in place can the original static frame be used after failure; new frames are still required when the page has been cut or changed.
+        // Only if the original page is indeed still on the page can the original static frame be used again after failure; You must wait for a new frame even when cutting or switching pages.
         fun clearGuardIfUnchanged() {
             val now = screen.foregroundTaskPackage() ?: ScreenReader.topPackage(screen.windows())
             if (now == before && screen.treeHash() == beforeTree) screen.frameGuardSince = null
         }
-        // Open: The top task on the ULTRON-PRO screen is it (returns the most accessible window when asked for a task); the user's task is to specify which one is to be given
+        // Open: The top task on the ULTRON-PRO screen is this (if you can't get a task, return to the top window accessible to read); When a task is specified, it must be the user's task
         fun launched(): Boolean = (screen.foregroundTaskPackage()?.let { it == packageName } ?: (ScreenReader.topPackage(screen.windows()) == packageName)) &&
             (user == null || screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)).let { it < 0 || it == user })
         fun picker(): String? = if (sharing) screen.systemPickerOf(packageName, before) else null
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
-        // The system asks which one to open, App will not go to the front desk by itself: see the selection box and wait
+        // The system first asks which app won't go to the foreground when opened: when it sees the selection box, it stops waiting and waiting
         while (!launched() && screen.chooserOf(packageName, before) == null && picker() == null && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
         screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
         val onTop = launched()
         val task = if (onTop) screen.shell.topTaskId(screen.displayId) else -1
         screen._target.value = AndroidScreen.TargetApp(packageName, task, if (task >= 0) screen.userOf(task) else user ?: -1)
         if (!onTop && user != null) {
-            // The other one, the system asks which one to open: one by one, which one to pick up, not the model
+            // You want another one, but the system first asks which one to open: you click each option one by one, identify which one you open, and don't let the model guess
             if (chooserTargets(packageName, before) != null) return resolveCopyChooser(packageName, user, before, hint)
                 .also { if (it is ActionResult.Failed) clearGuardIfUnchanged() }
-            // It's the other part of the App that came out: the one that failed, not the one that was wanted
+            // The one that comes out directly is the other copy of the app: the one that fails and doesn't treat it as the desired one
             if (screen.foregroundTaskPackage() == packageName) return copyNotOpened(user, screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)))
                 .also { clearGuardIfUnchanged() }
         }
-        // The system is asking which one is open.(App I've got two of them.):It's open.,Wait for the model selection;Finish App To the front desk.,Then the movement became a target.
-        // The system window (permission box) covered when the App is at the top is not counted
+        // The system asks which one to open (two copies installed in the app, etc.): count as open, wait for the model to choose; After selecting an app, go to the front end, and then recognize it as usual for subsequent actions.
+        // System windows (permission boxes) covered when the app is at the top do not count
         if (!onTop) screen.chooserOf(packageName, before)?.let { first ->
-            // I asked how many I had to pretend to be when I first met, so I could mark which was the other one
+            // The first time I encountered it, I asked how many portions I had packed so I could mark which one was the other
             if (screen.profiles == null) screen.otherProfiles()
             val choice = screen.chooserOf(packageName, before) ?: first
             screen.chooserPackage = choice.packageName
             return screen.ok().copy(chooser = choice, appSwitched = null, switchedByTarget = false)
         }
-        // The system asks which share page to use this App: it's also open, and then the model is selected
+        // When sharing, the system asks which page you use from this app: It's also open, wait for the model to choose
         if (!onTop) picker()?.let { pkg ->
             screen.chooserPackage = pkg
             return screen.ok(hint = AndroidScreen.HINT_SHARE_PICKER).copy(appSwitched = null, switchedByTarget = false)
         }
-        // Tell me the truth if you don't open it, and tell me what's at the top of the list
+        // If you don't open it, just tell the truth, and clearly state what is at the top at this moment; if not, it won't be reported as successful
         if (!onTop) {
             clearGuardIfUnchanged()
             val now = screen.foregroundTaskPackage() ?: ScreenReader.topPackage(screen.windows())
-            // The other one, the top one, the other one from App
+            // You want another copy, but at the top is another copy from this app
             val copy = if (user != null && now == packageName) " (a different copy of the app)" else ""
             return ActionResult.Failed("app_not_in_front", hint = now?.let { "In the foreground now: $it$copy." } ?: "Nothing came to the foreground.")
         }
-        // The tree is stable only when the window is at its top and the picture may not be synthesized: when the first frame is set after the start, if not, the old frame will be stopped
-        // Don’t hand over the residual image left in the buffer of the previous screen to the model as the opened screen this time (issue #253)
+        // Tree stabilization is just the window at the top; the image may not be composited yet: wait for the first frame after this startup; If you can't wait, keep blocking the old frame,
+        // Do not leave the previous screen's afterimage in the buffer as if the current opened image is handed over to the model (issue #253)
         if (launchedAt > 0) screen.awaitFrameAfter(launchedAt)
-        // It's open, but the other one is covered in it (authority bullet window, account selection): who, as it says, is still open
+        // It opened, but the window of another package was covered (permission popup, account selector): honestly, who it was? It was still opened
         val cover = ScreenReader.topPackage(screen.windows())?.takeIf { it != packageName }
         return screen.ok(hint = hint).let { if (cover != null) it.copy(coveredBy = cover, appSwitched = null, switchedByTarget = false) else it }
     }
 
     /**
-     * What I want is the copy from another user [user], but the system asks which one to open on the ULTRON-PRO screen (the options may have exactly the same names, so it’s hard to tell which one is which):
-     * Each point-by-point option, when you open up, read the top user; open the one you want. It's not just a return to the backstage
-     * Open it again, click it. It's not. It's not. copy_not_opened, which one is it?
+     * I want the other copy from user [user], but the system asks which one to open on the ULTRON-PRO screen (the options might have exactly the same name, so it's hard to tell which one is which):
+     * Click the options one by one, wait for them to open, and read the user belonging to the top task; The one you want is opened. Or just press back once to send it back to the background (that might be the task the user has in hand,
+     * Don't end it), open it again, and click the next one. Tried it all but still failed. copy_not_opened it was a real failure, tell me which one you got the ticket; Don't take the wrong share as success.
      */
     internal suspend fun resolveCopyChooser(packageName: String, user: Int, before: String?, hint: String?): ActionResult {
         fun topTask() = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
@@ -276,7 +276,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
             if (runCatching { screen.shell.startAppInUser(screen.displayId, packageName, user, false) }.getOrDefault(ShellService.START_ERROR) != ShellService.START_OK) break
             val until = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (chooserTargets(packageName, before) == null && SystemClock.uptimeMillis() < until) {
-                // This time, I'm gonna go straight to the one I asked for
+                // This time, he directly ordered the requested portion
                 opened()?.let { return it }
                 delay(AndroidScreen.POLL_MS)
             }
@@ -284,7 +284,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         return copyNotOpened(user, shown)
     }
 
-    /** The requested copy [user] has not been opened; [shown] is the user to whom the opened copy belongs (null/negative number if it is not opened or cannot be read). */
+    /** The one I asked for [user] was not opened; [shown] is the user who opened the copy (if not opened or unread, it is null / negative). */
     internal fun copyNotOpened(user: Int, shown: Int?): ActionResult.Failed {
         val what = when {
             shown == null || shown < 0 -> "Nothing from the app came to the front."
@@ -294,7 +294,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         return ActionResult.Failed(AndroidScreen.COPY_NOT_OPENED, "$what Requested: the copy in user $user.")
     }
 
-    /** When the system asks which one to open on the ULTRON-PRO screen, the center point of those options (pixels on the screen, the same options one after another); if it is not asking, it is null. The recognition method is the same as [chooserOf]. */
+    /** When the system asks which option to open on the ULTRON-PRO screen, the center point (screen pixels, same option in order); Not asking for null. Recognition is the same as [chooserOf]. */
     internal fun chooserTargets(packageName: String, before: String?): List<Pair<Int, Int>>? {
         val w = ScreenReader.contentWindows(screen.windows()).firstOrNull { it.root != null } ?: return null
         val pkg = w.root?.packageName?.toString() ?: return null

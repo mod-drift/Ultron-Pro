@@ -36,7 +36,7 @@ class ChannelGroupMentionsTest {
     }
 
     @Test
-    fun `a mention with nothing after it is bare, anything carried makes it a request`() {
+    fun `a mention with nothing after it is bare anything carried makes it a request`() {
         // All channels remove the text after @: only @ is ignored, and the words, attachments or references are collected as usual
         val bare = ChannelGroupMentions.extractUserIdMention("<@123>  ", "123")!!
         assertTrue(ChannelGroupMentions.isBareMention(bare, hasAttachments = false, quotesMessage = false))

@@ -15,13 +15,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
 /**
- * Mobile phone data capabilities: Directly read and write text messages, call records, contacts, calendar, health, media, clipboard, system settings, App management, etc. without going through an interface.
- * Permissions are granted once to ULTRON-PRO by the built-in assistant (shell identity), and then the standard interface is used; the things that are only available in the shell (background clipboard, some switches) are done by the assistant each time.
- * Report permission_missing truthfully when permission cannot be obtained for a certain item, and the original interface operation method can still be used.
+ * Mobile data capabilities: Directly read/write SMS, call logs, contacts, calendar, health, media, clipboard, system settings, app management, and more, without going through the interface.
+ * Permissions are granted once by the built-in assistant (shell identity) for ULTRON-PRO, followed by the standard interface; Only the shell has it (background clipboard, some switches) and is done by the assistant each time.
+ * When a certain item cannot obtain permission, it truthfully reports permission_missing, and the original interface operation still works.
  */
 const val PHONE_DATA = "phonedata"
 
-/** Which type of data to read; App distributes according to these names. */
+/** which type of data to read; Distribute by these names on the App side. */
 object PhoneDataKinds {
     val read = listOf(
         "sms", "sms_code", "sms_thread", "call_log", "contacts", "contact", "calendar", "health", "media",
@@ -31,15 +31,15 @@ object PhoneDataKinds {
         "sms_insert", "sms_mark_read", "sms_delete", "call_log_delete", "contact_save", "contact_delete",
         "calendar_save", "calendar_delete", "health_write", "clipboard", "system_setting", "toggle", "app", "screen",
     )
-    /** Delete a text message, call history, contact, schedule: Cannot take it back, but do it without asking (note it in the approval record). */
+    /** Delete a text message, call log, contact, or schedule: can't be recovered, but follow the instructions without asking (note this in the approval record). */
     val irreversible = setOf("sms_delete", "call_log_delete", "contact_delete", "calendar_delete")
-    /** Uninstall and clear all data of an App: reset and clear one category, ask the user first every time. */
+    /** Uninstall or clear all data from an app: reset or clear the data, always asking the user first. */
     val resetAppOps = setOf("uninstall", "clear_data")
 }
 
 /**
- * Implemented on App side. The parameters are handed over to the App as they are (the tool has verified the kind); the result is JSON for the model, and when it fails, it is
- * `{"ok":false,"error":Code,"message":...}`. The result tape of writing before/after/changed/verified(Write back check)。
+ * Implemented on the app side. Submit the parameters to the app as is (the tool has already checked kind); The result is given to the model's JSON, and on failure, it is 
+ * '{"OK":false,"error":Code,"message":...} `。 The write result includes before/after/changed/verified (read back after writing and verified).
  */
 interface PhoneDataPort {
     suspend fun read(kind: String, args: JsonObject): JsonObject
@@ -48,14 +48,14 @@ interface PhoneDataPort {
 }
 
 /**
- * Copy the item (id or content:// uri) found by phone_data_read kind=media into /workspace/inbox/ of [workspace],
- * Go with the same permission as read media; returns the actual workspace path and number of bytes.
+ * Copy an item found by phone_data_read kind=media (id or content:// URI) into /workspace/inbox/ in [workspace],
+ * Walking and reading media have the same permission; Returns the actual workspace path and number of bytes.
  */
 fun interface MediaImporter {
     suspend fun import(id: String, workspace: String): DeviceFileImport
 }
 
-/** [mediaTools]: Tools provided by the assembly layer that need to be used in the sandbox at the same time (copy_media_to_workspace) are provided only when [media] is present. */
+/** [mediaTools]: Tools (copy_media_to_workspace) provided by the assembly layer that require sandbox use, only given when [media] is available. */
 internal class PhoneDataCapability(val port: PhoneDataPort, val media: MediaImporter? = null,
     private val mediaTools: List<AgentTool> = emptyList()) : Capability {
     override val id = PHONE_DATA
@@ -102,7 +102,7 @@ private val commonProps = mapOf(
 
 internal object PhoneDataRead : PhoneDataTool {
     override val verb = Verb.PhoneDataRead
-    override val label = "Read mobile data"
+    override val label = "Read phone data"
     override val risk = Risk.Read
     override val entry = Entry.Opens
     override val def = ToolDef("phone_data_read", Prompts.tool("phone_data_read"), mapOf(
@@ -122,7 +122,7 @@ internal object PhoneDataRead : PhoneDataTool {
 
 internal object PhoneDataWrite : PhoneDataTool {
     override val verb = Verb.PhoneDataWrite
-    override val label = "Modify mobile data"
+    override val label = "Modify phone data"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -158,7 +158,7 @@ internal object PhoneDataWrite : PhoneDataTool {
 
 internal object SmsSend : PhoneDataTool {
     override val verb = Verb.SmsSend
-    override val label = "Sending messages"
+    override val label = "Send text messages"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -168,7 +168,7 @@ internal object SmsSend : PhoneDataTool {
         "sim" to str("Optional SIM subscription id from phone_data_read kind=device_status; leave out for the default SIM."),
     ), listOf("to", "text"))
 
-    /** If you send it out and cannot take it back, just do it without asking (note it in the approval record). */
+    /** If you send it and can't be retrieved, just follow it without asking (note it in the approval record). */
     override fun approvalRisk(args: JsonObject) = ApprovalRisk(ActionRisk.Irreversible)
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {

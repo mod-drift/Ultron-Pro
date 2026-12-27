@@ -76,9 +76,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Glass capsule input bar: Left +, sent to right (ash when empty); one more stop while running, and supplementary messages are placed above the input bar.
- * Chat in the foreground: What the front desk is doing is drawn under the round in the conversation ([deskTaskCards]); when the card rolls out of the screen, there is a line of prompts above the input field ([DeskPill]), and the input field will not become busy due to background tasks.
- * + Opens the functionality panel ([onPlus], list of which is raised from the bottom of the dialogue page). The attachment to be distributed is in the top row of the input bar ([PendingTray]).
+ * Glass capsule input bar: left side with "+", right side to send (grayed out when no content is available); Tasks have an extra stop while running, and supplementary messages are first placed above the input bar.
+ * Chat Front Desk: Tasks handled by the front desk are drawn below the round in the conversation ([deskTaskCards]); When the card rolls out of the screen, a line above the input bar prompts ([DeskPill]), so the input bar does not get busy due to background tasks.
+ * Press "+" to open the function panel ([onPlus], the dialog page displays a list rising from the bottom). Attachments to be sent are listed in a row above the input bar ([PendingTray]).
  */
 @Composable
 internal fun Composer(
@@ -89,17 +89,17 @@ internal fun Composer(
     hasHistory: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
-    /** The front desk is replying or the thing it dispatched is still running: the same as [ComposerMode.Busy], the right side is stopped when there is no word. */
+    /** The front desk is replying or sending something still running: just like [ComposerMode.Busy], when there is no message, the right side is stopped. */
     working: Boolean = false,
-    /** This dialogue explicitly queues the next thing that has not yet started. */
+    /** This dialogue is clearly queued and the next item hasn't started yet. */
     queued: List<com.wangzan101.ultronpro.task.QueuedFollowUp> = emptyList(),
     onQueueActions: (com.wangzan101.ultronpro.task.QueuedFollowUp) -> Unit = {},
     onCancelQueued: (String) -> Unit = {},
     onEditQueued: (String) -> Unit = {},
     onStartQueued: () -> Unit = {},
-    /** The sandbox is "+" when ready; the light is a functional panel. */
+    /** When the sandbox is ready, there is a "+"; Open it to the function panel. */
     onPlus: (() -> Unit)? = null,
-    /** The attachments are enabled but cannot be added at this time. */
+    /** Attachments are enabled but cannot be added at this moment: "+" is still there, just click to give a prompt. */
     attachBlocked: Boolean = false,
     attachments: List<PendingAttachment> = emptyList(),
     importing: Boolean = false,
@@ -107,53 +107,53 @@ internal fun Composer(
     overLimit: Int = 0,
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
-    /** The main model entrance of this dialog above the input box. */
-    /** The list of quotes to be sent above the input box; each item has a small strip, remove the ×, and write comments on the bottom line. */
+    /** The main model entry for this dialog above the input box. */
+    /** The list of pending references above the input box; Each line is a small one, × remove it, and write a comment on the bottom line. */
     quote: QuoteMessage.Quotes? = null,
     onRemoveQuote: (Int) -> Unit = {},
     onNoteQuote: (Int, String) -> Unit = { _, _ -> },
     /** Active in-place message edit session, if any. */
     editing: EditingMessage? = null,
     onCancelEdit: () -> Unit = {},
-    /** This dialogue singles out the small label next to the + when the model is used; it is not shown when the default model is used. */
+    /** This dialog selects the small label next to the "+" when selecting the model separately; Not displayed when using the default model. */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
     onResetMainModel: () -> Unit = {},
     editRequest: Int = 0,
-    /** The screen of the content behind the input field; when it is null, the input field will not be blurred and will have an opaque background. */
+    /** The screen of the content layer behind the input bar; When null, the input field is not blurred and uses an opaque background. */
     haze: HazeState? = null,
     reduceMotion: Boolean = false,
-    /** Input box focus state change: the empty dialogue example advances and retreats synchronously with it, without waiting for the animation of closing the keyboard to finish. */
+    /** Input box focus on state changes: An example of an empty dialogue synchronizes with it, without waiting for the keyboard animation to finish. */
     onFieldFocusChanged: (Boolean) -> Unit = {},
-    /** Press and hold to speak to open a session from here; when null, the input box can only be typed. */
+    /** Hold down and speak to start a conversation here; When null, the input box can only be typed. */
     voice: VoiceSource? = null,
-    /** The finished word; the caller attaches it to the existing word and does not send it automatically. */
+    /** The words that have been spoken; The caller appends it after an existing word and does not send it automatically. */
     onVoiceText: (String) -> Unit = {},
-    /** Untie the words that are finished in the "Listen" card ("Leave Send"): the words that are already on the caller's interface are sent directly. There is no "Leave Send" when they are not given. */
+    /** Release the word spoken on the "Listen" card ("Release Send Off"): The caller immediately sends it after the existing word. When not given, there is no "release send." */
     onVoiceSend: ((String) -> Unit)? = null,
-    /** "Not yet" in "no voice input": to select the transtext in the settings. */
+    /** In 'Voice input not yet available', select 'Go to Select': go to Settings and select 'Convert to Text'. */
     onPickSpeech: () -> Unit = {},
-    /** The "download offline voice pack" in "not yet": to the page of the offline voice pack. */
+    /** In 'Still can't do voice input', go to the 'Download offline voice pack' page. */
     onOpenVoicePacks: () -> Unit = {},
-    /** Handset button: Enter voice call; not displayed when null. */
-    /** The mission is to whom to say what to say when running: "Plug in to..." on top of the card. */
+    /** Earpiece button: Enter voice calls; Not displayed when null. */
+    /** Who to give the quest to say while running: the top of the card says, "Interject to '...'". */
     steerTarget: String? = null,
-    /** True when pressing to speak: the dialogue content will be blurred. */
+    /** Set to true when speaking: the dialogue will blur along with it. */
     onVoiceHolding: (Boolean) -> Unit = {},
     sendFromIme: Boolean = false,
     draftKey: String? = null,
-    /** A few things that are being processed at the front desk and the card is not on the screen at the moment: there is a line of prompts above the input field. */
+    /** For the items currently being processed at the front desk or whose cards are not on the screen, if available, a line will appear above the input bar. */
     deskHidden: List<com.wangzan101.ultronpro.core.frontdesk.DeskTaskView> = emptyList(),
-    /** Click that line to prompt: roll back the card for that matter. */
+    /** Click the prompt: Go back to the card for that matter. */
     onTaskOpen: (String) -> Unit = {},
 ) {
     val c = UltronProTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
-    // Bottom fades from the bottom to transparency, and the input bar is the glass floating above
+    // The bottom fades from the page background to transparent, and the input bar is a glass floating above
     val fade = remember(c) { Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), 0.25f to c.bg, 1f to c.bg) }
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
-    // Keep '+ 'as an attachment on-line; no more time than hint, no panel
+    // Keep the "+" button when the attachment function is enabled; At this moment, no overtime, only a prompt will appear, without expanding the panel
     val showAttach = (onPlus != null || attachBlocked) && editing == null
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
@@ -161,7 +161,7 @@ internal fun Composer(
     val field = remember { FocusRequester() }
     val ime = WindowInsets.ime
     val nav = WindowInsets.navigationBars
-    // Untie, send, send, send, send, like the sending key
+    // "Release Send" is sent directly, just like the send key
     val vh = androidx.compose.runtime.key(draftKey) { rememberVoiceHold(voice, onVoiceText, onVoiceSend?.let { send -> { text -> send(text) } }) }
     val vState = voiceState(vh)
     val voiceHolding = vh?.holding == true
@@ -172,13 +172,13 @@ internal fun Composer(
             keyboard?.show()
         }
     }
-    // Enter the word to be used for focus, paste (suspension, split, real keyboard) for long focus periods; enter a hand gesture to hold down the speech in the frame without focus
+    // Input box focus duration press allows the system to select and paste words (the same applies to floating, split, and physical keyboards); When not focused, the input box is covered with a layer of gestures that hold the speaking button
     val voiceGesture = vh != null && (!fieldFocused || voiceHolding)
-    // Keyboard from impact to close (return key, keyboard owns): The input frame follows the focus and can hold down the speech. Only the changes in the keyboard are observed, and the real keyboard (never pops up) is unaffected
+    // From the keyboard to the back key (the keyboard's own collapse): the input box loses focus but can still hold and speak. Only the keyboard changes; the physical keyboard (which never pops up) is unaffected
     LaunchedEffect(ime, density, vh != null) {
         if (vh == null) return@LaunchedEffect
         var wasUp = false
-        // Some input methods are short-lived at 0 heights when animation, cutting the candidate field: loss of focus will remove the typing box and it will last a while
+        // Some input methods briefly report height 0 when animating or switching candidate bars: if the focus is about to go off, the typing box will be closed, and the closing will take a while to count
         snapshotFlow { ime.getBottom(density) > 0 }.collectLatest { up ->
             val dropped = wasUp && !up
             wasUp = up
@@ -188,7 +188,7 @@ internal fun Composer(
             }
         }
     }
-    // Enter a word change outside the box (fill in, click an example) and put the cursor at the end, and then say or hit it all back
+    // When the words outside the input box change (after speaking, enter them and click the example), place the cursor at the end, and continue to say or type again is always at the end
     var fieldValue by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     val shownValue = if (fieldValue.text == text) fieldValue else TextFieldValue(text, TextRange(text.length))
     Box(
@@ -236,12 +236,12 @@ internal fun Composer(
                 VoiceFloat(vh, vState, title, haze, reduceMotion)
             }
             Box(Modifier.fillMaxWidth()) {
-            // Solid card: Transparent glass will appear in two colours at the bottom of the line behind the two lines, and the entry column will not be broken by Gaussian
+            // Solid back card: When the semi-transparent glass backing the two rows of the backing does not match, two colors will appear; the input field should not follow Gaussian blur
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
-                // Empty (no clicks, no words, no attachments to quotes): + / tip / microphones sent; dots in or two lines changed:
-                // First line pure input, second line button, wordless buttons, and undisturbed. The same input box moves only and the switch does not lose focus
+                // When empty (no click, no text, no attachments to cite), one line: + / Prompt / Microphone / Send; Click in or there will be two lines of text:
+                // The first line is pure input, the second line is buttons, and no matter how many words there are, the button arrangement remains unchanged. The same input box only moves position; switching does not lose focus
                 val chipShown = mainModel.available && mainModel.label != null && (mainModel.override != null || mainModel.fallback)
                 val oneLine = !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null && !chipShown
                 ComposerLayout(oneLine, reduceMotion, Modifier.weight(1f)) {
@@ -267,7 +267,7 @@ internal fun Composer(
                                 if (ready) onSend()
                             }) else KeyboardActions.Default,
                         )
-                        // Service providers untie and turn: enter the box and circle, and then fill in the good word
+                        // After the service provider releases, circle the 'Convert' input box and fill in the converted characters
                         if (converting) VoiceConverting(Modifier.align(Alignment.CenterStart))
                         if (voiceGesture && vh != null) {
                             Box(Modifier.matchParentSize().holdToTalk(vh) { field.requestFocus(); keyboard?.show() })
@@ -292,7 +292,7 @@ internal fun Composer(
                         MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Permanent: Hold down, click a hint (without the engine, click the description page); long-click input box to select the word for the system when the keyboard comes out
+                        // Microphone remains: Press and hold to listen, tap to prompt hold (if the engine is unavailable, the manual page will pop up directly); After the keyboard appears, long press the input box to leave the system to select words
                         if (vh != null) {
                             val hint = stringResource(R.string.voice_hold_to_talk)
                             Box(
@@ -302,7 +302,7 @@ internal fun Composer(
                                 Icon(UltronProIcons.Mic, hint, Modifier.size(UltronProSize.Icon), tint = c.ink)
                             }
                         }
-                        // Stop without words while working (mission running, ULTRON-PRO talking or dispatching); stop writing and send to ULTRON-PRO if you send
+                        // Stop when you have no words when you are working (tasks are running, ULTRON-PRO is replying or dispatching tasks); Write and stop, give way to sending, and send to ULTRON-PRO
                         if ((busy || working) && !canSend) {
                             Box(
                                 Modifier.size(UltronProSize.IconButton).clip(CircleShape)
@@ -313,7 +313,7 @@ internal fun Composer(
                             }
                         }
                         if (!(busy || working) || canSend) {
-                            // White arrows (main operation) can be black-drop at the time of hair; empty ash-dispatch is the main action, empty-state is also vertebrae and +/ canals are splitting, but the grey arrows are not available. All use token, dark theme automatically reverses
+                            // When activated, black background with white arrow (main operation); Empty input with gray background and gray arrows—sending is the main action, and the empty state also has a rounded background and +/microphone pull levels, but the gray arrow indicates it is not yet available. All tokens are used, and dark themes are automatically reversed
                             Box(
                                 Modifier.size(UltronProSize.IconButton)
                                     .clip(CircleShape)
@@ -335,9 +335,9 @@ internal fun Composer(
 }
 
 /**
- * The arrangement of the three blocks in the input field: [content] is the input box, the button on the left (+, model label), and the button on the right (microphone, send/stop).
- * When [oneLine] is arranged, the input box is sandwiched between the two groups of buttons and vertically centered; otherwise, the input box occupies the first line and the buttons are on the left and right sides of the second line.
- * Proportional interpolation between the two, the height and position slide over together; the three blocks are always the same batch of nodes, and the input box will not lose focus due to line wrapping and reconstruction.
+ * The arrangement of the three tiles in the input bar is: [content] are the input box, the left button (+, model label), and the right button (microphone, send/stop).
+ * [oneLine] is arranged in a row, with the input box sandwiched between two sets of buttons and centered vertically; Otherwise, the input box occupies the first row, and the button is at the left and right ends of the second line.
+ * Interpolate proportionally between the two, sliding the height and position together; All three blocks are the same batch of nodes, and input boxes do not lose focus due to line break reconstruction.
  */
 @Composable
 private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -351,7 +351,7 @@ private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Mo
         val lead = ms[1].measure(cs.copy(minWidth = 0, minHeight = 0))
         val trail = ms[2].measure(cs.copy(minWidth = 0, minHeight = 0))
         val row = maxOf(lead.height, trail.height, UltronProSize.IconButton.roundToPx())
-        // When there are two lines, the left edge of the text is aligned + the visible left edge of the icon (40dp button, 20dp icon in the center, the font itself is shrunk by about 4dp), leaving 4 above
+        // For two lines, align the left edge of the text + the visible left edge of the icon (the 40dp button centers the 20dp icon, and the glyph itself shrinks about 4dp), leaving 4 on top
         val twoStart = 14.dp.roundToPx()
         val twoEnd = 8.dp.roundToPx()
         val twoTop = 4.dp.roundToPx()
@@ -373,5 +373,5 @@ private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Mo
     }
 }
 
-/** It takes this long after the keyboard height is reported to be 0 before it is considered that the user has actually put away the keyboard. */
+/** After the keyboard height is set to 0, it takes so long to assume the user has actually put away the keyboard. */
 private const val IME_HIDE_SETTLE_MS = 450L

@@ -6,14 +6,14 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.wangzan101.ultronpro.R
 
-/** The author's micro-credit 2D code (with App packed and changed only res/drawable-nodpi/wechat_qr.jpg). */
+/** The author's WeChat QR code (bundled with the app; only change the code to res/drawable-nodpi/wechat_qr.jpg). */
 object QrImage {
     val RES = R.drawable.wechat_qr
     private const val FILE_NAME = "ULTRON-PRO-author-wechat.jpg"
 
     /**
-     * Pictures/ULTRON-PRO saved to album. Writing your own newly created pictures through MediaStore does not require storage permissions (this is true from Android 10 onwards, ULTRON-PRO supports Android 11 at least).
-     * Mark it as pending before finishing writing. Other apps will not be able to see half of the picture; delete that one if it fails.
+     * Pictures/ULTRON-PRO saved to the album. Do not allow saving permissions for newly created images created by MediaStore (this applies from Android 10; ULTRON-PRO supports at least Android 11).
+     * Before finishing, mark it as pending, so other apps won't see half an image; If you fail, delete that one.
      */
     fun saveToPictures(context: Context): Boolean {
         val resolver = context.contentResolver

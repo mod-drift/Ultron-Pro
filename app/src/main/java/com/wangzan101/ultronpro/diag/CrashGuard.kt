@@ -7,9 +7,9 @@ import android.os.Build
 import java.io.File
 
 /**
- * Install the process as soon as it comes up: the exceptions that are not caught globally are written into [CrashRecords] (then handed to the original handler, the system will pop up the window and end the process as usual);
- * Android 11+ reads the last exit reason recorded by the system, and adds ANR, native crash, and low memory kill to the same record;
- * When crashing, the ring log ([UltronProLog]) will be dropped to disk. Then count whether there have been consecutive crashes ([crashLoop]) recently, and skip the automatically started background work accordingly when starting.
+ * Once the process arrives, it installs: global exceptions not caught are written to [CrashRecords] (then handed over to the original handler, the system pops up as usual and ends the process);
+ * Android 11+ read the system and recorded the last exit reasons, including ANR, native crashes, and low memory kills in the same record;
+ * During a crash, also close the circular log ([UltronProLog]). Then count if the recent crashes have been continuous ([[crashLoop]), and when starting, skip the automatically triggered background activities.
  */
 object CrashGuard {
     private const val TAG = "UltronProCrash"
@@ -18,7 +18,7 @@ object CrashGuard {
 
     @Volatile private var records: CrashRecords? = null
 
-    /** When the process started this time, it had crashed several times in the past 10 minutes. */
+    /** When this process started, it had already crashed several times in the last 10 minutes. */
     @Volatile var crashLoop: Boolean = false
         private set
 
@@ -55,7 +55,7 @@ object CrashGuard {
                 ApplicationExitInfo.REASON_ANR -> CrashRecords.Kind.Anr
                 ApplicationExitInfo.REASON_CRASH_NATIVE -> CrashRecords.Kind.Native
                 ApplicationExitInfo.REASON_LOW_MEMORY -> CrashRecords.Kind.LowMemory
-                // Java crash has been written by the handler on the spot, so I won’t remember it again.
+                // Java crashes have already been written about by handlers on the spot, so I won't repeat them again
                 else -> return@mapNotNull null
             }
             CrashRecords.Exit(
@@ -64,7 +64,7 @@ object CrashGuard {
                 process = info.processName ?: app.packageName,
                 description = info.description.orEmpty(),
                 details = "importance: ${info.importance}\npss: ${info.pss} KB\nrss: ${info.rss} KB\nstatus: ${info.status}",
-                // The thread stack of ANR is text; the native crash gives a binary tombstone, which cannot be read.
+                // ANR's thread stack is text; The native crash gives you binary tombstones, but you don't read them
                 trace = { if (kind == CrashRecords.Kind.Anr) readTrace(info) else null },
             )
         }

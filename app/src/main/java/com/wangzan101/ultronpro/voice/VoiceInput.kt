@@ -43,9 +43,9 @@ class VoiceInput(
         SystemSpeech.capability(context, settings.systemSilent.value)
     },
     private val systemCompatibility: () -> Boolean = { SystemSpeech.serviceCompatibility() },
-    /** "Auto" returns to which installed voice pack (selecting the identified language) when the cell phone is unusable; no null. */
+    /** "Automatic" will fall back to which installed voice package (select according to the recognition language) when the built-in recognition of the mobile phone cannot be used; if not, it will be null. */
     private val autoPack: (speechTag: String?) -> String? = { tag -> OnDeviceAuto.installedPack(voiceModels, tag) },
-    /** The language used when identifying the language is not specified: and the App interface language. */
+    /** The language used when recognizing the language is not specified: and the App interface language. */
     private val appSpeechTag: () -> String = { SystemSpeech.speechTag(AppLanguage.current(context)) },
 ) : VoiceSource {
     private val context = context.applicationContext
@@ -61,8 +61,8 @@ class VoiceInput(
     }
 
     /**
-     * The reason for the time interface is that the package is not available: it is not "down to download" (no re-selection after the time of the present), and the equipment cannot be used to justify the fact;
-     * Return null for other errors and handle them as before.
+     * The reason why the interface should say when the local voice package cannot be used: If it is not installed, it means "needs to download" (you do not need to re-select it after downloading it), and the device cannot run, so tell the truth;
+     * Other errors return null and are handled as before.
      */
     private fun onDeviceWhy(error: Throwable): SpeechEngineSpec.Why? = when {
         error is VoiceModelError.PackMissing -> SpeechEngineSpec.Why.VoicePackMissing
@@ -74,7 +74,7 @@ class VoiceInput(
     private fun legacySpec(): SpeechEngineSpec =
         SpeechResolver.resolve(settings.choice.value, systemCapability(), providers.providers.value)
 
-    /** [speechTag] is only taken when "auto" is to pick a speech package (the interface language is to touch the system). */
+    /** [speechTag] Only select it when you want to select the voice package in "Automatic" (you need to touch the system to select the interface language). */
     private fun migratedSpec(speechTag: () -> String?): SpeechEngineSpec {
         if (voiceModels.stt.catalog.state.value.error != null) {
             throw VoiceModelError.IncompleteConfig("Voice catalog is not readable")
@@ -82,7 +82,7 @@ class VoiceInput(
         return when (val selection = voiceModels.stt.current()) {
             SttSelection.Auto -> {
                 val system = systemCapability()
-                // When self-incident recognition is useful, you do not look at the audio kit: do not change "automatic" to "automated" offline model
+                // Don’t look at the voice package when the built-in recognition is available: don’t let “automatic” quietly switch to the offline model
                 val pack = if (system.usable) null else autoPack(speechTag())
                 SpeechResolver.resolve(SpeechChoice.Auto, system, emptyList(), pack)
             }
@@ -96,7 +96,7 @@ class VoiceInput(
     }
 
     /**
-     * Open a session and call it when pressed (must be in the main thread). [language] is the recognition language (BCP-47); null is the App interface language (self-built streaming recognition does not look at it, and uses the language set by the service itself).
+     * Open a session and press the time call (it must be on the main thread). [language] is the recognition language (BCP-47); null is the App interface language (self-built streaming recognition does not look at it, and uses the language set by the service itself).
      * When there is no recording permission and the engine cannot be used, only one Failed session will be sent, and the interface will be processed in the same way.
      */
     override fun start(language: String?): SpeechSession =
@@ -118,7 +118,7 @@ class VoiceInput(
         }
         val selection = voiceModels.stt.current()
         val ref = when (selection) {
-            // The one you pick when you're back in the voice bag, using spec, or the cell phone
+            // When automatically returning to the voice package, use spec to select the one (selected with the same recognition language), otherwise it will be recognized by the mobile phone itself.
             SttSelection.Auto -> (spec as? SpeechEngineSpec.OnDevice)?.let { OnDeviceCatalog.ref(it.packId) }
                 ?: SttSelectionController.SYSTEM_STT_REF
             SttSelection.Off -> return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.Off))
@@ -137,7 +137,7 @@ class VoiceInput(
             SttHooks()
         }
         return try {
-            // Auto-no support chain: it picks itself between its own self-identification and its voice kit
+            // Automatically does not require a backup chain: it chooses between its own recognition and voice packets
             val backups = if (selection == SttSelection.Auto) emptyList() else voiceModels.stt.backupsFor(ref)
             voiceModels.stt.start(context, ref, tag, hooks, backups)
         } catch (error: CancellationException) {
@@ -183,8 +183,8 @@ class VoiceInput(
                 ProviderSpeech(PcmRecorder(), { wav ->
                     val provider = providers.provider(spec.provider.id)
                         ?: throw ModelError.BadResponse(tr(R.string.voice_unavailable_provider_gone))
-                    // The service provider had a few more Keys in the pool and was denied entry for another;
-                    // You cannot send the entire string connected by commas/line breaks as a handful.
+                    // When the service provider has multiple keys in storage, it will only issue one in the pool. If it is rejected (429/401/403), it will be recorded and replaced with the next one;
+                    // The entire string of commas/line breaks cannot be sent out as a handful.
                     val pool = providers.keyRotation(provider.id)
                     withKeyRotationOnFailure(
                         pool?.nextKey ?: { providers.providerKeys(provider.id).firstOrNull() },

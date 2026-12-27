@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.ultronpro.ui.QrCodeImage
 import com.wangzan101.ultronpro.ui.encodeQr
 
-/** Sets the status capsule for the first page; " Everything Ready " check without binding the page. */
+/** Set the status capsule for the homepage; Unbound "Everything Ready" check that does not affect the page. */
 @Composable
 internal fun WechatEntryStatus(state: ChannelConnectionState, bound: Boolean) {
     val (text, tone) = when (state) {
@@ -67,7 +67,7 @@ internal fun WechatEntryStatus(state: ChannelConnectionState, bound: Boolean) {
     StatusPill(stringResource(text), tone)
 }
 
-/** Settings › WeChat: Binding is only responsible for QR code scanning, message monitoring and task execution are still responsible for the same runtime. */
+/** Settings › WeChat: Binding is only responsible for scanning; message listening and task execution remain handled by the same runtime. */
 @Composable
 fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     val state by runtime.state.collectAsState()
@@ -85,7 +85,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     val expiredText = stringResource(R.string.wechat_qr_expired)
     val actionFailedText = stringResource(R.string.wechat_action_failed)
 
-    // Service-end confirmation and local cancellation may occur simultaneously; ultimately, the account number is the one that has been permanently established.
+    // Server-side confirmation and local cancellation may occur simultaneously; Ultimately, the account that has been persisted will prevail.
     LaunchedEffect(state) { bound = runtime.store.account() != null }
 
     fun cancelLogin() {

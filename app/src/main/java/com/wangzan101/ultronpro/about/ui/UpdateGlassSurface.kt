@@ -34,7 +34,7 @@ import com.wangzan101.ultronpro.ui.components.GlassBackdrop
 import com.wangzan101.ultronpro.ui.components.GLASS_SHADER
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-/** Parameters exported by the sample console. Web pixels are used by dp in Android layouts. */
+/** Parameters exported from the sample stage. Web page pixels are used in Android layouts using DP. */
 internal enum class UpdateGlassMaterial(
     val width: Int,
     val height: Int,

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="assistant_hint">Ask ULTRON-PRO..</string>
-    <string name="assistant_this_screen">This screen</string>
-    <string name="assistant_screen_reading">Reading screen..</string>
-    <string name="assistant_screen_of">It's gonna take this screen with it</string>
-    <string name="assistant_screen_dropped">No %1$s screen</string>
-    <string name="assistant_screen_blocked">No screen for %1$s</string>
-    <string name="assistant_screen_remove">No, I don't</string>
-    <string name="assistant_screen_add">Take the screen</string>
-    <string name="assistant_share_blocked">%1$s is not open to ULTRON-PRO</string>
-    <string name="assistant_mic">Hold on to your words</string>
-    <string name="assistant_role_title">Set as Default Number Assistant</string>
-    <string name="assistant_role_on">Long button with power or main screen, call out ULTRON-PRO, take the current screen</string>
-    <string name="assistant_role_off">Set ULTRON-PRO as a default digital assistant, and you can call it out with a long press, without capsules</string>
-    <string name="assistant_role_held">Set</string>
-    <string name="assistant_role_not_held">Not set</string>
-    <string name="assistant_role_set_now">Set with the built-in assistant one-click settings</string>
-    <string name="assistant_role_set_failed">No, please select ULTRON-PRO in the system settings.</string>
+    <string name="assistant_hint">Ask ULTRON-PRO…</string>
+    <string name="assistant_this_screen">this screen</string>
+    <string name="assistant_screen_reading">Reading the screen…</string>
+    <string name="assistant_screen_of">The %1$s screen will be sent</string>
+    <string name="assistant_screen_dropped">The %1$s screen won’t be sent</string>
+    <string name="assistant_screen_blocked">Can’t see the %1$s screen</string>
+    <string name="assistant_screen_remove">Don’t send</string>
+    <string name="assistant_screen_add">Send screen</string>
+    <string name="assistant_share_blocked">%1$s isn’t shared with ULTRON-PRO yet</string>
+    <string name="assistant_mic">Hold to talk, tap to dictate</string>
+    <string name="assistant_role_title">Default digital assistant</string>
+    <string name="assistant_role_on">Long-press the power or home button to call ULTRON-PRO with the current screen</string>
+    <string name="assistant_role_off">Set ULTRON-PRO as the default digital assistant to call it with a long press, no capsule needed</string>
+    <string name="assistant_role_held">On</string>
+    <string name="assistant_role_not_held">Off</string>
+    <string name="assistant_role_set_now">Set it with the built-in helper</string>
+    <string name="assistant_role_set_failed">Couldn’t set it. Choose ULTRON-PRO in system settings instead.</string>
 </resources>

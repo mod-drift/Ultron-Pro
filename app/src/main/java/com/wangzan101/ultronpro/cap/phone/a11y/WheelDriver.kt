@@ -14,40 +14,40 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Rotate a wheel to a value in one call. Try the controls in order according to what they can do (if you can do it, do it; if you can’t, fall back to the next one):
- * 1. There is an input box in the scroll wheel (the original digital scroll wheel has it): write the value directly, let it lose focus, confirm, and read it back;
- * 2. Rolling Wheels "Scroll Back Up Front /" (one graph in original numbers): Read the current values, set the direction and number of [WheelSteps], roll in one batch and read back;
- * 3. None of them work (the scroll wheel drawn by the app itself): Read the few items visible in this column (if you can’t read them without any difficulty, just recognize the words on the screen) estimate the height and current value of one grid, and slowly drag on this column
- *    (No dump, no turn) Read it back and correct it; drag it a little further, try it faster, and don't move not_moving back to the model.
+ * Turn a scroll wheel to a value and complete it in a single call. Try what the controls can do in order (if you can, do it; if not, move on to the next one):
+ * 1. The scroll wheel contains input boxes (the original number wheel did): directly enter the value to make it lose focus and confirm it, then read back;
+ * 2. The scroll wheel can smoothly "roll forward/backward" (the original number wheel moved one position at a time): read the current value, set the direction and number by [WheelSteps], roll in batches, and read back each batch;
+ * 3. None of them work (the app's own scroll wheel): Read the items visible in this column (if you can't read them, recognize the text on the screen), estimate the height of one bar and the current value, then drag slowly on this column
+ *    (Don't shake it, so you don't turn your head), read it back and then correct; If the value doesn't move, drag it further and switch faster, then try again. If it still doesn't move, report not_moving and return the model.
  *
- * The number given can be the scroll wheel, or it can be an item displayed by it (usually the selected item): at this time, the scroll wheel is the column horizontally aligned with this item,
- * Other scroll wheels (minutes next to hours) in the same block will not be read or dragged.
- * Reading, dragging, and other interface functions are all injected by [AndroidScreen], only the steps are discussed here.
+ * The assigned number can be the scroll wheel or a specific item it displays (usually the selected item): in this case, the scroll wheel is the column aligned horizontally with that item,
+ * Other parallel scroll wheels in the same block (the next to the clock) are not read or dragged.
+ * Reading values, dragging, and interface silence are all injected by [AndroidScreen]; here we focus only on the steps.
  */
 internal class WheelDriver(
     private val width: Int,
     private val height: Int,
-    /** Wait until the interface is continuously quietMs, up to capMs. */
+    /** Wait until the interface remains continuously quiet, at most wait for capMs. */
     private val quiet: suspend (quietMs: Long, capMs: Long) -> Unit,
-    /** Drag one finger along these points (pixels): When [slow] is true, drag slowly and stop before letting go; when false, swipe quickly like a person. */
+    /** One finger drags along these points (pixels): [slow] when set to true, drag slowly, then release and stop, holding without shaking; false, like a person, quickly swipe once. */
     private val drag: suspend (points: List<Pair<Int, Int>>, slow: Boolean) -> Boolean,
-    /** Recognize the characters on the screen (0-999 coordinates); if not, null. */
+    /** Recognize the characters on the screen (coordinates 0–999); Not null. */
     private val ocr: suspend () -> List<VisibleTextLine>?,
-    /** There is an input method popping up on this screen. */
+    /** On this screen, the input method popped up. */
     private val imeShown: () -> Boolean,
-    /** Click to return (collapse input method). */
+    /** Click to return (Collapse Input Method). */
     private val back: () -> Boolean,
 ) {
     private var attempts = 0
 
-    /** One-time reading value: the selected item [current] (cannot be read as null) and several items visible in this column (from top to bottom), [selected] is the subscript of the selected item. */
+    /** One-time reading: the selected item [current] (not read as null) and the number of items visible in this column (from top to bottom), [selected] is the index of the selected item. */
     private class Reading(val current: String?, val items: List<WheelMath.Item>, val selected: Int) {
         val texts get() = items.map { it.text }
     }
 
     /**
-     * The column to be transferred: read from [root] downwards, and only recognize items that fall horizontally in [left]..[right]; [mid] is the midline of the selected cell;
-     * [rowHeight] is the retreat when the overestimation cannot be achieved by more than one grid (when an item is given, it is its own height).
+     * The column to rotate: read down from [root], only recognize horizontal strokes falling on [left]: [right] Terms; [mid] is the center line of the selected square;
+     * [rowHeight] is the fallback when you can't overestimate a single square (when you get a single item, it is its own height).
      */
     private class Column(val root: AccessibilityNodeInfo, val box: Rect, val left: Int, val right: Int, val mid: Int, val rowHeight: Int)
 
@@ -72,7 +72,7 @@ internal class WheelDriver(
             }
         }
 
-        // 2. Barrier-free scrolling
+        // 2. Seamless scrolling
         if (wheel != null && canStep(wheel)) {
             val steps = WheelSteps(value, cap = MAX_STEPS)
             var stopped: String? = null
@@ -80,7 +80,7 @@ internal class WheelDriver(
             loop@ while (true) {
                 when (val s = steps.next(now.current, now.texts)) {
                     WheelSteps.Step.Done -> {
-                        // The wheel may still be moving when you read the target: check once again, and roll if not
+                        // When reading the target, the scroll wheel may still move: stop steadily and check again; if not, keep rolling
                         now = settled(col)
                         if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "actions")
                         if (++rechecks > MAX_RECHECKS) { stopped = "not_reached"; break@loop }
@@ -94,7 +94,7 @@ internal class WheelDriver(
                         quiet(STEP_QUIET_MS, STEP_CAP_MS)
                         wheel.refresh()
                         now = settled(col)
-                        // No scrolling at all: This side is over (or this side is not allowed to roll)
+                        // No rolling at all: This side is done (or this side won't roll)
                         if (done == 0 && !WheelMath.matches(now.current, value)) { stopped = "at_end"; break@loop }
                     }
                 }
@@ -114,7 +114,7 @@ internal class WheelDriver(
         while (true) {
             when (val s = plan.next(now.texts, now.selected, now.items.map { it.centerY }, dragged)) {
                 WheelDrags.Step.Done -> {
-                    // Stop and check again (the wheel will still snap to the nearest grid after letting go)
+                    // Stop steadily and check again (after releasing, the scroll wheel will stick to the nearest slot)
                     now = settled(col)
                     if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "drag")
                     if (++rechecks > MAX_RECHECKS) return outcome(false, now.current, from, "drag", "not_reached")
@@ -130,9 +130,9 @@ internal class WheelDriver(
     }
 
     /**
-     * Drag [steps] grids on this column (positive number means finger pointing up = forward), multiply [itemHeight] for each grid, and then multiply [boost]; return the pixels actually walked by the finger (up means positive),
-     * If it cannot be dragged out, it is null. Place your finger on the horizontal center of the column, drag up to start from the lower part of the column, and drag down to start from the upper part of the column, you can drag out the column (without lifting your finger,
-     * The scroll wheel still follows the movement), only clamped within the screen.
+     * Drag [steps] cells (positive digits up = forward) on this column, multiplying each cell by [itemHeight] and multiplying by [boost]; Returns the pixel your finger actually passed on (positive if moving up),
+     * Cannot drag out to null. Place your finger on the horizontal center of this column, drag it up, starting from the lower part of this column, or dragging it down from the upper part, to drag out this column (without lifting the finger,
+     * The scroll wheel follows as usual), and is only clipped inside the screen.
      */
     private suspend fun dragSteps(col: Column, r: Reading, steps: Int, itemHeight: Int, boost: Double, slow: Boolean): Int? {
         val h = itemHeight.coerceAtLeast(1)
@@ -154,7 +154,7 @@ internal class WheelDriver(
         return dragged
     }
 
-    /** Write the value into the input box in the scroll wheel and confirm (the original scroll wheel is set according to the written value when the focus is lost); therefore, the pop-up input method is put away. */
+    /** Write the value into the input box in the scroll wheel and confirm (when the focus is lost, the original scroll wheel is set according to the input value); Therefore, the pop-up input method is put away. */
     private suspend fun typeInto(field: AccessibilityNodeInfo, value: String): Boolean {
         val imeBefore = imeShown()
         field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
@@ -173,8 +173,8 @@ internal class WheelDriver(
     // ---------- Read ----------
 
     /**
-     * Reading after stopping: After scrolling and dragging, the scroll wheel will still rotate for a while and adsorb to the nearest frame (the animation of one frame of the original digital scroll wheel is about 0.3 seconds),
-     * Accessibility events may not occur. It will stop when the same value is read twice in a row [SETTLE_MS], and it can be read at most [MAX_SETTLE_READS] times.
+     * Reading after stopping: After scrolling or dragging, the scroll wheel will spin for a while and snap to the nearest square (the original number wheel animation lasts about 0.3 seconds).
+     * Accessibility incidents may not necessarily occur. After reading [SETTLE_MS] twice in a row, the value is the same only when it is considered stable, with a maximum of [MAX_SETTLE_READS] reads.
      */
     private suspend fun settled(col: Column): Reading {
         var last = read(col)
@@ -197,8 +197,8 @@ internal class WheelDriver(
             val items = if (anchor >= 0) WheelMath.column(found, anchor) else found
             val i = WheelMath.selectedIndex(items, col.mid, WheelMath.itemHeight(items.map { it.centerY }) ?: h)
             if (i >= 0) return Reading(items[i].text, items, i)
-            // None of them cover the median line: the middle one may not have been reported (only the top two, but the bottom two), and the middle one should be pushed up and down;
-            // Turn back the one closest to the middle line when you can't push it
+            // If no item covers the middle line: it may be that the middle cell was not reported (only the two boxes above and below), so the middle cell is inferred from the two adjacent items;
+            // If pushing is not possible, it returns to the item closest to the midline
             val below = items.indexOfFirst { it.centerY > col.mid }
             val mid = (if (below > 0) WheelMath.between(items[below - 1].text, items[below].text) else null) ?: run {
                 val j = WheelMath.selected(items.map { it.centerY }, col.mid, WheelMath.itemHeight(items.map { it.centerY }) ?: h)
@@ -209,7 +209,7 @@ internal class WheelDriver(
             }
             return Reading(mid, withMid, below)
         }
-        // A wheel of your own: recognition of the words in this column
+        // Scroll wheel you drew yourself: recognize the characters in this column
         val lines = ocr().orEmpty().mapNotNull { l ->
             val cx = px((l.bounds[0] + l.bounds[2]) / 2, width)
             val cy = px((l.bounds[1] + l.bounds[3]) / 2, height)
@@ -220,7 +220,7 @@ internal class WheelDriver(
         return Reading(lines.getOrNull(i)?.text, lines, i)
     }
 
-    /** Several items with words that can be seen in this column (find a few levels down), from top to bottom; the same item is not repeated. */
+    /** The items in this column that are visible and marked (look down a few levels), from top to bottom; The same item is not repeated. */
     private fun treeItems(col: Column): List<WheelMath.Item> {
         val out = mutableListOf<WheelMath.Item>()
         val r = Rect()
@@ -242,10 +242,10 @@ internal class WheelDriver(
         return out.sortedBy { it.centerY }
     }
 
-    /** One name; the system states the status (stateDescription, like "selected") separately. If the name is encoded, remove it. Too long does not count. */
+    /** Name of an item; If the system reports a separately reported status (such as "Selected"), if it is included in the name, remove it first. Anything too long doesn't count as a single item. */
     private fun itemLabel(n: AccessibilityNodeInfo): String? {
         var label = ScreenReader.ownLabel(n) ?: return null
-        // stateDescription is only available since Android 11; earlier systems do not have separate status reports.
+        // stateDescription only appears on Android 11; Earlier systems did not report status separately.
         val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) n.stateDescription?.toString()?.trim() else null
         if (!state.isNullOrEmpty() && label != state && label.contains(state)) {
             label = label.replace(state, "").trim { it.isWhitespace() || !it.isLetterOrDigit() }.ifEmpty { label }
@@ -253,11 +253,11 @@ internal class WheelDriver(
         return label.takeIf { it.length <= MAX_ITEM_CHARS }
     }
 
-    // ---------- Recognize the scroll wheel ----------
+    // ---------- Recognizing the Scroll Wheel ----------
 
     /**
-     * A wheel that can be scrolled without any obstacles: the given node itself, the one that can be rolled in the upper layers (when the given item is one of the rollers), or the one found downward;
-     * The one you find above should be horizontally covering the center of the given item (the scrolling area of the entire page is covered by several side-by-side rollers and cannot be used to scroll). None is null.
+     * Scroll wheel that can roll without obstacles: the node itself, the one that can roll a few layers up (when given an item in the wheel), or the one found below;
+     * The scroll you find above should be horizontally placed right in the center of the given item (the entire scroll area covers several side by side scroll wheels, so you can't scroll them around). Not null.
      */
     private fun scrollableWheel(start: AccessibilityNodeInfo, startBox: Rect): AccessibilityNodeInfo? {
         if (scrollable(start)) return start
@@ -269,13 +269,13 @@ internal class WheelDriver(
     }
 
     /**
-     * The row to read. The wheel is given or several are in it: it is. The wheel is given one (which is usually the way it is painted):
-     * Look for the nearest layer that has at least three items horizontally aligned with it. Only items that are horizontally aligned with it will be recognized, so the scroll wheel next to it will not be included.
+     * The column to read. What is given is a roller (which can roll) or contains several items inside: that's it. It was given one item (often like this when drawing your own scroll wheel):
+     * Look up to the nearest layer where the horizontally aligned items have at least three items. Only items aligned horizontally with it are recognized, so the adjacent scroll wheel is excluded.
      */
     private fun columnOf(start: AccessibilityNodeInfo, startBox: Rect, wheel: AccessibilityNodeInfo?): Column {
         val ownHeight = startBox.height().coerceAtLeast(1)
         if (wheel != null && wheel != start && Rect().also(wheel::getBoundsInScreen).let { it.width() <= startBox.width() * 2 }) {
-            // It's given one of the wheels, the wheel is this wide: read the wheel
+            // It gives you an item in the scroll wheel, which is only one column wide: read the entire scroll wheel
             val box = Rect().also(wheel::getBoundsInScreen)
             return Column(wheel, box, box.left, box.right, startBox.centerY(), ownHeight)
         }
@@ -300,7 +300,7 @@ internal class WheelDriver(
         it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
     }
 
-    /** The scroll wheel itself or the input box on the inner layer (the middle box of the original digital scroll wheel is). */
+    /** The scroll wheel itself or the input box inside (the middle cell of the original number scroll wheel was the one). */
     private fun editableOf(wheel: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         if (wheel.isEditable) return wheel
         for (i in 0 until wheel.childCount) {
@@ -318,17 +318,17 @@ internal class WheelDriver(
     private companion object {
         const val MAX_STEPS = 80
         const val MAX_UP = 5
-        /** Scroll down to find the scroll wheel that can scroll at most so many nodes. */
+        /** Looking for scroll wheels to scroll down, you can look at so many nodes. */
         const val MAX_WHEEL_SEARCH = 60
         const val MAX_DOWN = 4
-        /** One name is often used with a status word ( "KK0KT has been selected" "Selected, 21"), which is a bit more relaxed. */
+        /** The name of a item often carries a status word ('Selected, 21'), which is a bit more relaxed. */
         const val MAX_ITEM_CHARS = 24
-        /** If the overestimation cannot be calculated by one grid, press one screen and five elements. */
+        /** If you can't estimate more than one slot, count it as one screen and five elements. */
         const val ASSUMED_ROWS = 5
-        /** You can drag at least this many cells at a time (you can drag even when the list only reads one or two items), and at least this many pixels (drag too short and it will be regarded as a click). */
+        /** You can drag at least this many frames at once (you can still drag when the list only reads one or two items), at least this many pixels (dragging too short will be treated as a click). */
         const val MIN_DRAG_ROWS = 3
         const val MIN_DRAG_PX = 48
-        /** Judgment of stable stop: the value is the same after two consecutive readings after such a long time; it can be read a few times at most; it stops after reading the target but it is wrong, and it can be continued a few times at most. */
+        /** Judgment of stable pause: After such a long time, read twice in a row with the same value; Read it a few times at most; After reading the target, it stops steadily but is off, at most continuing to turn a few more times. */
         const val SETTLE_MS = 350L
         const val MAX_SETTLE_READS = 5
         const val MAX_RECHECKS = 2

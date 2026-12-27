@@ -43,10 +43,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
 /**
- * Sets the "Screen and Locking" group in the mobile phone operation: a light screen and unlock (all sources share a switch, switches and locks are lined together, see [DeviceAccessSection]).
+ * Settings › A group of "screen off and screen lock" in mobile phone operation: screen on and unlock (all sources share a switch, switch and lock screen credentials are in one line, see [DeviceAccessSection]).
  * What matters is whether ULTRON-PRO can still work when the screen is turned off or locked. All tasks are shared, not just scheduled tasks. Battery and accurate alarm clock are system permissions, turn them on in Settings › Permissions;
- * Here there is only a line of prompts when it is restricted or not open. Click [onOpenPermission] to jump to the line of the permission page.
- * The scheduled task page only puts a row [ScreenOffSummaryRow] when there are items to be processed, click to jump here.
+ * Here, there is only a line of prompts when it is restricted or not enabled. Click [onOpenPermission] to jump to the line on the permissions page.
+ * The scheduled task page only puts a line [ScreenOffSummaryRow] when there are items to be processed, click to jump here.
  */
 @Composable
 internal fun ScreenOffGroup(settings: DeviceAccessSettings, onOpenPermission: (String) -> Unit) {
@@ -70,7 +70,7 @@ internal fun ScreenOffGroup(settings: DeviceAccessSettings, onOpenPermission: (S
     }
 }
 
-/** Read three conditions; read it again when you come back from system settings. The newly changed permissions, battery policy, and lock screen method should be reflected immediately. */
+/** Read the three conditions; read it again when you come back from the system settings. The newly changed permissions, battery policy, and lock screen method should be reflected immediately. */
 @Composable
 private fun rememberScreenOffReadiness(settings: DeviceAccessSettings): ScreenOffReadiness {
     val context = LocalContext.current
@@ -88,7 +88,7 @@ private fun rememberScreenOffReadiness(settings: DeviceAccessSettings): ScreenOf
     )
 }
 
-/** A line at the bottom of the scheduled task page: There are several items to be processed when the screen is turned off; they will not be displayed if they are all ready. Click it to jump to [ScreenOffGroup] for mobile operations. */
+/** A line at the bottom of the scheduled task page: There are several items to be processed when the screen is turned off; they will not be displayed if they are all done. Click it to jump to [ScreenOffGroup] for mobile operations. */
 @Composable
 internal fun ScreenOffSummaryRow(settings: DeviceAccessSettings, onClick: () -> Unit) {
     val pending = rememberScreenOffReadiness(settings).pending
@@ -114,7 +114,7 @@ private fun readSystem(context: Context): SystemState {
             else -> PlanBatteryPolicy.Managed
         }
     }.getOrDefault(PlanBatteryPolicy.Unknown)
-    // If you can't read it, use it as a lock-coding password: I'd rather have a hint to store it than misdirect it
+    // If you can’t read it, you should assume that you have set a lock screen password: I would rather prompt you to save the credentials than falsely report “Ready”
     val secure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
     return SystemState(TriggerRuntime.canScheduleExactly(context), battery, secure)
 }

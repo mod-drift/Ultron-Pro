@@ -49,9 +49,9 @@ import com.wangzan101.ultronpro.settings.ui.models.VendorDirectoryRequest
 import com.wangzan101.ultronpro.media.streamable
 
 /**
- * Settings › Models › Read Answers aloud: Choose which voice, timbre and speaking speed, and when to read.
- * After the voice directory is migrated, it is [ReadAloudPage]; for old installations that have not been migrated, the original page ([VoiceModelContent]) is retained.
- * Not in [com.wangzan101.ultronpro.core.model.ModelRole]; it is as independent as the speech transcription and image models.
+ * Settings › Models › Read Answers aloud: Which voice, timbre and speed to choose, and when to read.
+ * After migration, the voice directory will be [ReadAloudPage]; old installations that have not been migrated will retain the original page ([VoiceModelContent]).
+ * Not in [com.wangzan101.ultronpro.core.model.ModelRole]; as independent as speech transcription and image models.
  */
 @Composable
 fun VoiceModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDirectoryRequest.Ask) -> Unit = {}) {

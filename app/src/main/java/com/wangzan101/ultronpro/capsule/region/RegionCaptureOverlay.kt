@@ -109,8 +109,8 @@ internal object RegionCopy {
 }
 
 /**
- * 1:1 freeze frame that fills the screen. Play the frame selection example first and stop when you press it with your finger.
- * Redraw, edit, and finish will appear only after letting go. Then change the mosaics, tags, and text in the editor.
+ * 1:1 Freeze frame that fills the screen. Play the frame selection example first and stop when you press it with your finger.
+ * Redraw, edit, and finish appear only after letting go. Then change the mosaics, tags, and text in the editor.
  */
 @Composable
 internal fun RegionCaptureOverlay(
@@ -166,7 +166,7 @@ internal fun RegionCaptureOverlay(
             if (next.stage != RegionStage.Hint) publish(next)
         }
     }
-    // And when the window is removed from the system, you have to finish this box, otherwise capturing will remain real and the capsule will not be opened.
+    // This frame selection must also be ended when the window is removed by the system, otherwise capturing will always be true and the capsule cannot be opened again.
     DisposableEffect(Unit) {
         onDispose {
             finish(onCancel)
@@ -242,7 +242,7 @@ internal fun RegionCaptureOverlay(
     }
 }
 
-/** Read this status directly during the drawing phase, and it will be redrawn when your finger moves without waiting for the next gesture. */
+/** In the drawing phase, this status is read directly, and the drawing will be redrawn when the finger moves without waiting for the next gesture. */
 private class DrawnFlow(initial: RegionFlow) {
     var flow by mutableStateOf(initial)
 }
@@ -886,7 +886,7 @@ private fun InPlaceLabel(
     }
 }
 
-/** The mosaic is drawn evenly on the original image in blocks. The completed pen is only recalculated when the pen is dropped, and only the new piece is updated during dragging. */
+/** The mosaic is drawn evenly across the original image in blocks. The completed pen is only recalculated when the pen is dropped, and only the new piece is updated during dragging. */
 private class MosaicPlate {
     private var base: IntArray? = null
     private var baked: IntArray? = null

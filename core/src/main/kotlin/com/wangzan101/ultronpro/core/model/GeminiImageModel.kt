@@ -18,9 +18,9 @@ import okhttp3.Request
 import java.util.Base64
 
 /**
- * The generateContent interface of Gemini image model (`gemini-*-image*`): requires `responseModalities` to contain IMAGE,
- * The reference image is placed in the same round of parts using inlineData, and the ratio is `generationConfig.imageConfig.aspectRatio`.
- * The text model will not use this adapter; select the image model separately on the settings page.
+ * Gemini image model (`gemini-*-image*`) generateContent interface: requires `responseModalities` to contain IMAGE,
+ * For reference diagrams, place inlineData in the same round of parts, and follow the scale `generationConfig.imageConfig.aspectRatio`.
+ * Text models do not run through this adapter; Select picture models individually on the settings page.
  */
 class GeminiImageModel(
     baseUrl: String = "https://generativelanguage.googleapis.com",
@@ -28,14 +28,14 @@ class GeminiImageModel(
     private val model: String,
     override val capabilities: ImageCapabilities,
     private val http: OkHttpClient,
-    /** The headers carried by each request (see [ClientHeaders]); the Key header is added here. */
+    /** Each request has a header (see [ClientHeaders]); The Key's head is added here by itself. */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** The result of each key is handed over to the key pool for accounting: if it is rejected (429/401/403), it will bring the HTTP status code, and if it is used successfully, it will be reported (see [KeyLedger]). */
+    /** Each key result is submitted to the key pool for accounting: rejected (429/401/403) with HTTP status code, and a successful notification (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : ImageModel {
     override val name: String get() = model
-    // The /v1beta took it off at the end of the address, so it didn't spell /v1beta/v1beta/models/..
+    // Remove /v1beta at the end of the address to avoid spelling it into /v1beta/v1beta/models/...
     private val endpoint = baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$model:generateContent"
     private val json = Json { ignoreUnknownKeys = true }
 

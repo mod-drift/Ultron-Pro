@@ -28,7 +28,7 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Protocol event. [sessionId] non-empty indicates a child session from a flatten attachment (`Target.setAutoAttach` and `flatten=true`). */
+/** Protocol events. [[sessionId] Non-null indicates subsessions from flattened attachments (`Target.setAutoAttach` and [`flatten=true`). */
 data class CdpEvent(val method: String, val params: JsonObject, val sessionId: String? = null)
 
 /** The peer returned an error object for a certain call. */
@@ -37,16 +37,16 @@ class CdpException(val code: Int, val errorMessage: String, val method: String, 
 
 class CdpTimeoutException(val method: String, val timeoutMs: Long) : IOException("$method timed out after ${timeoutMs}ms")
 
-/** The connection has been disconnected or closed; any calls that have not been returned when disconnected will fail. */
+/** Connection is broken or closed; Calls that have not yet returned when disconnected are considered to have failed. */
 class CdpConnectionClosedException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /**
- * A JSON-RPC session over DevTools WebSocket. A reading coroutine is responsible for receiving packets: returning the response by id, and sending the rest as events;
- * Sent on the IO thread, writing frames serially. The same connection can have multiple flat sub-sessions, distinguished by sessionId.
+ * A JSON-RPC session on a DevTools WebSocket. One reads the co-program responsible for receiving the packet: returns the response according to the ID, and the rest is sent as an event;
+ * Send on the IO thread, write frame serial. The same connection can carry multiple flattened subsessions, distinguished by sessionId.
  *
- * The event stream does not replay, and the event is discarded directly when there are no subscribers; [eventBuffer] buffers are used, and the oldest one is discarded when the subscribers cannot keep up.
- * The reading coroutine never blocks on events (otherwise the response will also be stuck). Subscribers who need the complete event sequence must consume it in time.
- * and start subscribing before issuing the command that triggers the event.
+ * Event streams do not replay; if there are no subscribers, events are discarded directly; Buffer [eventBuffer] bars; if subscribers can't keep up, drop the oldest one,
+ * Read coroutines are never blocked by events (otherwise, the response will also get stuck). Subscribers who need the complete sequence of events must spend promptly,
+ * And start subscribing before issuing the command that triggers the event.
  */
 class CdpSession(
     private val ws: WebSocketConnection,
@@ -63,12 +63,12 @@ class CdpSession(
     val events: SharedFlow<CdpEvent> = _events.asSharedFlow()
 
     /**
-     * The ratio of input field (mouse, drag and drop) coordinates to CSS pixels: emitted coordinates = CSS pixels × it.
-     * Normally 1; when the viewport simulation is zoomed (desktop-width pages are indented into the mobile view), Input is interpreted according to the view coordinates before zooming, and will be changed by the party who sets up the simulation.
+     * Ratio of Input field (mouse, drag-and-drop) coordinates to CSS pixels: sent coordinates = CSS pixels × it.
+     * Normally 1; When the viewport simulation is scaled (the desktop width page is indented to the phone view), the input is interpreted according to the coordinates of the view before zooming, and the side setting the simulation can change it.
      */
     @Volatile var inputScale: Double = 1.0
 
-    /** Where the last mouse event landed (CSS pixel); it is null if it has not been sent yet. The next move follows the trajectory from here. */
+    /** Where the last mouse event fell (CSS pixel); Never sent as null yet. The next move follows the trajectory from here. */
     @Volatile var pointer: Pair<Double, Double>? = null
 
     private val _closed = MutableStateFlow(false)
@@ -86,7 +86,7 @@ class CdpSession(
         val id = nextId.getAndIncrement()
         val p = Pending(method, CompletableDeferred())
         pending[id] = p
-        // closeError first, then empty pending: here and check again, and it won't miss
+        // Read the coroutine by setting closeError first, then clearing pending: After inserting it here, check again so it won't be missed
         closeError?.let {
             pending.remove(id)
             throw CdpConnectionClosedException(it.message ?: "closed", it.cause)
@@ -98,7 +98,7 @@ class CdpSession(
             if (sessionId != null) put("sessionId", JsonPrimitive(sessionId))
         }.toString()
         try {
-            // Write has a limit: no peer reading, no buffer writing, no connection to point, no caller stuck to write
+            // Writes also have limits: the peer does not read, and when the buffer is full, the connection is disconnected at the point to prevent the caller from being stuck on the write
             withStreamDeadline(timeoutMs, method, open = { Closeable { ws.abort() } }, closeOnCancel = false) { ws.sendText(msg) }
         } catch (e: IOException) {
             pending.remove(id)
@@ -112,12 +112,12 @@ class CdpSession(
         }
     }
 
-    /** Send a close frame and disconnect; outstanding calls fail immediately. */
+    /** Send off frame and disconnect; Incomplete calls fail immediately. */
     override fun close() {
         if (closeError != null) return
         shutdown(CdpConnectionClosedException("CDP session closed"))
         runCatching { ws.sendClose() }
-        // Give the other side a little time to close the frame and then break it
+        // Give the other side a moment to close the frame, then force it off
         scope.launch {
             withTimeoutOrNull(CLOSE_GRACE_MS) { reader.join() }
             ws.abort()
@@ -170,7 +170,7 @@ class CdpSession(
         synchronized(this) {
             if (closeError != null) return
             closeError = error
-            // Let the caller see that it is closed first, and then wake up the call in progress; the caller can immediately restore the closed state after catching the exception.
+            // First, the call will see it is closed, then wake up the incoming call; After the caller detects an exception, it can immediately resume by pressing the closed state.
             _closed.value = true
         }
         for (id in pending.keys.toList()) {
@@ -188,7 +188,7 @@ class CdpSession(
         private val EMPTY = JsonObject(emptyMap())
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** Opens the transfer, makes a WebSocket handshake, returns the session. [path] from the target webSocketDebuggerUrl. Timeout throws [CdpTimeoutException]. */
+        /** Open the transfer, perform a WebSocket handshake, and return to the session. [path] Taken from the target's webSocketDebuggerUrl. Timeout throw [CdpTimeoutException]. */
         suspend fun connect(
             transport: CdpTransport,
             endpoint: String,
@@ -198,7 +198,7 @@ class CdpSession(
             eventBuffer: Int = DEFAULT_EVENT_BUFFER,
             handshakeTimeoutMs: Long = CdpDiscovery.DEFAULT_TIMEOUT_MS,
         ): CdpSession {
-            // Handshake tops: closing the flow at point, and the handshakes stuck down failed
+            // Handshake at most [handshakeTimeoutMs]: When the flow is turned off at the end, any stuck handshake will fail
             val ws = withStreamDeadline(handshakeTimeoutMs, "WebSocket handshake $path", open = { transport.open(endpoint) }) { s ->
                 WebSocketConnection.connect(s, path, host, maxMessageBytes)
             }

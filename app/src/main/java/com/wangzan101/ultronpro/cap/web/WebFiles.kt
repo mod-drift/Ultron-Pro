@@ -11,9 +11,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * A file on a web page for a task: downloads/ download to LD0KL, uploading only documents in this working area.
- * Uploading does not hand over the workspace files themselves: copying through the gate to the private App transit area ([UploadStaging]), which is open only.
- * After the selection box is removed, the copy will remain [keepMs] (read only when the page submits the form), and will be deleted later or at the end of the task; the ones that have not been removed will be deleted immediately.
+ * A task file on a webpage: Download to downloads/ (in this dialog workspace) and upload files only from that workspace.
+ * Uploads do not hand over workspace files themselves: copy them through the gateway to the app's private transfer area ([UploadStaging]), where FileProvider only opens the transfer area.
+ * After removing the selection box, the copy remains [keepMs] (read only when the form is submitted), and deletes it afterward or at the end of the task; Delete any that you haven't taken immediately.
  */
 class WebFiles(
     private val context: Context,
@@ -47,7 +47,7 @@ class WebFiles(
         return Upload.Ok(uris, staged.files.map { it.name }, staged)
     }
 
-    /** The upload ends: if the selection box is removed ([consumed]), go to [keepMs] and then delete it. If it is not removed, delete it immediately. */
+    /** Upload that one moment ends: the selection box is removed ([consumed]), then [keepMs] deletes again; if not removed, delete immediately. */
     fun release(staged: UploadStaging.Staged, consumed: Boolean) {
         if (!consumed) return drop(staged)
         val job = scope.launch {
@@ -62,14 +62,14 @@ class WebFiles(
         staging.delete(staged)
     }
 
-    /** Mission ends: All remaining copies will be deleted. */
+    /** Quest ended: Delete all remaining instances. */
     fun close() {
         val all = synchronized(live) { live.keys.toList() }
         all.forEach(::drop)
     }
 
     companion object {
-        /** Clear the copy left by the last process when starting. */
+        /** Clear the copy left by the last process at startup. */
         fun clearStale(context: Context, gate: WorkspaceFileGate) {
             UploadStaging(File(context.cacheDir, UploadStaging.DIR), gate).clear()
         }

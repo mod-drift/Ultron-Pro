@@ -3,9 +3,9 @@ package com.wangzan101.ultronpro.core.model
 import okhttp3.OkHttpClient
 
 /**
- * The connection information required to build a video model: address, key, model name, and request header are all taken from the service provider selected by the user.
- * The Key is only placed here and handed over to the adapter, and no log or error text is entered.
- * When [nextKey] is not null, each time the adapter requests a key from the key pool; [keyLedger] is the accounting when the key is rejected by the upstream (429/401/403) or used successfully.
+ * Connection information required to create a video model: address, key, model name, and request header all taken from the service provider chosen by the user.
+ * The key is only placed here and handed over to the adapter; no logs or error messages are inserted.
+ * [nextKey] When not null, the adapter requests one key pool each time; [keyLedger] This key is either rejected upstream (429/401/403) or recorded on success.
  */
 class VideoEndpoint(
     val baseUrl: String,
@@ -18,40 +18,40 @@ class VideoEndpoint(
 )
 
 /**
- * Declaration of a video generation interface (protocol): which service providers address this protocol, what each model can do, and how to build an adapter.
+ * A declaration of a video generation interface (protocol): which service provider addresses say this protocol, what each model can do, and how to build adapters.
  *
- * Video generation is a capability of service providers, not everyone has it: the settings page only lists service providers that are recognized by [serves], and only builds ports for recognized ones in the task.
- * New one: write a [VideoModel] adapter and add a [VideoBackend], register it in [VideoBackends.all];
- * There is no need to change the tool (`video_generate`), the generation port and tasks on the App side. Service providers must be mainstream and credible (see project rules).
+ * Video generation is a service provider's capability, not every one has it: the settings page only lists [serves] recognized providers, and tasks only create ports for recognized providers.
+ * Connecting to a new one: write a [VideoModel] adapter plus one [VideoBackend], register it in [VideoBackends.all];
+ * Tools (`video_generate`), the app side spawn ports, and tasks do not need to be changed. Service providers must be mainstream and trustworthy (see project rules).
  */
 interface VideoBackend {
-    /** Save the name of the setting; it can only be added later, not renamed or deleted. */
+    /** Save the name of the settings; You can only add them later, without changing your name or deleting them. */
     val id: String
 
-    /** Example of setting page model input box (model ID in official documentation). */
+    /** Example of a model input box on the settings page (model ID in the official documentation). */
     val modelHint: String
 
-    /** The video model page directly lists the selected models (model IDs in the official documents); users outside the list can fill them in manually. */
+    /** The video model page directly lists the selected model (model ID in the official documentation); Users outside the list can fill in manually. */
     val models: List<String> get() = listOf(modelHint)
 
-    /** The official address of those companies that only make videos and have no chat interface (such as Keling): used when picking it up separately on the video page; the rest are null. */
+    /** The official address of those companies that only make videos without chat interfaces (such as Keling): used when connecting to it individually on video pages; The rest are null. */
     val defaultBaseUrl: String? get() = null
 
-    /** This Base URL of the service provider says whether this protocol is mentioned. Only addresses stated in official documents will be recognized. Custom addresses and transfers will not be recognized. */
+    /** The service provider's Base URL does not specify this kind of protocol. Only addresses specified in official documents are accepted; custom addresses and transit are not accepted. */
     fun serves(baseUrl: String): Boolean
 
-    /** What [model] can do is stated model by model according to the official documents; unrecognizable models (such as inference access point ID) are given to the parts supported by each model. */
+    /** [model] What can be done? Specify each model according to official documentation; Unrecognized models (such as inference access point IDs) are assigned to the parts supported by each model. */
     fun capabilities(model: String): VideoCapabilities
 
     fun create(endpoint: VideoEndpoint): VideoModel
 }
 
-/** The connected video generation protocol. */
+/** Connected video generation protocol. */
 object VideoBackends {
     val all: List<VideoBackend> = listOf(ArkSeedance, OpenAiVideos, DashScopeWan, MiniMaxHailuo, ZhipuCogVideo, SiliconFlowVideo, KlingVideo)
 
     fun of(id: String?): VideoBackend? = all.firstOrNull { it.id == id }
 
-    /** Which protocol can this service provider address use to generate video? If neither protocol is recognized, it will be null. */
+    /** Which protocol can this service provider's address use to generate videos? None recognize it as null. */
     fun forBaseUrl(baseUrl: String): VideoBackend? = all.firstOrNull { it.serves(baseUrl) }
 }

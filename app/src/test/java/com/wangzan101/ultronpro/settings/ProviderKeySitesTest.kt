@@ -16,13 +16,13 @@ class ProviderKeySitesTest {
     }
 
     @Test
-    fun `The same host path is different.`() {
+    fun `The same host path is different`() {
         // The custom forms are filled with different official addresses, paths and presets, and are recognized by the host
         assertEquals("https://platform.deepseek.com/api_keys", ProviderKeySites.forBaseUrl("https://api.deepseek.com/v1"))
     }
 
     @Test
-    fun `Same host. Key Different access to each application page by address`() {
+    fun `Same host Key Different access to each application page by address`() {
         // Volcanic Arks charge by volume, Coding, Agent, Plan, same host, Agent, Key, and take it in the menu
         assertEquals("https://ark.volcengine.com/region:cn-beijing/openManagement?advancedActiveKey=model",
             ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/v3"))
@@ -33,7 +33,7 @@ class ProviderKeySitesTest {
     }
 
     @Test
-    fun `No links to addresses that you can't recognize.`() {
+    fun `No links to addresses that you can't recognize`() {
         assertNull(ProviderKeySites.forBaseUrl("https://llm.example.com/v1"))
         assertNull(ProviderKeySites.forBaseUrl("http://127.0.0.1:11434/v1"))
         assertNull(ProviderKeySites.forBaseUrl(""))
@@ -41,7 +41,7 @@ class ProviderKeySitesTest {
     }
 
     @Test
-    fun `Every cloud service provider will recognize the application page.`() {
+    fun `Every cloud service provider will recognize the application page`() {
         // Official Key application page not confirmed: Visible exemption, confirmation, refilling the map, removing it from here
         val unmapped = setOf("OpenCode Go")
         // Self-build (in-house address) and custom (empty address) are not included; map sheets follow preset lists and fail when missing

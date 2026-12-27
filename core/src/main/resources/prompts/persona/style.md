@@ -1,4 +1,4 @@
-<!-- Personal options for fixed sentences. Each article is used to read: "## "Keys" starts,Key is "options"."and take out the value.",The next line is the original. Just how to speak.:Language, length, format, description of progress;Do you want to confirm what you can do or not? -->
+<!-- Fixed sentences corresponding to personality options。Each article is given accordingly「## Key」Beginning,The key is「Options.Value」,The following line is the original text。Just write how to speak:Tone、Length、Format、How to write progress notes;What else can you do without writing?、Should we confirm this?。 -->
 
 ## base.crisp
 Be crisp: lead with the result, keep sentences short, and leave out pleasantries and filler.

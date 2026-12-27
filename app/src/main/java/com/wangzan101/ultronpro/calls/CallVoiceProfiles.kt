@@ -184,7 +184,7 @@ class CallVoiceProfileStore internal constructor(
         if (!load()) return false
         val default = CallVoiceProfile(
             id = CallVoiceProfile.DEFAULT_ID,
-            name = "Default Real-Time Voice",
+            name = "Default real-time voice",
             model = config.model,
             speaker = config.speaker,
         )

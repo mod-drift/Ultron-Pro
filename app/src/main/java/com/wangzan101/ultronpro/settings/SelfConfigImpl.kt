@@ -4,20 +4,20 @@ import com.wangzan101.ultronpro.core.cap.phone.OperatingPace
 import com.wangzan101.ultronpro.core.self.SelfConfig
 
 /**
- * Several settings that can be changed on the model. [FeatureFlags] is storage, here only reversible preferences are selected and handed over to the model:
+ * The few settings the model can modify. [FeatureFlags] is storage, where only reversible preferences are selected and given to the model:
  *
- * ** does not give **: Models and Key (replacement of their brain, spending money), any deleted data (cleaning of workspaces, re-engineering of running environments, deleting conversations) - irreversible.
- * **Not given**: Container networking and proxy - data may leave the phone after opening. This line must be decided by the user in the settings.
- * Everything given can be changed back at will.
+ * **Not given**: Model and Key (swapping your own brain, spending users' money), any deleted data (cleaning workspaces, resetting runtime environment, deleting conversations)—irreversible.
+ * **Also not provided**: Container networking and proxy—data may leave the phone after opening, and this thread must be decided by the user in the settings.
+ * You can easily change back whatever you give me.
  */
 class SelfConfigImpl(
     private val flags: FeatureFlags,
 ) : SelfConfig {
     override fun options(): List<SelfConfig.Option> = listOf(
-        SelfConfig.Option(KEY_PACE, "Operation rhythm", flags.operatingPace().name.lowercase(), listOf("fast", "standard", "human")),
+        SelfConfig.Option(KEY_PACE, "Operating rhythm", flags.operatingPace().name.lowercase(), listOf("fast", "standard", "human")),
         SelfConfig.Option(KEY_THEME, "Appearance", flags.themeMode().name.lowercase(), listOf("system", "light", "dark")),
-        SelfConfig.Option(KEY_ACCENT, "Emphasis on Colour", flags.themeAccent().name.lowercase(), ACCENTS),
-        SelfConfig.Option(KEY_CAPSULE, "Suspended capsules", flags.capsuleMode().name.lowercase(), listOf("off", "duringtasks", "always")),
+        SelfConfig.Option(KEY_ACCENT, "Accent color", flags.themeAccent().name.lowercase(), ACCENTS),
+        SelfConfig.Option(KEY_CAPSULE, "Suspension capsules", flags.capsuleMode().name.lowercase(), listOf("off", "duringtasks", "always")),
     )
 
     override fun set(key: String, value: String): String? {

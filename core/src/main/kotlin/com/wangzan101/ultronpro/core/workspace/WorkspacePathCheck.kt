@@ -1,4 +1,4 @@
 package com.wangzan101.ultronpro.core.workspace
 
-/** The result of the workspace path check (implemented by the app side pressing the path normalization of the workspace). */
+/** Results of workspace path checks (normalized by the app side according to workspace paths). */
 enum class WorkspacePathCheck { Ok, NotFound, Outside }

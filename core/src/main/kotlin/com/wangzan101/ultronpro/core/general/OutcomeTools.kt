@@ -21,10 +21,10 @@ import com.wangzan101.ultronpro.core.tool.str
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** If it cannot be done, ask the user or give the user a tool: the [Outcome] brought to the loop in the result. */
+/** Tools that fail to be made, ask the user, or give to the user: the result brings the loop [Outcome]. */
 internal object EndNotDone : AgentTool {
     override val verb = Verb.EndNotDone
-    override val label = "Explain why it didn't work out"
+    override val label = "Explain the reasons why it didn't work"
     override val risk = Risk.Read
     override val def = ToolDef("end_not_done",
         Prompts.tool("end_not_done"),
@@ -46,7 +46,7 @@ internal object EndNotDone : AgentTool {
 
 internal object AskUser : AgentTool {
     override val verb = Verb.AskUser
-    override val label = "I'm asking you a question"
+    override val label = "Let me ask you a question"
     override val risk = Risk.Read
     override val def = ToolDef("ask_user",
         Prompts.tool("ask_user"),
@@ -65,7 +65,7 @@ internal object AskUser : AgentTool {
     }
 }
 
-/** Leave it to the user to operate the screen; they must pass the lock screen level (the user must operate on the screen). */
+/** Hands the user to operate the screen manually; To pass the lock screen level (users must operate on the screen). */
 internal object HandToUser : SurfaceAware {
     override val verb = Verb.HandToUser
     override val label = "Please take over"
@@ -86,9 +86,9 @@ internal object HandToUser : SurfaceAware {
         val r = TAKEOVER_REASON_ALIASES[raw] ?: raw
         if (r !in TAKEOVER_REASONS) throw ArgError("reason", "must be one of ${TAKEOVER_REASONS.joinToString("|")}")
         val m = a.str("message", max = 1000)!!
-        // Payment: For items not written in the model, use the previously rejected payment declaration.
+        // Payment: For items not written in the model, use the previously rejected payment declaration
         val declared = ctx.refusedPay.takeIf { r == "payment" }
-        // Only the next payment was taken over, and then the unrelated payments were not tied
+        // Only the payment that follows is used for takeover; unrelated payments after that are not used in the same way
         if (declared != null) ctx.refusedPay = null
         val item = a.str("item", max = 10000)?.let(::capField) ?: declared?.content
         val amount = a.str("amount", max = 10000)?.let(::capField) ?: declared?.amount

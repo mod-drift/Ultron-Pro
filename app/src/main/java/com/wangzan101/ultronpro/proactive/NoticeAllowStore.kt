@@ -8,16 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
 /**
- * Active ability to read notifications of which apps: package name whitelist, own a JSON file, and complete atomic replacement. Default is empty: read none.
+ * Proactive ability to read notifications from certain apps: package name whitelist, create your own JSON file, and replace the entire copy with atomic replacement. Default empty: none are read.
  *
- * The file that cannot be read (broken, written in a newer version) is counted as empty - I would rather read less; but this does not mean that the user has not selected any: [readable] is false at this time,
- * You cannot use this empty list to delete things you have saved elsewhere (see LearnRunner.poke). The next time the user changes the list, write it as usual, and it will be readable later.
+ * If the file can't be read (corrupted, written in an updated version), count it as empty—better to read less; But this does not mean the user has selected none :[readable] which is false in this case,
+ * Nowhere else can you use this empty list to delete what you've already saved (see LearnRunner.poke). The next time users change their list, they write as usual, and afterwards they can read it aloud.
  *
- * (a) The less read side when it is not written: remove a App and take effect in the memory (no more in this operation) and add a App;
- * Both are not properly stored ([setAllowed] returns false), and do not throw it out. Unsurveilted "Drop" restarts to do it, see [AllowEdits].
+ * When you can't write (like when your storage is full), move to the side that reads less: removing an app still takes effect in memory (this time it won't be read during runtime); adding another app doesn't work;
+ * Both truthfully say they were not saved ([setAllowed] returns false), and do not throw them out. Unsaved "uninstall" must be redone after restarting, see [AllowEdits].
  */
 class NoticeAllowStore(private val file: File) {
-    /** Is the list really read out (it counts as being read out if there is no file: it is empty). */
+    /** Did the list really read out (no file counts as read: it's empty). */
     @Volatile var readable: Boolean = true
         private set
 
@@ -27,15 +27,15 @@ class NoticeAllowStore(private val file: File) {
     fun current(): Set<String> = mutable.value
 
     /**
-     * The list in the memory is smaller than in the document (with "deposit" not on the list): next time you change the list, you write it again.
-     * The page will prompt the user to make another selection when seeing this - as long as it has not been written yet, it will keep prompting, regardless of whether the most recent change was successful or not.
+     * The list in memory is smaller than the one in the file (if you have "removed" it, you can't save it): next time you change the list, write it again regardless of whether it changes.
+     * When the page shows this prompt, users can select again—as long as the achievement hasn't been written yet, it keeps prompting, not the most recent change that didn't work.
      */
     @Volatile var dirty = false
         private set
 
     /**
-     * Read or not read notifications from this app. Return whether it has been saved (the list is already like this and the files are correct, so there is no need to write it down, it is considered saved).
-     * When it is not saved: the deleted ones will still be deleted in the memory, and the added ones will not be added (the apps that are already in the list will not be affected and will still be counted).
+     * Whether to read notifications from this app. Return whether it has already been saved? (The list is always like this, and the files match, so no need to write it—it counts as saved).
+     * If not saved: deleted apps will still be removed from memory, and added apps will not be added (apps already on the list are not affected and still count).
      */
     @Synchronized fun setAllowed(pkg: String, allowed: Boolean): Boolean {
         val now = current()
@@ -47,7 +47,7 @@ class NoticeAllowStore(private val file: File) {
             dirty = true
             return false
         }
-        // All that's not written is a copy of another App "Done": this App is already on the list, and it's in the file
+        // What wasn't written was just the "removal" of other apps: this app was already in the list, and it was also in the file
         return next == now
     }
 
@@ -58,7 +58,7 @@ class NoticeAllowStore(private val file: File) {
         return false
     }
 
-    /** Write the entire copy; replace the copy in the memory when it is done. If writing cannot continue (the storage is full, the directory cannot be written), false is returned, and the memory is not moved. */
+    /** Write the whole thing; It became the part from the memory I just swapped. If it can't write (storage is full, directory cannot be writable), returns false, and the memory is inactive. */
     private fun persist(next: Set<String>): Boolean {
         try {
             file.parentFile?.mkdirs()
@@ -66,7 +66,7 @@ class NoticeAllowStore(private val file: File) {
                 put("version", 1)
                 put("allowed", JsonArray(next.sorted().map(::JsonPrimitive)))
             }
-            // First download and then replace: no empty file will be left to replace the original list after a power outage
+            // Place the disk first, then replace: After power outage, no blank file remains to replace the original list
             AtomicFiles.write(file, json.toString(), durable = true)
         } catch (e: java.io.IOException) {
             return false
@@ -92,20 +92,20 @@ class NoticeAllowStore(private val file: File) {
     }
 }
 
-/** The user chose App (only the name of the package) which was not read and whose list file was not written: there was a preference to restart and do it first. */
+/** If the user selects "Do Not Read" or the list file is not written (only the package name), it will appear in preferences and will be followed after restarting. */
 interface AllowRevokes {
     var allowRevoked: Set<String>
 }
 
 /**
- * Two steps for re-listing: to write a list file; to write this App into [AllowRevokes] when it is not written "not read."
- * If you don’t remember, it will not be read in this run, but it is still in the file. It will be read again when the process is restarted, and the user does not know.
+ * Two steps to revise the list: write the list document; If you don't write 'not read', record this app in [AllowRevokes].
+ * If you don't remember it, this time it won't read during the runtime, but the file still retains it. Once the process restarts, it reads again without the user knowing.
  *
- * This note is just my best effort: if the list cannot be written, it is probably because the storage is full, and at that time, the preferences may not be written (I don’t know whether it is written or not).
- * The real bottom line is the "unsaved, please choose again" line on the page, as long as the list is not written down and is still in progress ([NoticeAllowStore.dirty]).
+ * This is just a matter of doing my best: if you can't write the list, it's probably because the storage is full, and at that time, preferences probably won't be able to continue (whether you wrote it here is unknown).
+ * The real catch-up is the phrase on the page: "If you haven't saved it, please choose again"—as long as the list isn't written yet, the achievement will remain ([NoticeAllowStore.dirty]).
  */
 internal object AllowEdits {
-    /** Read or not read this App: Returns whether the list file is saved (see [NoticeAllowStore.setAllowed]). */
+    /** Read this app: Return list file saved (see [NoticeAllowStore.setAllowed]). */
     fun set(store: NoticeAllowStore, revokes: AllowRevokes, pkg: String, allowed: Boolean): Boolean {
         val saved = store.setAllowed(pkg, allowed)
         val pending = revokes.allowRevoked
@@ -118,7 +118,7 @@ internal object AllowEdits {
         return saved
     }
 
-    /** Starts: Last time the "not read" that was not stored, removes it from the memory list and then tries to write it back; the written one is not recorded. The button is to be moved before any notice is read. */
+    /** At startup: remove the "Do Not Read" option from memory that wasn't saved last time, then try writing it again; What is written is no longer remembered. Dial before reading any notifications. */
     fun replay(store: NoticeAllowStore, revokes: AllowRevokes) {
         val pending = revokes.allowRevoked
         if (pending.isEmpty()) return

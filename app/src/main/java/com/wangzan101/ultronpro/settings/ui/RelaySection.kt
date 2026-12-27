@@ -40,8 +40,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * "Other connections, self-build gateways." Remotely, Tailscale; switch to the gateway when you have a server, and reset the line back to Tailscale when you have no match for the gateway.
- * You cannot change it directly when using Tailscale: exit Tailscale first to avoid having two remote channels open at the same time.
+ * "Other Connection Methods › Build Your Own Gateway." Remote Normal uses Tailscale; If you have your own server, switch to the gateway here; if the gateway is not paired, switch back to Tailscale.
+ * When using Tailscale, you can't change it directly: exit Tailscale first to avoid having two long-range lanes open at the same time.
  */
 @Composable
 internal fun GatewayPage(runtime: McpRuntime, onCopy: (String) -> Unit) {
@@ -54,7 +54,7 @@ internal fun GatewayPage(runtime: McpRuntime, onCopy: (String) -> Unit) {
         onUseTailscale = runtime.tailscale?.let { { runtime.setRemoteMode(TailscaleSettings.TAILSCALE) } })
 }
 
-/** The remote is now using the line "Replace the self-built gateway" for Tailscale:; the capsule fades when Tailscale is on, and the card says exit first. */
+/** Currently, remote use is Tailscale: one line says "switch to custom gateway"; When Tailscale was open, the capsule faded, and the card said to exit first. */
 @Composable
 internal fun UseGateway(tailscaleOn: Boolean, onUseGateway: () -> Unit) {
     GroupCard {
@@ -90,7 +90,7 @@ private fun GatewaySection(runtime: McpRuntime, onCopy: (String) -> Unit, onUseT
         onCopyAddress = { config.gateway?.let { onCopy(RelayGateway.parse(it).newBuilder().encodedPath("/mcp").build().toString()) } },
         onCopyConfig = { change {
             runtime.relaySettings.pairing()?.let { p ->
-                // The token in the configuration is a AI, which is the same copy as in "Take a New AI"
+                // The tokens included in the configuration are one AI at a time, just like the ones copied in the "Connect a New AI" section
                 val token = runtime.tokenClients.newToken()
                 runtime.issueToken(token, com.wangzan101.ultronpro.core.remote.TokenClients.FROM_CONFIG)
                 val text = McpRuntime.clientConfig(RelayGateway.parse(p.gateway).newBuilder().encodedPath("/mcp").build().toString(), token)
@@ -100,12 +100,12 @@ private fun GatewaySection(runtime: McpRuntime, onCopy: (String) -> Unit, onUseT
         onUseTailscale = onUseTailscale)
 }
 
-/** Pure display and user action callback, the test does not rely on the real gateway. The status can be restored if the pairing code is not entered; the old token will not be displayed. */
+/** Pure display and user action callbacks, testing does not rely on real gateways. If the pairing code fails, the state can be restored; Old tokens are not displayed. */
 @Composable
 internal fun RelayControls(config: RelayConfig, state: RelayState, busy: Boolean, failure: RelayFailure?,
     onPair: (String, String) -> Unit, onEnabled: (Boolean) -> Unit, onUnpair: () -> Unit,
     onCopyAddress: () -> Unit, onCopyConfig: () -> Unit,
-    /** When this phone was taken with Tailscale, the following line was "to use Tailscale". */
+    /** When this phone comes with Tailscale, the line below says "Switch to Tailscale." */
     onUseTailscale: (() -> Unit)? = null) {
     var gateway by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }

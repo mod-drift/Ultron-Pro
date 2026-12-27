@@ -1,32 +1,32 @@
 ---
 name: app-functions
-display: Built-in app functions
-description: Andre. 16 - Yes, I do. App Auto-configable direct callable functions(AppFunctions),It works without an interface.
-aliases: ["App-functions"]
-terms: []
+display: The app comes with built-in functions
+description: Starting from Android 16, some apps come with built-in functions (AppFunctions) that can be called directly, so you don't need to tap the interface if you can use them
+aliases: ["AppFunctions", "app function", "Apply functions"]
+terms: ["AppFunctions", "app_function", "Apply functions", "No interface clicked", "Executed in the background", "Device status"]
 ---
-## The entrance.
+## Entrance
 
-Andre. 16(SDK 36)and above,Yes. App Declares the function that can be called directly(AppFunctions):The system is pulling up in the back. App Implementation,No interfaces to open, App Before,Let's check if it has a function.; 16,
+For Android 16 (SDK 36) and above, some apps declare functions that can be directly called (AppFunctions): the system launches the app in the background to execute without opening the interface, and the result returns directly. Before operating an app, check if it has suitable functions; If not, or if the phone is running Android 16 or lower, the interface will operate as usual.
 
 ## Steps
 
-1. **Check Functions**:Use `phone_system_command` Implementation `cmd app_function list-app-functions --package <Package Name>`. The output contains each function id(Like `Package Name#Function Name`), parameter and return value. Press the name of the package first if you do not know App The name of the package is found.
-2. **Select Functions**:(`get*``search*``list*`)It's direct.;It's gonna change the data or settings.,Same way you do the same thing on the interface.:
-3. **Implementation**:`cmd app_function execute-app-function --package <Package Name> --function '<Functions id>' --parameters '<JSON Parameters>'`. Parameters are written in a row by description JSON,Wrap it with a single quote.
-4. **Look at the results.**:The return is a structured result.;Try again when you have mistook the error message,
+1. **Look up function**: Execute `cmd app_function list-app-functions --package <Package name>` with `phone_system_command`. The output includes each function's id (as in the form of `Package name#Function name`), parameters, and return value descriptions. If you don't know the package name, first search the app name to find it.
+2. **Function Selection**: Only select functions clearly stated in the instructions that can complete this step. Read status and lookup classes (`get*`, `search*`, `list*`) can be used directly; Changes to data or settings are treated the same as doing on the interface: don't make changes that the user hasn't requested.
+3. **Execution**: `cmd app_function execute-app-function --package <Package name> --function '<Function id>' --parameters '<JSON Parameters>'`. Parameters are written as a single line of JSON according to the instructions, enclosed in single quotes.
+4. **Check the Results**: Returns structured results; When an error appears, check the error message to change the parameters and try again. If that still doesn't work, return to the interface.
 
-## It's a place where you can make mistakes.
+## Places prone to errors
 
-- `cmd app_function` Cannot initialise Evolution's mail component.:Cell phone is lower than Andre. 16,Or this. App No function provided,Go straight to the interface.,
-- Functions id To write the whole thing.(with the name of the bag and `#`),
-- Function performed only in the background,There's no change on the screen.;
-- User-ban ULTRON-PRO Visits App,
+- `cmd app_function` Does not exist or the list is empty: If the phone is below Android 16, or the app does not provide functions, go directly to the interface and avoid repeated rephrasing.
+- The function id must be written fully (including package name and `#`), and the parameter name and type must match the description.
+- Functions run only in the background, with no visible changes on the screen; Don't repeat the process just because the interface hasn't changed.
+- Users should not access apps that ULTRON-PRO accesses, nor call their functions.
 
-## How do you get it done?(Verification of evidence)
+## How to Calculate Completion (Verify Evidence)
 
-Function returns successfully,Return content(or call a state function once more)It's a sign that this is a move.;Open it when you need it. App
+If the function returns successfully, the returned content (or calling the read state function again) proves that this step was completed; Open the app again when needed.
 
-## When to stop, give it to the user.
+## When to stop and hand over to users
 
-The only argument the function wants is that the user knows(),,
+When the function requires parameters known only to the user (account, amount, recipient is more than one possibility), or when it requires payment or deletion, it first asks the user.

@@ -33,12 +33,12 @@ import kotlinx.serialization.json.put
 
 const val DO_STEPS_TOOL = "do_steps"
 private const val MIN_STEPS = 1
-/** Only limits the resource consumption of a single call, and does not write the reasonable length of continuous operations as task rules. */
+/** Only limit resource consumption per call, and do not write the reasonable length of consecutive operations as task rules. */
 private const val MAX_STEPS = 20
 private const val EXPECT_MAX = 200
-/** Starting from the second step, the upper limit of the stability of the interface before judgment and execution (same as the screen that comes with the action). */
+/** From the second step onward, determine the upper limit of interface stability before judgment and execution (same as the built-in screen for actions). */
 private const val SETTLE_MS = 1500L
-/** The waiting conditions (which are not granted); expect is the old term, which means "show and see" and "wait and see." */
+/** One waiting condition (none of which can be given); 'Expect' is an old form, meaning 'to look at it after finishing' to 'wait until it appears.' */
 private const val EXPECT = "expect"
 private const val EXPECT_GONE = "expect_gone"
 private const val EXPECT_APP = "expect_app"
@@ -46,46 +46,46 @@ private const val WAIT_STABLE = "wait_stable"
 private const val TIMEOUT_S = "timeout_s"
 private val STEP_FIELDS = setOf("tool", "args", EXPECT, EXPECT_GONE, EXPECT_APP, WAIT_STABLE, TIMEOUT_S)
 
-/** Application access blocked: The batch should be stopped and the execution entry instructions should be brought to the model as is. */
+/** Application access blocked: The batch must stop and return the execution entry description to the model as is. */
 private fun appAccessDenied(code: String) = com.wangzan101.ultronpro.core.device.access.AppAccessDenied.isAppAccessCode(code)
 
-/** A step in a batch; [until] is what you have to wait for after finishing and before continuing. If not, it is null. */
+/** A step in a batch; [until] is the state that needs to be completed before the next work, and is not null. */
 data class BatchStep(val tool: String, val argsJson: String, val until: Until? = null)
 
 /**
- * Perform multiple consecutive actions at one time, check them step by step, and stop if there is an accident. Each step (wait until the interface is stable starting from the second step) is executed by [ActionExecutor],
- * The same sequence as the single step; no agreement is used or assumed in the batch. An irreversible step will stop before it and will not be executed.
- * Failure to pass the verification: the tool failed, was switched to another app, and the input readback was inconsistent. When a step has a waiting condition ([Until]), wait until it is established first.
- * ([ToolDispatcher.waitUntil]: screen reading ratio, regardless of the model), it will stop when the time limit is reached, the pop-up box is seen, or the app is changed; how long to wait is written into the result of this step.
- * Each step is an action for guards and running records (source = "batch" in running records).
+ * Perform multiple consecutive actions at once, verify step by step, and stop if something goes wrong. Each step (starting from step 2 and other interface stabilizations) is executed by [ActionExecutor],
+ * Same sequence as single-step; The batch does not use, nor assume any consent; an irreversible step is made before it is executed.
+ * Checklist failed: tool failed, switched to another app, input readback inconsistent. Step 1 has a waiting condition ([Until]) and is done to finish first, waiting for it to be established
+ * ([ToolDispatcher.waitUntil]: screen reading is more literal, no model is asked), stops when the time limit, when a pop-up appears, or when the app changes; How long did it take to write the result of this step?
+ * Each step is an action for both the guard and the run log (source = "batch" in the run log).
  */
 class BatchRunner(
     private val tools: ToolDispatcher,
     private val guards: OperationGuards,
     private val executor: ActionExecutor,
-    /** The guard conclusion of each sub-step (once before execution and once after execution) is returned to the loop, and stuck reminders and repeated inputs are included; suggestions to be attached to the model are returned. */
+    /** Each substep's guard conclusion (once before and once after execution) is returned to the loop, counting as stuck reminders and repeated inputs; Returns the suggestions to attach to the model. */
     private val noteVerdicts: (step: BatchStep, exec: ToolExecution?, verdicts: List<GuardVerdict>) -> String? = { _, _, _ -> null },
-    /** Is the user waiting for new comments at the moment (just look at the inbox in the memory); if so, stop between two sub-steps and leave it to the loop to send. */
+    /** Whether the user has a new interjection waiting (just check the inbox in memory); If not, it stops between two substeps and is passed on to the loop. */
     private val steerWaiting: () -> Boolean = { false },
 ) {
     private class Stop(
         val index: Int, val reason: String, val entry: JsonObject, val executed: Boolean, val extra: JsonObject = JsonObject(emptyMap()),
-        /** Those sub-steps that are not done after stopping are also given a result (when a new interruption is made), and the sub-steps and results are paired one by one. */
+        /** After stopping, the steps that didn't do anything were also given a result (when the new dialogue was interrupted), and the steps matched each result one by one. */
         val rest: List<JsonElement> = emptyList(),
     )
 
-    /** The guard conclusions that appear in all sub-steps; the loop will judge whether there is a guard reminder in this step based on this. */
+    /** Guardian conclusions that have appeared in all sub-steps; The loop determines whether there is a guard reminder at this step. */
     val verdicts = mutableListOf<GuardVerdict>()
     private var advice: String? = null
 
-    /** The sum of the time spent waiting for each step in the interface according to conditions; the running record counts it as waiting, not as an operation. */
+    /** The sum of time spent on each step according to conditions and other interfaces; Run records count it as waiting and not as operations. */
     var waitedMs = 0L
         private set
 
     suspend fun run(steps: List<BatchStep>, callId: String, step: Int = 0): ToolExecution {
         val entries = mutableListOf<JsonElement>()
         var last: ToolExecution? = null
-        // Observations read in the substeps (recorded in the account book); whole batch results with them, cut down in their form
+        // observations read by each step (recorded in the ledger); The entire batch carries the results and shortens them according to their shape when cut
         val seen = mutableListOf<Observation>()
         var stop: Stop? = null
         fun skipFrom(i: Int): Stop {
@@ -97,9 +97,9 @@ class BatchRunner(
                 stop = skipFrom(i)
                 break
             }
-            // When the interface in the previous step is still changing, it will be judged that the transition screen will be read, and expect will also be misjudged.
+            // If the previous interface is still changing, it will read a transition screen, and expect will also misjudge
             if (i > 0) {
-                // Allows the port to check whether the screen has remained stable since the last reading at a continuous point without additional waiting conditions for the previous step.
+                // When there are no additional waiting conditions in the previous step, allow the port to check whether the last screen read remains stable.
                 val consecutive = steps[i - 1].until == null && tools.verb(s.tool) == Verb.Tap && tools.surfaceOf(s.tool) == tools.surface
                 tools.settle(SETTLE_MS, if (consecutive) last?.stableRevision else null)
             }
@@ -115,7 +115,7 @@ class BatchRunner(
                 is ActionOutcome.Ran -> out.exec
                 is ActionOutcome.Refused -> {
                     val hit = out.hit
-                    // Application permission denied: hand over the next instructions from the execution entrance to the model, so that it does not see only the wrong code
+                    // Application permission denial: Submit the next step instructions from the execution entry to the model, so it doesn't only see error codes
                     val message = (out.content["message"] as? JsonPrimitive)?.contentOrNull?.takeIf { appAccessDenied(out.code) }
                     stop = if (hit == null) notRun(out.code, message = message)
                     else notRun(out.code, buildJsonObject { put("action", hit.action.name); put("matched", hit.matched) }, message)
@@ -123,14 +123,14 @@ class BatchRunner(
                 }
                 is ActionOutcome.Cancelled -> { stop = notRun("cancelled"); break }
             }
-            // The stopover, interval or this waiting period before this step was cut off by the user's intertact: this step did nothing, jumped with the back, and was handed over to the loop to send that sentence
+            // The previous stop, interval, or this wait is interrupted by the user's interruption: this step does nothing, skips along with the rest, and leaves the loop to deliver that sentence
             if (exec.content["error"] == JsonPrimitive(NEW_MESSAGE)) {
                 waitedMs += exec.waitMs
                 stop = skipFrom(i)
                 break
             }
             seen += exec.observations
-            // The rest of the time is the same as waiting for the rhythm to be filled in the troupe
+            // The pause in the steps to supplement the rhythm also counts as this batch of waiting
             waitedMs += exec.waitMs
             val afterVerdicts = out.after
             note(s, exec, afterVerdicts)
@@ -143,16 +143,16 @@ class BatchRunner(
                 failed -> (c["error"] as? JsonPrimitive)?.contentOrNull ?: "failed"
                 c["verification"] == JsonPrimitive("mismatch") -> "action_not_applied"
                 c["app_switched"] != null -> "app_switched"
-                // It's on the main screen of the user (and moved back and moved in): the next steps are on the same screen
+                // Open it on the user's home screen (moving it back to a different location): the following steps follow the original screen layout
                 c["opened"] != null -> "opened_elsewhere"
-                // The website, App, says the limit: the next step is no more
+                // Websites and apps have reached their limits: the following steps will not be done
                 c["limitReached"] != null -> "limit_reached"
                 else -> null
             }
             val review = i < steps.lastIndex && screen != null &&
                 (screen["imageReason"] != null || screen["protected"] == JsonPrimitive(true) ||
                     screen["captureError"] != null || screen["readable"] == JsonPrimitive(false) || screen["note"] != null)
-            // The screens that you're wearing may still be loaded: when the words that are going to appear, you don't have to look at the picture
+            // The screen that comes with the action may still look loading: once the character appears, you don't need to look at the image anymore
             val until = s.until?.takeIf { hard == null && (!review || it.appears != null) }
             val waited = until?.let { tools.waitUntil(it, executor.recorder::now, steerWaiting) }
             waited?.let { waitedMs += it.waitedMs }
@@ -182,7 +182,7 @@ class BatchRunner(
                 if (all.isNotEmpty()) put("guard", JsonArray(all.map { it.toJson() }))
             }
             if (reason != null) { stop = Stop(i, reason, JsonObject(e + ("executed" to JsonPrimitive(true))), executed = true); break }
-            // The user has inserted a message: the next step skips at the beginning of the next round; it stops here at the last step
+            // While waiting, the user interrupted: the subsequent sub-steps will be skipped as usual at the start of the next round; This is the final step to stop here
             if (waited?.stopped == UntilOutcome.NEW_MESSAGE && i == steps.lastIndex) {
                 stop = Stop(i, NEW_MESSAGE, JsonObject(e + ("executed" to JsonPrimitive(true))), executed = true); break
             }
@@ -228,7 +228,7 @@ class BatchRunner(
                     put("reason", stop.reason)
                     val n = "Step ${stop.index + 1} of ${steps.size}"
                     if (appAccessDenied(stop.reason)) {
-                        // The denial of permission is not an ordinary operation failure: do not suggest "refer to go on" and make clear what to do next
+                        // Permission denial is not an ordinary failure: don't suggest "continue with another batch" or clearly explain the next steps
                         val detail = (stop.entry["message"] as? JsonPrimitive)?.contentOrNull
                             ?: "Step ${stop.index + 1} of ${steps.size} was not run (${stop.reason})."
                         put("message", "$detail The remaining steps in this batch were not run.")
@@ -245,8 +245,8 @@ class BatchRunner(
             screen?.let { put("screen", it) }
             if (stop != null) put("recoverable", true)
         }
-        // The images of the steps have been stored individually
-        // The last image of the substep sent to the model (the main model that can see the picture) is left to the cycle, to be followed by the whole set of results
+        // Zibu's footage has already been saved one by one
+        // The final substep sends the image to the model (only the main model that can view the diagram) is left for the loop, following the entire batch of results
         return ToolExecution(content, changed = last?.changed, frame = if (!executor.recorder.savesScreens) last?.frame ?: last?.image else null,
             screenElements = last?.screenElements, images = last?.images.orEmpty(), imageIds = last?.imageIds.orEmpty(), place = last?.place,
             observations = seen)
@@ -260,13 +260,13 @@ class BatchRunner(
     private fun entry(tool: String, b: JsonObjectBuilder.() -> Unit) = buildJsonObject { put("tool", tool); b() }
 
     companion object {
-        /** Substeps are the cause of discontinuation when new plug-ins are not made by the user. */
+        /** The reason why the substep stops when the user interjects a new conversation without making a call. */
         const val NEW_MESSAGE = SKIPPED_FOR_NEW_MESSAGE
 
         /**
-         * Verify the parameters of do_steps; [available] is the tool name provided to the model at the moment, [batchable] is the tool that can be put into a batch (according to tool declaration,
-         *Only screen actions and waiting; observation, questioning, acceptance, and confirmation will not work).
-         * Return to the step, or name the error description of which step.
+         * Verify the parameters of do_steps; [available] is the tool name provided to the model at this moment, [batchable] is the tool that can be included in a batch (declared by tool,
+         * Only screen action and waiting; Observation, questioning, takeover, or confirmation are all not allowed).
+         * Return the step, or name the error explanation at the number of steps.
          */
         fun parse(argsJson: String, available: Set<String>, batchable: List<String>): Pair<List<BatchStep>?, String?> {
             val o = try { Json.parseToJsonElement(argsJson.ifBlank { "{}" }) as? JsonObject } catch (e: SerializationException) { null }
@@ -316,7 +316,7 @@ class BatchRunner(
             return out to null
         }
 
-        /** The waiting condition is returned according to the way the model is written (if it is not waited, it is attached to the result of that step). */
+        /** Wait for the condition to be returned according to the model (if not waited, it will be attached to the result of that step). */
         private fun untilFields(u: Until): JsonObject = buildJsonObject {
             u.appears?.let { put(EXPECT, it) }
             u.gone?.let { put(EXPECT_GONE, it) }
@@ -326,8 +326,8 @@ class BatchRunner(
         }
 
         /**
-         * Instructions for the model when the steps in a batch are applied to more than two screens ([surfaceOf] is the screen on which the tool is applied, and the wait for the non-moving screen is null);
-         * null if both are on the same screen.
+         * Instructions for the model when steps in a batch are applied to two or more screens ([surfaceOf] is the screen where the tool operates; the waiting screen for the still screen is null);
+         * All are null on the same screen.
          */
         fun mixedSurface(steps: List<BatchStep>, surfaceOf: (String) -> String?): String? {
             val surfaces = steps.mapNotNull { surfaceOf(it.tool) }.distinct()
@@ -335,7 +335,7 @@ class BatchRunner(
             return Feedback.format("batch.mixed_surface", "surfaces" to surfaces.joinToString(", "))
         }
 
-        /** For running records: all text entered in the batch will be coded (the port has not yet said whether it is a password box). */
+        /** For runtime records: all text entered in the batch must be coded (port not yet specified as password box). */
         fun redactArgs(argsJson: String): String {
             val o = try { Json.parseToJsonElement(argsJson) as? JsonObject } catch (e: SerializationException) { null } ?: return Redactor.text(argsJson)
             val steps = o["steps"] as? JsonArray ?: return Redactor.text(argsJson)
@@ -347,7 +347,7 @@ class BatchRunner(
             return Redactor.text(JsonObject(o + ("steps" to masked)).toString())
         }
 
-        /** Definition of do_steps; [batchable] is the name of a tool that can be put into a batch. */
+        /** do_steps Definition; [batchable] is the name of a tool that can be placed in a batch. */
         fun spec(batchable: List<String>) = ToolSpec(
             DO_STEPS_TOOL,
             Prompts.tool("do_steps"),
@@ -392,6 +392,6 @@ class BatchRunner(
     }
 }
 
-/** The type of effect in the result; if the action does not report the effect, it is null. */
-/** The type of actual effect reported by the action (the ability is written in the effect of the result); if not reported, it is null. */
+/** The type of effect in the result; The action is not reported as null. */
+/** The type of actual effect of action return (the ability is listed under the effect of the result); Not reported as null. */
 private fun effectKind(c: JsonObject): String? = ((c["effect"] as? JsonObject)?.get("kind") as? JsonPrimitive)?.contentOrNull

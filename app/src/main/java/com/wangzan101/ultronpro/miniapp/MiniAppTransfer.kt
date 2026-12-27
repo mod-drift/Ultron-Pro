@@ -31,10 +31,10 @@ import java.util.zip.ZipInputStream
 /**
  * Export and import of small applications (Design Draft §12.1, §12.2).
  *
- * Export: clear the local binding (notify the application bound to the data source), without ID, bound dialogue and suggestions; check first and then hand it over according to the same upper limit as the read package.
+ * Export: clear the local binding (notify the application bound to the data source), without ID, binding dialogue and suggestions; check first and then hand it over according to the same upper limit as the read package.
  * Import: Only recognize the content:// address given by other Apps, read it into the memory in a limited amount, use [MiniAppPackage.read] to read (without ZipFile),
- * Show [Preview] to the import page, and then [install] after the user clicks Add: Take the same path as the saver (list check, file presence or absence, test run), and the source is recorded as import or directory.
- * Do not trust the data.db in the package, see [ImportedData].
+ * Show [Preview] to the import page, and the user clicks Add to [install]: Take the same path as the saver (list check, file presence or absence, test run), and the source is recorded as import or directory.
+ * I don’t believe the data.db in the package at all, see [ImportedData].
  */
 object MiniAppTransfer {
     private const val TAG = "MiniAppTransfer"
@@ -46,9 +46,9 @@ object MiniAppTransfer {
     /** The package exceeds the upper limit ([bytes] is the compressed size, [entries] is the number of entries) and cannot be handed over. */
     class TooLarge(val bytes: Long, val entries: Int) : Exception("package of $bytes bytes, $entries entries is over the limit")
 
-    // ---- export ----
+    // ---- Export ----
 
-    /** The total number of rows stated in the confirmation box before data export. Read the library and adjust in the background. */
+    /** The total number of rows stated in the confirmation box before exporting data. Read the library and adjust in the background. */
     fun dataRows(context: Context, appId: String): Int {
         return MiniApps.get(context).store.engine(appId, ZoneId.systemDefault()).counts().values.sum()
     }
@@ -67,12 +67,12 @@ object MiniAppTransfer {
         val content = PackageContent(m, files, PackageMeta(ultronproVersion = BuildConfig.VERSION_NAME, lib = m.lib, note = note, withData = withData), data)
         val packed = MiniAppPackage.export(content)
         if (!fits(content, packed)) throw TooLarge(packed.size.toLong(), entries(content))
-        // Last pass: someone else gets it and reads it in the same packager
+        // Final check: After others get it, use the same packet reader to read it. If you can't read it here, you won't hand it over.
         MiniAppPackage.read(packed).getOrElse { throw IOException("exported package does not read back: ${it.message}", it) }
         return MiniAppFilesProvider.write(context, fileName(m.name)) { it.writeBytes(packed) }
     }
 
-    /** The database is exported into a copy ([MiniAppPackage.exportData]) and read into memory, and the copy is deleted immediately. */
+    /** The database is exported into a copy ([MiniAppPackage.exportData]) and read into memory, and the copy is then deleted. */
     private fun exportData(context: Context, appId: String): ByteArray {
         val dir = File(context.cacheDir, EXPORT_DIR).resolve(UUID.randomUUID().toString()).apply { mkdirs() }
         try {
@@ -88,7 +88,7 @@ object MiniAppTransfer {
     private fun entries(c: PackageContent) = c.files.size + 2 + (if (c.data != null) 1 else 0)
 
     /**
-     * Whether the package can be accepted by the packet reader: the number of entries (including app.json, meta.json, data.db) does not exceed [MiniAppPackage.MAX_FILES],
+     * Whether the packet can be accepted by the packet reader: the number of entries (including app.json, meta.json, data.db) does not exceed [MiniAppPackage.MAX_FILES],
      * The compressed size and the total number of bytes after decompression do not exceed [MiniAppPackage.MAX_BYTES].
      */
     internal fun fits(content: PackageContent, packed: ByteArray): Boolean {
@@ -112,17 +112,17 @@ object MiniAppTransfer {
     private fun fileName(name: String): String =
         name.replace(UNSAFE_NAME, "_").trim('.', '_', ' ').take(60).ifEmpty { "mini-app" } + ".ultronproapp"
 
-    // ---- Import: get the package ----
+    // ---- Import: Get the package ----
 
     /**
-     * Only content:// is given outside and cannot be the content provider of ULTRON-PRO ([ownPackage] or its initial authorization):
+     * The address given outside only accepts content://, and cannot be ULTRON-PRO's own content provider ([ownPackage] or an authorization starting with it):
      * Otherwise, other apps can use the import page to let ULTRON-PRO read their own attachments and small application files (borrowing tools).
      */
     internal fun acceptsUri(scheme: String?, authority: String?, ownPackage: String): Boolean =
         scheme.equals(ContentResolver.SCHEME_CONTENT, ignoreCase = true) && !authority.isNullOrEmpty() &&
             authority != ownPackage && !authority.startsWith("$ownPackage.")
 
-    /** Read package from [uri] given by other apps: add one byte to the maximum read limit, otherwise it will fail. */
+    /** [uri] Read packet from another App: Add one byte to the maximum read limit, otherwise it will fail. */
     suspend fun read(context: Context, uri: Uri): Result<PackageContent> = readBytes(context, uri).mapCatching { b ->
         MiniAppPackage.read(b).getOrThrow()
     }
@@ -151,9 +151,9 @@ object MiniAppTransfer {
         return out.toByteArray()
     }
 
-    // ---- The package handed over to the import page in the application (the attachment in the dialog, downloaded from the directory) ----
+    // ----The package delivered to the import page within the application (downloaded from attachments and directories in the dialog) ----
 
-    /** A package handed to the import page. */
+    /** A package handed over to the import page. */
     class Handed(val bytes: ByteArray, val origin: AppOrigin)
 
     private val handoffs = object : LinkedHashMap<String, Handed>(KEEP_HANDOFFS + 1, 0.75f, true) {
@@ -175,19 +175,19 @@ object MiniAppTransfer {
     // ---- Import: Show to others ----
 
     /**
-     * What the import page should display: the content and size of the package, problems with the manifest check (if there are problems, it cannot be added), and whether the included data can be used (null if no data is included).
+     * The import page should display: the content and size of the package, problems with the manifest check (if there are problems, it cannot be added), and whether the included data can be used (null if no data is included).
      */
     class Preview(val content: PackageContent, val size: Long, val issues: List<String>, val data: DataCheck?)
 
     /** Read the package and check it, and show it to the import page. Read and write disk, background adjustment. */
     suspend fun preview(context: Context, bytes: ByteArray): Result<Preview> = withContext(Dispatchers.IO) {
         previewOf(bytes) { d, m -> withDataFile(context, d) { ImportedData.check(it, m, AndroidSqlOpener) } }.onSuccess { p ->
-            // The interface only says the broad categories of reasons, and the English details are in the log
+            // The interface only shows the broad categories of reasons, and the English details are left in the log.
             (p.data as? DataCheck.Unusable)?.let { UltronProLog.w(TAG, "data not usable (${it.problem}): ${it.detail}") }
         }
     }
 
-    /** [preview] Parts that do not touch Android: read the package, clear the binding again (you may bring it with the hand-made package), check according to the cleared list; submit the data to [checkData] for verification only after bringing it. */
+    /** [preview] Do not touch the Android part: read the package, clear the binding again (you may bring it with the hand-made package), check according to the cleared list; submit the data to [checkData] for verification only after bringing it. */
     internal fun previewOf(bytes: ByteArray, checkData: (ByteArray, MiniAppManifest) -> DataCheck): Result<Preview> =
         MiniAppPackage.read(bytes).map { c ->
             val m = MiniAppPackage.stripBindings(c.manifest)
@@ -195,12 +195,12 @@ object MiniAppTransfer {
             Preview(c.copy(manifest = m), bytes.size.toLong(), issues, c.data?.let { checkData(it, m) })
         }
 
-    // ---- Import: install ----
+    // ---- Import: Install ----
 
     /**
-     * Install [content]: Clear binding → Run the saver (list check, file presence or absence, test run) to create a new small application with the source [origin] →
-     * After bringing the data, copy the rows in according to the list. Don’t install the data when it cannot be used, and tell the truth (the structure is okay, the data and structure can be separated;
-     * Copying is a transaction. If it fails, the library will be empty and will not be cut in half). Read and write disk, background adjustment.
+     * Install [content]: clear binding → go through the saver (list check, file presence or absence, test run) to create a new small application with the source [origin] →
+     * Once you have the data, copy the rows in according to the list. Don’t install the data when it cannot be used, and tell the truth (the structure is okay, the data and structure can be separated;
+     * Copying is a transaction. If it fails, the library will be empty and will not be half copied). Read and write disk, background adjustment.
      */
     suspend fun install(context: Context, content: PackageContent, origin: AppOrigin): InstallResult = withContext(Dispatchers.IO) {
         val mini = MiniApps.get(context)
@@ -210,8 +210,8 @@ object MiniAppTransfer {
     }
 
     /**
-     * [install] does not touch the Android part: [save] is the import of the saver (the data sources of new mini-applications are always turned off), [importData] copies the libraries in the package into the built mini-application,
-     * Return the number of rows.
+     * [install] The part that does not touch Android: [save] is the import of the saver (the data sources of new mini-applications are always turned off), [importData] copies the libraries in the package into the built mini-application,
+     * Returns the number of rows.
      */
     internal suspend fun installWith(content: PackageContent, origin: AppOrigin,
         save: suspend (MiniAppManifest, Map<String, ByteArray>, AppOrigin, String) -> SaveOutcome,
@@ -230,7 +230,7 @@ object MiniAppTransfer {
         }
     }
 
-    /** Write the library in the bag. `cache/miniapp-import/<Random>/data.db` Here. [block]We're out of stock. WAL We'll delete the side file. */
+    /** Write the library in the package as 'cache/miniapp-import/<Random>/data.db' and hand it over to [block], and delete it together with WAL and other side files after use. */
     private fun <T> withDataFile(context: Context, data: ByteArray, block: (File) -> T): T {
         val dir = File(context.cacheDir, IMPORT_DIR).resolve(UUID.randomUUID().toString()).apply { mkdirs() }
         try {

@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
  * Characters and information are only used for Chinese calls; the contents of cards and information items are Chinese prompt word materials for the model, and the interface text is a string resource.
  */
 
-/** AI telephone answers the entry line of the page: "No person sets" is written when no one sets it, and the name of the card is used when you use it. */
+/** Summary of the entry line of the AI call answering page: write "no profile" when not using the profile, and write the name of the card in use when using it. */
 @Composable
 internal fun personaSummary(cfg: CallPersonaConfig): String =
     if (cfg.enabled) cfg.card.name else stringResource(R.string.call_persona_none)
@@ -111,7 +111,7 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
                 modifier = Modifier.testTag("call-persona-owner-name")) { RowChevron() }
         }
 
-        // Select one with it; the first one is "no one sets" and says no to people. Change or delete to the right of each line
+        // Choose one and use it; the first one "without personality" means not speaking according to personality. Change and delete cards are on the right side of each line
         GroupLabel(stringResource(R.string.call_persona_cards))
         GroupCard(Modifier.testTag("call-persona-cards"), note = stringResource(R.string.call_persona_honest)) {
             RadioRow(stringResource(R.string.call_persona_none), selected = !cfg.enabled, first = true, enabled = editable,

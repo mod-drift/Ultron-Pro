@@ -27,13 +27,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Everything that is used in the judgment and elsewhere in the App is given by UltronProApp through lambda: nothing is touched when the judgment is turned off (service provider configuration, usage ledger).
- * [target] is the service provider and model that will be used now (no model is built, the interface and door are checked); [model] builds the model, together with the target used to build it
- * (The same reading configuration, which was checked against it before sending the request); [busy] is "on a mission running".
+ * Items that are determined to be used or located elsewhere in the app are all provided by UltronProApp via lambda: when determined, nothing is touched (service provider configuration, usage ledger).
+ * [target] are the service providers and models currently used (no models built, just checking interfaces and doors); [model] Build the model, along with the target it uses
+ * (For the same configuration, check for consent before sending the request); [busy] means "Running a task."
  */
 class TriageHooks(
     val target: () -> TriageTarget?,
-    /** Build the model. The parameter is what kind of request to send this time (the upper limit of the reply is determined according to it). */
+    /** Build the model. The parameter is which type of request to send this time (the reply limit is set accordingly). */
     val model: (ProactiveCall) -> TargetedModel?,
     val tokensToday: () -> Long,
     val callsToday: () -> Long,
@@ -43,27 +43,27 @@ class TriageHooks(
 
 enum class TriageStatus {
     Off,
-    /** The judgment is on, but the active ability is not guarding: do nothing. */
+    /** Detection is active, but active ability is not guarded: do nothing. */
     Paused,
     NoModel,
     NeedsConsent,
-    /** If you cannot connect to the model (or there is no response until it times out), please wait for a while and try again; leave the ones to be determined. */
+    /** If you can't connect to the model (or wait for a timeout with no response), pause for a while and try again; Keep the ones pending judgment. */
     Unreachable,
     Locked,
-    /** There is a task running, wait for it to end. */
+    /** There are tasks running, waiting for them to end. */
     Busy,
-    /** Determine which Token has been used up today (or the request was rejected and counted as Token): continue tomorrow. */
+    /** Determine that token is used up today (or if the request was rejected, counted by token): continue tomorrow. */
     TokensUsedUp,
-    /** Determine that the number of requests has been used up today: continue tomorrow. */
+    /** Determine that the request count is used today: continue tomorrow. */
     CallsUsedUp,
-    /** The ones that have yet to be judged are waiting for this app to collect a batch, or the notifications that have been judged have new content and are waiting for the cool down point. */
+    /** For those pending judgment, wait for the app to assemble a batch, or for notifications that have been judged to have new content, then wait for the cooldown to reach a certain point. */
     Waiting,
     Sending,
     Idle,
 }
 
 /**
- * For the interface: the current status, the results of each item (press the notification button; the one that matches the sending time is the result this time, and the one older than the record is the result before cooling down), and several numbers.
+ * Provides the interface with the current status and results of each item (press the notification key; The output time matches the result of this time, while the older record is the result of the previous cooldown), and several numbers.
  */
 data class TriageState(
     val status: TriageStatus = TriageStatus.Off,
@@ -72,14 +72,14 @@ data class TriageState(
 )
 
 /**
- * Determined scheduling: Run on the [ProactiveRuntime] serial coroutine, and only live during the watch period ([watch]).
+ * Determined scheduling: Runs on the [ProactiveRuntime] serial coroutine, only alive during guard ([watch]).
  *
- * Power saving: no polling. Only read it again ([evaluate]) when the inbox has changed, the lock screen status has changed, [TriageHooks.busy] has changed, external switches or budgets have been changed ([poke]);
- * Timing (cooling down point for notifications of approval, approval or failure) is only available when unlocked. It will be canceled as soon as it is locked. When it is locked, it will be viewed after unlocking. The request being sent while locked is also cancelled, and that batch is still to be judged (not counted as a failure), and will be sent again after unlocking.
- * Only one batch is sent at a time, and there is only one App for each batch. No automatic retry: The failed batch will be recorded as failed, and the period will be paused according to the number of consecutive failures. Updates during the pause period will not be sent.
- * The decision is to be taken after the suspension of the new content; without it, the user point "tried again" ([retryFailed]) will be sent again.
- * When the budget is used up (the request is rejected, or the account book has reached the upper limit), it will stop quietly for the day.
- * The results are only in memory ([TriagePlanner]); the log ([log]) only records the result category and number, not the notification text and reasons.
+ * Power saving: no polling. Only check when the inbox changes, the lock screen status changes, [TriageHooks.busy] changes, or the external switch or budget ([[poke]) is checked ([[evaluate]);
+ * Timing (notifications of passing or failing to pass or fail have cooldown to point) only occur when unlocked; cancel once you see it's locked, and check again after unlocking when it's locked. Requests that are being sent while locked are also canceled, and those batches remain pending judgment (not considered failures). They will be unlocked before re-sending.
+ * Only one batch is released at a time, and each batch has only one app. No automatic retry: The batch that fails is marked as failed, paused for a period based on the number of consecutive failures, and updates during the pause period are not posted.
+ * Only after the suspension is new content will new content be re-judged; If there is no new content, wait for the user to click "Try Again" ([retryFailed]) before posting again.
+ * When the budget runs out (if the request is rejected or the ledger has reached the limit), the event quietly stops for the day.
+ * The result only appears in memory ([TriagePlanner]); Logs ([log]) only record the category and number of results, not the notification text or reason.
  */
 internal class TriageRunner(
     private val inbox: NoticeInbox,
@@ -91,7 +91,7 @@ internal class TriageRunner(
     private val clock: () -> Long = System::currentTimeMillis,
     private val planner: TriagePlanner = TriagePlanner(),
     private val log: (String) -> Unit = {},
-    /** and summarize the common request slot (one request at a time); not one request is for yourself. */
+    /** Request bits shared with induction (only one backend request sent at a time); If you don't give it, you're the one yourself. */
     private val slot: RequestSlot = RequestSlot(),
 ) {
     private val mutable = MutableStateFlow(TriageState())
@@ -103,14 +103,14 @@ internal class TriageRunner(
     private var inFlight: Job? = null
 
     /**
-     * When the model cannot be connected (the network is unreachable or the agent is unreachable), or when it is connected but there is no response until it times out, the whole thing will stop for a while, not just the few notifications in this batch: this has nothing to do with the content of the notification.
-     * If you only cool down by session, each new session will be connected again (new sessions are not included in the cooldown). If there are too many sessions, the session will be reconnected and the number of requests will be wasted.
-     * The longer the pause is, the longer it fails to connect several times in a row ([TriagePlanner.failureHoldMs]). They are all cleared if they are classified into a batch, the user clicks retry, changes the service provider or model, and restarts monitoring.
-     * The batch that is not connected is still to be judged and is not considered a failure; the batch that times out is considered a failure (it may be a problem with this batch itself, it is not automatically resent, and the user can try again manually).
+     * If the model cannot connect (network or proxy connection), or if you connect but wait for a timeout with no response, the entire notification will pause for a while, not just the notifications in this batch: this is unrelated to the content of the notifications.
+     * If you only follow the cooldown of each session, each new session will reconnect (the new session is not on cooldown). If you keep reconnecting, you just waste the number of requests.
+     * If you can't connect several times in a row, the longer you stay ([TriagePlanner.failureHoldMs]). Batch judgment, users clicking to retry, switching service providers or models, starting guard again—all are eliminated.
+     * The batch that didn't make it to the company remained as usual and was not considered a failure; The timeout batch is considered failed (possibly due to the issue itself; since it is not automatically resent, users can try again manually).
      */
     private var unreachable = 0
     private var unreachableUntilMs = 0L
-    /** Which model of which company is used when stopping: it will not stop if it is changed. Recognize by provider id and model name (same as agreed), without looking at the display name or object comparison. */
+    /** When stopping, use the same model from the manufacturer: once changed, it stops again. Recognize by service provider ID and model name (same as consent), without looking at display names or objects. */
     private var unreachableTarget: TriageConsent? = null
 
     private fun reachableAgain() {
@@ -119,27 +119,27 @@ internal class TriageRunner(
         unreachableTarget = null
     }
 
-    /** Test to see if the timing (batch gathering or cooling to point) is on. */
+    /** Test whether the timing (to complete the batch or cool down to the point) is on. */
     internal val timerActive: Boolean get() = timer?.isActive == true
     internal val requestActive: Boolean get() = inFlight?.isActive == true
 
     /**
-     * It keeps running during the watch; when it is canceled (the lock screen does not cancel it, the function is turned off, and the ULTRON-PRO is turned off to cancel it), the timing and request are cancelled, and the batch being sent is still pending.
-     * [readLocked] reads the lock screen status from the system each time (also reads it before sending the request, not just the old value of [locked]).
+     * Running continuously during guarding; When canceled (the lock screen does not cancel it, only when the function is turned off or ULTRON-PRO is closed), the timing and requests are canceled, and the batch currently being sent remains unresolved.
+     * [readLocked] Read the lock screen from the system once each time (also read before sending a request, not just looking at the old value of [locked].
      */
     suspend fun watch(locked: StateFlow<Boolean>, readLocked: () -> Boolean) {
         var mine: CoroutineScope? = null
         try {
             coroutineScope {
                 mine = this
-                // What was left behind by the last guard (its final turn may not have been yet) does not count: that batch is still to be judged
+                // The last batch left by the guards (which may not have been finished yet) does not count: that batch remains to be determined
                 timer?.cancel()
                 timer = null
                 inFlight?.cancel()
                 inFlight = null
                 slot.release(this@TriageRunner)
                 planner.abort()
-                // Restart guard ( switch off, turn on, return to the front desk): Last time, the guard stopped because it wasn't connected
+                // Restarting guard (switch on and off, back to front desk): The last time it stopped because it couldn't connect, it stopped again
                 reachableAgain()
                 host = this
                 slot.listen(this@TriageRunner) { evaluate() }
@@ -150,7 +150,7 @@ internal class TriageRunner(
                 awaitCancellation()
             }
         } finally {
-            // When you stop and immediately start guarding again, the new one may have taken over: only take care of your own
+            // When the guard stops and immediately resumes, the new one may have taken over: only cleaning up his own
             if (host === mine) {
                 host = null
                 timer = null
@@ -164,14 +164,14 @@ internal class TriageRunner(
         }
     }
 
-    /** Switches, consents, budgets, etc. changed: look again. To be adjusted in the serial coroutine. */
+    /** Switches, agreements, budgets, and so on have changed: review them again. Adjust the serial coroutine upward. */
     fun poke() {
         if (host != null) evaluate() else publish(if (on()) TriageStatus.Paused else TriageStatus.Off)
     }
 
     /**
-     * The App that is no longer in collection (disabled in the "Application Access"): the one that is being sent is cancelled (as is the case; the records are then removed from the inbox and no more is sent)
-     *Watch it again. To increase the serial coroutine, after removing the record from the inbox.
+     * Apps you no longer accept (disabled in "App Access"): Cancel the batch that is currently being released (as usual, pending decision; The record is then removed from the inbox and no longer sent),
+     * Watch it again. To upgrade the serial coroutine, after removing records from the inbox.
      */
     fun dropApps(keep: (String) -> Boolean) {
         val pkg = planner.inFlightApp ?: return
@@ -180,21 +180,21 @@ internal class TriageRunner(
         poke()
     }
 
-    /** "Try again to fail: just once. You have to try again. */
+    /** "If the judgment fails, try again": Each tap only counts as one more attempt. Adjust the serial coroutine upward. */
     fun retryFailed() {
         planner.retryFailed(clock())
-        // Users wait for the results: the ones that don't even stop, try again
+        // Users are waiting for results: those that can't connect and are stuck won't stop and will try again immediately
         reachableAgain()
         poke()
     }
 
-    /** The user has changed the budget: the request that was rejected today will no longer be recognized, and the budget will be recalculated according to the ledger. */
+    /** The user changed the budget: no longer recognizes the time the request was rejected today, and recalculates according to the ledger. */
     fun budgetChanged() {
         planner.clearBudgetLatch()
         poke()
     }
 
-    /** When the active ability is turned off: the results are cleared together (live and die together with the inbox). */
+    /** When active ability is turned off: the result is cleared together (along with the inbox). */
     fun clear() {
         stopRequest()
         timer?.cancel()
@@ -204,8 +204,8 @@ internal class TriageRunner(
     }
 
     /**
-     * Take a look at what to do now. The external tools used (model configuration, usage ledger) cannot bring down the watcher even if they throw an exception (it is in the same job as the lock screen watcher):
-     * Write down the category and treat it as if you are doing nothing this time.
+     * Take a look at what to do now. External items used (model configuration, usage ledger) throw exceptions but cannot defeat the guard (it is part of the same task as the lock screen guardian):
+     * Write down the categories and treat it as if you are doing nothing this time.
      */
     private fun evaluate() {
         try {
@@ -214,10 +214,10 @@ internal class TriageRunner(
             throw e
         } catch (e: Exception) {
             log("triage evaluate failed: ${e.javaClass.simpleName}")
-            // A batch of them has been opened and the request has not been sent: the failure is to keep it "in the process"
+            // Opened a batch but requested but not sent: count this batch as a failure, so you don't get stuck at "Sending in progress"
             if (inFlight == null && planner.inFlightNow) planner.fail(clock())
-            // The request that has been made is still pending: reading the error in the configuration does not mean it should stop (it has already been calculated and has to be sent again). Only this time it is not new.
-            // But only keep it when the screen is really not locked: the lock screen status cannot be read, or it is locked, or it is still stopped - it is a hard rule not to lock the screen
+            // Requests already being sent are not active: reading the configuration error does not mean it should stop (if stopped, it has already calculated the money and will have to send again later). But this time, no new updates will be released.
+            // But it only stays on when the screen is truly unlocked: if the lock screen status cannot be read or locked, it will stop as usual—locking the screen not sending messages is a hard rule
             val unlocked = try { !readLocked() } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
             if (inFlight != null && unlocked) publish(TriageStatus.Sending) else stopAndPublish(TriageStatus.Idle)
         }
@@ -236,7 +236,7 @@ internal class TriageRunner(
             TriageGate.NeedsConsent -> return stopAndPublish(TriageStatus.NeedsConsent)
             else -> {}
         }
-        // Not connected to the model, stopping: look at it at point (bells are dialed back, the rest is longer than the longest; the service provider or model is not stopped)
+        // Unable to connect to the model, stopped: check again at the right time (the clock has been dialed back, and the remaining ones longer than the longest level do not count; Changed service providers or models and no longer stopped)
         if (unreachable > 0 && unreachableTarget?.isFor(hooks.target()) != true) reachableAgain()
         val offlineFor = unreachableUntilMs - now
         if (unreachable > 0 && offlineFor > 0 && offlineFor <= TriagePlanner.BACKOFF_MS.last()) {
@@ -248,7 +248,7 @@ internal class TriageRunner(
             return publish(TriageStatus.Unreachable)
         }
         when (val plan = planner.plan(unlocked = true, busy = hooks.busy.value, budgetLeft = budgetLeft(), nowMs = now)) {
-            // Summarize it's being sent: when it's finished, let's go over it again
+            // Summary is being sent over: wait until it finishes (after it finishes, it will ask me to watch it again)
             is TriagePlan.Send -> if (slot.heldByOther(this)) publish(TriageStatus.Waiting) else send(scope, plan.packageName)
             is TriagePlan.WaitUntil -> {
                 timer = scope.launch {
@@ -271,9 +271,9 @@ internal class TriageRunner(
     private fun send(scope: CoroutineScope, packageName: String) {
         val items = planner.begin(packageName)
         if (items.isEmpty()) return publish(TriageStatus.Idle)
-        // The agreement was given to this model of the family: to the target for the model, and again when we return
+        // Consent is given to this model: to the target used to build the model again, and to return again
         val consented = consent()
-        // The model-building (to decrypt Key) error calculation failed without leaving it open: otherwise every one of them will make another error
+        // When building the model (to decrypt the key), if there is an error, count this batch as failure, leaving no judgment: otherwise, every time it comes up, another error occurs
         val built = try {
             hooks.model(ProactiveCall.Triage)
         } catch (e: Exception) {
@@ -285,7 +285,7 @@ internal class TriageRunner(
             planner.abort()
             return publish(TriageStatus.NoModel)
         }
-        // The configuration may change after the door check: the model is not built on the agreed one, but not on the issue (business as usual, until confirmed by the user)
+        // After checking at the entrance, the configuration may have changed: if the model is built using something not approved before, it won't be posted (still pending judgment, waiting for user confirmation).
         if (!consented.covers(built.target)) {
             planner.abort()
             log("triage not sent: target is not the consented one")
@@ -294,9 +294,9 @@ internal class TriageRunner(
         val model = built.model
         val lang = language()
         publish(TriageStatus.Sending)
-        // Write down the job first and then start running: compare it with inFlight in the request body
+        // Note the assignment before starting: compare the request body with inFlight
         val job = scope.launch(start = CoroutineStart.LAZY) {
-            // Throwing it here will bring down the guards: it's just a failure to read back
+            // Throwing it out here will bring down the entire guard (lock screen and summary included): any accidents during reply reading only count as failures for this group
             val result = try {
                 NoticeTriage(model, lang).triage(items)
             } catch (e: CancellationException) {
@@ -305,11 +305,11 @@ internal class TriageRunner(
                 log("triage request failed: ${e.javaClass.simpleName}")
                 TriageResult.Failed()
             }
-            // It's not the one that's going to be working
+            // It's no longer the one being posted (canceled, but the model has returned; A new batch may already be being issued): Nothing is being moved
             if (inFlight !== coroutineContext.job) return@launch
             inFlight = null
             slot.release(this@TriageRunner)
-            // And it's the same when it comes to results: when an accident happens, it's when the batch fails
+            // The same applies to results: if something goes wrong, just treat it as a failure
             try {
                 val now = clock()
                 planner.sync(inbox.state.value, now)
@@ -323,9 +323,9 @@ internal class TriageRunner(
                         reachableAgain()
                     }
                     is TriageResult.Failed -> {
-                        // Not linked: This batch is not related to the contents of this batch, as is the case. Other failures are recorded in this batch
+                        // Not connected: Unrelated to this batch's content; this batch remains pending judgment. Other failures are recorded in this batch
                         if (result.unreachable) planner.abort() else planner.fail(now)
-                        // Not even or until the clock goes off: the whole stop and try again (see unreachable)
+                        // If you don't connect or wait for timeout and no response: pause for a while and try again (see unreachable)
                         if (result.unreachable || result.unanswered) {
                             unreachable++
                             unreachableUntilMs = now + TriagePlanner.failureHoldMs(unreachable)
@@ -334,7 +334,7 @@ internal class TriageRunner(
                     }
                     TriageResult.BudgetExhausted -> planner.budgetExhausted(now)
                 }
-                // The words that failed were the one that was not read
+                // For failure, specify which type (not connected / reply is hard to read), only these few words, no content
                 val why = (result as? TriageResult.Failed)
                     ?.let { if (it.unreachable) " unreachable" else if (it.unanswered) " unanswered" else if (it.unreadable) " unreadable" else "" }.orEmpty()
                 log("triage batch: ${result.javaClass.simpleName}$why, ${items.size} items")
@@ -344,7 +344,7 @@ internal class TriageRunner(
                 log("triage apply failed: ${e.javaClass.simpleName}")
                 if (planner.inFlightNow) planner.fail(clock())
             }
-            // See if you have anything to send, then you'll have to wait for it
+            // First, check if you have anything left to post (determine first), then call for a summary of what you are waiting for
             evaluate()
             slot.wakeOthers(this@TriageRunner)
         }
@@ -353,15 +353,15 @@ internal class TriageRunner(
         job.start()
     }
 
-    /** Determine whether the share ([ProactiveBudget.TRIAGE_SHARE_PERCENT]%) is still there; the rest of the entire share is reserved for other uses of the active ability. */
+    /** Determine whether that ([ProactiveBudget.TRIAGE_SHARE_PERCENT]%) still exists; The rest of the entire portion is reserved for other uses of proactive abilities. */
     private fun budgetLeft(): Boolean = triageExhausted() == null
 
     private fun triageExhausted(): ProactiveBudget.Limit? =
         ProactiveBudget.triageExhausted(hooks.tokensToday(), hooks.callsToday(), budgetLimit())
 
     /**
-     *Which item is the reason for the stop? First, check which portion is used; which portion is still available but was rejected when requesting (remember that day, the entire portion was used for other purposes). Check which item of the entire portion has been used;
-     * I can’t even tell (the ledger hasn’t kept up yet) that it is calculated by Token.
+     * Which item did you stop for: first look at the judgment version; That portion still had but was refused upon request (remember that day, use up the whole portion for other purposes); check which item in the whole portion was used;
+     * I can't tell (the ledger hasn't caught up yet) that it's counted by token.
      */
     private fun budgetStatus(): TriageStatus {
         val limit = triageExhausted()
@@ -370,7 +370,7 @@ internal class TriageRunner(
         return if (limit == ProactiveBudget.Limit.Calls) TriageStatus.CallsUsedUp else TriageStatus.TokensUsedUp
     }
 
-    /** Cancel the request being sent (lock screen, turn off, change service provider): that batch is still to be determined. */
+    /** Cancel ongoing requests (lock screen, close, switch providers): which batch remains to be determined. */
     private fun stopRequest() {
         val job = inFlight ?: return
         inFlight = null

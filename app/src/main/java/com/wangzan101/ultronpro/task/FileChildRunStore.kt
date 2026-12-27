@@ -9,7 +9,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** Independent ledger of sub-runs; when restarting, the sub-run in progress becomes unknown and will never be automatically re-run or delivered to the user individually. */
+/** An independent account book for sub-runs; when restarting, the sub-run in progress becomes unknown and will never be automatically rerun or delivered to the user individually. */
 class FileChildRunStore(
     private val file: File,
     /** The maximum number of sub-runs that have ended; all those in progress are retained. */
@@ -25,9 +25,9 @@ class FileChildRunStore(
     }
 
     @Synchronized override fun save(record: ChildRecord) {
-        //Write to the disk first and then change the memory (same as running the ledger and delivering the ledger): when the write fails, the memory is still consistent with the disk
+        // Write to the disk first and then change the memory (same as running the ledger and delivering the ledger): when the write fails, the memory is still consistent with the disk.
         val next = LinkedHashMap(records).apply { put(record.id, record) }
-        // In progress, not lost; accounts will not grow with the use of the nearest account
+        // Don’t throw away what’s in progress; keep only the latest ones that have ended, so that the ledger won’t grow infinitely with use.
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase != ChildPhase.Running }
         persist(retained.values.toList())
         records.clear()

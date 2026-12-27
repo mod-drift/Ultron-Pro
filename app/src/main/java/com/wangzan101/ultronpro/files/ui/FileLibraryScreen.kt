@@ -52,7 +52,7 @@ internal data class LibraryRow(
     val conversations: List<String>,
     val input: Boolean,
     val handle: LibraryFileHandle,
-    /** The last place that appeared, "See in the dialogue" jumped here. */
+    /** The most recent location is "View in Conversation" to jump here. */
     val source: FileSource?,
     val deviceImport: Boolean = false,
 ) {
@@ -62,7 +62,7 @@ internal data class LibraryRow(
 private data class LibraryLoaded(
     val rows: List<LibraryRow>,
     val titles: Map<String, String>,
-    /** The dialogue is archived; the file line is marked as "from archived dialogue". */
+    /** Archived conversations; The file line should be marked "From Archived Dialogue." */
     val archived: Set<String>,
     val partial: Boolean,
     val failed: Boolean = false,
@@ -70,7 +70,7 @@ private data class LibraryLoaded(
     val projectIds: Map<String, String> = emptyMap(),
 )
 
-/** Splicing dialogue display name: when it belongs to a project, the project name is included, when there is no project, only the dialogue title is displayed. */
+/** Splicing Dialogue Display Name: If it belongs to a project, include the project name; if there is no project, only the conversation title is shown. */
 internal fun libraryConversationDisplay(
     id: String,
     titles: Map<String, String>,
@@ -82,7 +82,7 @@ internal fun libraryConversationDisplay(
     return if (project != null) "$project / $title" else title
 }
 
-/** What line does "see in dialogue" jump to: input the file back to the user message that was attached to it, and the product back to this round of document cards? */
+/** "View in Conversation" jumps to which line: input file returns to the user message attached to it, product returns to this round's file card. */
 internal fun fileLibraryTarget(source: FileSource, input: Boolean): ChatTarget =
     if (input) ChatTarget.Message(source.turnIndex, source.steerIndex) else ChatTarget.Files(source.turnIndex)
 
@@ -96,7 +96,7 @@ internal data class LibraryLoadResult(
     val projectIds: Map<String, String> = emptyMap(),
 )
 
-/** The index and session title are read separately. An error on one side cannot prevent the display of the other side. Cancellation is still handled by the coroutine. */
+/** The index and session header are read separately; an error on one side cannot prevent the other from displaying. Cancellation is still handled by coroutines. */
 internal fun loadLibraryData(
     snapshot: () -> FileLibrarySnapshot,
     summaries: () -> List<ConversationSummary>,
@@ -115,7 +115,7 @@ internal fun loadLibraryData(
     val files = attempt(snapshot)
     val listed = attempt(summaries)
     val names = listed?.associate { it.id to ChatCopy.plainTitle(it.title) }?.toMutableMap() ?: draftTitles.toMutableMap()
-    // Archive status and title from the same reading without additional scan of the dialog directory
+    // Archive status and title come from the same read without scanning the conversation directory again
     val archived = listed.orEmpty().filter { it.archivedAt != null }.map { it.id }.toSet()
     val projectIds = listed.orEmpty().mapNotNull { s -> s.projectId?.let { s.id to it } }.toMap()
     draftTitles.forEach { (id, title) -> names.putIfAbsent(id, title) }
@@ -138,7 +138,7 @@ internal fun FileLibraryScreen(
     fromDrawer: Boolean,
     onBack: () -> Unit,
     onAdded: (String) -> Boolean,
-    /** Jump to the source message of the file; returns whether the session is open. */
+    /** Jump to the source message of the file; Returns whether the session is open. */
     onOpenSource: (String, ChatTarget) -> Boolean = { _, _ -> false },
     conversationStore: ConversationStore? = null,
     addBatch: suspend (Context, ChatViewModel, String, List<LibraryFileHandle>, (Int, Int) -> Unit) -> LibraryBatchOutcome =
@@ -260,7 +260,7 @@ internal fun FileLibraryScreen(
             if (result == LibraryAttachmentResult.Added) savedElsewhere = !onAdded(id) else error = R.string.file_library_error
         }
     }
-    /** Single line "Add to the Bar to be prepared": Pick a session first from the drawer and add it directly back from the session. */
+    /** Single line "Add to Forward Bar": Enter from the drawer and select a conversation first; add the session back directly when entering from a session. */
     fun addOne(item: LibraryRow) {
         if (working) return
         when {
@@ -278,7 +278,7 @@ internal fun FileLibraryScreen(
             working = false
         }
     }
-    /** Jump to the last message that appeared in the file: the input file returns to the user message, and the product returns to the file card of this round. */
+    /** Jump to the most recent message of the file: enter the file to return to that user message, and the product returns to the file card for this round. */
     fun openInChat(item: LibraryRow) {
         if (working) return
         val source = item.source ?: return
@@ -387,7 +387,7 @@ internal fun FileLibraryScreen(
                         query, { query = it }, stringResource(R.string.file_library_search),
                         Modifier.testTag("file-library-search"), onClear = { query = "" },
                     )
-                    // The session name and file type are usually longer than the source, and each is omitted in its own column.
+                    // Session names and file types are usually longer than the source, with each item omitted in its own column.
                     Row(Modifier.fillMaxWidth()) {
                         LibraryFilter(
                             label = conversationLabel,
@@ -536,7 +536,7 @@ internal fun FileLibraryScreen(
         }
     }
     actionsFor?.let { item ->
-        // Don't give this to me when there's no source
+        // Do not provide this item when there is no source session
         val canOpenInChat = item.source != null
         val openInChatAction = SheetAction(
             stringResource(R.string.file_library_open_in_chat), icon = UltronProIcons.Message,

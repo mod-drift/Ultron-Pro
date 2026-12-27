@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicReference
  * (DMs always; server channels only when [runSession] is called with `includeGuilds`).
  */
 class DiscordGateway(
-    /** The caller provides: NetProxy proxy settings, readTimeout set to 0, with ping (long connection). */
+    /** Caller gives: Use NetProxy's proxy settings, set readTimeout to 0, with ping (long connection). */
     private val http: OkHttpClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
@@ -183,7 +183,7 @@ class DiscordGateway(
                             "MESSAGE_CREATE" -> {
                                 val d = frame.d ?: continue
                                 val msg = runCatching { json.decodeFromJsonElement(DiscordMessage.serializer(), d) }.getOrNull() ?: continue
-                                // Only private correspondence when no server message is ordered; also on the server channel, if not through the channel, by @ tag and switch
+                                // If you haven't subscribed to server messages, only send private messages; If you subscribe (group chat switch on) server channels, also hand over. Whether to receive them depends on the channel using the @ tag and toggle
                                 if (!msg.author.bot && (msg.guildId == null || includeGuilds)) {
                                     onEvent(Event.Message(msg))
                                 }
@@ -249,8 +249,8 @@ class DiscordGateway(
         private const val OP_HEARTBEAT_ACK = 11
 
         /**
-         * Only DIRECT_MESSAGES(1 shl 12). The message body in private messages is not restricted by the MESSAGE_CONTENT privileged intent.
-         * There is no need for the user to go to the developer backend to open it; applying for unopened privilege intent will instead be disconnected by the gateway with 4014.
+         * Just DIRECT_MESSAGES (1 shl 12). The message body in private messages is not restricted by MESSAGE_CONTENT privilege intents,
+         * Users don't need to open it in the developer backend; Privilege intents that are not opened will instead be disconnected by the gateway with 4014.
          */
         const val GATEWAY_INTENTS = 1 shl 12
         const val INTENT_GUILD_MESSAGES = 1 shl 9

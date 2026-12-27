@@ -1,13 +1,13 @@
 package com.wangzan101.ultronpro.core.screen.uistate
 
 /**
- * Press_key keys that can be pressed: navigation and editing keys (screen dedicated to task operations), plus volume and media keys ([DEVICE]), which work on the entire phone:
- * Adjust the volume, pause/switch the music being played; on Android, it is handled by the system audio service, no need to open an app).
- * Power/sleep/wake, Home, recent tasks, search/assistant, and camera are not included: each has its own dedicated tool or will hand over the screen.
- * Check the same table again when the shell process injects keystrokes.
+ * press_key Keys pressed: navigation and edit keys (for task operation screens), plus volume and media keys ([DEVICE]), which apply to the entire phone:
+ * Adjust volume, pause/switch music playing; On Android, the system audio service handles the process, so you don't need to open any app).
+ * Power/Sleep/Wake, Home, Recent Tasks, Search/Assistant, Camera Not on the Table: Each has its own dedicated tools or will hand over the screen.
+ * When the shell process injects a key, it checks the same table again.
  */
 object PressKeys {
-    /** Volume and media keys: take effect on the whole machine and are not assigned to a certain screen. */
+    /** Volume and media keys: active on the entire device, not projected to any single screen. */
     val DEVICE: Map<String, Int> = linkedMapOf(
         "KEYCODE_VOLUME_UP" to 24, "KEYCODE_VOLUME_DOWN" to 25, "KEYCODE_VOLUME_MUTE" to 164,
         "KEYCODE_MEDIA_PLAY_PAUSE" to 85, "KEYCODE_MEDIA_PLAY" to 126, "KEYCODE_MEDIA_PAUSE" to 127,
@@ -26,10 +26,10 @@ object PressKeys {
 
     fun isAllowed(keyCode: Int): Boolean = keyCode in CODES
 
-    /** Volume and media keys (valid for the whole machine). */
+    /** Volume and media keys (active on the entire device). */
     fun isDeviceKey(keyCode: Int): Boolean = keyCode in DEVICE_CODES
 
-    /** Name or number; returns null if not in table. */
+    /** Name or number; Returns null in the table. */
     fun resolve(key: String): Int? {
         val k = key.trim()
         val code = k.toIntOrNull() ?: BY_NAME[k] ?: return null

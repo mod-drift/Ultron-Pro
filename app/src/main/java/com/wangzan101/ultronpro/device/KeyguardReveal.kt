@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.device
 
-/** The biometric priority lock page (no password box or digital keyboard) requires a back click " unlocked with a password " . */
+/** The biometric-first lock screen (no password box or numeric keypad) requires an "unlock with password" fallback click. */
 internal object KeyguardReveal {
     data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         val width get() = right - left
@@ -11,15 +11,15 @@ internal object KeyguardReveal {
     data class Candidate(val bounds: Bounds, val clickable: Boolean, val digit: Boolean)
 
     /**
-     * Picking a large area click target from the SystemUI window that is most likely to be "toggle to documented input":
-     * Exclude numeric keys and non-clickable nodes, leaving only large targets covering the window [minAreaFraction] and above, and choose the one with the largest area.
-     * The big buttons like "Use password" are selected, while the small text link "Close Call" is excluded.
-     * Return null when there is no target that meets the conditions - it is better to stay still than to mess around.
+     * Select a large-area click target from the candidates in the SystemUI window that is most likely to be "switch to credential input":
+     * Exclude numeric keys and non-clickable nodes, leaving only large targets covering the window [minAreaFraction] or above, and choose the one with the largest area.
+     * Large buttons such as "Use Password" can be selected, while small text links such as "Cancel" and "Emergency Call" are excluded.
+     * Returns null when there is no matching target - it is better to stay still than to mess around.
      */
     fun fallbackTarget(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Bounds? =
         fallbackIndex(candidates, window, minAreaFraction)?.let { candidates[it].bounds }
 
-    /** Same as [fallbackTarget], returns the subscript of the selected candidate, which facilitates the caller to switch to barrier-free clicking on the same node. */
+    /** Same as [fallbackTarget], returns the subscript of the selected candidate, making it easier for the caller to switch to barrier-free clicking on the same node. */
     fun fallbackIndex(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Int? {
         if (!valid(window)) return null
         val minArea = window.area * minAreaFraction

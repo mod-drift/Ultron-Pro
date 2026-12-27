@@ -6,14 +6,14 @@ import java.nio.file.LinkOption
 import com.wangzan101.ultronpro.core.workspace.SandboxError
 import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 
-/** The rules for "downloading /ULTRON-PRO" are stored; share_file tools and `ultronpro share` in sandbox are shared, both as tight. */
+/** Rules for saving to "Download/ULTRON-PRO"; share_file Tools are shared with the sandbox `ultronpro share`, so both paths are equally strict. */
 object ShareRules {
     const val MAX_BYTES = 100L shl 20
 
     /**
-     * [path] is the sandbox path (the relative path is based on /workspace), which must be resolved by [SandboxPort.hostPath] in the workspace (link escape is null),
-     * is a normal file (without a link), does not exceed 100 KK1KT; [name] must use its own name by default and must be a single file name without control characters.
-     * Return the host file and save name; throw [SandboxError] if it violates the rules.
+     * [path] is the sandbox path (relative paths based on /workspace), which must be resolved in the workspace via [SandboxPort.hostPath] (link escape to null),
+     * It is a regular file (without following links), not exceeding 100 MB; [name] By default, the file name is used, and it must be a single filename without control characters.
+     * Return the host file and save name; Non-rule throw [SandboxError].
      */
     fun check(sandbox: SandboxPort, workspace: String, path: String, name: String?): Pair<File, String> {
         val p = SandboxPaths.normalize(path)?.takeIf(SandboxPaths::isWritable)
@@ -33,10 +33,10 @@ object ShareRules {
 
     fun plainName(n: String): Boolean = SandboxPaths.plainName(n)
 
-    /** File name upper limit 255 bytes (UTF-8) to allow room for system serial numbers. */
+    /** The maximum file size is 255 bytes (UTF-8), leaving room for the system to add a "(n)" number. */
     const val NAME_MAX_BYTES = 240
 
-    /** Truncate by UTF-8 bytes (and optional number of words), retain the extension (not retain if the extension itself is too long), and do not split characters. */
+    /** Shorten by UTF-8 bytes (and optional word count), retain the extension (if the extension itself is too long, do not keep it), and do not split characters. */
     fun fitName(name: String, maxBytes: Int = NAME_MAX_BYTES, maxChars: Int = Int.MAX_VALUE): String {
         fun bytes(t: String) = t.toByteArray(Charsets.UTF_8).size
         fun chars(t: String) = t.codePointCount(0, t.length)

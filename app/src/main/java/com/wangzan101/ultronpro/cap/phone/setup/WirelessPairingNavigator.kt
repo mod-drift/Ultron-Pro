@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Open the wireless debugging and pairing window after the user initiates pairing from ULTRON-PRO. The system WLAN prompt is confirmed by the user. */
+/** After initiating pairing from ULTRON-PRO, the user opens the wireless debugging and pairing window. System WLAN prompt is confirmed by the user. */
 internal object WirelessPairingNavigator {
     private const val TIMEOUT_MS = 60_000L
     private const val CHECK_INTERVAL_MS = 400L
@@ -33,10 +33,10 @@ internal object WirelessPairingNavigator {
     private const val MAX_ROW_NODES = 24
     private const val MAX_CLICK_ATTEMPTS = 2
 
-    private val developerTitles = setOf("Developer options", "Developer Options", "Developer Options", "Developer Option", "Developer Options")
-    private val wirelessTitles = setOf("Wireless debugging", "Wireless debugging", "Wireless detection", "Wireless debugging", "Wireless Job")
-    private val wirelessSwitchTitles = setOf("Enable wireless debugging", "Use wireless debugging", "Enable wireless debugging", "Enable wireless detection of errors", "Enable wireless testing")
-    private val pairingTitles = setOf("Pair device with pairing code", "Use pairing devices", "Enter a pairing device", "Use a pairing device")
+    private val developerTitles = setOf("Developer options", "Developer options", "Developer options", "Developer options", "Developer options")
+    private val wirelessTitles = setOf("Wireless debugging", "Wireless debugging", "Wireless debugging", "Wireless debugging", "Wireless debugging")
+    private val wirelessSwitchTitles = setOf("Enable wireless debugging", "Use wireless debugging", "Enable wireless debugging", "Enable wireless debugging", "Enable wireless debugging")
+    private val pairingTitles = setOf("Pair device with pairing code", "Pair devices using pairing codes", "Enter the pairing code to pair the device", "Use a pairing code to pair devices")
     private val switchIds = setOf("android:id/switch_widget", "android:id/checkbox")
     private val dialogIds = setOf("alertTitle", "button1", "button2")
     private val consentPackages = setOf("android", SystemPackages.SYSTEM_UI)
@@ -77,7 +77,7 @@ internal object WirelessPairingNavigator {
                 } else {
                     emptyList()
                 }
-                // Some manufacturers place confirmation boxes and settings in the same window.
+                // Some manufacturers place the confirmation box and the settings page in the same window. After the user clicks, continue searching for the matching link.
                 val hasDialog = nodes.any { it.isDialogControl() }
                 onConfirmation(hasDialog || foregroundPackage in consentPackages || settingsSeen && wirelessSwitchTapped && nodes.isEmpty())
                 if (nodes.isEmpty() || hasDialog) {
@@ -120,7 +120,7 @@ internal object WirelessPairingNavigator {
                 } else {
                     null
                 }
-                // The settings for the switch during the change may be updated and the WLAN confirmation box will pop up.
+                // During switch changes, the settings page may refresh first before popping up the WLAN confirmation box. Wait until the pairing entry is stable, then click again.
                 if (pairingRow != null && pairingRowVisible) {
                     if (pairingRow.runAction(AccessibilityNodeInfo.ACTION_CLICK) || tapVisibleNode(service, pairingRow)) return@withTimeoutOrNull true
                     if (++pairingAttempts == MAX_CLICK_ATTEMPTS) return@withTimeoutOrNull false
@@ -161,7 +161,7 @@ internal object WirelessPairingNavigator {
             .getOrNull()?.activityInfo?.packageName
     }
 
-    /** Use the original setting of the current system language. When the manufacturer deletes the resource name, it will continue to use the built-in common translation. */
+    /** Use the original text of the current system language settings; when the vendor deletes or changes the resource name, it continues to use the built-in common translations. */
     @SuppressLint("DiscouragedApi")
     private fun Resources?.strings(settings: String, vararg names: String): List<String> {
         val resources = this ?: return emptyList()

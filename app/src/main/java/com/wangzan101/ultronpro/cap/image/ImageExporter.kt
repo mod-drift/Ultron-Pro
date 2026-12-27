@@ -14,9 +14,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** Put a picture in the album on the phone./UltronPro」(MediaStore,No storage permissions required)。 */
+/** Save an image to your phone's "Album/ULTRON-PRO" (MediaStore, no storage permission required). */
 class ImageExporter(private val context: Context) {
-    /** [name] is the desired file name; the system automatically adds a serial number when the name is duplicated. Returns the actual name and content URI of the album. */
+    /** [name] is the desired file name; The system automatically adds serial numbers when duplicate names. Returns the actual name and content URI in the album. */
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedImage = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val display = if (name.substringAfterLast('.', "").isEmpty()) "$name.${extensionOf(mime)}" else name
@@ -49,7 +49,7 @@ class ImageExporter(private val context: Context) {
         SavedImage("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
     }
 
-    /** Delete a App left unwritten entry in the Album /ULTRON-PRO (a shell of IS_PENDING left on the halfway-to-process killing). Call on startup. */
+    /** Delete any unfinished entries left by this app in "Album/ULTRON-PRO" (if the process is killed halfway through, it leaves behind an empty IS_PENDING shell). Called at startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

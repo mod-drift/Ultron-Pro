@@ -110,9 +110,9 @@ import com.wangzan101.ultronpro.wechat.ui.WechatSettingsScreen
 private const val SHIZUKU_SETUP_GUIDE_URL = "https://shizuku.rikka.app/guide/setup/"
 
 /**
- * Settings page: General status card + Common / My data / Others. Advanced and others only add one layer, and each sub-page returns to the original page.
- * The model page is handed over to Activity by [onOpenModels], the memory page by [onOpenMemory], the skill page by [onOpenSkills], and the about page by [onOpenAbout].
- * The repair action is handed over to Activity by [onFix] (requesting permissions, jumping to system settings).
+ * Settings page: Total Status Card + Frequently Used / My Data / Others. Advanced and other subpages only add one layer, and each subpage returns to its original page.
+ * The model page is handed over to [onOpenModels], the memory page by [[onOpenMemory], the skills page by [onOpenSkills], and the about page by [onOpenAbout].
+ * Repair actions are handled by [onFix] to Activity (request permissions, jump to system settings).
  */
 @Composable
 fun SettingsScreen(
@@ -126,44 +126,44 @@ fun SettingsScreen(
     onOpenSkills: (() -> Unit)? = null,
     onOpenFiles: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** Small application list page (sets the "Small application" line in "Capacity"). */
+    /** Mini app list page (set the "Abilities" section under "Mini Apps"). */
     onOpenMiniApps: () -> Unit = {},
-    /** The new version number found; when it is available, the line "ULTRON-PRO" reads "x can be updated" with a red dot. */
+    /** The new version number found; When it is present, the "About ULTRON-PRO" line is marked with a red dot as "x" can be updated. */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** Click on the common task page: open a new conversation and fill it in the input box. */
+    /** On the Frequently Used Tasks page, click one: Open a new conversation and fill it into the input box. */
     onUseSavedTask: (String) -> Unit = {},
-    /** Turn back to the chat page and open a conversation (into "other AI conversations"). */
+    /** Go back to the chat page and open a conversation (click in "Other AI conversations" to use). */
     onOpenConversation: ((String) -> Unit)? = null,
-    /** External MCP server settings (outbound); when empty, the entry will not be displayed. */
+    /** External MCP server settings (outbound); Do not display the entrance when empty. */
     mcpServers: com.wangzan101.ultronpro.settings.McpServerStore? = null,
-    /** Personality settings; when empty, the entrance will not be displayed. */
+    /** Personality setting; Do not display the entrance when empty. */
     onOpenPersonas: (() -> Unit)? = null,
     /**
-     * The site is a new site for the Internet, which is a new site for the Internet, and is also a new site for the Internet.
-     * When you return to the page opened in this way, you will return to the original place without returning to the settings homepage first; the next layer you click on from it will return layer by layer as usual.
+     * Other subpages that should be opened directly (such as "Going to Mobile Operations" in Repairs and "Common Tasks" in the sidebar).
+     * This way, when the page opens, it returns to its original location without first reverting to the settings homepage; From the next layer you click on, return layer by layer as usual.
      */
     openPage: SettingsPage? = null,
-    /** Together with [openPage]: the line highlighted after opening (SettingsFocusKey). */
+    /** Together with [openPage]: the line that appears when opened (SettingsFocusKey). */
     openFocus: String? = null,
     onPageOpened: () -> Unit = {},
-    /** The subpages under the model (usage, voice input, reading aloud, call method, voice service, picture/video model) are opened by Activity routing. */
+    /** Subpages under the model (usage, voice input, reading aloud, call methods, voice services, image/video models) are opened by the Activity route. */
     onOpenModelRoute: ((SettingsModelRoute) -> Unit)? = null,
-    /** Opens the execution dialogue at a step of the process ( " View the execution dialogue " on the flow page). */
+    /** Open the execution dialog for a step in the process (see "View execution dialogue" on the flow page). */
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
     val groups by store.groups.collectAsState()
-    // The "see map positioning" in the developer option follows the image model (the configuration of the main model when looking at the main model)
+    // In developer options, select "Map positioning verified" and follow the image model (when using the main model for image viewing, use the main model's configuration).
     val visionConfig = remember(configs, roles) { store.configFor(ModelRole.Vision) }
     var page by rememberSaveable { mutableStateOf(openPage ?: SettingsPage.Home) }
-    // The page that is open: return on top of it and leave the settings
+    // The page that opens directly: return to it and then exit Settings
     var entry by rememberSaveable { mutableStateOf(openPage) }
-    // The page that jumped across the branches in the settings and the page that jumped (see SettingsJump); stored in two countes, and then turned the screen over
+    // The page that jumps to and the page that jumps out of the branch in Settings (see SettingsJump); Save into two enumerations, and the screen will remain after the screen pans
     var jumpFrom by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var jumpTo by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     fun setJump(v: SettingsJump?) { jumpFrom = v?.from; jumpTo = v?.to }
-    // The current page leaves the grouping when it enters the subpage, and the scrolling position it remembers is thrown away; the pages that have a subpage are here, and then back to where it just came from
+    // When entering a subpage, the current page leaves the group, and its own marked scroll position is lost; Record the subpages here for the subpages, then return to the previous position
     val pageScrolls = rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }
     val focusHost = remember { FocusTargetHost() }
     var explaining by remember { mutableStateOf<Problem?>(null) }
@@ -180,12 +180,12 @@ fun SettingsScreen(
 
     fun fix(f: Fix) = when (f) {
         Fix.AddModel -> onOpenModels()
-        // Shizuku awaits authorization, etc.: Go to the mobile operation page and highlight the Shizuku line
+        // Shizuku pending authorization, etc.: Go to the mobile control page and display the Shizuku line
         Fix.OpenPhoneHelper -> { focusHost.request(SettingsFocusKey.SHIZUKU); page = SettingsPage.PhoneOps }
         else -> onFix(f)
     }
     val onProblem: (Problem) -> Unit = { p -> StatusCopy.directFix(p)?.let(::fix) ?: run { explaining = p } }
-    // Tips when the function page is missing: Jump to the permission page and show the line, return to the functionality page
+    // Notification when permissions are missing on the feature page: Jump to the line highlighted on the permissions page, then return to the function page
     fun openPermission(from: SettingsPage, key: String) {
         setJump(SettingsJump(from, SettingsPage.Permissions))
         focusHost.request(key)
@@ -210,12 +210,12 @@ fun SettingsScreen(
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
     var capsuleIdleOpacity by remember { mutableStateOf(flags.capsuleIdleOpacity()) }
     var capsuleCardScale by remember { mutableStateOf(flags.capsuleCardScale()) }
-    // The interface will be rebuilt when you change your language
+    // When switching languages, the interface will be rebuilt; here you can read it once each time you enter
     val language = remember { AppLanguage.current(context) }
     var speed by remember { mutableStateOf(flags.speedFlags()) }
     val scope = rememberCoroutineScope()
     val sandboxStatus by remember { SandboxState.get(context) }.status.collectAsState()
-    // Network agent: change only here; read settings to decrypt, read browser support to load WebView, all in the backstage
+    // Network proxy: only modify here; Read settings to decrypt and check if the browser supports loading WebView, all of which are placed in the background
     val proxies = remember { NetProxyStore.get(context) }
     var proxy by remember { mutableStateOf<String?>(null) }
     var browserProxy by remember { mutableStateOf<WebProxy.Mode?>(null) }
@@ -227,7 +227,7 @@ fun SettingsScreen(
     val searchSettings = remember { WebSearchSettings.get(context) }
     var webSearch by remember { mutableStateOf<WebSearchConfig?>(null) }
     LaunchedEffect(Unit) { webSearch = withContext(Dispatchers.IO) { searchSettings.get() } }
-    // Web search pages are re-screwed: one in one in order, the last one will not be covered by the previous type
+    // Save the web search page after modification: write one item at a time in order, so the next one won't be overwritten by the previous one when typing
     val searchWrites = remember { Dispatchers.IO.limitedParallelism(1) }
     val deviceDirectories = remember { com.wangzan101.ultronpro.settings.DeviceDirectoryStore.get(context) }
     val envVars = remember { com.wangzan101.ultronpro.settings.EnvVarStore.get(context) }
@@ -237,16 +237,16 @@ fun SettingsScreen(
     val mcpUsbOn by mcp.usb.enabled.collectAsState()
     val relayConfig by mcp.relaySettings.config.collectAsState()
     val tailscaleConfig by mcp.tailscaleSettings.config.collectAsState()
-    // Remotely (Tailscale or gateway) is also on
+    // Remote (Tailscale or gateway) is still on
     val mcpOn = mcpNetworkOn || mcpUsbOn || remember(relayConfig, tailscaleConfig) { mcp.remoteOn }
     val mcpClients by mcp.oauth.clients.collectAsState()
     val mcpTokenClients by mcp.tokenClients.clients.collectAsState()
     val pluginRegistry = remember { (context.applicationContext as com.wangzan101.ultronpro.UltronProApp).plugins }
     val pluginRecords by pluginRegistry.plugins.collectAsState()
-    // Developer options are only listed in the debugging and performance test versions: the release switches set the default values by the results of the evaluation.
-    // The active ability is not in it: the entrance is on the settings homepage, which is available in every version, and is turned off by default.
+    // Developer options are only listed in the debug and performance test versions: each switch in the release version is set to default values based on the evaluation results.
+    // Active capabilities are not included: the entry is on the settings homepage, available in every version, and is disabled by default
     val showDeveloper = com.wangzan101.ultronpro.record.DetailedTraces.supportedBuild
-    // Topbar returns the button and system returns to the previous level (see parent()) and does not write another in the subpage; unused location request is dropped when leaving
+    // The top bar back button and system back button should both return to the previous level (see parent()); do not write another copy on the subpage; Discard unused location requests when leaving
     val back: () -> Unit = {
         focusHost.clear()
         val from = page
@@ -260,7 +260,7 @@ fun SettingsScreen(
 
     if (page != SettingsPage.Home) BackHandler { back() }
 
-    // Set search: The search box is here in the words, and the sub-pages are inserted from the result point; the capability conditions are consistent with the conditions at the following entry points
+    // Set search: the search box text is recorded here, and after clicking into the subpage from the result, it will still appear; The capability conditions are consistent with the display conditions for the entrances below
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchAvailable = buildSet {
         if (status.sdkInt >= Prerequisites.MIN_SDK) add(SettingsRequirement.Recovery)
@@ -273,7 +273,7 @@ fun SettingsScreen(
         if (onOpenModelRoute != null) add(SettingsRequirement.ModelSubPages)
     }
     val openSearchResult: (SettingsDestination) -> Unit = { d ->
-        // Every jump first drops the last useless location request, only the entry in the page is new
+        // Each rebound discards the previous unused positioning request; only the in-page entry is updated with new entries
         focusHost.clear()
         when (d) {
             is SettingsDestination.Page -> {
@@ -362,7 +362,7 @@ fun SettingsScreen(
         SettingsPage.Discord -> com.wangzan101.ultronpro.discord.ui.DiscordSettingsScreen(discord, onBack = back)
         SettingsPage.Slack -> com.wangzan101.ultronpro.slack.ui.SlackSettingsScreen(slack, onBack = back)
         SettingsPage.PhoneOps -> {
-            // When you open this page, get the scripts on the computer, like the settings guide
+            // When opening this page, prepare the script to "Start on computer" (with a new password when the assistant is not available), just like the setup wizard
             LaunchedEffect(Unit) { shellManager.usbScript.refresh() }
             var folderRoots by remember { mutableStateOf<List<String>>(emptyList()) }
             LaunchedEffect(Unit) {
@@ -518,18 +518,18 @@ fun SettingsScreen(
 
 }
 
-/** Set the homepage without status for easy testing. The homepage only lists common entrances, and advanced capabilities are entered from [onOpenAdvanced]. */
+/** Setting the homepage without status for easy testing. The homepage only lists commonly used entries; advanced abilities are accessed from [onOpenAdvanced]. */
 @Composable
 internal fun SettingsContent(
     status: SystemStatus,
     androidRelease: String,
-    /** The name of the current main model; empty if no main model is available. */
+    /** Name of the current master model; Empty when no master model is available. */
     mainModel: String?,
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
     onOpenModels: () -> Unit,
     onOpenPhoneOps: () -> Unit = {},
-    /** Writes on the right of the " Permissions " line (all / entries are open for processing); does not show this line when it is empty. */
+    /** Write to the right of the "Permissions" line (all enabled / some items to handle); This line is not displayed when empty. */
     permissions: Pair<String, ValueTone>? = null,
     onOpenPermissions: () -> Unit = {},
     onOpenMessagingChannels: () -> Unit = {},
@@ -537,44 +537,44 @@ internal fun SettingsContent(
     telegramState: ChannelConnectionState = ChannelConnectionState.NeedsBinding,
     discord: com.wangzan101.ultronpro.discord.DiscordRuntime? = null,
     slack: com.wangzan101.ultronpro.slack.SlackRuntime? = null,
-    /** The portal to the Read Notification is in the Capability; [readNotices] is open and not written on the right side of that line. */
+    /** The entry to "Read Notifications" is under "Abilities"; [readNotices] is not written on the right side of that line. */
     onOpenProactive: () -> Unit = {},
     readNotices: Boolean = false,
-    /** Several apps are disabled in application access; Youcai writes on the right side of that line. */
-    /** The connection computer is on, written on the right of the line; this line is not shown when it is empty. In the "mote". */
+    /** Several apps are disabled in app access; Youcai wrote on the right side of that line. */
+    /** "Connect to Computer" is enabled; write it on the right side of that line; This line is not displayed when empty. In the "Remote" section. */
     computerAccess: Boolean? = null,
-    /** There are several AIs that are authorized for access: it is turned on, sometimes it is written at the end of the line, otherwise it is turned on but not turned on. */
+    /** There are several AI AIs that have been authorized to access: they are on, sometimes written at the end of the line, otherwise written on or not. */
     connectedAis: Int = 0,
     onOpenComputerAccess: () -> Unit = {},
-    /** Add several MCP servers; do not show this line when you are empty. In Capabilities. */
+    /** Added several MCP servers; This line is not displayed when empty. In 'Ability'. */
     mcpServersCount: Int? = null,
     onOpenMcpServers: () -> Unit = {},
-    /** Several memories and skills, and several skills are waiting for your confirmation; if it is empty (not read out yet), the end of the line will not be written. */
+    /** How many memories and skills are waiting for you to confirm; When empty (not yet read), do not write the line tail for now. */
     memorySummary: MemorySummary? = null,
-    /** The entry point for the Memory Page (first line of "data and privacy"), the Skills Page (last line of "capacity"); do not show that line when you are empty. */
+    /** Entry to the Memory page (first line of "Data and Privacy") and the Skills page (last line of "Abilities"); When empty, that row is not displayed. */
     onOpenMemory: (() -> Unit)? = null,
     onOpenSkills: (() -> Unit)? = null,
-    /** The choice of the suspension capsule at this point is written on the right side of the line "suspend capsule." */
+    /** The choice of the Suspension Capsule at this moment is written on the right side of the line for "Suspension Capsule." */
     capsuleMode: CapsuleMode = CapsuleMode.DEFAULT,
     onOpenCapsule: () -> Unit = {},
-    /** The language of the interface selected at this time is written on the right side of the line "Speak and Appearance". */
+    /** The interface language you choose now is written to the right of the "Language and Appearance" line. */
     language: AppLanguage = AppLanguage.System,
     onOpenLanguage: () -> Unit = {},
     onOpenBackup: (() -> Unit)? = null,
     onOpenPersonas: (() -> Unit)? = null,
     onOpenAdvanced: () -> Unit = {},
-    /** The web page search for the settings that are in place at this time, written on the right of the " Models" line; this line is not shown when empty (not read yet). */
+    /** The current web search settings are written on the right side of the "Model" group; If empty (not yet read), this line will not be displayed. */
     versionName: String = "",
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** Automatic archiving: how long it takes for conversations without new messages to be automatically archived; 0 means off. */
-    /** The words in the search box at the top; if it is not empty, this page will be replaced by search results, and the return key will clear it first. The status is held by the party that cuts the page. It will still be there when you click into the sub-page from the result and come back. */
+    /** Automatic archiving: conversations that haven't been updated for a long time are automatically archived; 0 indicates off. */
+    /** Words in the search box at the top; If not empty, this page will be replaced with search results, and the back button will clear it first. The state is held by the side cutting the page; clicking into the subpage from the result and returning it still remains. */
     searchQuery: String = "",
     onSearchQuery: (String) -> Unit = {},
-    /** The abilities you have at this moment: When the entrance to a certain ability (see [SettingsSearchIndex]) is not displayed in the settings, it will not appear in the search either. */
+    /** Current ability: Requires the entry point of a certain ability (see [SettingsSearchIndex]) If it does not appear in settings, it will not appear in the search either. */
     searchAvailable: Set<SettingsRequirement> = emptySet(),
     onOpenSearchResult: (SettingsDestination) -> Unit = {},
-    /** The scrolling state of this page; the cut-off party comes in and stops only when it comes back from the subpage. */
+    /** The scrolling state of this page; The side cutting the page lets in, and only when returning from the subpage can it stop. */
     scrollState: ScrollState = rememberScrollState(),
 ) {
     val check = Prerequisites.check(status, hasMainModel = mainModel != null)
@@ -589,24 +589,24 @@ internal fun SettingsContent(
 
         StatusSummary(check, onProblem)
 
-        // No group names written on the first page: each line has been named, the same type is put in a card, and the card leaves a blank between the card and the card (see docs/dev/ui.md "Other Pages")
+        // No group names on the homepage: Each line's name is clearly stated, a card of the same type is placed inside, leaving blanks between cards (see docs/dev/ui.md "Other Pages")
         GroupCard {
             ListRow(UltronProIcons.Spark, stringResource(R.string.settings_model), first = true, onClick = onOpenModels) {
                 RowValue(mainModel ?: stringResource(R.string.settings_not_set))
                 RowChevron()
             }
-            // The portal to the page search is in the Model page
+            // The entry point for web search is on the "Models" page (setting search will still allow direct search)
         }
 
-        // The sidebar opens the entry point where you do your work (time assignment, small app, file...); the ULTRON-PRO is set behind you, you look and correct occasionally (memory, skills, personality). See docs/dev/ui.md "Where's the stuff?"
-        // What ULTRON-PRO can do - operate the mobile phone (which apps can be accessed on the mobile phone operation page), read notifications, use MCP server tools, and learn skills
+        // The sidebar provides the entry points you open to do things (scheduled tasks, mini apps, file ......); ULTRON-PRO is set up behind the scenes, with occasional reviews and corrections (memory, skills, personality), see docs/dev/ui.md "Where to put things"
+        // What ULTRON-PRO can do—operating the phone (which apps can be accessed on the phone's operation page), reading notifications, using MCP server tools, and learning skills
         CardGap()
         GroupCard {
             ListRow(UltronProIcons.Phone, stringResource(R.string.settings_phone_ops), first = true, onClick = onOpenPhoneOps) {
                 PhoneOpsPill(status)
                 RowChevron()
             }
-            // The system permissions that are always open are on this page; if the function page is missing, only a prompt will appear. Click to skip it.
+            // System permissions that have always been on are assigned to this page; The function page is missing but only shows a prompt, so click to skip over
             permissions?.let { (value, tone) ->
                 ListRow(UltronProIcons.Shield, stringResource(R.string.settings_permissions), onClick = onOpenPermissions, modifier = Modifier.testTag("settings-permissions")) {
                     RowValue(value, tone); RowChevron()
@@ -620,7 +620,7 @@ internal fun SettingsContent(
                     RowValue(stringResource(R.string.mcp_servers_count, count)); RowChevron()
                 }
             }
-            // Skills are what ULTRON-PRO does: a few
+            // Skills are what ULTRON-PRO does: write several
             onOpenSkills?.let { open ->
                 ListRow(UltronProIcons.Wrench, stringResource(R.string.memory_skills), onClick = open, modifier = Modifier.testTag("settings-skills")) {
                     memorySummary?.let { s -> RowValue(pluralStringResource(R.plurals.settings_skills_count, s.skills, s.skills)) }
@@ -629,7 +629,7 @@ internal fun SettingsContent(
             }
         }
 
-        // Look outside the phone and find ULTRON-PRO -- mission in chat software, on the computer, AI, and hand it over to the phone
+        // Find ULTRON-PRO outside your phone—send tasks in chat apps, and AI on your computer hand things over to your phone
         CardGap()
         GroupCard {
             ListRow(UltronProIcons.Chats, stringResource(R.string.messaging_channels_title), first = true, onClick = onOpenMessagingChannels) {
@@ -645,7 +645,7 @@ internal fun SettingsContent(
             }
         }
 
-        // Who is ULTRON-PRO, what do you remember: Personality (the end of the line is currently in use, there is no other place to display it on the main interface), memory
+        // Who is ULTRON-PRO and what it remembers: personality (the end of the line is currently in use, with no other display on the main interface), memory
         if (onOpenPersonas != null || onOpenMemory != null) {
         CardGap()
         GroupCard {
@@ -668,7 +668,7 @@ internal fun SettingsContent(
         }
         }
 
-        // Interface: Spank, language and appearance (notification open, bullet-free line "notification" on the access page)
+        // Interface: Floating capsule, language, and appearance (notifications are enabled or popped up in the "Notifications" row on the permission page)
         CardGap()
         GroupCard {
             ListRow(UltronProIcons.Ring, CapsuleSettingsCopy.TITLE, first = true, onClick = onOpenCapsule) {
@@ -689,7 +689,7 @@ internal fun SettingsContent(
             ListRow(UltronProIcons.Sliders, stringResource(R.string.settings_advanced), first = onOpenBackup == null, onClick = onOpenAdvanced) { RowChevron() }
         }
 
-        // Regarding settings other than settings (check version, check for updates), put a single card at the end
+        // For non-settings (check version, check for updates), a separate card is placed at the end
         CardGap()
         GroupCard {
             ListRow(UltronProIcons.Info, stringResource(R.string.settings_about), first = true, onClick = onOpenAbout) {
@@ -700,13 +700,13 @@ internal fun SettingsContent(
     }
 }
 
-/** The space between the cards on the homepage: there is no group name, only separated by this space (the card itself already has 8dp under it). */
+/** Spaces between cards on the homepage: No group name, separated only by this space (the card itself already has 8dp underneath). */
 @Composable
 private fun CardGap() = Spacer(Modifier.height(12.dp))
 
 /**
- * Advanced: Only the truly advanced ones are reserved. Extensions (plug-ins, files and computing environments, root) and others (network proxies, developer options).
- * Everything that users usually find is put back on the page where it belongs: web search is in the home page model group, switches and folders that keep online are in mobile operations, and environment variables are in plug-ins.
+ * Premium: Only keep the truly high-end. Extensions (plugins, files and computing environments, root) and others (network proxies, developer options).
+ * Whatever users usually search for, it returns to the page it belongs to: web search is in the home model group, toggles and folders stay online in mobile operations, and environment variables are in plugins.
  */
 @Composable
 fun AdvancedSettingsContent(
@@ -765,7 +765,7 @@ fun AdvancedSettingsContent(
     }
 }
 
-/** The mobile phone operation is a state capsule at the end of the line: accessibility and the availability of built-in assistants are "workable". */
+/** At the end of the "Mobile Operation" line, the status capsule: "accessibility" and built-in assistants ready are considered "usable." */
 @Composable
 private fun PhoneOpsPill(status: SystemStatus) {
     when {
@@ -783,13 +783,13 @@ private fun sandboxValue(s: SandboxStatus): String = when (s) {
 }
 
 /**
- * The overall status at the top of the page: when there are problems that need to be dealt with first, the first one ([Prerequisites.Check.headline]) is displayed, with a repair button; otherwise it is not displayed.
- * Notices, focuss, and so forth are not here: the "notice" line in the notice and the "notice" page in the preference, the "system version" line in the cell phone operating page.
+ * General status at the top of the page: When there is an issue to be addressed first, the first ([Prerequisites.Check.headline]) is displayed, with a repair button; Otherwise, it will not be displayed.
+ * Notifications and focus reminders that don't block tasks are not included here: notifications are in the "Notifications" row and notification page in preferences, while the focus is on the "System Version" line on the phone's operation page.
  */
 @Composable
 private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Unit) {
     val problem = check.headline
-    // When everything is normal, it does not take up space: the card cannot be clicked, it is just one more line of words; it only appears when there is something to deal with.
+    // When everything is normal, it doesn't take up space: that card can't be clicked, just adds an extra line; It only appears when there is something to handle.
     if (problem != null) {
         val copy = StatusCopy.banner(problem)
         StateCard(
@@ -803,8 +803,8 @@ private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Un
 }
 
 /**
- * Sets the first page of the "notice" line to go where (notification without a page, all to the system): to authorize when it's closed; "needs you to handle" or "mission results"
- * Do not directly open the system settings of which notification will pop up; otherwise open the notification settings of ULTRON-PRO in the system, and several notifications will be there.
+ * Set the homepage "Notifications" line to click where to go (notifications don't have their own page, all are left to the system): Authorize when closed; "Needs you to handle" or "Task result"
+ * System settings that do not directly open notifications when popping up; For the rest, open the ULTRON-PRO notification settings in the system, and several notifications are there.
  */
 internal fun notificationsFix(status: SystemStatus): Fix = when {
     !status.notificationsAllowed -> Fix.AllowNotifications

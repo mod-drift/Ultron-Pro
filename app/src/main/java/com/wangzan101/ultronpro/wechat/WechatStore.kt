@@ -25,11 +25,11 @@ private data class WechatState(
     val contextTokens: Map<String, String> = emptyMap(),
     val pending: List<PendingWechatMessage> = emptyList(),
     val recentSources: List<IndexedWechatMessage> = emptyList(),
-    /** Press OK to retain the latest segment, and the same message will not be registered again when the cursor rolls back or the process is restored. */
+    /** Confirm to retain the most recent paragraph; when the cursor rolls back or the process resumes, the same message will not be registered again. */
     val acknowledgedMessages: List<String> = emptyList(),
 )
 
-/** Credentials and running status are saved separately: token encryption, cursor and undelivered task messages are atomically placed. */
+/** Credentials are stored separately from running state: token encryption, cursors, and messages for unsubmitted tasks atomically placed. */
 class WechatStore(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -41,7 +41,7 @@ class WechatStore(
     private var state = readState()
 
     init {
-        // Unlock to UCC, old single channel authorization file no longer used
+        // Unlocking is now managed by the unified switch of "Mobile Operation", and the old single-channel authorization file is no longer used.
         runCatching { File(dir, "unlock.json").delete() }
     }
 
@@ -50,7 +50,7 @@ class WechatStore(
     @Synchronized fun saveAccount(value: WechatAccount) {
         val sameAccount = account?.let { it.ownerId == value.ownerId && it.botId == value.botId } == true
         if (!sameAccount) {
-            // First, the old account is cleared of the tags and the book of accounts; the same account is re-linked to keep the original message status.
+            // First, clear the cursors and ledger of the old account; Rebinding the same account retains the original message status.
             state = WechatState()
             saveState()
         }
@@ -68,13 +68,13 @@ class WechatStore(
     @Synchronized fun enabled() = state.enabled
     @Synchronized fun setEnabled(value: Boolean) {
         val next = state.copy(enabled = value)
-        // It's effective in memory when it's closed, and the drop-off is stopped immediately
+        // When closed, it takes effect in memory first; if the order fails, reception and unlocking will stop immediately
         if (!value) state = next
         saveState(next)
         state = next
     }
 
-    /** Recheck the source before each actual unlocking: only the bound owner is in his own private chat thread. */
+    /** Before each actual unlock, verify the source: Only the bound owner can be in their private chat thread. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
         return state.enabled && peer != null &&
@@ -132,7 +132,7 @@ class WechatStore(
         return ChannelPeer(WechatChannel.ID, owner, thread)
     }
 
-    /** The same message only enters once; unconfirmed messages will be re-delivered by [pending] at the next startup. */
+    /** The same message is incoming only once; Unconfirmed cases will be supplemented by [pending] at the next startup. */
     @Synchronized fun journal(messageId: String, peer: ChannelPeer, text: String, replyToAskId: String? = null,
         noticeOnly: Boolean = false, expectedAccount: WechatAccount? = null, requireMatchingAsk: Boolean? = null,
         sourceImages: List<SavedWechatImage>? = null): Boolean {
@@ -166,7 +166,7 @@ class WechatStore(
         state = next
     }
 
-    /** The main result is the delivery target: the active, account number, the owner ' s reply sign and the existing thread are returning; there is no export to deliver and no new threads are being created for this purpose. */
+    /** Delivery targets for host result pushes: Returns only when enabled, account-based, and the host's reply token and existing threads are present; If one item is missing, there is no outlet to deliver, and no new thread is created for it. */
     @Synchronized fun boundOwnerPeer(): ChannelPeer? {
         val current = account ?: return null
         if (!state.enabled) return null

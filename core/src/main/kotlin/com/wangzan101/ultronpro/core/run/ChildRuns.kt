@@ -16,7 +16,7 @@ import kotlinx.serialization.json.Json
 
 @Serializable data class ChildRecord(val id: String, val parentId: String, val phase: ChildPhase,
     val result: String? = null, val atMs: Long,
-    /** The problem of sending it down; a line of text on the interface explains clearly what this subtask is doing. */
+    /** The issue of sending someone down; A line of text on the interface clearly explains what this subtask is doing. */
     val goal: String = "")
 
 interface ChildRunStore {
@@ -29,7 +29,7 @@ data class ChildResult(val id: RunId, val phase: ChildPhase, val text: String)
 
 fun interface ChildRunHost { suspend fun spawn(spec: RunSpec, format: String?): ChildResult }
 
-/** The child Run first saves the conclusion preview and then hands it to the parent Run; when the parent Run disappears, it retains the Unknown record and does not automatically rerun. */
+/** The child run saves the conclusion preview before handing it over to the parent run; When the parent run disappears, the Unknown record is retained and does not rerun automatically. */
 class ChildAgentRunner(
     private val create: (RunSpec, ResourceScope) -> AgentLoop,
     private val store: ChildRunStore,
@@ -69,8 +69,8 @@ class ChildAgentRunner(
                 TaskState.Cancelled -> INTERRUPTED
                 else -> "no result"
             }
-            // Failure cannot be recorded as complete: ok is based on Completed, which was written in Completed,
-            // The parent model treats failed sub-tasks as a combination of successful results.
+            // Failure cannot be recorded as completed: spawn_agent's OK is judged as Completed. Previously, Failed was written as Completed,
+            // The parent model treats failed subtasks as successful results and summarizes.
             val phase = when (end) {
                 is TaskState.Failed -> ChildPhase.Failed
                 TaskState.Cancelled -> ChildPhase.Interrupted
@@ -78,7 +78,7 @@ class ChildAgentRunner(
             }
             val checked = if (format == "json" && runCatching { Json.parseToJsonElement(raw) }.isFailure)
                 "$raw\n(the child run's JSON did not pass validation; the original text is kept)" else raw
-            // Only short drop-down disk previews; the original text of the father Run is cut by spawn_agent at the current request and reported to the original long.
+            // Only the order preview is truncated; The original text of the parent run is truncated by spawn_agent according to the requested amount and reported to the original length.
             val preview = checked.take(MAX_RESULT_CHARS)
             store.save(ChildRecord(spec.id.value, parent.value, phase, preview, clock(), goal = goal))
             if (!ownerAlive(parent)) {
@@ -97,7 +97,7 @@ class ChildAgentRunner(
     fun cancelAll(parent: RunId) { synchronized(active) { active[parent]?.toList() }.orEmpty().forEach(AgentLoop::cancel) }
 
     companion object {
-        /** The upper limit of the placement preview of the subtask record is not the upper limit of the result returned to the parent task. */
+        /** The upper limit of the order preview recorded by subtasks, not the result limit of the parent task's return. */
         const val MAX_RESULT_CHARS = 4000
         private const val INTERRUPTED = "interrupted"
     }

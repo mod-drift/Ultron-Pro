@@ -36,7 +36,7 @@ class CascadeCallProvider(
         enablePhoneDtmf: Boolean,
         languageTag: String?,
     ): CallRealtimeSession {
-        // Operator telephone: Dial key + Telephone reception (only please host)
+        // Operator phone: dial key + telephone front desk (only the owner)
         val tools = if (enablePhoneDtmf) VolcRealtimeProtocol.phoneCallTools(languageTag).map { LlmBrain.toolSpec(it as JsonObject) } else emptyList()
         return engine.open(use, systemPrompt, tools, language, background = background, meter = meter,
             planner = planner, ignoreMarks = ignoreMarks)

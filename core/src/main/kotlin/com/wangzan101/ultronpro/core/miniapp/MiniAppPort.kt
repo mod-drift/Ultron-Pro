@@ -4,7 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /**
- * A small application in the opening index (design draft §10.2): [tables] is the number of rows in each table. When [foreign] is true, it means that it was written by someone else (import, directory).
+ * A small application in the starting index (Design Draft §10.2): [tables] is the number of rows per table; if [foreign] is true, it means someone else wrote it (import, table of contents).
  */
 data class IndexApp(
     val id: String,
@@ -17,22 +17,22 @@ data class IndexApp(
 )
 
 /**
- * The port cannot do it by itself, it needs to be done by the host (App). The core only recognizes this interface and implements it on the App side; use a fake one in testing.
+ * Things the port can't handle on its own and require the host (App) to handle it. The core only recognizes this interface, implemented on the app side; Fake ones are used in testing.
  */
 interface MiniAppHost {
-    /** Can this phone run script actions (sandbox installed, arm64). */
+    /** Can this phone run script actions (sandboxed, it's arm64). */
     fun scriptsAvailable(): Boolean
 
-    /** Send [goal] to ULTRON-PRO as a user-at-home task; return to the "sended" instructions. */
+    /** Assign [goal] to ULTRON-PRO as a task where a user is present; Return to the description of "Dispatched." */
     suspend fun askUltronPro(appId: String, goal: String): String
 
-    /** Call a lightweight model (without using the main model); return the original text of the model. */
+    /** Adjust the lightweight model once (without using the main model); Return to the original model text. */
     suspend fun ai(appId: String, prompt: String): String
 
     /**
-     * [ai] How long can it last without any progress (sending a request, receiving a reply, streaming data): the read timeout of a request for the model to be used this time (the user can increase it for slow local inference)
-     * Added [AI_QUIET_MARGIN_MS]. The port only intercepts calls that have been silent; calls that are in motion (retry, key change, group transfer, streaming words) are not intercepted, so questions that could be answered before can still be answered.
-     * By default, the model request default read timeout (120 seconds) is calculated.
+     * [ai] How long can there be no progress (sending requests, receiving replies and incoming data): The model to be used this time has a read timeout for a single request (users can increase it for slow local inference)
+     * Add [AI_QUIET_MARGIN_MS]. Ports only intercept calls that have not been active; Actions (retrying, key change, group transfer, stream output text) are not intercepted, so answers that could have been completed before are still completed.
+     * By default, the default read timeout (120 seconds) is calculated based on the model request.
      */
     fun aiQuietMs(appId: String): Long = DEFAULT_AI_QUIET_MS
 
@@ -41,66 +41,66 @@ interface MiniAppHost {
         const val DEFAULT_AI_QUIET_MS = 120_000L + AI_QUIET_MARGIN_MS
     }
 
-    /** Run [file] in the sandbox workspace of this small application, [input] is the input JSON; return the full text of the standard output, and throw an exception if it fails. */
+    /** In this small application's sandbox workspace, running [file], [input] is input JSON; Returns the full text of standard output, throws an exception if failed. */
     suspend fun script(appId: String, file: File, input: String): String
 }
 
 /**
- * Call initiated by the page via the bridge (Design Draft §8.3). You can adjust the page script whenever you want: adjust it as soon as it is opened, adjust it in a loop, or adjust it regularly.
- * So the work given to the model is by the port to see if the user is actually present by this entry (§6:ask_ultronpro is a "user-at-sent" delivery).
+ * Page calls initiated via bridge (Design Draft §8.3). Page scripts can be adjusted as you wish: set them as soon as you open them, cycle them, or schedule them.
+ * Therefore, the tasks assigned to the model are checked by the port according to this clause to see if the user is truly present (§6:ask_ultronpro is a "user present" dispatch).
  */
 fun interface PageCaller {
     /**
-     * The user has just clicked on this page (touches, buttons, and barrier-free clicks received natively cannot be created by the page script): take this time and return true,
-     * Only one dispatch will be released on the same click; false will not be returned.
+     * The user has just clicked on this page (natively received touch, key, and accessibility clicks, but the page script can't create them): if there is, take it this time and return true,
+     * The same tap only allows one dispatch; No false was returned.
      */
     fun takeTouch(): Boolean
 }
 
 /**
- * All callers (model tools, interface bridges, MCPs, data sources) use small applications through here.
- * When the applet cannot be found: the read returns null, and the action returns `Rejected("no_app", …)`.
+ * All callers (model tools, interface bridges, MCP, data sources) use small applications through here.
+ * When the mini-app is not found: reads return null, actions return `Rejected("no_app", …)`.
  */
 interface MiniAppPort {
-    /** All small applications, each item (starting index, list). */
+    /** All small apps, each item (starting index, list). */
     fun list(): List<IndexApp>
 
-    /** The small application "business card" ([MiniAppCard]); no such application is null. */
+    /** "Business Card" for Mini Apps ([MiniAppCard]); This small app is not null. */
     fun card(id: String): String?
 
-    /** The full text of a file in the current version (including app.json); if not, null. */
+    /** The full text of a file in the current version (including app.json); none is null. */
     fun file(id: String, path: String): String?
 
     /**
-     * Run a declared query/aggregate action ([action]), or a read-only SQL ([sql]), choose one.
-     * Maximum of 50 rows when [forModel], 1,000 rows otherwise; [ActionResult.Rows.total] is the number of rows without truncation.
-     * When using [sql], [params] can only be empty, or `{"args":[…]}` must be filled in with `?` in SQL.
+     * Run a declared query/aggregate action ([[action]) or a read-only SQL ([[sql]), choose one of the two.
+     * [forModel] up to 50 rows; otherwise, 1,000 rows; [ActionResult.Rows.total] is the number of rows without truncation.
+     * When using [[sql], [params] can only be empty, or `{"args":[…]}` can be filled in the SQL `?` in sequence.
      */
     fun query(id: String, action: String?, sql: String?, params: JsonObject, forModel: Boolean): ActionResult
 
     /**
-     * Run a declared action; the source of writing is [source]. ask_ultronpro, ai, and script are also completed here;
-     * ask_ultronpro is rejected when [allowAsk] is false (caller is ULTRON-PRO).
-     * [page] is not null, indicating that it is initiated by the page (bridge of the interface): ask_ultronpro requires the user to have just clicked on the page (otherwise `needs_gesture`),
-     * ai only runs one small application at the same time (otherwise `busy`). Other callers give null.
+     * Run a statement action; Write the source [source]. ask_ultronpro, AI, and script are all done here;
+     * If [allowAsk] is false (the caller is ULTRON-PRO), ask_ultronpro is rejected.
+     * [[page] Not null means the page initiated (interface bridge): ask_ultronpro The user must have just clicked the page (otherwise `needs_gesture`),
+     * AI only runs one small app at the same time (otherwise `busy`). Other callers give null.
      */
     suspend fun run(id: String, action: String, params: JsonObject, source: String, allowAsk: Boolean, page: PageCaller? = null): ActionResult
 
-    /** Undo a batch according to the undo number. */
+    /** Revoke a batch according to the cancellation number. */
     fun undo(id: String, batch: Long, source: String): ActionResult
 
     /**
-     * The batch of rows [row] in [table] inserted (the latest insertion in the change record, the undo and put back are also counted);
-     * The interface uses the line "Undo this" to find the revocation number. The change record does not contain (over 30 days, the line is removed) or the application is not KK1KT.
+     * The batch that was inserted in line [[row] in [table] (the latest insertion in the change record, undoing and returning also counts);
+     * On the interface, click the line to "Undo this item" and use it to find the revocation number. The change record does not have this small app as null (cleared after more than 30 days, rows are migrated), or this small app is null.
      */
     fun batchOf(id: String, table: String, row: Long): Long?
 
     /** Create or save a new version (Design Draft §11). */
     suspend fun save(req: SaveRequest): SaveOutcome
 
-    /** The small application that is bound to this conversation; if there are several bound, the most recently created or most recently bound one will be used. */
+    /** Binding this conversation to a small app; When binding several items, take the most recently created or recently bound. */
     fun boundTo(conversationId: String): String?
 
-    /** The improvement signals of this small application in a task (Design Draft §11.5) are given to the party who drafted the suggestions. */
+    /** Improvement signals that appear in this small application during a task (Design Draft §11.5) are handed over to the drafting party. */
     fun signals(id: String, signals: Set<String>)
 }

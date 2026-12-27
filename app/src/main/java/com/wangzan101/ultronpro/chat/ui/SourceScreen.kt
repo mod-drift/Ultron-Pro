@@ -52,7 +52,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 
-/** Source: Each article is "steps where, title" and the image is below; the original text is not available (page body, file, command output from the backstage). */
+/** Source of a single reply: Each item is "Which step · Where · Title," below is the scene from that time; Images without images (backend reading web text, files, command output) are excerpts from the original text. */
 @Composable
 fun SourceScreen(vm: SourceViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -78,7 +78,7 @@ fun SourceScreen(vm: SourceViewModel, onBack: () -> Unit) {
                                         listOfNotNull(stringResource(R.string.step_number, entry.step), entry.place, entry.title).joinToString(" · "),
                                         style = UltronProType.BodyStrong, color = c.ink,
                                     )
-                                    // If you have a picture, you give it to the image: the text and the image are identified, and the only basis is the extract from the image
+                                    // If there is a screen, only the image is given: the recognized text and image are duplicated; When there are no footage, excerpts are the only basis
                                     if (entry.screenshots.isEmpty()) {
                                         entry.text?.let { Text(it, Modifier.padding(top = 6.dp), style = UltronProType.Caption, color = c.ink2) }
                                     }
@@ -110,7 +110,7 @@ private fun SourceShot(vm: SourceViewModel, id: Int) {
     }
 }
 
-/** To view a picture in full screen, click or press Return to close it. */
+/** View a single screen in full screen, tap once or press to go back to collapse. */
 @Composable
 private fun ZoomedShot(image: ImageBitmap, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {

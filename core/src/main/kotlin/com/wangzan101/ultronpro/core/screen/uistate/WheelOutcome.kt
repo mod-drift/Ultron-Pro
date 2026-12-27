@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.core.screen.uistate
 
 /**
- * The result of turning the wheel to a value. [reached] arrived; [value] the value displayed at the moment (cannot be read as null), [from] the value displayed at the beginning; [attempts] the number of actions performed
- * (Input, scroll, and drag each count once); [method] The last method used: text (direct input), actions (barrier-free scrolling), drag (drag);
- * [error] Reasons for failure (ref_expired, not_a_wheel, unknown_value, at_end, not_moving, not_reached...), [hint] Supplementary description of the port.
+ * Turn the scroll wheel to the result of a value. [reached] arrived; [value] The value displayed at this moment (not read as null), [from] displayed at the start; [attempts] Performed several actions
+ * (Input, roll, drag count once each); [method] Final approach: text (direct input), actions (seamless scrolling), drag (drag);
+ * [error] Reasons for not reaching the time (ref_expired, not_a_wheel, unknown_value, at_end, not_moving, not_reached......), [hint] Additional notes on the port.
  */
 data class WheelOutcome(
     val reached: Boolean,

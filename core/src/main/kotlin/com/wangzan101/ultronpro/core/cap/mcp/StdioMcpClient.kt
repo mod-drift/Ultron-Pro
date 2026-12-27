@@ -24,26 +24,26 @@ import java.io.Reader
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/** A long-standing one. stdio Process;By the host(Cell phone. Linux Sandbox)Start,No, it's not. App Direct exec。 */
+/** A persistent stdio process; Started by the host (the phone's Linux sandbox), not by the app execing directly. */
 interface McpStdioProcess : Closeable {
     val stdin: OutputStream
     val stdout: InputStream
     val stderr: InputStream
 }
 
-/** Start stdio server; [workspace] is the conversation workspace in the sandbox, [environment] is the explicit environment parsed (the secret is passed here to enter the process, not argv). */
+/** Start stdio server; [workspace] is the dialogue workspace in the sandbox, [environment] is the parsed explicit environment (secretly enter processes here, not argv). */
 fun interface McpStdioLauncher {
     suspend fun launch(workspace: String, argv: List<String>, environment: Map<String, String>): McpStdioProcess
 }
 
 /**
- * stdio transfer (line-separated JSON-RPC): stdin writing request, stdout reading response, stderr reads no resolution.
+ * MCP stdio transfer (new-separated JSON-RPC): stdin writes requests, stdout reads responses, stderr read-only without parsing.
  *
- * The process must be started in the Linux sandbox, rather than the App process directly exec: stdio server is a third-party program installed by the user.
- * It's not supposed to be. App Private Directory(tokens, conversations.). Here's the [McpStdioLauncher] By App The sandbox is fulfilled.
+ * Processes must be started in the Linux sandbox, not directly exec: stdio server is a third-party program installed by the user,
+ * You should not have access to the app's private directory (tokens, conversations). Here, [McpStdioLauncher] is implemented by the app's sandbox.
  *
- * Same as other transports: the directory is frozen on connection, delivered `tools/call` is not automatically retried, and the entire process tree is killed on shutdown.
- * After the process output is closed, it is recorded as disconnected ([McpLinkState]), and subsequent requests will immediately throw [McpSessionLostException] and be reconnected by [ResilientMcpEndpoint].
+ * Like other transfers: directories freeze on connection, delivered `tools/call` does not retry automatically, and shuts down kills the entire process tree.
+ * After process output is closed, it is recorded as broken ([McpLinkState]), and subsequent requests are immediately dropped with [McpSessionLostException], reconnected by [[ResilientMcpEndpoint].
  */
 class StdioMcpEndpoint private constructor(
     override val serverId: String,
@@ -70,7 +70,7 @@ class StdioMcpEndpoint private constructor(
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
-            // Process output closed (process exit) will not be sent: return will never come back, and waiting for time to pass
+            // If process output is closed (process exited), it won't be sent: replies will never come back, waiting will only reach full timeout
             link.ensureAlive()
             write(buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -112,8 +112,8 @@ class StdioMcpEndpoint private constructor(
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * Start and complete handshakes such as initialize/tools/list. The command is executed directly according to argv (without going through the shell),
-         * Launched in the sandbox by [launcher]; [workspace] is the session ID in the sandbox.
+         * Start and complete handshakes like initialize /tools/list. Commands run directly with argv (without going through the shell),
+         * Started in the sandbox by [launcher]; [workspace] is the conversation ID in the sandbox.
          */
         suspend fun connect(
             serverId: String,
@@ -234,14 +234,14 @@ class StdioMcpEndpoint private constructor(
                     val line = readLine(reader) ?: break
                     if (line.isBlank()) continue
                     val message = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: continue
-                    // The service request with method is that of the service, which may be the same as our pending request; neither result nor error is a response
+                    // Requests with method may be from the server, and their ID may be the same as the request we are waiting to reply to; There is neither result nor error, nor is it a reply
                     if ("method" in message || ("result" !in message && "error" !in message)) continue
                     val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: continue
                     pending.remove(id)?.complete(message)
                 }
                 throw McpClientException("MCP stdio server closed its output")
             } catch (e: Throwable) {
-                // Remember "break" before the hung-up request fails: the request will not be on the table again
+                // First, mark "Broken" before making the pending request fail: subsequent requests will not be pending again
                 link.markLost(e)
                 pending.values.forEach { it.completeExceptionally(e) }
                 pending.clear()
@@ -255,7 +255,7 @@ class StdioMcpEndpoint private constructor(
             }
         }
 
-        /** Read one line, up to [MAX_LINE_CHARS]; if it exceeds, an error will be reported to prevent malicious servers from overwhelming the memory with an extremely long line. */
+        /** Read one line at most [MAX_LINE_CHARS]; If it exceeds the limit, an error is triggered to prevent malicious servers from using a single extremely long line to fill up memory. */
         private fun readLine(reader: Reader): String? {
             val out = StringBuilder()
             var any = false
@@ -274,8 +274,8 @@ class StdioMcpEndpoint private constructor(
 }
 
 /**
- * Split the command string into argv: supports single/double quotes and backslash escaping, without variable expansion or shell.
- * [McpClientException] is thrown when the quotation marks are not closed.
+ * Split the command string into argv: supports single/double quotes and backslash escape, without variable expansion or shelling.
+ * Throw [McpClientException] when quotation marks are not closed.
  */
 fun parseStdioCommand(line: String): List<String> {
     val out = mutableListOf<String>()

@@ -52,10 +52,10 @@ import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 
-/** What is left at the end of a data source: a switch, or (when notification is in the category of notification, when it is closed, when no notice is given) "to open notice of use". */
+/** What should be put at the end of a data source line: switch, or (notification type, off, when there is no notification use right) "turn on notification use right". */
 enum class FeedControl { Switch, GrantAccess }
 
-/** If there is no notification permission, the notification data source cannot be opened. The button is changed to enable the permission; if it is already open, it is still switched and can be turned off. */
+/** If there is no notification permission, the notification data source cannot be opened. The button is changed to enable the permission; if it is already on, the switch is still on and can be turned off. */
 internal fun feedControl(notification: Boolean, enabled: Boolean, authorized: Boolean): FeedControl =
     if (notification && !enabled && !authorized) FeedControl.GrantAccess else FeedControl.Switch
 
@@ -65,12 +65,12 @@ internal fun shownApps(state: FeedState?, feed: FeedDecl): List<String> {
     return state?.apps.orEmpty().ifEmpty { on.apps }
 }
 
-/** What is required in the panel: the data source of the current version, their respective switch status, notification usage rights, and the application name used. */
+/** What you need in the panel: the data source of the current version, their respective switch status, notification usage rights, and the name of the application used. */
 private class FeedsView(val feeds: List<FeedDecl>, val states: Map<String, FeedState>, val authorized: Boolean, val labels: Map<String, String>)
 
 /**
- * § 9: Each row, title, type and when, switch. Notification of the type of entry for this line to which the application is specified;
- * The switch is in the back office (scheduled, re-registered) and cannot be ordered.
+ * "Data Source" panel (Design Draft §9): One line for each item, title, type and when, switch. Click this line of notification category to select which application notifications should be recorded;
+ * If you don't have notification rights, it cannot be opened. The end of the line should be replaced with "Go to enable notification rights" (read it again when you return to the page). The switch is done in the background (scheduling, changing registration), but it cannot be clicked when I do it.
  */
 @Composable
 fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
@@ -99,7 +99,7 @@ fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<FeedDecl?>(null) }
 
-    /** Switching and changing applications are done in the background; reread after finishing. */
+    /** Switching on and off and changing applications are all done in the background; read again after finishing. */
     fun change(block: () -> Boolean) {
         if (busy) return
         busy = true
@@ -163,7 +163,7 @@ fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
             onDone = { apps ->
                 picking = null
                 change {
-                    // Reopen once when it is on (notification category only re-registered); only write down when it is closed, and next time it is opened
+                    // When it is on, reopen it once (the notification type only changes the registration); when it is off, just write it down and use it next time.
                     if (state?.enabled == true) MiniAppFeeds.enable(context, appId, f.id, apps).isSuccess
                     else true.also {
                         mini.store.update(appId) { e -> e.copy(feeds = e.feeds + (f.id to (e.feeds[f.id] ?: FeedState()).copy(apps = apps))) }
@@ -174,7 +174,7 @@ fun MiniAppFeedsSheet(appId: String, onDismiss: () -> Unit) {
     }
 }
 
-/** The type and when: "09:00 is scheduled every day" "Web conditions check once a 60 minute" "notification from Twitter" */
+/** Type and time: "Schedule · Every day at 09:00" "Web page conditions · Check every 60 minutes" "Notification · From WeChat". */
 @Composable
 internal fun describe(f: FeedDecl, appLabels: List<String>): String {
     val kind: String
@@ -208,8 +208,8 @@ private fun days(weekdays: List<Int>): String = weekdays.filter { it in 1..7 }.d
     .joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, uiLocale()) }
 
 /**
- * ULTRON-PRO has no notice of usage rights. Ask the notification service directly (same judgment as ProactiveRuntime.authorized),
- * Without `UltronProApp.proactive`: It would build up active capacity, but it should not have this side effect to look at the panel.
+ * ULTRON-PRO has no notice of use. Ask the notification service directly (same judgment as ProactiveRuntime.authorized),
+ * By the way `UltronProApp.proactive`: That would build the active ability's runtime, and just glancing at the panel shouldn't have this side effect.
  */
 private fun listenerAccess(context: Context): Boolean = runCatching {
     context.getSystemService(NotificationManager::class.java)
@@ -217,8 +217,8 @@ private fun listenerAccess(context: Context): Boolean = runCatching {
 }.getOrDefault(false)
 
 /**
- * Access to the system notice right page. First, the listening component is disabled: it is defaulted to be disabled, and the active capability is not obsolete in the page without ULTRON-PRO. The access is only a change in the condition of the component
- * Do not read the disk, do it on the thread of clicking the button.
+ * Go to the system's notification rights page. First enable the monitoring component: it is disabled by default, and there is no ULTRON-PRO on that page when the active ability is not turned on. Activation is just a change to the component state.
+ * Don't read the disk, do it on the thread of clicking the button.
  */
 private fun openListenerSettings(context: Context) {
     ListenerComponent.enable(context)
@@ -232,7 +232,7 @@ private class PickApp(val pkg: String, val label: String)
 
 /**
  * Select notifications for which apps to remember: Apps that can be opened on the phone (plus those already selected), sorted by name, searchable, click to check or remove;
- * The "All applications " option is cleared (returns to the list when the list is written). The point " finished " is only effective. The application list is read in the back.
+ * Clear the selection of "All Applications" (when the application is written in the list, return to the list). Click "Finish" to take effect. The application list is read in the background.
  */
 @Composable
 private fun AppPickerSheet(chosen: List<String>, onDismiss: () -> Unit, onDone: (List<String>) -> Unit) {
@@ -270,7 +270,7 @@ private fun AppPickerSheet(chosen: List<String>, onDismiss: () -> Unit, onDone: 
     }
 }
 
-/** The applications that can be opened on the desktop (excluding ULTRON-PRO itself) plus those in [chosen], sorted by name. */
+/** The applications that can be opened on the desktop (excluding ULTRON-PRO itself) are listed in [chosen], sorted by name. */
 private fun launcherApps(context: Context, chosen: List<String>): List<PickApp> {
     val pm = context.packageManager
     val launchable = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)

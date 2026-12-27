@@ -9,15 +9,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Actively control your own lock screen status: Do not let the phone wake up for this function once when the screen is turned off.
+ * Active ability to lock the screen state: when the screen is off, the phone is not woken up once for this feature.
  *
- * The status is read from the system every time ([read]: whether the screen is on or not, whether the lock screen interface is present), SCREEN_OFF / SCREEN_ON / USER_PRESENT broadcast only when
- * "It's time to look again" from [ProactiveRuntime] to [refresh]. The screen is closed only for broadcast and nothing is done at any given time.
- * The only thing to ask is "lighted but locked interfaces": some unlocked the circuits first, USER_PRESENT, the lock interface came down later, and no more broadcasts
- * (See [com.wangzan101.ultronpro.task.LockState] description above). Only when reading this state and after guarding ([start])
- * Read again every [POLL_MS]; stop polling when reading something else (screen off or unlocked). Whether to poll or not is determined by the pure function [shouldPoll].
+ * The status is read from the system each time ([read]: screen on, lock screen is present), SCREEN_OFF / SCREEN_ON / USER_PRESENT broadcast only as a valid signal
+ * "Time to take another look," shifting from [ProactiveRuntime] to [refresh]. When the screen is off, they just wait for the broadcast, never doing anything at fixed times.
+ * The only thing to poll about is 'the lock screen is still on': some unlock methods are first released, USER_PRESENT lock screen screen takes a while before it withdraws, and after that, there is no more broadcast
+ * (See the explanation above [com.wangzan101.ultronpro.task.LockState]). Only when this state is read and after the guard ([[start]).
+ * Read again every [POLL_MS]; When it reads something else (screen off or unlocked), stop polling. Whether to poll is determined by the pure function [shouldPoll].
  *
- * All methods must be called up in the [scope] serial coroutine (broadcasts are also thrown there first), so no additional locks are required.
+ * All methods must be upclocked on the coroutine of the [scope] serial (broadcasts are also thrown there first), so no additional locks are applied.
  */
 internal class ProactiveLockWatch(private val read: () -> Reading, private val scope: CoroutineScope) {
     data class Reading(val interactive: Boolean, val keyguardLocked: Boolean) {
@@ -26,10 +26,10 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
 
     private var active = false
     private val _locked = MutableStateFlow(true)
-    /** Turn off or lock the screen; [start] If you have not read it before, treat it as locked (prefer to read less). */
+    /** Screen off or lock; [start] Never read it before, when locked (better to read less). */
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
-    /** The running round of questioning; only when "the guard, the light, the lock interface is still there." Test it. */
+    /** Ongoing polling; Only when "guarded, lit, and the lock screen is still there" is available. Test it out. */
     internal var pollJob: Job? = null
         private set
 
@@ -39,13 +39,13 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
         refresh()
     }
 
-    /** Stop watching: stop polling; then [refresh] will still read, but no longer start polling. */
+    /** Stop guarding: stop polling; Afterwards, [refresh] reads as usual, but no polling is initiated. */
     fun stop() {
         active = false
         cancelPoll()
     }
 
-    /** Read once from the system, and decide whether to start or stop polling based on what you read. */
+    /** The system reads it once, and then determines whether to open or stop polling based on what is read. */
     fun refresh() {
         val r = read()
         _locked.value = r.locked
@@ -53,7 +53,7 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
         else if (pollJob?.isActive != true) pollJob = scope.launch { poll() }
     }
 
-    /** Polling itself will exit directly when it reads that it should no longer be polled, without canceling itself through [refresh]. */
+    /** When polling yourself, if you read that you should no longer poll, you will exit directly without [refresh]. */
     private suspend fun poll() {
         while (true) {
             delay(POLL_MS)
@@ -74,7 +74,7 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
     companion object {
         const val POLL_MS = 500L
 
-        /** Only poll when guarding, the screen is on, and the lock screen interface is still there; do not poll when the screen is off (wait for SCREEN_ON). */
+        /** Only polling is conducted when guarded, the screen is on, and the lock screen is still active; No polling (waiting SCREEN_ON) when the screen is off. */
         fun shouldPoll(active: Boolean, r: Reading): Boolean = active && r.interactive && r.keyguardLocked
     }
 }

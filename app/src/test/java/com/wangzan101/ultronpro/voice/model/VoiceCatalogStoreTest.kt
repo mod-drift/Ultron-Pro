@@ -85,7 +85,7 @@ class VoiceCatalogStoreTest {
     }
 
     @Test
-    fun `idle hang-up defaults to five minutes, keeps a custom value, clamps it and can be turned off`() {
+    fun `idle hang-up defaults to five minutes keeps a custom value clamps it and can be turned off`() {
         val backend = FakeBackend()
         val store = VoiceCatalogStore(backend)
         assertEquals(5, store.state.value.selections.idleMinutes)
@@ -234,7 +234,7 @@ class VoiceCatalogStoreTest {
     }
 
     @Test
-    fun `fallback chains persist, drop the primary and models that are gone`() {
+    fun `fallback chains persist drop the primary and models that are gone`() {
         val backend = FakeBackend()
         val store = VoiceCatalogStore(backend)
         store.upsertService(testService)

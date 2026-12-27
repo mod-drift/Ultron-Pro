@@ -7,8 +7,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * A packet of adb transport layer: 24-byte little endian (command, arg0, arg1, data length, data checksum, command bitwise inversion) + data.
- * The checksum is the sum of all bytes (unsigned) of the data; when the protocol version ≥ [VERSION_SKIP_CHECKSUM], the receiver no longer checks.
+ * A packet in the adb transport layer: 24-byte small endpoints (command, arg0, arg1, data length, checksum, command inverted bitwise) + data.
+ * The checksum is the sum of all unsigned bytes of data; When protocol version ≥ [VERSION_SKIP_CHECKSUM], the recipient no longer verifies.
  */
 class AdbMessage(val command: Int, val arg0: Int, val arg1: Int, val data: ByteArray = EMPTY) {
     fun encode(): ByteArray {
@@ -29,7 +29,7 @@ class AdbMessage(val command: Int, val arg0: Int, val arg1: Int, val data: ByteA
         const val WRTE = 0x45545257
         const val STLS = 0x534c5453
 
-        /** arg0 of the AUTH package: the random number sent by the device, the signature we returned, and the public key we handed over. */
+        /** AUTH package arg0: random number sent by the device, signature we reply, public key we submitted. */
         const val AUTH_TOKEN = 1
         const val AUTH_SIGNATURE = 2
         const val AUTH_RSAPUBLICKEY = 3
@@ -50,7 +50,7 @@ class AdbMessage(val command: Int, val arg0: Int, val arg1: Int, val data: ByteA
         fun name(cmd: Int): String =
             ByteArray(4) { (cmd ushr (8 * it)).toByte() }.toString(Charsets.US_ASCII).takeIf { s -> s.all { it in 'A'..'Z' } } ?: "0x%08x".format(cmd)
 
-        /** Read a packet; return null if the stream ends before the packet header, and throw [IOException] if the format is incorrect. */
+        /** Read a package; If the stream ends before the header and returns null, the format is incorrect and the throw is [IOException]. */
         fun read(input: DataInputStream, maxData: Int = MAX_PAYLOAD, verifyChecksum: Boolean = false): AdbMessage? {
             val header = ByteArray(HEADER_SIZE)
             try {

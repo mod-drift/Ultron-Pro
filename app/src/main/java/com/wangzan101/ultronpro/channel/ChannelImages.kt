@@ -24,11 +24,11 @@ import kotlin.math.min
 
 /**
  * The same set of rules for collecting pictures through the four channels:
- * - **Upper limit**: A message can have a maximum of [MAX_IMAGES] pieces; the single message does not exceed the upper limit of attachments in the settings, and the smaller upper limit of the channel agreement is calculated separately ([byteLimit]).
- * - ** bad image **: Any unreachable, empty, over-ceiling, unsolved, the whole message is not up to task, but simply "the picture is confiscated"
- *   The mission was not quietly thrown out one of them and left behind missing annexes.
+ * - **Limit**: A message can have up to [MAX_IMAGES] pieces; single messages cannot exceed the upper limit of attachments in the settings, and the smaller upper limit of the channel agreement will be calculated separately ([byteLimit]).
+ * - **Bad picture**: If any picture cannot be downloaded, is empty, exceeds the upper limit, or cannot be unlocked, the entire message will not be able to complete the task, and the only reply is "The picture has been confiscated";
+ * Don't quietly throw away one of them and let the mission run off with the missing attachment.
  * - **Quote Picture**: When the message itself does not have a picture, but a message with a picture is quoted (replyed), the picture of the referenced message ([withQuoted]) is used;
- *   Platform does not give a graph of the quoted message (Slack message line reply) with only the quoted text.
+ * When the platform does not provide a picture of the quoted message in the message (Slack's message column reply), only the quoted text is included.
  */
 object ChannelImagePolicy {
     const val MAX_IMAGES = 10
@@ -63,8 +63,8 @@ data class SavedChannelImage(
 )
 
 /**
- * Placement shared by channels (Discord, Slack) that collect images by URL: Verify by [ChannelImagePolicy] and reduce it to within the model budget.
- * Put the entire batch into the task workspace atomically; the images sent out are read from the workspace inbox or the exported content://.
+ * Placement shared by channels (Discord, Slack) that collect images by URL: press [ChannelImagePolicy] to verify and reduce it to within the model budget.
+ * The entire batch is put into the task workspace atomically; the emitted image is read from the workspace inbox or the exported content://.
  */
 class StoredRemoteImages(
     private val tempDir: File,
@@ -75,7 +75,7 @@ class StoredRemoteImages(
     private val maxDownloadBytes: () -> Long,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** Shrunk to within the image budget of read_file (5 MiB) before storage, and the first frame of GIF is taken. */
+    /** Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF. */
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
 ) {
     /** [fetch]: The download method used in this batch (Slack must bring the current bot token), which is given during construction by default. */
@@ -100,8 +100,8 @@ class StoredRemoteImages(
                     ChannelImagePolicy.checkBytes(bytes, limit)
                     val prepared = prepare(bytes, inboundImageExtension(image.contentType, image.filename))
                     currentCoroutineContext().ensureActive()
-                    // The temporary file is named only after a batch number, which is completely isolated from the original ID / filename character and length, avoiding overlaying or overlaying the same name.
-                    // The name of the workspace is given to the withTaskFiles number.
+                    // The temporary file is named only with the serial number in the batch, and is completely isolated from the characters and length of the original ID/file name to avoid overwriting the same name or being too long to write.
+                    // Workspace naming is given to withTaskFiles numbering.
                     image.name(prepared.extension) to File(batch, "img_$index").apply { writeBytes(prepared.bytes) }
                 }
                 val taskContext = currentCoroutineContext()
@@ -125,7 +125,7 @@ class StoredRemoteImages(
                 }
             }.getOrDefault(false)
         }
-        // The content:// image exported by TaskService
+        // Content:// graph exported by TaskService
         image.uri.startsWith("content://") && image.size > 0L
     }
 
@@ -141,7 +141,7 @@ class StoredRemoteImages(
     }
 
     companion object {
-        /** Only keep safe characters in the file name and remove the leading dot; use [fallback] if it is empty. */
+        /** Leave only the safe characters in the file name and remove the leading dot; use [fallback] if it is empty. */
         fun safeName(raw: String, fallback: String): String =
             raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.').ifBlank { fallback }
 

@@ -27,40 +27,40 @@ interface TakeoverPort {
     suspend fun displayOf(taskId: Int): Int
     suspend fun moveToMain(taskId: Int): Boolean
     suspend fun moveBack(taskId: Int): Boolean
-    /** Move back to the target App. When the old task has disappeared, press the same App to restore it, and [TargetAppRestoreFailed] will be thrown if it cannot be restored. */
+    /** Move back to the target app. When the old task has disappeared, press the same App to restore it. If it cannot be restored, [TargetAppRestoreFailed] will be thrown. */
     suspend fun restoreTarget(): Boolean
-    /** Turn or turn on the App sound. */
+    /** Turn the app's sound on or off. */
     fun setSound(packageName: String, on: Boolean)
-    /** The user explicitly restores the sound; the implementation should be updated together with the automatic muting rules for this task. */
+    /** The user explicitly restores sound; the implementation should be updated along with the auto-mute rules for this task. */
     fun unmute(packageName: String) = setSound(packageName, true)
-    /** The user explicitly mutes again; realizes the determination of automatic muting (explicit intention takes precedence), and updates it together with the automatic muting rules of this task. */
+    /** The user explicitly mutes again; the judgment of automatic muting is realized (explicit intention takes precedence), and the automatic muting rules of this task are updated together. */
     fun muteAgain(packageName: String) = setSound(packageName, false)
-    /** Starts the operation of the package by counting users on the main screen; App is called when handed over to the user. */
+    /** Start counting the user's operations on the package on the home screen; called when the App is handed over to the user. */
     fun watchInput(packageName: String)
-    /** The operation and page being counted at this moment; null when not counting. */
+    /** The operation and page being counted at this moment; it is null when not counting. */
     suspend fun handoverActivity(): HandoverActivity?
     fun stopWatching()
-    /** Return the takeover ending to the Agent loop. */
+    /** Return the end of the takeover to the Agent loop. */
     suspend fun resume(result: HandBack)
     fun cancel()
 
     /**
-     * When the current interface is a web page, take the current tab (the same page) to the home screen and give it to the user: true for success, false for failure; if the web interface is not null, follow the old path of moving tasks.
-     * [key] is the number to wait for this time, and the button on the web page takeover interface carries it.
+     * When the current interface is a web page, take the current tab (the same page) to the home screen and give it to the user: true if successful, false if failed; if the web interface is not null, follow the old path of moving tasks.
+     * [key] is the waiting number, and the button on the web page takeover interface carries it.
      */
     suspend fun showWeb(reason: String, key: Int): Boolean? = null
 
-    /** Put the web tab back in the backstage and return the number of operations and page titles during the take-over; [loggedIn] records the current site as " User Login". */
+    /** Put the web page tag back into the background, return the number of operations and page title during the takeover; when [loggedIn], record the current website as "the user has logged in". */
     suspend fun returnWeb(loggedIn: Boolean): HandoverActivity? = null
 
-    /** The web interface on the main screen is now occupied (pages are posted on the website): [showWeb] failed and the user was told to " finish it first" instead of "show it down." */
+    /** The web interface on the home screen is currently occupied (the login page of the settings page is open): [showWeb] When it fails, it will tell the user to "finish there first" instead of "the move failed". */
     fun webBusy(): Boolean = false
 }
 
 /**
- * The main screen is handed over to only one App user at a time: several tasks are asked to be taken over in a queue, only the top line is "I handle it".
- * What is queued is the [Takeover]; [changes] of each task, which changes every time it enters and exits the queue, and the task service redraws the notification accordingly.
- * The waiting time will not count for those at the back of the queue, and the waiting time will only start when the queue reaches the front (see [Takeover.reachedFront]).
+ * Only one App is handed over to the user on the home screen at a time: when several tasks are requested to be taken over at the same time, they are queued in order, and only the one at the top can be "handled by me".
+ * What is queued is [Takeover];[changes] of each task, which changes every time it enters and exits the queue, and the task service redraws the notification accordingly.
+ * Those at the back will not count the waiting time limit, and the waiting time will only start when the queue reaches the front (see [Takeover.reachedFront]).
  */
 class TakeoverQueue {
     private val waiting = mutableListOf<Takeover>()
@@ -81,10 +81,10 @@ class TakeoverQueue {
         front?.reachedFront()
     }
 
-    /** Those who are not in the team (not waiting to take over) are also considered at the front: they will not block others, nor will they be blocked by others. */
+    /** Those that are not in the team (not waiting to take over) are also considered the front: they will not block others, nor will they be blocked by others. */
     @Synchronized fun isFirst(owner: Any): Boolean = waiting.indexOfFirst { it === owner } <= 0
 
-    /** [owner] There are still several tasks waiting for the user to process; -1 if not in the queue. */
+    /** [owner] There are still several tasks waiting for the user to process; not in the queue is -1. */
     @Synchronized fun ahead(owner: Any): Int = waiting.indexOfFirst { it === owner }
 
     /** There are several tasks waiting for the user to process after [owner]. */
@@ -95,12 +95,12 @@ class TakeoverQueue {
 }
 
 /**
- * The takeover status machine: Agent requests to take over, →, wait, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →, →,
- * / "I'm done" moved back and returned to Agent; "jump" does not process direct return (App moves back on the main screen);
- * You can "can cancel" at any time and, when cancelled, App will remain in place.
- * Nobody asks for "I'm handling" to keep the mission and the scene, and reminds [TAKEOVER_WAIT_TIMEOUT_MS] every time, not to turn the waiting into a failure
- * There will be no timer after taking over. The timing runs on [scope], and [now] measures the takeover time; the test is replaced by virtual time.
- * Gives [queue] and other tasks to line up, and the ones behind are not "I'm handling."
+ * State machine of takeover: Agent requests takeover → Wait → "I will handle it" Move the top task of the virtual screen to the main screen →
+ * "It's done"/"I've done it myself" move it back and return it to the Agent; "Skip" and return it directly without processing (the App is moved back to the home screen first);
+ * You can "cancel the task" at any time, and the app will stay where it is when cancelled.
+ * When no one clicks "I'll handle it", the task and site will be retained and reminded every [TAKEOVER_WAIT_TIMEOUT_MS], so that waiting will not turn into failure;
+ * There is no timer after taking over. The timing runs on [scope], and [now] measures the takeover time; the test is replaced by virtual time.
+ * When [queue] is given and other tasks are queued for takeover, those at the back cannot be "handled by me".
  */
 class Takeover(
     private val port: TakeoverPort,
@@ -115,20 +115,20 @@ class Takeover(
     private val _stage = MutableStateFlow(Stage.None)
     val stage: StateFlow<Stage> = _stage.asStateFlow()
     private val _problem = MutableStateFlow<Problem?>(null)
-    /** The reason for the latest move failure, it will be cleared after the next success. */
+    /** The reason for the failure of the latest move. It will be cleared after the next success. */
     val problem: StateFlow<Problem?> = _problem.asStateFlow()
 
-    /** App is on the user's hand (main screen): it's not on the virtual screen at this point, it's not "taken by the user." */
+    /** The App is in the user's hand (home screen): At this time, it is not on the virtual screen intentionally and is not considered "taken away by the user". */
     val handedOver: Boolean get() = _stage.value == Stage.HandedOver
 
     private val mutex = Mutex()
     /** The current wait, and the one that has been handed back; the same state cannot be re-entered when it is released again before the cycle goes down. */
     @Volatile private var current: TaskState.WaitingTakeover? = null
     @Volatile private var answered: TaskState.WaitingTakeover? = null
-    /** How many times to wait; the notification button carries it, if the clicked one is left over from the last wait, it will not count. */
+    /** How many times to wait; the notification button carries it, and if the clicked one is left over from the last wait, it will not count. */
     @Volatile var waitKey = 0
         private set
-    /** What is handed over to the user is the web page label (not the task of moving it to the home screen). */
+    /** What is handed over to the user is the web page tab (not the task of moving it to the home screen). */
     private var handedWeb = false
     /** Move the task and its package to the home screen. */
     private var handed = -1
@@ -144,10 +144,10 @@ class Takeover(
                 waitKey++
                 _problem.value = null
                 _stage.value = Stage.Waiting
-                // I'm waiting for the next mission to take over. Users are not busy yet
+                // Do not time it when it is queued behind the takeover of other tasks: the user has not had time to look at it yet
                 if (queue == null || queue.isFirst(this)) armTimer(state)
             }
-            // The loop stops there while waiting for the takeover, and no other status is released; the other is to return and go down, or the mission is over
+            // When waiting for takeover, the loop stops there and no other status will be released; if other status is released, it will be returned and then go down, or the task will end.
             else -> {
                 stopTimer()
                 if (_stage.value == Stage.HandedOver) port.stopWatching()
@@ -167,9 +167,9 @@ class Takeover(
     suspend fun handOver(key: Int? = null): Boolean = mutex.withLock {
         if (_stage.value != Stage.Waiting || !keyMatches(key)) return false
         if (queue != null && !queue.isFirst(this)) return false
-        // Mark before moving: The "screwed" monitor may have seen it just after the move was completed
+        // Mark first, then move: Monitors polling for "moved" may see this as soon as the move is completed.
         _stage.value = Stage.HandedOver
-        // Web interface: take the same label to the front, do not move the task, do not move the sound
+        // Web interface: hold the same tab in front of your eyes without moving tasks or sound
         when (port.showWeb(current?.reason ?: "other", waitKey)) {
             true -> {
                 handedWeb = true
@@ -185,7 +185,7 @@ class Takeover(
             }
             null -> Unit
         }
-        // Moves the top of the virtual screen: App always leaves the login, payment pages on another task
+        // Move the task at the top of the virtual screen: App often opens the login and payment pages in another task
         val id = port.agentTopTask().takeIf { it >= 0 } ?: port.targetTask()
         if (id >= 0) {
             if (!port.moveToMain(id)) {
@@ -206,10 +206,10 @@ class Takeover(
         true
     }
 
-    /** "Agent": Read screen check and continue. */
+    /** "Processed": Agent reads the screen to verify before continuing. */
     suspend fun handBack(key: Int? = null): Boolean = giveBack(HandBack(HandBackOutcome.complete), key)
 
-    /** "I'm done myself": Agent no longer works, only verifys the results and ends. */
+    /** "I finished it myself": Agent no longer operates, only verifies the results and ends. */
     suspend fun finishedMyself(key: Int? = null): Boolean = giveBack(HandBack(HandBackOutcome.complete, userFinished = true), key)
 
     /**
@@ -224,7 +224,7 @@ class Takeover(
         return true
     }
 
-    /** The floating layer mutes the sound; the conditions are the same as routing [unmute]. */
+    /** The floating layer silences the sound; the conditions are the same as routing [unmute]. */
     @Synchronized
     fun muteBack(): Boolean {
         if (_stage.value != Stage.HandedOver || handedWeb) return false
@@ -236,11 +236,11 @@ class Takeover(
     /** The package handed over to the user (not the web page); the rest of the status is null. The sound switch of the floating layer is keyed accordingly. */
     val handedOverPackage: String? get() = handedPackage.takeIf { _stage.value == Stage.HandedOver && !handedWeb }
 
-    /** " Skip": do not process, tell Agent that no return has occurred; if App moves back on the main screen, it will not be done. */
+    /** "Skip": No processing, telling the Agent that no handover has occurred; if the App is moved back to the home screen first, it will remain in its original state if it cannot be moved back. */
     suspend fun skip(key: Int? = null): Boolean = giveBack(HandBack(HandBackOutcome.skipped), key)
 
     /**
-     * The web-based take-over interface is the system return key = "Play it first": the label is put back in the backstage and the task is back in the backstage waiting for the take-over (notification is still available, I can do more "I'm handling") and the site is still in the backstage
+     * Press the system return key on the web page takeover interface = "Put it aside first": the label is put back to the background, and the task is returned to waiting for takeover (the notification is still there, you can click "I will handle it" again),
      * Waiting will reset the interval reminder. Only valid if already taken over.
      */
     suspend fun putAside(key: Int? = null): Boolean = mutex.withLock {
@@ -252,7 +252,7 @@ class Takeover(
         true
     }
 
-    /** "Undo the job": App will remain on the main screen and not be removed from the user's face; web tab will be returned to the backstage (the task label will then be turned off). */
+    /** "Cancel task": If the App is on the home screen, it will stay on the home screen and will not be taken away from the user's eyes; the web page label will be returned to the background (the task label will then be closed). */
     suspend fun cancel() = mutex.withLock {
         stopTimer()
         if (handedWeb) {
@@ -280,18 +280,18 @@ class Takeover(
         if (from == Stage.None) return false
         var result = given
         if (from == Stage.HandedOver && handedWeb) {
-            // Submitting (completed or done by myself) will be counted as the user has logged in on this website; skipping will not be counted.
+            // Submitting (completed or done by myself) will be counted as the user has logged in to this website; skipping will not be counted.
             val done = result.outcome == HandBackOutcome.complete
             val activity = port.returnWeb(loggedIn = done)
             if (done) result = result.copy(durationMs = now() - handedAt, inputCount = activity?.inputCount, stoppedAt = activity?.stoppedAt, url = activity?.url)
             handedWeb = false
         } else if (from == Stage.HandedOver) {
-            //Which page you are on should be viewed before moving back: it will no longer be on the home screen after moving back.
+            // You should check which page you are on before moving back: it will no longer be on the home screen after moving back.
             if (result.outcome == HandBackOutcome.complete) {
                 val activity = port.handoverActivity()
                 result = result.copy(durationMs = now() - handedAt, inputCount = activity?.inputCount, stoppedAt = activity?.stoppedAt)
             }
-            //Other pages handed over may be closed after completion; the target of launch_app must be restored even if the task number is changed.
+            // Other pages handed over may be closed after completion; the target of launch_app must be restored even if the task number is changed.
             val target = port.targetTask()
             if (handed >= 0 && handed != target && port.displayOf(handed) == MAIN_DISPLAY && !port.moveBack(handed)) {
                 _problem.value = Problem.MoveBackFailed
@@ -331,7 +331,7 @@ class Takeover(
             while (true) {
                 delay(TAKEOVER_WAIT_TIMEOUT_MS)
                 val waiting = mutex.withLock {
-                    // The next time you wait, you will not be reminded.
+                    // You will not be reminded again when you have taken over, handed over or changed to wait for the next time.
                     _stage.value == Stage.Waiting && current === state
                 }
                 if (!waiting) break
@@ -347,7 +347,7 @@ class Takeover(
 
     companion object {
         private const val MAIN_DISPLAY = 0
-        /** The time has not yet elapsed for the "I'm handling" to repeat the alarm; the task will not fail because of the wait. */
+        /** The interval of repeated reminders before clicking "I will handle it"; if you do not remind after taking over, the task will not fail due to waiting. */
         const val TAKEOVER_WAIT_TIMEOUT_MS = 15 * 60_000L
     }
 }

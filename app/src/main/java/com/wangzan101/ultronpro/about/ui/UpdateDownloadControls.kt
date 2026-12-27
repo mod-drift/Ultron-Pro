@@ -111,7 +111,7 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
     }
 
     val autoOn by app.automaticUpdates.enabled.collectAsState()
-    // You're not going to download this version yourself, not "link to Wi-Fi and download automatically."
+    // Once you delete this version of the download, you won't download it yourself again, and won't say 'Connect to Wi-Fi and it will download automatically'
     val autoOnWifi = remember(autoOn, state, refresh) { app.automaticUpdates.willFetch(release) }
     UpdateDownloadActions(state, busy, error, size = release.apkSize, autoOnWifi = autoOnWifi,
         onDownload = { run { withContext(Dispatchers.IO) { updater.download(release) } } },
@@ -134,14 +134,14 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
 internal fun UpdateDownloadActions(
     state: ApkDownloadState,
     busy: Boolean,
-    /** Description when the last operation failed; when empty, the installation prompt is displayed. */
+    /** Instructions for the last operation that failed; Display installation prompts when empty. */
     error: Int?,
     onDownload: () -> Unit,
     onInstall: () -> Unit,
     onCancel: () -> Unit,
-    /** Install packages size (bytes) written on "download updates"; not known. */
+    /** Installation package size (in bytes), written under "Download Update"; If you don't know, then don't write about it. */
     size: Long? = null,
-    /** Automatic update is on: If it is not downloaded yet, it will prompt you to connect to Wi-Fi and it will download itself. */
+    /** Automatic updates on: Before the update is off, it prompts Wi-Fi to shut down automatically. */
     autoOnWifi: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -160,7 +160,7 @@ internal fun UpdateDownloadActions(
         UltronProButton(text, if (state.phase == DownloadPhase.Ready) onInstall else onDownload,
             Modifier.fillMaxWidth().padding(top = 14.dp), enabled = !busy)
     }
-    // The next half can be deleted. The next one is "update" and "later" for the window
+    // You can delete it halfway through (a line of gray text, not competing with progress); Once installed, all that's left are 'Install updates' and pop-ups like 'We'll talk later'.
     if (active) {
         Text(
             stringResource(R.string.about_update_cancel),
@@ -181,7 +181,7 @@ internal fun UpdateDownloadActions(
     }
 }
 
-/** Downloading: The button itself is used as a progress bar, with a darker gray section on the light gray background growing to the right. */
+/** Downloading: The button itself acts as a progress bar, with a light gray background where a darker gray section extends to the right. */
 @Composable
 private fun DownloadProgress(percent: Int?) {
     val c = UltronProTheme.colors

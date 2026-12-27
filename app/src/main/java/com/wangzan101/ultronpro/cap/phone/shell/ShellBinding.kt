@@ -3,19 +3,19 @@ package com.wangzan101.ultronpro.cap.phone.shell
 import kotlinx.coroutines.flow.StateFlow
 import com.wangzan101.ultronpro.shell.IUltronProShell
 
-/** A connection to the shell identity service; [SharedShell] binds/unbinds by reference count, the caller only sees these. */
+/** A connection to the shell identity service; [SharedShell] Binding/unbinding by reference count, callers only consider these items. */
 interface ShellBinding {
-    /** It is the service interface when connected during binding, otherwise it is null. */
+    /** During binding, it is the service interface; otherwise, it is null. */
     val shell: StateFlow<IUltronProShell?>
 
-    /** Connected, still needed, but now disconnected. Reconnect or unbind and reset. */
+    /** It was connected and still needed, but now it's broken. Reconnect or unbind and then reset. */
     val dropped: StateFlow<Boolean>
 
     fun bind()
 
-    /** No virtual screen, mute and clipboard changes will be left after unbinding. */
+    /** After unbinding, no virtual screen, mute, or clipboard changes remain. */
     fun unbind()
 
-    /** "Reconnection": Try again manually when it is not automatically reconnected after disconnection. */
+    /** "Reconnect": If you disconnect and cannot reconnect automatically, manually try again. */
     fun reconnect()
 }

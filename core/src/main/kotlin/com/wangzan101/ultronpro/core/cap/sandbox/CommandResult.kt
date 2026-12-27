@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.core.cap.sandbox
 
 /**
- * The result of a sandbox command. [output] is the combined standard output and standard error (up to 1 MB),
- * More are dropped and counted [droppedBytes]; [killedBySystem]: killed by the system (mostly due to insufficient memory); [network]: whether the network is connected when running.
+ * The result of a sandbox command. [output] is the merged standard output and standard error (up to 1 MB),
+ * More discards and counts as [droppedBytes]; [killedBySystem]: Killed by the system (usually due to insufficient memory); [network]: Whether the network is connected at runtime.
  */
 data class CommandResult(
     val exitCode: Int, val timedOut: Boolean, val killedBySystem: Boolean, val durationMs: Long,

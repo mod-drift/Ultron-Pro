@@ -19,26 +19,26 @@ import kotlin.concurrent.thread
 
 class AdbConnectionException(val reason: Reason, message: String, cause: Throwable? = null) : IOException(message, cause) {
     enum class Reason {
-        /** The target is not the owner ' s address: Socket was refused before building it, and the re-testing cannot be done by network failure. */
+        /** The target is not a local address: Reject before socket creation and cannot retry due to network failure. */
         NOT_LOCAL,
         CONNECT_FAILED,
         TLS_FAILED,
-        /** The device does not recognize this key (not paired, revoked or authorized expired) and needs to be paired again. */
+        /** The device does not recognize this key (not paired, revoked, or authorization expired) and must be repaired. */
         UNAUTHORIZED,
         PROTOCOL,
     }
 }
 
 /**
- * A connection to adbd. Handshake: Send CNXN → device responds to STLS → responds to STLS and uses the paired certificate to do TLS 1.3 →
- * The device is issued on TLS. The multiple-route reuse stream is then used on OPEN, OKAY, WRTE, each package waiting for the other OKAY.
- * Do not declare any feature (no delayed ack), arg1 of OPEN is therefore 0.
+ * A connection to adbd. Handshake: Send CNXN → device back to STLS → STLS and perform TLS 1.3 → with the paired certificate
+ * The device sends a CNXN (banner) over TLS. Then multiplex the flow on it: OPEN → OKAY, WRTE requires each packet to wait for the other party to OKAY.
+ * No feature is declared (no delayed ACKs), so the OPEN arg1 is 0.
  */
 class AdbConnection private constructor(
     private val socket: Socket,
     private val input: DataInputStream,
     private val output: OutputStream,
-    /** Device banner, such as `device::ro.product.name=…;features=…`. */
+    /** Device banners, such as `device::ro.product.name=…;features=…`. */
     val banner: String,
     private val peerVersion: Int,
     private val peerMaxData: Int,
@@ -52,7 +52,7 @@ class AdbConnection private constructor(
 
     val isClosed: Boolean get() = closed
 
-    /** Run `exec:` service: the raw standard output of the command (without pty), and the written data goes to its standard input. */
+    /** Run the `exec:` service: The original standard output of the command (without pty), and the data written is sent into its standard input. */
     fun exec(command: String): AdbStream = open("exec:$command")
 
     fun open(destination: String): AdbStream {
@@ -111,7 +111,7 @@ class AdbConnection private constructor(
                         s.opened.complete(false)
                         s.remoteClosed()
                     }
-                    else -> Unit // CNXN/AUTH etc. not processed after the connection is created
+                    else -> Unit // CNXN/AUTH after connection establishment is not processed
                 }
             }
         } catch (_: IOException) {
@@ -120,7 +120,7 @@ class AdbConnection private constructor(
         }
     }
 
-    /** A stream. [read] blocks until there is data, and returns null when the stream ends. */
+    /** A single stream. [read] Blocked until data is present, stream ends and returns null. */
     inner class AdbStream internal constructor(val localId: Int) : Closeable {
         @Volatile internal var remoteId = 0
         internal val opened = CompletableFuture<Boolean>()
@@ -199,9 +199,9 @@ class AdbConnection private constructor(
         private val HOST_BANNER = "host::\u0000".toByteArray(Charsets.US_ASCII)
 
         /**
-         * Connect to the adbd of [host]:[port] on this machine. The verification result is also the actual connection address, and the original host is no longer parsed.
-         * The wireless debugging port uses TLS; the port opened by `adb tcpip` uses old-fashioned RSA authentication (see [legacyAuth]), and the key is the same as in [tls].
-         * When [offerKey] is true, the key is handed over to the device without trust, and the phone is "permissed to debug USB" and waits for [authWaitMs] at most.
+         * Connect to the adbd of this machine [host]:[[port]. The verification result also shows the actual connection address, no longer resolving the original host.
+         * Wireless debugging port goes TLS; The port opened by `adb tcpip` uses the old-fashioned RSA authentication (see [legacyAuth]), and the key is the same one from [tls].
+         * [offerKey] When the key is not yet trusted, the public key is handed over to the device, and the phone will display "Allow USB debugging?" At most, wait [[authWaitMs].
          */
         fun open(
             host: String,
@@ -251,8 +251,8 @@ class AdbConnection private constructor(
                         throw AdbConnectionException(AdbConnectionException.Reason.TLS_FAILED, "TLS handshake failed", e)
                     }
                     val input = DataInputStream(ssl.inputStream)
-                    // In TLS 1.3, the device rejects the client certificate after the handshake, manifesting as an error or disconnection when reading the first packet.
-                    // The client is not sure if adbd doesn't recognize this key or another service is holding this handshake and retrying it by the caller (see AdbConnectPort)
+                    // In TLS 1.3, device rejection of client certificates occurs after a handshake, manifesting as errors or disconnections when reading the first packet.
+                    // The client cannot tell whether adbd refuses to recognize the key or if another service has caught the handshake and the caller tries again (see AdbConnectPort).
                     val cnxn = try {
                         AdbMessage.read(input)
                     } catch (e: SSLException) {
@@ -270,8 +270,8 @@ class AdbConnection private constructor(
         }
 
         /**
-         * Old-fashioned authentication (port of `adb tcpip`): The device sends a TOKEN, and we return a signature; if you don’t recognize it, send the TOKEN again, then [offerKey] will hand over the public key and wait for the user to click permission.
-         * The key was entered into the system after the user had requested "Always allowed" and the signature was then passed directly.
+         * Traditional authentication (port of `adb tcpip`): The device sends a TOKEN, and we sign back; If you don't recognize it, issue the TOKEN again. Only then will [offerKey] hand over the public key and wait for the user to approve.
+         * After the user clicks "Always Allow," the key is recorded in the system, allowing future signatures to be approved directly.
          */
         private fun legacyAuth(
             plain: Socket, out: OutputStream, first: AdbMessage, identity: AdbIdentity, timeoutMs: Int, offerKey: Boolean, authWaitMs: Int,

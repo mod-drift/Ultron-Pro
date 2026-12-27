@@ -32,7 +32,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.settings.ui.models.refresh
 
-/** Settings › Advanced & Others › Root. Only the advanced page detects su to enter; it can be refreshed when it is opened. */
+/** Settings › Advanced and Others › Root. Only advanced pages that detect su can be accessed; Refresh the ability once it is opened. */
 @Composable
 fun RootScreen(helperRow: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -44,7 +44,7 @@ fun RootScreen(helperRow: Boolean, onBack: () -> Unit) {
     }
 }
 
-/** There is no switch for automatic startup; click that line to explicitly request it for the first time or after failure. Display high-risk confirmation before root command switch is turned on. */
+/** Automatic start without switch; Click the line to explicitly request the first or failed time. Display high-risk confirmation before turning on the root command switch. */
 @Composable
 fun RootSection(
     state: RootControl.State,

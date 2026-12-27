@@ -4,14 +4,14 @@ import kotlinx.coroutines.delay
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Process level shared 'restricted downgrade': normal zero cost, only if you hit a cooling window like HTTP 429, which is like a follow-up request, will succeed in restoring full speed.
- * The project will be launched in the next year, and will be updated to include "Abidden requests, and give up several times" as "Full-out windows, cross-mission, cross-sub-agent unification, etc."
+ * Process-level sharing "throttling downgrade": normal zero overhead, only triggers a cooldown window for subsequent requests when HTTP 429 is hit, and full speed is restored upon success.
+ * Upgrade "reject requests by request, abandon after a few attempts" to "cross-task, cross-sub-agent unified traffic restriction windows."
  *
- * Each key stores the absolute deadline under a monotonic clock. The deadline will still expire naturally when a task is canceled, and subsequent tasks will not inherit an expired cooldown period.
- * Multi-tasks each have the same deadline and share cooling to prevent concurrent tasks from overwhelming the service provider.
+ * Absolute cutoff time under each key storage monotone clock. When a task is canceled, the deadline will still naturally expire, and subsequent tasks will not carry over an expired cooldown period.
+ * Multitasking has the same deadline, similar to shared cooldowns, preventing concurrent tasks from collapsing service providers together.
  *
- * [providerKey] first use the model name to approximate: different models of the same service provider will calculate cooling separately (more conservative). It is necessary to isolate accurately according to service providers.
- * The identity of the service provider must be passed in all the way. The first version will not be done yet.
+ * [providerKey] First, approximate with model names: different models from the same provider will each calculate cooldown (conservative). Precise isolation by service provider,
+ * The identity of the service provider must be passed all the way in; the first edition is not done for now.
  */
 internal object RateLimitGovernor {
     private class State {
@@ -23,7 +23,7 @@ internal object RateLimitGovernor {
     private val systemMonotonicMs: () -> Long = { System.nanoTime() / 1_000_000L }
     @Volatile private var nowMs: () -> Long = systemMonotonicMs
 
-    /** Called before sending a request: only wait until the current absolute deadline, and clear it after expiration; return immediately without cooling down (zero overhead). */
+    /** Call before request: only wait until the current absolute cutoff time, reset after expiration; No immediate return during cooling (zero overhead). */
     suspend fun awaitClear(providerKey: String) {
         val s = states[providerKey] ?: return
         while (true) {
@@ -34,7 +34,7 @@ internal object RateLimitGovernor {
                 return
             }
             delay(wait)
-            // Normal delay waits until the cut-off point. Only zero is cleared when no extension is issued, avoiding overlaying another cut-off point that the Accompaniment has just written.
+            // Normal delay waits until the cutoff point. Reset only when there is no concurrency to extend cooldown, avoiding overwriting a later cutoff point just written by another coroutine.
             if (s.cooldownUntilMs == until) {
                 s.cooldownUntilMs = 0
                 return
@@ -42,11 +42,11 @@ internal object RateLimitGovernor {
         }
     }
 
-    /** How many milliseconds are left in the cooldown of this key; it is 0 when no longer in cooldown. */
+    /** How many milliseconds of cooldown is left for this key; Not cooled to 0. */
     fun remainingMs(providerKey: String): Long =
         states[providerKey]?.let { (it.cooldownUntilMs - nowMs()).coerceAtLeast(0) } ?: 0L
 
-    /** Crash 429: Remember the absolute cooling deadline and return this wait (ms). There is Retry-After following it (upper limit [RETRY_AFTER_CAP], backoff chain zeroed); there is no backoff by consecutive 429 exponentials. */
+    /** Crash 429: Record the absolute cooldown expiration and return to this wait (ms). If there is Retry-After, follow it (upper limit [RETRY_AFTER_CAP], backward chain reset to zero); There was no consecutive retreat of the 429 index. */
     fun reportRateLimited(providerKey: String, retryAfterMs: Long?): Long {
         val s = states.computeIfAbsent(providerKey) { State() }
         val wait = if (retryAfterMs != null) {
@@ -61,7 +61,7 @@ internal object RateLimitGovernor {
         return wait
     }
 
-    /** Success (2xx): Clear cooling, continuous 429 resets to zero, return to full speed. */
+    /** Success (2xx): Cooldown cleared, consecutive 429 reset to zero, then returned to full speed. */
     fun reportSuccess(providerKey: String) {
         states[providerKey]?.let {
             it.cooldownUntilMs = 0
@@ -69,13 +69,13 @@ internal object RateLimitGovernor {
         }
     }
 
-    /** For testing: Clear all cooling status and inject monotonic clock. */
+    /** For testing: Clear all cooling states and inject monotone clocks. */
     internal fun reset(clock: () -> Long = systemMonotonicMs) {
         states.clear()
         nowMs = clock
     }
 
-    /** Backoff without Retry-After: 1s→2s→4s→8s→16s→32s, and then truncated by [MAX_BACKOFF_MS]. */
+    /** Evasion without Retry-After: 1s→2s→4s→8s→16s→32s, then cut off by [MAX_BACKOFF_MS]. */
     private fun backoff(n: Int): Long {
         var ms = BASE_BACKOFF_MS
         repeat(minOf(n - 1, 6)) { ms *= 2 }

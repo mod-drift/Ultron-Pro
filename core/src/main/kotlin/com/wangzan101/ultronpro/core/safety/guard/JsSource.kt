@@ -1,21 +1,21 @@
 package com.wangzan101.ultronpro.core.safety.guard
 
 /**
- * Model or site command JS Source Spell Check。
+ * Lexical check of JS source code written by model or site commands.
  *
- * [usesImport]:String、Comment、Is there anything outside the exact amount? `import` That's the word.(Dynamic import Run modules in the global sphere,Go around the read-only package.)。
- * `/` Is it the beginning of the divide or the beginning of the rule?,Sometimes it's just a word that doesn't make sense.(`)`、`}`、`++` After,and of/yield/await This could be after the keyword or the variable name.):
- * And then both readings go through it.,Any readings are in the code. import I'm sure I do.。Read by (Location, `/` The reading of the, Barracket) Go heavy.,It won't multiply.;
- * It's not working.(If you don't get the right or the string right, you're gonna end the line.)Dismissed。I'd rather be wrong.,- I'm not missing it.。
+ * [usesImport]: Whether there is the word `import` outside of strings, comments, and regular literals (dynamic import runs modules in the global scope, bypassing read-only wrapping).
+ * `/` is the beginning of a division sign or a regular sign, sometimes confusing just by lexical (after [`)`, [`}`, `++`, and after words like of/yield/await, which can be both keywords and variable names):
+ * At this point, both readings are repeated; either reading is considered valid when the code reads import. The reading is deduplicated by (position, `/`, bracket stack), and will not multiply;
+ * Reading that is unreadable (regular scripts or strings ending at the end of the line if not properly joined) are voided. Better to mistakenly block than to let it slip.
  */
 object JsSource {
     private enum class Slash { Regex, Divide, Both }
 
     private data class State(val pos: Int, val slash: Slash, val stack: List<Char>)
 
-    /** After that. `/` Must be the key to the beginning of the rule.。 */
+    /** The following `/` must be a keyword starting with regular regex. */
     private val BEFORE_EXPRESSION = setOf("return", "typeof", "instanceof", "in", "new", "delete", "void", "throw", "case", "do", "else")
-    /** It could be a keyword or a variable name.:After that. `/` Both readings go.。 */
+    /** It could be a keyword or a variable name: the following `/` can be read in both ways. */
     private val EITHER = setOf("of", "yield", "await", "let", "async", "get", "set", "static")
 
     fun usesImport(code: String): Boolean {
@@ -30,7 +30,7 @@ object JsSource {
         return false
     }
 
-    /** From [start] Read a reading.,I met two men. `/` Just give me two readings. [fork] And stop.。Read import Back true。 */
+    /** Starting from [[start], read one reading; when encountering ambiguous `/`, hand over both readings to [[fork] and stop. Returns true when reading import. */
     private class Lexer(private val code: String, start: State, private val fork: (State) -> Unit) {
         private var i = start.pos
         private var slash = start.slash
@@ -81,11 +81,11 @@ object JsSource {
         }
 
         private fun peek(k: Int): Char? = code.getOrNull(i + k)
-        private fun lineEnd(c: Char) = c == '\n' || c == '\r' || c == ' ' || c == ' '
+        private fun lineEnd(c: Char) = c == '\n' || c == '\r' || c == '\u2028' || c == '\u2029'
         private fun identStart(c: Char) = c == '$' || c == '_' || c == '\\' || c.isLetter()
-        private fun identPart(c: Char) = identStart(c) || c.isDigit() || c == '‌' || c == '‍'
+        private fun identPart(c: Char) = identStart(c) || c.isDigit() || c == '\u200c' || c == '\u200d'
 
-        /** An identifier;`\uXXXX`、`\u{…}` We'll do it when the conversion is solved.。 */
+        /** An identifier; `\uXXXX`, [[`\u{…}` Escape meaning is solved before comparison. */
         private fun word(): String {
             val out = StringBuilder()
             while (i < n && identPart(code[i])) {
@@ -100,7 +100,7 @@ object JsSource {
             return out.toString()
         }
 
-        /** String Font Volume;It's not close yet.(And not a renewal.)Yes false。 */
+        /** String literal; If the line is not closed (and not continued) at the end of the line, it is false. */
         private fun string(q: Char): Boolean {
             i++
             while (i < n) {
@@ -115,7 +115,7 @@ object JsSource {
             return false
         }
 
-        /** Text part of the template string,Read inverted quotations from current position(End)or `${`(The anchor.,Back to the code.)。 */
+        /** The text part of the template string reads from the current position to backquotes (end) or `${` (pushing back to the code). */
         private fun template(): Boolean {
             while (i < n) {
                 val c = code[i]
@@ -129,7 +129,7 @@ object JsSource {
             return false
         }
 
-        /** Regular Text(With Character Class `/`)And the signs.;It's not finished yet. false。 */
+        /** Regular literals (including `/` in character classes) and flags; Returns to false before closing at the end of the line. */
         private fun regex(): Boolean {
             i++
             var inClass = false

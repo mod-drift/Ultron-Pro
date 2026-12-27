@@ -13,7 +13,7 @@ private const val PROGRESS_CALL = "task_progress"
 internal fun List<Part>.firstActionCall(): Part.ToolCall? =
     filterIsInstance<Part.ToolCall>().firstOrNull { it.name != PROGRESS_CALL }
 
-/** Retain the original calling sequence and ID of the provider. The verification of the progress text block was mistakenly written as a call, but only one actual action is still executed. */
+/** Retain the provider's original call order and ID. If mistakenly written as a call progress step for block verification, the actual action will still only execute one. */
 internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {
     private val calls = parts.filterIsInstance<Part.ToolCall>()
     val actions = calls.filter { it.name != PROGRESS_CALL }
@@ -41,7 +41,7 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
         return Message(Role.Tool, results, Author.UltronPro)
     }
 
-    /** The reply is truncated by the output upper limit: the parameters may be only half written, not a single call is executed, and each action call returns a truncation error to allow the model to restart. */
+    /** Replies truncated by output limits: parameters may only be half written, and a single call may not be executed; each action call returns a truncation error and the model must restart. */
     fun truncated(): Message = Message(Role.Tool, calls.map { call ->
         reports[call.id] ?: Part.ToolResult(call.id, buildJsonObject {
             put("ok", false)

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Why is the page left closed; [wire] is recorded in the conversation. When the time is up, the memory is insufficient and the system reclaims it, the rendering process crashes, the user closes it, leaves another page, and ULTRON-PRO exits.
+ * Why did the page close that one page left behind; [wire] Record the conversation. When the time came, the system reclaimed the memory insufficiently, the rendering process crashed, the user shut down, another page was left, and ULTRON-PRO exited.
  */
 enum class KeptPageClose(val wire: String) {
     Expired("expired"), Memory("memory"), Crashed("crashed"), User("user"), Replaced("replaced"), AppExit("app_exit");
@@ -27,16 +27,16 @@ enum class KeptPageClose(val wire: String) {
     }
 }
 
-/** The page left after the task ends will be kept for a few hours at most (it will be automatically closed at that time). */
+/** The page left after the quest is finished can last at most a few hours (it will automatically close at that time). */
 const val KEEP_OPEN_HOURS = 2
 
 /**
- * When the task ends, all web pages of this task will be closed by default; when you want the page to continue running after answering (then play, hang, and wait for itself to finish), use this to leave the current page.
- * Just write down "end of the line" and do nothing at this point; leave a page in the world and leave a new one that will turn off the old one; and remove keep = false.
+ * When a task ends, all webpages for this task are closed by default; To keep the page running (playing, hanging, or waiting for it to finish on its own) after answering, use it to leave the current page.
+ * Just note 'stay at the end,' and at this moment, don't move anything; Leave only one page globally; if you keep a new one, the old one will be closed; Revoke with keep=false.
  */
 internal object KeepOpen : WebTool {
     override val verb = Verb.KeepOpen
-    override val label = "Keep the page on"
+    override val label = "Keep the webpage open"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("web_keep_open",

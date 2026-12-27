@@ -29,7 +29,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** Parse the left icon and brand background color of the MCP server row. */
+/** Parse the left icon and brand background of the MCP server row. */
 internal fun mcpServerIcon(server: McpServerConfig, logos: McpLogos): Pair<ImageVector, Color?> {
     val icon = server.presetId?.let { logos.logo(it) }
         ?: if (server.transport == "stdio") UltronProIcons.Terminal else UltronProIcons.Link
@@ -37,8 +37,8 @@ internal fun mcpServerIcon(server: McpServerConfig, logos: McpLogos): Pair<Image
 }
 
 /**
- * Unified MCP form input items: The outer package [Box] takes over the container margins and weights to avoid directly passing the margins to
- * [UltronProTextField] caused the inner [BasicTextField] to become misaligned with the label.
+ * Unified MCP form input: Outer wrap [Box] Accepts container margins and weights, avoiding passing margins directly
+ * [UltronProTextField] causes internal [BasicTextField] to misalign with the label.
  */
 @Composable
 internal fun McpFieldBox(
@@ -69,7 +69,7 @@ internal fun McpFieldBox(
     }
 }
 
-/** Expandable tool list card: gives clear feedback in four states: loading, failure, empty tool and normal list. */
+/** Expandable tool list cards: Provides clear feedback in four states: loaded, failed, empty tools, and normal lists. */
 @Composable
 internal fun McpToolsFoldCard(
     expanded: Boolean,
@@ -142,7 +142,7 @@ internal fun McpToolsFoldCard(
     }
 }
 
-/** Delete the unified confirmation pop-up window before the MCP server. */
+/** Remove the unified confirmation popup before the MCP server. */
 @Composable
 internal fun McpDeleteDialog(
     serverName: String,

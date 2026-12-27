@@ -109,12 +109,12 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Voice-to-peer page: this is the only channel (the entire conversation is in the chat page, and the line in the conversation is set). A page in the page box, following the light / dark and emphasised colour.
+ * Voice call page: Only put this call (the entire conversation is in the chat page, and the sentences spoken in the call are also listed there). A page in the page stack, following the app's light/dark and accent colors.
  *
- * Topbar: Close the twilight + small ball (form with status) + "and ULTRON-PRO on line" and one sentence (in listening to you, /, thinking of / ULTRON-PRO, /,
+ * Top bar: Hide ⌄ + small dot ball (the shape depends on the status) + "Conversing with ULTRON-PRO" and a status (listening to you / thinking / ULTRON-PRO is talking /
  * Working/muted; the final state is ended or error copy). In the middle is the dialogue flow: what you say and what ULTRON-PRO says become bubbles in real time (translucent in the middle of speaking),
- * The job is a step card, and the error is a "tried again" card, with a big ball in the middle. Bottom console: Soundbar + Mute / typed KK1KT
- * Hang (with time) / off-line; replace the console with "Return to Chat" after completion. Phone logs and call settings are entered from the top right corner of the chat page.
+ * The tasks are step cards, the errors are cards with "retry", and when no one has spoken yet, a big ball is placed in the center. Bottom console: Sound bar + mute / typing /
+ * Hang up (with timer)/hands-free; after the end, the console changes to "Return to Chat". Call history and call settings can be accessed from the ⋯ in the upper right corner of the chat page.
  *
  * The page only recognizes various state flows in [VoiceCallHolder] and does not rely on the presence of foreground services (see [VoiceCallController]).
  */
@@ -123,9 +123,9 @@ fun VoiceCallPage(
     call: VoiceCallHolder,
     onCollapse: () -> Unit,
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
-    /** The call record of this conversation, including this call. */
+    /** The call record of this conversation includes this call. */
     calls: List<ConversationCall> = emptyList(),
-    /** The first one in the phone log (or the top page "last call"): to the beginning of the chat. */
+    /** Click on an entry in the call history (or "Last call" at the top of the page): Go to the beginning of the call in the chat. */
     onOpenRecord: (callId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -183,7 +183,7 @@ fun VoiceCallPage(
                     onWatch = { call.watching = it },
                     lastCall = last?.let { stringResource(R.string.voicecall_last_call, callTime(context, it.startMs)) to { onOpenRecord(it.id) } },
                 )
-                // No one's opening up yet: put a big ball in the middle, don't leave the page empty
+                // No one has spoken yet: Put a big ball in the middle and don’t leave the page empty
                 if (items.isEmpty() && state !is VoiceCallState.Failed && state !is VoiceCallState.Ended) {
                     VoiceCallBall(
                         shape, level, Modifier.align(Alignment.Center).size(200.dp).testTag("voicecall-ball-${shape.name}"),
@@ -211,26 +211,26 @@ fun VoiceCallPage(
     }
 }
 
-/** The sentence in the top column: After the call is connected, it is said whose turn it is, and the rest of the time it is the connection/end/error copy. */
+/** The sentence in the top column: After the call is connected, tell whose turn it is, and the rest of the time is the connection/end/error copy. */
 @Composable
 private fun statusLine(state: VoiceCallState, turn: VoiceCallTurn, muted: Boolean, busy: Boolean): String = when {
     state !is VoiceCallState.Active -> voiceCallStatusText(state)
     muted -> stringResource(R.string.voicecall_status_muted)
     turn == VoiceCallTurn.Speaking -> stringResource(R.string.voicecall_status_speaking)
-    // It's a mission, not a question of saying, "Doing it, you can talk about it."
+    // When working, it is waiting for the task, not thinking: it gives priority to saying "It is working. You can continue chatting."
     busy -> stringResource(R.string.voicecall_status_working)
     turn == VoiceCallTurn.Thinking -> stringResource(R.string.voicecall_status_thinking)
     else -> stringResource(R.string.voicecall_status_listening)
 }
 
-/** The near/far color of the dot ball: emphasizes the color system, brightens up close, and blends into the background color far away; if it is wrong, it will be replaced with the wrong color. */
+/** The near/far color of the dot matrix ball: emphasizes the color system, brightens up close, and blends into the background color far away; if you make a mistake, it will be replaced with the wrong color. */
 private fun ballColors(c: UltronProColors, failed: Boolean): Pair<Color, Color> {
     val tone = if (failed) c.bad else c.accent
     return if (c.isDark) lerp(tone, Color.White, 0.45f) to lerp(c.bg, tone, 0.35f)
     else tone to lerp(c.bg, tone, 0.22f)
 }
 
-/** Call timing: go after connected, stop at the last value (that is the length of the call) when it ends/fails. */
+/** Call timing: go after connected, stop at the last value (that's the length of the call) when it ends/fails. */
 @Composable
 private fun rememberCallClock(state: VoiceCallState): String {
     val last = remember { mutableStateOf("0:00") }
@@ -245,7 +245,7 @@ private fun rememberCallClock(state: VoiceCallState): String {
     return clock
 }
 
-/** The time of connection is left behind (the line on the top of the dialogue stream "connected time" does not disappear). */
+/** The connection time is also retained after the final state (the line "Connected·Time" at the top of the dialogue flow does not disappear). */
 @Composable
 private fun rememberStartedAt(state: VoiceCallState): Long? {
     val kept = remember { mutableStateOf<Long?>(null) }
@@ -253,7 +253,7 @@ private fun rememberStartedAt(state: VoiceCallState): Long? {
     return kept.value
 }
 
-/** Full screen, non-clickable externally collapsed Dialog; status bar/navigation bar icons follow dark and light colors. */
+/** Full-screen, non-clickable Dialog; status bar/navigation bar icons follow dark and light colors. */
 @Composable
 private fun CallDialog(content: @Composable () -> Unit) {
     Dialog(
@@ -270,8 +270,8 @@ private fun CallDialog(content: @Composable () -> Unit) {
         val view = LocalView.current
         SideEffect {
             val window = view.dialogWindow() ?: return@SideEffect
-            // The whole page is not transparent, and the back is not dark: remove the dim sign (only light 0 is not enough, the system sees dark windows and force the status bar icon to white)
-            // System bar painted to the bottom of the page, no longer showing an old darker interface
+            // The entire page is opaque and does not need to be darkened later: remove the darkening flag (just adjusting the brightness to 0 is not enough, the system will force the status bar icon to white when it sees the darkening window),
+            // The system bar is painted to the background color of the page, no longer revealing a darkened old interface.
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION")
@@ -287,7 +287,7 @@ private fun CallDialog(content: @Composable () -> Unit) {
     }
 }
 
-/** Go up to find the Dialog window that hosts this Compose content; there may be several layers of containers in between, so you cannot just look at the direct parent. */
+/** Go up to find the Dialog window that hosts this Compose content; there may be several layers of containers in between, and you cannot just look at the direct parent. */
 private fun View.dialogWindow(): Window? {
     var p: ViewParent? = parent
     while (p != null) {
@@ -297,7 +297,7 @@ private fun View.dialogWindow(): Window? {
     return null
 }
 
-/** Page skeleton: App background color + top bar (folded, [header] thumbnail, title, status sentence) + a thin line, [content] is arranged below. */
+/** Page skeleton: App background color + top bar (collapse, [header] thumbnail, title, status sentence) + a thin line, [content] arranged below. */
 @Composable
 private fun CallPage(
     onCollapse: () -> Unit,
@@ -340,7 +340,7 @@ private fun CallPage(
     }
 }
 
-/** Dialog flow: connect line + bubble + step card; error card and end line are hung at the end. Automatically scroll to the bottom when new content comes in. */
+/** Dialogue flow: go line + bubble + step card; error card and end line hang at the end. Automatically scroll to the bottom when new content comes in. */
 @Composable
 private fun CallFeed(
     items: List<VoiceCallFeedItem>,
@@ -351,7 +351,7 @@ private fun CallFeed(
     screens: Set<String> = emptySet(),
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
     onWatch: (String) -> Unit = {},
-    /** What did the top line of "Last time, 9:20" do with words and points? No other calls were made to null. */
+    /** The words "Last call · 9:20 ›" in the line at the top of the page and what was clicked on; this conversation has no other calls, so it is null. */
     lastCall: Pair<String, () -> Unit>? = null,
 ) {
     val list = rememberLazyListState()
@@ -369,7 +369,7 @@ private fun CallFeed(
             contentPadding = PaddingValues(horizontal = UltronProSpace.Page, vertical = UltronProSpace.S12),
             verticalArrangement = Arrangement.spacedBy(UltronProSpace.S8),
         ) {
-            // Only this one: "Credited" goes down; the previous one was in the chat pages and "Call Record"
+            // Only this call: the "Connected" line goes down; the previous one is in the chat page and "Call History"
             if (lastCall != null) item("last-call") { LastCallLink(lastCall.first, lastCall.second) }
             if (startedAt != null) item("connected") {
                 SystemPill(stringResource(R.string.voicecall_connected_at, DateFormat.getTimeFormat(context).format(startedAt)))
@@ -386,7 +386,7 @@ private fun CallFeed(
     }
 }
 
-/** The line at the top of the page with the light-colored little word "last call 9:20" and the part in the chat. */
+/** On the top of the page is a line of small, light-colored text "Last call · 9:20 ›", click on the section in the chat. */
 @Composable
 private fun LastCallLink(text: String, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -411,7 +411,7 @@ private fun SystemPill(text: String) {
     }
 }
 
-/** One-sentence bubbles: What you say is on the right with a lightly emphasized color background (same as your bubble in chat), ULTRON-PRO is on the left when you say it and the card base is on the left; half of what you say is translucent. */
+/** One-sentence bubbles: what you say is on the right with a light accent color base (same as your bubble in chat), ULTRON-PRO says on the left with a card base; half of it is translucent. */
 @Composable
 private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.unit.Dp) {
     val c = UltronProTheme.colors
@@ -420,14 +420,14 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
         val shape = if (mine) UltronProShapes.UserBubble else UltronProShapes.AnswerBubble
         val base = Modifier.widthIn(max = max).alpha(if (item.partial) PARTIAL_ALPHA else 1f).animateContentSize()
         if (mine) {
-            //What you said/typed will be displayed as it is.
+            // Show what you said/typed as it is
             Text(
                 if (item.partial) item.text + "…" else item.text,
                 base.background(c.accent.copy(alpha = 0.14f), shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-user"),
                 style = UltronProType.Body, color = c.ink,
             )
         } else {
-            // ULTRON-PRO's answer may be to take Markdown, replay it as in the chat, and not display an asterisk
+            // ULTRON-PRO's answers may contain Markdown (the result of typing the request is the written response to the task), rendered as in the chat, do not show the asterisk
             MarkdownText(
                 item.text, UltronProType.Body.copy(color = c.ink),
                 base.background(c.surface, shape).border(1.dp, c.hair, shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-ultronpro"),
@@ -439,8 +439,8 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
 
 /**
  * A task sent by the front desk: the title and the current stage, the previous steps are all ticked, the last step is circled when it is done, and ticked when it is completed.
- * If there are too many steps, only the latest [VISIBLE_STEPS] are shown. Swipe up in the card earlier and scroll back to the bottom automatically when there is new progress.
- * The "run" of the mission (the call is a small ball and then the pass); an "see the picture" is added to the list, and the images appear on the page.
+ * If there are too many steps, only the latest [VISIBLE_STEPS] will be shown. Swipe up in the card earlier and scroll back to the bottom automatically when there is new progress.
+ * Click once to enter the "running process" of this task (the call is harvested and the ball is connected); when you are doing it and there is a screen, there is an additional "view screen", click on the screen to appear on the call page.
  */
 @Composable
 private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: () -> Unit, onWatch: () -> Unit) {
@@ -479,7 +479,7 @@ private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: (
     }
 }
 
-/** Steps in the card: When there are more than [VISIBLE_STEPS] items, the window is only as high as the latest ones and can be slid inside; when new progress comes, scroll to the bottom. */
+/** Steps in the card: When there are more than [VISIBLE_STEPS] steps, the window is only as high as the latest steps and can be slid inside; when new progress comes, scroll to the bottom. */
 @Composable
 private fun TaskSteps(item: VoiceCallFeedItem.Task) {
     val c = UltronProTheme.colors
@@ -510,7 +510,7 @@ private fun TaskSteps(item: VoiceCallFeedItem.Task) {
                         }
                     }
                 }
-                // Step lines may be the beginning of the mission response, with Markdown; unset in a line, remove the symbol and form a line
+                // The step line may be the beginning of the task reply, with Markdown; no typesetting in a line of small characters, remove the symbols, and merge into one line
                 val plain = remember(step) { MarkdownModel.toPlainText(step).replace(LINE_BREAKS, " ") }
                 Text(
                     plain, Modifier.padding(start = 10.dp), style = UltronProType.Body,
@@ -539,7 +539,7 @@ private fun FailedCard(text: String, onRetry: () -> Unit) {
 }
 
 /**
- * Bottom console: sound bar (accent color when you speak, secondary ink color when ULTRON-PRO speaks, lay flat when mute), expandable typing row,
+ * Bottom console: Sound bar (accent color when you speak, secondary ink color when ULTRON-PRO speaks, lay flat when mute), expandable typing row,
  * A row of buttons: mute, typing, hang up (with timer), hands-free. Mute and typing are not available until connected.
  */
 @Composable
@@ -593,7 +593,7 @@ private fun CallDock(
     }
 }
 
-/** Circular switch button: Normally light background ink color icon, reverse color when turned on (ink color background, background color icon). */
+/** Circular switch button: Normally light ink color icon, reverse color when turned on (ink color background, background color icon). */
 @Composable
 private fun RoundToggle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -615,7 +615,7 @@ private fun RoundToggle(
     }
 }
 
-/** Typing line: Typing goes the same way as speaking, and sending out and speaking enters the conversation flow. */
+/** Typing line: Typing goes the same way as speaking, and sending out the same words as speaking enters the conversation flow. */
 @Composable
 private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -646,7 +646,7 @@ private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Sonic bar: a row of vertical bars, high in the middle and low on both sides. The height fluctuates with [level]; when the system turns off the animation, it only changes with the level and does not swing by itself. */
+/** Sound wave bar: a row of vertical bars, high in the middle and low on both sides. The height fluctuates with [level]. When the system turns off the animation, it only changes with the level and does not swing by itself. */
 @Composable
 private fun LevelBars(level: Float, color: Color, modifier: Modifier = Modifier) {
     val reduceMotion = UltronProTheme.reduceMotion
@@ -696,13 +696,13 @@ private fun PillButton(label: String, modifier: Modifier = Modifier, onClick: ()
 
 /**
  * Enter the door before the call: no permission, permission denied, no credentials, configured protocol does not support calls, each occupies one page;
- * All buttons are given within the page, and the system box does not pop up automatically.
+ * All buttons are provided within the page, and no system boxes pop up automatically.
  */
 enum class VoiceCallGateStage { NeedPermission, PermissionDenied, NeedCredentials, UnsupportedProtocol, NeedListenSpeak }
 
 /**
- * Access control page: The same skeleton as the call page (App background color, same top bar), with a quiet ball in the middle + description + main button.
- * [stage] Decide on copywriting and main buttons: request permission / go to settings / go to configuration.
+ * Access control page: The same skeleton as the call page (App background color, same top bar), with a quiet ball + description + main button in the middle.
+ * [stage] Decide on copywriting and main buttons: Request permission / Go to settings / Go to configuration.
  */
 @Composable
 fun VoiceCallGate(
@@ -771,7 +771,7 @@ fun VoiceCallGate(
     }
 }
 
-/** The words on the taskcard at the top. */
+/** The words "stage" on the task card. */
 private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Running, DeskTaskPhase.Queued -> R.string.voicecall_task_running
     DeskTaskPhase.NeedsYou -> R.string.voicecall_see_task_page
@@ -780,20 +780,20 @@ private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Cancelled -> R.string.voicecall_task_cancelled
 }
 
-/** Make the content that existed before the call started (and what was said in the middle of the conversation) lighter, and separate it from what was said on the phone. */
+/** Make the content that existed before the call started (and what was said in the middle of the conversation) lighter and separate from what was said on the phone. */
 private const val PARTIAL_ALPHA = 0.6f
 
-/** The number of steps usually exposed on the task card. */
+/** The number of steps usually shown on the task card. */
 private const val VISIBLE_STEPS = 2
 
-/** Before measuring the height of the latest steps, press this height in the step window first. */
+/** Before you can measure the height of the latest steps, press this height in the step window first. */
 private val STEPS_WINDOW_FALLBACK = 64.dp
 
-/** There is no screen for the task you are looking at (completed, screen released), the panel stops at the last frame for so long and then is closed. */
+/** The task I was looking at had no screen (finished, screen released), and the panel stopped at the last frame for so long and then closed. */
 private const val SCREEN_LINGER_MS = 2_000L
 
 /**
- * Virtual screen panel above the page: the user only appears when "see the picture" is on the taskcard, but not at all;
+ * The virtual screen panel at the top of the call page: it only appears after the user clicks "View Screen" on the task card, and can only be viewed;
  * The title is that task, × Close. There is no screen for that task. It stops at the last frame [SCREEN_LINGER_MS] and then closes itself.
  */
 @Composable

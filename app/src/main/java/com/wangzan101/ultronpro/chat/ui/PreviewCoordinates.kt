@@ -2,7 +2,7 @@ package com.wangzan101.ultronpro.chat.ui
 
 import kotlin.math.min
 
-/** ContentScale.Fit + Inverse transformation of centered display; blank spaces, illegal sizes and contacts outside the screen will not be sent to the device. */
+/** ContentScale.Fit + inverse transformation for centered display; Blank spaces, illegal dimensions, and off-screen contacts are not given to the device. */
 internal fun previewPoint(x: Float, y: Float, viewWidth: Int, viewHeight: Int, imageWidth: Int, imageHeight: Int): Pair<Int, Int>? {
     if (viewWidth <= 0 || viewHeight <= 0 || imageWidth <= 0 || imageHeight <= 0 || !x.isFinite() || !y.isFinite()) return null
     val scale = min(viewWidth.toFloat() / imageWidth, viewHeight.toFloat() / imageHeight)

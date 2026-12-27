@@ -4,8 +4,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The time limit that can be pushed back: [lengthMs] starting from the last [extend]. [PairingCoordinator] Use it to determine how long it will take to watch the pairing.
- * The user has been recalculating since then every time he returns to the match (dot "go to wireless debug" and leave from the one-step guide page).
+ * Time limit for pushing backward: counting from the last [extend] [lengthMs]. [PairingCoordinator] Use it to see how long the pairing lasts,
+ * Every time the user returns to pairing (clicking "Go to wireless debugging" or leaving the guide page where they stopped at the pairing step), the count is reset from that point.
  */
 internal class SlidingDeadline(private val lengthMs: Long, private val now: () -> Long) {
     @Volatile private var until = 0L
@@ -14,7 +14,7 @@ internal class SlidingDeadline(private val lengthMs: Long, private val now: () -
         until = now() + lengthMs
     }
 
-    /** Wait for [job] to finish; the time limit can be pushed back while waiting. It is true if it is completed, and it is false if the time limit comes first. */
+    /** Wait until [job] finish; When waiting, the time limit can be postponed. Completion is true, and the time limit is false. */
     suspend fun await(job: Job): Boolean {
         while (true) {
             val left = until - now()

@@ -8,13 +8,13 @@ import androidx.core.app.ActivityCompat
 import com.wangzan101.ultronpro.browser.ui.findActivity
 
 /**
- * The logs that were denied access to run time, and the determination that "the system is out of frame and can only be opened on the App information page" are used for all access points (microphones, cameras, photographs ...).
+ * Runtime permission denied mark, and the judgment that "the system no longer pops up, can only open it on the app information page," are common across all entry points (microphone, camera, photos...... ）。
  *
- * Usage: There is only [record] in the callback of the permission request. Don’t judge on the spot - when the pop-up box is pressed to return for the first time and click outside to cancel, rationale is also false.
- * In some systems, rationale is always false, and the on-the-spot judgment will throw the user directly into the settings page. Next time the user clicks, ask [blocked]:
- * The App information page ([appDetailsIntent]) is only then when it is rejected and none of the [permissions]s are "explained and asked" to indicate that the system will not be loaded again.
+ * Usage: In the callback for permission requests, only [record] is used. Don't judge on the spot—when the first popup is pressed to return or click outside to cancel, the rationale is also false.
+ * Some systems have rationale always set to false, and if you judge on the spot, you'll throw the user straight into the settings page. Next time users click on the phone, ask [blocked]:
+ * If you refuse, and [permissions] doesn't require you to "explain before asking," it means the system won't pop up again. Only then do you go to the app info page ([appDetailsIntent]).
  *
- * Marks under [key] where [prefs] files are present; file names and keys at the already online entry are on the user phone and cannot be changed.
+ * Symbol exists under [[key] of the [prefs] file; The file name and key of the entry that have already been launched are stored on the user's phone and cannot be changed.
  */
 internal class PermissionDenial(
     private val prefs: String,
@@ -27,18 +27,18 @@ internal class PermissionDenial(
     fun record(context: Context, denied: Boolean) =
         context.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit().putBoolean(key, denied).apply()
 
-    /** If it is rejected and the system no longer pops up the box, there should be no explanation: it can only be opened on the App’s permissions page. */
+    /** Rejected, and the system no longer has pop-ups, so no further explanation is needed: you can only open it on the app's permissions page. */
     fun blocked(context: Context): Boolean {
         val activity = context.findActivity() ?: return false
         return isBlocked(denied(context)) { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
     }
 
-    /** The decision itself: has been rejected, and each system of authority does not require an "explaination before asking". */
+    /** Judgment itself: Denied, and the system does not require "explain before asking" for any permission item. */
     internal fun isBlocked(denied: Boolean, showRationale: (String) -> Boolean): Boolean =
         denied && permissions.none(showRationale)
 }
 
-/** This App system "App Info" page, where users open denied permissions. */
+/** The app's system "App Information" page allows users to open denied permissions. */
 internal fun appDetailsIntent(context: Context): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

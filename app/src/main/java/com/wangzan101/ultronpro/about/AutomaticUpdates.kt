@@ -18,11 +18,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-/** Automatically download and reuse update tasks; when the process is alive, it will continue after leaving the foreground, and come back to see the results. */
+/** Automatically download and reuse update tasks; When a process survives, it leaves the foreground and continues; check the results when you return. */
 internal class AutomaticUpdates(context: Context, private val updater: ApkUpdater) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val prefs = context.getSharedPreferences("automatic-updates", Context.MODE_PRIVATE)
-    // Default on: close to Wi-Fi, backstage, and always ask; people who have been shut down hold false, keep it closed
+    // Default on: When connected to Wi-Fi, the backend is enabled, but before installation, it still asks; Those you have closed keep false and keep it closed
     private val _enabled = MutableStateFlow(prefs.getBoolean("enabled", true))
     val enabled = _enabled.asStateFlow()
     private val _ready = MutableStateFlow<ReleaseInfo?>(null)
@@ -35,7 +35,7 @@ internal class AutomaticUpdates(context: Context, private val updater: ApkUpdate
         if (!enabled) _ready.value = null
     }
 
-    /** Automatic updates are on, and this version has not been deleted: it will download automatically when connected to Wi-Fi. */
+    /** Automatic updates are on, and this version has never been removed: when connected to Wi-Fi, it automatically disconnects. */
     fun willFetch(release: ReleaseInfo): Boolean = enabled.value && release.apkUrl != dismissedUrl
 
     fun dismiss(release: ReleaseInfo) {

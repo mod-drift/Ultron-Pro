@@ -31,17 +31,17 @@ internal data class RawResponse(val status: Int, val retryAfter: String?, val bo
     }
 }
 
-/** It's a common mix of adapters. HTTP Implementation(enqueue + The program is cancelled.)and Retry-After Parsing。 */
+/** HTTP execution (enqueue + coroutine cancellation) and Retry-After parsing shared by all adapters. */
 internal object HttpSupport {
     suspend fun execute(http: OkHttpClient, req: Request): RawResponse =
         observe(req) { attempt -> executeRaw(http, req, attempt) }.also(::requireProxyAccepted)
 
-    /** HTTP 407 It's just the agent on the way who needs the account code.(Or refused.),It's not a serviceman's response.。 */
+    /** HTTP 407 only means a proxy requesting (or refusing) the account password is provided, not a response from the service provider. */
     private fun requireProxyAccepted(raw: RawResponse) {
         if (raw.status == 407) throw ModelError.Proxy(ProxyFailure.AuthFailed)
     }
 
-    /** Connection failed:I left the agent and mistook the agent for the representation.,Other networks fail.。 */
+    /** Connection failure: If the proxy is used and the error lies in the proxy section, it is called a proxy issue; otherwise, it is still considered a network failure. */
     fun networkError(http: OkHttpClient, req: Request, e: IOException): ModelError =
         NetProxy.failure(http, req.url, e)?.let { ModelError.Proxy(it, e) } ?: ModelError.Network(e)
 
@@ -59,7 +59,7 @@ internal object HttpSupport {
         return response
     }
 
-    /** Remember the request.(The reasoning requests the introspection. [ModelHttpAttempts]);Someone's waiting for progress.([ModelProgress])Give it back.,Response received、Every byte in the text is also written.。 */
+    /** Record one request (inference requests counted as [ModelHttpAttempts]); Some people return it while waiting for progress ([[ModelProgress]), and every byte received in replies and body text is also recorded. */
     private suspend fun countAttempt(req: Request): ModelProgress? {
         if (req.tag(InferenceRequest::class.java) != null) {
             currentCoroutineContext()[ModelHttpAttempts]?.start()
@@ -68,8 +68,8 @@ internal object HttpSupport {
     }
 
     /**
-     * Reply to the body of every byte that you read([ModelProgress]):The body of the flowless、The line in the stream moves when it's slow.
-     * (OkHttp The reading time is counted on a per reading.,The bytes have been waiting for you.,It's the same here.)。One for each of the advances.、Cross-lined process;Nobody's waiting for progress to come back.。
+     * Reply to the main text and record progress each time you read a byte ([ModelProgress]): If the main text is not streamed or a line in a stream moves slowly, it is also considered moving
+     * (OkHttp's read timeout is calculated per read; bytes keep arriving and waiting, and the same applies here.) Each call has a copy of the progress count and can be recorded across threads; No one waited for progress to return as is.
      */
     private fun ResponseBody.counted(progress: ModelProgress?): ResponseBody {
         if (progress == null) return this
@@ -111,14 +111,14 @@ internal object HttpSupport {
     }
 
     /**
-     * SSE Delivery by event；Cancel the program and cancel it. HTTP Request。[onEvent] Back true Means protocol level is here
-     * Final(Like OpenAI It's... [DONE]、Anthropic It's... message_stop),Finish reading loops and close connections——
-     * Some servers don't turn off the flow when they're out.(It's a tunnel that's been created and hung silent until it's read over.),
-     * We can't wait. EOF。Callers still judge whether they're done properly, according to their agreement.,Confiscation of the final count [ModelError.StreamCut]。
-     * Not a single incident.、It's not a successful response in the flow format.(Like the address points to the web page.)Fine. [ModelError.BadResponse](Configuration issues,Do Not Try Again);
-     * There's no problem in the text.([ModelError.BadResponse.inStream],and [ModelError.StreamCut] Try again.)。
-     * Read the timeout here by data.:Only the job.(Comment、Empty Line、event / id / retry、Events with data blank)One more reading time.,
-     * See [SseStallWatch]。
+     * SSE is delivered by incident; Canceling coroutines will simultaneously cancel the HTTP request. [onEvent] Returns true means the protocol layer has arrived
+     * The final state (such as OpenAI's [DONE], Anthropic's message_stop), the read loop ends and the connection is closed—
+     * Some servers do not actively shut down the stream after sending the final state (after generating the tunnel and finishing it, it silently suspends to read timeout),
+     * At this time, you cannot wait for EOF. The caller still judges whether there was a proper closing according to their own agreement; no closing counts as [ModelError.StreamCut].
+     * Successful responses with no events and not in event flow format (e.g., address pointing to a webpage) count as [ModelError.BadResponse] (configuration issue, no retry);
+     * Successful response but no issues in the main text arithmetic flow ([ModelError.BadResponse.inStream], retry just like [[[[1]]).
+     * Read timeout is calculated by data here: if there are only live lines (comments, blank lines, event / id / retry, events with blank data), at most one more read timeout can be waited.
+     * See [SseStallWatch].
      */
     suspend fun stream(http: OkHttpClient, req: Request, onEvent: (String) -> Boolean): RawResponse =
         observe(req) { attempt -> streamRaw(http, req, attempt, onEvent) }.also(::requireProxyAccepted)
@@ -147,12 +147,12 @@ internal object HttpSupport {
                                 if (cont.isActive) cont.resume(RawResponse(it.code, it.header("retry-after"), it.body?.counted(progress)?.string().orEmpty()))
                                 return
                             }
-                            val source = it.body?.counted(progress)?.source() ?: throw ModelError.BadResponse("Fluent response has no content", inStream = true)
+                            val source = it.body?.counted(progress)?.source() ?: throw ModelError.BadResponse("Stream response contains no content", inStream = true)
                             val framer = SseFramer()
-                            // Socket reading times are byte only;The gateway is waiting for the signal to go up. SSE Comment or Empty data Incident protection.,It doesn't trigger it bytes.
+                            // Socket read timeouts only look at bytes; The gateway waits upstream to send SSE comments or null data events to keep it alive; if bytes keep running, it will not trigger
                             val stall = SseStallWatch(http.readTimeoutMillis.toLong())
                             var events = 0
-                            /** Send an incident;Back true Means protocol layer is final(Like [DONE]),And then finish the reading cycle.,No longer wait for the connection to close。 */
+                            /** Distribute an event; Returning true means the protocol layer has reached its final state (e.g., [DONE]), and the read loop ends there, with no longer waiting for the connection to close. */
                             fun dispatch(event: String?): Boolean {
                                 if (event == null) return false
                                 events++
@@ -161,14 +161,14 @@ internal object HttpSupport {
                             }
                             while (cont.isActive) {
                                 val line = source.readUtf8Line() ?: break
-                                // Only with the contents. data Line Data;Space data The event is a life-saving event.,Same as the Note Line only for checking the pause
+                                // Only data with content can be computed in rows; Blank data events are keep-alive and, like comment lines, are only used to check pauses
                                 if (SseFramer.carriesData(line)) stall.onData() else stall.stalled()?.let { throw it }
                                 if (dispatch(framer.feed(line))) break
                             }
                             if (cont.isActive) {
                                 dispatch(framer.flush())
                                 val eventStream = it.header("Content-Type")?.contains("event-stream", ignoreCase = true) == true
-                                if (events == 0 && !eventStream) throw ModelError.BadResponse("Returning is not a fluid content(Content-Type: ${it.header("Content-Type").orEmpty()})")
+                                if (events == 0 && !eventStream) throw ModelError.BadResponse("Returns not streaming content (Content-Type: ${it.header("Content-Type").orEmpty()})")
                                 cont.resume(RawResponse(it.code, it.header("retry-after"), ""))
                             }
                         } catch (e: Exception) {

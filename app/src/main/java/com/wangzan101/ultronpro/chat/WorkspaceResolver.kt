@@ -6,9 +6,9 @@ import com.wangzan101.ultronpro.cap.sandbox.WorkspaceKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Parse the conversation number into the sandbox workspace it should be using at the moment ([WorkspaceKey]):
- * - Bound or draft selected valid project -> [WorkspaceKey.Project]
- * - The project is not owned or the project no longer exists -> [WorkspaceKey.Conversation]
+ * Resolve the conversation number into the sandbox workspace it should be using at the moment ([WorkspaceKey]):
+ * - Bound or drafted selected valid item -> [WorkspaceKey.Project]
+ * - The project is not owned or no longer exists -> [WorkspaceKey.Conversation]
  */
 class WorkspaceResolver(
     private val conversations: ConversationStore,

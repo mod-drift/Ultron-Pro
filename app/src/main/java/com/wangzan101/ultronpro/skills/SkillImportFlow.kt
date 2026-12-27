@@ -21,7 +21,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * The process behind the Import Skills page: The source [SkillFetch] →[SkillDiscovery] →[SkillDiscovery] →[SkillDiscovery] →[SkillImporter] → →[SkillImporter] → )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。 )。
+ * The process behind the "Import Skills" page: various sources → file tree ([SkillFetch]) → find skills ([SkillDiscovery]) → join the trial as is ([SkillImporter]).
  * Skill files shared from the skill market and system follow this same path. Check upstream updates and export imported skills into standard directory zips are also here.
  */
 class SkillImportFlow(
@@ -35,7 +35,7 @@ class SkillImportFlow(
 ) {
     data class Loaded(val origin: SkillOrigin, val candidates: List<ImportCandidate>)
 
-    /** An upstream comparison of imported skills: [changed] is the changed lines in SKILL.md, [files] is the attachments that have been added, deleted, or modified. */
+    /** An upstream comparison of imported skills: [changed] is the changed line in SKILL.md, [files] is the attachment that has been added, deleted, and changed. */
     data class Update(val candidate: ImportCandidate, val origin: SkillOrigin, val changed: List<String>, val files: List<String>)
 
     /** The content in the input box: If it is a link (or owner/repo), download it, otherwise it will be treated as a full text of the skill. */
@@ -57,7 +57,7 @@ class SkillImportFlow(
         return Loaded(fetched.origin, SkillDiscovery.discover(fetched.tree, fetched.focus))
     }
 
-    /** Join and try it out directly; return the saved name (the one with the same name has been renamed, the one with the same source and the same path is considered updated). */
+    /** Join and try it out directly; return the saved name (the one with the same name has been renamed, the one with the same source and the same path will be counted as updated). */
     fun add(candidates: List<ImportCandidate>, origin: SkillOrigin): List<String> {
         val reserved = mutableSetOf<String>()
         return candidates.filter { it.blocked == null }.map { c ->
@@ -70,16 +70,16 @@ class SkillImportFlow(
         }
     }
 
-    /** Things to be installed when running for the first time (name to show to others). */
+    /** Things to install when running for the first time (names to show to others). */
     fun installs(c: ImportCandidate): List<String> =
         SkillDeps.manifest(c.markdown, c.files).flatMap { it.needs }.map(SkillDeps::display).distinct()
 
-    /** Only those imported from the link can be checked; the upstream skill has not changed (the fingerprint is the same) and is null. */
+    /** Only those imported from links can be checked; the upstream skills have not changed (the fingerprints are the same) and are null. */
     fun checkUpdate(skill: PersonalSkill): Update? {
         val origin = skill.origin ?: throw IllegalArgumentException("not imported")
         val url = origin.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: throw IllegalArgumentException("no link")
         val source = if (origin.kind == SkillOrigin.KIND_GITHUB || SkillFetch.github(url) != null) {
-            // Walk with default branch (or a specified tab when importing) and do not pin to commit at import
+            // Follow the default branch (or the label specified when importing) and do not pin it to the commit when importing.
             SkillFetch.github(url)!!.let { g -> "${g.owner}/${g.repo}" + (origin.ref?.let { "@$it" } ?: "") }
         } else url
         val fetched = fetch.fetch(source, clock(), origin.kind)
@@ -100,15 +100,15 @@ class SkillImportFlow(
         return Update(c, fetched.origin.copy(kind = origin.kind), changedLines(skill.markdown, c.markdown), files)
     }
 
-    /** The whole of the upstream is replaced (old version of the archive, "recovered previous edition" can be reversed); the status and results are not changed. */
+    /** Replace the entire copy with the upstream one (the old version is archived and can be rolled back by "Restore Previous Version"); the status and result records remain unchanged. */
     fun applyUpdate(skill: PersonalSkill, u: Update) {
         val (next, files) = SkillImporter.build(u.candidate, u.origin, skill.name, skill.status, clock(), ultronproFormat = skill.origin?.standard == false)
         store.putImported(next.copy(createdAt = skill.createdAt, outcomes = skill.outcomes), files)
     }
 
     /**
-     * Shared zip: a directory named after the skill name, which contains SKILL.md and attachments. Claude, Codex and the like can be installed directly.
-     * ULTRON-PRO's own skills move the head field that ULTRON-PRO has into `metadata`.
+     * The shared zip: a directory named after the skill name, which contains SKILL.md and attachments. Claude, Codex and the like can be installed directly.
+     * ULTRON-PRO's own skills move the header fields unique to ULTRON-PRO into `metadata`.
      */
     fun exportZip(skill: PersonalSkill): ByteArray {
         val md = if (skill.standardImport) skill.markdown else SkillImport.standardMarkdown(SkillImport.shareable(skill.markdown))
@@ -128,7 +128,7 @@ class SkillImportFlow(
             return after.filter { it !in before }.map { "+ $it" } + before.filter { it !in after }.map { "- $it" }
         }
 
-        /** A single file selected by the system file selector. */
+        /** A single file selected by the system file picker. */
         fun readUri(context: Context, uri: Uri): Pair<String, ByteArray> {
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
@@ -147,7 +147,7 @@ class SkillImportFlow(
             return name to bytes
         }
 
-        /** Folder selected by system file selector: relative path → content (skipping node_modules, .git). */
+        /** Folder selected by the system file selector: relative path → content (skipping node_modules, .git). */
         fun readTree(context: Context, tree: Uri): Pair<String, Map<String, ByteArray>> {
             val resolver = context.contentResolver
             val rootId = DocumentsContract.getTreeDocumentId(tree)
@@ -175,11 +175,11 @@ class SkillImportFlow(
             resolver.query(DocumentsContract.buildDocumentUriUsingTree(tree, rootId), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) rootName = c.getString(0) }
             walk(rootId, "")
-            // The skills catalogue itself: a layer of directory names, taken from the folder
+            // What is selected is the skill directory itself: a layer of directory names, and the name is taken from the folder
             return rootName to (if (out.keys.any { it.equals(ImportCandidate.SKILL_FILE, true) }) out.mapKeys { "$rootName/${it.key}" } else out)
         }
 
-        /** Shared files such as skills: SKILL.md, `.skill`, or zip with SKILL.md in it. */
+        /** Shared files like skills: SKILL.md, `.skill`, or zip with SKILL.md in it. */
         fun looksLikeSkill(name: String, bytes: ByteArray): Boolean {
             val lower = name.lowercase()
             if (lower == "skill.md" || lower.endsWith(".skill")) return true

@@ -9,12 +9,12 @@ import java.text.NumberFormat
 import java.util.Currency
 import com.wangzan101.ultronpro.settings.ui.UsageCopy
 
-/** Token usage on the dialogue page: The line at the end of each round displays the usage of this round. */
+/** Token usage on the chat page: The line at the end of each round shows the usage for that round. */
 object ChatTokensCopy {
-    /** "1.2 10,000 Token", in the same way as the Token page. */
+    /** "12,000 tokens" is written in the same way as on the token usage page. */
     fun amount(n: Long): String = "${UsageCopy.tokens(n)} ${UsageCopy.UNIT}"
 
-    /** "About that. ¥0.21」;When the price is not calculated, null,Don't write this one. */
+    /** "About ¥0.21"; If the price is not calculated, it is null, so this item is not listed. */
     fun cost(estimate: TaskCost): String? {
         val min = estimate.min?.toBigDecimalOrNull() ?: return null
         val max = estimate.max?.toBigDecimalOrNull() ?: return null

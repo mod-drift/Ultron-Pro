@@ -47,10 +47,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import kotlinx.coroutines.CancellationException
 
 /**
- * Sets the › model, › image model: a group of the selected service providers that can produce the drawings, the models are selected directly; the selected row is "test painting".
- * The photo services previously added to this page are presented in the same group as before, and can be selected, deleted and no longer added (refer to the "auto-defined interface" in the directory).
- * The number of families that have no time line to get a picture is "can do it, not yet answer it"; the bottom line is always "add service providers".
- * Not in [com.wangzan101.ultronpro.core.model.ModelRole]: Image models do not participate in conversations, tool calls and contexts.
+ * Settings › Models › Image Models: For providers that can produce images, one group per company, and models are directly selected; Select the line to the right as "Trial Drawing."
+ * Previously, image services added separately on this page were still grouped together, allowing selection and deletion, but no new additions (the transfer station is connected in the "Custom Interfaces" section of the directory).
+ * When a company that can produce images hasn't taken any contracts, list the few companies that can do it but haven't taken on it yet; At the bottom, it always says "Add service provider."
+ * Not in [com.wangzan101.ultronpro.core.model.ModelRole]: The image model does not participate in conversations, tool calls, or context.
  */
 @Composable
 fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDirectoryRequest.Ask) -> Unit = {}) {

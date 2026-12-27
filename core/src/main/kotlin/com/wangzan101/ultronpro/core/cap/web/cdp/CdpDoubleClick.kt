@@ -4,8 +4,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.DOUBLE_TAP_GAP_MS
 import kotlinx.coroutines.delay
 
 /**
- * Double-click: Press and lift twice on the same point, the second clickCount is 2, and the page receives click, click, and dblclick (same as a real double-click).
- * The interval between two times is [gapMs], within the time limit for the browser to recognize a double click.
+ * Double click: Lift twice on the same point, the second clickCount is 2, and the page receives click, click, dblclick (same as a real human double click).
+ * The interval between the two times is [gapMs], within the time limit recognized by the browser for double-clicking.
  */
 suspend fun InputTrack.mouseDoubleClick(x: Double, y: Double, gapMs: Long = DOUBLE_TAP_GAP_MS) {
     mouse("mouseMoved", x, y, "none", 0, 0)

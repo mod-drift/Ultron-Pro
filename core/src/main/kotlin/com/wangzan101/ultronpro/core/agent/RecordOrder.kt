@@ -4,8 +4,8 @@ import com.wangzan101.ultronpro.core.run.record.RunEvent
 import com.wangzan101.ultronpro.core.run.record.RunSink
 
 /**
- * The running records are written in order of cause and effect: the observations ([observed]) read in a call and recorded in the evidence ledger are stored first, and are written out after the tool results of this call;
- * No reading of tool results (one screen read when returning, one glance after the batch is completed) is written before the next other event. There is nothing between the model response and the tool results.
+ * Operation records are written in causal order: observations read and recorded in the evidence ledger in a single call ([observed]) are stored first, then written after the tool result of this call;
+ * Reading results without tools (one screen read upon handover, one glance after finishing) is written before the next other event. There is no interpolation between the model response and the tool result.
  */
 internal class RecordOrder(private val sink: RunSink) : RunSink {
     private val pending = mutableListOf<RunEvent.Observed>()

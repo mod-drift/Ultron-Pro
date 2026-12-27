@@ -68,16 +68,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Even if the sliding lock screen is displayed on a device without a security lock, isDeviceLocked is always false. */
+/** For devices without a security lock, even if the sliding lock screen is displayed, isDeviceLocked remains false. */
 internal fun screenOffReady(screenOn: Boolean, secure: Boolean, deviceLocked: Boolean): Boolean =
     !screenOn && (!secure || deviceLocked)
 
 /**
- * Android implementation of compatibility self-check. These tasks on the mobile phone use the same set of tasks: the assistant connection shared in the process ([PhoneServices.sharedShell]),
- * [AgentDisplay] build screen, [AndroidScreen] open the page, read the screen, click, type, scroll, return; the web page uses the built-in browser [WebScreen];
- * Sandboxing takes [AndroidSandbox]. Only ULTRON-PRO's own self-check pages and system settings (open, no points) are touched, and settings are not changed and are not connected.
- * The facts in the report only include status and numbers, and do not include the package names, accounts and user contents of other apps.
- * [status] is the current system status on the interface (accessibility, notifications, built-in assistants).
+ * Android implementation of compatibility self-check. The same set for running tasks on the phone: the assistant connection shared in the process ([PhoneServices.sharedShell]),
+ * [AgentDisplay] Screen creation, [[AndroidScreen] Open page, read screen, tap, type, scroll, return; Webpages run through the built-in browser [WebScreen];
+ * Sandbox Walk [AndroidSandbox]. Only touch ULTRON-PRO's own self-test page and system settings (only open, do not click), do not change settings, do not connect to the internet.
+ * The facts in the report only state and numbers, not the package names, accounts, or user content of other apps.
+ * [status] is the current system status on the interface (accessibility, notifications, built-in assistant).
  */
 class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus) : SelfCheckPort {
     private val app = context.applicationContext
@@ -89,10 +89,10 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     @Volatile private var screen: AndroidScreen? = null
     @Volatile private var web: Web? = null
 
-    /** The top task on the main screen when starting the run; look at it again every time you reach a node, and note down the changed nodes. */
+    /** The top task on the main screen at the start; After that, check each node again and note down any changes you have. */
     private var mainBefore: Int? = null
     private val mainChanged = mutableListOf<String>()
-    /** The virtual screen does not have its own focus: when the main screen is passive, partial support is reported according to known limitations. */
+    /** Virtual screens do not have their own focus: the home screen passively reports partial support according to known limits. */
     @Volatile private var focusShared = false
 
     private class Web(val host: WebHost, val pool: WebTabPool, val screen: WebScreen) {
@@ -136,12 +136,12 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         SelfCheck.APP_COPIES -> appCopies()
     }
 
-    // ---------- Screen-off self-test (manual diagnosis) ----------
+    // ---------- Screen Off Self-Test (Manual Diagnosis) ----------
 
     /**
-     * Manual diagnosis: After the main screen is turned off (and locked when a security lock is set), whether the set of tasks (built-in assistant, virtual screen, opening system settings, reading trees, taking screenshots, and clicking) can still work.
-     * Use the real machine port, but hold the PARTIAL wake lock: do not light up the main screen, do not complete the task to unlock. After monitoring is hung up, the home screen lights up and the user returns to the mobile phone.
-     * This check is cancelled, as reported. Each result is sent to the interface via [report].
+     * Manual diagnosis: After the main screen turns off (and locks the security lock is set), can the task set (built-in assistant, virtual screen, system settings, tree reading, screenshot, tapping) still work?
+     * Using a real port but holding a PARTIAL wake-up key: no home screen activated, no task unlocked. After the monitor is on, the main screen lights up, the user returns to their phone,
+     * If a mission starts, this self-check will be voided, and you will truthfully report 'interrupted.' Each segment of results is submitted to the interface via [report].
      */
     internal suspend fun checkScreenOff(taskBusy: () -> Boolean, report: (Int, CheckOutcome) -> Unit) {
         val displays = app.getSystemService(DisplayManager::class.java)
@@ -154,7 +154,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val invalidated = AtomicBoolean()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                // The new virtual screen also sends a global SCREEN_ON. The user returns, judging by the actual state of the main screen, and always stops.
+                // Creating a new virtual screen will also send a global SCREEN_ON. Judging by the actual state of the main screen, if the user has returned, the system will always be interrupted.
                 if (armed.get() && (intent.action == Intent.ACTION_USER_PRESENT || !readyForCheck())) invalidated.set(true)
             }
         }
@@ -187,7 +187,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
             registeredListener = true
             lock.acquire(SCREEN_OFF_WAKE_LOCK_MS)
-            // When the user presses the power button, locks are locked; no start when there's a mission
+            // When the user presses the power button to turn off the screen, even if a security lock is set, they still have to wait for it to lock; If there are quests during the process, they won't start
             val ready = withTimeoutOrNull(SCREEN_OFF_READY_MS) {
                 while (!readyForCheck() && !taskBusy()) delay(POLL_MS)
                 !taskBusy()
@@ -209,7 +209,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         } catch (e: CancellationException) {
             throw e
         } catch (_: ScreenOffInterrupted) {
-            // Main screen status changed: "The Unified News was interrupted" after the virtual screen was released
+            // Home screen status changed: After releasing the virtual screen at the end, all reported as "interrupted"
         } catch (e: Exception) {
             reportStep(stage, CheckOutcome.fail(e.javaClass.simpleName, Advice.Error))
         } finally {
@@ -236,12 +236,12 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         }
     }
 
-    /** The main screen is interrupted by a change in state; the real "interrupted" report is released after the virtual screen has been removed. */
+    /** The home screen state changes and the running phase is interrupted; The actual "interrupted" report is only sent after the virtual screen is released. */
     private class ScreenOffInterrupted : Exception()
 
     /**
-     * The sequence of the screen-off self-test is the same as the normal self-test: built-in assistant → virtual screen → open system settings → read trees and screenshots → click to search.
-     * Check the home screen status before and after each step, and interrupt immediately if it changes; stop at any step.
+     * The steps for the screen off self-test follow the same sequence as the normal self-test: Built-in Assistant → Virtual Screen → Open System Settings → Read Tree and Screenshot → Tap Search.
+     * Check the home screen status before and after each step, interrupting immediately if it changes; Any step is taken before stopping.
      */
     private suspend fun runScreenOffStages(
         valid: () -> Boolean,
@@ -265,7 +265,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val d = checkNotNull(display)
         val settings = SystemPickers.settingsPackage(app.packageManager)
         var deviceScreen: AndroidScreen? = null
-        // Open system settings (open, no dots only): main screen is out and settings are to be opened on the newly built virtual screen
+        // Open System Settings (open only, do not click): the main screen is off, and Settings should be opened on the newly created virtual screen
         if (!step(R.string.selfcheck_check_launch) {
             val a11y = ScreenAccessibility.instance.value
             if (a11y == null || settings == null) {
@@ -275,7 +275,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             screen = s
             deviceScreen = s
             verifyLock()
-            // Open on a newly created virtual screen;no force-stop system settings
+            // Open on the newly created virtual screen; Do not go to force-stop system settings
             val opened = s.openApp(settings, cold = false)
             if (opened is ActionResult.Ok && poll(PAGE_WAIT_MS) {
                     verifyLock()
@@ -316,7 +316,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return step(R.string.selfcheck_check_actions) {
             val window = selfCheckWindowContent(s.snapshot(), pkg)
                 ?: return@step CheckOutcome.fail("Settings window is no longer readable", Advice.ReadFailed)
-            // Vivo sets the click to the outer container with the same name as the search box.
+            // vivo settings assign clicks to the outer container with the same name as the search box.
             val searchLabel = window.elements.firstOrNull {
                 it.editable && !it.secret && it.resourceId == VIVO_SEARCH_EDIT && it.name.isNotBlank()
             }?.name
@@ -353,7 +353,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             AccessibilityState.Off -> "off"
         } + ", notifications " + (if (s.notificationsAllowed) "allowed" else "blocked") +
             ", battery " + when (battery) { true -> "unrestricted"; false -> "restricted"; null -> "unreadable" } +
-            // Access is not running, the last automatic re-entry failed: the reason for the system is that the system was not installed
+            // Barrier control didn't run, and the last automatic restart failed due to system setup failure: bring the system as the reason
             (phone.recovery.accessibilityRepair.last.value?.takeIf { s.accessibility != AccessibilityState.On && !it.restarted }?.error
                 ?.let { ", auto restart failed: $it" }.orEmpty())
         return when {
@@ -371,7 +371,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
 
     private suspend fun helper(): CheckOutcome {
         val st = status().builtinShell
-        // If you're not good enough, you can't go in there. If you're good enough, the guard dog is probably picking it up
+        // If you haven't matched before, don't connect (when connecting, you'll be prompted to set it up); If matched, the watchdog might be raising it, just wait a moment
         if (st == BuiltinShellStatus.NotPaired && !phone.shellControl.paired) return CheckOutcome.fail("not set up ($st)", Advice.SetUpPhoneControl)
         val conn = connection ?: phone.sharedShell.acquire().also { connection = it }
         val sh = withTimeoutOrNull(HELPER_WAIT_MS) { conn.shell.filterNotNull().first() }
@@ -396,17 +396,17 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         }
     }
 
-    // ---------- 4 virtual screen ----------
+    // ---------- 4 Virtual Screen ----------
 
     private suspend fun virtualDisplay(): CheckOutcome {
         val sh = shell ?: return CheckOutcome.fail("no helper", Advice.SetUpPhoneControl)
         val m = metrics()
-        // The screen is not broken: it's finished, it's finished
+        // Don't interrupt during screen creation: always note what you've built and release it at the end
         val made = withContext(NonCancellable + Dispatchers.IO) {
             runCatching { AgentDisplay(sh, m.widthPixels, m.heightPixels, m.densityDpi, app.getSystemService(DisplayManager::class.java)) }.onSuccess { display = it }
         }
         val d = made.getOrElse {
-            // The assistant is also uid 0
+            // The assistant is still uid 0 (root-starting assistant is downgraded to shell but failed, see HelperHandoff.mustDropRoot): When creating a virtual screen on Android, you need to check that the package name belongs to the caller's uid. If there is no package under root, it definitely won't work
             if (helperUid == ROOT_UID) return CheckOutcome.fail("could not be created: Android does not allow a root (uid 0) helper to create virtual displays", Advice.RootHelper)
             return CheckOutcome.fail("could not be created (${it.javaClass.simpleName})", Advice.DisplayFailed)
         }
@@ -421,10 +421,10 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         }
     }
 
-    /** The "Focus of Yourself" sign from the Andrey 14; constant is not public, given by name, and the original value is not available. */
+    /** The "Focus of Yourself" icon displayed on Android 14 and later; Constants are not publicly disclosed, so I first select them by name, but cannot get the original value. */
     private fun ownFocusFlag(): Int = runCatching { Display::class.java.getField("FLAG_OWN_FOCUS").getInt(null) }.getOrDefault(1 shl 11)
 
-    // ---------- 5 Open page ----------
+    // ---------- 5 Open Page ----------
 
     private suspend fun appLaunch(): CheckOutcome {
         val sh = shell ?: return CheckOutcome.fail("no helper", Advice.SetUpPhoneControl)
@@ -436,7 +436,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             return CheckOutcome.fail("ULTRON-PRO's test page did not open on its display (${reason(own)})", Advice.LaunchFailed)
         }
         sampleMain(sh, "test page")
-        // First close the self-test page and then open the system settings: then open a page from the beginning without turning the old page back to the front
+        // Close the self-test page first, then open system settings: then start a new page from the beginning, without relying on the old page to go back to the beginning
         withContext(Dispatchers.Main) { SelfCheckTargetActivity.finishOpen() }
         val settings = SystemPickers.settingsPackage(app.packageManager)
         val settingsNote = if (settings == null) "no system Settings app found" else when (val r = s.openApp(settings, cold = false)) {
@@ -445,7 +445,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
                 val onUltronPro = withContext(Dispatchers.IO) { topPackage(sh, d.displayId) } == settings
                 val onMain = withContext(Dispatchers.IO) { mainTop(sh)?.let { runCatching { sh.packageOfTask(it) }.getOrNull() } } == settings
                 sampleMain(sh, "Settings")
-                // Just not a little: go back and leave it once
+                // Just look without clicking: go back once and leave it
                 s.back()
                 when {
                     onMain -> SETTINGS_ON_MAIN
@@ -454,7 +454,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
                 }
             }
         }
-        // The last few are on the self-check page: reopen it again, start over
+        // The last few items are done on the self-check page: reopen and start over
         val again = s.openOwnPage(SelfCheckTargetActivity.intent(app))
         if (again !is ActionResult.Ok || !poll { withContext(Dispatchers.IO) { isTestPageOnTop(sh, d.displayId) } }) {
             return CheckOutcome.fail("ULTRON-PRO's test page did not reopen after Settings (${reason(again)})", Advice.LaunchFailed)
@@ -467,15 +467,15 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         }
     }
 
-    // ---------- 6 Screen reading ----------
+    // ---------- 6 Screen Reading ----------
 
     private suspend fun screenReading(): CheckOutcome {
         val s = screen ?: return CheckOutcome.fail("no screen", Advice.LaunchFailed)
         val sh = shell ?: return CheckOutcome.fail("no helper", Advice.SetUpPhoneControl)
         val d = display ?: return CheckOutcome.fail("no display", Advice.DisplayFailed)
         s.waitStable(SETTLE_MS)
-        // The tree may not be complete when the page is just opened: ULTRON-PRO only has control in its own window, and wait a little longer.
-        // System-covered windows are not new tasks; full system applications are not tolerated as they become top-level tasks.
+        // When the page first opens, the tree may not be complete yet: it only recognizes controls in ULTRON-PRO's own window, and at most it will take a while.
+        // The system override window is not a new task; Complete system applications become top-level tasks and cannot be tolerated at the same time.
         suspend fun inspect(source: ScreenSnapshot) = readSelfCheckWindow(
             source, app.packageName, withContext(Dispatchers.IO) { topPackage(sh, d.displayId) }, EXPECTED, ::systemPackage,
         ) { key -> find(key) }
@@ -515,10 +515,10 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val ok = mutableListOf<String>()
         val bad = mutableListOf<String>()
         fun mark(name: String, passed: Boolean) { if (passed) ok += name else bad += name }
-        // System overwhelm windows also only act on ULTRON-PRO controls when they exist; the numbering is still the original snapshot and can be directly handed over to the action port.
+        // When the system override window exists, it only performs actions on ULTRON-PRO controls; The numbers still belong to the original snapshot and can be handed directly to the action port.
         fun own(source: ScreenSnapshot) = ownContent(source) ?: source.copy(elements = emptyList(), windows = emptyList())
 
-        // Point by: Count plus one
+        // Tap: Count plus one
         var snap = own(s.snapshot())
         val before = snap.find(COUNT)?.number()
         val button = snap.find(BUTTON)
@@ -527,13 +527,13 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             mark("tap", poll { own(s.peek()).find(COUNT)?.number() == before + 1 })
         } else mark("tap", false)
 
-        // Type: each in English and Chinese, read back the input box
+        // Typing: Type once in English and once in Chinese, then read back into the input box
         snap = own(s.snapshot())
         mark("type ASCII", snap.find(INPUT)?.let { typed(s, it, snap, ASCII) } == true)
         snap = own(s.snapshot())
         mark("type Chinese", snap.find(INPUT)?.let { typed(s, it, snap, CHINESE) } == true)
 
-        // Scroll: Seen lines change
+        // Scrolling: Visible lines have been replaced
         snap = own(s.snapshot())
         val rowsBefore = snap.rows()
         val list = snap.find(LIST)
@@ -542,7 +542,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             mark("scroll", poll { own(s.peek()).rows().let { it.isNotEmpty() && it.first() != rowsBefore.first() } })
         } else mark("scroll", false)
 
-        // Return: Leave the top of the ULTRON-PRO screen from the page. Most of the typed input is still active, and the drop-in method is the (as Andre) method, not counting the number of times
+        // Return: The self-test page leaves the top of the ULTRON-PRO screen. After typing, the input method usually still pops up; those few clicks are like closing the input method (which is the case on Android), and don't count toward the count
         val gone = BackPresses.until(
             tries = BACK_TRIES,
             maxPresses = BACK_MAX_PRESSES,
@@ -553,7 +553,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         mark("back", gone)
         sampleMain(sh, "actions")
 
-        // The interface gives which switch to developer options (#1107) when the key (return, delete, select) is denied by the system for reasons of lack of injection privileges
+        // When the button (Back, Delete, Select All) is denied by the system for lacking injection permissions, state the reason truthfully, and the interface shows which switch to change in the developer options (#1107).
         val keyDenied = bad.isNotEmpty() &&
             withContext(Dispatchers.IO) { runCatching { sh.keyInjectState() }.getOrNull() } == KeyInjection.DENIED
         val detail = (ok.map { "$it ok" } + bad.map { "$it failed" }).joinToString(", ") +
@@ -574,7 +574,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return poll { ownContent(s.peek())?.find(INPUT)?.name?.let { SelfCheckText.contains(it, text) } == true }
     }
 
-    // ---------- 8 Keep moving ----------
+    // ---------- 8 is always moving ----------
 
     private suspend fun staysAlive(): CheckOutcome {
         val s = screen ?: return CheckOutcome.fail("no screen", Advice.LaunchFailed)
@@ -608,7 +608,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return CheckOutcome.pass("frames and tree kept changing for ${ALIVE_MS / 1000} s")
     }
 
-    // ---------- 9 Home screen ----------
+    // ---------- 9 Main Screen ----------
 
     private suspend fun mainScreen(): CheckOutcome {
         val sh = shell ?: return CheckOutcome.fail("no helper", Advice.SetUpPhoneControl)
@@ -618,12 +618,12 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return MainScreenOutcome.of(mainChanged.toList(), focusShared, who)
     }
 
-    // ---------- 10 Built-in browser ----------
+    // ---------- 10 Built-in Browser ----------
 
     private suspend fun browser(): CheckOutcome {
         if (runCatching { WebViewCompat.getCurrentWebViewPackage(app) == null }.getOrDefault(true)) return CheckOutcome.fail("no WebView on this device", Advice.NoWebView)
         val m = metrics()
-        // Builds the same main line as the job; always write down when it is finished. Access is not recorded in the list of websites (not given to registry)
+        // Just like the task, it is created in the main thread; Once completed, be sure to note it and close it when finishing. Visits not recorded in the website list (not provided to registry)
         val built = withContext(NonCancellable + Dispatchers.Main) {
             runCatching {
                 val host = WebHost(app, m.widthPixels, m.heightPixels, m.densityDpi)
@@ -661,13 +661,13 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         when (val st = state.status.value) {
             is SandboxStatus.Unsupported -> return CheckOutcome.skipped("not supported on ${Build.SUPPORTED_ABIS.firstOrNull() ?: "this device"}", Advice.SandboxUnsupported)
             is SandboxStatus.Ready -> Unit
-            // Do not install the running environment for self-test (it will take several minutes); if it is broken, bring out the reasons noted down.
+            // Not for self-test ready-installed environments (takes several minutes); The broken ones bring up the reasons they recorded
             is SandboxStatus.Broken -> return CheckOutcome.partial("runtime broken: ${st.reason}", Advice.SandboxNotPrepared)
             is SandboxStatus.Installing -> return CheckOutcome.partial("runtime preparing (${st.percent}%, ${st.step})", Advice.SandboxNotPrepared)
             SandboxStatus.NotInstalled -> return CheckOutcome.partial("runtime not prepared (NotInstalled)", Advice.SandboxNotPrepared)
         }
         val box = AndroidSandbox(app, state)
-        // Command error (e.g., no rejected filter); cancel normal outage
+        // If the command error occurs (such as disconnection filtering failing installation and being rejected), record it truthfully; Cancel and throw it out as usual
         suspend fun run(argv: List<String>): Result<CommandResult> = try {
             Result.success(box.run(SANDBOX_WORKSPACE, argv, null, COMMAND_MS) {})
         } catch (e: CancellationException) {
@@ -679,7 +679,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val echoOk = echo.getOrNull()?.let { it.exitCode == 0 && it.output.trim() == "ok" } == true
         val py = run(listOf("python3", "-c", "print(1+1)"))
         val pyOk = py.getOrNull()?.let { it.exitCode == 0 && it.output.trim() == "2" } == true
-        // When failed, take the output end (tick, limit): exit code 0 but not output expected content, only exit code does not show the reason
+        // If it fails, add the end of the output (coding, length limit): If exit code 0 does not output the expected content, you cannot see the reason by looking at the exit code alone
         fun what(r: Result<CommandResult>, ok: Boolean) = r.fold(
             {
                 val head = if (it.timedOut) "timed out" else "exit ${it.exitCode}, ${it.durationMs} ms"
@@ -705,7 +705,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return CheckOutcome.pass("${users.size} usable other profile(s)")
     }
 
-    // ---------- Ending ----------
+    // ---------- Wrapping ----------
 
     override suspend fun release() {
         withContext(NonCancellable) {
@@ -727,14 +727,14 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         }
     }
 
-    // ---------- Gadget ----------
+    // ---------- Widgets ----------
 
     private fun metrics(): DisplayMetrics = DisplayMetrics().also {
         @Suppress("DEPRECATION")
         app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(it)
     }
 
-    /** The top task on the home screen; if it cannot be read, it will be null. */
+    /** Tasks at the top of the main screen; Cannot read as null. */
     private fun mainTop(sh: IUltronProShell): Int? = runCatching { sh.topTaskId(Display.DEFAULT_DISPLAY) }.getOrNull()?.takeIf { it >= 0 }
 
     private suspend fun sampleMain(sh: IUltronProShell, stage: String) {
@@ -758,7 +758,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return null
     }
 
-    /** The fingerprint of the real-time picture (the reduced one); if there is no picture yet, it is null. */
+    /** Fingerprints in real-time footage (the smaller version); No image is null yet. */
     private fun frameHash(d: AgentDisplay): Int? {
         val bmp = d.frames.value ?: return null
         return runCatching {
@@ -780,8 +780,8 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     private fun ownContent(source: ScreenSnapshot): ScreenSnapshot? = selfCheckWindowContent(source, app.packageName)
 
     /**
-     * A control on the self-test page: first press the resource id (the screen reader gives a short name, and also recognizes the end of the complete writing), and then press the text on the page (the control with words does not have the resource id when reading the screen).
-     * The text and the self-check page are taken according to the App language; the comparison is not case-sensitive and does not take into account white space (see [SelfCheckText]).
+     * A control on the self-test page: first click the resource ID (the screen reader gives a short name and also recognizes the full spelling ending), then press the text on the page (controls with text do not include the resource ID when reading).
+     * Text is taken according to the app language just like the self-test page; When comparing, case and case are not distinguished or spaced spaces are ignored (see [SelfCheckText]).
      */
     private fun ScreenSnapshot.find(key: String): UiElement? =
         elements.firstOrNull { e -> e.resourceId?.let { it == key || it.endsWith("/$key") } == true }
@@ -797,13 +797,13 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
                 }
             }
 
-    /** Visible lines on the self-test page (press from top to bottom). */
+    /** Visible rows on the self-check page (from top to bottom). */
     private fun ScreenSnapshot.rows(): List<String> =
         elements.filter { rowText.matches(it.name) }.sortedBy { it.centerY }.map { it.name }
 
     /**
-     * Read screen does not find "what you see" when you write the report on the self-check page: write the package name and the previous controls on the self-check page; only type of system interface that writes only the package name, number and control or id
-     * (The top of the system settings may be a user 's name, not text; other Apps do not even write a name for the package.
+     * When the screen reading does not find the self-test page, the report includes the "What you see" section: if it's the self-test page, write the package name and the first few controls; The system interface only records the package name, count, and type or ID of the control
+     * (The system settings may have the user's name at the top, but no text should be written); Other apps don't even include the package name.
      */
     private fun seen(snap: ScreenSnapshot): String {
         val pkg = snap.packageName
@@ -821,7 +821,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         app.packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0
     }.getOrDefault(false)
 
-    /** Text with a number ( "%d count" "%d" "%d line"): taken in App language and used to recognize controls. */
+    /** Text with a number ("clicked %d times", "Timed %d", "Line [[[2]]"): Retrieved by App language to recognize controls. */
     private fun numbered(res: Int) = SelfCheckText.Numbered(tr(res, SENTINEL), SENTINEL.toString())
 
     private val tapsText by lazy { numbered(R.string.selfcheck_target_taps) }
@@ -847,20 +847,20 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val FRAME_TRIES = 20
         const val BLANK_SPREAD = 8
         const val BACK_TRIES = 2
-        /** The maximum number of clicks including closing the input method is this many times. */
+        /** Including the retracted input method, this is the maximum number of presses. */
         const val BACK_MAX_PRESSES = 5
         const val ALIVE_MS = 15_000L
         const val ALIVE_STEP_MS = 500L
-        /** It will stop if the picture does not change at all for so long (the numbers on the page jump every 250 milliseconds). */
+        /** The screen hasn't changed at all for so long, so it's basically stopped (the numbers on the page jump every 250 milliseconds). */
         const val STALL_MS = 3_000L
         const val COMMAND_MS = 8_000L
         const val MAX_CHARS = 4_000
         const val SETTINGS_IN_USE = "Settings is open on the main screen, so it was not opened"
         const val SETTINGS_ON_MAIN = "Settings opened on the main screen"
-        /** Identify the search entry set by the system: by the last segment of the resource ID, or by the entry name (Chinese and English). */
+        /** Identify system-set search entries: by the end of the resource ID or by the entry name (in Chinese and English). */
         val SETTINGS_SEARCH_IDS = setOf("search", "search_icon", "search_action_bar_title", "search_button")
-        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "Search Settings", "Search", "Search Settings", "Search", "Search Settings")
-        /** Screen-off self-test: upper limit of wake-up lock (without lighting up the main screen), timeout waiting for screen-off lock, and total budget for each stage. */
+        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "Search Settings", "Search", "Search settings", "Search", "Search settings")
+        /** Screen Off Self-Test: Wake lock limit (do not light the main screen), timeout for screen lock to be turned off, total budget for each stage. */
         const val SCREEN_OFF_WAKE_LOCK_MS = 90_000L
         const val SCREEN_OFF_READY_MS = 45_000L
         const val SCREEN_OFF_STAGES_MS = 35_000L
@@ -873,9 +873,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val TITLE = "selfcheck_title"
         val EXPECTED = listOf(TITLE, COUNT, BUTTON, INPUT, TICK, LIST)
         const val ASCII = "ULTRON-PRO 123"
-        const val CHINESE = "ULTRON-PRO café"
+        const val CHINESE = "Hello ULTRON-PRO"
         const val SENTINEL = 987_654_321
-        /** The screen reading item can wait up to this long for the self-test page to appear. */
+        /** The screen reading item and other self-check pages have appeared for this long. */
         const val PAGE_WAIT_MS = 5_000L
         const val SEEN_ELEMENTS = 5
         const val SEEN_CHARS = 24
@@ -898,8 +898,8 @@ internal data class SelfCheckWindowRead(
 }
 
 /**
- * Close the combined screen reading to the ULTRON-PRO application window and check the controls. Only ULTRON-PRO is still the top level of the task
- * The coverage window of the system application does not affect the self-test; the complete system application has its own top-level tasks and is still considered to be cut away.
+ * Narrow the merged screen reading results to ULTRON-PRO's own application window, then check the controls. Only when ULTRON-PRO is still the top-level task,
+ * Only the system application coverage window does not affect self-test; A complete system application has its own top-level tasks, so it can still be considered a cutoff.
  */
 internal fun readSelfCheckWindow(
     screen: ScreenSnapshot,
@@ -916,7 +916,7 @@ internal fun readSelfCheckWindow(
         topTaskPackage != null && topTaskPackage != packageName -> true
         top == null || top == packageName -> false
         !isSystemPackage(top) -> true
-        // When the task ownership cannot be read, the system window cannot be recognized as an overlay and remains failed.
+        // If task ownership is not read, the system window cannot be recognized as an overlay and will fail.
         else -> topTaskPackage != packageName
     }
     return SelfCheckWindowRead(content, missing, wrongApp)
@@ -924,7 +924,7 @@ internal fun readSelfCheckWindow(
 
 private const val VIVO_SEARCH_EDIT = "vigour_search_edit"
 
-/** Some settings homepage already contains a search box. Click to see the new box, or the original search box does get focus. */
+/** Some settings include a search box on the homepage. After tapping, you should see a new box, or the original search box has indeed gained focus. */
 internal fun settingsSearchActivated(before: List<UiElement>, field: UiElement): Boolean {
     if (!field.editable || field.secret || !(field.searchField || field.focused)) return false
     val previous = before.filter { it.editable && it.resourceId == field.resourceId && it.name == field.name }
@@ -932,7 +932,7 @@ internal fun settingsSearchActivated(before: List<UiElement>, field: UiElement):
         previous.none { it.focused || it.secret })
 }
 
-/** The number of the original snapshot remains unchanged, only the element and window tree are narrowed to the application window of the specified App. */
+/** The original snapshot number remains unchanged, with only the elements and window tree narrowed to the app window of the specified app. */
 internal fun selfCheckWindowContent(screen: ScreenSnapshot, packageName: String): ScreenSnapshot? {
     val ownWindows = screen.windows.filter { it.type == "application" && it.packageName == packageName }
     if (ownWindows.isEmpty()) return null

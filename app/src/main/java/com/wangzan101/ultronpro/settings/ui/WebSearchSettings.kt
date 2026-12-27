@@ -32,9 +32,9 @@ import com.wangzan101.ultronpro.ui.components.PageScaffold
 import com.wangzan101.ultronpro.ui.components.RadioRow
 import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 
-/** The text required in the web page search settings; do not touch the interface, and measure directly in a single test. */
+/** The text you want in the webpage search settings; No interface touching, single test directly. */
 internal object WebSearchCopy {
-    /** The name of the service provider on the interface: brand name, not translated. */
+    /** Service provider's name on the interface: brand name, not translated. */
     fun name(p: WebSearchProvider): String = when (p) {
         WebSearchProvider.Google -> "Google Search"
         WebSearchProvider.You -> "You.com"
@@ -45,7 +45,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Ollama -> "Ollama"
     }
 
-    /** The sentence below the service provider line: how to use it and what to fill in. */
+    /** The line below the service provider says: How is it used, what should be filled? */
     fun note(p: WebSearchProvider): String = tr(
         when (p) {
             WebSearchProvider.Google -> R.string.web_search_sub_google
@@ -66,7 +66,7 @@ internal object WebSearchCopy {
 
     fun keyLabel(p: WebSearchProvider): String = tr(if (p.keyRequired) R.string.web_search_api_key_required else R.string.web_search_api_key)
 
-    /** The only address to be filled in is SearXNG: its instance address. */
+    /** The only address to fill in is SearXNG: its instance address. */
     fun endpointLabel(): String = tr(R.string.web_search_searxng_url)
 
     const val ENDPOINT_PLACEHOLDER = "https://searx.example.org"
@@ -81,7 +81,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Problem.UnsupportedProvider -> groundingUnavailableMessage(grounding)
     }
 
-    /** Where can I get the key from those companies that have a key box (official key page); You.com can be used without filling it in, but the amount will be higher if it is filled in. */
+    /** Where to get keys from the companies with keyboxes (official key page); You.com You can use it even without filling it out; filling it in will increase the limit. */
     fun keyPage(p: WebSearchProvider): String? = when (p) {
         WebSearchProvider.You -> "https://you.com/platform/api-keys"
         WebSearchProvider.Jina -> "https://jina.ai/?sui=apikey"
@@ -91,7 +91,7 @@ internal object WebSearchCopy {
         else -> null
     }
 
-    /** Sets the line on the front page to the right: which one to write when it's on, closes it. */
+    /** Set the homepage line to the right: which store is used when enabled; when closed, write "Closed." */
     fun value(config: WebSearchConfig): String = when {
         !config.enabled -> tr(R.string.state_off)
         config.provider == WebSearchProvider.Google && !config.grounding.available ->
@@ -101,10 +101,10 @@ internal object WebSearchCopy {
 }
 
 /**
- * Settings › Web Search. There is a main switch on the top; when it is on, there is one service provider in the lower row (with a sentence about how to use it), and then only the selected one is filled in below:
- * Some hosting companies only have keys (required for Jina and Exa), SearXNG only has instance addresses, and you don’t need to fill in anything when searching on Google (you need the Gemini main model, otherwise it will be grayed out).
- * The stuff is kept in separate memory, and it's not lost or tied up.
- * Save after modification: If you can save (nothing is required), hand it over to [onSave] on the spot; if something is missing, write down what is missing in that column, and if you don’t save it, keep what you saved last time.
+ * Settings › Web Search. A main switch on top; When open, the next line is one service provider (with a note on how to use it), and below that, only the selected provider is listed:
+ * The hosting companies only have keys (Jina and Exa are required), SearXNG only has instance addresses, and Google search grounding doesn't require anything (you need the Gemini master model, otherwise it will be grayed out).
+ * Keep your fill in separately and remember it; switching back and forth won't be lost or linked to others.
+ * Save after modification: If you can save (if not missing, fill in the required fields), hand it over to [onSave]; When something is missing, write what is missing in that column. If you don't keep it, keep it for the last time you saved it.
  */
 @Composable
 fun WebSearchScreen(initial: WebSearchConfig, onSave: (WebSearchConfig) -> Unit, onBack: () -> Unit) {
@@ -123,7 +123,7 @@ fun WebSearchScreen(initial: WebSearchConfig, onSave: (WebSearchConfig) -> Unit,
                 UltronProSwitch(
                     enabled,
                     { next ->
-                        // When the You.com key is opened for the first time, and has not been filled in, Gemini will start with Google to search the site: nothing is filled in
+                        // The first time I opened it and hadn't entered the You.com key yet, I had Gemini and just Googled 'Grounding: No need to fill anything in.'
                         if (!enabled && next && grounding.available &&
                             (provider == WebSearchProvider.Google ||
                                 (provider == WebSearchProvider.You && entries[WebSearchProvider.You]?.apiKey.isNullOrBlank()))
@@ -137,7 +137,7 @@ fun WebSearchScreen(initial: WebSearchConfig, onSave: (WebSearchConfig) -> Unit,
         if (!enabled) return@PageScaffold
         GroupLabel(stringResource(R.string.web_search_provider))
         GroupCard(Modifier.testTag("web-search-provider")) {
-            // It's not gonna work. It's gonna work
+            // Unusable ones (Google when the main model wasn't Gemini) are listed last, explaining how to use them
             fun usable(p: WebSearchProvider) = p != WebSearchProvider.Google || grounding.available
             WebSearchProvider.entries.sortedBy { !usable(it) }.forEachIndexed { i, p ->
                 val usable = usable(p)

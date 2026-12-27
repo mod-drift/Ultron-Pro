@@ -11,12 +11,12 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Image processing implemented using system Bitmap; the modified image is output as PNG (without losing details), and only [toJpeg] outputs JPEG. */
+/** Image processing implemented with the system Bitmap; The modified image is output as PNG (without losing details), but only [toJpeg] is exported as JPEG. */
 object BitmapImageOps : ImageOps {
-    /** Pixels with brightness lower than it are considered black. */
+    /** Pixels with brightness below it are considered black. */
     private const val BLACK_LUMA = 16
     private const val BLACK_SHARE = 0.98
-    /** When judging all black, the maximum number of points can be drawn. It is too slow to view the whole screen point by point. */
+    /** When judging it as all black, you can only pull this many dots; checking the whole screen point by dot is too slow. */
     private const val SAMPLE_SIDE = 64
 
     private fun decode(img: ByteArray): Bitmap =
@@ -30,7 +30,7 @@ object BitmapImageOps : ImageOps {
     private fun Bitmap.encode(format: Bitmap.CompressFormat, quality: Int): ByteArray =
         ByteArrayOutputStream().also { compress(format, quality, it) }.toByteArray()
 
-    /** Recycle after encoding; the result may be the original image (the system will directly return to the original image if the size has not changed), and repeated recycling is harmless. */
+    /** Post-code recovery; The result might be the original image (if the dimensions remain unchanged, the system directly returns to the original image), and repeated recycling is harmless. */
     private fun Bitmap.png(): ByteArray = try { encode(Bitmap.CompressFormat.PNG, 100) } finally { recycle() }
 
     private fun toPx(n: Int, size: Int) = (n * (size - 1) / 999.0).roundToInt().coerceIn(0, size - 1)
@@ -44,7 +44,7 @@ object BitmapImageOps : ImageOps {
         return o.outWidth to o.outHeight
     }
 
-    /** Taking the true average of each block: shrinking to 8×8 in one step is just a sampling, and the results of the same picture twice may be different. Read line by line, not the entire screen pixels at once. */
+    /** Equalize the true average of each piece: shrinking to 8×8 in one step is just a slight point; the result of the same scene may differ twice. Read line by line, not capturing the entire screen pixels at once. */
     override fun aHash(img: ByteArray): Long = use(img) { bmp ->
         val w = bmp.width; val h = bmp.height
         val sum = LongArray(64); val count = IntArray(64)
@@ -74,7 +74,7 @@ object BitmapImageOps : ImageOps {
         require(box.size == 4) { "box must be [l, t, r, b]" }
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true)
         val half = strokePx / 2f
-        // Lines are centred on the line; right, bottom pixels are [r, r+1] So the line falls on r+1, the four sides are as wide and are in the frame
+        // Strokes centered on lines; The pixel grids on the right and bottom are [r, r+1), so the line must fall on r+1 for all four edges to be the same width and all inside the frame
         val rect = RectF(
             toPx(box[0], out.width) - expandPx + half, toPx(box[1], out.height) - expandPx + half,
             toPx(box[2], out.width) + 1 + expandPx - half, toPx(box[3], out.height) + 1 + expandPx - half,
@@ -104,7 +104,7 @@ object BitmapImageOps : ImageOps {
 
     override fun isMostlyBlack(img: ByteArray): Boolean = use(img) { isMostlyBlack(it) }
 
-    /** The same set of samples as the Byte version: the anti-screenshot page is almost completely black when captured before Android 14. */
+    /** Same sampling as ByteDance: screenshot protection pages before Android 14 are almost completely black. */
     fun isMostlyBlack(bmp: Bitmap): Boolean {
         val sx = max(1, bmp.width / SAMPLE_SIDE); val sy = max(1, bmp.height / SAMPLE_SIDE)
         var total = 0; var black = 0

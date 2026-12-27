@@ -17,35 +17,35 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * What a website looks like on a browser page: name ([name], null if not read) and its origin ([rank], see [SiteNames]),
- * The time the website icon is saved ([iconAtMs], if there is no icon, it is null; the interface uses it to determine whether to reread the icon file).
+ * What a website looks like on a browser page: name ([name], not read as null) and its origin ([rank], see [[SiteNames]),
+ * The time the site icon was saved ([iconAtMs], no icon is null; The interface determines whether to reread the icon file based on it).
  */
 data class SiteLook(val name: String?, val rank: Int, val iconAtMs: Long?)
 
-/** Everything you need to draw a website on the interface: name, first character of the name, background color (used when there is no icon), icon file and its version. */
+/** Draw everything a website needs on the interface: name, first character of the name, background color (used if no icon) is missing, icon file, and its version. */
 data class SiteFace(val host: String, val name: String, val initial: String, val color: Long, val icon: File?, val iconAtMs: Long)
 
 /**
- * The name and icon of the website: The user takes note of the page when opening the page on the browser page (name from page, icon from website icon received by WebView) for the Common Website "Recently Open".
- * According to the host name; at the same time, note it on the registrable domain name (if there is no better one there), and the pages of other sub-domain names of the same website will also be recognized.
- * The name is stored in a JSON file in the App private directory, and the icon is a PNG in the icons directory next to it; if the file is damaged, start over from the empty list.
+ * Website name and icon: Recorded when users open a webpage in the browser (name from the page, icon from the WebView received website icon), for "Frequently Used Sites" and "Recently Opened".
+ * Record by hostname; Also, remember to the registrable domain (if there is no better one there), and recognize pages on different subdomains on the same website.
+ * The name is stored in a JSON file in the app's private directory, and the icon is a PNG from the icons directory next to it; If the file is corrupted, restart from the empty table.
  */
 class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
     private val iconDir = File(dir, ICONS)
     private val _entries = MutableStateFlow(load())
 
-    /** hostname → looks like. */
+    /** Hostname → appearance. */
     val entries: StateFlow<Map<String, SiteLook>> = _entries.asStateFlow()
 
-    /** Write down the name given on the page: change it only if the origin is no worse than the existing one. */
+    /** Note the name given on the page: only replace it if the origin is no worse than the existing one. */
     @Synchronized
     fun named(host: String, name: String, rank: Int) {
         val n = name.trim().takeIf { it.isNotEmpty() } ?: return
         var map = _entries.value
         keys(host).forEachIndexed { i, h ->
             val cur = map[h]
-            // The host name itself: also changes to new names that are equally reliable; registrable domain names: only change when more reliable (pages with other subdomain names do not compete for the name of the homepage)
+            // The hostname itself: the same reliable new name is also changed; Eligible domain names: only change when more reliable (pages on other subdomains do not compete for the homepage name)
             val replace = cur?.name == null || (if (i == 0) rank >= cur.rank else rank > cur.rank)
             if (replace && cur?.name != n) map = map + (h to SiteLook(n, rank, cur?.iconAtMs))
         }
@@ -53,8 +53,8 @@ class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMi
     }
 
     /**
-     * Before writing the icon into [iconFile], ask here: which host names should be saved to. The host name itself does not have an icon, or it exceeds [ICON_REFRESH_MS];
-     * A register domain name is also stored when there is no icon. An icon is received every page that is opened, so that it is not rewrited every time.
+     * Before writing the icon to [iconFile], ask here: which hostnames should be saved to. The hostname itself does not have an icon or is saved when more than [ICON_REFRESH_MS] is stored;
+     * If you don't have an icon for a registered domain, you can also save a copy. An icon is received every time you open a page, so it won't be rewritten every time.
      */
     @Synchronized
     fun iconTargets(host: String): List<String> = keys(host).filterIndexed { i, h ->
@@ -62,10 +62,10 @@ class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMi
         at == null || (i == 0 && clock() - at >= ICON_REFRESH_MS)
     }
 
-    /** The icon file for this hostname (may not exist yet). */
+    /** The icon file for this hostname (which may not exist yet). */
     fun iconFile(host: String): File = File(iconDir, "${host.lowercase()}.png")
 
-    /** The icon has been written into [iconFile]. */
+    /** The icon has been written to [iconFile]. */
     @Synchronized
     fun iconSaved(host: String) {
         val h = host.lowercase()
@@ -73,7 +73,7 @@ class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMi
         save(_entries.value + (h to SiteLook(cur?.name, cur?.rank ?: 0, clock())))
     }
 
-    /** Draw the desired look of this website: first find the host name itself, and then find the registrable domain name; when neither is found, the name and background color are recommended according to the host name. */
+    /** Draw what the website looks like: first find the hostname itself, then find the domain name that can be registered; If none exist, the name and background color are determined by the host's name. */
     fun face(host: String): SiteFace = faceOf(host, _entries.value, ::iconFile)
 
     @Synchronized
@@ -88,7 +88,7 @@ class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMi
             (Json.parseToJsonElement(file.readText()) as? JsonObject)?.mapNotNull { (h, e) ->
                 val o = e as? JsonObject ?: return@mapNotNull null
                 val rank = (o["rank"] as? JsonPrimitive)?.intOrNull ?: 0
-                // Earlier names that were named under different page headings may be wrong (see SiteNames): drop them, wait for the front page or the declared website to be renamed
+                // Earlier names based on other page titles might be wrong (see SiteNames): discard them and wait for the homepage or declared site name to be reused
                 val name = (o["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { rank >= SiteNames.RANK_HOME_TITLE }
                 h to SiteLook(name, if (name == null) 0 else rank, (o["iconAt"] as? JsonPrimitive)?.longOrNull)
             }?.toMap().orEmpty()
@@ -107,17 +107,17 @@ class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMi
                 l.iconAtMs?.let { put("iconAt", it) }
             }
         }).toString()
-        // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left.
+        // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
     }
 
     companion object {
         private const val FILE = "browser_sites.json"
         private const val ICONS = "browser_icons"
-        /** The icon of the same host name is only re-saved after such a long time (when the website changes the icon). */
+        /** Icons with the same hostname are saved only once every so long (when the website changes the icons). */
         const val ICON_REFRESH_MS = 24L * 60 * 60 * 1000
 
-        /** The hostname itself, plus its registrable domain name (not simultaneously). */
+        /** The hostname itself, plus its registrable domain names (not at the same time). */
         fun keys(host: String): List<String> {
             val h = host.trim().lowercase().removePrefix("www.")
             if (h.isEmpty()) return emptyList()
@@ -138,21 +138,21 @@ class SiteLooks(dir: File, private val clock: () -> Long = System::currentTimeMi
 }
 
 /**
- * Where does the name of the website come from, the more reliable the [rank] is: the website name (og:site_name, application-name) declared on the page is the most reliable;
- * The title of the home page comes second (mostly starting with the website name). The titles of other pages are not used for naming: it is not clear which paragraph is the website name, and the titles of pages such as login and error
- * The last paragraph is often a page name like "Unional Login" and it misnames the website.
+ * Where does the website name come from? The more reliable it is, the bigger: the website name (og:site_name, application-name) declared on the page is the most reliable;
+ * The homepage title is second (usually starting with the website name). Don't use other page titles for naming: Which section is the title of the website name or login/error page
+ * The last part often uses page names like "Unified Login," which can misname the website. If not, use the hostname to push one.
  */
 object SiteNames {
     const val RANK_DECLARED = 3
-    /** The name whose origin is below it (recorded earlier according to the title of other pages) is no longer used and is discarded when read in (see [SiteLooks]). */
+    /** Names with origins lower than their names (previously recorded by other page titles) are no longer used; discard them when reading (see [SiteLooks]). */
     const val RANK_HOME_TITLE = 2
-    /** So many characters are cut off when the name is too long (no more can fit in one cell in the grid). */
+    /** If the name is too long, you can cut out so many characters (one grid cell can't fit more). */
     const val MAX_LEN = 12
 
-    /** Commonly used separations between the website name and the page name in the title: horizontal lines with spaces on both sides, colons, or vertical lines, underlines, and spacers. */
-    private val SEPARATORS = Regex("""\s+[-–—:：]\s+|\s*[|｜_·•]\s*""")
+    /** Common separators between website names and page names in titles: horizontal lines with spaces on both sides, colons, or vertical lines, underscores, and spacers. */
+    private val SEPARATORS = Regex("""\s+[-\u2013\u2014:\uff1a]\s+|\s*[|\uff5c_\u00b7\u2022]\s*""")
 
-    /** Select a name and its origin from what is read on the page: the declared website name, or the first paragraph of the homepage title; null if not selected. */
+    /** From what you read on the page, choose a name and its origin: the website name or the first paragraph of the homepage title; Cannot be selected as null. */
     fun pick(declared: String?, title: String?, homePage: Boolean): Pair<String, Int>? {
         clean(declared)?.let { return it to RANK_DECLARED }
         if (!homePage) return null
@@ -160,11 +160,11 @@ object SiteNames {
         return first to RANK_HOME_TITLE
     }
 
-    /** A read-only script that reads the website name and title in the main frame of the page. The result is the JSON of {site, title} (wrapped with a layer of string through evaluateJavascript). */
+    /** Reading the website name and title in the main page framework results in the JSON of {site, title} (with an additional layer of string wrapped in evaluateJavascript). */
     val SCRIPT = """(function(){try{function m(s){var e=document.querySelector(s);return e&&e.content?String(e.content):'';}
 return JSON.stringify({site:m('meta[property="og:site_name"]')||m('meta[name="application-name"]')||m('meta[name="apple-mobile-web-app-title"]'),title:String(document.title||'')});}catch(x){return null;}})()"""
 
-    /** Result of parsing [SCRIPT]: (declared website name, title); cannot be read as null. */
+    /** Result of parsing [SCRIPT]: (Declared website name, title); Cannot read as null. */
     fun parse(raw: String?): Pair<String?, String?>? {
         val inner = runCatching { (Json.parseToJsonElement(raw ?: return null) as? JsonPrimitive)?.takeIf { it.isString }?.content }.getOrNull() ?: return null
         val o = runCatching { Json.parseToJsonElement(inner) as? JsonObject }.getOrNull() ?: return null
@@ -172,13 +172,13 @@ return JSON.stringify({site:m('meta[property="og:site_name"]')||m('meta[name="ap
         return str("site") to str("title")
     }
 
-    /** When the path is empty or /, the homepage is calculated. */
+    /** Homepage counts as the path is empty or / */
     fun isHomePage(url: String): Boolean {
         val path = runCatching { java.net.URI(url.trim()).rawPath }.getOrNull().orEmpty()
         return path.isEmpty() || path == "/"
     }
 
-    /** When the name is not read: the registered domain name can be removed with the suffix (shop.example.com → example); the IP, etc. remain unchanged. */
+    /** If you don't see the name: you can register a domain without the suffix (shop.example.com → example); IP addresses and other items remain as is. */
     fun fallback(host: String): String {
         val h = host.trim().lowercase().removePrefix("www.")
         if ('.' !in h || h.startsWith("[") || h.all { it.isDigit() || it == '.' }) return h
@@ -186,7 +186,7 @@ return JSON.stringify({site:m('meta[property="og:site_name"]')||m('meta[name="ap
         return h.substringBeforeLast('.')
     }
 
-    /** The first character of the name (in Western capital letters). */
+    /** The first character of the name (capital Western letter). */
     fun initial(name: String): String {
         val cp = name.trim().codePointAt0() ?: return "?"
         return String(Character.toChars(cp)).uppercase()
@@ -200,9 +200,9 @@ return JSON.stringify({site:m('meta[property="og:site_name"]')||m('meta[name="ap
     }
 }
 
-/** The background color of the website box when there is no icon: Fixed selection according to the host name (excluding www), the same website will be the same every time. */
+/** When there is no icon, the background color of the website box: always select one by hostname (excluding www), and the same website is the same every time. */
 object SiteTiles {
-    /** Several colors (ARGB) that can suppress white text in both dark and light colors. */
+    /** It can cover several colors of white text (ARGB) under both light and dark colors. */
     val PALETTE = listOf(
         0xFFE5533D, 0xFFF08A24, 0xFFC9A100, 0xFF2E9E5B, 0xFF16A0A0,
         0xFF2F7DE1, 0xFF5B5BD6, 0xFF9A4FD0, 0xFFD6457F, 0xFF6B7280,
@@ -210,7 +210,7 @@ object SiteTiles {
 
     fun color(host: String): Long {
         val key = host.trim().lowercase().removePrefix("www.")
-        // FNV-1a: Similar host names can also be separated, and the results will be the same every time.
+        // FNV-1a: Similar hostnames can also be separated, and the result is the same each time
         var h = 0x811C9DC5.toInt()
         for (ch in key) h = (h xor ch.code) * 0x01000193
         return PALETTE[Math.floorMod(h, PALETTE.size)]

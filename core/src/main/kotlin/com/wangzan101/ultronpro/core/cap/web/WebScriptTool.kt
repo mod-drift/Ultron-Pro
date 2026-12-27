@@ -20,8 +20,8 @@ import kotlinx.serialization.json.put
 import com.wangzan101.ultronpro.core.screen.uistate.lastSnapshot
 
 /**
- * Page script: If you don’t move the page, each action in the script will be returned through the execution entrance (guards, levels, irreversible determination, and records as usual);
- * However, lock screen levels cannot be called as read-only.
+ * Page script: Do not move the page yourself; every action in the script returns after execution entry (guarding, level, irreversibility check, recording as usual);
+ * However, lock-screen levels cannot be called as read-only.
  */
 internal object WebScriptTool : WebTool {
     override val verb = Verb.Script
@@ -46,7 +46,7 @@ internal object WebScriptTool : WebTool {
         val timeoutMs = (a.int("timeoutMs", 1000, SCRIPT_MAX_TIMEOUT_MS) ?: SCRIPT_DEFAULT_TIMEOUT_MS).toLong()
         val calls = ScriptCalls(ctx.callId, ctx.sub, ctx.tools)
         val run = try {
-            // Time limits by port pipe: only scripts are counted for their own time, actions (with a single lock-up level) do not take a watch and are not strangled in the middle when they are done
+            // Time limits are controlled by the port: only the script's own time is counted; actions (including locking screens) do not go out of schedule or get stuck in the middle
             ctx.web!!.runScript(code, timeoutMs, calls)
         } catch (e: WebTabCrashed) {
             ScriptRun.Failed("tab_crashed", FAILURE_MESSAGES.getValue("tab_crashed"))
@@ -59,8 +59,8 @@ internal object WebScriptTool : WebTool {
         }
         val content = calls.content(run)
         val result = (content["result"] as? JsonPrimitive)?.contentOrNull?.takeIf { it != "null" }
-        val seen = result?.let { webRead("Results of Page Script(${ctx.lastSnapshot?.web?.url ?: "Current Page"})\n$it", ctx.lastSnapshot?.web?.url) }
-        // Script results from web page: a non-trusted layer of tags is given to the model
+        val seen = result?.let { webRead("Page script result (${ctx.lastSnapshot?.web?.url ?: "current page"})\n$it", ctx.lastSnapshot?.web?.url) }
+        // The script result comes from a webpage: apply an untrusted tag when handing it over to the model
         val shown = if (result == null) content else JsonObject(content +
             ("result" to JsonPrimitive(Untrusted.wrapWithin(result, EVAL_RESULT_MAX_CHARS))) +
             ("truncated" to JsonPrimitive(content["truncated"] == JsonPrimitive(true) || result.length > EVAL_RESULT_MAX_CHARS - Untrusted.OVERHEAD)))

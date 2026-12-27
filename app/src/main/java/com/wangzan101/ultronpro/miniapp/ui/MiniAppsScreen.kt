@@ -47,16 +47,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * list page. Only " New" is shown here; "Include" "Direct" is added by [MiniAppsPage] to [MiniAppsScreen].
+ * An action at the top of the list page. Only "New" is placed here; "Import" and "Directory" are added from [MiniAppsPage] to the extraActions of [MiniAppsScreen].
  */
 class MiniAppsAction(val label: String, val icon: ImageVector, val tag: String, val onClick: () -> Unit)
 
-/** Several icons in one row on the list page. */
+/** There are several icons in a row on the list page. */
 private const val COLUMNS = 4
 
 /**
- * All small applications (design §8.4): action ( "New" = new dialogue, input box prefilling "A little application for me:" plus [extraActions])
- * Below is the icon grid, the most recently used one is at the front, click on one to open its interface. Register to read in the background: re-read when you come in, when you return to the foreground, or when the data of the mini application changes.
+ * All small applications (design draft §8.4): The top is the action ("New" = open a new dialog, the input box is pre-filled with "Help me make a small application:", plus [extraActions]),
+ * Below is the icon grid, with the most recently used one at the front. Click on one to open its interface. Register to read in the background: re-read when you come in, when you return to the foreground, or when the data of the mini application changes.
  */
 @Composable
 fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<MiniAppsAction> = emptyList()) {
@@ -70,14 +70,14 @@ fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<Min
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    // null: Not read yet
+    // null: haven’t read yet
     val apps by produceState<List<MiniAppEntry>?>(null, changes, resumes) {
         value = withContext(Dispatchers.IO) { runCatching { recent(mini.store.list()) }.getOrDefault(emptyList()) }
     }
     val actions = listOf(MiniAppsAction(stringResource(R.string.miniapp_new), UltronProIcons.Plus, "miniapps-new", onNew)) + extraActions
 
     PageScaffold(stringResource(R.string.miniapp_flag_title), onBack, modifier = Modifier.testTag("miniapps-page")) {
-        // First, you put your little apps, you build, you import, you put your directories down
+        // First put your small application, create, import, and directory below
         val list = apps
         if (list != null && list.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,7 +96,7 @@ fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<Min
     }
 }
 
-/** One in the grid: icon at the top, name at the bottom (up to two lines). */
+/** One in the grid: icon at the top, name at the bottom (maximum two lines). */
 @Composable
 private fun AppTile(e: MiniAppEntry, modifier: Modifier, onClick: () -> Unit) {
     Column(
@@ -111,6 +111,6 @@ private fun AppTile(e: MiniAppEntry, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** The most recently used ones are first (unused ones are based on creation time), in the order of the list page. */
+/** The most recently used ones first (unused ones according to creation time), in the order of the list page. */
 internal fun recent(apps: List<MiniAppEntry>): List<MiniAppEntry> =
     apps.sortedWith(compareByDescending<MiniAppEntry> { it.usedMs }.thenByDescending { it.createdMs })

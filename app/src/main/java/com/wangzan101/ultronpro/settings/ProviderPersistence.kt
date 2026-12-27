@@ -40,8 +40,8 @@ import com.wangzan101.ultronpro.settings.ProviderStore.Companion.USE_MAIN
 import com.wangzan101.ultronpro.settings.ProviderStore.Companion.USE_NONE
 import com.wangzan101.ultronpro.settings.ProviderStore.Companion.get
 
-// Service provider storage: reading and writing profiles, moving and repairing old data
-/** Delete model configurations that have no purpose, group or dialog in use. The key exists on the service provider and will not be affected. */
+// Service provider storage: read and write configuration files, migrate, and repair old data
+/** Delete model configurations that are not used, groups, or conversations. The Key resides on the service provider and is unaffected. */
 internal fun ProviderStore.prune() {
     val used = _roles.value.referenced + _groups.value.flatMap { g -> g.members.map { it.configId } } + externalConfigReferences()
     _configs.value = _configs.value.filter { it.id in used }
@@ -64,13 +64,13 @@ internal fun ProviderStore.load() {
     }
     migrate()
     repairStaleContextDefaults()
-    // The configuration to which the group members are directed is gone (old file, service provider deleted): delete from the group; delete all the groups that are missing
+    // If the configuration pointed to by a group member is missing (old files, service provider deleted): remove from the group; Delete groups with no members left
     val validConfigIds = _configs.value.map { it.id }.toSet()
     _groups.value = _groups.value
         .map { g -> g.copy(members = g.members.filter { it.configId in validConfigIds }) }
         .filter { it.members.isNotEmpty() }
     repairGroupRoles()
-    // The option to point to an non-existent configuration of / is returned to default, and no one uses the configuration to delete; not as it appears in the document (including the newly migrated use)
+    // Selecting a configuration or group that does not exist will be reverted to default, and unused configurations will be deleted; Write back only if it differs from the file (including the purpose of the recent migration).
     _roles.value = _roles.value.keepOnly(validConfigIds, usableGroupIds())
     dropMainFromFallbacks()
     repairUnavailableReasoningEfforts()
@@ -82,8 +82,8 @@ internal fun ProviderStore.load() {
 }
 
 /**
- * The old version of `roles` only remembers the configuration ids that are explicitly specified, and those that are not specified are assigned according to the default rules: the main model takes the first configuration, and when the main model can view pictures, it is also responsible for viewing pictures.
- *Lightweight following main model. Here, the allocation that actually takes effect at that time is written as [RoleChoices], and there will be no implicit rules thereafter.
+ * In the older version, `roles` only records the explicitly specified configuration ID; if not, it is assigned according to default rules: the master model takes the first configuration, and when the main model can view the map, it takes on this role.
+ * Lightweight follows the main model. Here, the actual allocation that was in effect at that time is clearly written as [RoleChoices], and there are no longer any implied rules thereafter.
  */
 internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
     val ids = _configs.value.map { it.id }.toSet()
@@ -98,9 +98,9 @@ internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
 }
 
 /**
- * Group unowned model configurations (old version files) under service providers: group by [ProviderConnection.keyOf], one service provider for each group,
- * Key is taken from any item in the group and stored according to the configuration ID (the ciphertext is moved over as it is). First write the new and old Key files, then write the configuration, and finally clear the Keys that do not belong to any service provider;
- * If it is interrupted midway, the unowned configuration will still be there the next time it is read, and will be redone. Once everything is done, just clean up the remaining Keys.
+ * Assign unassigned model configurations (old version files) to the service provider: group by [ProviderConnection.keyOf], with one service provider per group,
+ * Any key in the group is saved by configuration id (the ciphertext is copied as-is). First, write a key file containing both old and new copies, then write the configuration, and finally clear keys that do not belong to any service provider;
+ * If it disconnects midway, the next time you load it, the unassigned configuration will still be present and will be redone. Once everything is secured, just clean up the remaining keys.
  */
 internal fun ProviderStore.migrate() {
     val known = _providers.value.map { it.id }.toSet()
@@ -127,12 +127,12 @@ internal fun ProviderStore.migrate() {
 }
 
 /**
- * After the model directory or the gear recognized by the client changes, the old selection cannot continue to be sent to the server as it is: when the current option can be determined, the invalid item will return to the default;
- * Old configurations without gear metadata and protocols that do not provide this setting are left unchanged to avoid accidentally deleting values that can still be processed by the server.
+ * After the model directory or client-recognized tier changes, the old selection cannot be sent to the server as is: if the current option is determined, the invalid item is reverted to default;
+ * Leave the old configuration without metadata or protocol not providing this setting to avoid accidentally deleting values that can still be handled by the server.
  */
 internal fun ProviderStore.repairUnavailableReasoningEfforts() {
     val repaired = _roles.value.reasoningEfforts.mapNotNull { (role, effort) ->
-        // One member of the team supports this slot: when the route to the unsupported members, memberReasoningEffort will be removed
+        // If there is only one member in the group who supports this tier, it is kept: when routing to unsupported members, memberReasoningEffort removes it
         val cfgs = groupFor(role)?.enabledMembers?.mapNotNull { m -> _configs.value.firstOrNull { it.id == m.configId } }
             ?: listOfNotNull(configFor(role))
         if (cfgs.isEmpty()) return@mapNotNull null
@@ -147,9 +147,9 @@ internal fun ProviderStore.repairUnavailableReasoningEfforts() {
 }
 
 /**
- * After the default context of the default is updated, the configuration saved as the old default will be updated: only if the old default is saved, the current default of this default is different.
- * Change it only when the user has not written a separate window for this model; any value changed by the user will not be changed. Only run once after [load] is read,
- * Change the unified write-back disk after reading. When the window is set to the old value of 64k, compression will frequently rewrite the request prefix, and the entire prefix cache of the service provider will become invalid (see [ProviderPresets]).
+ * After updating the default context of the preset, the configuration saved by the old default from that year is updated: only if the saved default is the old default, and the current default of this preset is different,
+ * Change only when the user has never written a separate window for this model; Any values changed by the user remain unchanged. Run only once after reading [load],
+ * Changes are uniformly written back after reading. When the window is set to the old value of 64k, compression frequently rewrites the request prefix, causing the provider's entire prefix cache segment to become invalid (see [ProviderPresets]).
  */
 internal fun ProviderStore.repairStaleContextDefaults() {
     val fixed = _configs.value.mapNotNull { c ->
@@ -170,7 +170,7 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     name = o.str("name"),
     kind = ProviderConfig.Kind.valueOf(o.str("kind")),
     baseUrl = o.str("baseUrl"),
-    // None of these are left in the old version: presets on the address are added (recognised when read and returned)
+    // The older version saved this item was not included: preset to match addresses (recorded when reading and writing back to the file)
     sessionHeader = o["sessionHeader"]?.jsonPrimitive?.content ?: ProviderPresets.forBaseUrl(o.str("baseUrl"))?.sessionHeader,
     signIn = o["signIn"]?.jsonPrimitive?.content,
     serviceTiers = (o["serviceTiers"] as? JsonObject).orEmpty().mapNotNull { (model, raw) ->
@@ -191,9 +191,9 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     ttsModels = (o["ttsModels"] as? JsonArray).orEmpty().mapNotNull {
         (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content?.trim()?.takeIf(String::isNotEmpty)
     }.toSet(),
-    // None of the items left in the old version: no notes
+    // The old version saved this item was not included: no note
     nickname = Provider.cleanNickname((o["nickname"] as? JsonPrimitive)?.takeIf { it.isString }?.content),
-    // There's no one left in the old version: each family went through the test and saved, and it was measured
+    // The old version did not have this item: at that time, every store went through "test and save," counting as tested
     savedUntested = o["untested"]?.jsonPrimitive?.booleanOrNull ?: false,
     models = o["models"]?.jsonArray?.map { e ->
         val m = e.jsonObject
@@ -263,7 +263,7 @@ internal fun ProviderStore.groupOf(o: JsonObject) = ModelGroup(
     } ?: GroupLimits(),
 )
 
-/** A use in `uses`: `{"use":"model","config":id}`, `{"use":"group","group":id}`, `{"use":"main"}` or `{"use":"none"}`; if not recognized, press the default. */
+/** A usage in `uses`: `{"use":"model","config":id}`, [`{"use":"group","group":id}`, `{"use":"main"}`, or `{"use":"none"}`; If you don't recognize it, use default. */
 internal fun ProviderStore.choicesOf(o: JsonObject): RoleChoices {
     fun choice(role: ModelRole): RoleChoice? {
         val c = runCatching { o[role.name]?.jsonObject }.getOrNull() ?: return null

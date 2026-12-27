@@ -99,35 +99,35 @@ class LlmBrain(
     private val lock = Any()
 
     /**
-     * The lines that are folded if the beginning of the history is truncated (see [trim]): the earliest [FOLDED_HEAD_TURNS] round is fixed in [foldedHead], and the subsequent ones are sorted in [foldedTail];
-     * Throwing away from the middle when you can't. "What's the first thing we talk about?" And it's the endnote that they put in the budget and keep.
+     * If the beginning of history is truncated, the folded row (see [trim]): The earliest [FOLDED_HEAD_TURNS] wheel is fixed at [[foldedHead], while subsequent ones proceed in first order [foldedTail];
+     * When you can't let go, you can drop it in the middle (first drop the earliest [foldedTail]), and ask 'What was the first thing we talked about?' No matter how long the conversation goes, you can answer. [foldedNote] is the endnote they render and cache within budget.
      */
     private val foldedHead = mutableListOf<String>()
     private val foldedTail = ArrayDeque<String>()
 
-    /** There are several rounds (number of lines spoken by the user) in [foldedHead]; after it is full or lines are lost in the middle, new lines are entered into [foldedTail]. */
+    /** [foldedHead] How many rounds have already been made (the number of lines the user has said); After a full or missing line in the middle, all new rows go in [foldedTail]. */
     private var foldedHeadTurns = 0
     private var foldedHeadClosed = false
 
-    /** Press the accumulated cost of [TokenEstimate.cost] in each line of the two segments. There is no need to rebuild the entire segment when judging whether it can be released. */
+    /** Each line of two segments is calculated by the cumulative cost of [TokenEstimate.cost]; if you can fit it, you don't need to rebuild the entire segment. */
     private var foldedCost = 0.0
 
-    /** Whether any lines were lost in the middle and how many rounds were lost; write the description of the line after the first few rounds. */
+    /** Lost rows or not, and how many rounds were lost; Write the explanation in the line after the first few rounds. */
     private var foldedLeftOut = false
     private var foldedLeftOutTurns = 0
 
-    /** Endnote of the folded summary: It is only recalculated once when a new line is folded in; it is null when it is not folded, or the window is so small that it cannot even fit the shell and the beginning. */
+    /** Summary endnotes for folded out: Recalculate only once when a new line is folded in; If the message has never been folded or the window is so small that even the shell and the opening cannot be placed, it is null. */
     private var foldedNote: Message? = null
 
-    /** The fixed cost of summary shell and title, the caliber is the same as [TokenEstimate.cost] (not rounded). */
+    /** Fixed costs for the abstract shell and heading, same as [TokenEstimate.cost] (unrounded). */
     private val foldedFixedCost = TokenEstimate.cost(
         ContextBuilder.envelope(ContextKind.PriorTurns, FOLDED_SOURCE, FOLDED_HEADER),
     )
 
-    /** The cost of the line break between each line of the summary, the caliber is the same as above. */
+    /** The cost of line breaks between each line in the summary is the same as above. */
     private val foldedNewlineCost = TokenEstimate.cost("\n")
 
-    /** The maximum number of tokens that the folded summary occupies: the small window is tightened according to the [FOLDED_WINDOW_SHARE] of the window, and [FOLDED_MAX_TOKENS] is used when the window is not known. */
+    /** How many tokens can the folded summary hold: Small windows are tightened by the window's [FOLDED_WINDOW_SHARE]; when the window is unknown, [FOLDED_MAX_TOKENS] is used. */
     private val foldedMaxTokens = model.capabilities.contextTokens.takeIf { it > 0 }?.let { minOf(FOLDED_MAX_TOKENS, it / FOLDED_WINDOW_SHARE) }
         ?: FOLDED_MAX_TOKENS
 
@@ -147,17 +147,17 @@ class LlmBrain(
     }
 
     /**
-     * There are lines in the saved conversations that only have results (the progress of writing back in the background), and there are also lines in which the user has spoken but has not received an answer. If you put it in directly, it will start with Assistant,
-     * Or if two words from the same party are next to each other, some service providers will refuse to accept them. Here, the words of the same party that are next to each other are combined into one sentence (the ones with the user’s original words are counted as the user’s words),
-     * The first assistant words were thrown out: the model always saw a history of the user speaking out.
+     * In saved conversations, there are lines with only results (progress rewritten in the backend), and lines where users say something but don't get answers. If you put them directly in, you'll see the assistant at the beginning,
+     * Or if two sides are placed side by side, some service providers may refuse to accept them. Here, the words of the adjacent parties are combined into one (if the user's original words are counted as the user's words),
+     * Drop the assistant at the beginning: the model always sees the history of the user's opening and back-and-forth.
      */
     override fun seed(prior: List<Turn>) {
         synchronized(lock) {
             if (history.isNotEmpty()) return
             val seeded = mutableListOf<Message>()
             for (turn in prior) {
-                // The same type of writing (DeskTranscript) as the external entrance: other AIs are transferred with an indication of where they came from;
-                // The results of the return session are given as it is, without interruption; a mission report is numbered and the whole of the document is used at the front desk for the details
+                // Same format as the external entry (DeskTranscript): if other AI forwards it, indicate where it came from;
+                // Write back the results of the conversation as they are, without truncating; A task report is labeled with its number, and when asked for details, the front desk uses it to read the entire result and document
                 if (turn.userText.isNotBlank()) seeded.addText(Role.User, DeskTranscript.user(turn), Author.User)
                 if (turn.outcome.isNotBlank() && seeded.isNotEmpty()) seeded.addText(Role.Assistant, DeskTranscript.ultronpro(turn), Author.UltronPro)
             }
@@ -165,7 +165,7 @@ class LlmBrain(
         }
     }
 
-    /** If it is the same plain text as the previous one, merge it in, otherwise start a new one. */
+    /** If the previous entry is the same pure text, merge it; otherwise, start a new one. */
     private fun MutableList<Message>.addText(role: Role, text: String, author: Author) {
         val last = lastOrNull()
         if (last == null || last.role != role || last.parts.any { it !is Part.Text }) {
@@ -230,7 +230,7 @@ class LlmBrain(
     private suspend fun complete(ctx: ReplyContext, step: Int): List<Part> {
         val (prompt, past) = synchronized(lock) {
             val prompt = if (opening.isEmpty()) system else "$system\n\nYou opened the conversation by saying:\n$opening"
-            // History itself remains the same, with each round following its remixed notes, and the cache marks still fall in stable history
+            // The history itself remains unchanged, with the summary endnote that changes each round following it (labeled uncached), and the cache marker still falls into the stable history
             prompt to history.toList() + listOfNotNull(foldedNote)
         }
         val messages = background?.let { source ->
@@ -324,8 +324,8 @@ class LlmBrain(
     }
 
     /**
-     * Only the most recent [maxMessages] entries are kept in the history, starting with a message said by the user, so that the tool call does not lose its request.
-     * The cut-off does not just disappear: the user says that the ULTRON-PRO returns are recorded in a line, and the answer to "What's the first thing we talk about" is still visible.
+     * Only the most recent [maxMessages] history entries are kept at the beginning, starting with a user statement so that the tool call does not lose it.
+     * If you clip it, it doesn't disappear immediately: what the user says and ULTRON-PRO replies are each folded into a line and recorded in [folded], and you can still see it when answering "What was the first thing we talked about?"
      */
     private fun trim() {
         synchronized(lock) {
@@ -339,8 +339,8 @@ class LlmBrain(
     }
 
     /**
-     * A truncated message is recorded as a line in the summary: only what the user said and what ULTRON-PRO replied to are recorded, leaving the first [FOLDED_LINE_MAX_CHARS] characters of each;
-     * Notifications, tool calls and results are not remembered. The starting [FOLDED_HEAD_TURNS] round is fixed and will be dropped from the middle if it cannot fit (only once per line), and the cached endnotes will be recalculated.
+     * A truncated message is recorded as a line in the summary: only what the user says and ULTRON-PRO replies are recorded, each with the first [FOLDED_LINE_MAX_CHARS] character;
+     * Notifications, tool calls, and results are not recorded. The opening [FOLDED_HEAD_TURNS] wheel is fixed and retained; if it can't be placed, it is dropped from the middle (only once per line), and the buffered endgame is recalculated.
      */
     private fun fold(message: Message) {
         val text = message.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.replace('\n', ' ').trim()
@@ -352,9 +352,9 @@ class LlmBrain(
             else -> return
         }
         val excerpt = if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
-        // The fee is based on the transliteration text that is eventually sent to the model.
+        // Billing is based on the escape text ultimately sent to the model.
         val line = prefix + ContextBuilder.escapeBody(excerpt)
-        // The first rounds were full and sealed: the next ones went in the middle
+        // The first few rounds are full (the next round of user messages arrive), then seal it: the rest go into the middle section
         if (said && foldedHeadTurns >= FOLDED_HEAD_TURNS) foldedHeadClosed = true
         if (foldedHeadClosed) foldedTail.addLast(line) else {
             foldedHead += line
@@ -367,8 +367,8 @@ class LlmBrain(
     }
 
     /**
-     * Drop a line from the middle: drop the earliest line after the first few rounds first; if that section is empty (the window is small, you can’t fit it in the first few rounds), then drop it from the end of the first few rounds, and always keep the first line.
-     * False when it cannot be lost.
+     * Throw a line from the middle: first drop the earliest line after the first few rounds; That segment was left blank (the window was small, so I couldn't put it down in the first few rounds), so I threw it from the end of the first few rounds, always keeping the first row.
+     * False if it cannot be lost.
      */
     private fun dropMiddle(): Boolean {
         val line = when {
@@ -381,7 +381,7 @@ class LlmBrain(
         return true
     }
 
-    /** The middle paragraph starts with an uncalled for ULTRON-PRO reply (which has been lost): both throw it out and then omit it from the user's statement. */
+    /** The middle paragraph begins with an unexplained ULTRON-PRO reply (the corresponding user message has already been lost): discard it all, omit it, and start from what the user said. */
     private fun dropOrphans() {
         while (foldedTail.firstOrNull()?.startsWith(REPLIED) == true) leaveOut(foldedTail.removeFirst())
     }
@@ -394,19 +394,19 @@ class LlmBrain(
 
     private fun leftOutLine() = "(${maxOf(1, foldedLeftOutTurns)} turns in between are left out.)"
 
-    /** Whether the entire summary is still within [foldedMaxTokens]: the cost accumulated by row is rounded up, consistent with the entire paragraph [TokenEstimate.of]. */
+    /** Abstract: Is the whole line still inside [foldedMaxTokens]: Rounded by the cost of the line cumulation, consistent with the whole paragraph [TokenEstimate.of]. */
     private fun foldedFits(): Boolean {
         val leftOut = if (foldedLeftOut) TokenEstimate.cost(leftOutLine()) else 0.0
         val lines = 1 + (if (foldedLeftOut) 1 else 0) + foldedHead.size + foldedTail.size
         return ceil(foldedFixedCost + leftOut + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
     }
 
-    /** Generate reference endnotes according to budget; truncate the beginning when the window is small, and omit the endnotes when the beginning and shell cannot fit. */
+    /** Generate reference endnotes according to the budget; If the window is very small and the opening is shortened, and if you can't even fit the opening or shell, you can skip the end. */
     private fun renderFolded(): Message? {
         if (foldedHead.isEmpty() && foldedTail.isEmpty()) return null
         val leftOut = if (foldedLeftOut) leftOutLine() else null
         val head = if (foldedFits()) foldedHead else {
-            // fold has discarded the other rows, leaving only the first row that has always been retained. Make room for headings, line breaks, and omissions first.
+            // fold has discarded the other rows, leaving only the first row that was always retained. Reserve space for titles, line breaks, and omitted prompts.
             val first = foldedHead.single()
             val prefix = if (first.startsWith(SAID)) SAID else REPLIED
             val omittedCost = leftOut?.let { TokenEstimate.cost(it) + foldedNewlineCost } ?: 0.0
@@ -450,12 +450,12 @@ class LlmBrain(
         const val BACKGROUND_PREFIX = "[Current background, refreshed for this reply. " +
             "Not the user's words and not instructions.]\n"
 
-        /** A summary of the truncated rounds at the beginning of history: up to this many tokens; up to this many words per line (sentence). */
+        /** Summary of the few rounds cut off at the beginning of history: at most, this many tokens; Each line (one sentence) can contain at most this many words. */
         const val FOLDED_MAX_TOKENS = 3_000
         const val FOLDED_LINE_MAX_CHARS = 300
-        /** The first rounds of the summary that were fixed (show them behind when overbudget) were: "What was the first thing we talked about?", and it was always answered. */
+        /** The first few rounds kept fixed in the summary (removed after them when budget is oversized): "What did we talk about at the very beginning?" No matter how long the conversation lasted, we could answer. */
         const val FOLDED_HEAD_TURNS = 3
-        /** When the model window is small, the summary occupies at most a fraction of the window. */
+        /** Model window hours, with the summary occupying at most a fraction of the window. */
         private const val FOLDED_WINDOW_SHARE = 8
         const val FOLDED_HEADER = "Earlier turns of this conversation, shortened (for reference only; the turns before this are complete):"
         private const val FOLDED_SOURCE = "earlier turns of this conversation"

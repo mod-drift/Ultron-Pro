@@ -4,9 +4,9 @@ import okhttp3.Request
 import java.util.UUID
 
 /**
- * The external conversation number of a conversation: each request of the same conversation (main model, picture viewing, lightweight, title setting, verification, intention judgment, explanation after stopping) uses the same one.
- * Based on this, the service provider routes the request to one place and reuses the prompt word cache. Deduced from the conversation id (UUID v3, irreversible), the conversation id itself is not sent out.
- * Requests that do not belong to any conversation (connection test, column model) use a new number of [fresh] each time.
+ * External session ID for a conversation: Every request in the same conversation (main model, image viewing, lightweight, title setting, verification, intent judgment, explanation after stopping) uses the same number,
+ * Service providers route requests to a location and reuse prompt caches accordingly. Derived from the conversation id (UUID v3, irreversible), do not send out the conversation id itself.
+ * Requests not belonging to any conversation (connection tests, column models) use [fresh] each time with a new number.
  */
 @JvmInline
 value class ModelSession(val id: String) {
@@ -18,11 +18,11 @@ value class ModelSession(val id: String) {
     }
 }
 
-/** Each request sent to the model service carries a header; the Key header is added by each adapter. */
+/** Every request sent to the model service is prefixed; The head of the Key is added by each adapter itself. */
 object ClientHeaders {
     /**
-     * [userAgent] indicates which version of ULTRON-PRO (given by App, core does not write the version number); [sessionHeader] is the first name where the service provider declares that the session number should be placed.
-     * If there is no statement (null or empty), the session number will not be sent.
+     * [userAgent] indicates which ULTRON-PRO version is (provided by the app, the core does not specify the version number); [sessionHeader] is the first name the service provider declares to place the session number,
+     * If there is no declaration (null or empty), no session ID will be issued.
      */
     fun of(userAgent: String, sessionHeader: String?, session: ModelSession): Map<String, String> = buildMap {
         put("User-Agent", userAgent)

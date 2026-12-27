@@ -19,8 +19,8 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.File
 
 /**
- * Description of a plugin tool:app Side by manifest Read it and hand it over. core。[name] It's a full name.(`plugin_<idGo ahead.>_<Toolname>`)。
- * [scriptDir]/[scriptPath] is the location of the script in the plug-in directory; [inputSchema] is the tool parameter schema given by the plug-in.
+ * Description of a plugin tool: The app side reads from the manifest and passes it to Core. [name] is the spelled full name ('plugin_<ID goes to the dot>_<Tool name>').
+ * [scriptDir]/[scriptPath] is where the script is located in the plugin directory; [inputSchema] is the schema parameter given by the plugin.
  */
 data class PluginToolSpec(
     val name: String,
@@ -32,21 +32,21 @@ data class PluginToolSpec(
     val risk: Risk,
 )
 
-/** Run a plug-in script (run sh within the App process). [env] is an additional environment variable that needs to be added to the process environment. */
+/** Run a plugin script (run sh inside the app process). [env] is an additional environment variable to be added to the process environment. */
 interface ScriptRunner {
     suspend fun run(script: File, argsFile: File, env: Map<String, String>, timeoutMs: Long): ScriptResult
 
-    /** Write [stdin] into stdin of the script and read stdout as the result (used by prompt word hook); not supported by default. */
+    /** Write [stdin] into the script's stdin and read stdout as the result (used as a prompt hook); Not supported by default. */
     suspend fun runStdin(script: File, stdin: String, env: Map<String, String>, timeoutMs: Long): ScriptResult =
         ScriptResult(1, "", "stdin execution not supported", timedOut = false)
 }
 
-/** How the script looks after running: exit code, output, and whether there is a timeout or not. */
+/** Script finished: exit code, output, whether timeout was cut off. */
 data class ScriptResult(val exitCode: Int, val stdout: String, val stderr: String, val timedOut: Boolean)
 
 /**
- * Plug-in tool: Write parameter JSON into a temporary file, give it to [runner] to run the script, and then use the stdout (JSON) of the script as the result.
- * When the script does not exit, outputs non-JSON, or returns `ok:false`, it will become a clean failure and will never hang the task.
+ * Plugin tool: Write the JSON parameter into a temporary file, pass it to [runner] to run the script, and then use the script's stdout(JSON) as the result.
+ * Scripts that do not exit, output non-JSON, or return `ok:false` all result in clean failures; never let the task crash.
  */
 internal class PluginScriptTool(
     private val spec: PluginToolSpec,
@@ -83,7 +83,7 @@ internal class PluginScriptTool(
     }
 }
 
-/** Plug-in as an ability: no screen, no guard, no rhythm, just put your own tools into the task. */
+/** Plugins as a capability: no screen, no guards, no rhythm, only putting their tools into missions. */
 internal class PluginCapability(private val tools: List<AgentTool>) : Capability {
     override val id = "plugin"
     override fun status() = CapabilityStatus.Available

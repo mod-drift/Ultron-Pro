@@ -7,8 +7,8 @@ import android.net.Uri
 import com.wangzan101.ultronpro.task.ConfirmationNotifier
 
 /**
- * Identify the desktop and default browser according to system intent, without recognizing the brand or hard-coding the package name.
- * If any step cannot be found, an empty set will be returned/the package name will be rolled back: it will be folded and thus fail-open to avoid accidentally deleting steps.
+ * Recognize the desktop and default browser according to the system's intent, without recognizing brands or rigid package names.
+ * If any step cannot be found, it returns an empty set/rollback package name: Fold therefore fail-open, without accidentally deleting the step.
  */
 internal object TeachApps {
     fun launchers(context: Context): Set<String> = runCatching {

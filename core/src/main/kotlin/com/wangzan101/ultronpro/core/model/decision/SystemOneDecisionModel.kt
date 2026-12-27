@@ -34,9 +34,9 @@ class SystemOneDecisionModel(
     apiKey: String,
     private val model: String,
     http: OkHttpClient = NetProxy.shared.client(),
-    /** Get one from the key pool for each request; when there is no access to the pool, use the one given during construction. */
+    /** Each request is to take one key pool from the spot; If there is no pool, use the hand given during construction. */
     private val keySupplier: (() -> String?)? = null,
-    /** The results of each key are handed over to the key pool for accounting: rejected (429/401/403), cooled down or exhausted, replaced with another one and reissued, and restored to usable after successful use (see [KeyLedger]). */
+    /** The result of each key is submitted to the key pool for accounting: rejected (429/401/403) cooled down or exhausted, replaced with the next retransmission; successfully restored and usable (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
 ) : DecisionModel {

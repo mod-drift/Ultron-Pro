@@ -23,10 +23,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * How to draw a round in the dialogue that does not go through the front desk and is directly handed over to the task service (computer handed over, channel sent, scheduled tasks, capsules, browser page questions, small applications...),
- * As with the dispatch from the front desk: the bubble on the right hand (not the line above when typing on this page) and the next mission card ([TaskCard]),
- * The tasks that you need to deal with are in the card; when they are completed, they will be recorded in a row ([TaskDoneRow]), and the answers, reasons for not being completed, and explanations of the pauses will be in the gray blocks below ([TurnReply]).
- * Row keys are consistent with [chatItemKeys]: bubble `u`, interrupt `m<i>-<id>`, card `s`, answer being written `d`, answer `r`.
+ * A round of tasks without going through the front desk (computer handover, channel delivery, scheduled tasks, capsules, browser page questions, mini apps, ......) The way of drawing in dialogue,
+ * Just like what the front desk sent: if you hand it in, it's the bubble on the right (not the source of the line above when typing on this page), and a mission card below ([TaskCard]),
+ * The tasks you need to handle are in the card; After completing the harvest, one line ([[TaskDoneRow]), answers, reasons for not finishing, and explanations for stopping are recorded in the gray block below ([[TurnReply]).
+ * Line key matches [chatItemKeys]: bubble `u`, interjection `m<i>-<id>`, card `s`, the answer being written `d`, the answer `r`.
  */
 internal fun LazyListScope.directTurnHead(
     index: Int, ex: Exchange, conversationId: String?, title: String, vm: ChatViewModel, stage: Takeover.Stage,
@@ -36,7 +36,7 @@ internal fun LazyListScope.directTurnHead(
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
             Column {
                 val runId = ex.recordedRun
-                // The running records are ready to run and write down the sponsors: read them in a second, read them again
+                // Only after the run is ready is the initiator written: If you can't read it during the process, read it again after a while, and read it again after it's done
                 val active = ex.status.isActive()
                 val origin by produceState<String?>(null, runId, active) {
                     val id = runId ?: return@produceState
@@ -63,17 +63,17 @@ internal fun LazyListScope.directTurnHead(
     }
 }
 
-/** When running, read the initiator in the running record at most how many times and how long should it take (it is written after the running preparation stage, which may take more than ten seconds). */
+/** During the process, read the initiator in the run record at most how many times and how long intervals are needed (written only after the start preparation phase, which may take over ten seconds). */
 private const val ORIGIN_READS = 60
 private const val ORIGIN_RETRY_MS = 1_000L
 
-/** In the title of the Kali question section, the name of this matter can contain at most this many words. */
+/** In the title of the card issue, this incident's name had at most this many characters. */
 private const val NEED_TITLE_CHARS = 14
 
-/** Draw the row of cards that are not to be drawn in this round: draw all those who are in process; only those who have actually run and have running records to see will receive a row (no notification of which round, etc.). */
+/** This round, the line of whether to draw cards or not: Draw all those currently working; Only those that have actually run and have running records are accepted as a line (there is no notification of the round). */
 internal fun directCardShown(ex: Exchange): Boolean = ex.status.isActive() || ex.recordedRun != null
 
-/** The initiator (`RunOrigin` lowercase name) recorded in the running record corresponds to the small source line in the bubble; those initiated on the mobile phone (capsule, browser, typing on this page) are not written. */
+/** The initiator (lowercase `RunOrigin` recorded in the operation log) corresponds to the small text in the bubble containing the source; Initiated on mobile phones (capsules, browsers, typing on this page) do not write them. */
 internal fun sourceLabel(origin: String?): Int? = when (origin) {
     RunOrigin.Mcp.name.lowercase() -> R.string.chat_source_mcp
     RunOrigin.Channel.name.lowercase() -> R.string.chat_source_channel
@@ -81,7 +81,7 @@ internal fun sourceLabel(origin: String?): Int? = when (origin) {
     else -> null
 }
 
-/** Which stage is counted on the task card at this moment in this round (the same as the front desk thing). */
+/** Which stage does this round count as on the mission card (same as the front desk matters)? */
 internal fun directPhase(status: ExchangeStatus): DeskTaskPhase = when (status) {
     ExchangeStatus.Working -> DeskTaskPhase.Running
     is ExchangeStatus.Queued -> DeskTaskPhase.Queued
@@ -93,8 +93,8 @@ internal fun directPhase(status: ExchangeStatus): DeskTaskPhase = when (status) 
 }
 
 /**
- * Cards for the current round: the steps are the things actually done in this round ([deskActionSteps]); when you want to deal with it, the card is the same as the front desk problem card
- * (Answer, agree once, take over, click continue, unlock), the button acts on the task running in this conversation.
+ * Cards for the current round: Steps are the actual actions done in that round ([deskActionSteps]); When you need to handle it, the card is in the same area as the front-end problem card
+ * (Answer, agree once, take over, click continue, unlock). The button applies to the quest in this dialogue.
  */
 @Composable
 private fun DirectTaskCard(
@@ -121,11 +121,11 @@ private fun DirectTaskCard(
     )
 }
 
-/** The part of the card that you need to deal with: the question is asked on the front desk question card ([DeskNeedCard]), and the same button is used for taking over, agreeing, and pausing ([NeedStatusCard]). */
+/** The section in the card you want to handle: the question goes to the front desk ([DeskNeedCard]), and the same button ([NeedStatusCard]) is used to take over, agree, and pause. */
 @Composable
 private fun DirectNeed(status: ExchangeStatus, fullTitle: String, conversationId: String?, stage: Takeover.Stage, vm: ChatViewModel) {
     val ops = NeedOps.of(vm)
-    // The name is on the card; the title of the question is only a short name (the last few are the whole words, the whole text will squeeze the problem down)
+    // The name is on the card header; The title of the question section only includes a short name (the names of the following items are full sentences; writing them all would push the question down).
     val title = if (fullTitle.length > NEED_TITLE_CHARS) fullTitle.take(NEED_TITLE_CHARS - 1).trimEnd() + "…" else fullTitle
     when (status) {
         is ExchangeStatus.NeedsInput -> {
@@ -143,7 +143,7 @@ private fun DirectNeed(status: ExchangeStatus, fullTitle: String, conversationId
     }
 }
 
-/** The name on the card: The first part of this dialogue uses the dialogue title (if it is picked up), and the subsequent parts use the first line of their respective sentences. */
+/** Name on the card: The first item in this dialogue uses the dialogue title (if ready), and the rest of the item uses the first line of its own sentence. */
 internal fun directTitle(exchanges: List<Exchange>, index: Int, conversationTitle: String?): String {
     val ex = exchanges[index]
     val first = exchanges.indexOfFirst { it.deskReply == null && it.goal.isNotBlank() }

@@ -9,21 +9,21 @@ import kotlin.math.roundToLong
 import kotlin.random.Random
 
 /**
- * Rhythm of mobile phone gestures: pause before placing your finger, tap and hold for varying lengths of time, placement point slightly deviated near the center of the element (always within the element),
- * Slide along a short arc, first accelerating and then decelerating, with the duration floating around a given value. All durations and amplitudes have upper and lower limits ([Limits]), so the total duration of an action is bounded.
- * [Instant] does not add any pauses, deviations and radians, and the duration is the same as before (click [TAP_MS], double-click the interval [DOUBLE_TAP_GAP_MS], slide to walk in a straight line at a constant speed for the given duration).
+ * Rhythm of phone gestures: pause before your finger lands, tap and hold for varying lengths, place near the center of the element slightly offset (always inside the element),
+ * Slide along a short arc, accelerate first, then decelerate, and the duration fluctuates around a set value. All durations and amplitudes have upper and lower limits ([Limits]), so the total duration of a single action is bounded.
+ * [Instant] No pauses, deviations, or radians are added; the duration remains the same as before (tap [TAP_MS], double-click the interval [DOUBLE_TAP_GAP_MS], slide to move straight lines at a constant speed for the set duration).
  */
 class GesturePacing(private val random: Random?, val limits: Limits = Limits()) {
     /**
-     * Upper and lower limits. The unit of duration is milliseconds, and the unit of distance is pixels.
-     * [approachMs]: Pause before the finger falls; [pressMs]: Click and hold; [doublePressMs] / [doubleGapMs]: Double-click each press and hold, between two clicks
-     * (The system recognizes that the interval between double-clicks is 40-300 milliseconds); [jitterFraction] / [maxJitterPx] / [minJitterSpanPx]: When clicking on an element, the landing point is off-center
-     * Does not exceed this ratio of the element width (height) and so many pixels, and is not biased in the narrower (shorter) direction than [minJitterSpanPx]; [pointJitterPx]: deviation when pressing the coordinate point;
-     * [durationJitter]: The proportion of the sliding duration floating up and down; [holdStretch]: Press and hold in place (the starting and end points are almost coincident, such as long pressing) only lengthen, not shorten, up to this ratio;
-     * [stillPx]: If the start and end points are less than this far apart, it counts as holding down; [bowFraction] / [maxBowPx]: The maximum deviation of the arc from the straight line;
-     * [sampleMs]: The time interval between two adjacent points when the finger moves; [maxPoints]: A maximum of so many points in one stroke;
-     * [dragMs]: A slide that is not shorter than this length is used as a slow drag, and the end decelerates to a stop and does not drag when you let go; a shorter slide is used as a fast slide, and the speed when you let go is [flingEndSpeed] times the average speed
-     * (The release speed is equivalent to the previous constant sliding speed, and the rolling distance remains unchanged).
+     * Upper and lower limits. Duration: milliseconds, distance per pixel.
+     * [approachMs]: a pause before the finger falls; [pressMs]: Click and hold; [doublePressMs] / [doubleGapMs]: Double-click to hold each and between two taps
+     * (The system recognizes double taps with intervals of 40–300 milliseconds); [jitterFraction] / [[maxJitterPx] / [minJitterSpanPx]: The point of the element is off-center
+     * The ratio not exceeding the element's width (height) and the number of pixels is not biased from the direction narrower (shorter) than [minJitterSpanPx]; [pointJitterPx]: Deviation when using coordinate points;
+     * [durationJitter]: The proportion of the sliding duration fluctuates up and down; [holdStretch]: hold in place (the start and end points almost coincide, such as long pressing) only lengthen, not shorten, up to this ratio;
+     * [stillPx]: If the start and end points are less than this far, it counts as holding the position in place; [bowFraction] / [maxBowPx]: The maximum deviation of the arc from the straight line;
+     * [sampleMs]: The time interval between two adjacent points when the finger moves; [maxPoints]: At most this many points in one stroke;
+     * [dragMs]: Sliding for a duration longer than this is considered slow drag; at the end, when slowing down to stopping or releasing, do not shake; Shorter speeds when letting go are [flingEndSpeed] times the average speed
+     * (The release speed is similar to the previous steady sliding motion, with the rolling distance unchanged.)
      */
     data class Limits(
         val approachMs: LongRange = 30L..120L,
@@ -45,10 +45,10 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
         val flingEndSpeed: ClosedFloatingPointRange<Double> = 0.9..1.0,
     )
 
-    /** A point in a stroke: relative falling time [t] milliseconds when the finger is at ([x], [y]). */
+    /** A point in a stroke: relative to the falling moment [t] milliseconds, the finger is at ([[x],[[y]). */
     data class Point(val x: Double, val y: Double, val t: Long)
 
-    /** One stroke: the point from pressing to lifting (the first t is 0, the last one is the moment and position of lifting). */
+    /** One stroke: the point from pressing to lifting (the first t is 0, the last is the moment and position of lifting). */
     data class Stroke(val points: List<Point>) {
         val durationMs: Long get() = points.last().t
     }
@@ -64,8 +64,8 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
     private fun pick(r: LongRange, instant: Long): Long = random?.let { Pace.pick(it, r) } ?: instant
 
     /**
-     * The landing point when point element ([left],[top])–([right],[bottom]) (right and bottom are not included): near the center (rounded like Rect.centerX/centerY),
-     * The deviation does not exceed the [Limits.jitterFraction] and [Limits.maxJitterPx] of the width (height), more towards the center; there is no deviation in the narrow direction. The placement point is always in the element.
+     * The placement point of the point element ([left],[top])–([right],[bottom]) (excluding right and bottom): near the center (rounded like Rect.centerX/centerY),
+     * Deviations from the width (height) of [Limits.jitterFraction] and [Limits.maxJitterPx], with more toward the center; The narrow direction is not off. The focus is always in the elements.
      */
     fun within(left: Int, top: Int, right: Int, bottom: Int): Pair<Int, Int> {
         val cx = (left + right) shr 1
@@ -76,27 +76,27 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
             (cy + offset(r, reach(bottom - top))).coerceIn(top, maxOf(top, bottom - 1))
     }
 
-    /** The landing point when pressing the coordinate point: within [Limits.pointJitterPx] near the given point (less than 1dp, the point will not deflect to other controls); the coordinate is not less than 0. */
+    /** Landing point when using coordinate points: within [Limits.pointJitterPx] near the given point (less than 1dp, the point will not deviate to other controls); Coordinates not less than 0. */
     fun near(x: Int, y: Int): Pair<Int, Int> {
         val r = random ?: return x to y
         return (x + offset(r, limits.pointJitterPx)).coerceAtLeast(0) to (y + offset(r, limits.pointJitterPx)).coerceAtLeast(0)
     }
 
-    //The sum of two uniform numbers (triangular distribution): most of them fall near the center, no more than ±reach
+    // Sum of two uniform numbers (triangular distribution): most near the center, not exceeding ± reach
     private fun offset(r: Random, reach: Int): Int =
         if (reach <= 0) 0 else ((r.nextDouble() + r.nextDouble() - 1.0) * reach).roundToInt().coerceIn(-reach, reach)
 
-    /** Length of gestures (without [stroke] line points) moving together: Floating [Limits.durationJitter] above and below the given value. */
+    /** Duration of gestures with several fingers moving simultaneously (without [stroke] points): The given value fluctuates up and down [Limits.durationJitter]. */
     fun duration(durationMs: Long): Long {
         val r = random ?: return durationMs
         return (durationMs * (1 + r.nextDouble(-limits.durationJitter, limits.durationJitter))).roundToLong().coerceAtLeast(1)
     }
 
     /**
-     * Move one finger along [path] (at least two points) by [durationMs] left and right. The starting point and end point remain unchanged; when [bow] is true, a short arc is taken between the two points.
-     * (Only for two-point paths, multi-point paths are drawn by the caller, follow them). [bounds] When given (width, height), the points are all sandwiched within the screen.
-     * When the start and end points almost overlap, press and hold in place: there is only the start and end points, and the duration is only lengthened but not shortened (long pressing is still long enough).
-     * [Instant]: The point is [path], and the time is allocated uniformly according to the length of the path, and the duration is exactly [durationMs].
+     * A finger follows a stroke to the left or right of [path] (at least two dots). The start and end points remain unchanged; When [bow] is true, a short arc is drawn between two points
+     * (Only for the paths of two points; multi-point paths are drawn by the caller and follow accordingly.) [bounds] When (width, height) is given, all points are sandwiched inside the screen.
+     * When the start and end points almost coincide, press and hold in place: only the start and end points, with the duration only increasing and not shortening (holding still lasts long enough).
+     * [Instant]: The point is [path], and time is allocated at a constant speed according to the length of the path, with the duration exactly [durationMs].
      */
     fun stroke(path: List<Pair<Double, Double>>, durationMs: Long, bow: Boolean = false, bounds: Pair<Int, Int>? = null): Stroke {
         require(path.size >= 2) { "a stroke needs at least two points" }
@@ -131,21 +131,21 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
     }
 
     companion object {
-        /** The duration of the tap and hold when no rhythm is added. */
+        /** Tap and hold for the duration when no rhythm is added. */
         const val TAP_MS = 50L
 
-        /** Divide the arc into so many small segments and then take points according to time. */
+        /** Split the arc into so many small segments and then select points according to timing. */
         private const val CURVE_SEGMENTS = 32
 
-        /** No pauses, deviations and radians. */
+        /** No pauses, deviations, or radians. */
         val Instant = GesturePacing(null)
 
-        /** Like the rhythm of a human hand; [random] can be replaced with a fixed seed (test). */
+        /** Like the rhythm of human hands; [random] Can be replaced with fixed seeds (testing). */
         fun human(random: Random = Random.Default, limits: Limits = Limits()) = GesturePacing(random, limits)
 
         /**
-         * The proportion of distance traveled when time reaches [u](0..1): three Hermites, starting speed 0, ending speed is [endSpeed] times the average speed (monotonic between 0..3).
-         * When [endSpeed] is 0, the two ends are slow and the middle is fast, stop and then raise your hand; when it is 1, let go at the same speed as a constant speed.
+         * Proportion of distance traveled when time reaches [u] (0:1): Three Hermites, starting speed 0, finishing speed [endSpeed] times the average speed (monotonic between 0:3).
+         * [endSpeed] When set to 0, both ends are slow, the middle is fast, stopping steadily before raising the hand; When set to 1, release speed is the same as steady speed.
          */
         internal fun progress(u: Double, endSpeed: Double): Double {
             val u2 = u * u
@@ -161,7 +161,7 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
             return out
         }
 
-        /** The position when walking [s] along the polyline. */
+        /** The position when walking along the polyline [s]. */
         private fun at(path: List<Pair<Double, Double>>, cum: DoubleArray, s: Double): Pair<Double, Double> {
             var i = 1
             while (i < path.size - 1 && cum[i] < s) i++
@@ -172,7 +172,7 @@ class GesturePacing(private val random: Random?, val limits: Limits = Limits()) 
             return x0 + (x1 - x0) * f to y0 + (y1 - y0) * f
         }
 
-        /** A stroke without rhythm: at a given point, time is distributed at a uniform speed according to the distance (the same as the system walking at a uniform speed along a path). */
+        /** A stroke without rhythm: this is a given point, where time is distributed at a constant speed along a path (just like a system moving at a constant speed along a single path). */
         private fun uniform(path: List<Pair<Double, Double>>, total: Long): List<Point> {
             val cum = cumulative(path)
             val length = cum.last()

@@ -77,10 +77,10 @@ import kotlinx.serialization.json.put
 import java.time.ZoneId
 import com.wangzan101.ultronpro.core.screen.user.UserScreenSource
 
-/** Take another look after finishing the batch: the content and the screen are at the same time. */
+/** Another look after finishing: the content and the image are at the same moment. */
 internal fun batchViewNote(content: String) = Feedback.format("batch_view_note", "screen" to content)
 
-/** After the progress block is taken out, the remaining text remains as a helper message; the call and its private data are retained as is. */
+/** After removing the progress block, the rest of the text remains as an assistant message; Calls and their private data are preserved as-is. */
 internal fun cleanReplyParts(parts: List<Part>, text: String): List<Part> {
     var textWritten = false
     return parts.mapNotNull { part ->
@@ -92,19 +92,19 @@ internal fun cleanReplyParts(parts: List<Part>, text: String): List<Part> {
 }
 
 private val MEMORY_VERBS = setOf(Verb.MemorySearch, Verb.MemorySave, Verb.MemoryEdit)
-/** Check local memory and skill data, and records of previous rounds: these calls will not open the app or website, and are not considered actions. */
+/** Check local memory and skill data, as well as records from previous rounds: these calls won't open the app or website, so it's not considered hands-on. */
 private val DISCUSSION_LOOKUP_VERBS = setOf(Verb.MemorySearch, Verb.KnowledgeSearch, Verb.KnowledgeRead, Verb.SkillSearch, Verb.SkillRead, Verb.HistoryRead, Verb.NoticesRead)
 
 /**
- * Drive the " Model Zip Tool" cycle, only for scheduling: ask the "[ModelCaller]" to the "[ActionExecutor]" portal
- * Determine reminders, suggestions and endings according to policies ([TurnPolicy], [StopRules], [StuckAdvice], [NoticePolicy]) → write them into history.
- * Ending: The reply without tool call is the final answer to the user (for verification, see [AnswerReview], the source is found in the evidence ledger by the code);
- * The text you write on call is a progress statement. It is not done. It is asked, and it is done by the user
- * ask_user, hand_to_user. Only empty replies (or replies truncated by the output limit) will be reminded, and only once.
- * Only the first tool call is executed in each round. The write operation is preceded by [gate] (it is suspended when the preconditions of the ability are not met, such as the mobile phone lock screen), and the guard conclusion is put into the guard field of the tool result.
- * Use setWaiting to report the reason before the gate is suspended ([TaskState.Held] given by the ability), and pass null when releasing;
- * During the waiting period, the status will be displayed to the outside world, and Running will be restored after the end.
- * The running process is handed over to [sink] with [RunEvent] (desensitized, large fields truncated), and the saved screen is handed over to [RunSink.media].
+ * Drive the loop of the "Model ↔ Tool" and only schedule it: ask the model ([ModelCaller]) → pass execution entry ([[ActionExecutor]) →
+ * Decide reminders, suggestions, and endings according to strategy ([[TurnPolicy], [[[StopRules], [[StuckAdvice], [[NoticePolicy]) Write reminders, suggestions, and endings → into history.
+ * Conclusion: Replies without tool calls are the final answer to the user (check [AnswerReview], source from code in the evidence ledger);
+ * The text written on call is the progress note ([TaskState.Running.narration]). If you can't succeed, you have to ask the user, have the user do it themselves, and go their separate end_not_done.
+ * ask_user、hand_to_user。 Only empty replies (or replies truncated by output limits) will be notified, and only once.
+ * Each round only executes the first tool call, writes the operation before [gate] (which hangs if the prerequisite of the ability is not met, such as phone lock screen), and the guard conclusion is placed in the guard field of the tool result.
+ * Before gate suspends, use setWaiting to report the reason (the capability gives [TaskState.Held]), and pass null when releasing;
+ * This status is displayed externally during the waiting period, and Running resumes after finishing.
+ * The execution process is handed over to [[RunEvent] to [sink] (already desensitized, large fields truncated), and the saved footage is handed over via [RunSink.media].
  */
 class AgentLoop(
     internal val model: ChatModel,
@@ -113,104 +113,104 @@ class AgentLoop(
     internal val maxSteps: Int = DEFAULT_MAX_STEPS,
     internal val gate: suspend (setWaiting: (TaskState?) -> Unit) -> Unit = {},
     internal val knowledge: KnowledgeStore? = null,
-    /** The screen image (page structure) of each App; if it is null, it will not be injected. When entering an app with pictures, it will be given along with APP.md. */
+    /** Screen images (page structure) of each app; Do not inject when null. When entering an app with images, it is given along with the APP.md. */
     internal val screenMaps: ScreenMapStore? = null,
     sink: RunSink = RunSink.NONE,
-    /** The installed App (package name, display name) is only used to select reference materials according to the task text; if it cannot be obtained, it will be processed as an empty list. */
+    /** Apps installed (package name, display name), only used to select reference materials by task text; If not available, treat as an empty list. */
     internal val installedApps: suspend () -> List<Pair<String, String>> = { emptyList() },
-    /** Ask the system which App is responsible for a certain category (calculator, calendar...) on this mobile phone. Start selecting Apps (see [AppCandidates]); if it is null, only search by display name. */
+    /** Ask the system to be responsible for a certain type of phone (calculator, calendar, ......) Which app is the one, and at the start, it is used as a candidate for the app (see [AppCandidates]); When null, search only by display name. */
     internal val appKinds: AppKindLookup? = null,
-    /** Before the final answer is handed over, independent verification is requested based on risk (see [AnswerReview]); when it is null, only literal verification will be done (the product path must be given). */
+    /** Final responses to independent verification requested before handing over and based on risk (see [AnswerReview]); When null, only perform literal checks (product path must be provided). */
     internal val verifier: Verifier? = null,
-    /** Payment confirmation level; the independent execution path passes null and does not provide request_confirmation to the model. */
+    /** Payment confirmation checkpoints; Runs the path autonomously with null and does not provide request_confirmation to the model. */
     internal val confirmations: ConfirmationGate? = ConfirmationGate(),
-    /** Ask / Autonomous (if you switch to Autonomous in the middle, follow it from the next step); Default query. */
+    /** Inquiry / Autonomy (if switching to autonomy midway, start from the next step); Default query. */
     internal val approvals: ApprovalSettings = ApprovalSettings.ASK,
-    /** The time limit for waiting for the user to confirm the response, then press disagree; if it is null, keep waiting (testing). */
+    /** Wait for the user to respond and confirm the time limit; at that time, disagree will be considered; Wait continuously when null (test). */
     confirmTimeoutMs: Long? = null,
-    /** ULTRON-PRO owns its own package name: The writing operation on it does not work. */
+    /** ULTRON-PRO's own package name: Do not perform write operations on it. */
     internal val selfPackage: String? = null,
-    /** The time limit for waiting for the user to answer the follow-up question (ambiguous question between ask_user and before starting work); the timing is based on the clock of the coroutine scheduler, and virtual time is used in the test. */
+    /** Follow-up questions (ask_user and ambiguity issues before work starts), etc. user response time limits; Timer uses the clock of the coroutine scheduler, and virtual time is used in testing. */
     inputTimeoutMs: Long = DEFAULT_INPUT_TIMEOUT_MS,
-    /** The fact that the channel was chosen gave a line of "available channels" just at the beginning of the mission. */
+    /** Facts for choosing a channel; It was given a line of "available channels" right at the beginning of the task. */
     internal val channelFacts: (suspend () -> ChannelFacts)? = null,
-    /** Speed up switch; fully off by default. */
+    /** Speed boost switch; Default is all off. */
     val flags: SpeedFlags = SpeedFlags.OFF,
-    /** Event time and clock used for elapsed time; replaced with fake clock in test. */
+    /** Event time and time-consuming clocks; In testing, switch to a fake clock. */
     internal val clock: () -> Long = System::currentTimeMillis,
-    /** Large and small model division of labor; only used when flags.lightSteps is turned on. */
+    /** Division of labor between large and small models; Only used when flags.lightSteps is open. */
     router: ModelRouter? = null,
-    /** The model (lightweight model) used in the planning task stage ([stages]); null uses the main model. */
+    /** Planning the model used in the task phase ([stages]) (lightweight model); null uses the master model. */
     internal val stagePlanner: ChatModel? = null,
-    /** Route matching for experience replay; only used when flags.replay is turned on. */
+    /** Route matching for experience replays; Only used when flags.replay is open. */
     routes: RouteMatcher? = null,
-    /** Skill directory (including personal skills); all skills are listed at the beginning of the task, and several App/site knowledge indexes are given according to the target. No index will be given when null or [recommendSkills] is off. */
+    /** Skill catalog (including individual skills); At the start of the task, list all skills and index several app/site knowledge items according to the target. Do not index when closed as null or [recommendSkills]. */
     internal val skills: GuideCatalog? = null,
     internal val recommendSkills: Boolean = true,
-    /** Memory; when it is null (or the main switch is turned off), no retrieval, no injection, and no memory_* tools are provided. */
+    /** Memory; Do not retrieve, inject, or provide memory_* tools when null (or the master switch is off). */
     internal val memory: MemoryStore? = null,
     /** The local time in the runtime state is written according to this time zone. */
     internal val zone: ZoneId = ZoneId.systemDefault(),
-    /** Retry when the model call encounters a temporary failure (current limiting, 5xx, network). */
+    /** Retries when model calls encounter temporary failures (rate limiting, 5xx, network). */
     retry: RetryPolicy = RetryPolicy(),
-    /** Replies without calls are accepted when asked once before the final answer (see [BeforeAccept]); accepted by default. The last round after the number of steps is used up is not asked. */
+    /** Accept replies without a call and ask once before the final answer (see [BeforeAccept]); Accepted by default. After the steps are used up, the final round is not asked. */
     internal val beforeAccept: suspend (answer: String) -> BeforeAccept = { BeforeAccept.Accept },
     internal val interaction: Interaction = LocalInteraction,
     internal val profileSnapshot: List<ProfileEntry> = emptyList(),
     internal val autonomous: Boolean = false,
-    /** The active ability is saved from the notification and is qualified to be brought into this mission (see [com.wangzan101.ultronpro.core.proactive.ObservedContext]); if not null. */
+    /** The part where the initiative is saved from notifications and qualified to carry into this mission (see [com.wangzan101.ultronpro.core.proactive.ObservedContext]); Not null. */
     internal val observed: String? = null,
-    /** Supplementary notes (background and sorting) to the front desk assignments; text in ULTRON-PRO, not in the original user ([utterances]). No null. */
+    /** Additional notes (background and summary) attached when handing out front desk activities; Enter the context using ULTRON-PRO's description, not the user's original words ([utterances]). Not null. */
     internal val deskNote: String? = null,
-    /** The user in the live front-office conversation said that it was only a quote ( "Remember that address") for memory, skills, not the context. */
+    /** In the front desk chat of the dispatch activity, users themselves have said: quotes used only for recognizing memories and skills ("remember that address just now"), without entering the context. */
     internal val deskWords: List<String> = emptyList(),
-    /** The initial mini application index (see [com.wangzan101.ultronpro.core.miniapp.MiniAppIndex]), which is taken by the caller according to the source; if not, it is null. */
+    /** The small application index at the start (see [com.wangzan101.ultronpro.core.miniapp.MiniAppIndex]) is selected by the caller according to the source; Not null. */
     internal val miniapps: String? = null,
-    /** The interactive interface enables visible text flow; evaluation and background calls maintain the original request format. */
+    /** Interactive interface enables visible text flow; Reviews and background calls preserve the original request format. */
     internal val streamReplies: Boolean = false,
-    /** The screen sent by the user in this conversation (see [UserScreenTurns]); if not, the line with the screen is given to the model as it is. */
+    /** The screen sent by the user in this conversation (see [UserScreenTurns]); When there is no screen, the line with the screen is given to the model as is. */
     internal val userScreens: UserScreenSource? = null,
-    /** The evaluation can retain the old closing verification; the interactive product observes the results from the execution process, and the closing only sorts out the sources. */
+    /** Reviews can retain the old final verification; Interactive products are observed during execution, and the final summary only summarizes the source. */
     internal val reviewFinalAnswer: Boolean = true,
-    /** The interval between two consecutive external actions (send, submit) on the same website or App; the default is not equal. */
+    /** The interval between two consecutive external actions (sending, submitting) within the same website or app; Default is not equal. */
     internal val outwardPacing: OutwardPacing = OutwardPacing.Off,
     /** The backup chain of the main model. */
     internal val modelFallbacks: List<ChatModel> = emptyList(),
     internal val trace: RunTrace? = null,
-    /** Plug-in prompt word hook: The assembled system prompt word is sent before the model; when it is null, it is sent as it is. */
+    /** Plugin prompt hook: the assembled system prompt sends the model past it; Issue as is when null. */
     internal val promptTransform: (suspend (String) -> String)? = null,
-    /** The personality used in this round (name·revision number); is only written into the running record and does not participate in prompt word assembly. No personality is null. */
+    /** Personality used in this round (name · revision number); Only write to the runtime record, do not participate in prompt assembly. No personality is null. */
     internal val personaLabel: String? = null,
     internal val stages: TaskStages? = null,
 ) {
     init {
         require(maxSteps > 0) { "maxSteps must be positive" }
-        // Only when you're on the backplay can you pick up the target element and anchor before writing
+        // Only when playback is enabled will the target element and anchor point be retrieved before writing operations
         tools.captureTargets = flags.replay
         tools.observeMcpCalls(::showMcpCall)
     }
 
-    /** Running records: written in order of cause and effect (see [RecordOrder]). */
+    /** Operation records: written in causal order (see [RecordOrder]). */
     val events = RunEventBus().also { bus ->
         bus.subscribe(sink)
         trace?.let { bus.subscribe(it) }
     }
     internal val sink = RecordOrder(events).also { order ->
-        // Every observation in the evidence book goes into the running record (after reading the results of the call it made)
+        // Each observation entered into the evidence ledger as is recorded (following the result of the call that was read).
         tools.observer = { record { order.observed(RunEvent.Observed.of(it)) } }
     }
 
     internal val caller = ModelCaller(model, tools, router, flags, retry, ::emit, ::now, autonomous, trace, modelFallbacks)
-    /** Context generator for this task (shell, budget, given references). */
+    /** Context generator for this task (shell, budget, references provided). */
     internal var ctx = ContextBuilder()
-    /** The screen sent by the user in this task (built at the start). */
+    /** The screen sent by the user in this task (created at the start of the game). */
     internal var screens: UserScreenTurns? = null
-    /** This time the original words look like when they are given to the model (replaced with instructions when using the screen, see [UserScreenTurns]); it is null before it starts. Determine the outcome and retrieve memory by clicking it to read. */
+    /** This time, the original words were given to the model (when wearing the screen, it was replaced with an explanation, see [UserScreenTurns]); Not yet started for null. Determine the ending, retrieve memories, and read it accordingly. */
     @Volatile var taskText: String? = null
         internal set
     /**
-     * The last sentence (opening words or plug-ins) that the user typed this time is in [ownWords]; the last sentence is followed when the plug-in is not typed (screened, only word selected).
-     * Click this for language prompts and language check of answers; citations for memory and skills are collected as [UserWords.said] (you will also recognize what he quoted as what you said).
+     * In the user's most recent sentence (opening remarks or interjections), the characters he typed this time are shown in [ownWords]; If you don't type in the interjection (only send the screen, select words), use the previous sentence.
+     * Language prompts and answers for language checks press it; The quotes for memories and skills are [UserWords.said] (and even recognizes the quotes from his own words).
      */
     internal var latestWords = ""
 
@@ -218,20 +218,20 @@ class AgentLoop(
     val state: StateFlow<TaskState> = _state.asStateFlow()
 
     @Volatile internal var usedMemory: List<String> = emptyList()
-    /** The entry number listed in the memory block of this task; read after the task ends. */
+    /** The item number listed in the memory block for this task; Read after the task ends. */
     val usedMemoryIds: List<String> get() = usedMemory
 
-    /** The mission started without the "from the notice" paragraph; read after the mission (not automatically extracting memories, not reading the running records, and also knowing). */
+    /** Did you bring the "Obtained from the Notice" segment when starting this mission? Read after the task ends (once you bring it, it won't automatically retrieve memories, so you don't need to read the run record to know it). */
     val carriedObserved: Boolean get() = observed != null
 
-    /** The ability groups really used in this mission (recorded in this round and pre-expanded at the beginning of the next round); read after the mission ends. */
+    /** Ability sets that were really used in this mission (counted as this round, the next round starts in advance); Read after the task ends. */
     val usedGroups: Set<String> get() = tools.used
 
-    /** What the user said this time (used for citation verification of memory_save and skill_save); collected as soon as it is given, only in memory and cleared at the beginning of each task. */
+    /** What the user said this time (for citation verification of memory_save and skill_save); Once given, collect them, only in memory, and start clearing each task. */
     internal val utterances get() = tools.utterances
 
     internal val user = UserExchange(tools, confirmations, confirmTimeoutMs, inputTimeoutMs, { utterances }, { _state.value = it }, ::emit, ::now)
-    /** The current agreement of the self-tool: the path to be answered by the user, the same tool, etc., is not divided into two steps. */
+    /** Immediate consent for the own tool: reuse the path the user answers, and wait for the same tool call, without splitting into two steps. */
     internal val askPort = object : AskPort {
         override suspend fun awaitAnswer(prompt: String, options: List<String>?) = user.awaitAnswer(prompt, options)
     }
@@ -239,31 +239,31 @@ class AgentLoop(
     internal val replay = routes?.let { RouteReplay(it, tools, ::awaitGate, { r -> gateState = r; _state.value = r }, ::emit, clock) }
 
     @Volatile internal var job: Job? = null
-    /** The interface state restored after locking the screen/taking away the level (current step, batch or playback). */
+    /** The interface state that reverts after locking the screen or waiting for a stolen level (current step, batch or replay). */
     @Volatile internal var gateState: TaskState = TaskState.Idle
     @Volatile internal var cancelRequested = false
-    /** The step at which the request is interrupted; later late streaming text will no longer be displayed. */
+    /** The step where the request is withdrawn by interruption; Later delayed streaming text will no longer be displayed. */
     @Volatile internal var interruptedStep = 0
-    /** The handwritten text of the call immediately before the answer (see [AnswerCarry]); subsequent calls will be cleared without writing the text. */
+    /** Immediately following the earlier call, the casually written text (see [AnswerCarry]); Subsequent calls are cleared without writing the main text. */
     @Volatile internal var carriedBody: String? = null
-    /** What the user said in the previous rounds of this dialogue is only for the verifier to understand and ask; it does not include anything about the work model. */
+    /** In the previous rounds of this conversation, users only understood and followed up with questions from the checker; Nothing about the model of work. */
     internal var earlierGoals: List<String> = emptyList()
-    /** The ending of this run; the route count will be used after the ending is determined ([noteOutcome]). */
+    /** The outcome of this operation; After judging the ending, route counting must be done using ([noteOutcome]). */
     @Volatile internal var lastEnd: TaskState? = null
-    /** This run has been performed: tools other than access (memory, knowledge, skills, history, notifications) have been used, or playback has been performed along the route. The pure question and answer is false, and the ending will be decided based on this whether to judge the ending. */
+    /** This run was hands-on: using tools other than Lookup (Memory, Knowledge, Skills, History, Notifications), or replaying according to the route. Pure Q&A is false, and the ending is decided based on whether to judge the ending. */
     @Volatile var handsOn: Boolean = false
         private set
     internal val review = AnswerReview(tools, verifier, ::emit, ::now)
-    /** The screen number saved in each step of this task (step → number), the source of the answer clicks it to attach the screen. */
+    /** Each step of this task is numbered (step → number), and the source of the answer is attached to the image. */
     internal val media = mutableMapOf<Int, MutableList<Int>>()
-    /** The answers to this task have been returned once because they were not correct during verification; if they are not correct again, they will be marked as unconfirmed and handed over, and will not be returned again. */
+    /** The answer to this task has been returned once due to a verification error; If the match is not met, it will be marked as unconfirmed and not returned. */
     internal var gapsNudged = false
     internal var provenance = RunProvenance()
-    /** Whether this run can be done according to the learned route first (see [RunSpec.replay]). */
+    /** Can this run be done according to the route learned first (see [RunSpec.replay]?). */
     internal var replayAllowed = true
     val activeAsk: Delivery.Ask? get() = user.activeAsk
 
-    /** New entrance: Interruption and control in the same conversation are entered through [inbox]; the old entrance continues to use the same execution path. */
+    /** New entry: Interjection and control within the same dialogue are accessed via [inbox]; The old entry continues to use the same execution path. */
     suspend fun run(spec: RunSpec, inbox: RunInbox): TaskState {
         return runInternal(spec.goal, spec.priorTurns, inbox, spec.provenance, spec.threadId, replayRoutes = spec.replay)
     }
@@ -287,13 +287,13 @@ class AgentLoop(
         })
         caller.reset(basePrompt)
         caller.promptTransform = promptTransform
-        // Agreed to be valid only for one mission
+        // Consent is valid only for one task
         confirmations?.reset()
         utterances?.clear()
         emit(RunEvent.TaskStarted(now(), Redactor.text(task), model.name,
             origin = runProvenance.origin.takeIf { it != RunOrigin.Ui }?.name?.lowercase(),
             stepLimit = maxSteps.takeIf { it != Int.MAX_VALUE }))
-        // Personality after TaskStarted, timeline reads "Who used at the beginning"; no personality does not write
+        // Personalities are recorded after TaskStarted, and the timeline is read by 'Who was used at the start'; No personality is left unwritten
         personaLabel?.let { emit(RunEvent.State(now(), "persona", it)) }
         var end: TaskState? = null
         replay?.reset()
@@ -316,7 +316,7 @@ class AgentLoop(
     internal suspend fun runLoop(task: String, priorTurns: List<Turn>, inbox: RunInbox?): TaskState {
         val end = try {
             coroutineScope {
-                // Interpolated signal is installed in the whole operating context: the waiting for things to be removed or lost ends early (see waitOrSteer)
+                // The interjection signal is placed within the context of the entire run: withdrawing the waiting that doesn't cause loss is thus prematurely ended (see waitOrSteer).
                 val body = async(inbox?.signal ?: EmptyCoroutineContext) { loop(task, priorTurns, inbox) }
                 job = body
                 if (cancelRequested) body.cancel()
@@ -334,7 +334,7 @@ class AgentLoop(
         return end
     }
 
-    /** Write operation before [gate]: display the waiting reason externally during the suspension, and restore [gateState] after the end. */
+    /** Before write operation [gate]: Display the reason for waiting externally during the suspension period, and resume [gateState] after it ends. */
     internal suspend fun awaitGate() {
         try {
             gate { waiting ->
@@ -347,22 +347,22 @@ class AgentLoop(
     }
 
     /**
-     * Called after the submitted answer passes the outcome ([OutcomeJudge]): the completed route will be played back and only one success will be recorded when it is completed ([LearnGate]).
-     * Failed and canceled tasks are not judged and do not need to be called; if they are not called, success will not be recorded.
+     * After the submitted answer is judged as the ending ([OutcomeJudge]), call: The route completed in the playback is only recorded as successful once when ([LearnGate]) is completed.
+     * Failed or canceled tasks are neither assigned nor called; If not called, no success is recorded.
      */
     suspend fun noteOutcome(outcome: RunOutcome) {
         val end = lastEnd ?: return
         replay?.noteResult(end, outcome)
     }
 
-    /** Hands over the ending of the handover; the ending is handed to the model as the result of the hand_to_user tool. */
+    /** The outcome of handover and takeover; The ending is handed over to the model as the tool result of the hand_to_user. */
     suspend fun resumeAfterTakeover(result: HandBack) = user.resumeAfterTakeover(result)
 
-    /** Old handover method: always counted as complete; when [note] is [USER_FINISHED_NOTE], it means that the user said it has been completed by himself. */
+    /** Old return method: always counted as complete; [note] means the user has completed the process themselves. */
     suspend fun resumeAfterTakeover(note: String) =
         resumeAfterTakeover(HandBack(HandBackOutcome.complete, userFinished = note == USER_FINISHED_NOTE))
 
-    /** Answer follow-up questions; return false when there are no waiting questions (timed out, answered), and the interface will tell the user that the answer is late. */
+    /** Answering follow-up questions; If there is no waiting question (timed out, answered), return false, indicating the user is late to answer. */
     suspend fun answerInput(text: String): Boolean = user.answerInput(text)
 
     fun cancelInput(askId: String): Boolean = user.cancelInput(askId)
@@ -386,7 +386,7 @@ class AgentLoop(
 
     internal data class LoopHistory(val messages: MutableList<Message>, val labels: Map<String, String>)
 
-    /** The tool list currently given to the model and its system prompt word: change together when expanding a new group, and remain unchanged if not expanded. */
+    /** Currently, the toollist and system prompt for the model are: change it when expanding a new group; if not expanded, it remains unchanged. */
     internal inner class ToolOffer {
         private var openGroups = tools.expanded
         private val extra = listOfNotNull(BatchRunner.spec(tools.batchable()).takeIf { flags.batchSteps })
@@ -399,13 +399,13 @@ class AgentLoop(
         }
 
         fun recordPromptVersion(): List<String> {
-            // The text of the hint is as if it were extended to each group: the same version of the hint does not differ from the group of phrases that were launched this time
+            // Prompt versions are counted as each group is expanded: the same prompt does not differ depending on which groups are expanded this time
             val everything = tools.offeredNow(extra, all = true).filter(::keep)
             emit(RunEvent.PromptVersion(now(), PromptVersion.of(SystemPrompt.assemble(basePrompt, tools.promptSections(everything, all = true)), everything)))
             return everything.map { it.name }
         }
 
-        // Before each query on the model: tools and system hints are replaced when new groups are launched; no change without expansion
+        // Before asking the model every time: when expanding a new group, the tool and system prompts change accordingly; Without unfolding, it remains unchanged word for word
         fun refresh() {
             val offer = tools.offeredNow(extra).filter(::keep)
             if (offer == current) return
@@ -421,7 +421,7 @@ class AgentLoop(
         val opening = prepareOpening(raw, rawPrior)
         openingMark("opening")
         val task = opening.task
-        // Starts ahead: the last round of used groups, and this time, it's gonna be useful
+        // Opening preload: groups used in the previous round, and definitely useful this time (see ToolDispatcher.preload)
         tools.preload(task, opening.priorTurns.lastOrNull()?.groups.orEmpty()).forEach { emit(RunEvent.State(now(), "tools_preloaded", it)) }
         val offer = ToolOffer()
         val allToolNames = offer.recordPromptVersion()
@@ -436,13 +436,13 @@ class AgentLoop(
         gapsNudged = false
         interruptedStep = 0
         carriedBody = null
-        // It generates context other than the user's original language: unified shell, unified budget
+        // All context except the user's original speech is generated by it: unified shell, unified budget
         ctx = ContextBuilder(ContextBudget.forWindow(model.capabilities.contextTokens), zone = zone)
         val (history, labels) = prepareHistory(opening)
         return LoopSession(opening, offer, allToolNames, guards, recorder, executor, history, labels, inbox).run()
     }
 
-    /** The state shared by model rounds and tool execution in a run; each suspend phase manages its own temporary amount. */
+    /** The state of model rotation and tool execution shared within a run; Each pending phase manages its own temporary quantities. */
     internal inner class LoopSession(
         private val opening: LoopOpening,
         private val offer: ToolOffer,
@@ -459,25 +459,25 @@ class AgentLoop(
         private var emptyNudged = false
         private var progressOnlyTurns = 0
         private var truncatedCallTurns = 0
-        // Reconciling material is available only when the tool is transferred; payment is given to the user as is release to the outsider, and additional verification is requested for the answer
+        // Only after adjusting tools can you obtain materials that can be verified; Handing over payment to users is the same as releasing the user to the public; the answer is to verify separately
         private var acted = false
         private var paymentHandedOver = false
-        // Users answered queries, but nothing else: this is when you have to answer, and you have to do it once (see [owedFollowUp])
+        // The user has answered the follow-up question but has not done anything else: At this point, you need to submit an answer and remind you to follow it up (see [owedFollowUp])
         private var answered: String? = null
         private var followUpNudged = false
         private var resultReadNudged = false
         private var languageNudged = false
-        // The text-out-text response was returned once (see [LeakedToolCall]); the tool was recalculated after normal adjustments
+        // Tool calls that omit text replies have just been returned once (see [LeakedToolCall]); Once the tool is adjusted normally, it will be recalculated
         private var leakNudged = false
-        // The last call that resulted in a change was described as a change (the tool states in the result that committed is a small application, a booking or cancellation, a memory writing, a change of timing and a ULTRON-PRO setting) and has not failed to call.
-        // The end_not_done is mostly "end of the line": "The mission is done, and no failure is required." The mission is not done
+        // The last time the result explained the change was made into a call (the tool declares committed on the result, see [ToolExecution.committed]: save the app, write a note or undo a batch, write memory, change the scheduled task, and ULTRON-PRO's own settings), and since then, the call has not failed.
+        // At this point, end_not_done is mostly used as a "finishing touch": "The task is complete, no need to end failure." But the task was recorded but not completed. Remind me once, then adjust before it counts
         private var changeWentThrough = false
         private var endQuestioned = false
         private fun facts() = ReviewFacts(acted, paymentHandedOver || recorder.outwardActs > 0, recorder.lastChangeMark?.let { !tools.readSince(it) } == true)
-        // Each site on the web site only finds knowledge by domain name once at first entry
+        // Each site on the webpage only searches for knowledge once by domain name upon first entry
         private val visitedSites = mutableSetOf<String>()
 
-        // Where the task is at the moment (App, site...); it is given by the capability side according to the result of each call
+        // Where the task is at the moment (App, Site ......); Given by the capability side based on the result of each call
         private var place: Place? = null
         private var stuck = StuckState()
         private var lastProgressVersion = guards.progressVersion
@@ -508,7 +508,7 @@ class AgentLoop(
         }
 
         private suspend fun replayOpening() {
-            // Before the first model is called: do it with the right route, without changing the model; return the model if it is finished or not correct
+            // Before the first model call: if a suitable route is found, follow it first; do not adjust the model; Return the model either after finishing or not matching up
             if (flags.replay && replayAllowed && replay != null) {
                 replay.run(task, history, executor, ctx, track)?.let { place = it; acted = true; handsOn = true }
             }
@@ -521,7 +521,7 @@ class AgentLoop(
             _state.value = TaskState.Running(step, note, progress = progress.state(step))
             offer.refresh()
             var asked = now()
-            // It takes time to start before user control is returned: the time of manual takeover does not count as the start
+            // Start time is recorded before the user returns control: manual takeover time does not count toward the start
             reportOpening()
             tools.manualControl?.awaitAutomatic()
             val controlVersion = tools.manualControl?.version
@@ -556,11 +556,11 @@ class AgentLoop(
             val retryWaitMs = caller.lastRetryWaitMs
             val repliedAtMs = now()
             val latencyMs = repliedAtMs - asked - retryWaitMs
-            // The word on call is a progress statement, first used in the real time line on the interface
+            // The word written on call is the progress description; use it for the real-time line on the interface first
             val narration = text.takeIf { !calls.isEmpty && it.isNotEmpty() }
             _state.value = TaskState.Running(step, note, tool, progress = progress.state(step), reason = reason, narration = narration,
                 preview = text.takeIf { streamReplies && calls.isEmpty && it.isNotEmpty() })
-            // Called responses and so on, so that you can finish the record: see if the port has reported the password box
+            // Reply with a call will be remembered after execution: check whether the port reports the password box
             fun recordReply(argsJson: String?) = emit(RunEvent.ModelReply(
                 now(), step, RunEvent.clip(Redactor.text(text)), tool, argsJson,
                 reply.usage?.inputTokens, reply.usage?.outputTokens, reply.usage?.cachedInputTokens, latencyMs,
@@ -570,7 +570,7 @@ class AgentLoop(
             ))
 
             val first = calls.action
-            // The call in the response that was cut by the output ceiling may be in half: failure to execute, cutback error to re-enter the model; three consecutive times ending
+            // Replies truncated by output limits may contain only half of the parameters: not executed, returning truncation errors to redo the model; It ended after three consecutive attempts
             if (first != null && reply.stopReason == StopReason.MaxTokens) {
                 recordReply(null)
                 emit(RunEvent.State(now(), ReplyCalls.TRUNCATED_CALL, first.name))
@@ -586,7 +586,7 @@ class AgentLoop(
             }
         }
 
-        /** Reply without call: progress description, final answer, and various checks before handing it over. */
+        /** Non-callable replies include: progress notes, final responses, and various checks before submission. */
         private suspend fun handleAnswer(
             step: Int,
             calls: ReplyCalls,
@@ -602,9 +602,9 @@ class AgentLoop(
             }
             track.after(null, ok = false, guard = false, changed = null, recovery = false, app = null)
             recordReply(null)
-            // When the model gives the final answer, the user in transit will receive the intervention before the answer is handed over.
+            // When the model gives a final answer, it first accepts the interjection from users in transit before deciding whether to submit the answer.
             if (keepFinished(history, inbox)) return null
-            // The half-stopping of empty responses, cut off by the output ceiling, is not an answer: once, once, that's all
+            // Empty replies, half-sentences cut off by output caps, are not answers: remind once, and then it's over
             if (text.isEmpty() || stopReason == StopReason.MaxTokens) {
                 val n = TurnPolicy.afterEmpty(emptyNudged, truncated = text.isNotEmpty()) ?: return StopRules.noAnswer()
                 emptyNudged = true
@@ -612,8 +612,8 @@ class AgentLoop(
                 return null
             }
             emptyNudged = false
-            // The tool calls the original text (service does not resolve the call): not the answer. Back to the tool interface and re-call it once;
-            // Then it ends without giving the user the mark as it is
+            // The tool call was omitted as text (the server did not parse it as a call): not an answer. Return once and recall via the tool interface;
+            // Then they missed it again and ended without handing over the original marker to the user
             val leaked = LeakedToolCall.find(text, allToolNames)
             if (leaked != null) {
                 if (leakNudged) return StopRules.toolCallAsText()
@@ -622,7 +622,7 @@ class AgentLoop(
                 TurnPolicy.leakedToolCall(leaked).let { history += ctx.notice(it.source, it.text) }
                 return null
             }
-            // Users have just agreed or answered something, and then did nothing: remind them to do it or explain why they didn't do it; then check it as usual
+            // The user has just agreed or answered something, but then does nothing: remind them to follow it first or explain why they didn't; Then check as usual
             val owed = owedFollowUp(answered).takeIf { !followUpNudged }
             if (owed != null) {
                 followUpNudged = true
@@ -640,7 +640,7 @@ class AgentLoop(
                 history += ctx.notice("operation_result", "The result of the last action has not been read yet. Look at the current screen first to confirm the actual state, then answer; if it cannot be read, say so plainly.")
                 return null
             }
-            // The text of the reply is not the latest language of the user: return the entire paragraph and rewriting it; and hand it over again without rewriting it
+            // The main text of the response was not the user's most recent sentence: revert and rewrite the entire paragraph; After rewriting, he still didn't hand over the duplicate
             if (!languageNudged) {
                 val mismatch = ReplyLanguage.mismatch(latestWords, text)
                 if (mismatch != null) {
@@ -649,17 +649,17 @@ class AgentLoop(
                     return null
                 }
             }
-            // The reply without a call is the final answer; the product path only sorts out the source.
+            // Replies without a call are the final answers; Product paths only organize sources.
             val result = conclude(task, text, step, currentFacts, history)
             if (result != null) {
-                // There are some comments before handing over (when checking and sorting out the sources): don’t finish it, take it with you and continue working on it; if not, close the inbox, and the next words will be the next thing
+                // Before handing it over, there was a comment (when checking and organizing sources): No wrap-up, just keep it with you; If not, close the inbox; the next step is for the next matter
                 if (inbox?.closeUnlessSteered() == false) { keepFinished(history, inbox); return null }
                 return result
             }
             return null
         }
 
-        /** Reply with call: batch step, confirmation level, single step execution and final judgment after execution. */
+        /** Responses with calls: batch steps, level confirmation, single-step execution, and post-execution final judgments. */
         private suspend fun handleTool(
             step: Int,
             calls: ReplyCalls,
@@ -675,7 +675,7 @@ class AgentLoop(
             acted = true
             if (tools.verb(first.name) !in DISCUSSION_LOOKUP_VERBS) handsOn = true
             if (firstToolStep == null) firstToolStep = step
-            // And then I did something else: that's what happened
+            // After answering, he did something else: that answer had a continuation
             answered = null
 
             if (stages != null && tools.verb(first.name) !in setOf(Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser)) {
@@ -684,7 +684,7 @@ class AgentLoop(
             trace?.toolStarted(step, first.name, first.id, now())
             val args = parseArgs(first.argsJson)
 
-            // The one that the user just agreed to should be done separately: the batch is not approved, the blending is blocked, and consent may be used or invalidated
+            // The step the user just agreed to must be done separately: steps in the batch without consent will be blocked by the level if you sneak in, and consent may be used or voided by other steps
             if (((flags.batchSteps && first.name == DO_STEPS_TOOL) || tools.composite(first.name)) && confirmations?.hasGrant == true) {
                 val content = fail("approved_step_first", APPROVED_STEP_FIRST).content
                 history += calls.results(Part.ToolResult(first.id, content.toString(), isError = true))
@@ -697,7 +697,7 @@ class AgentLoop(
                 val end = batch(first, calls, history, offer.current, guards, executor, track, eachLoop, step, note, first.name, reason, narration, recordReply = recordReply,
                     app = { place = it }, steerWaiting = { inbox?.hasSteers() == true },
                     noteVerdicts = { s, sub, v ->
-                        // Repeat input of the same message as a single step
+                        // Just like the single-step step, it counts as a stuck reminder for repeated input of the same word
                         val typed = StuckAdvice.typedText(tools.verb(s.tool), parseArgs(s.argsJson), sub?.content)
                         stuckAdvice(v, typed)
                     })
@@ -716,15 +716,15 @@ class AgentLoop(
                 override suspend fun resolve(exec: ToolExecution): ToolExecution? {
                     var e = exec
                     (e.outcome as? Outcome.Confirm)?.let { e = user.confirm(it, step, running) }
-                    // Wait for the user (trace, take over): write down this reply before waiting for the call to be cancelled and keep it in the running records
+                    // Wait for the user's (follow-up question, takeover): Before waiting, note the reply, cancel the task while waiting, and it can be saved in the runtime
                     waitsForUser = e.outcome is Outcome.Input || e.outcome is Outcome.Takeover
                     if (waitsForUser) recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secretField = true))
-                    // The answer to the question (or timeout) is the result of the tool that was called, matching the call with the result
+                    // The answer to the follow-up question (or timeout) is the result of the tool called this time, and the call is paired with the result
                     (e.outcome as? Outcome.Input)?.let { o ->
                         e = user.input(o, running)
                         if (e.content["ok"] == JsonPrimitive(true)) answered = o.prompt
                     }
-                    // When it's returned, the end of the return is the result of the instrument called; the end of the cancellation
+                    // When the tool is returned, the result is the result of the tool called this time; The cancellation task is thus complete
                     (e.outcome as? Outcome.Takeover)?.let { e = user.takeover(it, running) ?: return null }
                     return e
                 }
@@ -739,7 +739,7 @@ class AgentLoop(
                         (advice?.let { mapOf("advice" to JsonPrimitive(it)) } ?: emptyMap()))
                     val isError = (e.content["ok"] as? JsonPrimitive)?.booleanOrNull == false
                     history += calls.results(Part.ToolResult(first.id, ScreenElementTable.text(content, flags.tablesAtBirth && !isError), isError, e.observations.map { it.tag }))
-                    // Only if the port says "not a password box" explicitly
+                    // Only when the port explicitly states "not a password box" is the original text recorded
                     val secret = (e.content["secret"] as? JsonPrimitive)?.booleanOrNull != false
                     if (!waitsForUser) recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secret))
                     return Presented(e, content)
@@ -750,7 +750,7 @@ class AgentLoop(
                     recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secretField = true))
                 }
 
-                // Not on the screen, the tool declares the step to ask (dial, reset and clear): use the same confirmation card as the payment to ask on the spot, the declaration is the step itself
+                // Not on the screen, the tool states the steps to ask (dialing, reset, clearing): Ask on the spot using the same confirmation card as the payment; declaration itself is this step
                 override suspend fun approve(request: ConfirmationRequest, taskWide: Boolean): ToolExecution =
                     user.confirm(Outcome.Confirm(request, request.app, taskWide, payment = false), step, running)
             })
@@ -761,14 +761,14 @@ class AgentLoop(
                         recordReply(Redactor.args(tools.verb(first.name), first.argsJson, secretField = true))
                         return StopRules.guard(it)
                     }
-                    // Application permission denied to have been handed over to the model as a tool: not to finish the task, to change the route of the model or to explain to the user
+                    // Application permission denial has been handed over to the model as a tool result from the execution entry point: do not end the task, let the model change route, or explain to the user
                     if (AppAccessDenied.isAppAccessCode(action.code) || action.code == com.wangzan101.ultronpro.core.run.ManualControl.CHANGED) {
                         track.after(tools.verb(first.name), ok = false, guard = false, changed = null, recovery = false, app = null)
                         return null
                     }
-                    // The model is only stopped by guards, stopped by confirmed level or not done on ULTRON-PRO; otherwise the enforcement entrance is not matched by the other refusals
+                    // Stepping a model will only be stopped by guards, stopped by confirmed levels, or refused to perform if it affects ULTRON-PRO itself; Other refusals indicate that the execution entry does not align here
                     check(action.hit != null || action.code == Refusals.OWN_APP) { "unexpected refusal ${action.code} for ${first.name}" }
-                    // Blocked at confirmed level: without counting failed melting, hand over to the model walk-in confirmation process
+                    // Blocked by a confirmed stage: Failure is not counted as a circuit breaker, and the model is handed over to the confirmation process
                     track.after(tools.verb(first.name), ok = false, guard = action.before.isNotEmpty(), changed = null, recovery = false, app = null)
                     return null
                 }
@@ -808,7 +808,7 @@ class AgentLoop(
                     history += ctx.notice(END_QUESTION_SOURCE, Feedback["loop.end_not_done_after_change"])
                     return null
                 }
-                // The user just added to the model when he couldn't do it himself: no end, and then go on with it; the guard said stop and end
+                // When the model says it can't be done (end_not_done), the user just adds a message: No wrap-up, keep doing it with that sentence; The guard stopped and the event ended as usual
                 if (stopNow == null && exec.outcome is Outcome.Failure && inbox?.closeUnlessSteered() == false) {
                     appendSteers(history, inbox)
                     return null
@@ -817,13 +817,13 @@ class AgentLoop(
             }
 
             if (exec.images.isNotEmpty()) {
-                // The image file read is not screen, not screenshotId
+                // The image file you read is not a screen image and does not include a screenshotId
                 history += Message(Role.User, listOf(Part.Text(NoticePolicy.imageNote(verb, offScreen))) +
                     exec.images.mapIndexed { i, img -> tools.modelImage(img, if (offScreen) null else exec.imageIds.getOrNull(i)) }, Author.UltronPro)
             }
             for (lookup in NoticePolicy.knowledgeAfter(verb, exec.place, !isError)) when (lookup) {
                 is KnowledgeLookup.App -> injectKnowledge(history, knowledge?.byPackage(lookup.pkg), lookup.pkg)
-                // The same knowledge doesn't repeat
+                // The same knowledge is not reinjected
                 is KnowledgeLookup.Site -> if (visitedSites.add(lookup.host)) injectKnowledge(history, knowledge?.byDomain(lookup.host), null)
             }
             if (progress.plan.complete) return finalTurn(task, history, offer.current, step + 1, labels, place, recorder, facts(), inbox, progress, Closeout.Completed)
@@ -834,35 +834,35 @@ class AgentLoop(
 
     companion object {
         const val STEER_MARKER = "<user_interjection>"
-        /** Changed to the source name of the reminder when end_not_done is called later (see handleTool). */
+        /** Changed to the source name of the reminder when calling end_not_done again (see handleTool). */
         const val END_QUESTION_SOURCE = "end_not_done"
         const val DEFAULT_MAX_STEPS = 60
-        /** The name of the running event that takes (milliseconds) for each stage of the deployment, see [reportOpening]. */
+        /** The name of the running event that took time (in milliseconds) for each segment at the start is shown in [reportOpening]. */
         const val OPENING_STATE = "opening_ms"
-        /** Start giving the model’s App candidates (package names, separated by commas), see [AppCandidates]. */
+        /** At the start, the model is given App candidates (package names, comma-separated), see [AppCandidates]. */
         const val APP_CANDIDATES_STATE = "app_candidates"
-        /** Normal tasks do not have a fixed step cutoff; explicit step budgets are only used for evaluation and subtasks with specified caps. */
+        /** Normal tasks do not have fixed step cutoffs; Explicit step budgets are only used for subtasks that evaluate and specify limits. */
         const val UNLIMITED_STEPS = Int.MAX_VALUE
-        /** Instructions for this step in the interface during verification. */
-        const val VERIFYING_NOTE = "Verifying results"
+        /** Description of this step on the verification interface. */
+        const val VERIFYING_NOTE = "Verification of results"
         val APPROVED_STEP_FIRST: String get() = Feedback["approved_step_first"]
-        /** There are several points in the answer that are still not correct after returning once. The ending description starts like this (click [TaskState.Succeeded.unconfirmed] on the interface to mark them one by one). */
-        const val UNCONFIRMED_NOTE = "No:"
-        /** hand_to_user The reason when handing it to the user for payment; payment is irreversible, please check the answer separately. */
+        /** In the answer, after being rejected once, there are still a few points that still didn't match; the ending notes start as this (the interface marks each item separately by [[[0]]). */
+        const val UNCONFIRMED_NOTE = "Unconfirmed:"
+        /** hand_to_user The reason for handing over payment to the user; Payment is irreversible; please verify the answer separately. */
         internal const val PAYMENT = "payment"
-        /** The source tag of the repeated reminder of work item by item. */
+        /** Repeat the source tag for each action reminding you of each task. */
         internal const val EACH_LOOP_SOURCE = "each loop"
         const val DEFAULT_INPUT_TIMEOUT_MS = 15 * 60_000L
-        /** Return the reminder in the tool results after takeover (click it to confirm the interface test). */
+        /** Return the reminder in the tool results after handover (interface testing as it is). */
         val HANDBACK_NOTE: String get() = UserExchange.HANDBACK_NOTE
 
-        /** The user ordered "I'm done." */
+        /** The user clicked, "I finished it myself." */
         val USER_FINISHED_NOTE: String get() = Feedback["user_finished_note"]
     }
 
     internal fun now() = clock()
 
-    // Time at which the start of the round: one-time opening_ms (ms per session) before first asking the model, then empty
+    // The start of each segment: before the first question, record opening_ms (milliseconds per segment), then clear the data
     internal var openingMarks = mutableListOf<Pair<String, Long>>()
     internal fun openingMark(name: String) { if (openingMarks.isNotEmpty()) openingMarks += name to now() }
     internal fun reportOpening() {
@@ -881,14 +881,14 @@ class AgentLoop(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            // The record failure does not affect the mission
+            // Recording failures do not affect the task
         }
     }
 
     internal fun emit(e: RunEvent) = record { sink.event(e) }
 
     internal fun ended(end: TaskState?): RunEvent.TaskEnded = when (end) {
-        // Checked but not verified (included as unrecognized): write unverified, and evaluate, dialogue with the same statement
+        // Verified but not verified (including those marked as unconfirmed): recorded as unverified, same as reviews and conversation records
         is TaskState.Succeeded -> RunEvent.TaskEnded(now(), if (end.doubtful) "unverified" else "succeeded", Redactor.text(end.answer))
         is TaskState.Failed -> RunEvent.TaskEnded(now(), "failed", Redactor.text(end.reason), end.kind.name.lowercase())
         TaskState.Cancelled -> RunEvent.TaskEnded(now(), "cancelled", FailureTexts.text(FailureCode.Cancelled))

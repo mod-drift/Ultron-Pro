@@ -100,7 +100,7 @@ internal class ArabicScriptOcr(private val context: Context) {
             created.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
             created.also { api = it }
         } catch (e: Throwable) {
-            // Missing primary bank (non-arm equipment) or data inaccessible: only one identifier less and two other sets as usual
+            // Missing native libraries (non-ARM devices) or data incapacity: just one recognizer is missing, the other two sets remain normal
             UltronProLog.w(TAG, "Arabic-script recognizer unavailable", e)
             runCatching { tess?.recycle() }
             broken = true

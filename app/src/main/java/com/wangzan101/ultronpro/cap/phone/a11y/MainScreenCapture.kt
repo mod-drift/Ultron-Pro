@@ -17,26 +17,26 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 
 /**
- * Capture the screen that the user is looking at at the moment on the home screen, together with the front-end App and the words on the screen (see [UserScreenText]: read the accessibility tree first, and recognize the words on the screen if it is not enough).
- * When there is an anti-screenshot window on the screen (the screenshot will report an error, or the screenshot will be almost completely black but there is an App window on the screen), the screen will not be left, just note which app it is from, and the screenshot cannot be taken.
- * ULTRON-PRO should hide its own float first by the caller (see [OverlayHost.conceal]); the float, input method does not count when reading trees.
+ * Capture the screen the user is currently viewing on the home screen, along with the frontend app and the text on the screen (see [UserScreenText]: first read the accessibility tree, recognize the text on the screen when insufficient).
+ * If there is an anti-screenshot window on the screen (screenshot error, or screenshot almost completely black with an app window on the screen), don't leave the screen; just note which app it is and cannot capture it.
+ * Whether ULTRON-PRO's own float layer should be hidden is decided by the caller (see [OverlayHost.conceal]); When reading trees, floating layers and input methods don't count.
  */
 internal object MainScreenCapture {
     private const val TAG = "UltronProScreenCapture"
     private const val JPEG_QUALITY = 88
-    /** The maximum waiting time for character recognition is this long: if it times out, only the characters in the tree will be used. */
+    /** Character recognition takes this long: if you run out of time, just use the words from the tree. */
     private const val OCR_WAIT_MS = 4_000L
 
     sealed interface Result {
         class Captured(val shot: CapturedScreen) : Result
-        /** The front desk is ULTRON-PRO itself: no interception. */
+        /** The front desk is ULTRON-PRO itself: no screenshot. */
         data object Self : Result
         data object Unavailable : Result
     }
 
     /**
-     * View only the root of the window,Do not run through text.[strict](It's off the app access. App)Sometimes a window that doesn't recognize belonging refuses to share.;
-     * Unrecognized windows (games, cutscenes, pop-up windows) when no apps are disabled are not in the way, only the recognized ones are included.
+     * Only view the ownership of the window root; do not iterate over text. [strict] (Apps are disabled in "App Access") When there is a window where the owner cannot be recognized, it refuses to share;
+     * When no app is disabled, unrecognized windows (games, cutscenes, pop-ups) are not a problem; only recognized ones are included.
      */
     fun sourcePackages(service: ScreenAccessibility, strict: Boolean): Set<String>? {
         val windows = service.windowsOn(Display.DEFAULT_DISPLAY).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
@@ -46,17 +46,17 @@ internal object MainScreenCapture {
         return packages.filterNot { it.isNullOrBlank() }.filterNotNull().toSet()
     }
 
-    /** Screenshot (the caller has hidden the floating layer). The tree should be read at the same moment as the screenshot: read it immediately after taking the screenshot. */
+    /** Screenshot (the caller has already hidden the floating layer). Read the tree at the same moment as the screenshot: read it immediately after taking the screenshot. */
     suspend fun shoot(service: ScreenAccessibility): Pair<ScreenAccessibility.MainShot, ScreenRead?> {
         val shot = service.takeMainScreenshot()
         val read = runCatching { readTree(service) }.getOrNull()
         return shot to read
     }
 
-    /** Only read the tree, do not take screenshots: the screen is given elsewhere (default is the screenshot taken by the digital assistant), and then handed over to [build]. */
+    /** Read-only tree, no screenshot: The screenshot is provided elsewhere (default to the digital assistant), then sent to [build]. */
     fun read(service: ScreenAccessibility): ScreenRead? = runCatching { readTree(service) }.getOrNull()
 
-    /** The screenshots and trees are organized into one screen (in the background: encoding, character recognition); [topInset]/[bottomInset] are the pixels occupied by the status bar and navigation bar. */
+    /** Screenshots and trees are organized into one screen (in the background: encoding, character recognition); [topInset]/[[bottomInset] are the pixels occupied by the status bar and navigation bar. */
     suspend fun build(
         service: ScreenAccessibility, shot: ScreenAccessibility.MainShot, read: ScreenRead?,
         topInset: Int, bottomInset: Int, appLabel: (String) -> String,
@@ -78,7 +78,7 @@ internal object MainScreenCapture {
                 val bmp = shot.bitmap
                 try {
                     val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
-                    // Andre 12 used to block windows black: there was a App window on the screen and the picture was almost blacked out as a black screen, not black
+                    // Before Android 12, screenshot-blocking windows were screenshotted as black: if there was an app window on the screen but the screen was almost completely black, it was considered impossible to capture and no black images were sent
                     if (read?.anyAppWindow != false && BitmapImageOps.isMostlyBlack(jpeg)) {
                         return@withContext Result.Captured(CapturedScreen(null, UserScreen("", now, pkg, label, blocked = true)))
                     }
@@ -95,7 +95,7 @@ internal object MainScreenCapture {
         }
     }
 
-    /** The windows belonging to the App on the home screen (status bar, navigation bar, input method, and floating layer are not counted) are read as elements. */
+    /** Windows on the home screen belonging to the app (excluding status bar, navigation bar, input method, and floating layer) are read as elements. */
     private fun readTree(service: ScreenAccessibility): ScreenRead {
         val windows = service.windowsOn(Display.DEFAULT_DISPLAY).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         val m = service.resources.displayMetrics

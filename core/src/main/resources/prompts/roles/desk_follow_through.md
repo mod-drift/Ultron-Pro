@@ -19,5 +19,5 @@ Judge what the whole reply leaves the user expecting, not individual words.
 When the reply both asks a question that must be answered before starting and
 mentions the work, it is FINE.
 
-For example, "Open the shop and sign it for me" and say, "Okay, I'll open it for you." It's STARTED_NOTHING; "Send a message to Mom" and "What to send?"
-"How's the weather tomorrow?" "I'll check it out" is "STARTED_NOTHING" and "What can you do" is "FINE" and "FINE" is the answer.
+Example: "Open Taobao and help me check in," reply: "Okay, I'll help you check in on Taobao right away." Yes STARTED_NOTHING; "Send a message to mom," replying to "What content should I post?" is FINE;
+"How will the weather be tomorrow?" replying to "I'll go check" is STARTED_NOTHING; "What can you do"—reply with a skill description as FINE.

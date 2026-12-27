@@ -6,33 +6,33 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * "What does the dialogue look like?": every round that's left and what's happening at this moment is written in a paragraph for the model.
- * The history viewed by the front desk ([LlmBrain.seed] uses [user], [ultronpro]), the task board ([active] is [DeskBoard]) and the external entrance (other AI) get the same writing method;
- * If you add a new card in the future, as long as it is written on a line here, it will be automatically visible externally. No cutoff, no definite number: write as long as a round is, and include every step of what you are doing.
+ * Text for "What the conversation looks like": Every saved round and the task being done at the moment is written as a paragraph for the model to see.
+ * The history ([[LlmBrain.seed] used [[user], [[ultronpro]), the task board ([active] is [[DeskBoard]), and external portals (other AIs) all use the same format;
+ * When adding a new card later, as long as it is written in a line here, it will automatically appear on the outside. Uncut and unpredictable: write as long as a round lasts; what you are doing is happening and every step you take.
  */
 object DeskTranscript {
-    /** Files included in one round: [id] is obtained using the file tool; [kind] is file, image, video, audio. */
+    /** Files included in a round: [id] retrieved using the file tool; [kind] are file, image, video, audio. */
     data class Item(val id: String, val name: String, val size: Long?, val kind: String = "file")
 
-    /** The saved round and what it brings. */
+    /** Save a round and what it carries. */
     data class Row(val turn: Turn, val items: List<Item> = emptyList())
 
-    /** The user said the same thing; from another entrance, the front desk and outside, the same thing was shown where it was stated. */
+    /** Words from users; Speaking from another entrance, the front sign indicates where it is said ("(via Claude)"), and the front desk and the outside see the same document. */
     fun user(turn: Turn): String = turn.via?.let { "(via $it) ${turn.userText}" } ?: turn.userText
 
-    /** What ULTRON-PRO said in this round; the report of a task carries its number, and the front desk uses it to read the entire result and document when asking for details. */
+    /** What ULTRON-PRO said in this round: A task report is labeled with its number, and when asked for details, the front desk uses it to read the entire result and document. */
     fun ultronpro(turn: Turn): String {
         val reportOf = turn.deskTasks.singleOrNull()?.takeIf { turn.status == DeskTurn.REPORT_STATUS }
         return reportOf?.let { "${turn.outcome}\n[task_id $it]" } ?: turn.outcome
     }
 
-    /** A few lines written in one round: who said what, what ULTRON-PRO said (what was not said, the reason why the half-said and unfinished reply was written), the tasks assigned in this round, and the documents brought. */
+    /** A few lines written in one round: who said what, what ULTRON-PRO said (unsaid, reasons for half-replete responses), tasks dispatched this round, and files brought. */
     fun row(row: Row): String = buildList {
         val turn = row.turn
         if (turn.userText.isNotBlank()) add("User${turn.via?.let { " (via $it)" } ?: ""}: ${turn.userText}")
         val failure = DeskTurn.failure(turn) ?: turn.note?.takeIf { !DeskTurn.isDesk(turn) && turn.outcome.isBlank() }
         when {
-            // Words that are not finished (the next step is wrong): Words that are spoken and reasons that are consistent with the failure on the interface
+            // If you say something but don't finish replying (mistake in the next step): Give both what you said and the reason, and match the failure marked on the interface
             turn.outcome.isNotBlank() -> {
                 add("ULTRON-PRO: ${ultronpro(turn)}")
                 DeskTurn.failure(turn)?.let { add("ULTRON-PRO could not finish its reply: $it") }
@@ -43,10 +43,10 @@ object DeskTranscript {
         row.items.forEach { add("  ${it.kind} ${it.id}: ${it.name}${it.size?.let { s -> " (${bytes(s)})" } ?: ""}") }
     }.joinToString("\n")
 
-    /** What we are doing at the moment: the same task board that the front desk looks at each round; if not, it is null. */
+    /** What he was doing at this moment: the same task board as the one the front desk looks at each turn; Null when not available. */
     fun active(views: List<DeskTaskView>): String? = DeskBoard.render(views)
 
-    /** The whole paragraph: the saved rounds (oldest first) and the things being done. */
+    /** Whole section: Stored rounds (old ones first) and ongoing matters. */
     fun render(rows: List<Row>, views: List<DeskTaskView>): String = listOfNotNull(
         rows.map(::row).filter { it.isNotBlank() }.joinToString("\n").takeIf { it.isNotBlank() },
         active(views)?.let { "In progress:\n$it" },
@@ -60,11 +60,11 @@ object DeskTranscript {
 }
 
 /**
- * The external entrance looks at new things "after the last one" by cursor: new rounds, new steps in the business, changed status, and others. One step is not lost, and it is not certain.
- * What you mark is the round you saw, the step you saw for each thing you were doing, and the current status; if the conversation is shortened (edited, reposted, cut off), it will start from the beginning.
+ * External access to view new things "since last time" by cursors: newly saved turns, ongoing tasks, new steps, changed states, and other user updates. Not missing a single step, nor is there a fixed number.
+ * The tour marks the number of rounds, the steps of each ongoing task, and the current state; If a conversation is shortened (edited, reposted, or cut), it is given from the beginning.
  */
 object DeskFeed {
-    /** Where did you see it? */
+    /** Where do you see it? */
     data class Cursor(
         val turns: Int,
         val tasks: Map<String, Seen> = emptyMap(),
@@ -73,7 +73,7 @@ object DeskFeed {
     ) {
         data class Seen(val steps: Int, val state: String)
 
-        /** Write it as a string of words brought back by the other party. */
+        /** Write it down as a string of words brought back by the other party. */
         fun encode(): String {
             val body = buildString {
                 append(turns)
@@ -87,7 +87,7 @@ object DeskFeed {
         }
 
         companion object {
-            /** Unrecognized cursors are treated as if they were not brought (given from the beginning). */
+            /** If you don't recognize the cursor, just pretend you didn't bring it (give it from scratch). */
             fun decode(text: String?): Cursor? = runCatching {
                 val body = String(Base64.getUrlDecoder().decode(text!!.trim()), Charsets.UTF_8)
                 val parts = body.split(';')
@@ -105,10 +105,10 @@ object DeskFeed {
         }
     }
 
-    /** New stuff after [since]. When [text] is an empty string, there is nothing new; [urgent]: There is something worth waking up the caller immediately (ULTRON-PRO has said something, has something to wait for the user, and has finished). */
+    /** [since] New things after that. [text] When it is an empty string, nothing new is found; [urgent]: There are those worth waking up immediately (ULTRON-PRO spoke, waiting for the user, done). */
     data class Delta(val text: String, val urgent: Boolean, val cursor: Cursor)
 
-    // The dialogue is inserted by speaking time, and late responses are not necessarily at the end. Only the latest version is taken by article, avoiding the endless growth of the cursory signs of history.
+    // Conversations are inserted according to the time of the call; late replies may not be at the end. Only the most recent versions are recorded one by one to avoid cursors growing infinitely over history.
     private const val WINDOW = 32
     private fun versions(rows: List<DeskTranscript.Row>): List<String> {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -125,7 +125,7 @@ object DeskFeed {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(hash.digest().copyOf(12))
     }
 
-    /** What do you see now? */
+    /** Where do you see it now? */
     fun cursor(rows: List<DeskTranscript.Row>, views: List<DeskTaskView>): Cursor =
         cursorOf(versions(rows), views)
 
@@ -138,11 +138,11 @@ object DeskFeed {
         val versions = versions(rows)
         val now = cursorOf(versions, views)
         val from = if (since == null) 0 else since.turns - since.recent.size
-        // The old tags are only bar numbers, and the old rules are used for the first time.
+        // Earlier history changes or dialogues are synchronized from the beginning. The old cursor only had a number of bars, and the old rules were retained for the first read.
         val restart = since == null || since.turns > rows.size ||
             (since.prefix != null && prefixOf(versions, from) != since.prefix)
         val fresh = if (restart) rows else {
-            // Each read version matches only once, and the same numbered and identical duplicate message is also delivered article by article.
+            // Each read version matches only once, and duplicate messages without numbers with identical content must be delivered one by one.
             val seen = since.recent.toMutableList()
             rows.filterIndexed { i, _ -> i >= from && !seen.remove(versions[i]) }
         }
@@ -156,7 +156,7 @@ object DeskFeed {
         changed.forEach { v ->
             val seen = since?.tasks?.get(v.taskId)
             if (!restart && seen != null && seen.state == key(v) && v.state != DeskTaskPhase.NeedsYou) {
-                // Just a few more steps: a few new steps, not a single wake-up call
+                // Just a few more steps: list these new steps, not wake them up individually
                 v.steps.drop(seen.steps).takeIf { it.isNotEmpty() }?.let { steps ->
                     lines += "- task_id ${v.taskId} · ${v.title} · new steps: " + steps.joinToString(" → ") { it.text }
                 }
@@ -165,15 +165,15 @@ object DeskFeed {
                 DeskBoard.render(listOf(v))?.let { lines += it }
             }
         }
-        // What was in progress last time but not on the board this time (was collected): the ending is in the newly saved round
+        // Last time it was in the process, this time it's not on the board (closed up): The ending is in the newly saved round
         return Delta(lines.joinToString("\n"), urgent, now)
     }
 
-    /** The current status of a thing is recorded as one word. If it changes, there will be something new: stage, ranking, and things waiting. */
+    /** The state of an event at this moment is recorded in a word; if it changes, it's considered something new: stage, rank, or what is waiting for. */
     private fun key(v: DeskTaskView): String =
         listOfNotNull(v.state.name, v.position?.toString(), v.need?.let(::needKey)).joinToString(".")
 
-    /** If the question stem is the same, the options may be changed. Code in display order, retain the boundaries of each item, and put only the summary in the cursor. */
+    /** The question stem is the same, but the options may have changed. Encode according to display order, keep the boundaries of each item, and only the summary is stored in the cursor. */
     private fun needKey(need: DeskNeed): String {
         val question = buildString {
             for (part in listOf(need.prompt.orEmpty(), need.action?.name.orEmpty()) + need.options.orEmpty()) {

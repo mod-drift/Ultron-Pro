@@ -4,32 +4,32 @@ import kotlinx.coroutines.flow.Flow
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 
-/** A model that turns text into sound. Separate from the conversational model: no context, tool calls and thought chains. */
+/** A model that turns words into sounds. Separate from the conversational model: no context, tool calls, or chain of thought. */
 interface TtsModel {
-    /** Model name, only used for recording. */
+    /** Model name, used only for record-keeping. */
     val name: String
 
     val capabilities: TtsCapabilities
 
-    /** Throws [ModelError] or [TtsError] on failure. */
+    /** Discard [ModelError] or [TtsError] on failure. */
     suspend fun synthesize(request: TtsRequest): TtsResponse
 }
 
-/** Supports sound models delivered in audio chunks. [synthesize] can still be used to save full audio. */
+/** Supports sound models delivered by audio blocks. [synthesize] can still be used to save the full audio. */
 interface StreamingTtsModel : TtsModel {
-    /** Initiate a request during collection. Each composition delivers PCM chunks or a complete copy of the audio, and the connection is released when the collection is cancelled. */
+    /** Request initiated during collection. Each time a PCM chunk or full audio is delivered, the connection is released when the collection is canceled. */
     fun streamAudio(request: TtsRequest): Flow<TtsAudioPart>
 }
 
 sealed interface TtsAudioPart {
-    /** Complete interleaved frame for PCM16LE. The sampling rate and number of channels for the same synthesis are fixed. */
+    /** PCM16LE full interlaced frame. The sample rate and number of channels in the same synthesis are fixed. */
     data class Pcm(val bytes: ByteArray, val sampleRate: Int, val channels: Int) : TtsAudioPart
 
     data class Complete(val response: TtsResponse) : TtsAudioPart
 }
 
 /**
- * A request for a reading. [voice] is the default sound in the model / settings for space time; [speed] is the default for a space-time service provider;
+ * A one-time reading request. [voice] When empty, use the default tone from Model/Settings; [speed] is empty, use the service provider's default;
  * [format] is the desired output format (wav/mp3/opus/aac/flac), which may not be supported by all service providers.
  */
 data class TtsRequest(
@@ -39,18 +39,18 @@ data class TtsRequest(
     val format: String = "wav",
 )
 
-/** Synthesized audio. The original PCM has been wrapped into WAV by the adapter; [sampleRate] is null if it cannot be read. */
+/** Synthesized audio. The original PCM was packaged into a WAV by the adapter; [sampleRate] Returns null if it cannot be read. */
 class TtsResponse(val bytes: ByteArray, val mime: String, val sampleRate: Int? = null, val durationMs: Long? = null)
 
-/** A piece of audio that has been written into the workspace. */
+/** An audio clip already written into the workspace. */
 class StoredAudio(val path: String, val bytes: Int, val mime: String, val durationMs: Long? = null)
 
-/** A piece of audio that has been saved in the music library. */
+/** An audio clip already saved to the music library. */
 class SavedAudio(val savedAs: String, val uri: String, val bytes: Long)
 
 /**
- * What a sound model can do. [voices] is null, indicating no limit/unknown (the sound name is verified by the service provider);
- * [maxChars] is the upper limit of a single text; [formats] is the container format that can be output.
+ * What can a sound model do? [voices] means null means unlimited/unknown (tone names are validated by the service provider);
+ * [maxChars] is the maximum number of text per iteration; [formats] is the container format that can be outputted.
  */
 data class TtsCapabilities(
     val voices: Set<String>? = null,
@@ -58,17 +58,17 @@ data class TtsCapabilities(
     val formats: Set<String> = setOf("wav", "mp3"),
 )
 
-/** The sound model has its own limitations: the request is illegal, the audio returned is not audio, and the audio is too large. */
+/** Sound model's own limitations: requests are invalid, returns are not audio, audio is too loud. */
 sealed class TtsError(message: String) : Exception(message) {
     class Unsupported(message: String) : TtsError(message)
     class BadAudio(message: String) : TtsError(message)
     class TooLarge(val bytes: Long) : TtsError("audio is too large")
 }
 
-/** The maximum number of bytes of generated audio; if it exceeds the number, it will not be sent to the player/workspace. */
+/** Maximum number of bytes generated for audio; Do not submit to the player/workspace if exceeded. */
 internal const val MAX_TTS_BYTES = 20 * 1024 * 1024
 
-/** Identify the audio container from the file header; if not recognized, it will be null. Only recognize the common types of TTS. */
+/** Recognize audio containers from the file header; Cannot recognize as null. Only recognize a few common TTS types. */
 internal fun sniffAudioMime(bytes: ByteArray): String? = when {
     bytes.size >= 12 && ascii(bytes, 0, 4) == "RIFF" && ascii(bytes, 8, 4) == "WAVE" -> "audio/wav"
     bytes.size >= 3 && ascii(bytes, 0, 3) == "ID3" -> "audio/mpeg"
@@ -88,7 +88,7 @@ internal fun audioMimeOrBad(bytes: ByteArray, declared: String?): String {
         ?: throw TtsError.BadAudio("response is not a known audio format")
 }
 
-/** After receiving the RIFF/WAVE in its entirety, write back the unknown length of the streaming response for Android playback as a file. */
+/** After receiving the full RIFF/WAVE, the unknown length of the streaming response is written back so Android can play it by file. */
 internal fun finalizeStreamingWavHeader(bytes: ByteArray) {
     if (bytes.size < 12 || ascii(bytes, 0, 4) != "RIFF" || ascii(bytes, 8, 4) != "WAVE") return
     fun sizeAt(offset: Int): Long =
@@ -112,7 +112,7 @@ internal fun finalizeStreamingWavHeader(bytes: ByteArray) {
     }
 }
 
-/** The mime of Gemini inlineData often contains `rate=24000`; if it cannot be read, use 24000. */
+/** Gemini inlineData's mime often contains `rate=24000`; If it can't be read, use 24000. */
 internal fun pcmRateOf(mime: String?): Int = mime?.let { Regex("rate=(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
     ?.takeIf { it in 8_000..192_000 } ?: 24_000
 

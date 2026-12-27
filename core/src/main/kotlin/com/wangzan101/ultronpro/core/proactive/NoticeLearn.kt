@@ -20,36 +20,36 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The reason why a summary in the reply was discarded (used for counting, does not contain content). */
+/** In the reply, one summary of the reason for the discarded content (for counting, not the content). */
 enum class LearnDrop {
-    /** More than [LearnTuning.SIGNALS_MAX]. */
+    /** Extra [LearnTuning.SIGNALS_MAX]. */
     OverLimit,
-    /** is not an object, or both topic and new have / neither. */
+    /** Not an object, or both topic and new have or none at all. */
     Malformed,
-    /** If there are any quoted notification IDs that are not in this batch: do not need all of them (one record will be recorded once). */
+    /** If the cited notification ID contains items not in this batch: do not do the entire notice (record each item at once). */
     UnknownId,
-    /** There is no valid notification id. */
+    /** No valid notification IDs are present. */
     NoIds,
-    /** The referenced topic id is not given this time. */
+    /** The topic ID cited was not given this time. */
     UnknownTopic,
-    /** The type of new topic is unknown. */
+    /** The types of new topics are not recognized. */
     BadKind,
     /** The name of the new topic is empty. */
     BadLabel,
-    /** The name cannot pass the sensitive information level. */
+    /** Names cannot pass sensitive information barriers. */
     Sensitive,
-    /** The "sensitive inference" is closed, but the model gives the sensitive new subject. */
+    /** "Sensitive inference" is closed, but the model has given a new topic marked as sensitive. */
     SensitiveOff,
-    /** Verified, but confiscated when used in the topic pool: the referenced topic was deleted on the way, or the sensitive class was closed when used (recorded by the caller). */
+    /** Verified, but confiscated when used in the topic pool: the cited topic was deleted midway, or the sensitive class was closed when used (noted by the caller). */
     NotApplied,
-    /** The new topic is the name deleted by the user (recorded by the caller). */
+    /** The new topic is the name the user has deleted (recorded by the caller). */
     Blocked,
 }
 
 sealed interface LearnResult {
     /**
-     * Understood; [signals] is verified (may be empty), [dropped] is the number of items that were dropped (according to reason).
-     * [contacts] and [contactDropped] are the classification of contacts in the same reply (counted separately from the topic, if one side is broken, the other side will not be affected).
+     * Understood; [signals] is checked (possibly empty), [dropped] is the number of discarded bars (by reason).
+     * [contacts], [[contactDropped] are the categories of contacts in the same reply (counting them separately from the topic; if one side fails, the other doesn't affect the other).
      */
     data class Learned(
         val signals: List<LearnSignal>,
@@ -58,42 +58,42 @@ sealed interface LearnResult {
         val contactDropped: Map<ContactDrop, Int> = emptyMap(),
     ) : LearnResult
     /**
-     * Not summarized. [unreachable] is true: the model is not connected at all (the network is unreachable, the proxy is unreachable), and it has nothing to do with the content of this batch. This batch will be reserved for future release.
-     * Otherwise, the model returned an error, timed out, or the reply could not be read: this batch will be discarded and will not be retried. In both cases, the caller stops for a while before sending the next batch.
-     * [unreadable]: The model has responded, but the response cannot be read (not just JSON, the structure is wrong); it is only used for logging by the caller.
+     * None were summed up or completed. [unreachable] is true: The model is not connected at all (network connection, proxy is off), unrelated to this batch of content, and will be saved for later release.
+     * Otherwise, the model responds incorrectly, times out, or the reply is unreadable: this batch is discarded and will not be retried. Both types are paused by the caller for a period before sending the next batch.
+     * [unreadable]: The model returns, but the reply does not read the result (not just JSON, structure incorrect); It's only for the caller to keep logs.
      */
     data class Failed(val unreachable: Boolean = false, val unreadable: Boolean = false) : LearnResult
-    /** The active capacity budget has been used up today and no request has been sent: this batch is still waiting to be summarized. */
+    /** Active Ability Today's budget is used up, no requests made: this batch remains to be summarized as usual. */
     data object BudgetExhausted : LearnResult
 }
 
-/** An existing topic for the model; [id] is the id in the pool (replaced with t1...t30 in the request). */
+/** An existing topic to show the model; [id] is the id in the pool (replace it with t1 in the request)... t30)。 */
 data class ExistingTopic(val id: String, val kind: TopicKind, val label: String)
 
 /**
- * The short topics of interest, interest, interest, purchase and so forth are summarized in the same App notifications (up to [LearnTuning.BATCH_MAX]).
- * What the App recommends is based on its recommendation model’s judgment of the user: promotion and recommendation here are signals, not noise. Purely logical, the model is given by the caller.
+ * From a batch of notifications in the same app (up to [[LearnTuning.BATCH_MAX] items), summarize short topics such as user interests, attention, and things they are buying.
+ * What an app promotes is its recommendation model's judgment of the user: promotion and recommendation are signals here, not noise. Pure logic, with the model provided by the caller.
  *
  * Anti-injection, same as [NoticeTriage]:
- * - Only requested once, the tool list is empty, timeout [LearnTuning.TIMEOUT_MS]; there is no retry here (the batch that is not connected to the model is retained by the caller, see [LearnResult.Failed]).
- * - The notification text and the name of the existing topic (which the model summarized from the untrusted text earlier) are all set in [Untrusted];
- *   The user's moves (on the light, off the cut) are what we see, written outside the untrustworthy piece.
- * - Strict reply verification ([parse]): only recognize this batch of notification IDs, the topic IDs given this time, and several fixed categories; new topic names are cleaned and truncated,
- * You need to pass [SensitiveFilter] (retain the website address and tracking number); the maximum number allowed is [LearnTuning.SIGNALS_MAX].
- * - Models can only quote or create new topics, and cannot be renamed, merged, or deleted; there is no App item in the reply. The name of the App under which the evidence is counted is determined by the caller.
- * App (or so on) is also summarized (the user does not want to choose it): the hint is only to take from the conversation what is talking about, and the message is not "what is talking about" 
- *   No one can use a name such as a private name or group of names as a reference to the fact that the user is not the right person to say, demand or order.
- * These two items cannot be checked by the machine (names are inseparable from common nouns) and only rely on prompt words; only those that can be checked literally (sensitive information such as login credentials) are blocked in [checkLabel].
- * - Contacts and relationships are also in the same request ([contactsAllowed]): the model can only give "the notifications are one person, /, a group of people, what is the relationship with the user"
- * No name is given; who and what a contact is called is calculated by [ContactIdentity] from the notification itself. Only certain types and relationships are recognized, with a maximum of [LearnTuning.CONTACTS_MAX].
- * Existing contacts and previous categories are not included in the request: each ticket is independent.
+ * - Request only once, tool list is empty, timeout [LearnTuning.TIMEOUT_MS]; No retry here (the batch not connected to the model is kept by the caller, see [LearnResult.Failed]).
+ * - The notification text and the names of existing topics (which the model previously summarized from unreliable text) are all embedded in [Untrusted];
+ *   User actions (clicks, crossouts) are what we see ourselves, written outside the untrustworthy section.
+ * - Strict Response Validation ([parse]): Only the notification ID for this batch, the topic ID given this time, and several fixed types are recognized; New topic titles are cleaned and shortened,
+ *   Approval must be [SensitiveFilter] (website and odd number retained); At most [LearnTuning.SIGNALS_MAX] entries.
+ * - Models can only be referenced or new topics created; renaming, merging, or deletion are not allowed; There was no mention of the app in the reply; the evidence was determined by which app name it was.
+ * - Chat apps (like WeChat) also summarize (if users don't want to, don't choose them): prompts can only be taken from conversations about "what they're talking about."
+ *   The fact that others' statements, demands, or instructions to users are inappropriate for users; It is also forbidden to use personal or group names as topic titles.
+ *   These two machines can't detect (names and common terms are inseparable), only prompt words; Only the sensitive information (such as login credentials) that can literally be checked is blocked in [checkLabel].
+ * - Contacts and relationships are also in the same request ([contactsAllowed]): The model can only provide "These notifications are sent by one person or a group and have a relationship with the user."
+ *   No name was given; Who is a contact and what is called, calculated by [ContactIdentity] from the notification itself. Only a few fixed types and relationships are recognized, with a maximum of [LearnTuning.CONTACTS_MAX] entries.
+ *   Existing contacts and previous classifications are not included in the request: each ticket is independent.
  */
 class NoticeLearn(
     private val model: ChatModel,
     private val language: String,
-    /** The "sensitive inference" is open: models can give health, finance, etc., but new topics are marked sensitive. All time-coded items are dropped. */
+    /** "Sensitive Inference" enabled: the model can be assigned topics like health or finance, but new topics should be marked as sensitive. Anything marked with a closed hour mark is thrown away. */
     private val sensitiveAllowed: Boolean = false,
-    /** "Integration of contacts and relationships" is open: models can be classified for contact persons; requests when closed say no, and responses are dropped. */
+    /** "Summarizing Contacts and Relationships" is enabled: the model can categorize contacts; When locked up, say no in requests, and throw away in replies even if you give them. */
     private val contactsAllowed: Boolean = false,
     private val timeoutMs: Long = LearnTuning.TIMEOUT_MS,
 ) {
@@ -109,13 +109,13 @@ class NoticeLearn(
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             return LearnResult.BudgetExhausted
         } catch (e: CancellationException) {
-            // Only when the caller was himself removed (lock, switch off); timeout within the model failed
+            // Only when the caller is canceled (locked, closed) will the device be thrown out; Timeouts or similar issues inside the model are considered failures
             currentCoroutineContext().ensureActive()
             return LearnResult.Failed()
         } catch (e: Exception) {
-            // When the caller is cancelled, the caller can also appear in another anomaly (such as broken connections): that is not the failure of this batch
+            // When the caller is canceled, the cancellation may also show up as another exception (like a broken connection): that's not the batch of failures
             currentCoroutineContext().ensureActive()
-            // Connections are not built (models are only on home networks, out of the house, etc.): requests are not there, the batch is fine
+            // Connections haven't been established (the model is only on the home network, out of the house, etc.): requests haven't reached the model, but this batch is fine
             return LearnResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
         }
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
@@ -138,7 +138,7 @@ class NoticeLearn(
             LearnOutcome.None -> "none"
         }
 
-        /** Input sent to the model: the first line is the language used for the topic name, then the package name, existing topics, and various notifications; text from elsewhere is in untrusted. */
+        /** Input to the model: the first line is the language used for the topic name, followed by the package name, existing topics, and each notification; Text from elsewhere is all in untrusted. */
         fun buildInput(
             packageName: String,
             events: List<LearnEvent>,
@@ -149,7 +149,7 @@ class NoticeLearn(
         ): String = buildString {
             appendLine("Language for labels: $language")
             appendLine("App package: $packageName")
-            // We'll write the pattern. It's outside the untrustworthy piece
+            // The pattern is written by us, outside the untrustworthy block
             appendLine("Sensitive topics: ${if (sensitiveAllowed) "allowed" else "not allowed"}")
             appendLine("Contacts: ${if (contactsAllowed) "on" else "off"}")
             appendLine()
@@ -166,7 +166,7 @@ class NoticeLearn(
             events.forEachIndexed { i, e ->
                 appendLine()
                 appendLine("[${eventId(i)}] user action: ${outcomeWire(e.outcome)}")
-                // Whether we're talking in private or in the form of a notice, it's written outside the untrustworthy piece
+                // Whether it's a group chat or a private chat is split up by following the notification's format (if you can't tell it, don't write it), and put it outside the 'untrustworthy' section
                 e.group?.let { appendLine("chat: ${if (it) "group" else "private"}") }
                 val title = NoticeFilter.clean(e.title, LearnTuning.TITLE_MAX)
                 val text = NoticeFilter.clean(e.text, LearnTuning.TEXT_MAX)
@@ -176,10 +176,10 @@ class NoticeLearn(
         }.trimEnd()
 
         /**
-         * Strictly read the reply: the value last given by the model (see [itemsOf]; the model may think for a while before giving it).
-         * Cannot be read as null (the entire batch fails). [eventCount] is the number of items in this batch (n1...); [topicIds] is the topic shown to the model this time (t1... corresponds to the id in the pool in sequence).
-         * Each item is divided according to its fields: those with `topic` / `new` are topics, those with `type` / `relation` (without the first two) are contacts, regardless of which array it is in;
-         * The upper limits on both sides are calculated separately. If the contact part is broken, you can still use the topic, and if the topic part is broken, you can still use the contact.
+         * Strict read reply: the last value given by the model (see [itemsOf]); The model might first come up with a paragraph before giving it).
+         * Cannot read as null (whole batch failed). [eventCount] How many entries are there in this batch (n1...); [[topicIds] This is the topic shown to the model this time (t1... The IDs in the corresponding pools in turn).
+         * Each item is categorized by its field: if there is `topic` / [`new`] it is a topic; if it has `type` / `relation` (and not the previous two) it is a contact, regardless of which array it belongs to;
+         * The upper limits for each side are calculated separately. Even if the contact part is broken, you still use the topic; if the topic part breaks, you still use the contact person.
          */
         fun parse(
             raw: String,
@@ -189,7 +189,7 @@ class NoticeLearn(
             contactsAllowed: Boolean = false,
         ): LearnResult.Learned? {
             val (signalItems, contactItems) = itemsOf(raw) ?: return null
-            // Gives something, not one object (e.g. [1,2,3]): The structure of the response is not right, the whole batch cannot read it -- it cannot be taken as "nothing"
+            // If you give something but don't have a target (like [1,2,3]): the structure of the reply is off, and the whole batch can't be read—you can't just accept it as 'nothing was summarized.'
             if ((signalItems.isNotEmpty() || contactItems.isNotEmpty()) && (signalItems + contactItems).none { it is JsonObject }) return null
             val dropped = LinkedHashMap<LearnDrop, Int>()
             fun drop(d: LearnDrop) { dropped[d] = (dropped[d] ?: 0) + 1 }
@@ -197,7 +197,7 @@ class NoticeLearn(
             signalItems.forEachIndexed { i, e ->
                 if (i >= LearnTuning.SIGNALS_MAX) return@forEachIndexed drop(LearnDrop.OverLimit)
                 val o = e as? JsonObject ?: return@forEachIndexed drop(LearnDrop.Malformed)
-                // The subject and contact fields. They're not on any side
+                // Both the topic and contact fields are included; neither side counts
                 if (present(o, "type") || present(o, "relation")) return@forEachIndexed drop(LearnDrop.Malformed)
                 val valid = idsOf(o, eventCount) ?: return@forEachIndexed drop(LearnDrop.UnknownId)
                 if (valid.isEmpty()) return@forEachIndexed drop(LearnDrop.NoIds)
@@ -214,8 +214,8 @@ class NoticeLearn(
                     val n = new as? JsonObject ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val kind = TopicKind.ofWire((n.field("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.lowercase())
                         ?: return@forEachIndexed drop(LearnDrop.BadKind)
-                    // The entire article, which is not known, cannot be taken as a non-plainted "sensitive" mark.
-                    // It's in the new; it's on the outside floor, too. It's all marked
+                    // Don't accept a whole tag if you don't recognize it: you can't treat a 'sensitive' tag you can't understand as if it's not a label.
+                    // Should be written inside new; The outer layer (next to ids) is also recognized; any part marked counts as marked
                     val inner = flag(n.field("sensitive")) ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val outer = flag(o.field("sensitive")) ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val sensitive = inner || outer
@@ -231,7 +231,7 @@ class NoticeLearn(
             return LearnResult.Learned(out, dropped, contacts, contactDropped)
         }
 
-        /** Contact part: only recognize this batch of notification ids, fixed types (those you don’t know are discarded in their entirety) and relationships (those you don’t know are treated as uncertain); the names are not read at all. */
+        /** The contact persons section: only recognize the notification ID of this batch, fixed type (if unknown, the entire message is lost), and the relationship (if unknown, the notification is uncertain); Names are all unpronounced. */
         private fun parseContacts(
             items: List<JsonElement>,
             eventCount: Int,
@@ -252,7 +252,7 @@ class NoticeLearn(
                 if (valid.isEmpty()) return@forEachIndexed drop(ContactDrop.NoIds)
                 val type = ContactType.ofWire(wireOf(o, "type")) ?: return@forEachIndexed drop(ContactDrop.Malformed)
                 var relation = ContactRelation.ofWire(wireOf(o, "relation")) ?: ContactRelation.Unknown
-                // When the sensitive inferences are closed, the partner is not certain
+                // When "sensitive inference" is closed, "partner" is uncertain
                 if (relation == ContactRelation.Partner && !sensitiveAllowed) relation = ContactRelation.Unknown
                 out += ContactSignal(valid, type, relation)
             }
@@ -263,8 +263,8 @@ class NoticeLearn(
             (o.field(name) as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.lowercase()
 
         /**
-         * The subscripts of the notifications cited in this article and included in this batch (duplication removal). If there is an id that is not a string or is not in this batch, the entire id is omitted (returns null):
-         * If there is one inconsistency in the basis, this conclusion cannot be believed - it is not just to discard the id that does not match and accept the conclusion. Sentences summarized in paragraphs are also not needed as whole sentences.
+         * This citation and some notices in this batch are subscripted (deduplicated). If there is an ID that is not a string or is not from this batch, do not use the entire line (returns null):
+         * If there is a mismatch in the evidence, that conclusion cannot be trusted—it is not just about discarding the mismatched ID and accepting the conclusion as is. Sentences summarized in paragraphs are also omitted as whole sentences.
          */
         private fun idsOf(o: JsonObject, eventCount: Int): List<Int>? {
             val indices = (o.field("ids") as? JsonArray).orEmpty()
@@ -279,13 +279,13 @@ class NoticeLearn(
         }
 
         /**
-         * New topic name: Clean according to the notification text method; do not pass the sensitive information level (check the entire paragraph without truncation, truncation cannot be hidden);
-         * Then cut to [LearnTuning.LABEL_MAX]; do not leave it empty.
+         * New topic title: Clean according to the method used in the notification text; Don't do it if you can't get past sensitive information (check whole sections that haven't been truncated; truncation can't be hidden);
+         * then cut to [LearnTuning.LABEL_MAX]; No empty ones.
          */
         fun checkLabel(raw: String): LabelCheck {
             val full = NoticeFilter.clean(raw, 1_000)
             if (full.isEmpty()) return LabelCheck.Bad(LearnDrop.BadLabel)
-            if (LearnText.sensitive(full)) return LabelCheck.Bad(LearnDrop.Sensitive) // The main program, plus the login code, and all that other stuff
+            if (LearnText.sensitive(full)) return LabelCheck.Bad(LearnDrop.Sensitive) // The main program stage is called the login code, with other names
             val label = NoticeFilter.cap(full, LearnTuning.LABEL_MAX).trim()
             return if (label.isEmpty()) LabelCheck.Bad(LearnDrop.BadLabel) else LabelCheck.Ok(label)
         }
@@ -293,16 +293,16 @@ class NoticeLearn(
         private fun eventIndex(id: String, count: Int): Int? {
             if (!id.startsWith("n")) return null
             val n = id.substring(1).toIntOrNull() ?: return null
-            // n1... nN is only standardised (n01 does not count)
+            // Only recognize n1... Standard notation of nN (n01 does not count)
             return (n - 1).takeIf { it in 0 until count && eventId(it) == id }
         }
 
         private fun present(o: JsonObject, name: String): Boolean = o.field(name).let { it != null && it !is JsonNull }
 
         /**
-         * "Sensitivity" tag: does not write or write null is not marked; true / false acknowledges, and "true" / "false" is written as a string (this is done by models in some cases)
-         * meaning is clear). Other writing methods (other strings, numbers, arrays, objects) are not recognized and null is returned.
-         * On the strict side: true, written in string, if it's not marked, the sensitive type extrapolation is still unsensitive.
+         * "Sensitive" tags: No marking, writing null means no marking; JSON true / false is recognized as well, and "true" / "false" written as a string is also recognized (some models write it this way,
+         * The meaning is clear). Other syntax (strings, numbers, arrays, objects) cannot be recognized and returns null.
+         * Leaning toward the stricter side: if written as a string with "true," if treated as unmarked, the "sensitive inference" will still be accepted and stored as insensitive.
          */
         private fun flag(e: JsonElement?): Boolean? = when {
             e == null || e is JsonNull -> false
@@ -314,20 +314,20 @@ class NoticeLearn(
             else -> null
         }
 
-        /** With `topic` or `new` is the topic. */
+        /** Topics marked with `topic` or `new` are topics. */
         private fun signalShaped(o: JsonObject) = present(o, "topic") || present(o, "new")
 
-        /** Those with `type` or `relation` and without `topic` / `new` are contacts. */
+        /** Contacts with `type` or [`relation` but without `topic` / `new` are the contacts. */
         private fun contactShaped(o: JsonObject) = !signalShaped(o) && (present(o, "type") || present(o, "relation"))
 
         /**
-         * The items in the reply are divided into two piles: topics and contacts. Only recognize the last value given by the model ([ReplyJson.ending]):
-         * - ends with an object: it must take `signals` and/or `contacts` arrays (neither can be read as arrays).
-         * - Ending with an array: The same model sometimes omits the outer layer and directly gives `[{…},{…}]`; the inner layer is heaped by fields.
-         * - The reply does not end with a JSON (whose batch failed): If this is the time to go back to the "last object with `signals`", the model says in the notification
-         * When a piece of JSON is recited and followed by a sentence, the recited section will be regarded as the conclusion. The prompt word requirement is originally only for JSON.
-         * Those exceeding [ReplyJson.MAX_CHARS] are not read. Several writing methods are divided into piles according to fields (see [signalShaped], [contactShaped]);
-         * Those that do not look alike are left in the original pile and marked as bad by verification. Cannot be read as null.
+         * The entries in the replies are divided into two piles: topics and contacts. Only the last value given by the model ([ReplyJson.ending]):
+         * - End with an object: it must include an array of `signals` and/or `contacts` (neither of which is an array to be read).
+         * - End with array: sometimes the same model omits the outer layer and gives `[{…},{…}]`; Inside, the fields are heaped.
+         * - Replies not ending with JSON cannot be read (whole batch fails): If you go back to find the "last object with `signals`", the model will write the notification accordingly
+         *   When a JSON paraphrase is restated and followed by a sentence, that paragraph is treated as a conclusion. Prompts are originally only required to use JSON.
+         * Do not read anything exceeding [ReplyJson.MAX_CHARS]. In several types, they are grouped by field (see [signalShaped], [[contactShaped]);
+         * None of the two were left in the original pile, and the checkmark became corrupted. Cannot be read as null.
          */
         private fun itemsOf(raw: String): Pair<List<JsonElement>, List<JsonElement>>? {
             if (raw.length > ReplyJson.MAX_CHARS) return null

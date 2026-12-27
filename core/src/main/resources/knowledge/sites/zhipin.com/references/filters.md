@@ -1,91 +1,91 @@
-# Filter Code
+# Filter codes
 
-Search for the code corresponding to the page filter,Screening form from website(`/wapi/zpgeek/search/job/condition.json`);No arguments written, 0
+The code corresponding to the search page filter item, from the website's public filter table (`/wapi/zpgeek/search/job/condition.json`). The parameters in parentheses in the title are those that appear in the website after selecting this item on the page; If you don't write the parameters, you haven't checked them in the website. A code of 0 with "unrestricted" means it does not have this parameter.
 
-## Work experience(`experience=`)
+## Work Experience (`experience=`)
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| School students | 108 |
-| Current student | 102 |
-| Experience is all. | 101 |
-| 1Within the year | 103 |
-| 1-3Year | 104 |
-| 3-5Year | 105 |
-| 5-10Year | 106 |
-| 10Over years | 107 |
+| Current students | 108 |
+| Fresh Graduates | 102 |
+| No experience required | 101 |
+| Within 1 year | 103 |
+| 1-3 years | 104 |
+| 3-5 years | 105 |
+| 5-10 years | 106 |
+| Over 10 years | 107 |
 
-## Educational requirements(`degree=`)
+## Educational Requirements (`degree=`)
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| Secondary and below | 209 |
-| Middle school/Middle | 208 |
-| High school | 206 |
-| The college. | 202 |
+| Junior high school and below | 209 |
+| Vocational secondary school / technical secondary school | 208 |
+| High School | 206 |
+| College | 202 |
 | Undergraduate | 203 |
-| Master ' s degree | 204 |
-| Doctor. | 205 |
+| Master's | 204 |
+| Doctor | 205 |
 
-## Salary entitlements(`salary=`)
+## Salary and Benefits (`salary=`)
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| 3KBelow | 402 |
+| Under 3K | 402 |
 | 3-5K | 403 |
 | 5-10K | 404 |
 | 10-20K | 405 |
 | 20-50K | 406 |
-| 50KAbove | 407 |
+| Over 50K | 407 |
 
-## Size of the company(`scale=`)
+## Company Size (`scale=`)
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| 0-20People | 301 |
-| 20-99People | 302 |
-| 100-499People | 303 |
-| 500-999People | 304 |
-| 1000-9999People | 305 |
-| 10000Above | 306 |
+| 0-20 people | 301 |
+| 20-99 people | 302 |
+| 100-499 people | 303 |
+| 500-999 people | 304 |
+| 1,000-9,999 people | 305 |
+| Over 10,000 people | 306 |
 
-## Financing phase
+## Financing Stage
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| Unfinanced | 801 |
+| Unfunded | 801 |
 | Angel Wheel | 802 |
-| AWheel | 803 |
-| BWheel | 804 |
-| CWheel | 805 |
-| DRound and above | 806 |
-| listed | 807 |
-| No need for financing | 808 |
+| Series A | 803 |
+| Series B | 804 |
+| Series C | 805 |
+| D Series and above | 806 |
+| Listed | 807 |
+| No financing required | 808 |
 
-## Type of job search
+## Types of Job Searches
 
-| Options | Code |
+| Option | Code |
 |---|---|
 | Full-time | 1901 |
 | Part-time | 1903 |
 
-## Settlement(Part-time)
+## Settlement Method (Part-time)
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| Sunset | 2501 |
-| The knot. | 2502 |
-| Moon | 2503 |
-| Completed | 2504 |
+| Daily settlement | 2501 |
+| Zhou Jie | 2502 |
+| Monthly Closing | 2503 |
+| Completion Completion | 2504 |
 
-## Part-time period
+## Part-time Hours
 
-| Options | Code |
+| Option | Code |
 |---|---|
-| Weekend/Holidays | 2701 |
-| Summer break. | 2702 |
+| Weekends/Holidays | 2701 |
+| Winter and summer vacations | 2702 |
 | Short-term part-time | 2703 |
 | Long-term part-time | 2704 |
-| Chile | 2705 |
-| Night work | 2706 |
+| Weekdays | 2705 |
+| Night shift | 2706 |
 

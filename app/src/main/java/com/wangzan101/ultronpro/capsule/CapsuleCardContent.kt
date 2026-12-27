@@ -61,7 +61,7 @@ internal val Body = TextStyle(fontSize = 13.5.sp, lineHeight = 20.sp)
 internal val Strong = Body.copy(fontWeight = FontWeight.SemiBold)
 internal val Step = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** Fixed statement on the card (button, link, screen reading description). */
+/** Fixed sayings on cards (buttons, links, screen-reading descriptions). */
 object CardCopy {
     val STOP: String get() = tr(R.string.chat_stop)
     val TAKE_OVER: String get() = tr(R.string.action_take_over)
@@ -81,8 +81,8 @@ object CardCopy {
     val ZOOM_HINT: String get() = tr(R.string.card_zoom_hint)
     val HIDE_CAPSULE: String get() = tr(R.string.capsule_hide)
 
-    /** The hint after turning off the capsule: where to reopen it ("Setting the tatter-staff capsule", name and set the same as in the settings). */
-    /** The prompt after the capsule is turned off: where to reopen; and when [tile] is opened (the "Application to Add to Shortcut Settings") it says that the disk can be set faster. */
+    /** Tips after turning off the capsule: Where to turn it back on ("Settings › Suspension Capsule", the name is the same as in the settings). */
+    /** Tips after closing the capsule: Where to reopen it; [tile] (when "Allow adding to quick settings" is turned on), it also says that you can click the quick settings tile. */
     fun hiddenHint(tile: Boolean = false): String =
         if (tile) tr(R.string.capsule_hidden_hint_tile, tr(R.string.settings_title), tr(R.string.capsule_settings_title), tr(R.string.capsule_tile_label))
         else tr(R.string.capsule_hidden_hint, tr(R.string.settings_title), tr(R.string.capsule_settings_title))
@@ -101,62 +101,62 @@ interface CardActions {
     fun decline(runKey: String, requestKey: Int)
     fun openUltronPro(conversationId: String)
     fun zoom(on: Boolean)
-    /** Click the input box at the bottom: Only then does the floating layer change to be able to receive the keyboard. */
+    /** Click on the input box at the bottom: Only then does the floating layer change to be able to receive the keyboard. */
     fun openInput()
     fun draft(text: String)
     /** Send the words in the input box (give it to someone to see [CapsuleCards.input]). */
     fun send()
-    /** Idle card: [fresh] opens a new conversation if true, and continues the most recent conversation if false. */
+    /** Idle card: [fresh] If true, open a new conversation, if false, continue the most recent conversation. */
     fun freshChat(fresh: Boolean)
     /** The dialogue card has scrolled to the top: load a few more rounds forward. */
     fun loadEarlier()
-    /** Enter the left-hand cut button of the box: The card is hidden, the screen of the user at the moment is blocked, and the input box is mounted. */
+    /** Screen capture button on the left side of the input box: hide the card first, capture the user's screen at the moment, and hang it above the input box. */
     fun captureScreen()
-    /** Long press the screenshot button: Freeze the current screen and then select the frame. [captureScreen] will still be clicked, and long press will not click again. */
+    /** Long press the screenshot button: Freeze the current screen and then frame it. Clicking will still go to [captureScreen], long pressing will not click again. */
     fun captureRegion() {}
     /** × on the attachment bar: Don’t want this screenshot. */
     fun dropScreen()
-    /** The website is "Closed" on the page that is running backstage. */
+    /** "Close page" on the card that leaves the page running in the background. */
     fun closeKeptPage() {}
-    /** The bottom of the card, "Close the suspended capsule", is replaced by a switch in the setup, which is taken off-site (mission running, notification of routine). */
+    /** "Turn off the floating capsule" at the bottom of the card: Change the switch in the settings to off, and the capsule and card will be collected on the spot (the task will run as usual and notifications will be sent as usual). */
     fun hideCapsule() {}
-    /** The "ULTRON-PRO" on the free card. */
+    /** "Teach ULTRON-PRO" on the free card. */
     fun teach() {}
-    /** The "speak chat" on the free card: Open ULTRON-PRO straight to the phone page. */
+    /** "Voice Chat" on the idle card: Open ULTRON-PRO and go directly to the call page. */
     fun voiceChat() {}
-    /** The film is being used to change the "Guidance / Line" in the capsule card. */
+    /** Switch between "Guidance/Queue" in the capsule card. */
     fun setFollowUpMode(mode: FollowUpMode) {}
 }
 
-/** The screen that has been captured and hung on the input box waiting to be sent: [thumb] is a thumbnail (pages that do not allow screenshots do not have it). */
+/** The screen that was captured and hung on the input box waiting to be sent: [thumb] is a thumbnail (the page that does not allow screenshots does not have it). */
 data class PendingScreen(val shot: CapturedScreen, val thumb: ImageBitmap?)
 
 /**
- * The input box at the bottom of the card looks like this at the moment: [open] is a box that can be typed (the floating layer can accept the keyboard), otherwise it is a line of prompts, which will be opened after clicking;
- * [screen] is the screen that was cut off and hung on it (send it with the next sentence, or just send it).
+ * The input box at the bottom of the card looks like this: [open] When it is [open], it is a box that can be typed (the floating layer can accept the keyboard), otherwise it is a line of prompts, which will be opened after clicking;
+ * [screen] is the screen that was captured and hung on it (send it with the next sentence, or just send it).
  */
 data class CardInputUi(val open: Boolean = false, val draft: String = "", val screen: PendingScreen? = null,
-    /** Who to give this sentence to during the task; return to the guide after the card is put away or sent. */
+    /** Give this sentence to someone while the task is in progress; return to the guide after the card is put away or sent. */
     val followUpMode: FollowUpMode = FollowUpMode.Steer) {
-    /** After writing or hanging a screen: you can send. */
+    /** After writing or hanging a screen: you can send it. */
     val canSend: Boolean get() = draft.isNotBlank() || screen != null
 
     /** When the card is retracted or the capsule is retracted: the input box is retracted and the screenshot is not retained. The unsent words are retained and can be expanded and modified next time. */
     fun collapsed(): CardInputUi = CardInputUi(draft = draft)
 
-    /** The spoken word is followed by the unsent word (the same connection method as the dialogue page input box). */
+    /** The spoken word is followed by the unuttered word (the same connection method as the input box on the dialog page). */
     fun withSpoken(text: String): CardInputUi = copy(draft = HoldToTalk.join(draft, text))
 }
 
 /**
- * Click the card to open the capsule, it does not have a status, it only says one thing (see [CapsuleCards.of] to choose which one).
- * On the left side of the task card ([CardView.Detail]) is a small virtual screen [preview] (only available when that thing has a screen), and on the right side are the steps, things you want to do, and buttons according to the status;
- * The conversation card ([CardView.Chat]) is the back-and-forth [thread] of that conversation (it is null when it is still being read, and it is empty in the middle).
- * Dialog cards have a fixed [height] height (visible cards, without shadow edges; when not given, press the screen height [CardDocking.SHARE]) and do not change with the content; task cards
- * According to the height of the content, up to [height], leave no space below - the middle section of the task card takes the height of the small screen (according to the aspect ratio of the screen) and the text on the right. There are the most steps and small pictures in the work
- * The same height (when there is no picture yet, it is calculated according to the aspect ratio of the main screen, and the card will not jump when the picture comes). The card will not be taller no matter how many steps it takes: the latest step is at the bottom, and the old one is scrolled up; if other content cannot fit, scroll inside.
+ * Click on the card to open the capsule. It has no status and only says one thing (see [CapsuleCards.of] for which one to choose).
+ * On the left side of the task card ([CardView.Detail]) is a small virtual screen [preview] (only if that thing has a screen), and on the right side are the steps, things you want to do, and buttons according to the status;
+ * The dialogue card ([CardView.Chat]) is the back-and-forth of that dialogue [thread] (null when it is still being read, and it is empty in the middle).
+ * Dialogue cards are fixed at [height] height (visible cards, without shadow edges; when not set, press the screen height of [CardDocking.SHARE]) and do not change with the content; task cards
+ * According to the height of the content, up to [height], leaving no space below - the middle part of the task card takes the height of the small screen (according to the aspect ratio of the screen) and the taller one of the text on the right. There are the most steps and small pictures in the work
+ * The same height (when there is no picture yet, it is calculated based on the aspect ratio of the main screen, and the card will not jump when the picture comes). No matter how many steps there are, the card will not be high: the latest step is at the bottom, and the old ones are scrolled up; other content cannot be accommodated, so scroll inside.
  * The buttons and input boxes you want to click are fixed below. When the height changes (card changes, content changes), it snaps into place: the floating layer window follows the size of the content, only changes once, and does not change the window frame by frame; the upper part does not move (see [CardDocking]).
- * The expansion and collapse animations are applied outside ([OverlayMotion]).
+ * The animation effects of expansion and collapse are wrapped outside ([OverlayMotion]).
  * [onHandle] Report the position of the title bar in the window (pixels): press it to drag the card.
  * [zoomed] will change the entire picture to an enlarged picture, click to return. [elapsed] Change the start time to elapsed time (updated every second).
  */
@@ -172,12 +172,12 @@ fun CapsuleCard(
     thread: ChatThread? = null,
     height: Dp = Dp.Unspecified,
     onHandle: (Rect) -> Unit = {},
-    /** This dialogue clearly shows the number of items queued and not yet started; a line is displayed on the card, click on it to go to the dialogue page management. */
+    /** This conversation clearly shows the number of items queued and not yet started; a line is displayed on the card, click on it to go to the conversation page management. */
     queuedCount: Int = 0,
     onQueued: (() -> Unit)? = null,
 ) {
     val field = CapsuleCards.input(card)
-    // When the task is still in progress (working, ULTRON-PRO asking you, etc.), stop is placed on the right side of the input box like the dialog page, without occupying another button
+    // When the task is still in progress (working, ULTRON-PRO asking you, etc.), stop is placed on the right side of the input box like the dialog page, without occupying another button.
     val stopKey = CapsuleCards.stopKey(card)
     val h = if (height == Dp.Unspecified) (LocalConfiguration.current.screenHeightDp * CardDocking.SHARE).dp else height
     val report by rememberUpdatedState(onHandle)
@@ -199,16 +199,16 @@ fun CapsuleCard(
 }
 
 /**
- * The animation of things in the floating layer appearing and collapsing (cards expand and collapse, and then return to the side after being collapsed): the floating layer window is the final size and position in one click, and the things inside are only determined by the layer
- * Scale and transparency grow from [origin] (give the orientation according to the current size, such as the card from the capsule), and call [onOpened] when it really starts to come out;
- * When [open] becomes false, retract there, fade out, and finish adjusting [onClosed].
- * Only the layer is moved, the layout is not changed, and the window is not changed frame by frame. When the animation is turned off, it is directly in place, and when it is put away, [onClosed] is adjusted immediately.
- * Unable to wait for endless frames when expanding or collapsing: the overlay will time out when it cannot receive the next frame (see [runOverlayOpen], [runOverlayClose]), and do not leave the card half open.
+ * The animation of things in the floating layer appearing and collapsing (cards expand and collapse, and then return to the side after being collapsed): the floating layer window is the final size and position in one click, and the things inside are only determined by the layer.
+ * Scale and transparency grow out from [origin] (give the orientation according to the current size, for example, the card comes from the capsule), and when it really starts to come out, adjust [onOpened];
+ * When [open] becomes false, retract there, fade out, and complete the adjustment [onClosed].
+ * Only the layers are moved, the layout is not changed, and the window is not changed frame by frame. When the animation is turned off, it is directly in place, and when it is retracted, it is immediately adjusted to [onClosed].
+ * Unable to wait for endless frames when expanding or collapsing: the floating layer times out when it cannot receive the next frame (see [runOverlayOpen], [runOverlayClose]), and does not leave the card half-open.
  */
 @Composable
 fun OverlayMotion(
     open: Boolean, origin: (Size) -> TransformOrigin, onClosed: () -> Unit, onOpened: () -> Unit = {},
-    /** This time it is directly in place and does not have any effect: the one coming out of the semicircle on the edge should follow the hand, wait for it to fade in, and it will look like it is stuck when zoomed in. */
+    /** This time it is directly in place and does not have any effect: the one coming out of the semicircle on the welt should follow your hand, wait for it to fade in, and when you zoom in, it will look like it is stuck. */
     instant: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -226,24 +226,24 @@ fun OverlayMotion(
                 var openedCalled = false
                 var finished = false
                 runOverlayOpen(still) {
-                    // The frame that just came out is to be layouted, window resized, slowest: it starts when it's finished, and the first few frames of the animation are not eaten by it
+                    // The frame that just came out needs to be typed and the window resized. The slowest: wait for it to finish drawing before starting, so that the first few frames of the animation are not eaten by it.
                     if (shown.value == 0f) repeat(SETTLE_FRAMES) { withFrameNanos { } }
                     openedCalled = true
                     opened()
                     shown.animateTo(1f, tween(CARD_IN_MS, easing = UltronProMotion.Decelerate))
                     finished = true
                 }
-                // The frame stops (the next frame cannot be collected) and it cannot be completed: value is returned, the card is not on half-open scale, and the window is not stuck to opening (#323)
+                // When the frame stops (the floating layer cannot receive the next frame), the above process cannot be completed: the value is returned, the callback is added, the card does not remain at the half-open zoom, and the window status is not stuck at opening (#323)
                 if (!finished) shown.snapTo(1f)
                 if (!openedCalled) opened()
             }
         } else {
             runOverlayClose(still) {
                 shown.animateTo(0f, tween(CARD_OUT_MS, easing = FastOutLinearInEasing))
-                // Let the completely invisible frame be drawn first, then change the contents, move the window, and leave no frame of transparent cards
+                // Let the completely invisible frame be drawn first, then change the content and move the window, leaving no translucent frame of cards.
                 withFrameNanos { }
             }
-            // Animated frames are stopped and the meso frames cannot remain on the screen forever; end-to-end backs are responsible for changing content and taking back the window state.
+            // Even if the animation frame stops, the intermediate frame cannot be left on the screen forever; the ending callback is responsible for changing the content and recovering the window state.
             if (!still) shown.snapTo(0f)
             closed()
         }
@@ -254,7 +254,7 @@ fun OverlayMotion(
             val scale = CARD_FROM_SCALE + (1f - CARD_FROM_SCALE) * v
             scaleX = scale
             scaleY = scale
-            // Transparency goes faster than scaling: once you get out, you see it, and it's all over
+            // Transparency goes faster than zooming: you can see it clearly as soon as you come out, and it fades out when you retract it.
             alpha = (v * 2f).coerceAtMost(1f)
             transformOrigin = from(size)
         },
@@ -273,7 +273,7 @@ internal suspend fun runOverlayClose(reduceMotion: Boolean, animate: suspend () 
 }
 
 /**
- * Wait for the expansion animation to finish, but the overlay must be in position when it cannot get the subsequent frames: the same shape as the collapse ([runOverlayClose]), after the frame stops timeout, the caller
+ * When the expansion animation is finished, but the floating layer cannot get the subsequent frames, it must also be in position: the same shape as the collapse ([runOverlayClose]), after the frame stops timeout, the caller
  * Directly return the value and add the expansion callback. The waiting time follows the animation speed of the system; the maximum slow-motion magnification is calculated as ten times to avoid being stuck in the middle of the infinite zoom time.
  */
 internal suspend fun runOverlayOpen(reduceMotion: Boolean, animate: suspend () -> Unit) {
@@ -290,7 +290,7 @@ private const val OPEN_GRACE_MS = 500L
 private const val CARD_FROM_SCALE = 0.6f
 private const val SETTLE_FRAMES = 2
 
-/** The current zoom level of the card: loaded with the setting stream by [CapsuleController] (the zoom itself is replaced by [LocalDensity], see [Density.zoomed]). */
+/** The card's current zoom level: loaded with the settings stream by [CapsuleController] (the zoom itself is changed by [LocalDensity], see [Density.zoomed]). */
 val LocalCapsuleCardScale = staticCompositionLocalOf { CapsuleCardScale.DEFAULT }
 
 /** Card scaling: dp and sp are proportionally enlarged (which component plays a role is subject to the actual measurement of CapsuleCardScaleDensityTest). */

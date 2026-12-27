@@ -15,7 +15,7 @@ import com.wangzan101.ultronpro.R
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** The time of a line of small, light-colored characters in the center between two rounds after a while (see [timeMarkAt]). */
+/** Between two rounds after a while, a light line of small text is placed in the center (see [timeMarkAt]). */
 @Composable
 internal fun TimeMarkLine(ms: Long, key: String) {
     val context = LocalContext.current
@@ -26,7 +26,7 @@ internal fun TimeMarkLine(ms: Long, key: String) {
     )
 }
 
-/** Time in the conversation: Today’s is only the time, yesterday’s is “yesterday 21:30”, and the date is earlier. */
+/** Moments in conversation: Today's is only time, yesterday's is 'yesterday 21:30,' and earlier ones include the date. */
 internal fun chatTime(context: Context, ms: Long): String =
     if (!DateUtils.isToday(ms) && DateUtils.isToday(ms + DateUtils.DAY_IN_MILLIS)) {
         context.getString(R.string.chat_time_yesterday, DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_TIME))

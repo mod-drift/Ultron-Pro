@@ -5,16 +5,16 @@ import com.wangzan101.ultronpro.settings.McpUsbSettings
 import com.wangzan101.ultronpro.settings.RelaySettings
 
 /**
- * Local monitoring shared by LAN and USB: If LAN is on, all network cards will be bound; if only USB is on, only loopback will be bound.
- * The remote gateway uses an independent outlet without changing the local listening range; for all three switches, the "closure" will be closed together.
- * Do not touch the Android interface, test on the computer.
+ * Local listening shared by LAN and USB: when LAN is on, all network cards are bound; when USB is on, only loopback is bound.
+ * Remote gateways use independent outbound channels, without changing the local listening range; Each of the three switches controls its own functions, and the "Off" notification will turn off together.
+ * Testing on a computer without touching the Android port.
  */
 object McpModes {
-    /** The computer opens the USB mode via adb (`am start-foreground-service -a`). */
+    /** The computer opens USB via adb (`am start-foreground-service -a`). */
     const val ACTION_USB_ON = "com.wangzan101.ultronpro.mcp.USB_ON"
-    /** Turn off the USB mode on the computer via adb. */
+    /** The computer turned off the USB mode via adb. */
     const val ACTION_USB_OFF = "com.wangzan101.ultronpro.mcp.USB_OFF"
-    /** The announcement is "Closed": local listening and remote access are closed. */
+    /** "Off" on notifications: both local listening and remote channels are off. */
     const val ACTION_TURN_OFF = "com.wangzan101.ultronpro.mcp.TURN_OFF"
 
     enum class Listen { Off, LoopbackOnly, PrivateNetworks }
@@ -25,7 +25,7 @@ object McpModes {
         else -> Listen.Off
     }
 
-    /** Which switch is changed for the action received by the service; other actions (including no action) are not changed, only the current status of the switch is changed. */
+    /** Which switch to change for the service received action; Other actions (including no action) remain unchanged, just press the switch to the current state. */
     fun apply(action: String?, network: McpSettings, usb: McpUsbSettings, relay: RelaySettings? = null,
         tailscale: com.wangzan101.ultronpro.settings.TailscaleSettings? = null) {
         when (action) {

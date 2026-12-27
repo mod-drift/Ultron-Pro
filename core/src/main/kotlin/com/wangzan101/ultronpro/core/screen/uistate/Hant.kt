@@ -1,12 +1,12 @@
 package com.wangzan101.ultronpro.core.screen.uistate
 
 /**
- * Change traditional Chinese characters to simplified Chinese: the vocabulary lists for buttons, amounts, and prompts are all written in simplified Chinese. The traditional Chinese interface (delete → delete, checkout → checkout) must be changed first and then judged according to the same set of vocabulary lists.
- * Only the words that are used in the vocabulary list are collected; new words are added to the vocabulary list, so they must be added here.
+ * Replace traditional Chinese characters with simplified Chinese: the word lists for buttons, amounts, and prompts are all written in simplified Chinese. Traditional Chinese interfaces (delete→ delete, checkout, →checkout) should be changed first, then judged by the same set of words.
+ * Only words that can be used in the vocabulary list are included; If you add new characters in the vocabulary list, you need to add them here as well.
  */
 object Hant {
-    internal const val TRADITIONAL ="A copy of the post-officer's current code for the post-officer interface after a purchase of the surplus reduction in the single-cycle counter is a simple red-coloured, detailed-coloured job contract for recognition evaluation of the request to purchase the purchase of the car and transfer the car to the money-transfer key for transfer to the horse-test account to find the memory check"
-    internal const val SIMPLIFIED = "A single copy of the current number of the main recorder slot points after the purchase of the Euzu, the reduction or deletion of the single calendar, is a simple red tape, a copy of the Quiztort Book Bookboard, and a certificate of recognition is issued that the purchase fee is to be transferred to the forwarding silver key pre-sale account"
+    internal const val TRADITIONAL ="Individual purchases of surplus internal reductions and deletion orders are issued after the document is issued, and the main report is submitted to the machine, the current code is confirmed, the red contract is finely arranged, the payment group is registered, the document is recognized, the certificate is evaluated, the account is requested, the purchase fee is appreciated, the vehicle is transferred and transported, the payment is received, the money and silver are canceled and the key is pre-quota, and the horse verification account is recorded"
+    internal const val SIMPLIFIED = "Individual purchases of excess and internal deletion orders are processed after the dispatch of the order, the main report is processed and recorded, the machine channel point is the current code, the number is confirmed, the red contract is finely arranged, the payment group is completed, the registration is recognized, the system is established, the evaluation is requested, the goods are purchased, the reward vehicle is transferred, the transport and delivery is received, the money and silver are canceled and the key is pre-quota, the horse is verified, the account is processed, the storage is restored, the system is restored"
     private val MAP = TRADITIONAL.zip(SIMPLIFIED).toMap()
 
     fun fold(text: String): String {

@@ -21,8 +21,8 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * A batch of files appended: [added] is (sandbox path, size), [rejected] is the name of the confiscated file (too large or unreadable).
- * [discard] Delete this batch of newly created copies: called when the message is not sent (the draft is kept and the user will send it again).
+ * A batch of files appended in: [added] is (sandbox path, size), [rejected] is the name of the forfeited file (too large or unreadable).
+ * [discard] Delete this batch of newly created copies: Call when the message is not sent at the end (draft remains, user will resend it).
  */
 data class ImportResult(
     val added: List<Pair<String, Long>>,
@@ -35,7 +35,7 @@ data class AttachmentFailure(val name: String, val reason: AttachmentFailureReas
 
 enum class AttachmentFailureReason { TOO_LARGE, LOW_DEVICE_SPACE, WORKSPACE_LIMIT, IO_ERROR }
 
-/** There are two storage limits for single file and workspace; it is injected by the caller after setting and adjusting the file. The default is consistent with the historical hard-coded value. */
+/** Single file and workspace storage limits; After file transfer in the settings, the caller injects the data, and by default, it matches the historical write death value. */
 data class AttachmentLimits(
     val maxFileBytes: Long = Attachments.MAX_BYTES,
     val workspaceMaxBytes: Long = SANDBOX_WORKSPACE_MAX_BYTES,
@@ -43,7 +43,7 @@ data class AttachmentLimits(
     companion object { val DEFAULT = AttachmentLimits() }
 }
 
-/** Files attached by the user in the chat: copied into inbox/ in the current conversation workspace, and the sandbox is in /workspace/inbox/. */
+/** Files attached by users in chats: copied into the current conversation workspace inbox/, sandbox in /workspace/inbox/. */
 object Attachments {
     const val MAX_BYTES = 200L shl 20
     const val MIN_FREE = 500L shl 20
@@ -51,7 +51,7 @@ object Attachments {
     private const val MAX_NAME = 120
     private const val TAG = "UltronProAttachments"
 
-    /** Remove path separators, control characters and format characters, retain Chinese characters and spaces, no more than 120 words; when nothing is left, it is called attachment. */
+    /** Remove path separators, control characters, and formatting characters, keep Chinese characters and spaces, and do not exceed 120 characters; When nothing remains, it is called attachment. */
     fun safeName(display: String): String {
         val sb = StringBuilder()
         var i = 0
@@ -62,38 +62,38 @@ object Attachments {
             sb.appendCodePoint(cp)
         }
         val name = sb.toString().trim().trimStart('.')
-        // Bytes of length of filesystem: Chinese name 120 may also exceed 255 bytes; keep extension when short
+        // File systems calculate length by bytes: a Chinese name of 120 characters may exceed 255 bytes; Retain the extension when truncating
         return ShareRules.fitName(name.ifEmpty { "attachment" }, maxChars = MAX_NAME)
     }
 
-    /** There is no extension recognized by type on '.'; either the extension or the [ext] has returned as it was. */
+    /** There is no "." in the name. Add the extension [ext], recognized by type; Returns as is if an extension already exists or [ext] is empty. */
     fun withExtension(name: String, ext: String?): String = if ('.' in name || ext.isNullOrBlank()) name else "$name.$ext"
 
     /**
-     * The type of file given by the provider (eliminates parameters, turns lowercase); without /, with wildcards,
-     * or null if application/octet-stream. Use the same rule as the shared attachment (SharedDraftImporter).
+     * The type provided by the provider that can specify what the file is (remove parameters, convert to lowercase); No "/", with wildcards,
+     * Or null when using application/octet-stream. Use the same rules as the shared attachment (SharedDraftImporter).
      */
     fun specificType(mime: String?): String? =
         mime?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.contains('/') && '*' !in it && it != "application/octet-stream" }
 
-    /** The extension corresponding to the type of the content address (image/jpeg is jpg); it is null when the type cannot be read or recognized. */
+    /** The extension corresponding to the type of content address (jpg for image/jpeg); Null when type is not read or recognized. */
     fun typeExtension(context: Context, uri: Uri): String? =
         specificType(runCatching { context.contentResolver.getType(uri) }.getOrNull())?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
 
-    /** The extension is left in the last place. */
+    /** If a file with the same name already exists, add the ...... "(2)" and "(3)", leaving the extension at the end. */
     fun numbered(name: String, n: Int): String = WorkspaceFileGate.numbered(name, n)
 
     /**
-     * Copy to inbox/ under [workspace]. If the name does not have an extension, add it according to type (see [withExtension]); each file ≤ [AttachmentLimits.maxFileBytes] (exceeding ones will be deleted and recorded as rejected).
-     * Check the space before starting each file (also every 16 MB during copying): if the available space on the mobile phone is less than 500 MB, or the workspace exceeds [AttachmentLimits.workspaceMaxBytes], it will not be collected.
-     * Create new files in inbox/ via [gate] (not overwritten, verified by handle): inbox cannot be written even if it is replaced by a link by the command in the sandbox; when any file is rejected, clean up the newly created copies of this batch by handle.
-     * When all are accepted, the [ImportResult.discard] of the result can delete this batch of copies before the message is sent.
+     * Copy to inbox/ under [workspace], and if the name has no extension, fill in by type (see [[withExtension]); Each file ≤ [AttachmentLimits.maxFileBytes] (delete exceeding the limit and mark rejected).
+     * Check the space once before each file starts (and every 16 MB during copying): phone available space is less than 500 MB, or workspace exceeds [AttachmentLimits.workspaceMaxBytes] and will not be accepted.
+     * After [gate] creating a new one in inbox/ (without overriding, verified by handle): inbox cannot be written even if the sandbox commands are replaced with links; If any documents are rejected, clean up the newly created copies of the batch by handle.
+     * When all are accepted, the resulting [ImportResult.discard] can be deleted before the message is sent.
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
         freeBytes: () -> Long = { workspace.usableSpace }, workspaceBytes: () -> Long = { 0L },
         limits: AttachmentLimits = AttachmentLimits.DEFAULT,
-    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // Write to files/sandbox/: and reset mutex
+    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // Write to files/sandbox/: and reset to mutually exclusive
         val sources = uris.asSequence().map { uri ->
             val display = displayName(context, uri) ?: uri.lastPathSegment ?: "attachment"
             val base = withExtension(safeName(display), typeExtension(context, uri))

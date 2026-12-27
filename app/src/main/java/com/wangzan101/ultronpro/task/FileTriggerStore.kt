@@ -34,10 +34,10 @@ private data class ConditionPlanState(
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
     val preauthorizedCallNumber: String? = null,
-    /** Plan for mini application data source arrangement (design draft §9.1): the mini application and data source; the old version does not recognize these two keys and can only be placed here. */
+    /** Plan for arranging data sources of mini-applications (Design Draft §9.1): Mini-applications and data sources; the old version does not recognize these two keys and can only be placed here. */
     val miniappId: String? = null,
     val miniappFeed: String? = null,
-    /** The channel for building plans; the old version does not recognize it, so it can only be placed here. */
+    /** The channel for building plans; the old version is not recognized and can only be placed here. */
     val channelPeer: com.wangzan101.ultronpro.core.run.ChannelPeer? = null,
 )
 
@@ -90,7 +90,7 @@ private fun TriggerDefinition.legacy() = copy(
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
     if (state == null) return this
-    // When the old version is changed to the first hour, or when the extended list is corrupted, the main file is used to prevent sidecar from disrupting the whole plan.
+    // When the old version is modified after the first hour, or the extension list is damaged, the main file will be used to prevent sidecars from destroying the entire plan.
     val times = state.calendarTimes.takeIf { it.firstOrNull() == calendarTime &&
         runCatching { normalizedCalendarTimes(it) == it }.getOrDefault(false) }.orEmpty()
     val executionZone = state.executionWindowZone.takeIf { zone ->
@@ -102,9 +102,9 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         calendarTimes = times,
         executionWindowZone = executionZone,
         executionWindows = if (executionZone == null) emptyList() else state.executionWindows,
-        // Just make a standard writing; read something else without authorization, and then you'll have to confirm it
+        // Only recognize standard writing; if you read anything else (manual modification, damage), treat it as not authorized, and you will need to confirm as usual.
         preauthorizedCallNumber = state.preauthorizedCallNumber?.let(::normalizedCallNumber),
-        // It counts both together: if only half of it is left (hand-modified, damaged), treat it as a normal plan, and don’t let it be limited to a certain small application.
+        // It counts both together: if only half of it (hand-modified, damaged) is left, treat it as a normal plan, and don’t let it be restricted to a certain small application.
         miniappId = state.miniappId?.takeIf { state.miniappFeed != null },
         miniappFeed = state.miniappFeed?.takeIf { state.miniappId != null },
         channelPeer = state.channelPeer,

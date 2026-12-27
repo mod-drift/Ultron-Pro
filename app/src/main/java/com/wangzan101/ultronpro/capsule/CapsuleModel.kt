@@ -14,7 +14,7 @@ import com.wangzan101.ultronpro.chat.ui.Exchange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The three-choice "suspensive capsule" in the settings; the name is the default "showing" (which can be activated by clicking on the screen) when it is not recognized (without any previous version). */
+/** Choose one of the three options for "Suspended Capsule" in the settings; save it as a name, and when you don't recognize it (never set it up, old version), the default is "Always show" (you can click on the fan-shaped screen to ask this screen at any time). */
 enum class CapsuleMode {
     Off, DuringTasks, Always;
 
@@ -24,7 +24,7 @@ enum class CapsuleMode {
     }
 }
 
-/** The opacity of a capsule after resting; the slider only stops at these four levels, and the percentage is stored in the setting. */
+/** The opacity of a capsule after resting; the slider only stops at these four levels, and the percentage is stored in the settings. */
 enum class CapsuleIdleOpacity(val percent: Int) {
     P20(20), P40(40), P70(70), P100(100);
 
@@ -37,8 +37,8 @@ enum class CapsuleIdleOpacity(val percent: Int) {
     }
 }
 
-/** The overall zoom level of the expanded capsule card; the slider only stops at these four levels, and the storage percentage is set (85 = 0.85×). Scale only expanded cards,
- * The collapsed capsule, capsule bar and hold-to-talk panel will not change accordingly. */
+/** The overall zoom level of the expanded capsule card; the slider only stops at these four levels, and the percentage is stored in the setting (85 = 0.85×). Scale only expanded cards,
+ * The retracted capsules, capsule strips and pressing and holding the talk panel will not change accordingly. */
 enum class CapsuleCardScale(val percent: Int) {
     Small(85), Normal(100), Large(115), XLarge(130);
 
@@ -46,7 +46,7 @@ enum class CapsuleCardScale(val percent: Int) {
 
     /**
      * The width of the card before scaling (standard dp): the card content is enlarged and rendered according to [factor], so the upper limit is divided back to [factor],
-     * No slotting is more than "screen width -24dp", not less than 240dp, and the same level as the stylized stint.
+     * The rendering at any level shall not exceed "screen width - 24dp" and shall not be less than 240dp, which is the same as the standard level.
      */
     fun width(screenWidthDp: Int): Dp = minOf(CardWidth, ((screenWidthDp - 24) / factor).coerceAtLeast(240f / factor).dp)
 
@@ -56,17 +56,17 @@ enum class CapsuleCardScale(val percent: Int) {
     }
 }
 
-/** The width of the card in standard mode; see [CapsuleCardScale.width] for enlarged and reduced files. */
+/** The width of the card in standard mode; see [CapsuleCardScale.width] for enlargement and reduction. */
 val CardWidth = 322.dp
 
 /**
  * What a task looks like at the moment: number ([TaskRun.key]), dialogue, status, and the step of taking over;
- * The card also needs its goal [goal] and what this question and answer looks like at the moment [exchange] (steps, what you are asked to do, results, and the same push method as the conversation page).
- * [queueAhead]/[queueBehind] refers to how many items it has before and after it is in the takeover team (the main screen can only hand over one App at a time); when it is not in the team or unknown, [queueAhead] is -1,
- * At this time, it is calculated according to the order in which it starts to wait for takeover. [runId] is its running record (the round recorded in the conversation has the same number; it is null when the recording has not been started).
+ * The card also needs its goal [goal] and what this question and answer looks like at the moment [exchange] (steps, what you are asked to do, results, the same set of reasoning as the dialogue page).
+ * [queueAhead]/[queueBehind] means how many items it has before and after it is in the takeover team (the main screen can only hand over one App at a time); when it is not in the team or unknown, [queueAhead] is -1,
+ * At this time, it is calculated according to the order in which it starts to wait for takeover. [runId] is its running record (the round recorded in the conversation has the same number; it is null when the record has not been started).
  * [onScreen] is that it is operating a screen at the moment: it has its own virtual screen ([com.wangzan101.ultronpro.task.TaskRun.displayId] is not -1),
  * Or you are using the built-in browser ([com.wangzan101.ultronpro.task.TaskRun.webOpen]); the card selects a task card or a conversation card accordingly.
- * [steers] refers to the interjection and destination ([com.wangzan101.ultronpro.task.TaskRun.steers]). The back and forth of the dialogue card is followed by the original words.
+ * [steers] is the intervening words and destination ([com.wangzan101.ultronpro.task.TaskRun.steers]), and the back and forth of the dialogue card is followed by the original words.
  */
 data class CapsuleRun(
     val key: String,
@@ -83,7 +83,7 @@ data class CapsuleRun(
 )
 
 /**
- * All inputs that determine what the capsule displays: Tasks ([runs], with a new end and a final state), switches, and ULTRON-PRO's own interface is not in front,
+ * All inputs that determine what the capsule displays: each task ([runs], including those that have just ended and the status is final), switches, whether ULTRON-PRO's own interface is in the foreground,
  * The screen is on and unlocked, the accessibility service is running and the overlay can be drawn, whether the card is expanded ([cardOpen]), and the page left running in the background after the task is completed ([kept]).
  */
 data class CapsuleInputs(
@@ -95,25 +95,25 @@ data class CapsuleInputs(
     val cardOpen: Boolean = false,
     val kept: KeptPage? = null,
     val fullscreen: Boolean = false,
-    /** The number of items that the active ability is judged to be worth reminding and that the user has not seen in the reminder list (only the number, without any words in the notification). */
+    /** The active ability determines the number of items that are worth reminding and that the user has not seen in the reminder list (only the number, without any words in the notification). */
     val notices: Int = 0,
-    /** The conversation currently open by the user in ULTRON-PRO (see [com.wangzan101.ultronpro.chat.CurrentChat]); it is only viewed when [ultronproInForeground]. */
+    /** The user's currently open conversation in ULTRON-PRO (see [com.wangzan101.ultronpro.chat.CurrentChat]); it has only been viewed during [ultronproInForeground]. */
     val viewing: String? = null,
 )
 
-/** The capsule's status, from high to low, according to priority (as shown first by [ordinal]); [Idle] is an icon that is not available when "showing all the time". */
+/** The status of the capsules is arranged in order from high to low priority ([ordinal] The smaller ones are displayed first); [Idle] is the icon for "always displayed" when there is no task. */
 enum class CapsuleKind {
     HandedOver, NeedTakeover, NeedConfirm, NeedAnswer,
-    /** Asks you to move your hand on the phone (such as selecting one in the system selection box), and it will automatically continue after you move. */
+    /** It requires you to move your hands on the phone (such as selecting one in the system's selection box), and it will automatically continue after you move. */
     NeedStep,
     Held, Running, Done, Failed, Cancelled,
-    /** No missions are running, and the page left after the mission is over is running backstage ( "backstage web pages running", green point). */
+    /** There is no task running, and the page left after the task is running in the background ("Background web page is running", green dot). */
     KeptPage,
     /** When there is nothing else, there are notifications that are worthy of reminder and have not been seen yet: there is a number in the corner of the idle icon, click to open the reminder list. No expansion, no writing. */
     Notice,
     Idle;
 
-    /** I want you to process it (the capsule turns orange). The App has been handed over to you ([HandedOver]) is the one at the top and does not count. */
+    /** I want you to deal with it (the capsule turns orange). The App has been handed over to you ([HandedOver]) is the one at the top and does not count. */
     val needsYou: Boolean get() = this == NeedTakeover || this == NeedConfirm || this == NeedAnswer || this == NeedStep
 
     /** It’s not over yet (running, waiting for you, etc.); [KeptPage], [Notice], [Idle] do not count. */
@@ -124,11 +124,11 @@ sealed interface CapsuleView {
     data object Hidden : CapsuleView
 
     /**
-     * The following is a list of the lines in which the capsules (or "you're dealing with"): [text] is the line ("Ns") and [detail] is only available when [CapsuleKind.HandedOver] is in the first place
-     * is the small print below that. [count] is the number of tasks in progress ([CapsuleKind.Notice] is the number of reminders that have not been read yet), [needCount] is the number of tasks that you need to process.
+     * Display capsule (or the one "You are working on"): [text] is that line of words ("N pieces in total" have been spelled out), [detail] is only available when [CapsuleKind.HandedOver],
+     * It's the small print below that. [count] is the number of tasks in progress ([CapsuleKind.Notice] is the number of reminders that have not been read yet), [needCount] is the number of tasks that you need to process.
      * [runKey]/[conversationId] is what the capsule said. Usually it is an ULTRON-PRO icon (the status is drawn on the circle and corner mark),
-     * [pill] expands into a capsule with this line of text (when you have just finished processing something you need to do). When [widthEpoch] remains unchanged, the capsule only becomes wider but not narrower.
-     * Changed (changed status or changed one thing) and reset the width.
+     * [pill] will expand into a capsule with this line of text (when you have just finished it). [widthEpoch] When unchanged, the capsule only becomes wider but not narrower,
+     * Changed (changed status or changed one thing) re-set the width.
      */
     data class Shown(
         val kind: CapsuleKind,
@@ -144,41 +144,41 @@ sealed interface CapsuleView {
 }
 
 /**
- * Pure logic of the capsule: every time the input changes (or reaches [nextChangeAt]), call [update] to get what should be displayed at the moment. Rules:
- * - Not to show: switch-off, accessibility is not available, ULTRON-PRO ' s own interface is on the front desk, on screen or locked;
- * - Showing only the most important thing at once, see [CapsuleKind] as a priority; several things are written "Ns", with oranges, "1s, 2s, "and you are handling 2s";
+ * The pure logic of the capsule: every time the input changes (or reaches [nextChangeAt]), adjust [update] to get what should be displayed at this moment. rule:
+ * - Not displayed: the switch is off, accessibility services are not available, ULTRON-PRO's own interface is in the foreground, the screen is off or locked;
+ * - Only the most important thing is displayed at a time. For priority, see [CapsuleKind]; when there are multiple things, spell "N items in total", and those that need you to deal with will turn orange: "1 item needs you to deal with · 2 items in total";
  * - Usually it is an icon: when running, etc., it only changes on the circle and corner icon, and does not expand after changing one step;
  * - When there is something for you to deal with and the user has not seen it in the card, it expands into a capsule and stays there until the card is opened or the thing no longer requires you;
- * The few things you see when you open the card (the same thing, the same wait) are recorded as seen. After you put them away, they return to one (orange), and they will be expanded when new ones come;
- * - / failed. / has stopped starting with the start of the [PILL_MS], then tumbling back to a pointer with the result, stopping the [LINGER_MS] and disappearing (returning the icon when "showing");
- *   The "Look at the Results" portal in the missing fan was kept until the user saw it (see [unseen]);
- * What you see in the card is directly one; when the card is unfolded, the clock is stopped during this period: the result the user is looking at will not be taken away, and the remaining time will be continued after putting away the card;
- * What disappears after stopping will not come back (it does not count if it is listed after the caller); when the dialogue is deleted ([forget]), its completed task disappears immediately;
- * - No mission, no results, and the page left after the mission was running backstage, and was stopped as "backstage web pages" (the switch was never shown), but it was not shown
- * Notification only);
- * - When there is nothing else, when the switch is "presented all the time", the notice that is not yet read is written on the icons, and it is not open and timed;
- * - When changing sentences within the same thing and the same state, stop at least [MIN_SENTENCE_MS] for each sentence. During this period, only the last sentence will be left; change immediately when the state or thing is changed.
- * See [cardRuns] for the order in which cards are selected.
- * [reasonLabel] Replace the takeover reason (login, etc.) with a human-readable name. If not recognized, it will be null. The time is given by the caller, and a fake clock is used in the test.
+ * The few things you see when you open the card (the same thing, the same waiting) are recorded as seen. After you put them away, they return to one (orange), and they are expanded when new ones come;
+ * - Completed / Not completed / Stopped. First expand [PILL_MS], then retract one with the result icon, stop [LINGER_MS] together and then disappear (return to the icon when "always displayed");
+ * After disappearing, the "View Results" entry in the sector remains until the user has viewed the event (see [unseen]);
+ * What is seen in the card is directly one; when the card is unfolded, the clock is stopped during this period: the result the user is looking at will not be taken away, and the remaining time will be continued after the card is put away;
+ * What disappears after stopping will not come back (it does not count if it is still listed after the caller); when the dialogue is deleted ([forget]), its completed task disappears immediately;
+ * - There are no tasks and the results are stopped. However, when the page left after the task is still running in the background, it expands to "Background webpage running" and remains stopped (it is still not displayed when the switch is "Never show".
+ * Notifications only);
+ * - When there is nothing else and the switch is "Always display", if there are notifications that are deemed worthy of reminder and have not been seen yet, write a number ([CapsuleKind.Notice]) in the corner of the icon, without expanding or timing;
+ * - When changing sentences within the same thing and the same state, pause at least [MIN_SENTENCE_MS] for each sentence. During this period, only the last sentence will be left; change immediately when the state or thing is changed.
+ * See [cardRuns] for the order in which the cards are selected.
+ * [reasonLabel] Replace the reason for takeover (login, etc.) with a human-readable name. If not recognized, it will be null. The time is given by the caller, and a fake clock is used in the test.
  */
 class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     private class Ended(val run: CapsuleRun, val at: Long)
 
-    /** The one thing you are waiting for at the moment: the same thing, the same state, and the same takeover stage are considered the same. */
+    /** The moment one thing is waiting for: the same thing, the same state, and the same takeover stage count as one. */
     private data class Mark(val key: String, val state: TaskState, val stage: Takeover.Stage)
 
-    /** The moment when each task first appears: the same time, the time is displayed on the card. */
+    /** The moment when each task first appears: the same time is arranged in order, and the time is displayed on the card. */
     private val firstSeen = HashMap<String, Long>()
     private val ended = HashMap<String, Ended>()
-    /** Ended tasks that are removed after stopping or deleting the dialogue: they will not be recorded as [ended] if the caller is still listed; they will be forgotten if the caller is no longer listed. */
+    /** Ended tasks removed after stopping or deleting the conversation: If the caller is still listed, they will not be recorded as [ended]; if the caller is no longer listed, they will be forgotten. */
     private val dropped = HashSet<String>()
     /** Tasks that are waiting to be taken over or have already been taken over, according to the order in which they are started: the main screen will only hand in one at a time, and the one in front will be processed first. */
     private val takeoverSince = LinkedHashMap<String, Long>()
-    /** What the user has seen in the card requires you to process and the result: no longer expands into a capsule. */
+    /** What the user has seen in the card requires you to process it and the result: no longer expands into a capsule. */
     private val seen = HashSet<Mark>()
     /**
-     * The results have been completed, not seen by the users, and the most recently concluded, [UNSEEN_KEEP]: once the capsule has stopped to look like another, the fan has its "see the results" portal.
-     * Remove it when you view the conversation in the card, open the conversation in ULTRON-PRO ([viewed]), delete the conversation ([forget]), or close the capsule.
+     * The results that have been completed and have not been viewed by the user, the most recently completed ones are listed first, with a maximum of [UNSEEN_KEEP]: After the capsule stops and returns to another state, there will still be its "View Results" entrance in the sector.
+     * Read that conversation in the card, open that conversation in ULTRON-PRO ([viewed]), delete the conversation ([forget]), remove it when closing the capsule.
      */
     private val unseenRuns = ArrayList<CapsuleRun>()
     /** The moment when the card is expanded; tasks that end while the card is expanded will not count down. */
@@ -190,7 +190,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     private var shownAt = 0L
     private var epoch = 0
 
-    /** When the input does not change, the output will change next time (waiting for the sentence to be changed, shrinking one and disappearing after finishing); if not, it is null. */
+    /** When the input does not change, the time when the output will change next time (waiting for the sentence to be changed, shrinking and disappearing after the completion); if not, it is null. */
     var nextChangeAt: Long? = null
         private set
 
@@ -202,7 +202,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         if (inputs.cardOpen) {
             if (frozenSince == null) frozenSince = now
         } else frozenSince?.let { since ->
-            // Collecting cards: not counting the time of the roll-out, and the end of the mission goes on the rest of the time
+            // Put away the card: the time during which the card is expanded does not count, the completed task will continue with the remaining time
             val paused = now - since
             ended.replaceAll { _, e -> Ended(e.run, e.at + paused) }
             frozenSince = null
@@ -210,12 +210,12 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         dropped.retainAll(keys)
         inputs.runs.filter { it.state.ended() && it.key !in dropped && it.key !in ended }.forEach {
             ended[it.key] = Ended(it, frozenSince ?: now)
-            // The new ones are at the top, and the old ones are out of control
+            // The newly completed ones are at the front of the queue, and the old ones that cannot be accommodated are squeezed out.
             unseenRuns.removeAll { u -> u.key == it.key }
             unseenRuns.add(0, it)
             while (unseenRuns.size > UNSEEN_KEEP) unseenRuns.removeAt(unseenRuns.lastIndex)
         }
-        // After closing the capsule: the remaining result entries will be cleared together; if you open that dialogue in ULTRON-PRO, you will have seen it.
+        // After closing the capsule: the remaining result entries will be cleared together; if you open the dialogue in ULTRON-PRO, you will have seen it.
         if (inputs.mode == CapsuleMode.Off) unseenRuns.clear()
         if (inputs.ultronproInForeground) inputs.viewing?.let(::viewed)
         if (frozenSince == null) drop(ended.filterValues { now - it.at >= LINGER_MS }.keys)
@@ -223,13 +223,13 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         val waiting = inputs.runs.filter { it.state is TaskState.WaitingTakeover && it.stage != Takeover.Stage.None }.map { it.key }
         takeoverSince.keys.retainAll(waiting.toSet())
         waiting.forEach { takeoverSince.getOrPut(it) { now } }
-        // All that I've seen is the one that's left; the cards are open and you're supposed to handle and the results are all there is to see
+        // Only what you have seen remains; the card is unfolding and requires you to deal with it at this moment, and the results are all considered seen.
         val marks = needMarks(inputs.runs) + ended.values.map { it.run.mark() }
         seen.retainAll(marks)
         if (inputs.cardOpen) seen += marks
 
         if (inputs.mode == CapsuleMode.Off || !inputs.serviceAvailable || inputs.fullscreen || inputs.ultronproInForeground || !inputs.screenInteractive) {
-            // Show the newest line when it comes back, not the last one
+            // When it appears again, the latest sentence will be displayed directly without continuing the previous throttling.
             shownIdentity = null
             shownText = null
             return CapsuleView.Hidden
@@ -242,18 +242,18 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return throttle(candidate, now)
     }
 
-    /** Conversation [conversationId] is deleted: its completed tasks are immediately removed from the capsule and card (the remaining result entries are also), and the ongoing tasks remain as before. */
+    /** The dialogue [conversationId] was deleted: its completed tasks were immediately removed from the capsule and card (as were the remaining result entries), and the ongoing tasks remained as before. */
     fun forget(conversationId: String) {
         drop(ended.filterValues { it.run.conversationId == conversationId }.keys)
         viewed(conversationId)
     }
 
-    /** The user has viewed the conversation [conversationId] (it is expanded in the card and opened in ULTRON-PRO): the result of its completion will no longer be entered. */
+    /** The user has viewed the dialogue [conversationId] (it is unfolded in the card and opened in ULTRON-PRO): the result of its completion is no longer left in the entry. */
     fun viewed(conversationId: String) {
         unseenRuns.removeAll { it.conversationId == conversationId }
     }
 
-    /** The results that have not been seen (see [unseenRuns] before the latest ones): Each of the "see the results" portals in the fan shape is still in place when the capsules return to their free time. */
+    /** The results that have been completed but have not yet been seen (the most recently completed ones are first, see [unseenRuns]): Each item in the sector has a "see results" entrance, and the capsule will still be there after it returns to idle. */
     fun unseen(): List<CardRun> = unseenRuns.map { r ->
         val (kind, text) = endedLine(r.state)
         CardRun(r, kind, text)
@@ -273,7 +273,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         val active = runs.filter { it.state != TaskState.Idle && !it.state.ended() }
         if (active.isEmpty()) return null
         val described = active.map { it to describe(it) }
-        // The first few of the same things are the ones that are in front of the takeover team, and the first one that's in front of the team
+        // Among the equally important things, let’s talk about the one at the front of the takeover team first, and then let’s talk about the one that started first.
         val (top, line) = described.minWith(order)
         val count = active.size
         val needCount = described.count { it.second.kind.needsYou }
@@ -289,12 +289,12 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
             count >= 2 -> tr(R.string.capsule_of_total, line.text, count)
             else -> line.text
         }
-        // Something you haven't seen in the cards yet
+        // There are things you haven't seen in the card yet that you need to deal with: unfold them into capsules and keep them parked.
         val pill = line.kind.needsYou && described.any { (r, l) -> l.kind.needsYou && r.mark() !in seen }
         return CapsuleView.Shown(line.kind, text, detail, count, needCount, top.key, top.conversationId, pill = pill)
     }
 
-    /** The one that ended recently: first expand into a capsule, and then retract into a capsule with the result corner mark; the one you see in the card is directly a capsule; stop the watch when the card is expanded. */
+    /** The one that ended recently: first unfolded into a capsule, and then retracted into a capsule with the result corner mark; what was seen in the card was directly a capsule; the watch was stopped while the card was unfolded. */
     private fun endedView(now: Long): CapsuleView.Shown? {
         val last = ended.values.maxByOrNull { it.at } ?: return null
         val age = (frozenSince ?: now) - last.at
@@ -311,8 +311,8 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     }
 
     /**
-     * Several things to choose from in the card (the input of the last [update], see [CapsuleCards.of]): the ongoing ones are arranged in order of importance (the equally important ones are started first),
-     * The last ones are those that have not disappeared yet (the ones that ended most recently are first). When running and waiting for conditions, the time when the belt starts; the number of pieces of the belt that is waiting for the takeover is arranged before and after it.
+     * Several things to choose from the card (the last input of [update], see [CapsuleCards.of]): those in progress are arranged in order of importance (the ones that are equally important and started first),
+     * The last ones are those that have not disappeared yet (the ones that ended most recently are first). The time when the belt starts when running, etc.; the number of pieces of belts that are waiting to be taken over are arranged before and after it.
      */
     fun cardRuns(): List<CardRun> {
         val active = lastRuns.filter { it.state != TaskState.Idle && !it.state.ended() }
@@ -330,8 +330,8 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     }
 
     /**
-     * The appearance of a single thing in the card (without [update], without prioritization): Used when there is only one thing followed elsewhere (the dialogue panel of that page on the browser page).
-     * The finished one is said to be finished; the queue position waiting to be taken over uses its own queue position.
+     * How a single thing looks in a card (without [update], not in order): Used when there is only one thing followed elsewhere (the dialogue panel of that page on the browser page).
+     * The finished one is said to be finished; the queue waiting to be taken over uses its own queue position.
      */
     fun cardRunOf(r: CapsuleRun): CardRun {
         if (r.state.ended()) {
@@ -342,12 +342,12 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return CardRun(r, line.kind, line.text, ahead = r.queueAhead.coerceAtLeast(0), behind = r.queueBehind)
     }
 
-    /** The most important thing goes first; the equally important thing is that the person at the front of the takeover team goes first, and then in the order of starting. */
+    /** The most important thing goes first; the equally important thing, the person at the front of the takeover team goes first, and then in the order of starting. */
     private val order = compareBy<Pair<CapsuleRun, Line>>(
         { it.second.kind.ordinal }, { spot(it.first)?.first ?: Int.MAX_VALUE }, { firstSeen[it.first.key] ?: 0L },
     )
 
-    /** There are several items before and after the takeover queue: if there is a real queue position, use it, if not, press start and wait for the takeover order; if not waiting for takeover, it is null. */
+    /** There are several items before and after the takeover queue: if there is a real queue position, use it, if not, press start and wait for the takeover sequence; if not, it will be null. */
     private fun spot(r: CapsuleRun): Pair<Int, Int>? {
         if (r.queueAhead >= 0) return r.queueAhead to r.queueBehind
         val queue = takeoverSince.keys.toList()
@@ -355,13 +355,13 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return if (i < 0) null else i to queue.size - 1 - i
     }
 
-    /** The page left running in the background: expanded into a capsule, talking about the conversation it came from. */
+    /** The page left running in the background: expanded into a capsule that talks about the conversation it came from. */
     private fun keptView(kept: KeptPage?): CapsuleView.Shown? =
         kept?.let { CapsuleView.Shown(CapsuleKind.KeptPage, KEPT, conversationId = it.conversationId, pill = true) }
 
     /**
-     * Number of bars to be warned: As with the idle icon, only " always show " ( " show when a job is on " ; only task; then enter the alarm list from the active capacity page).
-     * Just a number in the corner of an icon, no expansion, no writing: the words in the notification (anyone can send it) cannot be uploaded to the capsule.
+     * The number of items worth reminding: Like the idle icon, it only appears when "Always displayed" ("Displayed when there is a task" only applies to tasks; then enter the reminder list from the active ability page).
+     * It's just a number in the corner of an icon, it doesn't expand or write: the words in the notification (anyone can send it) don't fit into the capsule.
      */
     private fun noticeView(inputs: CapsuleInputs): CapsuleView.Shown? =
         if (inputs.mode == CapsuleMode.Always && inputs.notices > 0) CapsuleView.Shown(CapsuleKind.Notice, "", count = inputs.notices) else null
@@ -370,8 +370,8 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         if (mode == CapsuleMode.Always) CapsuleView.Shown(CapsuleKind.Idle, "") else null
 
     /**
-     * Change sentences in the same thing and in the same state: if it is less than [MIN_SENTENCE_MS] from the previous sentence, keep the previous sentence first, and then change it to the latest one at that time.
-     * Expanding and retracting also counts as changing a section, and the capsule width is re-set.
+     * To change sentences for the same thing and in the same state: if it is less than [MIN_SENTENCE_MS] away from the previous sentence, keep the previous sentence first, and then replace it with the latest one at that time.
+     * Expanding and retracting also counts as changing a section, and the width of the capsule is re-set.
      */
     private fun throttle(v: CapsuleView.Shown, now: Long): CapsuleView.Shown {
         val identity = Triple(v.kind, v.runKey, v.pill)
@@ -406,7 +406,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
                 CapsuleKind.NeedTakeover,
                 tr(R.string.capsule_needs_you, reasonLabel(s.reason) ?: oneLine(s.message).ifEmpty { tr(R.string.capsule_handle_it) }),
             )
-            // The little part that's been handed over, the loop hasn't gone down yet
+            // The short section that has been handed back and the cycle has not yet gone down
             Takeover.Stage.None -> Line(CapsuleKind.Running, CONTINUING)
         }
         is TaskState.WaitingConfirmation -> Line(CapsuleKind.NeedConfirm, tr(R.string.capsule_needs_ok, ConfirmationCopy.actionLabel(s.request.action)))
@@ -419,11 +419,11 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
 
     companion object {
         const val MIN_SENTENCE_MS = 1_500L
-        /** How long does it take to expand into a capsule after processing. */
+        /** How long does it take to expand into capsules after processing? */
         const val PILL_MS = 4_000L
-        /** The total length of time to pause after finishing (the expanded section plus the retracted section with a corner mark). */
+        /** How long will it take to pause after finishing (the expanded section plus the retracted section with a corner mark). */
         const val LINGER_MS = 10_000L
-        /** The results that have been completed but not read will leave at most a few entries in the fan. */
+        /** If you have finished the work but haven’t read it yet, leave at most a few entries in the fan. */
         const val UNSEEN_KEEP = 1
         val HANDED_OVER: String get() = tr(R.string.capsule_you_handle)
         val THINKING: String get() = tr(R.string.capsule_thinking)
@@ -431,7 +431,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         val CONTINUING: String get() = tr(R.string.capsule_continuing)
         val KEPT: String get() = tr(R.string.kept_capsule)
 
-        /** What are you doing at the moment: Adjusting MCP. Let’s talk about which connector first; playback and batch execution writing progress; otherwise, if you use the model to write with the call first, and then use the intention in the call, there is no fixed statement. */
+        /** What are you doing at the moment: Adjusting MCP. Which connector should be mentioned first; playback and batch execution of writing progress; otherwise, if you use the model to write with the call first, and then use the intention in the call, there is no fixed statement. */
         fun runningText(s: TaskState.Running): String {
             s.mcpConnector?.let { return StatusCopy.callingMcp(it) }
             s.progress?.let { return progressText(it) }
@@ -455,7 +455,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
 
 /**
  * The transparency of the capsule: an icon will fade to [BALL] without touching it [IDLE_MS] (the circle and corner mark remain solid colors and are managed by the interface);
- * When you start to go into capsules, you have to deal with them, the "you" is not a bad one.
+ * It is restored immediately when encountered or the status changes (the caller restarts the time from that moment). When it is unfolded into a capsule, when it is asked to be handled by you, the line "you handle it" is not weak.
  */
 object CapsuleFade {
     const val IDLE_MS = 3_000L

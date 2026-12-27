@@ -10,7 +10,7 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 
-/** The status of a voice package on this machine, the card on the settings page is displayed according to it. */
+/** A voice package is in the status of this machine, and the card on the settings page is displayed by clicking on it. */
 enum class VoicePackStatus {
     NotInstalled,
     Installed,
@@ -23,19 +23,19 @@ enum class VoicePackStatus {
 }
 
 /**
- * The voice bag is in the room of this plane.:`<root>/<Packageid>/<Version>/<Filename>`,root Yes. `filesDir/voice-models`(Backup does not contain this directory)。
- * Download and Import First Write `<root>/.staging/<Packageid>-<Version>/`,After all is passed [commit] Effective once a change of name,And then delete the old version.;
- * Only staging will be lost if it fails midway, and the installed version will not be affected.
+ * The voice package is stored on this machine: '<root>/<Package ID><Version>//<File name>', the root is 'filesDir/voice-models' (the backup does not include this directory).
+ * When downloading and importing, write '<root>/.staging/<Package ID>-<Version>/' first. After all are passed, [commit] will change the name once and take effect, and then delete the old version;
+ * If it fails midway, only staging will be lost, and the installed version will not be affected.
  *
- * Only check the file size when loading, and do not recalculate the hash (a few hundred MB is too slow); the hash is verified when the download and import are completed.
- * [freeSpace] is replaceable only for testing. By default, [StatFs] is used to obtain the available space of the partition where root is located.
+ * Only the file size is checked when loading, and the hash is not recalculated (a few hundred MB is too slow); the hash is verified when the download and import are completed.
+ * [freeSpace] can be replaced only for testing. By default, [StatFs] is used to obtain the available space of the partition where root is located.
  *
  * Concurrency: [stagingDir], [commit], [abandon], [delete], [cleanup] are mutually exclusive in the same process (process-level lock, no matter how many instances are created),
- * Both blocking file operations, in the back channel line. [stagingDir] gives a directory "in use" until [commit] or [abandon];
- * [cleanup] Do not leave staging in use. After the process is killed, the registration will be cleared, and the [cleanup] that is started next time will clear out the residue.
- * Therefore, downloading and importing (Task 7) must be staging, submitted or abandoned through this class, and you cannot create directories under `.staging` yourself.
+ * They are all blocked file operations and are scheduled in the background thread. The directory given by [stagingDir] is marked as "in use" until [commit] or [abandon];
+ * [cleanup] Do not move the staging in use. After the process is killed, the registration will be cleared, and the residue will be cleared when [cleanup] is started next time.
+ * Therefore, downloading and importing (Task 7) must be staging, submitted or abandoned through this class, and you cannot create directories under `.staging` by yourself.
  *
- * Deletion does not follow symbolic links: the link itself is deleted, and the things pointed to by the links are not moved; things that are not under root are not deleted.
+ * Deletion does not follow symbolic links: the link itself is deleted, and the things the link points to are not moved; things that are not under root are not deleted.
  */
 class VoicePackStore(
     private val root: File,
@@ -43,14 +43,14 @@ class VoicePackStore(
 ) {
     private val staging get() = File(root, STAGING)
 
-    /** Return it when the current version is fully installed (each file is in, size and list consistent), otherwise null. */
+    /** Returns it when the current version is fully installed (every file is in, size, and consistent with the manifest), otherwise null. */
     fun installed(entry: VoicePackEntry): InstalledVoicePack? {
         val dir = versionDir(entry.id, entry.version)
         return if (complete(entry, dir)) InstalledVoicePack(entry, dir) else null
     }
 
     /**
-     * The one that can be used: if the current version is fully installed, it is the one; otherwise, it is the latest one among the old versions that have been installed.
+     * The one that can be used: if the current version is fully installed, it is it; otherwise, it is the latest one among the old versions that have been installed.
      * There is no size list in the old version, only the files (according to the file names in the current list) are there.
      */
     fun installedAny(entry: VoicePackEntry): InstalledVoicePack? =
@@ -73,7 +73,7 @@ class VoicePackStore(
         dir
     }
 
-    /** [stagingDir] will give the path; only the path is calculated, no directory is created or registered. Used when downloading, you need to spell out the target path of each file in advance. */
+    /** [stagingDir] will give the path; only the path is calculated, no directory is created or registered. Used when downloading, you must spell out the target path of each file in advance. */
     fun stagingPath(entry: VoicePackEntry): File = stagingFor(entry)
 
     /** Download or import failed, canceled: delete the staging of this version of this package, and cancel the registration in use. */
@@ -84,11 +84,11 @@ class VoicePackStore(
     }
 
     /**
-     * - Okay. [stagingDir] Change name `<id>/<Version>/` Entry into force,And then we delete the rest of the package.
-     * If the file in staging is incomplete or the size is incorrect, [IOException] will be thrown, and nothing will happen; if the rename fails, [IOException] will be thrown, and the original version will be retained.
+     * Rename the downloaded [stagingDir] to '<id>/<Version>/' to take effect, and then delete other versions of this package.
+     * If the file in staging is incomplete or the size is incorrect, it will throw [IOException] and nothing will happen. If the rename fails, it will throw [IOException] and the original version will be retained.
      *
-     * When redownloading the same version,The one you've got on the line, move it to. `<id>/<Version>.previous`,New name changed successfully and then deleted. Move to the package directory instead of
-     * In staging: Whichever step of the process is killed, a usable copy can be found in the next [cleanup] (the old one will be moved back before the new one comes in).
+     * When re-downloading the same version, move the installed copy to '<id>/<Version>.previous' first, and then delete the new one after the rename is successful. Move it to the package directory instead of
+     * In staging: Whichever step of the process is killed, a usable copy can be found next time [cleanup] (the old one will be moved back before the new one comes in).
      */
     fun commit(entry: VoicePackEntry, stagingDir: File): InstalledVoicePack = synchronized(lock) {
         if (!complete(entry, stagingDir)) throw IOException("voice pack ${entry.id} staging is incomplete")
@@ -112,9 +112,9 @@ class VoicePackStore(
     }
 
     /**
-     * App is transferred once (backstage): remove the unused staging residue, the package that is no longer on the list, and the version of each package except "the one that works".
-     * First, [commit] He was killed in the middle of the trip. `<Version>.previous` Move back to the original.(It's new, and it's not needed.)。
-     * A useful version of the directory (state display "damaged" and hints for downloading) is kept, and the rest deleted.
+     * Call once when the app starts (background thread): clear out staging residues that are no longer in use, packages that are no longer in the list, and versions of each package except the "usable one".
+     * First, move the '<Version>.previous' left behind by [commit] to its original place (if there is a new one in the original place, don't use it).
+     * When there is no usable version, keep the current version directory (the status shows "corrupted" and prompts you to re-download it), and delete the rest.
      */
     fun cleanup(catalog: VoicePackCatalog) = synchronized(lock) {
         if (!root.isDirectory) return@synchronized
@@ -133,7 +133,7 @@ class VoicePackStore(
         }
     }
 
-    /** The number of available bytes in the partition where root is located; at least the package size plus [SPACE_MARGIN] is required before downloading and importing. */
+    /** The number of available bytes in the partition where root is located; before downloading and importing, at least the package size plus [SPACE_MARGIN] is required. */
     fun freeBytes(): Long {
         root.mkdirs()
         return freeSpace(root)
@@ -145,7 +145,7 @@ class VoicePackStore(
 
     private fun asideFor(target: File) = File(target.parentFile, target.name + ASIDE)
 
-    /** `<Version>.previous` There's no place left.(commit He was killed after moving the old ones.):Move back. */
+    /** The original place of '<Version>.previous' is gone (commit was killed after moving the old one): Move it back. */
     private fun restoreAside(idDir: File) {
         idDir.listFiles()?.filter { it.name.endsWith(ASIDE) && !isLink(it) }?.forEach { aside ->
             val target = File(idDir, aside.name.removeSuffix(ASIDE))
@@ -153,7 +153,7 @@ class VoicePackStore(
         }
     }
 
-    /** Version directory older than the current version, newer first. Names such as `.previous` that are not pure numbers do not count. */
+    /** Version directories older than the current version, newer first. Names that are not pure numbers, such as `.previous`, do not count. */
     private fun olderVersions(entry: VoicePackEntry): List<Pair<Int, File>> =
         File(root, safeId(entry.id)).listFiles().orEmpty()
             .mapNotNull { dir -> dir.name.toIntOrNull()?.takeIf { it < entry.version && dir.isDirectory }?.let { it to dir } }
@@ -169,7 +169,7 @@ class VoicePackStore(
 
     /**
      * Delete [f]: If it is a symbolic link, only the link itself will be deleted; if it is not under root, it will not move; the directory will be deleted layer by layer without following the link.
-     * (`File.deleteRecursively` will delete links pointing to directories).
+     * (`File.deleteRecursively` will be deleted along the link pointing to the directory).
      */
     private fun deleteInside(f: File) {
         val path = f.toPath()

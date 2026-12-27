@@ -25,16 +25,16 @@ import kotlin.concurrent.thread
 
 private const val NAME_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 private const val MAX_CONNECTIONS = 4
-/** Clients that do not speak when connected, or stop mid-sentence, will be disconnected after 30 seconds. */
+/** Clients that don't speak or stop halfway through the conversation will be disconnected after 30 seconds. */
 private const val CLIENT_TIMEOUT_MS = 30_000
 private const val WAKE_DEADLINE_MS = 1_000L
 private const val WAKE_RETRY_MS = 50L
 private const val TAG = "SandboxBridge"
 
 /**
- * Sandbox command callback ULTRON-PRO bridge: Each time it runs, a Unix socket in the abstract namespace (with a random name) and a one-time token are opened and handed to the command via environment variables.
- * It will be closed when the command ends (including timeout, killing, cancellation). The network disconnection filter only blocks AF_INET/AF_INET6, so the bridge can still be used when the network is disconnected.
- * Only accept connections with the same identity (uid) as ULTRON-PRO; see [BridgeProtocol] for protocol.
+ * Sandbox command callbacks to the ULTRON-PRO bridge: Each run, open a Unix socket (name random) in an abstract namespace and a one-time token, passing the environment variable to the command,
+ * When the command ends (including timeout, kill, cancellation), it closes. The network disconnection filter only blocks AF_INET/AF_INET6, so the bridge can still be used when the network is disconnected.
+ * Only accepts connections with the same identity (uid) as ULTRON-PRO; See the agreement [BridgeProtocol].
  */
 class SandboxBridge(
     private val onProgress: (String) -> Unit,
@@ -60,9 +60,9 @@ class SandboxBridge(
         @Volatile private var closed = false
         private val clients = Collections.synchronizedSet(mutableSetOf<LocalSocket>())
         private val gate = ProgressGate()
-        /** All exports in progress are here; when the session is closed, they are canceled together and will not be written further. */
+        /** All ongoing exports are here; When the session closes, cancel it all at once and do not write further. */
         private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        /** The tool context belongs to the same task, and mobile phone requests from multiple CLI connections are executed sequentially. */
+        /** The tool context belongs to the same task, and phone requests from multiple CLI connections are executed in order. */
         private val phoneLock = Mutex()
         private val acceptor = thread(isDaemon = true, name = "ultronpro-bridge-accept") { acceptLoop() }
 
@@ -70,7 +70,7 @@ class SandboxBridge(
             while (!closed) {
                 val s = try { server.accept() } catch (e: IOException) { break }
                 if (closed) { runCatching { s.close() }; break }
-                // Same identity; too many connections, too many
+                // Only those of the same identity will accept it; Too many connections reject (one command doesn't require many)
                 val uid = runCatching { s.peerCredentials.uid }.getOrNull()
                 if (uid != Process.myUid() || clients.size >= MAX_CONNECTIONS) { runCatching { s.close() }; continue }
                 runCatching { s.soTimeout = CLIENT_TIMEOUT_MS }
@@ -96,9 +96,9 @@ class SandboxBridge(
                     if (reply.close) break
                 }
             } catch (_: IOException) {
-                // Breaking or closing sessions
+                // Disconnect to the end or close the session
             } catch (_: CancellationException) {
-                // An export in progress was canceled when the session was closed
+                // Canceled the ongoing export when the session was closed
             } finally {
                 clients -= s
                 runCatching { s.close() }
@@ -128,7 +128,7 @@ class SandboxBridge(
             if (closed) return
             closed = true
             work.cancel()
-            // accept() does not necessarily return because of close: you connect it up and wake it up (or try again), until the deadline; turn it off again
+            // accept() does not necessarily return because of close: connect yourself to wake it up (if you can't, retry) until the deadline ends; Close again
             val deadline = System.currentTimeMillis() + WAKE_DEADLINE_MS
             while (acceptor.isAlive && System.currentTimeMillis() < deadline) {
                 runCatching { LocalSocket().use { it.connect(LocalSocketAddress(name)) } }

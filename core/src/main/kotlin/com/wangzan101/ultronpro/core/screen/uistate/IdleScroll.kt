@@ -4,14 +4,14 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 /**
- * Small and convenient actions when staying (pure logic, without touching the page): When people are waiting to turn the next page, they often slide the page down a little, and occasionally slide it back a little.
- * Only do it once you stay long enough ([Limits.minWaitMs]); do it 1-3 times ([Limits.count]), and scroll a small amount of the height of the viewport each time ([Limits.stepFraction]),
- * Mostly scroll down, occasionally ([Limits.upChance]) scroll back a little, but no more than the previous scroll; the sum of several times does not exceed [Limits.maxTotal] viewports,
- * Net movement does not exceed [Limits.maxNet] viewports. Time falls in the dwell, leaving a section before and after ([Limits.leadMs], [Limits.tailMs]).
- * Only scroll the page, no pointer movement, no hovering, no clicking.
+ * Small gestures when pausing (purely logical, not touching the page): When waiting to turn to the next page, people often scroll down a bit or occasionally back a bit.
+ * Only do it once for a long enough stay ([Limits.minWaitMs]); Do 1–3 rolls ([[Limits.count]), each rolling a small segment of the viewing port height ([[Limits.stepFraction]),
+ * Mostly downward, occasionally ([Limits.upChance]) a bit backward, but the backward does not exceed the roll downward; A few clicks add up to no more than [Limits.maxTotal] viewports,
+ * Net movement does not exceed [Limits.maxNet] viewports. The time falls during the stop, with sections left before and after ([[Limits.leadMs], [[Limits.tailMs]).
+ * Only scroll the page, do not move the pointer, hover, or tap.
  */
 class IdleScroll(private val random: Random, val limits: Limits = Limits()) {
-    /** Duration unit is milliseconds, amplitude unit is viewport height. */
+    /** Duration: milliseconds; amplitude: viewport height. */
     data class Limits(
         val minWaitMs: Long = 3_000L,
         val count: IntRange = 1..3,
@@ -21,20 +21,20 @@ class IdleScroll(private val random: Random, val limits: Limits = Limits()) {
         val maxNet: Double = 0.3,
         val leadMs: Long = 800L,
         val tailMs: Long = 1_200L,
-        /** At least this long between two clicks. */
+        /** At least this long time has passed between the two strikes. */
         val gapMs: Long = 700L,
     )
 
-    /** One click: Scroll [fraction] viewports (positively down) at [atMs] after the pause starts. */
+    /** Down: After the pause starts, roll [fraction] viewports (downward). */
     data class Step(val atMs: Long, val fraction: Double)
 
-    /** How many times to do in one [waitMs] stay; if it is too short, it will be empty. */
+    /** How many reps are performed in a single [waitMs] stop; Too short is empty. */
     fun plan(waitMs: Long): List<Step> {
         val l = limits
         if (waitMs < l.minWaitMs) return emptyList()
         val room = waitMs - l.leadMs - l.tailMs
         if (room < 0) return emptyList()
-        // How many times can be put down during the stay (at least gapMs should be separated between two times)
+        // How many times can you put down during the stay (at least a gapMs between two hits)
         val fits = (room / l.gapMs + 1).toInt()
         val n = random.nextInt(l.count.first, l.count.last + 1).coerceAtMost(fits).coerceAtLeast(1)
         var total = 0.0
@@ -49,14 +49,14 @@ class IdleScroll(private val random: Random, val limits: Limits = Limits()) {
             total += abs(f)
             net += f
         }
-        // Time: Spread in the available section, sequenced, not close to gapMs
+        // Time: Spread evenly in the available segment, then arrange the sequence, with gaps between the two moves not close to the gapMs
         val times = MutableList(fractions.size) { l.leadMs + random.nextLong(0, room + 1) }.sorted().toMutableList()
         for (i in 1 until times.size) times[i] = maxOf(times[i], times[i - 1] + l.gapMs)
         return fractions.indices.mapNotNull { i -> times[i].takeIf { it <= waitMs - l.tailMs }?.let { Step(it, fractions[i]) } }
     }
 
     private companion object {
-        /** If it is smaller than this, it will not be done for a while (you can’t see it even if you roll it). */
+        /** If it's less than this little, don't do it all at once (you can't tell even if you leave). */
         const val MIN_STEP = 0.02
     }
 }

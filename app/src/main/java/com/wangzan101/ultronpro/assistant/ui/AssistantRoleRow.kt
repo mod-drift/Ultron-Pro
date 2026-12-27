@@ -26,8 +26,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import kotlinx.coroutines.launch
 
 /**
- * Sets the "Default Number Assistant" group in the settings: ULTRON-PRO is the default digital assistant at this time (reverses to the page) and clicks to select the system;
- * The first line of the "Setting with the Internal Assistant" is attached to the internal assistant, but not set up.
+ * In the settings, the "Set as default digital assistant" group: ULTRON-PRO is now the default digital assistant (check again when returning to the page), click to select it in the system;
+ * The built-in assistant is connected, and before setting it up, there's an extra line saying "One-click setup with built-in assistant."
  */
 @Composable
 fun AssistantRoleRow() {

@@ -79,20 +79,20 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     com.wangzan101.ultronpro.settings.VoiceSettings.Owner {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Scope that outlives the page: the endings that still need to be run after the page is destroyed (such as call transfer and writeback) are placed here. */
+    /** Scope that outlives the page: the finishing touches that still need to be run after the page is destroyed (such as call transfer and writeback) are placed here. */
     val appScope: CoroutineScope get() = scope
 
-    /** Mobile phone capacity services: built-in assistants, shared shell connections, pairing, "go set" tips. */
+    /** Phone-capable services: built-in assistant, shared shell connection, pairing, "go to settings" prompt. */
     override val phone: PhoneServices by lazy { PhoneServices(this) }
 
-    /** DevTools session entry for web page tags: one copy of the entire process; if the connection fails, the built-in assistant will connect on behalf of you. */
+    /** DevTools session entry for web page tags: one copy of the entire process; if the connection cannot be made, the built-in assistant can be used to connect on behalf of the user. */
     override val webDevtools: WebDevtools by lazy { WebDevtools(phone.hub::openDevtoolsSocket) }
 
-    /** The upper limit of the total number of tags shared by the tag pool of each task. */
+    /** The upper limit of the total number of tags shared by the tag pools of each task. */
     val resources = ResourceScheduler()
     val detailedTraces by lazy { DetailedTraces(this) }
 
-    /** Running record (`files/runs/`): A copy of the entire process, the running collection and directory size cache are recorded in it. */
+    /** Running record (`files/runs/`): A copy of the entire process. The running collection and directory size cache are recorded in it. */
     val runRecords: RunRecordStore by lazy { RunRecordStore(this) }
 
     val remoteTasks by lazy { RemoteTaskHub(this) }
@@ -110,7 +110,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         com.wangzan101.ultronpro.cap.phonedata.AndroidPhoneData(this, { phone.shellManager.commandRunner }, { phone.hub.shell.value })
     }
 
-    /** Web console reads conversations and running tasks; read-only, does not participate in task execution. */
+    /** Web console reads conversations and running tasks; it is read-only and does not participate in task execution. */
     val remoteCompanion by lazy {
         com.wangzan101.ultronpro.chat.RemoteConversationReader(conversations) { taskState.runs.value }
     }
@@ -136,7 +136,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     val slack by lazy { com.wangzan101.ultronpro.slack.SlackRuntime(this) }
 
     /**
-     *Remote channel registration form: Go here to find a channel by ID, ask if it can be unlocked, pull up when starting, and stop when closing.
+     * Remote channel registration form: Go here to find a channel by ID, ask if it can be unlocked, pull up when starting, and stop when closing.
      * Add a line here for the new channel (plus one line each for the settings page entry, the service in the list, and the encrypted file in the backup list).
      */
     val channels by lazy {
@@ -148,12 +148,12 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         ))
     }
 
-    /** Native authorized home screen wake/unlock; computer connection and unattended scheduled tasks share the same deterministic process. */
+    /** Locally authorized home screen wake/unlock; computer connection and unattended scheduled tasks share the same deterministic process. */
     val deviceAccess by lazy { com.wangzan101.ultronpro.device.AndroidDeviceAccess(this) { phone.hub.shell.value } }
 
     /**
-     * Computer connection (MCP): Switch, access to tokens (encrypted as Key for service providers), and listening. The local area network is closed by default;
-     * USB is opened by the computer via adb, until this time it is shut down (the boot number is the same as what is read in `settings get global boot_count` in the shell).
+     * Computer connection (MCP): switch, access token (encrypted and stored like the service provider's Key), monitoring. The LAN type is turned off by default;
+     * The USB is opened by the computer via adb until it is shut down this time (the boot number is the same as what `settings get global boot_count` reads in the shell).
      */
     val mcp by lazy {
         val settingsDir = java.io.File(filesDir, "settings")
@@ -172,12 +172,12 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
             com.wangzan101.ultronpro.settings.RelayOAuthStore(settingsDir, com.wangzan101.ultronpro.settings.KeystoreKeyCipher("ultronpro-remote-oauth")))
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
-    /** Ask for / autonomy (default autonomy); the "autonomy mode" in mobile phone operations "doing business" has been modified by [approvalControl]. */
+    /** Ask / autonomous (default autonomous); the "autonomous mode" in the mobile phone operation "when doing things" has been changed by [approvalControl]. */
     val approvals: com.wangzan101.ultronpro.settings.ApprovalStore by lazy { com.wangzan101.ultronpro.settings.ApprovalStore(java.io.File(filesDir, "approvals.json")) }
-    /** Global inquiry / autonomy and each task’s own share. */
+    /** Global inquiry/autonomy and each task’s own share. */
     val approvalControl: com.wangzan101.ultronpro.settings.ApprovalControl by lazy { com.wangzan101.ultronpro.settings.ApprovalControl(approvals) }
 
-    /** External MCP server settings (separate from the "K2KT connecting computer" settings). */
+    /** External MCP server settings (separate from the "Connect to Computer" inbound settings). */
     val mcpServers by lazy {
         com.wangzan101.ultronpro.settings.McpServerStore(
             java.io.File(filesDir, "settings"),
@@ -195,7 +195,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
             packageProvisioner = com.wangzan101.ultronpro.mcp.McpPackageManager(AndroidSandbox(this, SandboxState.get(this))),
         )
     }
-    /** Installed plug-ins: zip installation, start, stop and read-only skills; give a fixed snapshot of the skill directory when the task starts. */
+    /** Installed plug-ins: zip installation, start-stop and read-only skills; a fixed snapshot of the skill directory is given at the beginning of the task. */
     val plugins by lazy {
         com.wangzan101.ultronpro.plugin.PluginRegistry(filesDir, scope,
             log = { msg, e -> UltronProLog.w("UltronProPlugin", msg, e) })
@@ -205,7 +205,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     val personas by lazy { com.wangzan101.ultronpro.settings.PersonaStore(java.io.File(filesDir, "settings")) }
     override val tabBudget get() = resources.tabBudget
 
-    /** The page that remains behind the mission and then runs; the reason is recorded at the time of the closure in the round of the source dialogue (the "backstage page is closed" is shown below the dialogue page). */
+    /** The page that stays in the background and continues to run after the task is completed; when it is closed, write down the reason in the round of the source dialogue ("Background web page has been closed" is displayed below the round of the dialogue page). */
     override val pageKeeper: com.wangzan101.ultronpro.cap.web.PageKeeper by lazy {
         com.wangzan101.ultronpro.cap.web.PageKeeper(this, tabBudget).also { k ->
             k.onClosed = { p, reason ->
@@ -219,13 +219,13 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         }
     }
 
-    /** Memory, personal skills, switch and result card prompts. */
+    /** Memory, personal skills, switch and outcome card prompts. */
     override val memory: MemoryRuntime by lazy { MemoryRuntime(this) }
 
-    /** The local token usage ledger: every call of each model created through model configuration is recorded here. */
+    /** Native token usage ledger: Every call of each model created through model configuration is recorded here. */
     val usage: UsageLedger by lazy { UsageLedger(java.io.File(filesDir, "usage-v1.json")) }
 
-    /** Model configuration and Key; the built models are all measured and recorded in [usage]. */
+    /** Model configuration and Key; the built models are all set with measurement and recorded as [usage]. */
     override val providers: ProviderStore by lazy {
         ProviderStore.create(this, usage, "ULTRON-PRO/${BuildConfig.VERSION_NAME}",
             proactiveUsage = usage::proactiveTokensToday,
@@ -242,13 +242,13 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         }
     }
 
-    /** The choice of the voice-to-speech text: the whole process is one, the settings page is changed to the input box and can be seen immediately (two examples do not see each other ' s set). */
+    /** Speech-to-text selection: There is one copy of the entire process, and the input box can be seen immediately after changing the setting page (the two instances cannot see each other's set). */
     val speech: com.wangzan101.ultronpro.voice.SpeechSettings by lazy { com.wangzan101.ultronpro.voice.SpeechSettings.get(this) }
 
-    /** The entrance to voice input is shared between the input box and the floating capsule. */
+    /** The voice input entrance, input box and floating capsule are shared. */
     val voice: com.wangzan101.ultronpro.voice.VoiceInput by lazy { com.wangzan101.ultronpro.voice.VoiceInput(this, speech, providers) }
 
-    /** Use ChatGPT to log in: run in the scope of the App, during which the foreground service is enabled to support the process (see [com.wangzan101.ultronpro.settings.ChatGptSignIns]). */
+    /** Log in with ChatGPT: run in the scope of the App, and open the foreground service to support the process during this period (see [com.wangzan101.ultronpro.settings.ChatGptSignIns]). */
     val chatGptSignIn by lazy {
         com.wangzan101.ultronpro.settings.ChatGptSignIns(scope,
             keepAlive = { com.wangzan101.ultronpro.settings.ChatGptSignInService.start(this) },
@@ -261,21 +261,21 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     /** Recovery of system changes left after abnormal exit; running tasks are registered here. */
     override val taskRecovery: TaskRecovery by lazy { TaskRecovery(this, phone.sharedShell) }
 
-    /** Running ledger and delivery ledger: one copy for the entire process, shared by task service and recovery at startup (the same file cannot have two instances). */
+    /** Running ledger and delivery ledger: one copy for the entire process, shared by the task service and recovery at startup (the same file cannot have two instances). */
     val runStore: RunStore by lazy { FileRunStateStore(java.io.File(filesDir, "runs-v3.json")) }
-    // Keep the uncompleted back check on the account book cut
+    // When delivering ledger trimming, keep receipts for unfinished operations that need to be checked (see RunRecovery.receiptsToKeep)
     val outbox: Outbox by lazy {
         Outbox(FileOutboxStore(java.io.File(filesDir, "outbox-v3.json"), kept = { RunRecovery.receiptsToKeep(runStore.all()) }))
     }
 
-    /** The next line of dialogue with the next task is a constant queue: the user is clearly queuing and directing fallback here, the task service is shared with the interface. */
+    /** The persistent queue for the next task in the same conversation: the user's explicitly queued and guided fallbacks are all here, and the task service is shared with the interface. */
     val followUpQueue: com.wangzan101.ultronpro.task.FollowUpQueue by lazy {
         com.wangzan101.ultronpro.task.FollowUpQueue(
             com.wangzan101.ultronpro.task.FileFollowUpQueueStore(java.io.File(filesDir, "followups-v1.json")),
         )
     }
 
-    /** The aftermath of the unfinished operation (standard interruption, supplementary delivery, notification): only do it once in the process, and it will be called when the App starts and the task service starts. */
+    /** The aftermath of an unfinished operation (standard interruption, supplementary delivery, notification): only do it once in the process, and call it both when the App starts and when the task service starts. */
     val runRecovery: RunRecovery by lazy {
         val app = this
         val local = LocalChannel { _, delivery ->
@@ -290,28 +290,28 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         }, conversations, scope, records = runRecords.reader(), label = labels::label,
             appLabel = { com.wangzan101.ultronpro.task.ConfirmationNotifier.appLabel(app, it) },
             languageTag = { com.wangzan101.ultronpro.i18n.AppLanguage.resolved(app).tag },
-            // The user 'needs you' notification from the last process: the job is no longer in place, and the job is withdrawn
+            // The "Need You" notification sent when a task in the previous process is waiting for the user: the task is no longer available and will be removed altogether.
             clearStaleNotices = { TaskService.clearStaleAttention(app) })
     }
 
-    /** Site registration form (logged-in websites, etc.): Shared by the settings page and tag pool. */
+    /** Site registration form (logged-in websites, etc.): shared by the settings page and tag pool. */
     override val webSites: SiteRegistry by lazy { SiteRegistry(java.io.File(filesDir, "web")) }
 
-    /** The tree lock of `files/sandbox/`: installation, reset, commands, downloads, and attachments are all written in its permissions. */
+    /** `files/sandbox/`'s tree lock: installation, reset, commands, downloads, attachments are all written in its permission. */
     override val sandboxTree = SandboxTree()
 
-    /** The model source, evaluation hook, and screen screen switch obtained by the task from the App. */
+    /** The task is to get the model source, evaluation hook, and screen screen switch from the App. */
     override val tasks = TaskEnvironment()
 
     /** Sandbox status: The installation service is updated, and the settings page is the same as what the Agent sees. */
     override val sandboxState: SandboxState by lazy { SandboxState(this) }
 
-    /** Conversation record: one copy of the entire process, shared buttons for task service, chat interface, and result card. */
+    /** Conversation record: one copy of the entire process, shared buttons for task services, chat interface, and result cards. */
     val conversations: ConversationStore by lazy { ConversationStore(this) }
 
     /**
-     * Requests that have not been answered on the phone: The question is written into the corresponding session, and the owner responds in the session or in the notification, whichever comes first counts.
-     * The writing session is placed on a separate IO line, and questions and answers are placed sequentially.
+     * Requests for instructions that have not yet been answered on the phone: The question is written into the corresponding session, and the owner responds in the session or in the notification, whichever comes first counts.
+     * The write session is placed on a separate IO line, and questions and answers are placed sequentially.
      */
     val ownerQuestions: com.wangzan101.ultronpro.calls.OwnerQuestions by lazy {
         val io = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
@@ -336,14 +336,14 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         )
     }
 
-    /** Sandbox Workspace [wire]-carried environment variable: Project Workspace to project, no dialogue of its own workspace. */
+    /** The environment variables that come with the sandbox workspace [wire] are: the project workspace is for the project, but not the dialog's own workspace. */
     fun workspaceEnv(wire: String): Map<String, String> =
         (WorkspaceKey.parse(wire) as? WorkspaceKey.Project)?.let { projectEnv.get(it.id) }.orEmpty()
 
     /** Parser of conversation numbers into workspaces (does not rely on [chat] to avoid lazy loops). */
     val workspaceResolver: WorkspaceResolver by lazy { WorkspaceResolver(conversations, projects) }
 
-    /** The system shares a copy of an unsent draft and its private attachment. */
+    /** The system shares a copy of an unsent draft and its private attachments. */
     val sharedDrafts: SharedDraftStore by lazy { SharedDraftStore(java.io.File(filesDir, "shared-drafts")) }
 
     /** The terminal opened by the user (according to the workspace): only enters from the interface, does not hand over any tasks, and does not write running records. */
@@ -351,7 +351,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         com.wangzan101.ultronpro.terminal.TerminalHub(this, conversations, projects)
     }
 
-    /** Delete project: Stop the current task of its dialog, delete the dialog and project definition in the project, and clear the shared workspace `p-<id>`. */
+    /** Delete a project: Stop the current task of its dialog, delete the dialog and project definition in the project, and clear the shared workspace `p-<id>`. */
     val projectDeleter: ProjectDeleter by lazy {
         val app = this
         ProjectDeleter(
@@ -373,10 +373,10 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
 
     private val deskRegistry = lazy { DeskRegistry(this) }
 
-    /** Each conversation has a permanent front desk: the chat page, voice call and other entrances take the same front desk, its tool executor and background from here. */
+    /** There is a permanent front desk for each conversation: chat pages, voice calls, etc. have the same front desk, its tool executor and background from here. */
     val desks: DeskRegistry by deskRegistry
 
-    /** One round at the front desk (reply queue, original conversation verification, saving this round): the chat page is shared with the external entrance (other AI), and there is only one reply queue for the same conversation. */
+    /** The front-end round (reply queue, original conversation verification, saving this round): the chat page is shared with the external entrance (other AI), and there is only one reply queue for the same conversation. */
     val deskTurns: com.wangzan101.ultronpro.frontdesk.DeskTurns by lazy {
         val app = this
         com.wangzan101.ultronpro.frontdesk.DeskTurns(
@@ -389,13 +389,13 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     }
 
     /**
-     * Asking the task service: When running runKey and ending with end, is there a front desk that is following this run and will tell the ending (see [DeskRegistry.reportsEnding]);
-     * If it is, the mission will not be "worked." One of the front desks is not built out of time.
+     * Asking the task service: When running runKey ends with end, is there a front desk that is following this run and will tell the ending (see [DeskRegistry.reportsEnding]);
+     * If so, the task will no longer issue "Task Completed" by itself. A front desk has not yet been built, so why not build one for this question?
      */
     val deskReportsEnding: (runKey: String, end: TaskState) -> Boolean =
         { runKey, end -> deskRegistry.isInitialized() && desks.reportsEnding(runKey, end) }
 
-    /** Delete conversation (long press on the sidebar): Stop its current task and delete the workspace (the same project conversation retains the shared workspace), and retains the scheduled task. */
+    /** Delete a conversation (long press on the sidebar): Stop its current task and delete the workspace (the same project conversation retains the shared workspace), and retains the scheduled tasks. */
     val conversationDeleter: ConversationDeleter by lazy {
         val app = this
         ConversationDeleter(
@@ -406,7 +406,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
             cancelTasks = { id -> taskState.runs.value.filter { it.conversationId == id }.forEach { TaskService.cancel(app, it.key) } },
             schedulesOf = { id -> TriggerRuntime.list(app).filter { it.threadId == id }.map { it.id } },
             deleteWorkspace = { id ->
-                // The attachments, screens sent by users, job-writing files in the workspace; the commands in the sandbox are here, and the commands, the import, the replacement are deleted
+                // There are attachments, screens sent by users, and files written by tasks in the workspace; commands in the sandbox can be accessed here, and are mutually exclusive with commands, imports, and resets.
                 SandboxDirs(app).deleteWorkspace(WorkspaceKey.Conversation(id))
             },
             isSharedWorkspace = { id -> workspaceResolver.isShared(id) },
@@ -416,7 +416,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         )
     }
 
-    /** The screen sent by the user (stored in the workspace along with the respective conversation). */
+    /** Screens sent by users (stored in the workspace along with their respective conversations). */
     val userScreens: com.wangzan101.ultronpro.chat.UserScreenFiles by lazy { com.wangzan101.ultronpro.chat.UserScreenFiles(this) }
 
     /** Application access (which apps are disabled): one copy for the entire process, shared by the settings page and each task. */
@@ -424,7 +424,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         com.wangzan101.ultronpro.settings.AppAccessStore(java.io.File(filesDir, "app-access.json"))
     }
 
-    // To write in front of [proactive]: commission to take in the order of the declaration when constructed
+    // To be written in front of [proactive]: the delegate is taken in the order of declaration during construction
     private val proactiveLazy = lazy {
         com.wangzan101.ultronpro.proactive.ProactiveRuntime.create(this,
             { com.wangzan101.ultronpro.proactive.AppGate.of(appAccess.current()) },
@@ -434,18 +434,18 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
             tokensToday = { usage.proactiveTokensToday() }, callsToday = { usage.proactiveCallsToday() },
             usageVersion = { usage.version }, busy = taskState.busy,
         ),
-            // The wiretapping is always connected when the source of the notification data for small applications is open
+            // When the notification data source of the small application is turned on, the monitoring must always be connected (the active function is turned off, and the screen is locked as well)
             keepBound = { com.wangzan101.ultronpro.miniapp.NoticeFeedListener.keepBound(this) },
         ) { phone.shellManager.commandRunner }
     }
 
-    /** Active capabilities: notification whitelist, listening and local inbox. */
+    /** Active capabilities: notification whitelisting, listening and native inbox. */
     val proactive by proactiveLazy
 
     /** [proactive] Has it been built? The notification listener does not build the notification data source when the active capability is turned off and has not yet been built. */
     val proactiveCreated: Boolean get() = proactiveLazy.isInitialized()
 
-    /** Home page recommended tasks. When the file does not exist yet, the interface will initialize it once with the built-in example of the current language. */
+    /** Recommended tasks on the homepage. When the file does not exist yet, the interface will initialize it once with the built-in example of the current language. */
     val recommendedTasks: com.wangzan101.ultronpro.settings.RecommendedTaskStore by lazy {
         com.wangzan101.ultronpro.settings.RecommendedTaskStore(java.io.File(filesDir, com.wangzan101.ultronpro.settings.RecommendedTaskStore.FILE))
     }
@@ -455,7 +455,7 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         TaskCenterState(getSystemService(android.app.ActivityManager::class.java).isLowRamDevice)
     }
 
-    /** ULTRON-PRO's own interface is not visible at this moment. */
+    /** ULTRON-PRO's own interface is not visible at the moment. */
     val foreground = AppForeground()
 
     /** In-process UI request for self-operation (open ULTRON-PRO page/file); task service sends, MainActivity handles. */
@@ -478,16 +478,16 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     }
     internal val automaticUpdates by lazy { com.wangzan101.ultronpro.about.AutomaticUpdates(this, apkUpdater) }
 
-    /** Suspended capsules floating on other apps. */
+    /** Suspended capsules that float on top of other apps. */
     val capsule: CapsuleController by lazy { CapsuleController(this, taskState, foreground, resources.takeoverQueue) }
 
-    /** ULTRON-PRO owns a reader: a "read" in a chat and a test of a settings page are shared. */
+    /** ULTRON-PRO's own reading player: one for the whole process, "reading" in chat and testing on the settings page are shared. */
     val voicePlayer by lazy { com.wangzan101.ultronpro.voice.VoicePlayer(this) }
     override val voiceSettings by lazy {
         com.wangzan101.ultronpro.settings.VoiceSettings(getSharedPreferences(FeatureFlags.PREFS, MODE_PRIVATE))
     }
 
-    /** The audio, video, reading and video covers of the chat page are played locally. */
+    /** The chat page displays audio, video, reading and video covers locally. */
     val chatMedia by lazy { com.wangzan101.ultronpro.media.ChatMedia(this) }
 
     /** Manual demonstration. It is built in onCreate; accessibility events before that are not collected. */
@@ -495,12 +495,12 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         private set
     val teachReady: Boolean get() = ::teach.isInitialized
 
-    /** The status of the dialog page follows the process: after the interface is closed and then opened, the steps of the running task are still there. See [chatViewModel] for assembly. */
+    /** The status of the dialog page depends on the process: when the interface is closed and reopened, the steps of the running task are still there. See [chatViewModel] for assembly. */
     val chat: ChatViewModel by lazy { chatViewModel(this) }
 
     /**
-     * Release the local recognition model (several hundred MB) when the system memory is tight, and load it again next time it is used. The interface has just retreated to the background (UI_HIDDEN) which is not stressful:
-     * Voice input in the floating capsule is still working.
+     * When the system memory is tight, release the local recognition model (several hundred MB) and load it again next time it is used. The interface has just retreated to the background (UI_HIDDEN) which is not stressful:
+     * The voice input in the floating capsule is still working.
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
@@ -512,15 +512,15 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
 
     override fun onCreate() {
         super.onCreate()
-        // Cold startup measure: time-consuming at each step of the main route, and complete the loging of diagnostic information (see StartupTimer)
+        // Cold start measurement: the time taken for each step on the main thread, and the diagnostic information will be recorded after each step (see StartupTimer)
         val t = com.wangzan101.ultronpro.diag.StartupTimer()
-        // First load: later startup error is recorded; previous exit recorded by the attachation system (ANR, native crash, low memory) count if it is a series of collapses
+        // Install it first: subsequent startup errors are also recorded; by the way, make a note of the last exit (ANR, native crash, low memory) recorded by the system, and count whether there are consecutive crashes.
         t.step("log init") { UltronProLog.init(filesDir) }
         t.step("crash guard") { com.wangzan101.ultronpro.diag.CrashGuard.install(this) }
-        // All the maps sent to the model are turned around and this one is used for which path is not passed (see ModelImage.installed)
+        // All images sent to the model will be converted to JPEG: whichever path does not transmit the encoder will use this one (see ModelImage.installed)
         com.wangzan101.ultronpro.core.screen.vision.ModelImage.installed = com.wangzan101.ultronpro.media.BitmapImageOps
         com.wangzan101.ultronpro.cap.phone.a11y.PhoneOcr.arabicScript = com.wangzan101.ultronpro.cap.phone.a11y.ArabicScriptOcr(this)
-        // Ring logs fall regularly (no new writing)
+        // The ring log is posted regularly (if there is no new one, it will not be written)
         scope.launch(Dispatchers.IO) {
             while (true) {
                 kotlinx.coroutines.delay(LOG_FLUSH_MS)
@@ -529,14 +529,14 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         }
         // One-time legacy voice migration before any migrated consumer is initialized; a failure retains legacy behavior.
         t.step("legacy voice migration") { runCatching { migrateLegacyVoice() } }
-        // Previously encrypted and stored non-secret data (workflow, memory, personal settings...) are rewritten into clear text at one time and taken away with the system backup when you change your phone; these must be read and written before they are stored.
+        // The previously encrypted and stored non-secret data (workflow, memory, personal settings...) are rewritten into clear text at one time and taken away with the system backup when you change the phone; these must be read and written before they are stored.
         t.step("plain data migration") { runCatching { com.wangzan101.ultronpro.backup.PlainData.migrate(this) } }
-        // Clears what was left of the last process, sorts it out once: run backstage, one failure without prejudice (see StartupChores for list)
+        // Clean up the things left by the last process and organize them all at once: they run in the background separately, and the failure of one does not affect the others (see StartupChores for the list)
         runStartupChores(scope, startupChores())
-        // Text outside interface (notification, service, suspension capsule) in App language
+        // Text outside the interface (notifications, services, floating capsules) is taken according to the App language.
         t.step("app language") { AppLanguage.applyDefaultLocale(this) }
         UiText.source = ResourceTexts { AppLanguage.resources(this) }
-        // The core job failed, stopped because of the file in the current language by the failure code
+        // The task failure and stop reasons of core are obtained by the failure code and the copywriting in the current language is obtained.
         com.wangzan101.ultronpro.core.agent.FailureTexts.localized = { com.wangzan101.ultronpro.task.failureText(it) }
         com.wangzan101.ultronpro.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
         t.step("teach recover") {
@@ -545,53 +545,53 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         }
         registerActivityLifecycleCallbacks(foreground)
         val flags = t.step("feature flags") { FeatureFlags.get(this) }
-        // Setup Network Agent: ULTRON-PRO has its own connection following it from the first request; account code of SOCKS agent is sent through the process authenticationer
+        // Settings › Network proxy: ULTRON-PRO own connection is followed from the first request; the account password of the SOCKS proxy is given by the authenticator of the whole process.
         t.step("net proxy") {
             com.wangzan101.ultronpro.settings.NetProxyStore.get(this)
             com.wangzan101.ultronpro.core.net.NetProxy.shared.installSocksAuth()
         }
-        // Internal Browser: Agent created to decode WebView (reading settings to decrypt them backstage; no proxy is loaded for WebView)
+        // Built-in browser: Set up WebView only after setting up a proxy (read settings need to be decrypted and put in the background; if no proxy is set up, WebView will not be loaded for this)
         scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.ultronpro.cap.web.WebProxy.apply(this@UltronProApp) } }
-        // Device archive starts with getprop reading system properties: read first in the back and do not wait when the main line process such as the microphone (identify compatible path) is used
+        // The device file requires getprop to read the system properties: read it in the background first, press the microphone (to identify the compatible path) and wait until the main thread uses it.
         scope.launch(Dispatchers.IO) { com.wangzan101.ultronpro.device.DeviceProfiles.current }
         t.step("capsule") { capsule.start() }
-        // The real reality of the built-in assistant, and the start of watching the assistant
+        // The real implementation of the built-in assistant, and start watching the assistant (after the ULTRON-PRO process starts, the assistant that is still alive will hand over the Binder by itself)
         t.step("shell manager") { phone.shellManager.start() }
-        // Fills several capabilities that are opened by default as soon as connections are available
+        // Supplement several capabilities that are turned on by default as soon as the connection is available
         t.step("phone recovery") { phone.recovery.start() }
-        // Every time the in-house assistant goes in, the cell phone data is filled in
+        // The built-in assistant will complete the permissions of mobile phone data every time it is connected.
         scope.launch(Dispatchers.IO) {
             com.wangzan101.ultronpro.cap.phonedata.PhoneDataAutoGrant.watch(phone.shellControl.status) { phoneData.grantAll() }
         }
-        // Tell the inside assistant: should we pull ULTRON-PRO up after he's been killed?
+        // Tell the built-in assistant: whether you want to pull ULTRON-PRO up after it is killed (this is required only when the capsule is always displayed or there is a task running)
         t.step("restore wish") {
             com.wangzan101.ultronpro.cap.phone.setup.RestoreWishSync(
                 phone.hub, flags.capsuleModeChanges().map { it == com.wangzan101.ultronpro.capsule.CapsuleMode.Always }, taskState.busy, phone.recoverySettings.consent,
                 phone.recovery.accessibility,
             ).start()
         }
-        //The changes left during the last abnormal exit (the App was muted) are restored here
+        // Changes left after the last abnormal exit (the App was muted) are restored here.
         scope.launch { taskRecovery.recover() }
-        // The operation that was not completed when the last process was killed: mark it as interrupted now and notify it, and wait for the task to be served.
+        // The operation that was not completed when the last process was killed: mark it as interrupted now and notify it, and wait until the task is served.
         t.step("run recovery") { runRecovery.recover() }.let { if (it.isNotEmpty()) UltronProLog.w("UltronProTask", "${it.size} runs interrupted by process restart") }
-        // User bound and opened channels to re-enact listening
-        // In short periods of time, the failure to automatically pull up channels and initiatives (which are often the same loops that are pulled up and then crash); and the user opens ULTRON-PRO with his own hand and then supplements it (see [resumeSkippedAutoStart])
+        // The channel that the user has bound and opened resumes monitoring.
+        // Continuous crashes in a short period of time: Do not automatically pull up channels and active abilities first (they are often the link that crashes after being pulled up); make up for it when the user opens ULTRON-PRO by hand (see [resumeSkippedAutoStart])
         if (com.wangzan101.ultronpro.diag.CrashGuard.crashLoop) skippedAutoStart = true
         else {
             t.step("channels") { channels.ensureRunning() }
             if (flags.proactive()) t.step("proactive") { proactive.start() }
         }
-        // Enable listening and binding of the system when the notification data source for small applications is open (without active ability)
+        // Enable monitoring when the notification data source of the small application is turned on, please bind it to the system (regardless of the active capability)
         scope.launch(Dispatchers.IO) { com.wangzan101.ultronpro.miniapp.NoticeFeedListener.sync(this@UltronProApp) }
-        // Check the device time zone first, then schedule the alarm clock
+        // Check the device time zone first, then set the alarm clock
         scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@UltronProApp); TriggerRuntime.rearm(this@UltronProApp) } }
-        // Script for "USB Connect" running; by-passing the last USB connection message left on the starter
+        // A "Connect via USB" script that runs on the computer; by the way, it clears the USB connection information left behind by the last boot.
         scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { UltronProLog.w("UltronProMcp", "cannot write USB script", it) } }
-        // Operating environments are not ready (first start, ULTRON-PRO upgrade) are in the backstage, unconnected, invisible to users
+        // If the operating environment is not ready (first startup, after ULTRON-PRO upgrade), it will be prepared in the background, not connected to the Internet, and invisible to users.
         t.step("runtime preparer") { RuntimePreparer.ensure(this) }
-        // The imported skill files are synchronized with the packaged scripts into the sandbox
+        // The imported skill files are synchronized into the sandbox together with the packaged scripts.
         SkillsSync.imported = { memory.skills().importedFiles() }
-        // The sandbox is ready (when activated, or just installed) and the skills catalogue is checked once: the scripts from the App update are ready to be used immediately
+        // When the sandbox is ready (ready at startup, or just installed), check the skill directory: the scripts brought by the App update will be available immediately.
         scope.launch {
             SandboxState.get(this@UltronProApp).status.first { it is SandboxStatus.Ready }
             val state = SandboxState.get(this@UltronProApp)
@@ -616,10 +616,10 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
         environment.migrateLegacy(source)
     }
 
-    /** When the process started this time, it skipped automatic startup due to continuous crashes; the user manually opened ULTRON-PRO and then used [resumeSkippedAutoStart] to make up for it. */
+    /** This time when the process was started, it was automatically pulled up due to continuous crashes; the user opened ULTRON-PRO by hand and filled it in with [resumeSkippedAutoStart]. */
     @Volatile private var skippedAutoStart = false
 
-    /** The user opened ULTRON-PRO himself: the automatic pull-up that was skipped due to a crash during startup is now fixed (the channel and computer connection are filled by the interface itself). */
+    /** The user opened ULTRON-PRO himself: the automatic pull-up that was skipped due to a crash during startup is now fixed (the channel and computer connection are fixed by the interface itself). */
     fun resumeSkippedAutoStart() {
         if (!skippedAutoStart) return
         skippedAutoStart = false
@@ -628,5 +628,5 @@ class UltronProApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owne
     }
 }
 
-/** How often the ring log is flushed. */
+/** How often the circular log is dropped. */
 private const val LOG_FLUSH_MS = 5 * 60_000L

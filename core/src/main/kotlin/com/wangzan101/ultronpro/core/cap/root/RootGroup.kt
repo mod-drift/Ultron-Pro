@@ -25,18 +25,18 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
-/** The root command declared "where": confirmation that the card was thus displayed as a root command, not as a App. */
+/** The root command declared "where": the confirmation card is displayed as the root command accordingly, not a specific app. */
 const val ROOT_CONFIRM_APP = "root"
 
-/** The maximum number of words for the command; the entire confirmation card that will change the object is displayed in its entirety. */
+/** The maximum length of the command; The confirmation cards that will change things are displayed in full. */
 private const val COMMAND_MAX = 4_000
 private const val DEFAULT_TIMEOUT_SEC = 30
 private const val MAX_TIMEOUT_SEC = 300
 
 /**
- * Run an Android shell command as root (via su, uid 0), and return the exit code, standard output and standard error (leave the beginning and end of the long one).
- * Read-only commands (see [RootCommandClass]) are run directly; the rest are declared according to parameters as a step to be asked: when asking, show the command to the user first, and then run it after agreeing.
- * Without moving the screen, enter the action list.
+ * Run an Android shell command as root (via su, uid 0), returning exit codes, standard output, and standard errors (leaving long ones at the beginning and end).
+ * Read-only commands (see [RootCommandClass]) run directly; The rest is declared as a parameter step to ask a question: when asking, show the user this command first, and only run after agreeing.
+ * Don't move the screen, enter the action list.
  */
 internal object RootRunCommand : AgentTool {
     override val capability: String get() = ROOT
@@ -56,7 +56,7 @@ internal object RootRunCommand : AgentTool {
 
     override fun available(ctx: ToolContext) = ctx.rootPort != null
 
-    /** Read-only commands are read-only; they are irreversible (recorded for approval) but no more article-by-article questions — users turn on the "Apmissibility of root" order itself. */
+    /** Read-only commands count as read-only; Changes are considered irreversible (recorded for approval), but no longer asked individually—the user opening the "allow root command" itself constitutes authorization. */
     override fun approvalRisk(args: JsonObject): ApprovalRisk {
         val command = (args["command"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
         return if (command.isNotEmpty() && RootCommandClass.classify(command) == RootCommandClass.Kind.ReadOnly) ApprovalRisk(ActionRisk.Read)
@@ -75,8 +75,8 @@ internal object RootRunCommand : AgentTool {
     }
 
     /**
-     * The result of running. The output (failure is also a fact) may be quoted in the answer and recorded as an observation: the command was written by the assistant himself, and the original echo in the output does not count as read;
-     * Most of what is read is data from other apps, just treat it as data.
+     * The result after the run. The output (which also fails is a fact) may be cited in the answer, recorded as an observation: the command is written by the assistant itself, and the original display in the output does not count as read;
+     * Most of the data read is from other apps, treating it as data.
      */
     private fun done(r: RootRun.Done, command: String): ToolExecution {
         val (out, outClipped) = OutputClip.clip(r.stdout)
@@ -90,11 +90,11 @@ internal object RootRunCommand : AgentTool {
             put("stdout", Untrusted.wrap(out)); put("stderr", Untrusted.wrap(err))
             if (r.droppedBytes > 0) put("droppedBytes", r.droppedBytes)
             if (hints.isNotEmpty()) put("hint", hints.joinToString(" "))
-        }, observations = listOf(Observation(ObsKind.Output, "Exit code ${r.exitCode}: \n$out", source = ROOT,
+        }, observations = listOf(Observation(ObsKind.Output, "Exit code ${r.exitCode}:\n$out", source = ROOT,
             place = Place.command("root_run_command「${command.take(200)}」"), trust = Trust.Untrusted, authored = command)))
     }
 
-    /** If the root command fails, it cannot be retried. */
+    /** Root command failures must never be retried. */
     private fun fail(error: String, message: String) = com.wangzan101.ultronpro.core.tool.fail(error, message, recoverable = false)
 
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("command")

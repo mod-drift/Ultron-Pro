@@ -43,7 +43,7 @@ class ReadAloudUnifiedTest {
         return environment.tts
     }
 
-    @Test fun `migrated read-aloud resolves through the catalog, keeps voice and speed, streams only at normal speed`() = runTest {
+    @Test fun `migrated read-aloud resolves through the catalog keeps voice and speed streams only at normal speed`() = runTest {
         val tts = controller()
         val settings = VoiceSettings(MemoryPrefs())
         settings.setVoice("alloy")

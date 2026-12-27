@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
- * Timezone Selection: The name of the city and the time zone is shown in the interface language, and can be searched for deviations by city, number, time zone name or "+8" "GMT+8".
+ * Time zone selection: Display the city and time zone name according to the interface language. You can search by city, number, time zone name or offset such as "+8" and "GMT+8".
  * The localized names of hundreds of time zones are indexed once in the background thread. When input, they are only screened in the index and no longer look up the names one by one.
  */
 @Composable
@@ -52,7 +52,7 @@ internal fun PlanTimezonePickerDialog(
 ) {
     val locale = uiLocale()
     var query by remember { mutableStateOf("") }
-    // The editor is preheating in the back and usually has a direct off-the-shelf index; it is displayed when the backstage is not finished.
+    // The editor has been preheated in the background when it is opened, and usually the ready-made index is obtained directly here; before it is built, it will be displayed in the background after it is built.
     val index by produceState(PlanZoneIndex.cached(locale), locale) {
         if (value == null) value = withContext(Dispatchers.Default) { PlanZoneIndex.get(locale) }
     }
@@ -111,9 +111,9 @@ internal fun zoneSummary(zoneId: String, locale: Locale): String {
 }
 
 /**
- * The time zone index built according to the interface language can be reused in the process. Checking localized city names and time zone names for hundreds of time zones one by one takes hundreds of milliseconds to several seconds for the first time on a real machine.
- * Do not look at the selection at each time it is opened. The index is rebuilt after an hour, depending on the summer. Only one is created for the same language, and the other calls are finished.
- * [get] will block and will only be called in the background thread (or test thread).
+ * The time zone index is built according to the interface language and reused in the process. Checking hundreds of time zones one by one for localized city names and time zone names takes hundreds of milliseconds to a few seconds for the first time on a real machine.
+ * Don't check it every time you open the selector. The offset will change with daylight saving time, and the index will be rebuilt after one hour. Only one copy of the same language is built at the same time, and other callers wait for it to be built.
+ * [get] will block and will only be called on the background thread (or test thread).
  */
 internal object PlanZoneIndex {
     private const val MAX_AGE_MS = 3_600_000L
@@ -121,7 +121,7 @@ internal object PlanZoneIndex {
     private val built = java.util.concurrent.ConcurrentHashMap<Locale, Built>()
     private val building = Any()
 
-    /** The main thread is adjustable: only read ready-made ones, not wait for those under construction. */
+    /** The main thread is adjustable: only read the ready-made ones, not wait for the ones under construction. */
     fun cached(locale: Locale, nowMs: Long = System.currentTimeMillis()): List<ZoneEntry>? =
         built[locale]?.takeIf { nowMs - it.atMs < MAX_AGE_MS }?.zones
 

@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.core.export
 
-/** Cleaning of file names and paths within the package; the rules remain in the same direction as existing shares/attachments, but this does not rely on the sandbox capability package. */
+/** Cleaning of filenames and internal package paths; Rules and existing shares/attachments remain in the same direction, but here they do not rely on sandbox capability packs. */
 object ExportNames {
     const val MAX_NAME = 120
     const val MAX_NAME_BYTES = 240
@@ -19,7 +19,7 @@ object ExportNames {
         return fit(cleaned)
     }
 
-    /** Truncate by number of characters and UTF-8 bytes, preserving extension and character boundaries. */
+    /** Truncate by character count and UTF-8 bytes, preserving extensions and character boundaries. */
     fun fit(name: String): String = fit(name, "")
 
     private fun fit(name: String, suffix: String): String {
@@ -40,7 +40,7 @@ object ExportNames {
         return prefix.trimEnd() + suffix + ext
     }
 
-    /** The extension is left in the last place. */
+    /** When sharing the same name, add the ...... "(2)" and "(3)", leaving the extension at the end. */
     fun unique(name: String, used: MutableSet<String>): String {
         val fitted = fit(name)
         if (used.add(fitted)) return fitted
@@ -74,7 +74,7 @@ object ExportNames {
         return out.toString()
     }
 
-    /** zip entries only accept relative paths; reject absolute paths, backslashes, `.`/`..` segments, drive letters, and empty segments. */
+    /** Zip entries only accept relative paths; Reject absolute paths, backslashes, `.`/[`..` segments, drive letters, and empty segments. */
     fun entryPath(path: String): String {
         require(path.isNotBlank()) { "empty entry path" }
         require(!path.startsWith("/") && !path.startsWith("\\")) { "absolute entry path: $path" }

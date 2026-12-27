@@ -24,7 +24,7 @@ internal class DeviceWorkspaceImports(
     private val imports: DeviceImportStore,
     private val resolveWorkspace: (String) -> WorkspaceKey,
     private val conversationIdFor: (String) -> String,
-    /** Each time the gear in the instant access settings is imported (shared between chat attachments and device import), the changes will take effect the next time the import is completed. */
+    /** Each time you import the files in the instant access settings (shared between chat attachments and device imports), the changes will take effect the next time you import them. */
     private val limits: () -> AttachmentLimits = { AttachmentLimits.DEFAULT },
 ) {
     suspend fun fromFolder(path: String, workspace: String, open: (String) -> InputStream) = locked {
@@ -40,7 +40,7 @@ internal class DeviceWorkspaceImports(
         }
     }
 
-    /** An item in the album (MediaStore uri): [name] is its display name. */
+    /** An item in the album (MediaStore uri):[name] is its display name. */
     suspend fun fromMedia(uri: String, name: String, workspace: String, open: () -> InputStream) = locked {
         copy(uri, workspace, open, name = name)
     }

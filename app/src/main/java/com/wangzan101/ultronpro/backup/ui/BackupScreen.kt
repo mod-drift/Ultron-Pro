@@ -75,7 +75,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 withContext(Dispatchers.IO) {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: throw IOException("Could not open the backup file")
-                    // The import engine has returned the backup to the process after the import was successful, so the root interface leaves only one exit "Close ULTRON-PRO".
+                    // After successful import, the engine records that this process has been restored and backed up, leaving only the "Close ULTRON-PRO" exit for the root interface.
                     engine.import(ByteArrayInputStream(bytes), mode)
                 }
             } catch (e: BackupReplaceRequiredException) {
@@ -111,8 +111,8 @@ fun BackupScreen(onBack: () -> Unit) {
                     context.getString(R.string.backup_exported, manifest.entries.size)
                 }
             } catch (e: Exception) {
-                // If you open it, you leave half of the ZIP, delete it; if you do not open it, the user's new file is a 0 byte file built by the file selector
-                // Also delete, so as not to leave an empty .zip in the folder; the non-empty ones are old backups selected by the user to overwrite, so leave them as they are.
+                // If you open it, you might leave a half-written ZIP and delete it; If the file is not opened, the user's new file is a 0-byte empty file created by the file picker,
+                // Delete them too, so the folder doesn't leave an empty .zip; Non-empty backups are old backups selected by users to overwrite, kept as is
                 withContext(Dispatchers.IO) {
                     if (destinationOpened || isEmptyDocument(context, uri)) {
                         runCatching { context.contentResolver.delete(uri, null, null) }
@@ -134,7 +134,7 @@ fun BackupScreen(onBack: () -> Unit) {
     }
 
     PageScaffold(stringResource(R.string.backup_title), onBack) {
-        //A card: export (unencrypted reminder is pressed into the line below it), import, and what content it contains; export before uninstalling and write it in the footnote
+        // A card: export (unencrypted reminders are pressed to the next line), import, and what content is included; Export the written notes before uninstalling
         GroupCard(note = stringResource(R.string.backup_restart_note)) {
             ListRow(
                 UltronProIcons.Share, stringResource(R.string.backup_export), stringResource(R.string.backup_export_sub),
@@ -223,14 +223,14 @@ fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
     )
 }
 
-/** The sentence that you show to the user when you import an error: the backup is from the updated ULTRON-PRO, the localized hint when you exceed the size limit, and the rest follows the description of the engine. */
+/** A message for users when importing errors: backup from the updated ULTRON-PRO, localization prompts when size limits are exceeded, and the rest follows the engine's instructions. */
 private fun backupErrorText(context: android.content.Context, e: BackupException): String = when (e) {
     is BackupFromNewerAppException -> context.getString(R.string.backup_from_newer_app)
     is BackupTooLargeException -> context.getString(R.string.backup_import_too_large, e.limitBytes / (1024 * 1024))
     else -> e.message ?: context.getString(R.string.backup_import_failed)
 }
 
-/** The file pointed to by [uri] is 0 bytes (if the size cannot be found, it will be regarded as non-empty and will not be deleted). */
+/** [uri] The file pointed to is 0 bytes (if the size cannot be found, it is considered non-empty and not deleted). */
 private fun isEmptyDocument(context: android.content.Context, uri: Uri): Boolean =
     runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->

@@ -42,15 +42,15 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.ultronpro.about.ui.AboutCopy
 
 /**
- * A preview of the diagnosis information: the whole text is shown to the user, a little "replicating" is given to the clipboard, a little "sharing" is given to the system ' s sharing panel; nothing is sent out to the user.
- * [load] Collect and write out that text (to read the disk, run it on a background thread); when an error occurs, only the title and exception category are displayed.
+ * Preview of diagnostic information: show the entire text to the user first, click "Copy" to enter the clipboard, click "Share" to hand it over to the system's sharing panel; Nothing will be sent out on its own.
+ * [load] Collect and write that text (to read the disk, run it in the background thread); Only the title and exception category are displayed when an error occurs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsSheet(load: () -> String, onDismiss: () -> Unit) {
     val c = UltronProTheme.colors
     val context = LocalContext.current
-    // Open it once, and then the state will change. The user will see it
+    // Collect it the moment you open it; After that, the state doesn't change again; what users see is what they want to copy
     val text by produceState<String?>(null) {
         value = withContext(Dispatchers.IO) {
             runCatching(load).getOrElse { Diagnostics.sanitize("${Diagnostics.HEADER}\n(failed to collect: ${it.javaClass.simpleName})\n") }

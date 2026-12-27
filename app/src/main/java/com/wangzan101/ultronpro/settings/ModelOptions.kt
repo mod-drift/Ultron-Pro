@@ -6,11 +6,11 @@ import com.wangzan101.ultronpro.core.model.ModelFacts
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * An optional model in the list. [capabilities] are the merged capabilities: if the interface is provided, the default value will be used; if the interface is not provided, the default initial value will be used;
- * [toolCallsKnown], [visionKnown], write down which interfaces are clearly stated (with this label "unrecognised" on the interface).
- * [chat] is an interface, but it does not say that it is a conversation model (see [ListedModel.chat]), and it is null if it does not say.
- * [typed] is a hand-filled user (interface topscript "hand-filled") that is not really in the listed model.
- * [visionByUser] indicates whether the user can view pictures (see [Provider.visionOverrides]). If it is not stated, it is null; if it is stated, it is included in [capabilities].
+ * An optional model in the list. [capabilities] is the merged capability: the interface uses what it provided, and the default initial value is used for what is not;
+ * [toolCallsKnown], [[visionKnown] Note which are explicitly stated in the interface (marked as "unconfirmed" on the interface).
+ * [chat] is the interface that says it is a dialogue model (see [[ListedModel.chat]), not null.
+ * [typed] is not listed in the listed model and is manually filled in by the user (the interface is marked "Hand-filled").
+ * [visionByUser] refers to whether the user can view images (see [Provider.visionOverrides]), not null; What has been said has been counted in [capabilities].
  */
 data class ModelOption(
     val id: String,
@@ -23,15 +23,15 @@ data class ModelOption(
     val typed: Boolean = false,
     val visionByUser: Boolean? = null,
 ) {
-    /** Capability flags for reference; users do not filter by them when selecting models. */
+    /** Ability markers for reference; Users select models without filtering them. */
     val canBeMain: Boolean get() = capabilities.toolCalls
 }
 
 object ModelOptions {
     /**
-     * Merge listed models with preset abilities. The main model can be placed at the front of the queue, and the rest can remain in the order given by the service provider.
-     * For models that only write interface protocols that ULTRON-PRO does not speak about (see [ListedModel.usable]), the dialogue call will inevitably fail and will not be listed by default;
-     * Also listed when [includeUnsupported] is true (see the full catalog for service provider details and sound models).
+     * Merge the listed models and preset capabilities. It can be the front of the main model, while the rest maintain the order provided by the service provider.
+     * Models that only write interface protocols that ULTRON-PRO will not speak (see [ListedModel.usable]) will inevitably fail and are not listed by default;
+     * [includeUnsupported] is also listed when true (for provider details and sound models, see the full directory).
      */
     fun merge(listed: List<ListedModel>, base: Capabilities, includeUnsupported: Boolean = false): List<ModelOption> =
         listed.filter { includeUnsupported || it.usable }.map { m ->
@@ -42,7 +42,7 @@ object ModelOptions {
                     vision = m.vision ?: base.vision,
                     contextTokens = m.contextTokens ?: base.contextTokens,
                     reasoning = m.reasoning ?: base.reasoning,
-                    // I'm sure you'll have to check the map. The new company's all unverified
+                    // Checking the map to determine if positioning is accurate requires actual testing; the new company has never been verified
                     groundingVerified = false,
                 ),
                 toolCallsKnown = m.toolCalls != null,
@@ -54,11 +54,11 @@ object ModelOptions {
         }.sortedBy { if (it.canBeMain) 0 else 1 }
 
     /**
-     * The order of using it as the main model and trying to call it: as long as it can be used as the main model and does not have other uses (see [looksNonChat]);
-     * First (the model name or display name contains words in [familyTokens], see [ProviderPreset.familyTokens]),
-     * The interface clearly states that the tool can be called; in the same file of your own, the version in the model name is the latest one (see [ModelVersion]:
-     * The official version of the same version comes first, the version that cannot be read is listed after the one that can be read), and the rest are in the order of the list.
-     * The order of the service provider list is usually with older models first, which may have been offline; models from other companies each have their own version numbers and are not compared together.
+     * The order of use as the master model or trial calls: as long as it can serve as the master model but does not fit other uses (see [looksNonChat]);
+     * First, your own (model name or display name contains words from [familyTokens], see [ProviderPreset.familyTokens]),
+     * Then the interface clearly states that tools can be called; In the same file from our own company, the version from the model name is listed first (see [ModelVersion]):
+     * The official version of the same version comes first; versions that cannot be read are placed after those that can be read; the rest are listed in order.
+     * The order of service provider lists often places the old model first, and the old model may have already gone offline; Other models each have their own version numbers, so they won't be compared together.
      */
     fun candidates(options: List<ModelOption>, familyTokens: List<String> = emptyList()): List<String> =
         options.filter { it.canBeMain && !looksNonChat(it) }
@@ -69,19 +69,19 @@ object ModelOptions {
             )
             .map { it.first.id }
 
-    /** The main model selected by default: the first one in [candidates]; if there is no one, the first one that can be used as the main model is selected. */
+    /** Default selected master model: [candidates] first of the first model; If you don't have one, just pick the first one who can be the main model. */
     fun defaultMain(options: List<ModelOption>, familyTokens: List<String> = emptyList()): String? =
         candidates(options, familyTokens).firstOrNull() ?: options.firstOrNull { it.canBeMain }?.id
 
-    /** The default own model word with a matching address; if the address is not recognized, it is empty. */
+    /** Preset custom model terms matching addresses; Address not recognized as empty. */
     fun familyOf(baseUrl: String): List<String> = ProviderPresets.forBaseUrl(baseUrl.trim())?.familyTokens.orEmpty()
 
     private fun inFamily(o: ModelOption, tokens: List<String>): Boolean =
         tokens.any { t -> o.id.contains(t, ignoreCase = true) || o.displayName.contains(t, ignoreCase = true) }
 
     /**
-     * It doesn’t look like a dialogue model (vector, rearrangement, speech, drawing, review...): The interface says it should be based on the interface, but it doesn’t say look at the paragraphs of the model name separated by punctuation and slashes.
-     * It counts if a paragraph starts with the words in [NON_CHAT_WORDS].
+     * It looks like it's not a dialogue model (vectors, rearrangements, voice, drawing, review...): the interface says it is the interface, but it doesn't mention the paragraphs cut by punctuation or slashes in the model name.
+     * There is a passage that starts with a word from [NON_CHAT_WORDS].
      */
     fun looksNonChat(o: ModelOption): Boolean =
         o.chat?.not() ?: o.id.lowercase().split(Regex("[^a-z0-9]+")).any { part -> NON_CHAT_WORDS.any { part.startsWith(it) } }
@@ -90,7 +90,7 @@ object ModelOptions {
         "embed", "rerank", "tts", "whisper", "transcribe", "speech", "audio", "realtime", "image", "dall", "moderation", "ocr", "asr",
     )
 
-    /** Short form of context length: 64K, 1M. */
+    /** Shorthand context length: 64K, 1M. */
     fun contextLabel(tokens: Int): String = when {
         tokens >= 1_000_000 && tokens % 1_000_000 < 50_000 -> "${tokens / 1_000_000}M"
         tokens >= 1_000_000 -> String.format("%.1fM", tokens / 1_000_000.0)
@@ -99,19 +99,19 @@ object ModelOptions {
     }
 
     /**
-     * Whether a model can be used to view pictures when working with it: What the user has said on this model ([userSaid]) shall prevail; if it has not been said, it can also be used to view pictures ([usedForVision]:
-     * Pick it as a model.,Or see the "Main Model")It's just that the user said it could be seen.;I didn't even press it. [stored](List,It's not written. It's a preset start.)。
+     * Can a model be considered able to see the image when doing things: what the user has said on this model ([userSaid]) is the standard; If you haven't mentioned it, use it even when looking at the picture ([[usedForVision]:
+     * Choosing it as the image model, or using the main model for image viewing, means the user says it can be viewed; If none are found, then press [stored] (the list is specified; the default value is not listed).
      */
     fun seesImages(stored: Boolean, userSaid: Boolean?, usedForVision: Boolean): Boolean = userSaid ?: (usedForVision || stored)
 
-    /** Service provider's initial capacity: address is predefined for predefined use, otherwise it is " customised " . */
+    /** Initial capability of service providers: if the address matches the preset, use the preset; otherwise, use the "custom" one. */
     fun baseOf(p: Provider): Capabilities = (ProviderPresets.forBaseUrl(p.baseUrl) ?: ProviderPresets.custom).capabilities
 
     /**
-     * All models available for a service provider: memorized list (merge initial value of capabilities; if already configured, use the capabilities in the configuration),
-     * In addition, models that have been configured but are not in the list (such as those filled in manually), and those that have been filled in manually but have not been configured yet ([Provider.typedModels]).
-     * When [includeTts] is true, the model of the interface protocol that ULTRON-PRO does not speak is also listed in the list (see the complete catalog for service provider details).
-     * The user said it was possible to read the map by user.
+     * A full model available to a service provider: a list to remember (merging capability initials; Use the capabilities in the configuration for existing configurations),
+     * Plus models that are already configured but not listed (for example, manually filled), and those manually filled but not yet configured ([Provider.typedModels]).
+     * [includeTts] When true, list the model of the interface protocol that ULTRON-PRO will not mention (for service provider details, see the full directory).
+     * If the user has said whether they can see the picture ([Provider.visionOverrides]), it depends on the user's request.
      */
     fun ofProvider(p: Provider, configs: List<ProviderConfig>, includeTts: Boolean = false): List<ModelOption> =
         listedOf(p, configs, includeTts).mapNotNull { o ->
@@ -123,16 +123,16 @@ object ModelOptions {
         val saved = configs.filter { it.providerId == p.id }
         val byModel = saved.associateBy { it.model }
         val base = baseOf(p)
-        // The capabilities not given in the list are supplemented by built-in model information and then dropped to the preset opening value
+        // Abilities not provided by the list are first supplemented with built-in model data, then dropped to preset initial values
         val listed = merge(p.models.orEmpty().map { ModelFacts.fill(p.baseUrl, it) }, base, includeUnsupported = includeTts).map { o -> byModel[o.id]?.let { o.copy(capabilities = it.capabilities) } ?: o }
         val rest = saved.filter { c -> listed.none { it.id == c.model } }.map {
-            // The one that couldn't show the model, the model was hand-written; the one that had the list, which was not hand-written, was not
+            // The one that couldn't list a model was filled in by hand; If there is a list, the list that disappears later does not count as hand-filled
             val typed = it.model in p.typedModels || p.models?.isEmpty() == true
             ModelOption(it.model, it.capabilities, toolCallsKnown = false, visionKnown = false, contextKnown = false, typed = typed)
         }
         val options = listed + rest
         val knownIds = options.mapTo(mutableSetOf()) { it.id }
-        // Hand-filled, not used for which (no configuration): listed as a whole, with the capacity at the starting value of the family
+        // Manually filled in but not yet used for any purpose (no configuration): list them as usual, stats based on this company's initial value
         val typed = p.typedModels.filter { it !in knownIds }.sorted().map {
             ModelOption(it, base, toolCallsKnown = false, visionKnown = false, contextKnown = false, typed = true)
         }
@@ -141,21 +141,21 @@ object ModelOptions {
 }
 
 /**
- * The version read from the model name is only used to rank models from the same company, not to judge which one (flash, pro, lite...) is better.
- * The model name is cut into segments according to `-` `_` `:` `/` (lowercase, retain decimal point):
- * - [numbers] is the first segment like a version number: 1–2 digits, with decimals (`2.5`, `3.1`), letters in front (`qwen3`, `v3.2`, `k2`, `x4`),
- * Can be followed by a letter (`4o`, `1v`); what ends with b / k / m is the parameter amount or context length (`72b`, `8k`), which is not counted.
- * The following 1–2 digit pure numeric fields are concatenated into minor versions (`claude-3-5` → 3.5, `seed-1-6` → 1.6).
- * - [date] is the date or snapshot number composed of the remaining pure numeric fields: a 4-digit year, month and day (`-2025-08-07`, `-09-2025`),
- * Otherwise, the written number (`-0827`, `-20241022`, `-001`; the 6-digit number is regarded as the date with two digits in the year); if not, it is null.
- * - [stage]:0 Official version; 1 `latest` This type of alias will change; 2 Preview, experiment (`preview`, `exp`, `beta`, `alpha`, `rc`...).
- * If there is neither version number nor date, it cannot be read ([parsed] is false).
+ * The version read from the model name is only used to rank models from the same brand, without ranking which tier (Flash, Pro, Lite, etc.) Better.
+ * Model names are cut into segments by `-` [`_` [`:` `/` (lowercase, rounding to decimal points):
+ * - [numbers] is the first segment resembling a version number: 1–2 digits, can be followed by decimals ([`2.5`, [`3.1`), and can be preceded by letters (`qwen3`, [`v3.2`, [`k2`, `x4`),
+ *   It can be followed by a letter (`4o`, [`1v`); Parameters ending with b/k/m are parameter quantities or context lengths ([`72b`, `8k`]), which do not count.
+ *   The following 1–2 pure digit segments are connected to form a smaller version (`claude-3-5` → 3.5, `seed-1-6` → 1.6).
+ * - [date] is the date or snapshot number formed by the remaining pure digit segments: year, month, day with 4 digits ([`-2025-08-07`, [`-09-2025`),
+ *   Otherwise, the number to be written as it is (`-0827`, [`-20241022`, `-001`; 6 digits are treated as the year and the two digits are the date); Not null.
+ * - [stage]:0 Official version; 1 `latest` This kind of alterable alias; 2 Preview, Experiment ([`preview`, [`exp`, `beta`, `alpha`, `rc`...).
+ * If there is no version number or date, it cannot be read ([parsed] is false).
  */
 internal data class ModelVersion(val numbers: List<Int>, val stage: Int, val date: Long?) {
     val parsed: Boolean get() = numbers.isNotEmpty() || date != null
 
     companion object {
-        /** The one that can be read is first; the one with the larger version is first; the official version, alias, and preview of the same version are in order; the one without a date (mostly pointing to the latest snapshot) is first, and the new one by date is first. */
+        /** What can be read comes first; The larger version comes first; For the same version, official release, aliases, and preview are in order; If the date is not written (usually pointing to the latest snapshot), put first, then the newest by date comes first. */
         val NEWEST_FIRST: Comparator<ModelVersion> = Comparator { a, b ->
             when {
                 a.parsed != b.parsed -> if (a.parsed) -1 else 1
@@ -179,7 +179,7 @@ internal data class ModelVersion(val numbers: List<Int>, val stage: Int, val dat
             }
             var end = at + 1
             if (at >= 0 && numbers.size == 1) {
-                // Small versions separated by a line: claude-3-5, seed-1-6
+                // Smaller versions separated by horizontal lines: claude-3-5, seed-1-6
                 while (end < parts.size && numbers.size < 3 && MINOR.matches(parts[end])) numbers = numbers + parts[end++].toInt()
             }
             val rest = parts.filterIndexed { i, _ -> i < at || i >= end }
@@ -217,11 +217,11 @@ internal data class ModelVersion(val numbers: List<Int>, val stage: Int, val dat
     }
 }
 
-/** Grouping rules and display names of service providers: The same interface type, the same address, and the same name count as the same service provider. */
+/** Service provider's grouping rules and display names: Same interface type, same address, same name counts as the same service provider. */
 object ProviderConnection {
     fun keyOf(kind: ProviderConfig.Kind, baseUrl: String, name: String) = "${kind.name}|${normalizeUrl(baseUrl)}|${name.trim()}"
 
-    /** Use the host name of the address if it is not named. */
+    /** If you don't have a name, use the hostname of the address. */
     fun displayName(c: ProviderConfig): String = c.name.ifBlank { nameForUrl(c.baseUrl) }
 
     fun nameForUrl(baseUrl: String): String =

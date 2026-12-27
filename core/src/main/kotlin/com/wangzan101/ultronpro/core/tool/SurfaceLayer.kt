@@ -3,67 +3,67 @@ package com.wangzan101.ultronpro.core.tool
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The layer shared by interface capabilities (mobile phones, web pages) does what it does before and after each call: which screen is operated, a glance at the actual effect before and after the action, and the interface after the action is attached.
- * Wait for the interface to be stable and look like it is at this moment. The distributor only uses this interface and does not know the interface states such as screen reading, elements, and numbers; the specific implementation is provided by the assembly layer at the beginning.
- * The id of the screen capability.
+ * The layer with interface capabilities (phone, webpage) shared before and after each call: which screen to operate, a quick look before and after actions to see the actual effect, attaching the interface after the action,
+ * Waiting for the interface to stabilize and look like it at this moment. The distributor only uses this interface and does not recognize interface states such as screen reader, elements, or numbering; The specific implementation is provided by the assembly layer at the beginning.
+ * The ID of the disabled capability refers to.
  */
 internal interface SurfaceLayer {
-    /** The screen being operated at the moment; when no call is being made, it is the screen that was last successfully operated, and it is the first screen when the task starts. */
+    /** The screen currently being operated; No call is made during the most recent successful operation; the first part is at the start of the task. */
     val current: String
 
-    /** When a call is started, it will be used on the [id] screen; if it is not a screen or is not specified, the current screen will be used. */
+    /** One call starts and acts on the [id] screen; Not the screen or the current one used when not given. */
     fun enter(id: String?)
 
-    /** When that call ends; [succeeded], its screen becomes the most recently operated screen. */
+    /** That call ended; [succeeded] that screen becomes the most recent operation screen. */
     fun leave(succeeded: Boolean)
 
-    /** Which screen this tool acts on; if it is not a screen tool, it is null. */
+    /** Which screen does this tool work on? Screen tools are not null. */
     fun surfaceOf(tool: AgentTool?): String?
 
-    /** The result given to the model when the tool on this screen is operated with the number of another screen (not executed); if it is not recognized or used, it is null. */
+    /** When operating tools on another screen with the number of the other screen, the model results are given (do not execute); Cannot recognize or misuse null. */
     fun misaimed(tool: AgentTool, args: JsonObject, tools: ToolIndex): ToolExecution?
 
-    /** This call is not on the interface (or does not go to [around]): the action target left last time is not retained. */
+    /** This call is not on the interface (or did not reach [around]): the action target left last time is not retained. */
     fun skip()
 
     /**
-     * Wrap up a tool for implementation: Before preparing for interface, [body] gets "the actual effects of this" and then finishes the interface
-     * (Press [inlineScreen] to attach interface differences, attach pictures, report effects, and clear points obtained from looking at pictures).
+     * Execute the tool once: First, prepare the interface, obtain the "Actual effect reported by the interface side this time," then perform the final touch
+     * (Press [inlineScreen] to attach interface differences, attach images, report effects, and clear points obtained from viewing.)
      */
     suspend fun around(tool: AgentTool, args: JsonObject, inlineScreen: Boolean, body: suspend (reportsEffect: Boolean) -> ToolExecution): ToolExecution
 
-    /** When it is on, the target element and anchor point are taken before the write operation is executed (set by the loop when the playback switch is on). */
+    /** When enabled, retrieve the target element and anchor point before executing the write operation (when the playback switch is on, set by loop). */
     var captureTargets: Boolean
 
-    /** For running records: the port number corresponding to the model number at this moment; if not, it is empty. */
+    /** For runtime records: the model number corresponds to the port number corresponding to the current moment; Nothing is empty. */
     fun portRecord(tool: AgentTool?, args: JsonObject): JsonObject
 
-    /** What other reads are visible to the model at this moment (by number). */
+    /** Which readings the model can still see at this moment (by number). */
     fun setVisible(ids: Set<String>)
 
-    /** Wait until the recently operated screen is stable, up to [timeoutMs]; if the status cannot be read, return as usual. */
+    /** Wait until the most recently operated screen stabilizes, at most [timeoutMs]; The unread status also returns as usual. */
     suspend fun settle(timeoutMs: Long, stableRevision: Long?)
 
-    /** The words that can be seen on the screen that was recently operated (one for each element, no number is registered); if not read, it will be empty. */
+    /** The most recently operated screen shows the characters visible at this moment (one per element, without numbering); If unreadable, it is null. */
     suspend fun visibleText(): List<String>
 
     /**
-     * Wait until [until] is established on the screen you recently operated on, or if you see an accident, the time limit is reached, or [interrupted] is true (the user interrupted), then wait no longer;
-     * Time is calculated by [clock]. Screen reading does not register the number.
+     * On the most recent screen, wait until [until] is valid, or if an unexpected event is detected, or if [interrupted] is true (user interjects), then stop waiting;
+     * Time is calculated as [clock]. Screen readers do not register numbers.
      */
     suspend fun waitUntil(until: Until, clock: () -> Long, interrupted: () -> Boolean): UntilOutcome
 
-    /** The frame of the screen that was recently operated and its screen number; if it is protected or cannot be intercepted, it is null. */
+    /** The frame and its frame number on the most recently operated screen; Protected, unintercepted is null. */
     suspend fun imageNow(): Pair<ByteArray, Int>?
 
-    /** What it looks like at the moment (the content and the screen are at the same moment); null when nothing is opened. The observation has not yet been recorded in the ledger. */
+    /** The current state (the content and the scene at the same moment); Null when nothing is open. The observations haven't been recorded in the ledger yet. */
     suspend fun viewNow(): ToolDispatcher.Glance?
 
-    /** The version of that place at this moment (mobile version, computer version of the web page); if not available or cannot be read, it is null. */
+    /** The version of the current location (mobile and desktop versions of the webpage); No or unreadable is null. */
     suspend fun mode(): String?
 }
 
-/** Tasks that are not installed on any screen (the round in which the owner is not talking and only chatting in the group): there is no screen to see or wait for, the call is executed directly. */
+/** Tasks without a single screen installed (the group where the host is not speaking, only chatting): No screen to view, can wait, call and execute directly. */
 internal object NoSurfaces : SurfaceLayer {
     override val current: String get() = ""
     override fun enter(id: String?) {}

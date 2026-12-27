@@ -7,11 +7,11 @@ import android.provider.MediaStore
 import android.provider.Settings
 
 /**
- * The package where the system interface called up by the target App is located (permission box, selector, file and photo selector): appearing in the foreground is not counted as being cut away.
- * Obtained by standard Intent parsing, without hard-coding the package name.
+ * The package (permission box, selector, file and photo selector) that the system interface invoked by the target app is not considered cut off.
+ * Parse according to standard Intent, without writing the package name rigidly.
  */
 internal object SystemPickers {
-    /** The package where the system's own selection (ResolverActivity, etc.) is located. */
+    /** The package containing the system's built-in selector (such as ResolverActivity). */
     const val SYSTEM_PACKAGE = "android"
     private const val ACTION_REQUEST_PERMISSIONS = "android.content.pm.action.REQUEST_PERMISSIONS"
 

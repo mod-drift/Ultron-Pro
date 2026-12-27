@@ -74,7 +74,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-/** When the bottom of the card is [fixed], it is [height] (dialogue card), otherwise it is based on the height of the content, up to [height] (task card). */
+/** When the bottom of the card is [fixed], it is [height] high (dialogue card), otherwise the content is high, up to [height] (task card). */
 @Composable
 internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = UltronProTheme.colors
@@ -102,7 +102,7 @@ internal fun Header(title: String, sub: String, actions: CardActions, handle: Mo
 /** The words used as the title in the title bar: remove quotes, web page descriptions, etc. If it is too long, cut it to [TITLE_MAX] units, and do not cut a character in half. */
 internal fun cardTitle(raw: String?): String = ScreenCopy.plain(raw.orEmpty()).let { if (it.length > TITLE_MAX) it.takeWhole(TITLE_MAX) + "…" else it }
 
-/** The title line of the free card: "Continue to talk about... new conversation" or "new conversation" and then last talk"; when there is no dialogue, there is only "new conversation". */
+/** The title bar of the idle card: "Chat with "..." · New conversation" or "New conversation · Continue with the last chat"; when there is no conversation, there is only "New conversation". */
 @Composable
 internal fun IdleHeader(card: CardView.Chat, actions: CardActions, handle: Modifier) {
     val c = UltronProTheme.colors
@@ -135,9 +135,9 @@ private fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /**
- * A small list of commonly used tasks (the "common tasks" are clicked in the fan): replace the contents of the cards, click on the top and top of the [height], and roll on the list if you cannot drop it.
- * Each line is the mission title, and what happens when you write a little bit on the right ( "Direct" or "Filter" first, see [CapsuleLauncher.savedAction]), and then you give it to [onPick] in one line;
- * If there is no one, please give me an entry ([onManage]) to add in ULTRON-PRO. Under each line of the reading screen is a button that reads the title and the sentence on the right.
+ * A small list of frequently used tasks (click "Common Tasks" in the fan): replace the card content, press the content high and the highest [height], and the list will scroll when it cannot fit.
+ * Each line is the task title, what will happen if you write a dot on the right ("Send directly" or "Fill in first and then send", see [CapsuleLauncher.savedAction]), click on a line and give it to [onPick];
+ * If there is no one, please give me an entry to add in ULTRON-PRO ([onManage]). Under each line of the reading screen is a button that reads the title and the sentence on the right.
  */
 @Composable
 internal fun SavedCard(
@@ -175,10 +175,10 @@ internal fun SavedCard(
 }
 
 /**
- * Fill in a blank for a common task (the list contains a line "To fill first" or a four-barted one): replace the card content with [SavedCard].
- * Each to-be-filled item has an input box with a name. The rules are the same as the filling box on the dialog page ([SavedFill]): each item must be filled in before the send button can be clicked, and the filled-in prompt word will be sent out.
- * [focusable] means that the card window can take focus at the moment (see [CapsuleController.openInput]): when it can take it, the first box gets the focus and the keyboard pops up;
- * When a certain frame gets focus, [onFocus] allows the window to get focus.
+ * Fill in the blank of a common task (click the "Fill first and then send" line in the list, or change to the fixed four-slot one): replace the card content in the same way as [SavedCard].
+ * Each item to be filled in has an input box with a name. The rules are the same as the filling box on the dialog page ([SavedFill]): each item must be filled in before the send key can be clicked, and the filled-in prompt word will be sent out.
+ * [focusable] means that the card window can take focus at the moment (see [CapsuleController.openInput]): when it can take it, the first frame gets the focus and the keyboard pops up;
+ * When a box gets focus [onFocus] allows the window to get focus.
  */
 @Composable
 internal fun FillCard(
@@ -224,7 +224,7 @@ internal fun FillCard(
     }
 }
 
-/** Task card: What you are operating on the app or web page at the moment; according to the height of the content, the middle section takes the one with the height of the small screen on the left and the text on the right (the step is at most as high as the small screen). */
+/** Task card: What you are currently operating on the app or web page; according to the height of the content, the middle section takes the one with the height of the small screen on the left and the text on the right (the step is at most as high as the small screen). */
 @Composable
 internal fun Detail(
     card: CardView.Detail, preview: Bitmap?, actions: CardActions, elapsed: @Composable (Long?) -> String?,
@@ -236,22 +236,22 @@ internal fun Detail(
     CardFrame(height, fixed = false) {
         Header(ScreenCopy.plain(r.run.goal).ifBlank { "ULTRON-PRO" }, sub, actions, handle)
         val screen = preview?.takeIf { CapsuleCards.showsScreen(card.content) }
-        // The height limit of the step = high of the small image; equal of the width of the main screen when it is not available
+        // The upper limit of the height of the step section = the height of the small screen; when there is no screen, the same height is calculated according to the aspect ratio of the main screen, and the screen will not jump when it comes.
         val config = LocalConfiguration.current
         val stepsMax = ScreenWidth / (screen?.let(::ratio) ?: ratio(config.screenWidthDp, config.screenHeightDp))
         Row(Modifier.padding(top = 10.dp).weight(1f, fill = false).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (screen != null) MiniScreen(screen) { actions.zoom(true) }
             Column(Modifier.weight(1f)) {
                 val content = card.content
-                // The steps in the work are lined up alone (rolling on your own, up to the size of a small picture), without the buttons you're going to order
+                // The steps in the work are arranged separately (roll by yourself, at most as high as the mini screen), there are no buttons for you to click.
                 if (content is CardContent.Working) Steps(content.steps, stepsMax) else {
-                    // Words rolling in this section; buttons you order are below, not following
+                    // If you can’t fit the text, just scroll inside this paragraph; put the button you want to click below and don’t scroll away with it.
                     Column(
                         Modifier.testTag("capsule-scroll").weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         when (content) {
-                            // I'm gonna line up on the job
+                            // Stand alone on top while working
                             is CardContent.Working -> Unit
                             is CardContent.Takeover -> {
                                 Text(content.need, style = Strong, color = c.warn)
@@ -265,7 +265,7 @@ internal fun Detail(
                             }
                             is CardContent.Question -> Text(content.prompt, style = Body, color = c.ink)
                             is CardContent.Held -> Text(content.why, style = Body, color = c.ink2)
-                            // It's over with the conversation card, not here
+                            // What ended is the dialogue card, not here
                             is CardContent.Result -> Unit
                         }
                     }
@@ -280,8 +280,8 @@ internal fun Detail(
 }
 
 /**
- * The card that was left on the backstage: the title "Rearline Web Pages . Still 1 Hours 52 Minutes" in real time (the latest frame that it shows, click on to zoom in)
- * The site and the conversation from which it comes, "Open the conversation" and "Close the web". High by content.
+ * The card left on the page running in the background: title "Background web page · 1 hour and 52 minutes left", real-time screen (the latest frame displayed on it, click to enlarge),
+ * Site and which conversation it comes from, click "Open Conversation" and "Close Web Page" below. Press content high. Walk every minute the rest of the time.
  */
 @Composable
 internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardActions, height: Dp, handle: Modifier) {
@@ -316,7 +316,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
         }
         Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f).testTag("kept-open")) { Action(tr(R.string.kept_open_chat), ButtonKind.Tonal) { actions.openUltronPro(p.conversationId) } }
-            // Closes a light red button in red, separated from another button
+            // Close is a light red button with red letters, separate from other buttons
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("kept-close").clip(UltronProShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClick = actions::closeKeptPage),
@@ -328,7 +328,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
 
 private const val KEPT_TICK_MS = 30_000L
 
-/** The buttons you want to click (Accept, Agree, Options, Continue) are fixed under the middle section of the card and do not scroll with it. */
+/** The buttons you want to click (Accept, Agree, Options, Continue) are fixed under the middle section of the card and do not roll with it. */
 @Composable
 internal fun Pinned(content: CardContent?, key: String, actions: CardActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

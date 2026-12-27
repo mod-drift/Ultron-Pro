@@ -60,11 +60,11 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Settings › Models › Spoken Answers (after voice directory migration): The same as the voice input, picture, and video model pages.
- * The top "no" (no reading buttons in conversations, the [VoiceSettings] switch to the total switch off); the "this phone" group is a system synthesis of speech
- * The models that can be read by the service provider are a set of models; the selected line "listen" to the right, and the result is written on the button, and the reason for the failure is written below the line
- * Engines (systemic voice only), sound, speed of speech are hanging below the selected line; then "add service providers" and "when" is last read.
- *Switch to (backup chain) in case of error in Model › Advanced Settings › Backup Model; streaming, audio storage, and word count are no longer settings.
+ * Settings › Models › Read Answers (after voice directory migration): The same as the voice input, picture, and video model pages.
+ * "No" at the top (the read button does not appear in the conversation, that is, the main switch of [VoiceSettings] is turned off); the "this phone" group is system speech synthesis;
+ * Received a group of models that can be read aloud from the service provider; "Listen" to the right of the selected line, the result is written on the button, and the reason for failure is written below the line.
+ * The engine (only system voice), timbre, and speaking speed are hung under the selected line; then "Add Service Provider" and finally "When to Read".
+ * When an error occurs, switch to (backup chain) in Model › Advanced Settings › Backup Model; streaming, audio storage, and word count are no longer settings.
  */
 @Composable
 internal fun ReadAloudPage(
@@ -83,7 +83,7 @@ internal fun ReadAloudPage(
     val off = !state.enabled
     val selectedModel = selection?.let { ref -> catalog.models.firstOrNull { it.tts != null && it.serviceId == ref.serviceId && it.id == ref.modelId } }
 
-    // Tests in the sound panel: Only one at the same time, the panel is shut down, models changed, pages left stopped
+    // Audition in the tone panel: only one piece is played at the same time, and it will stop when the panel is turned off, the model is changed, and the page is left.
     val player = remember { VoicePlayer(context) }
     val playback by player.state.collectAsState()
     var auditioningVoice by remember { mutableStateOf<String?>(null) }
@@ -137,7 +137,7 @@ internal fun ReadAloudPage(
     }
 
     Page(tr(R.string.voice_hub_tts), onBack) {
-        // The server expired and de-readed the log-out model was removed from the directory and returned to the system voice: once, click and empty
+        // The reading model that has been deactivated by the service provider has been removed from the directory, and the reading model returns to the system voice: prompt once, click to clear
         if (catalog.shutDownNotice.isNotEmpty()) {
             GroupCard(Modifier.testTag("voice-tts-shut-down")) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
@@ -179,7 +179,7 @@ internal fun ReadAloudPage(
                 },
             )
             if (selected && selectedModel != null) {
-                // Lines to follow selected model: Indent to match name
+                // Several lines following the selected model: indent to align with the name
                 Column(Modifier.padding(start = 34.dp)) {
                     VoiceRows(
                         selectedModel, voiceModels, settings,
@@ -229,7 +229,7 @@ internal fun ReadAloudPage(
     }
 }
 
-/** The words in the subtitle of the service provider model: Start reading immediately / Read the entire paragraph after it is generated (additional charges will be charged based on usage). */
+/** Those words in the subtitle of the service provider model: Start reading immediately / Read after the entire paragraph is generated (charges will be charged based on usage). */
 @Composable
 private fun traitText(trait: VoiceTrait): String? = when (trait) {
     VoiceTrait.StreamingRead -> tr(R.string.voice_trait_streaming_read)
@@ -237,7 +237,7 @@ private fun traitText(trait: VoiceTrait): String? = when (trait) {
     else -> null
 }
 
-/** The chosen reading model for a line: name, how to read (subheading), "listen" to the right when selecting, and the reasons for the failure are set out below. */
+/** One line of reading models that can be selected: name, how to pronounce it (subtitle), "listen" on the right when selected, and the reasons for failure are written below. */
 @Composable
 private fun TtsRow(
     title: String, subtitle: String, selected: Boolean, first: Boolean, mono: Boolean,

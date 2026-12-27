@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.cap.sandbox
 import java.nio.file.Files
 
 /**
- * How much a workspace (conversation or project) occupies: [dirName] is its directory name under `work/`; [conversationId], [projectId], [title]
- * Identifies the conversation or project it belongs to (null when it has been deleted or cannot be recognized); when [busy] is true, there are tasks running or queued and cannot be cleared.
+ * How much a workspace (dialogue or project) occupies: [dirName] is its directory name under `work/`; [conversationId]、[projectId]、[title]
+ * Identify the conversation or project it belongs to (all deleted or unrecognized as null); [busy] is set to true when there are tasks running or queuing, so it cannot be cleared.
  */
 data class WorkspaceUsage(
     val dirName: String,
@@ -15,34 +15,34 @@ data class WorkspaceUsage(
     val projectId: String? = null,
 )
 
-/** The conversation to which the workspace belongs: number, title, and project (independent conversations are null). */
+/** Dialogue to which the workspace belongs: number, title, and project (null for standalone dialogs). */
 data class WorkspaceConversation(val id: String, val title: String, val projectId: String? = null)
 
-/** The project to which the workspace belongs: number and name. */
+/** Workspace project to belong: number and name. */
 data class WorkspaceProject(val id: String, val name: String)
 
-/** The space occupied by files and computing environment: running environment, skills, and each workspace (larger first). */
+/** Files and computing environment space: runtime environment, skills, each workspace (large first). */
 data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: List<WorkspaceUsage>) {
     val workspacesTotal: Long get() = workspaces.sumOf { it.bytes }
     val total: Long get() = runtime + skills + workspacesTotal
 }
 
 /**
- * Read and clear the workspace of each conversation/project. The size is calculated as an ordinary file in the directory tree, and links are not followed (commands in the workspace can create links, but pointing to anywhere will not be counted);
- * When clearing, delete by handle through the file gate, do not follow the link, hold the exclusive permission of the tree lock ([SandboxDirs.exclusiveWrite]), and are mutually exclusive with commands and other writes;
- * It is unclear ([active]) when there are tasks running or queuing in the conversation or project to which it belongs, so as not to delete the files being used by the tasks. The operating environment and skills come with the App and are not explained here.
+ * Read and clear the workspaces of each dialogue/project. Size is calculated based on regular files in the directory tree, without following links (commands in the workspace can create links, but no point is included);
+ * During clearing, the file gate deletes by handle without following links, holding exclusive permission for tree locks ([SandboxDirs.exclusiveWrite]), commands, and other writes mutually exclusive;
+ * If the conversation or project has tasks that are unclear during running or queuing ([active]), you may want to delete files currently in use by the task. The runtime environment and skills come with the app, so you won't clear them here.
  */
 class SandboxUsageReader(
     private val dirs: SandboxDirs,
-    /** The saved conversation (number, title and project). */
+    /** Existing dialogues (number, title, and affiliated item). */
     private val conversations: () -> List<WorkspaceConversation>,
     /** Dialogue with tasks running or queued. */
     private val active: () -> Collection<String>,
-    /** List of saved items (number and name). */
+    /** List of existing items (numbers and names). */
     private val projects: () -> List<WorkspaceProject> = { emptyList() },
     private val resolveWorkspace: ((String) -> WorkspaceKey)? = null,
 ) {
-    /** Read the disk; there may be many files in the workspace, which need to be adjusted in the background thread. */
+    /** Read the disk once; The workspace may have many files that need to be accessed by background threads. */
     fun read(): SandboxUsage {
         val projList = projects()
         val projIds = projList.map { it.id }.toSet()
@@ -64,20 +64,20 @@ class SandboxUsageReader(
         return SandboxUsage(AndroidSandbox.treeBytes(dirs.rootfs.toPath()), AndroidSandbox.treeBytes(dirs.skills.toPath()), workspaces)
     }
 
-    /** Clear the workspace named [dirName] under `work/`; if there are tasks that are unclear when running, return false. */
+    /** Clear the workspace named [[[1] under `work/`; Some tasks are unclear while running, returning false. */
     suspend fun clear(dirName: String): Boolean = dirs.exclusiveWrite {
-        // The tree permit and the cut to IO can be hung: check later, not before the waiting.
+        // Waiting for tree permission and switching to IO may both cause pending: check after getting it, avoid using busy snapshots before waiting.
         if (dirName in busyDirs()) return@exclusiveWrite false
         dirs.deleteWorkDir(dirName)
         true
     }
 
-    /** Clear all unused workspaces; return the number left because there are tasks running. */
+    /** Clear all unused workspaces; Returns the number left due to ongoing tasks. */
     suspend fun clearAll(): Int = dirs.exclusiveWrite {
         val names = dirs.work.listFiles().orEmpty().map { it.name }
         var busy = 0
         for (name in names) {
-            // The former workspace may be deleted for a long time: every workspace will be re-examined before it is deleted.
+            // Previous workspaces may take a long time to delete: each workspace is rechecked before deletion.
             if (name in busyDirs()) busy++
             else runCatching { dirs.deleteWorkDir(name) }
         }

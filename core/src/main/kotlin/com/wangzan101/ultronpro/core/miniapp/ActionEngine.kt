@@ -10,31 +10,31 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.ZoneId
 
-/** The result of an action. */
+/** The result of a single action. */
 sealed interface ActionResult {
-    /** Written in: [batch] is the undo number, [rows] is the affected _id; [note] is the accompanying explanation: what was skipped when undoing, and the message given by the script during script action. */
+    /** Written in: [batch] is the revocation number, [rows] is the affected _id; [note] is an accompanying note: when undoing, it indicates what was skipped; when performing a script action, it is a message provided by the script. */
     data class Wrote(val batch: Long, val op: String, val rows: List<Long>, val note: String? = null) : ActionResult
 
-    /** The result of query or summary; [total] is the number of rows without truncation. */
+    /** Query or summarize results; [total] is the number of rows without truncation. */
     data class Rows(val columns: List<String>, val rows: List<List<JsonElement>>, val total: Int) : ActionResult
 
-    /** Not executed, the library is not moved; [code] is used to distinguish the program, [message] is an English sentence. */
+    /** No execution, no library moved; [code] distinguishes the program by [message] as an English sentence. */
     data class Rejected(val code: String, val message: String) : ActionResult
 
-    /** ask_ultronpro, ai, and script are not executed by the engine and are returned to the caller as they are (the library is not touched). */
+    /** ask_ultronpro, AI, and script are not executed by the engine but returned to the caller as is (the library was not touched). */
     data class Deferred(val action: String, val decl: ActionDecl, val params: JsonObject) : ActionResult
 }
 
 /**
- * Line of Change Record (%2)[ActionEngine.recent]: No. [batch] Batch [action](Withdrawn yes) `undo:<Batch>`Yes. [table] Made it. [op]，
- * [source] is the writing source, [summary] is in the form of `entries +1`.
+ * A line of the change record ([[ActionEngine.recent]): In batch [[batch] [action] (undo is ['undo:<Lot>') on [table]], [op]],
+ * [source] is the write source, and [summary] is in the form `entries +1`.
  */
 data class LogLine(val batch: Long, val atMs: Long, val source: String, val action: String, val op: String, val table: String, val summary: String)
 
 /**
- * Execute the action declared in a small application manifest (design draft §7.1, §7.3). Writing is the only entry: parameters are verified by column,
- * Internal columns _created, _updated, _source are filled in here; each write is a batch, and the changes in _ultronpro_log are recorded in the same transaction.
- * Undoing is performed in batches, and only fields that have not been changed since will be restored. [onWrite] is called (the data version number is incremented by one) every time a write or undo is committed.
+ * Perform the actions declared in a small application manifest (Design Draft §7.1, §7.3). Writing is the only entry point: parameters are checked by column,
+ * Internal columns _created, _updated, _source are filled in here; Each write is a batch, and changes in the _ultronpro_log are recorded in the same transaction.
+ * Undo batch processing, only restoring fields that have not been changed since. Each time a write or undo call is committed, the [onWrite] (plus the data version number).
  */
 class ActionEngine(
     private val db: SqlDb,
@@ -43,7 +43,7 @@ class ActionEngine(
     private val zone: ZoneId,
     private val onWrite: () -> Unit = {},
 ) {
-    /** Run an action. Writing actions form a batch; queries do not write logs; ask_ultronpro, ai, and script return [ActionResult.Deferred]. */
+    /** Run a maneuver. Writing action creates a unique style; Queries do not write logs; ask_ultronpro, ai, script return [ActionResult.Deferred]. */
     fun run(action: String, params: JsonObject, source: String): ActionResult {
         val decl = manifest.actions[action] ?: return noAction(action)
         return try {
@@ -58,7 +58,7 @@ class ActionEngine(
         }
     }
 
-    /** Several writing actions are combined into one batch (scripts and data sources are written for multiple lines at a time); if any one of them fails, all will not be written. */
+    /** Several write actions to combine into a batch (scripts and data sources are used for writing multiple lines at once); If any one fails, then none of them will be written. */
     fun runBatch(writes: List<Pair<String, JsonObject>>, source: String): ActionResult {
         if (writes.isEmpty()) return ActionResult.Rejected("bad_params", "no writes")
         writes.forEach { (name, _) ->
@@ -73,8 +73,8 @@ class ActionEngine(
     }
 
     /**
-     * Undo the [batch] batch: in reverse order of seq, delete the inserted ones, put back the deleted ones, and change back the modified ones. The changed fields will only be changed back when the current value is still the value written in the batch;
-     * Fields that have been changed later, tables and columns deleted in later versions, and rows that are no longer there (or have returned) are skipped and written into notes. The revocation itself is a new batch.
+     * Undo batch [batch]: Delete inserted items in reverse order by seq, revert deleted items, revert modified ones. Changed fields are only restored if the current value is still the value of the batch written;
+     * Fields that were later changed, tables and columns deleted in later versions, and rows that are no longer (or have returned) are all skipped and written into the note. The revocation itself is a new batch.
      */
     fun undo(batch: Long, source: String): ActionResult {
         val now = clock()
@@ -92,8 +92,8 @@ class ActionEngine(
                 val dropped = entries.map { it.table }.distinct().filterTo(mutableSetOf()) {
                     BatchNumbers.lastTableDrop(db, it) >= batch
                 }
-                // The old version was deleted without a record. The same number was inserted later, and the original line could not be revoked.
-                // insert, written when you are withdrawing, is to return the same line and continue to undo the earlier operation.
+                // No records were made when the previous version deleted the table. Once the same number is inserted later, the original line cannot be reverted.
+                // When undoing a deletion, the insert written returns the same line, allowing you to continue undoing earlier operations on that line.
                 val reused = db.query(
                     "SELECT DISTINCT tbl, row FROM _ultronpro_log WHERE batch > ? AND op = 'insert' AND action NOT LIKE 'undo:%'",
                     listOf(batch),
@@ -119,14 +119,14 @@ class ActionEngine(
         return result
     }
 
-    /** The latest batch of rows [row] in [table] has been inserted (the insertion is also recorded when undoing the deleted rows back); there is no null in the change record. */
+    /** Inserted the latest batch of line [[table] [[row] (undoing and returning deleted lines is also marked as insertion); The change record does not show null. */
     fun insertBatch(table: String, row: Long): Long? = db.query(
         "SELECT batch FROM _ultronpro_log WHERE tbl = ? AND row = ? AND op = 'insert' ORDER BY batch DESC LIMIT 1", listOf(table, row),
     ).rows.firstOrNull()?.single() as Long?
 
     /**
-     * The most recent [limit] line in the change record (the management page "change record") is new. The same action in the batch synthesizes the same line of the same table
-     * [LogLine.summary] is written as "Table + Lines" (insert), "Table ~ Lines" (renumber), "Table - Lines" (delete).
+     * The most recent [limit] line in the change record (used in the management page "Change Records"), with the new one first. The same action in a batch for the same operation on the same table is combined into one row,
+     * [LogLine.summary] Write as "Table + Number of Rows" (insert), "Table ~ Number of Rows" (modified), "Table - Number of Rows" (deleted).
      */
     fun recent(limit: Int): List<LogLine> = db.query(
         "SELECT batch, max(at), min(source), coalesce(action, ''), op, tbl, count(DISTINCT row) FROM _ultronpro_log " +
@@ -138,16 +138,16 @@ class ActionEngine(
         LogLine(r[0] as Long, r[1] as Long, r[2] as String, r[3] as String, op, table, "$table ${OP_SIGNS[op] ?: "?"}${r[6]}")
     }
 
-    /** The cancelled batch (the change record is still in place); the management page will not be "undoed" on this basis. */
+    /** Batches that have been canceled (those still in the change record); The management page will no longer issue a "revert" accordingly. */
     fun undone(): Set<Long> = db.query("SELECT substr(key, 8) FROM _ultronpro_meta WHERE key LIKE 'undone:%'")
         .rows.mapNotNull { (it.single() as String).toLongOrNull() }.toSet()
 
-    /** The number of rows in each table (for business cards and export confirmation). */
+    /** Number of rows per table (for business cards and export confirmation). */
     fun counts(): Map<String, Int> = manifest.tables.keys.associateWith { t ->
         (db.query("SELECT count(*) FROM ${SchemaSql.quote(t)}").rows.single().single() as Long).toInt()
     }
 
-    // ---- write ----
+    // ---- Write ----
 
     private fun write(writes: List<Pair<String, JsonObject>>, source: String): ActionResult {
         val now = clock()
@@ -157,7 +157,7 @@ class ActionEngine(
                 try {
                     writeOne(log, name, manifest.actions.getValue(name), params, now)
                 } catch (e: Reject) {
-                    // When there are multiple items in a batch, specify which item it is.
+                    // When there are multiple entries in a batch, specify which item it is
                     if (writes.size == 1) throw e
                     throw Reject(e.result.copy(message = "#${i + 1} $name: ${e.result.message}"))
                 }
@@ -170,7 +170,7 @@ class ActionEngine(
         return result
     }
 
-    /** Performs a write action and returns the _id of the affected row. */
+    /** Perform a write action to return the _id of the affected row. */
     private fun writeOne(log: Log, name: String, decl: ActionDecl, params: JsonObject, now: Long): Long {
         val (table, t) = table(decl)
         val accepted = when (decl.kind) {
@@ -223,7 +223,7 @@ class ActionEngine(
         }
     }
 
-    /** Parameter names must be in [accepted]; internal columns are filled in by the engine and are not collected (_id is only used to refer to rows when modifying or deleting). */
+    /** Parameter names must be in [accepted]; Internal columns are filled in by the engine and are not accepted (_id are only used to indicate rows during changes or deletions). */
     private fun checkParams(params: JsonObject, accepted: Set<String>, idAllowed: Boolean) {
         params.keys.forEach { k ->
             when {
@@ -255,7 +255,7 @@ class ActionEngine(
         val (table, t) = table(decl)
         val (where, args) = filters(decl, t, params)
         val cols = listOf("_id") + t.columns.keys + "_source"
-        // Press _id when sorting columns are equal, and results are stable
+        // When the sort sequence is the same, pressing _id will stabilize the result
         val order = decl.orderBy?.let { orderBy(it, t) + ", _id" } ?: "_id"
         val r = db.query(
             "SELECT ${cols.joinToString(", ", transform = SchemaSql::quote)} FROM ${SchemaSql.quote(table)}$where ORDER BY $order",
@@ -265,11 +265,11 @@ class ActionEngine(
         return ActionResult.Rows(cols, r.rows.map { row -> row.mapIndexed { i, v -> Values.fromDb(decls[i], v) } }, r.total)
     }
 
-    /** Summary: Output listed as cluster,count、sum_<Columns>、avg_<Columns>、min_<Columns>、max_<Columns>；money Columns are given by dollar. */
+    /** Summary: Output column names as grouped columns, count, <Column>sum_, avg_<Column>, <Column>min_, <Column>max_; The money column is given by the amount. */
     private fun aggregate(decl: ActionDecl, params: JsonObject): ActionResult {
         val (table, t) = table(decl)
         val (where, args) = filters(decl, t, params)
-        // Output column: Name, SQL expression, method to replace the value in the library with JSON
+        // Output column: name, SQL expression, and how to replace database values with JSON
         val outputs = buildList<Triple<String, String, (Any?) -> JsonElement>> {
             decl.groupBy.forEach { c -> val cd = known(t, c); add(Triple(c, SchemaSql.quote(c)) { v -> Values.fromDb(cd, v) }) }
             if (decl.count) add(Triple("count", "count(*)", ::number))
@@ -280,7 +280,7 @@ class ActionEngine(
         }
         if (outputs.isEmpty()) reject("bad_manifest", "aggregate has nothing to compute")
         val groups = decl.groupBy.joinToString(", ", transform = SchemaSql::quote)
-        // orderBy can only be a column in the table; if it is not a grouping column, it is sorted by the grouping column
+        // orderBy can only be a column inside and outside the table; Arrange by grouped columns when not grouped
         val order = decl.orderBy?.takeIf { it.trim().split(WS)[0] in decl.groupBy }?.let { orderBy(it, t) } ?: groups
         val sql = "SELECT ${outputs.joinToString(", ") { "${it.second} AS ${SchemaSql.quote(it.first)}" }} FROM ${SchemaSql.quote(table)}$where" +
             (if (groups.isNotEmpty()) " GROUP BY $groups" else "") + (if (order.isNotEmpty()) " ORDER BY $order" else "")
@@ -289,8 +289,8 @@ class ActionEngine(
     }
 
     /**
-     * Spell WHERE according to the given parameter: the parameter name is the key of filters, and the value is converted according to the type of the corresponding column; JSON null is treated as not given.
-     * The time line boundaries are given only to dates, and the reference to the comparator is unchanged, counting the whole day:< The day before that,<= The day after that,> The blogger says that the government is not going to be able to do so.>= From that day on, 0 Click.
+     * Write the given parameter WHERE as the parameter name is the filters key, and the value is converted to the type of the corresponding column; JSON null, pretend not to give it.
+     * The boundary of the time column only gives the date and hour, meaning the comparison remains unchanged, counted by the entire day: < is before that day, < = to the end of that day, > is after that day, > = from 0:00 on that day.
      */
     private fun filters(decl: ActionDecl, t: TableDecl, params: JsonObject): Pair<String, List<Any?>> {
         params.keys.firstOrNull { it !in decl.filters }?.let { reject("bad_params", "unknown parameter \"$it\"") }
@@ -302,7 +302,7 @@ class ActionEngine(
             val parts = expr.trim().split(WS)
             val op = parts.getOrNull(1)?.takeIf { parts.size == 2 && it in FILTER_OPS } ?: reject("bad_manifest", "filter \"$param\": bad expression \"$expr\"")
             val cd = known(t, parts[0])
-            // The timeline gives only dates: the comparison is that day.<= Put it at the end of the day or, "Come on. 12-31* And it's missing * 31 No.;> After that day, not that day.
+            // The boundary of the time column only gives the date: the comparison is for the entire day. <= Placed at the end of that day, otherwise "until 12-31" will miss number 31; > is after that day, not including that day
             val day = Values.dayOnly(v, now, zone)?.takeIf { cd.type == ColType.time && op in RANGE_OPS }
             args += if (op == "like") {
                 (v as? JsonPrimitive)?.content ?: reject("bad_params", "$param: expected a string")
@@ -318,7 +318,7 @@ class ActionEngine(
         return (if (clauses.isEmpty()) "" else " WHERE " + clauses.joinToString(" AND ")) to args
     }
 
-    /** "<Columns>" or "<Columns> asc|desc" → SQL It's... ORDER BY Snippets. */
+    /** "<Column>" or "<Column>asc|desc" → ORDER BY fragment in SQL. */
     private fun orderBy(expr: String, t: TableDecl): String {
         val parts = expr.trim().split(WS)
         val dir = parts.getOrNull(1)?.lowercase()
@@ -329,7 +329,7 @@ class ActionEngine(
 
     // ---- Undo ----
 
-    /** Undo a record and return the restored row _id; it is null when the entire row is skipped. */
+    /** Undo a record and return the restored line _id; The entire line is null when skipping. */
     private fun undoEntry(e: LogEntry, log: Log, skips: Skips, now: Long): Long? {
         val physical = physicalColumns(e.table)
         if (physical.isEmpty()) return null.also { skips.tables += e.table }
@@ -339,7 +339,7 @@ class ActionEngine(
         when (e.op) {
             "insert" -> {
                 if (current == null) return null.also { skips.goneRows += rowName }
-                // Inserted and modified (design § 7.3): Delete as you want, modified fields indicate in the result that they are followed; internal column (_updated etc.) does not count
+                // After insertion, the line was modified again (Design Draft §7.3): the row was deleted as usual, and the changed field was shown to disappear in the results; Internal columns (_updated, etc.) are not counted
                 e.new.orEmpty().forEach { (field, written) ->
                     if (field !in INTERNAL_COLUMNS && field in physical && current[field] != written) skips.removedEdits += skips.field(rowName, field)
                 }
@@ -380,18 +380,18 @@ class ActionEngine(
         return e.row
     }
 
-    /** Things skipped when undoing are recorded separately by category, and finally spelled into a note. */
+    /** Skip items when undoing and record them by category, and finally form a note. */
     private class Skips(private val multiRow: Boolean) {
         val laterEdits = mutableListOf<String>()
 
-        /** When undoing the insertion, the row was later changed: the row was deleted, and the changes were lost. */
+        /** Undo the insertion line was later changed: the line was deleted, and those changes disappeared as well. */
         val removedEdits = mutableListOf<String>()
         val columns = mutableListOf<String>()
         val tables = mutableListOf<String>()
         val goneRows = mutableListOf<String>()
         val backRows = mutableListOf<String>()
 
-        /** When only one row is moved in a batch, only the field name is written. If there are multiple rows, the row is included. */
+        /** If a batch only moves one row, only the field name is written; if multiple rows are moved, only the row is included. */
         fun field(row: String, field: String) = if (multiRow) "$row.$field" else field
 
         fun note(): String? = listOf(
@@ -408,9 +408,9 @@ class ActionEngine(
 
     private data class LogEntry(val table: String, val row: Long, val op: String, val old: JsonObject?, val new: JsonObject?)
 
-    // ---- Change record ----
+    // ---- Change Records ----
 
-    /** A batch of written change records; when [undoOf] is not null, this batch is undoed, and the action name is recorded as it. */
+    /** A batch of written change records; [undoOf] If not null, this batch is undone, and the action name is set to it. */
     private inner class Log(val batch: Long, val at: Long, private val undoOf: String?, val source: String) {
         private var seq = 0L
 
@@ -423,8 +423,8 @@ class ActionEngine(
     }
 
     /**
-     * The new batch numbers are "the biggest" and "the biggest" in the log. _ultronpro_meta Lee. batch_high(Maximity) Both larger plus and recollected in the same business batch_high。
-     * The log will be cleared and the library will be replaced with a snapshot (Design Draft §11.4). Only looking at the log will resend the undo number notified to the user. The new batch cannot have been revoked, and the remaining marks will be deleted.
+     * The new batch number is the greater of the "largest in the log" and the batch_high in the _ultronpro_meta (the largest ever issued), plus one, and the batch_high is recorded in the same transaction.
+     * Logs will be cleared, and the repository will be restored to the snapshot (Design Draft §11.4). Just looking at the logs will resend the revocation number that was told to the user. New batches cannot have been revoked; any remaining marks should be deleted.
      */
     private fun nextBatch(): Long {
         val b = BatchNumbers.high(db) + 1
@@ -434,8 +434,8 @@ class ActionEngine(
     }
 
     /**
-     * Only keep a maximum of 5,000 items within 30 days; delete the entire batch to avoid leaving half a batch with incomplete cancellation (the current batch will not be deleted).
-     * Batches that no longer exist in the log will be deleted with the undo mark.
+     * Only within 30 days, up to 5,000 entries; Delete as a whole batch to avoid leaving half batches that were incomplete (the current batch is not deleted).
+     * Batches that no longer exist in the log are deleted along with the undo mark.
      */
     private fun prune(now: Long, current: Long) {
         db.exec("DELETE FROM _ultronpro_log WHERE at < ? AND batch < ?", listOf(now - LOG_KEEP_MS, current))
@@ -448,7 +448,7 @@ class ActionEngine(
         )
     }
 
-    // ---- Gadget ----
+    // ---- Widget ----
 
     private fun table(decl: ActionDecl): Pair<String, TableDecl> {
         val name = decl.table ?: reject("bad_manifest", "action has no table")
@@ -458,13 +458,13 @@ class ActionEngine(
     private fun columnDecl(t: TableDecl, col: String): ColumnDecl? = t.columns[col] ?: INTERNAL_DECLS[col]
     private fun known(t: TableDecl, col: String): ColumnDecl = columnDecl(t, col) ?: reject("bad_manifest", "no column \"$col\"")
 
-    /** The actual columns in the library (including hidden columns left after migration); if the table no longer exists, it will be empty. */
+    /** Columns actually present in the database (including hidden columns left after migration); The surface is no longer present, but the surface is empty. */
     private fun physicalColumns(table: String): Set<String> = db.query("PRAGMA table_info(${SchemaSql.quote(table)})").let { r ->
         val i = r.columns.indexOf("name")
         r.rows.map { it[i] as String }.toSet()
     }
 
-    /** All columns in a row, the values are put into JSON according to the storage method in the library (minutes, milliseconds); rows are not null. */
+    /** All columns in a row have values stored in the database (minutes, milliseconds) into JSON; The row is not null. */
     private fun readRow(table: String, id: Long): JsonObject? {
         val r = db.query("SELECT * FROM ${SchemaSql.quote(table)} WHERE _id = ?", listOf(id))
         val row = r.rows.singleOrNull() ?: return null
@@ -476,7 +476,7 @@ class ActionEngine(
     private fun noAction(name: String) = ActionResult.Rejected("no_action", "no action \"$name\"")
     private fun noRow(table: String, id: Long): Nothing = reject("no_row", "no row $id in $table")
 
-    /** If the verification fails, it will jump directly from the depth; when it is thrown in the transaction, the entire batch will be rolled back. */
+    /** Failing the verification jumps out from the depths; Batch rollback when thrown in a transaction. */
     private class Reject(val result: ActionResult.Rejected) : Exception(result.message, null, false, false)
 
     private companion object {
@@ -503,7 +503,7 @@ class ActionEngine(
         fun encode(o: JsonObject): String = Json.encodeToString(JsonObject.serializer(), o)
         fun parse(v: Any?): JsonObject? = (v as? String)?.let { Json.parseToJsonElement(it).jsonObject }
 
-        /** Values in the library → Log JSON; there will only be Long, Double, String, and null (the user table does not have BLOB columns). */
+        /** Values in the database → log JSON; Only Long, Double, String, and null will appear (user tables do not have BLOB columns). */
         fun toJson(v: Any?): JsonElement = when (v) {
             null -> JsonNull
             is Long -> JsonPrimitive(v)
@@ -512,7 +512,7 @@ class ActionEngine(
             else -> JsonPrimitive(v.toString())
         }
 
-        /** Log JSON → Values in library: string as is, integer as Long, remaining numbers as Double. */
+        /** Log JSON → values in the database: string as is, integer Long, other numbers double. */
         fun toDbValue(e: JsonElement): Any? = when {
             e is JsonNull -> null
             e is JsonPrimitive && e.isString -> e.content
@@ -527,7 +527,7 @@ class ActionEngine(
             else -> JsonPrimitive(v.toString())
         }
 
-        /** Cent → Yuan, retain two digits (avg will calculate decimal points). */
+        /** Divide → yuan, keeping two digits (avg will calculate decimal points). */
         fun yuan(v: Any?): JsonElement = when (v) {
             is Number -> JsonPrimitive(BigDecimal(v.toString()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP).toDouble())
             else -> number(v)
@@ -535,12 +535,12 @@ class ActionEngine(
     }
 }
 
-/** The highest water level of the revocation number (batch number): if there is a batch_high of _ultronpro_meta, the number that has been issued will not be sent again after the snapshot is replaced. */
+/** Highest water level for revocation number (batch number): batch_high with _ultronpro_meta exists; after restoring the snapshot, the issued number will not be issued again. */
 internal object BatchNumbers {
     private const val KEY = "batch_high"
     const val TABLE_DROP_PREFIX = "dropped-table:"
 
-    /** Note down the batch range that has been issued before deleting the table. When the snapshot is restored, this record is restored together with that version of the table and change records. */
+    /** Record the batch ranges issued before the table was deleted. When snapshots are restored, this record is restored together with the table and change records from that version. */
     fun recordTableDrop(db: SqlDb, table: String) {
         db.exec(
             "INSERT OR REPLACE INTO _ultronpro_meta (key, value) VALUES (?, ?)",
@@ -552,7 +552,7 @@ internal object BatchNumbers {
         "SELECT CAST(value AS INTEGER) FROM _ultronpro_meta WHERE key = ?", listOf(TABLE_DROP_PREFIX + table),
     ).rows.firstOrNull()?.single() as Long? ?: 0L
 
-    /** The largest batch number ever issued: the largest one in the log and batch_high, whichever is larger; neither is 0. */
+    /** Largest batch number ever issued: the larger of the largest and batch_high in the log; None of them are zero. */
     fun high(db: SqlDb): Long = db.query(
         "SELECT max(coalesce((SELECT max(batch) FROM _ultronpro_log), 0), " +
             "coalesce((SELECT CAST(value AS INTEGER) FROM _ultronpro_meta WHERE key = ?), 0))",
@@ -564,5 +564,5 @@ internal object BatchNumbers {
     }
 }
 
-/** The beginning of this category in the cancelled note: the line at the time of the withdrawal was later modified, deleted, changed (not " only partially removed " ). */
+/** The beginning of this type in the undone note: the line that was undone when inserting was later changed, then deleted and the changes disappeared (not "only part of it was removed"). */
 const val UNDO_REMOVED_EDITS = "removed later edits"

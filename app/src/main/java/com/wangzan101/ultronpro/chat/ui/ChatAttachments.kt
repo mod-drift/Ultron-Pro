@@ -86,7 +86,7 @@ import com.wangzan101.ultronpro.ui.components.ButtonSize
 import com.wangzan101.ultronpro.ui.components.UltronProButton
 import com.wangzan101.ultronpro.settings.ui.models.refresh
 
-/** Argument for conversation page attachment. */
+/** The talk page attachment. */
 object AttachCopy {
     val ADD: String get() = tr(R.string.attach_add)
     val CAMERA: String get() = tr(R.string.attach_camera)
@@ -114,8 +114,8 @@ object AttachCopy {
 // ---------- + requires system interface activities ----------
 
 /**
- * The activities in the "+" panel for which the system interface or photo is required: camera, album, file, photo permission (to ask once when it is opened) and recent photos.
- * The selected and photographed results are handed over to [onPicked]; the latest photo is clicked and handed over to [onToggle], and when it is full (returns false), it is [onFull].
+ * The "+" panel requires the system interface or photos: camera, album, file, photo permissions (asked once when opening for the first time) and recent photos.
+ * The selected and photographed results are handed over to [onPicked]; click on the latest photo and handed over to [onToggle], and when it is full (return false) [onFull].
  */
 internal class AttachLaunchers(
     val camera: () -> Unit,
@@ -128,7 +128,7 @@ internal class AttachLaunchers(
     val toggle: (PendingAttachment) -> Unit,
 )
 
-/** The camera access denied is marked: the system is no longer in frame when you click "photo" on it. */
+/** Mark of camera permission being denied: This is used to determine whether the system will stop popping up the box when clicking "Photography". */
 private val CameraDenial = PermissionDenial("attach", "camera_denied", Manifest.permission.CAMERA)
 
 @Composable
@@ -146,11 +146,11 @@ internal fun rememberAttachLaunchers(
     }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         access = RecentPhotos.access(context)
-        // Just remember no objection; the system is not playing any more frames until the next time you click "Access to Photos" (see PermissionDenial)
+        // Just record the rejection or not; whether the system will no longer pop up the box will be judged next time when you click "Allow access to photos" (see PermissionDenial)
         RecentPhotos.denial.record(context, denied = access == PhotoAccess.None)
         refresh++
     }
-    // Re-seeing back to App (may have changed the photo access in the system settings, just taken a photo); the panel was opened and read on it
+    // When you return to the App (you may have just changed the photo permissions in the system settings or just taken a photo), take another look; the panel was already reading when it was first opened.
     var resumedOnce by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         val now = RecentPhotos.access(context)
@@ -170,7 +170,7 @@ internal fun rememberAttachLaunchers(
         cameraUri = null
         if (ok) onPicked(listOf(uri)) else AttachFiles.discardCamera(context, Uri.parse(uri))
     }
-    // After declaring CAMERA privileges, the system camera requests the application to obtain the authorization first; when no authorization is given, ACTION_IMAGE_CAPTURE will throw SecurityException
+    // After declaring the CAMERA permission, the system camera requires the application to obtain authorization first; if there is no authorization, ACTION_IMAGE_CAPTURE will throw SecurityException
     fun startCamera() {
         val uri = AttachFiles.newCameraUri(context)
         cameraUri = uri.toString()
@@ -188,8 +188,8 @@ internal fun rememberAttachLaunchers(
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         CameraDenial.record(context, denied = !granted)
-        // (b) When refusing, only one statement was made: it was unclear whether the rejection or the de-bunking of the bullet by return would be justified;
-        // Next time you click "photo" the system is no longer loaded, you go to the App information page (see PermissionDenial)
+        // When rejecting, just say: At this time, it is still unclear whether you are rejecting, or pressing return to cancel the pop-up box, instead of throwing away the settings page on the spot;
+        // The next time you click "Photo", the system no longer pops up the pop-up box before going to the App information page (see PermissionDenial)
         if (granted) startCamera() else Toast.makeText(context, AttachCopy.CAMERA_DENIED, Toast.LENGTH_SHORT).show()
     }
     val album = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(AttachTray.LIMIT)) { uris ->
@@ -203,7 +203,7 @@ internal fun rememberAttachLaunchers(
         camera = {
             when {
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> startCamera()
-                // Rejected and system is out of frame: only to use App information
+                // Rejected and the system no longer pops up the box: you can only open it in the App information
                 CameraDenial.blocked(context) -> context.startActivity(appDetailsIntent(context))
                 else -> cameraPermission.launch(Manifest.permission.CAMERA)
             }
@@ -215,7 +215,7 @@ internal fun rememberAttachLaunchers(
         recent = recent,
         grant = {
             RecentPhotos.markAsked(context)
-            // Rejected and system is out of frame: only to use App information
+            // Rejected and the system no longer pops up the box: you can only open it in the App information
             if (access == PhotoAccess.None && RecentPhotos.denial.blocked(context)) context.startActivity(appDetailsIntent(context))
             else permissions.launch(RecentPhotos.permissions())
         },
@@ -225,7 +225,7 @@ internal fun rememberAttachLaunchers(
 
 /**
  * The most recent photo: a square thumbnail; a blue frame, a light blue cover, and a serial number with a blue background in the upper right corner when selected, and an empty circle in the upper right corner when not selected.
- * Click to give it to [onClick] (select or cancel); give it to [onPreview] and long press to see the big picture, the selected state will not change.
+ * Click to give it to [onClick] (select or cancel); give it to [onPreview] and press and hold to see the big picture, the selected status will not change.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -257,7 +257,7 @@ internal fun RecentCell(photo: PendingAttachment, order: Int?, onClick: () -> Un
     }
 }
 
-/** Preview a photo that has not been sent yet: View the large image on the app’s view page; a prompt will sound if it cannot be read. */
+/** Preview a photo that has not yet been sent: View the enlarged image on the app’s viewing page; a prompt will sound if it cannot be read. */
 @Composable
 internal fun rememberPhotoPreview(): (PendingAttachment) -> Unit {
     val context = LocalContext.current
@@ -273,9 +273,9 @@ internal fun rememberPhotoPreview(): (PendingAttachment) -> Unit {
     }
 }
 
-// ---------- Ready to send ----------
+// ---------- Ready to go ----------
 
-/** There is a row of attachments to be sent above the input box: photos are block thumbnails, files are small cards (type, name, size), click to preview or open, and remove the × in the upper right corner. */
+/** There is a row of attachments waiting to be sent above the input box: photos are block thumbnails, files are small cards (type, name, size), click to preview or open, and remove the × in the upper right corner. */
 @Composable
 internal fun PendingTray(
     items: List<PendingAttachment>,
@@ -348,8 +348,8 @@ internal fun PendingTray(
 // ---------- Sent ----------
 
 /**
- * Attachments in user messages: photos are arranged in a grid (see [PhotoGrid]; 1 photo maintains proportions, 2 photos side by side, 3 photos in three columns), and the files are cards (type, name, size);
- * Click on the photo or card and submit it to [onOpen] (open on the view page in the app). Maximum width [maxWidth].
+ * Attachments in user messages: photos arranged in a grid (see [PhotoGrid]; 1 photo to maintain proportion, 2 photos side by side, 3 photos in three columns), the file is a card (type, name, size);
+ * Click on the photo or card and give it to [onOpen] (open in the view page in the app). The widest [maxWidth].
  */
 @Composable
 internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: String?, maxWidth: Dp, onOpen: (AttachmentMessage.Item) -> Unit) {
@@ -362,7 +362,7 @@ internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: S
     }
 }
 
-/** The "Import as small application" below the attachments to the `.ultronproapp` that you send to the import page to read and then load them. */
+/** "Import as small application" under the `.ultronproapp` attachment issued: Read the attachment (in the background) and hand it to the import page, which will be viewed first and then installed. */
 @Composable
 private fun ImportMiniApp(conversationId: String, f: AttachmentMessage.Item) {
     val context = LocalContext.current
@@ -389,7 +389,7 @@ private fun ImportMiniApp(conversationId: String, f: AttachmentMessage.Item) {
     )
 }
 
-/** The `/workspace/...` reference produced by the model in the answer: photos are arranged in a grid, documents are drawn on cards, and left aligned with the answer. */
+/** The `/workspace/...` citation produced by the model in the answer: photos are arranged in a grid, documents are drawn on cards, and left aligned with the answer. */
 @Composable
 internal fun OutputRefs(answer: String, conversationId: String?, onOpen: (AttachmentMessage.Item) -> Unit) {
     val parsed = remember(answer) { outputRefsParsed(answer) }
@@ -439,7 +439,7 @@ private fun SentPhotos(photos: List<AttachmentMessage.Item>, conversationId: Str
 }
 
 /**
- * Photos generated by ULTRON-PRO: in the same grid as user attachments (1 picture in one large sheet, 2 pictures side by side, 3 pictures in three columns), click on it to view on the app’s viewing page.
+ * The photos generated by ULTRON-PRO are in the same grid as the user attachments (1 picture in one large sheet, 2 pictures side by side, 3 pictures in three columns), click on it to view it on the app’s viewing page.
  * The path comes from the tool results, and the answer text is not parsed; it is not decoded when conversationId is null (the old record has no conversation).
  */
 @Composable
@@ -492,7 +492,7 @@ private fun SentFileCard(f: AttachmentMessage.Item, maxWidth: Dp, onClick: () ->
     }
 }
 
-/** File type subscript: Color color according to extension, write extension above. */
+/** File type corner mark: color according to extension, write extension above. */
 @Composable
 private fun TypeBadge(name: String, modifier: Modifier, small: Boolean) {
     val shape = RoundedCornerShape(if (small) UltronProRadius.Micro else UltronProRadius.Tile)
@@ -509,7 +509,7 @@ private fun badgeColor(kind: FileBadge.Kind, c: UltronProColors): Color = when (
     FileBadge.Kind.Archive, FileBadge.Kind.Other -> NeutralBadge
 }
 
-/** Thumbnails are displayed to this size (pixels): panel grid, small squares ready to be sent, single large image. */
+/** Thumbnails are explained to this size (pixels): panel grid, small squares ready to be sent, single large image. */
 private const val RECENT_PX = 256
 private const val TRAY_PX = 180
 private const val SINGLE_PX = 640

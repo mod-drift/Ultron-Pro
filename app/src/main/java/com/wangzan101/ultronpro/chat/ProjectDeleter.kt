@@ -9,13 +9,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
 /**
- * What will be associated with deleting a project: how many conversations there are, how many running or queued tasks, and the number of scheduled tasks tied to these conversations (scheduled plans are retained),
- * And the number of sub-dialogues activated by these dialogue groups outside the project (retained, deleted and returned to the dialogue list).
+ * What will be associated with deleting a project: how many conversations there are, how many running or queued tasks, the number of scheduled tasks bound to these conversations (scheduled plans are retained),
+ * and the number of sub-dialogues outside the project that are sent to life by these dialogues (retained, deleted and returned to the dialogue list).
  */
 data class ProjectDeleteImpact(val conversations: Int, val runningTasks: Int, val schedules: Int, val keptChildren: Int = 0)
 
 /**
- * Delete a project: Stop all running or queued dialogue tasks in the project and wait for them to finish, delete the dialogue history and project definitions in the project,
+ * Delete an item: stop all ongoing or queued tasks within the project and wait for them to finish, delete the dialogue history and project definitions within the project,
  * Then delete the project shared workspace (`p-<projectId>`) and clean up the corresponding import records. Scheduled reservations.
  */
 class ProjectDeleter(
@@ -48,7 +48,7 @@ class ProjectDeleter(
             withTimeoutOrNull(stopWaitMs) { active.first { current -> current.none { it in memberSet } } }
         }
         val deletedIds = withContext(io) {
-            // After stopping the task, collect members again (there may be newly added side files during this period), and then delete the records and project definitions
+            // After stopping the task, collect the members again (there may be newly added side files during this period), and then delete the records and project definitions.
             val allMembers = (memberIds + memberConversationIds(projectId)).distinct()
             for (id in allMembers) {
                 forgetRemoteTasks(id)

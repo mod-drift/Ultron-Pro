@@ -15,8 +15,8 @@ import com.wangzan101.ultronpro.ui.components.ListRow
 import com.wangzan101.ultronpro.ui.components.PageScaffold
 
 /**
- * "Other AI Dialogue": other AI conversations (the first one is said), and old CLI conversations (starting with `mcp-`), new ones ahead.
- * One line and one paragraph: title, who wrote below and when; click to return to the chat page to open it. The conversation itself is a record, and there is no separate flow here.
+ * "Other AI Conversations": conversations spoken by other AIs (the first sentence it spoke), as well as old CLI conversations (starting with `mcp-`), with new ones first.
+ * Line by line, paragraph: title, below which is written who and when; Tap to return to the chat page and open it. The conversation itself is a record; no separate flow is stored here.
  */
 @Composable
 internal fun ExternalConversationsScreen(
@@ -41,6 +41,6 @@ internal fun ExternalConversationsScreen(
     }
 }
 
-/** Conversations that have come from other AIs (or CLI), the new ones come first; archived ones are also counted. */
+/** Conversations with other AIs (or CLIs) come first, new ones come first; Archived ones also count. */
 internal fun externalConversations(all: List<ConversationSummary>): List<ConversationSummary> =
     all.filter { it.origin != null }.sortedByDescending { it.updatedAt }

@@ -88,16 +88,16 @@ import com.wangzan101.ultronpro.ui.MarkdownModel
 import com.wangzan101.ultronpro.ui.MarkdownText
 
 /**
- * One run of time lines (read-only): the top is the goal, standard, a line of knots (points to see the time) and endings (the details of how many models call are included in "more details")
+ * Timeline of a run (read-only): At the top are the goals, standards, a one-line summary (click to see where the time goes) and the ending (details such as the number of model calls are collected in "More Details"),
  * Below are the steps with vertical lines, one line for each step. Click on the steps with pictures to see the pictures at that time.
  */
-/** How often should the running record be reread while the task is still running. */
+/** When the task is still running, how often the running record is reread. */
 private const val LIVE_REFRESH_MS = 1_000L
 
 @Composable
 fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    // Read the running records again every second
+    // While still running, read the running record again every second (no automatic scrolling to the bottom: the user will stop wherever he scrolls)
     val ui by produceState<TimelineUi>(TimelineUi.Loading, vm) {
         while (true) {
             val next = withContext(Dispatchers.IO) { vm.load() }
@@ -120,7 +120,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
             Toast.makeText(context, if (saved) R.string.timeline_exported else R.string.timeline_export_failed, Toast.LENGTH_SHORT).show()
         }
     }
-    // Export this record: type in zip to the cache with a read-only address to the system sharing panel (and share the task report with the same export)
+    // Export this record: zip it into cache, and send it to the system sharing panel with a read-only address (share the same export as the task report)
     var sharing by remember { mutableStateOf(false) }
     val shareRecord: () -> Unit = {
         if (!sharing) {
@@ -193,9 +193,9 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
 private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> Unit, onExport: () -> Unit) {
     val c = UltronProTheme.colors
     var more by rememberSaveable { mutableStateOf(false) }
-    // 1. Result overview: at a glance, everything was not completed + target + time/steps/Token
+    // 1. Overview of results: Check at a glance whether the task was completed + goal + time/steps/Token
     ResultSummaryCard(h, stepCount)
-    // 2. Complete the standard (displayed only if you have talent)
+    // 2. Completion of standards (shown with talent)
     if (h.criteria.isNotEmpty()) {
         GroupCard {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)) {
@@ -211,7 +211,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
             }
         }
     }
-    // 3. Technical details (folded): details such as model round-trip, token, and upper limit of steps are folded
+    // 3. Technical details (folded): Details such as model round-trip, token, and upper limit of steps are folded.
     GroupCard {
         ListRow(null, stringResource(R.string.timeline_more), onClick = { more = !more }) {
             RowValue(if (more) stringResource(R.string.collapse) else stringResource(R.string.expand))
@@ -219,7 +219,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
         }
         if (more) {
             h.metrics?.let { RunMetricsSummary(it) }
-            // Prices are calculated for writing costs (currently DeepSeek official API); it's not possible to calculate the line of not writing
+            // Write the cost only after calculating the price (currently DeepSeek official API); do not write this line if you cannot calculate the price
             h.metrics?.cost?.let(ChatTokensCopy::cost)?.let { cost ->
                 ListRow(null, stringResource(R.string.timeline_cost)) { RowValue(cost) }
             }
@@ -252,7 +252,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
     }
 }
 
-/** Result overview card: circular status icon on the left + ending sentence + goal, the dividing line below and the three columns of time/steps/token. You can see at a glance whether the task was completed or not. */
+/** Result overview card: circular status icon on the left + ending sentence + goal, with a dividing line and three columns of time/steps/token below. You can see at a glance whether the task was completed or not. */
 @Composable
 private fun ResultSummaryCard(h: TimelineHeader, stepCount: Int) {
     val c = UltronProTheme.colors
@@ -306,17 +306,17 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     val shot = s.screenshotId
     val failed = s.result?.startsWith(stringResource(R.string.result_error_prefix)) == true
     val hasMore = s.said.isNotEmpty() || s.activities.isNotEmpty() || s.tags.isNotEmpty() || shot != null
-    // Step by MCP: Title says connector name, without displaying original name of the MCP tool
+    // One step past MCP: The title says the connector name, without revealing the original name of the MCP tool
     val mcpLabels = s.activities.filter { it.kind == "mcp" }.map { it.label }.distinct()
     val context = LocalContext.current
     val target = s.targetName?.takeIf { it.isNotBlank() }
     val detail = s.detail?.takeIf { it.isNotBlank() }
-    // Package name check-out PackageManager, re-checking in the context of each reorganization
+    // To query the package name, go to PackageManager and remember it according to the parameters. Don’t check it again every time you reorganize it.
     val appName = remember(detail) { detail?.let { packageLabel(context, it) } }
     val action = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
         else RunTimelineViewModel.actionLabel(s.tool, target, detail, appName)
             .ifEmpty { s.activities.firstOrNull()?.let { listOfNotNull(it.label, it.target).joinToString(" · ") }.orEmpty() }
-    // The title says,"What did you do?"(With Control Name/Apply Name);If you don't, you can use the results.(Completed/Entry into force/Error). The model is still in motion. Markdown Show
+    // The title says "What was done" (with control name/application name); if not, use the result (completed/effective/error). If the model is still expanded, display it in Markdown.
     val title = action.ifBlank { s.result.orEmpty() }
     val showResult = s.result != null && s.result != title
     StepItem(
@@ -392,7 +392,7 @@ private fun TagChip(t: Tag) {
     )
 }
 
-/** The picture at that time: decoding in the background thread; just say one sentence when the file has been cleaned. */
+/** Picture then: decoding in background thread; just saying when file has been cleaned. */
 @Composable
 private fun Shot(vm: RunTimelineViewModel, id: Int, step: Int) {
     val image by produceState<ImageBitmap?>(null, id) {

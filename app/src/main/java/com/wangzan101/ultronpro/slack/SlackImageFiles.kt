@@ -25,7 +25,7 @@ interface SlackImages {
 
 typealias SavedSlackImage = SavedChannelImage
 
-/** The Slack image is a private file that needs to be downloaded with a bot token. The placement rules are [StoredRemoteImages]. */
+/** The picture of Slack is a private file that needs to be downloaded with bot token, and the placement rules are [StoredRemoteImages]. */
 class StoredSlackImages(
     private val remote: StoredRemoteImages,
     private val download: suspend (String, String, Long) -> ByteArray,
@@ -48,10 +48,10 @@ class StoredSlackImages(
 
     override suspend fun saveIncoming(botToken: String, message: SlackMessage, peer: ChannelPeer, maxBytes: Long): List<SavedSlackImage> {
         val images = message.files.filter { it.isImage() }.mapIndexed { index, f ->
-            // Prefix is also clean and long: normal Slack KK1KT is short, intercepting the 32 character to keep the distinction while ensuring that the whole string is not excessive and does not have a path separator.
+            // The prefix is also cleaned and length-limited: the normal Slack file.id is very short, and truncated to 32 characters not only retains the distinction, but also ensures that the entire string is not too long and does not include path separators.
             val prefix = StoredRemoteImages.safeName(f.id.ifBlank { index.toString() }, "file").take(32)
             val clean = StoredRemoteImages.safeName(f.name, "img.jpg")
-            // Only the name of the document after the cleanup is available and the sole prefix is given a place; the blocking will throw away the file.id prefix, resulting in the same name being overwritten.
+            // Only the cleaned file name itself is truncated, leaving space for a unique prefix; truncating the entire string will lose the file.id prefix, causing files with the same name to overwrite each other.
             val room = (64 - prefix.length - 1).coerceAtLeast(1)
             val url = f.urlPrivateDownload?.takeIf { it.isNotBlank() } ?: f.urlPrivate.orEmpty()
             RemoteImage(url, f.mimetype, f.name) { ext -> "slack_" + withInboundExtension("${prefix}_${clean.takeLast(room)}", ext) }

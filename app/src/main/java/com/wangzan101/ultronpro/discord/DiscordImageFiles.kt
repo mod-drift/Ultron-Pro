@@ -26,13 +26,13 @@ interface DiscordImages {
 
 typealias SavedDiscordImage = SavedChannelImage
 
-/** The picture of the message; when a message with a picture is quoted without a picture, the picture of the referenced message ([ChannelImagePolicy.withQuoted]) is used. */
+/** Message belt diagram; When a message with a reference to a message without a graph is used, the graph of the referenced message ([ChannelImagePolicy.withQuoted]). */
 fun DiscordMessage.imageAttachments(): List<DiscordAttachment> =
     ChannelImagePolicy.withQuoted(attachments.filter { it.isImage() }) {
         referencedMessage?.attachments.orEmpty().filter { it.isImage() }
     }
 
-/** Discord images are downloaded according to the attachment URL, and the placement rules are [StoredRemoteImages]. */
+/** The Discord image can be downloaded via the attached URL, and the trading rules follow [StoredRemoteImages]. */
 class StoredDiscordImages(private val remote: StoredRemoteImages) : DiscordImages {
     constructor(
         tempDir: File,
@@ -47,7 +47,7 @@ class StoredDiscordImages(private val remote: StoredRemoteImages) : DiscordImage
     ) : this(StoredRemoteImages(tempDir, workspace, gate, tree, download, maxDownloadBytes, room, openExport, prepare))
 
     override suspend fun saveIncoming(message: DiscordMessage, peer: ChannelPeer, maxBytes: Long): List<SavedDiscordImage> {
-        // Message ID is used to distinguish between messages: remove characters such as path separator and limit the length to avoid placing a path or excessive length behind the filename.
+        // Message IDs are only used to distinguish different messages: remove path separators and other characters and limit length, avoiding files with paths or lengths.
         val prefix = "discord_${StoredRemoteImages.safeName(message.id, "unknown").take(32)}_"
         val images = message.imageAttachments().mapIndexed { index, att ->
             val file = StoredRemoteImages.safeName(att.filename, "img_$index.jpg").takeLast(64)

@@ -2,7 +2,7 @@ package com.wangzan101.ultronpro.cap.phone.shell
 
 import android.content.pm.ActivityInfo
 
-/** When the background screen does not grab the focus of the main screen, the system may shrink the horizontal screen activity to the top of the vertical screen. Correct screen orientation according to the application window ratio reported by the system. */
+/** When the background screen does not overtake focus on the main screen, the system may shrink landscape Activity to the top of vertical screen. Correct the screen orientation proportionally according to the system-reported application window. */
 internal object DisplayOrientation {
     fun rotation(
         bufferWidth: Int,

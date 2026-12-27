@@ -24,7 +24,7 @@ import kotlin.random.Random
 
 private const val DEFAULT_BASE_URL = "https://ilinkai.weixin.qq.com"
 
-/** The upper limit of splitting a single text in WeChat: 2000 words, long replies are divided into several pieces and sent out. */
+/** The maximum splitting limit for a single WeChat message: cut to 2000 characters, and split long replies into several messages. */
 const val WECHAT_TEXT_MAX_CHARS = 2000
 private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 private val jsonBody = "application/json; charset=utf-8".toMediaType()
@@ -108,7 +108,7 @@ data class WechatUserContent(
     val text: String,
     val images: List<WechatImage>,
     val references: List<WechatReference>,
-    /** If you bring items other than text and pictures (voice, files, videos...): ULTRON-PRO cannot accept it, and the channel will reply that it does not support it. */
+    /** Entries other than text or images (voice, file, video, ......): ULTRON-PRO cannot accept it, channel reply saying it is not supported. */
     val unsupported: Boolean = false,
 )
 
@@ -173,7 +173,7 @@ private data class SendRequest(
 class WechatApiException(val code: Int, message: String) : IOException(message), com.wangzan101.ultronpro.core.run.ChannelRejection
 class WechatHttpException(val httpCode: Int) : IOException("WeChat HTTP $httpCode")
 
-/** HTTPS JSON client for WeChat Bot. Only responsible for the protocol and does not hold tasks or the Android life cycle. */
+/** HTTPS JSON client for WeChat Bot. Only responsible for the protocol, not the task or Android lifecycle. */
 class WechatApi(
     private val client: OkHttpClient,
     private val channelVersion: String,
@@ -201,7 +201,7 @@ class WechatApi(
     fun updates(account: WechatAccount, cursor: String): WechatUpdates =
         execute(updatesRequest(account, cursor), WechatUpdates.serializer())
 
-    /** Long polling is canceled when the coroutine is called, preventing old requests from continuing to run in parallel with new requests after stopping or changing accounts. */
+    /** Long polling is canceled with coroutine calls, preventing old requests from continuing to run in parallel with new requests after stopping or changing accounts. */
     suspend fun updatesCancellable(account: WechatAccount, cursor: String): WechatUpdates =
         executeCancellable(updatesRequest(account, cursor), WechatUpdates.serializer())
 
@@ -211,7 +211,7 @@ class WechatApi(
         return Request.Builder().url(endpoint(account.baseUrl, "getupdates")).headers(headers(account.token)).post(payload).build()
     }
 
-    /** Remove the Markdown mark and press [WECHAT_TEXT_MAX_CHARS] to divide into strips; the first strip will use [clientId], and subsequent serial numbers will be added. Each strip will still be deduplicated stably when resending. */
+    /** Remove the Markdown tag and click [WECHAT_TEXT_MAX_CHARS] to break it; The first entry continues to use [clientId], followed by serial numbers, and all entries remain steadily deduplicated upon reposting. */
     fun sendText(account: WechatAccount, peerId: String, clientId: String, text: String, contextToken: String?) {
         val chunks = ChannelText.prepare(text, ChannelMarkup.Plain, WECHAT_TEXT_MAX_CHARS).ifEmpty { listOf(text) }
         chunks.forEachIndexed { i, chunk ->

@@ -39,7 +39,7 @@ internal fun ActivitySizedDialog(
     val windowManager = context.getSystemService(WindowManager::class.java)
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    // WindowMetrics is only available since Android 11; earlier systems use the real display size, and the system bar blank is taken from the compatible implementation of Compose.
+    // WindowMetrics was only available starting from Android 11; Earlier systems used the actual display size, with the system bar blank taken from Compose's compatible implementation.
     val bounds: Rect
     val system: Insets
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

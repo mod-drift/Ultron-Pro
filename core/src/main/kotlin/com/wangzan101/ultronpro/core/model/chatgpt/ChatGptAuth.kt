@@ -22,13 +22,13 @@ import java.security.Signature
 import java.security.spec.RSAPublicKeySpec
 import java.util.Base64
 
-/** Random value for a login attempt: newly generated every time, checked during callback and token exchange. [redirectUri] is the callback address of this monitoring. */
+/** Random value per login attempt: generated each time, verified during callbacks and token exchanges. [redirectUri] is the callback address for this listen. */
 data class SignInAttempt(val state: String, val nonce: String, val verifier: String, val redirectUri: String) {
     /** PKCE S256 (see [Pkce.challenge]). */
     val challenge: String get() = Pkce.challenge(verifier)
 }
 
-/** A set of tokens obtained by exchanging tokens (using authorization code or refresh token); [scopes] is the actual granted permissions. */
+/** A set of tokens obtained by exchanging tokens (using an authorization code or refreshing token); [scopes] is the permission actually granted. */
 data class TokenSet(
     val accessToken: String,
     val refreshToken: String?,
@@ -37,39 +37,39 @@ data class TokenSet(
     val scopes: List<String>,
 )
 
-/** The result of token exchange: obtained, rejected (with server error code; [terminal] is true, indicating that the refresh token can no longer be used), or failed temporarily (network, 5xx). */
+/** Token exchange result: obtained, rejected (with server-side error code; [terminal] True means this refresh token can no longer be used), or temporarily failed (network, 5xx). */
 sealed interface TokenResult {
     data class Ok(val tokens: TokenSet) : TokenResult
     /**
-     * [detail] is the error description (error_description or error.message) given by the server, which is only for human viewing and does not include tokens.
-     * [nonJson] For real, not for return. JSON(Mostly on the page. HTML),And then... [code] Yes. `http_<Status Code>`。
+     * [detail] is an error description (error_description or error.message) provided by the server, used only for human viewing, without tokens.
+     * [nonJson] is true means the returned text is not JSON (usually HTML for protected pages), in which case [code] is 'http_<Status code>'.
      */
     data class Rejected(val code: String, val terminal: Boolean, val detail: String? = null, val nonJson: Boolean = false) : TokenResult
     data class Failed(val error: ModelError) : TokenResult
 }
 
-/** The verified identity in the ID token: [sub] is the account ID, [email] is only used for people to see (may be empty). */
+/** The verified identity in the ID token: [sub] is the account ID, and [email] is only for people to see (may be empty). */
 data class IdClaims(val sub: String, val email: String)
 
 /**
- * Why the login failed; click on the interface to tell the reason (see [ChatGptAuth.failureOf]). [CodeExpired] means the authorization code has expired, been used, or is incorrect;
- * [Region] means the region is not supported; [Blocked] means the request was blocked by protection (the web page returned is not JSON); [NoPlanScope] is only on the server side
- * Used when packages and permissions are mentioned, or there is no package item in the granted permissions; other rejections are caused by [Exchange] (with error code).
+ * Why didn't I log in? The interface explains the reason (see [ChatGptAuth.failureOf]). [CodeExpired] means the authorization code is expired, used, or mismatched;
+ * [Region] means the region is not supported; [Blocked] means the request was blocked by protection (returned webpage, not JSON); [NoPlanScope] Only on the server side
+ * Use it when you mention a package, permissions, or when the granted permissions do not include the package item; Other rejections are [Exchange] (with error codes).
  */
 enum class SignInFailure { Denied, StateMismatch, ClientMismatch, NoClientId, TimedOut, Exchange, CodeExpired, Region, Blocked, IdToken, NoPlanScope, Network }
 
-/** [code] is the error code given by the server (not confidential, it can be seen by others and written into diagnostic information); if not, it is null. */
+/** [code] is an error code provided by the server (not confidential, can be shown to others and written into diagnostic information); Not null. */
 class SignInException(val reason: SignInFailure, detail: String = "", cause: Throwable? = null, val code: String? = null) :
     Exception(if (detail.isEmpty()) reason.name else "${reason.name}: $detail", cause)
 
 /**
- * "Druck in with ChatGPT" and call the user 's ChatGPT package line (the path provided by OpenAI for open source, running App):
- * Public client, no key, authorization code + PKCE (S256). The first time you register with `dynamic_agent_client`, the callback will give the account’s unique
- * client_id, which is used for change of tokens, refreshing, re-entry. This machine is marked ([hostId], `urn:uuid:…`) once and always.
- * The only way to get back to the address is if you can. `http://127.0.0.1:<Port>/auth/callback`(Port Variable)。
+ * "Log in with ChatGPT" and call the model using the user's ChatGPT package quota (this is OpenAI's path for open-source, native-running apps):
+ * Public client, no key, authorization code + PKCE (S256). The first time registering with `dynamic_agent_client`, the callback shows the account exclusive
+ * client_id, then use it for token changes, refreshes, and login again. Local identification ([[hostId], [`urn:uuid:…`) is generated once per device and used continuously.
+ * Callback addresses can only be `[[[0]]]>/auth/callback` (port variable).
  *
- * ID tokens verify the issuer, the audience (= client_id), the time of expiry and the current nonce by issuing a JWKS certificate (RS256);
- * The granted permissions must have [PLAN_SCOPE] in order to use the package quota.
+ * ID tokens are verified according to the issued JWKS (RS256), verifying the issuer, audience (= client_id), expiration time, and the nonce this time;
+ * The granted permissions must include [PLAN_SCOPE] to be called with the package quota.
  */
 class ChatGptAuth(
     private val http: OkHttpClient,
@@ -82,15 +82,15 @@ class ChatGptAuth(
     private val revokeUrl = "$issuer/api/accounts/oauth/revoke"
     private val jwksUrl = "$issuer/.well-known/jwks.json"
 
-    /** The latest JWKS obtained (kid → public key parameter); kid cannot be found during signature verification and retrieved again (the server has changed the key). */
+    /** Most recently obtained JWKS(kid → public key parameters); When verifying the signature, the kid cannot be found, so try again (the server changed the key). */
     @Volatile private var jwks: Map<String, JsonObject> = emptyMap()
 
     fun newAttempt(redirectUri: String) = SignInAttempt(randomString(), randomString(), randomString(48), redirectUri)
 
     /**
-     * Open the address of the authorization page. [clientId] is null, which means the first time, use `dynamic_agent_client` to register and bring the App name;
-     * Log in again with the last ID token ([idTokenHint], which may have expired; it will not be used after logging out) and email address ([loginHint]).
-     * There may be an ID token in the address, so do not write it into the log.
+     * Address to open the authorization page. [clientId] means null for the first time, register with `dynamic_agent_client` and add the App name;
+     * Log in again with the last ID token ([idTokenHint], which may have expired; After logging out, do not bring it) and email ([[loginHint]).
+     * There may be an ID token in the address, so do not write it in the log.
      */
     fun authorizeUrl(attempt: SignInAttempt, clientId: String?, hostId: String, idTokenHint: String? = null, loginHint: String? = null): String =
         "$issuer/api/accounts/authorize".toHttpUrl().newBuilder()
@@ -112,13 +112,13 @@ class ChatGptAuth(
             .build().toString()
 
     /**
-     * Read the callback parameters and get (authorization code, client_id used this time). First check the state; the user refuses, the state is incorrect, the client_id is inconsistent with this request,
-     * If the client_id is not given when registering for the first time, [SignInException] will be thrown.
+     * Read the callback parameter to get (authorization code, this time using client_id). First, check the state; User rejection, incorrect state, inconsistent client_id and this request,
+     * If you don't give a client_id on your first registration, you just throw [SignInException].
      */
     fun readCallback(params: Map<String, String>, attempt: SignInAttempt, clientId: String?): Pair<String, String> {
         if (params["state"] != attempt.state) throw SignInException(SignInFailure.StateMismatch)
         params["error"]?.let { err ->
-            // The error of the authorization page: the region, the picture of the package, the rest of the picture is not agreed by the user
+            // Error brought back on the authorization page: If you can specify the region or plan, just say it; everything else is treated as if the user didn't agree
             val f = failureOf(err, params["error_description"])
             throw SignInException(if (f == SignInFailure.Region || f == SignInFailure.NoPlanScope) f else SignInFailure.Denied, err, code = err)
         }
@@ -134,13 +134,13 @@ class ChatGptAuth(
             .add("code_verifier", attempt.verifier).add("redirect_uri", attempt.redirectUri).add("resource", RESOURCE).build(),
     )
 
-    /** Without scope: retain the originally granted permissions. */
+    /** Without scope: retains the originally granted permissions. */
     suspend fun refresh(clientId: String, refreshToken: String): TokenResult = token(
         FormBody.Builder().add("grant_type", "refresh_token").add("client_id", clientId).add("refresh_token", refreshToken)
             .add("resource", RESOURCE).build(),
     )
 
-    /** Unregister the refresh token; the server side confirms (HTTP 200, the token is already invalid, it is also 200) as true. Logging out does not delete the registered client. */
+    /** Cancel the refresh token; The server confirms (HTTP 200, the token is already invalid and still 200) is true. Log out of a client that does not delete the registration. */
     suspend fun revoke(clientId: String, refreshToken: String): Boolean = try {
         val form = FormBody.Builder().add("token", refreshToken).add("token_type_hint", "refresh_token").add("client_id", clientId).build()
         HttpSupport.execute(http, Request.Builder().url(revokeUrl).post(form).build()).status == 200
@@ -165,7 +165,7 @@ class ChatGptAuth(
             val detail = root?.let { it.str("error_description") ?: (it["error"] as? JsonObject)?.str("message") }
             return TokenResult.Rejected(code, code in TERMINAL_REFRESH_ERRORS, detail, nonJson = root == null)
         }
-        val access = root?.str("access_token") ?: return TokenResult.Failed(ModelError.BadResponse("There's no access_token in the token return"))
+        val access = root?.str("access_token") ?: return TokenResult.Failed(ModelError.BadResponse("There is no access_token in the token exchange return"))
         return TokenResult.Ok(
             TokenSet(
                 accessToken = access,
@@ -177,7 +177,7 @@ class ChatGptAuth(
         )
     }
 
-    /** Verify ID token: signature (JWKS, RS256), issuer, audience, expiration, nonce; all return the identity, otherwise throw [SignInException]. */
+    /** Verification ID tokens: signature (JWKS, RS256), issuer, audience, expired, nonce; All return identities; otherwise, throw [SignInException]. */
     suspend fun verifyIdToken(idToken: String, clientId: String, nonce: String): IdClaims {
         fun fail(why: String): Nothing = throw SignInException(SignInFailure.IdToken, why)
         val pieces = idToken.split('.')
@@ -236,30 +236,30 @@ class ChatGptAuth(
         const val PLAN_SCOPE = "chatgpt.tokens.use.direct"
         const val SCOPES = "openid profile email offline_access resource.invoke $PLAN_SCOPE"
         const val RESOURCE = "https://api.openai.com/v1"
-        /** The interface root (column model, Responses) called with package quota. */
+        /** Interface roots (column model, Responses) called with the package quota. */
         const val API_BASE = "https://api.openai.com/v1"
-        /** The page where users view and manage usage in ChatGPT. */
+        /** Users view and manage usage pages within ChatGPT. */
         const val USAGE_URL = "https://chatgpt.com/settings/usage"
         private const val PROFILE_CLAIM = "https://api.openai.com/profile"
         private const val DEFAULT_EXPIRES_SEC = 3600L
         private const val CLOCK_SKEW_MS = 120_000L
 
-        /** The refresh token can no longer be used: clear the token and log in again with the original client_id. */
+        /** Refresh the token can no longer be used: clear the token and log in again with the original client_id. */
         val TERMINAL_REFRESH_ERRORS = setOf(
             "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired",
             "refresh_token_invalidated", "refresh_token_reused",
         )
 
-        /** Error code for user not agreeing or not logging in. */
+        /** Error codes for users not consenting or not fully logged in. */
         private val DENIED_ERRORS = setOf("access_denied", "consent_required", "login_required", "interaction_required")
-        /** refers to the error code of the package or permission. */
+        /** It refers to the error code for the package or permission. */
         private val PLAN_ERRORS = setOf("invalid_scope", "insufficient_scope", "subscription_sharing_user_not_eligible")
         private val REGION = Regex("""unsupported_country|region|territor""", RegexOption.IGNORE_CASE)
         private val PLAN = Regex("""(?<![a-z])(plan|subscription|scope)s?(?![a-z])""", RegexOption.IGNORE_CASE)
 
         /**
-         * Which category the reason for rejection falls into? The interface speaks for itself: blocked by protection (403, 429 and the returned value is not JSON), not supported in the region,
-         * The authorization code is expired or used (`invalid_grant`), the user does not agree, the package or permissions (mentioned in the code or description), and the rest are [SignInFailure.Exchange].
+         * Which category do you categorize as the reason for rejection? The interface speaks plainly: blocked by protection (403, 429 and returned not JSON), region not supported,
+         * Authorization codes expired or used (`invalid_grant`), user did not agree, plans or permissions (mentioned in code or description), and the rest are [[SignInFailure.Exchange].
          */
         fun failureOf(code: String, detail: String?, nonJson: Boolean = false): SignInFailure {
             val text = "$code ${detail.orEmpty()}"
@@ -273,7 +273,7 @@ class ChatGptAuth(
             }
         }
 
-        /** Exception thrown when the token exchange is rejected: the reason is classified by [failureOf], with error code and description. */
+        /** Exceptions thrown when token exchange is rejected: categorized by [failureOf], with error codes and explanations. */
         fun rejected(r: TokenResult.Rejected): SignInException = SignInException(
             failureOf(r.code, r.detail, r.nonJson), listOfNotNull(r.code, r.detail).joinToString(" — "), code = r.code,
         )
@@ -281,7 +281,7 @@ class ChatGptAuth(
         fun b64url(b: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
         fun b64urlDecode(s: String): ByteArray = Base64.getUrlDecoder().decode(s.trimEnd('='))
 
-        /** Local identification: URN of UUIDv4, generated once for each device and used forever. */
+        /** Local identifier: URN with UUIDv4, generated once per device and used continuously. */
         fun newHostId(): String = "urn:uuid:${java.util.UUID.randomUUID()}"
     }
 }

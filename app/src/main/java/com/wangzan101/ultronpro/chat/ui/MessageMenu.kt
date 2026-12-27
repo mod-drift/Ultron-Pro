@@ -75,8 +75,8 @@ import com.wangzan101.ultronpro.settings.ui.models.edit
 import com.wangzan101.ultronpro.ui.Route
 
 /**
- * A message long on the dialogue page: [key], which one of them is it? [from], who says [text] is a copy, quote, pure text?
- * (The answer is the Markdown symbol, the user's message is the attachment, screen, quote line), the one where it is in the window and the size, the [lifted] painting lifts.
+ * A message long-pressed on the chat page: [key] to identify which one (the "Select Text" is it), [from] who said it, [text] is plain text for copying or quoting
+ * (The answer removes the Markdown symbol; for the user, the attachments, screens, and references are removed). [bounds] is its position and size in the window, and [lifted] is the image that is raised.
  */
 internal class MessageTarget(
     val key: String,
@@ -86,7 +86,7 @@ internal class MessageTarget(
     val lifted: @Composable () -> Unit,
 )
 
-/** The long menu of the dialogue page to which the message is given: [selecting] is the one in the "Selection Text" at this time, [open] popup menu, [quoteSelection] adds the selected text to the list for comment. */
+/** Long-press menu for messages on the chat page: [selecting] is the item currently in the "Select Text" section. [open] pops up the menu, and [quoteSelection] adds the selected text to the pending reference. */
 internal class MessageMenuHost(
     val selecting: String?,
     val quote: (QuoteMessage.From, String) -> Unit,
@@ -94,23 +94,23 @@ internal class MessageMenuHost(
     val quoteSelection: (QuoteMessage.From, String) -> Unit = { _, _ -> },
 )
 
-/** When there is no message (testing a component alone), the text is still selected by long pressing. */
+/** If none exists (testing a component individually), the message will continue to be long-pressed to select the text. */
 internal val LocalMessageMenu = compositionLocalOf<MessageMenuHost?> { null }
 
 /** Callback when the user taps the Resend action under an edited user message bubble. */
 internal val LocalResendEditedTurn = compositionLocalOf<((Int) -> Unit)?> { null }
 
-/** Cut text from the selection range: there is no range, the ranges overlap, or all the text is blank → null (equal to not selected). */
+/** Cut text from the selection range: no range, range overlap, or all blank → null (equal to no selection). */
 internal fun sliceSelection(text: String, range: TextRange?): String? =
     range?.let { text.substring(it.min, it.max) }?.trim()?.takeIf { it.isNotEmpty() }
 
-/** Spell the selected fragments across multiple text blocks into one paragraph in reading order (top to bottom, left to right in the same row); an empty list or spelling out is empty → null. */
+/** Segments selected across multiple text blocks are assembled into a paragraph in reading order (top to bottom, left to right by the same group); Empty lists or spelled out are empty → null. */
 internal fun readingOrderText(parts: List<Pair<Offset, String>>): String? =
     parts.sortedWith(compareBy({ it.first.y }, { it.first.x }))
         .joinToString("\n") { it.second }
         .takeIf { it.isNotEmpty() }
 
-/** The text in the non-empty selection in the current registrar (spelled in reading order when crossing blocks); there is no selection or the registrar is not a standard implementation → null. In Compose 1.7, Selection / SelectionRegistrarImpl are all internal, and the visibility is suppressed to read like Compose itself. */
+/** Non-empty selection text in the current registrar (when crossing blocks, it is written in reading order); No selection or registrar is not a standard implementation → null. In Compose 1.7, Selection / SelectionRegistrarImpl are both internal, and here, just like Compose itself, it suppresses visibility to read. */
 @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 private fun SelectionRegistrar?.currentSelectedText(): String? {
     val impl = this as? SelectionRegistrarImpl ?: return null
@@ -127,7 +127,7 @@ private fun SelectionRegistrar?.currentSelectedText(): String? {
     return readingOrderText(parts)
 }
 
-/** The Quote and Comment button that floats on the message when the selected text is selected: Click to add the selected text to the list to be sent and exit the selection. */
+/** When selecting text, the "Quote and Comment" button floating on the message: click to add the selected text to the to-send list and exit the selection state. */
 @Composable
 private fun SelectQuoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -145,7 +145,7 @@ private fun SelectQuoteButton(onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** The currently selected text in this SelectionContainer; it is not selected or all selected are blank → null. LocalSelectionRegistrar is internal in Compose 1.7, and here suppresses visibility for reading just like Compose itself. */
+/** The text currently selected in this SelectionContainer; Not selected or all selected blanks → null. LocalSelectionRegistrar in Compose 1.7 is internal, and like Compose itself, it suppresses visibility when reading. */
 @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 @Composable
 private fun rememberSelectedQuote(): String? {
@@ -155,9 +155,9 @@ private fun rememberSelectedQuote(): String? {
 }
 
 /**
- * Text part of a message: Long click (push) to copy the text menu of the / reference to /; the long click on the "Select Text" system for the change back ([selectTag] is marked on the electoral constituency).
- * Text links are open to the same point (click to process the text first). File cards, " View process " are not included. [text] does not play menus when there is no time.
- * [modifier] is the bottom (background, width, padding) of this message. The raised one is placed according to its position and size; the margins are placed outside.
+ * The text part of a message: long press (shake) to open the Copy/Quote/Select Text menu; Select the "Select Text" bar and return to the system by long-pressing to select it ([selectTag] is marked on the selection area).
+ * Continue clicking the link in the text (click to process the text inside). Document cards and the "viewing process" are not included. [text] does not pop up when empty.
+ * [modifier] is the base of the message itself (background, width, plying), and the raised one is positioned and sized accordingly; Outer margins are placed outside.
  */
 @Composable
 internal fun MessageArea(
@@ -193,9 +193,9 @@ internal fun MessageArea(
     }
     val haptic = LocalHapticFeedback.current
     val label = stringResource(R.string.chat_message_actions)
-    // Position and size in windows (without loss of part of the roll-out list); read only in the backhand and not cause reorganization
+    // Position and size within the window (do not crop out parts of the rollout list); It only reads in callbacks and does not cause reorganization
     val bounds = remember { mutableStateOf(Rect.Zero) }
-    // The gestures are always the latest, not the recombinant, drop to half the length
+    // Always use the latest gesture (the stream response will keep recombining), without restarting or dropping the long press halfway through
     val open by rememberUpdatedState({ host.open(MessageTarget(key, from, text, bounds.value, lifted)) })
     Box(
         Modifier
@@ -204,7 +204,7 @@ internal fun MessageArea(
             .then(modifier)
             .pointerInput(Unit) {
                 detectTapGestures(onLongPress = {
-                    // Just like the system
+                    // Just like holding down in the system, shake once
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     open()
                 })
@@ -215,8 +215,8 @@ internal fun MessageArea(
 }
 
 /**
- * The menu after long-pressing a message (the same as the long-press dialogue in the sidebar, see [LongPressMenu]): the message is lifted, and below is the copy, quote, and text selection;
- * The answer is "from here" and "from here" (see [onBranch], [onBranchRetry]) for the user. The user is right, and the menu is right.
+ * After long-pressing a message, the menu (which looks the same as long-pressing a conversation in the sidebar, see [LongPressMenu]): The message is raised, below which are copy, reference, and select text;
+ * A completed answer can be "branched from here," and the user's own words can be "asked again from here" (see [onBranch], [[onBranchRetry]). The user's own words are aligned to the right, and the menu is aligned to the right.
  */
 @Composable
 internal fun MessageMenu(
@@ -250,7 +250,7 @@ internal fun MessageMenu(
     )
 }
 
-/** The layer behind when the menu is open: starting from Android 12, the progress blur ([MenuBlur]) appears, and the menu is accessible and read-only. Nothing is added when the menu is not open. */
+/** When the menu is open, the layer behind it: starting from Android 12, the progress by clicking is blurred ([MenuBlur]), and the menu reads only without obstacles. When the menu isn't open, nothing is added. */
 internal fun Modifier.behindMenu(open: Boolean, progress: () -> Float): Modifier =
     if (!open) this else this
         .then(
@@ -261,18 +261,18 @@ internal fun Modifier.behindMenu(open: Boolean, progress: () -> Float): Modifier
         )
         .clearAndSetSemantics {}
 
-/** Puts the message in the clipboard in plain text, suggesting "replicated". */
+/** Place the plain text of the message into the clipboard and prompt "Copied." */
 internal fun copyMessage(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ULTRON-PRO", text))
     Toast.makeText(context, context.getString(R.string.chat_copied), Toast.LENGTH_SHORT).show()
 }
 
-/** The quote reads "Quote ULTRON-PRO:..." and "Repeat your words:..." */
+/** How to pronounce quotes for screen readers: "Quote ULTRON-PRO: ......" "Quote your words: ......." */
 @Composable
 private fun quoteDescription(q: QuoteMessage.Quote): String =
     stringResource(if (q.from == QuoteMessage.From.UltronPro) R.string.chat_quoting_ultronpro else R.string.chat_quoting_you, q.text)
 
-/** List of citations to be sent above the input box: each vertical line, citation summary (up to two lines), single-line comment input box, × on the right to delete. */
+/** List of citations to be posted above the input box: one vertical line per line, citation summary (up to two lines), single-line comment input box, right × delete. */
 @Composable
 internal fun QuoteList(
     quotes: QuoteMessage.Quotes,
@@ -328,7 +328,7 @@ private fun QuoteRow(
     }
 }
 
-/** The one quoted in the user's words: a small lighted piece above the bubble; many periods are listed by article, and a small line is followed when comments are made. */
+/** The one mentioned by the user was: a small patch of light color above the bubble; For multiple paragraphs, list each item one by one; if there are annotations, a small line of text below. */
 @Composable
 internal fun SentQuote(quotes: QuoteMessage.Quotes, maxWidth: Dp) {
     val c = UltronProTheme.colors

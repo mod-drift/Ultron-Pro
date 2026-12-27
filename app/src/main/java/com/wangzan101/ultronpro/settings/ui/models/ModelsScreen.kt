@@ -45,7 +45,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProSize
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** Settings › Model: It is the same page as the configuration model when getting started ([ModelSetupScreen]), not in the boot process. */
+/** Settings › Model: The configuration model is on the same page as the one you get started with ([ModelSetupScreen]), and is not part of the bootstrap. */
 @Composable
 fun ModelsScreen(
     store: ProviderStore, onBack: () -> Unit,
@@ -61,7 +61,7 @@ fun ModelsScreen(
     ModelSetupScreen(store, onboarding = false, onBack = onBack, onDone = onBack, onOpenSpeech = onOpenSpeech, onOpenVoice = onOpenVoice, onOpenImage = onOpenImage, onOpenVideo = onOpenVideo, onOpenUsage = onOpenUsage, onOpenVoiceCatalog = onOpenVoiceCatalog, onOpenCallMode = onOpenCallMode, onOpenWebSearch = onOpenWebSearch)
 }
 
-/** The skeleton shared by sub-pages: top bar + scrollable content. */
+/** Shared skeleton for subpages: top bar + scrollable content. */
 @Composable
 internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     val scrollState = rememberSaveable(saver = androidx.compose.foundation.ScrollState.Saver) {
@@ -78,8 +78,8 @@ internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> 
 }
 
 /**
- * The purpose row is the same as the other rows in the settings: the title is the purpose. When a specific model is selected, the model name is written under the title (long names can also be accommodated);
- * The option "no" is written on the right-hand spot when using the "main model" and is supplemented by a description under the heading.
+ * The purpose row looks the same as other rows in the settings: the title is the purpose. When selecting a specific model, write the model name under the title (long names can also fit);
+ * When selecting options like "not to use" or "use the main model," the values are written on the right side and followed by supplementary notes below the title.
  */
 @Composable
 internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLine, first: Boolean = false, tag: String, onClick: () -> Unit) {
@@ -90,7 +90,7 @@ internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLin
     }
 }
 
-/** Service provider line: On the left is the icon block with the initials of the name; [warning] is a sentence to be reminded (use a reminder color to start a new line). */
+/** Service provider line: On the left is the icon block with the first character of the name; [warning] is a sentence to remind (start a new line with the reminder color). */
 @Composable
 internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: String? = null, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -115,4 +115,4 @@ internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: Str
     }
 }
 
-// ---------- Choose which model to use for a certain purpose ----------
+// ---------- Choose which model to use for a specific purpose----------

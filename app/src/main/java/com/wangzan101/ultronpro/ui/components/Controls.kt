@@ -87,11 +87,11 @@ fun Modifier.pressScale(
     }
 }
 
-// ---------- switch ----------
+// ---------- Switch ----------
 
 /**
- * Switch: 44×26, emphasize blue when turned on. The animation is decelerated by 200ms, and it will go directly to the position when the system turns off the animation.
- * Only displayed when [onCheckedChange] is empty (the entire line can be clicked).
+ * Switch: 44×26, blue accentuated when opened. Animation slows to 200ms, and when the system turns off animation, it goes straight to the target.
+ * [onCheckedChange] is displayed only when empty (used when the entire line can be clicked).
  */
 @Composable
 fun UltronProSwitch(
@@ -114,10 +114,10 @@ fun UltronProSwitch(
         animationSpec = if (reduce) snap() else spring(dampingRatio = 0.8f, stiffness = 600f),
         label = "switch-stretch",
     )
-    // The short list opens black (Dark Sub-Red: Light-Down-Dark-Dark-Down-Byblost), without emphasis on colour
+    // In the minimalist list, open it in black (reverse for dark colors: light background, dark round knobs), no accent color
     val plain = LocalPlainList.current
     val on = if (plain) c.ink else c.accent
-    // When closed, the background color is twice as dark as the ordinary light gray block: the white round button can also be seen as an closed switch on the white card
+    // When closed, the background color is twice as dark as a typical light gray block: the white round knob on the white card also shows it is a closed switch
     val off = c.greySoft.copy(alpha = c.greySoft.alpha * 2f)
     val track by animateColorAsState(if (checked) on else off, UltronProMotion.switch(reduce), label = "switch-track")
     val thumb = if (plain && c.isDark && checked) c.surface else c.thumb
@@ -140,7 +140,7 @@ fun UltronProSwitch(
                 val w = r * 2 * thumbStretch
                 val h = r * 2
                 val thumbLeft = (center.x - w / 2).coerceIn(inset, size.width - inset - w)
-                // The lower side of the dome is a very light projection, and it floats on the bottom
+                // Below the round knob is a very light shadow that floats on the base color
                 drawRoundRect(
                     color = c.floatShadow.copy(alpha = 0.10f),
                     topLeft = Offset(thumbLeft - 0.5.dp.toPx(), center.y - h / 2 + 0.8.dp.toPx()),
@@ -163,15 +163,15 @@ fun UltronProSwitch(
     )
 }
 
-// ---------- capsule ----------
+// ---------- Capsules ----------
 
 enum class PillTone { Ok, Warn, Neutral, Accent }
 
-/** Status capsules: available, needed, disabled; colour emphasis labels "in use" (e.g., for which use the model is being used). */
+/** Status capsules: available, need you, discontinued; Highlight colors indicate "in use" (for example, what purpose the model is working for). */
 @Composable
 fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
-    // Brief list: state written in grey, only orange for you
+    // Simplify list: Status is written in gray, only those you need to handle are in orange
     if (LocalPlainList.current) {
         Text(text, modifier, style = UltronProType.Value, color = if (tone == PillTone.Warn) c.warn else c.ink3, maxLines = 1)
         return
@@ -190,19 +190,19 @@ fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifi
 
 private val PillText = UltronProType.Hint.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- button ----------
+// ---------- Button ----------
 
-/** Primary button (emphasis on solid blue background), light secondary button (blue text on white background), light fill button, and text button. */
+/** Main button (emphasized solid blue background), light secondary button (white background with blue text), light fill button, text button. */
 enum class ButtonKind { Primary, Secondary, Tonal, Text }
 
-/** Large: 52 at the bottom of the page; Medium: 42 side by side in the card; Small: 32 capsules in the row. */
+/** Large: 52 at the bottom of the page; Medium: 42 side by side on the card; Small: 32 capsules in the industry. */
 enum class ButtonSize(val height: Dp, val shape: RoundedCornerShape, val text: TextStyle, val padding: Dp) {
     Large(UltronProSize.Button, UltronProShapes.Button, UltronProType.BodyStrong, 20.dp),
     Medium(42.dp, UltronProShapes.Chip, UltronProType.Body.copy(fontWeight = FontWeight.SemiBold), 14.dp),
     Small(32.dp, UltronProShapes.Card, UltronProType.Caption.copy(fontWeight = FontWeight.SemiBold), 14.dp),
 }
 
-/** button. The width is determined by [modifier] (fill, divide by weight, or wrap text). */
+/** Button. Width is set by [modifier] (filling, weighted, or enclosing text). */
 @Composable
 fun UltronProButton(
     text: String,
@@ -218,7 +218,7 @@ fun UltronProButton(
     val shape = size.shape
     val interactionSource = remember { MutableInteractionSource() }
     val (targetBg, targetFg) = when (kind) {
-        // Buttons are always black and white: main buttons are black and white (dark mode in turn), emphasising that colour is reserved only for sending, selecting and progress in the dialogue
+        // All buttons are black and white: main buttons have black background with white text (reverse in dark mode), and the accent color is reserved only for sending, selecting, and progressing in conversations
         ButtonKind.Primary -> c.ink to c.surface
         ButtonKind.Secondary -> c.surface to c.ink
         ButtonKind.Tonal -> c.fill to c.ink
@@ -243,9 +243,9 @@ fun UltronProButton(
     }
 }
 
-// ---------- Segmented control ----------
+// ---------- Segmented Controls ----------
 
-/** Segmented control: shallow filled bottom, the selected section is white floated. [tags] are the test tags for each segment. */
+/** Segment control: shallow fill bottom, selected segment is white floating. [tags] is the test label for each segment. */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -294,13 +294,13 @@ fun DirectionalIcon(icon: ImageVector, contentDescription: String?, modifier: Mo
     Icon(icon, contentDescription, modifier.graphicsLayer { if (mirror) scaleX = -1f }, tint = tint)
 }
 
-// ---------- Top bar ----------
+// ---------- Top Bar ----------
 
 /**
- * Round icon button, 40dp, used for operations at the top bar and at the end of the list row. [glass] When true, it is a white glass circle floating on the content.
- * When [badge] is true, there is an accent color dot in the upper right corner (something else is going on); when [enabled] is false, it becomes faded and cannot be clicked.
- * For small in-line operations (edit, delete, move up), set [iconSize] to [UltronProSize.TileIcon] or [UltronProSize.SmallIcon];
- * [tint] The default text color is passed to `c.bad` for dangerous operations and `c.ink3` for minor operations.
+ * Circular icon buttons, 40dp, top bar, and the end of list rows all use it. [glass] is a white glass circle floating over the content.
+ * [badge] When true, a small accent dot in the upper right corner (something else is happening); [enabled] is faded and cannot be counted when false.
+ * Small inline operations (edit, delete, move up) set [iconSize] to [UltronProSize.TileIcon] or [UltronProSize.SmallIcon];
+ * [tint] Default body color: dangerous operations `c.bad`, secondary operations [`c.ink3`.
  */
 @Composable
 fun BarIconButton(
@@ -333,8 +333,8 @@ fun BarIconButton(
 }
 
 /**
- * Top column: 56 meters high, with an icon button on the left and right, the title in the center, and a line of subtitles.
- * The default background color is the page background color, and the text will not show through when the content is scrolled under it.
+ * Top bar: 56 cm high, one icon button on each side, heading centered, can include a single subheading.
+ * The default background color is the page background; when scrolling under it, the text is not transparent.
  */
 @Composable
 fun TopBar(
@@ -374,9 +374,9 @@ fun TopBar(
     }
 }
 
-// ---------- Select capsule ----------
+// ---------- Choosing a Capsule ----------
 
-/** Optional capsules (service provider, interface type): 34 high, white card base; dark solid base, inverted text when selected. [small] is the inline small size. */
+/** Optional capsules (service provider, interface type): 34 high, white card bottom; When selected, dark solid background and inverted text. [small] is a secondary account in the line. */
 @Composable
 fun SelectChip(
     text: String,
@@ -431,11 +431,11 @@ private val SmallChipShape = UltronProShapes.Tile
 private val ChipText = UltronProType.Body.copy(fontWeight = FontWeight.Medium)
 private val SmallChipText = UltronProType.Hint.copy(fontWeight = FontWeight.Medium)
 
-// ---------- Small tag ----------
+// ---------- Small tags ----------
 
 enum class TagTone { Neutral, Accent }
 
-/** Capability small labels (tool calling, picture viewing, 64K): 11 / 600, rounded corners 7. */
+/** Ability small tags (tool calls, image viewing, 64K): 11 / 600, rounded corners 7. */
 @Composable
 fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
     val c = UltronProTheme.colors
@@ -446,9 +446,9 @@ fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
 private val TagShape = UltronProShapes.Tile
 private val TagText = UltronProType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- Paging point ----------
+// ---------- Tab Point ----------
 
-/** Paging point at the bottom of the getting started process: The current step is an 18-wide short strip of accent color, and the rest are 6 gray dots. */
+/** At the bottom of the walkthrough, the pagination point: the current step is an 18-width accent color strip, and the rest are 6-point gray dots. */
 @Composable
 fun ProgressDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors

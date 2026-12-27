@@ -4,27 +4,27 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
-/** Json used to read and write app.json: Unknown keys will directly report an error (typos in the list should be discovered early), and the default value will not be written. */
+/** Read and write app.json uses JSON: Errors are immediately triggered when keys are not recognized (errors in the list should be detected early), default values are not written. */
 val MiniAppJson = Json { ignoreUnknownKeys = false; encodeDefaults = false }
 
-/** Additional capabilities that can be declared in uses: ai to adjust lightweight models, net page networking, tasks to be sent to ULTRON-PRO, script script actions. */
+/** Additional capabilities that can be declared in uses: AI for lightweight model adjustment, web page networking, task dispatch ULTRON-PRO, script actions. */
 val KNOWN_USES = setOf("ai", "net", "task", "script")
 
-/** List of small applications app.json (Design Draft §6.2). Whether it is legal or not is judged by [ManifestCheck], and the analysis only takes into account the shape. */
+/** Checklist of small applications app.json (Design Draft §6.2). Whether it is valid is determined by [ManifestCheck], and the resolution only depends on the shape. */
 @Serializable
 data class MiniAppManifest(
     val schema: Int = 1,
     val name: String,
     val description: String = "",
-    /** For ULTRON-PRO, "When, how, when, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how, how. */
+    /** The "When and How to Use It" shown to ULTRON-PRO is an opening index. */
     val forUltronPro: String = "",
     val tables: Map<String, TableDecl> = emptyMap(),
     val actions: Map<String, ActionDecl> = emptyMap(),
     val feeds: List<FeedDecl> = emptyList(),
     val uses: Set<String> = emptySet(),
-    /** Interface entry, relative to the version directory. */
+    /** Interface entry, relative version directory. */
     val ui: String = "ui/index.html",
-    /** The referenced component library version. */
+    /** Referenced component library version. */
     val lib: Int = 1,
 )
 
@@ -35,19 +35,19 @@ data class TableDecl(val columns: Map<String, ColumnDecl>)
 data class ColumnDecl(
     val type: ColType,
     val required: Boolean = false,
-    /** Default value; the time column can be written as "now" and "today", and the date column can be written as "today" (changes with the writing time, see [Values.defaultDependsOnNow]). */
+    /** Default value; The time column can be written as "now" or "today", and the date column as "today" (which varies with the time of writing; see [Values.defaultDependsOnNow]). */
     val default: JsonElement? = null,
-    /** Optional value for enum column. */
+    /** Optional values for the enum column. */
     val values: List<String> = emptyList(),
-    /** The table of this application pointed to by the ref column. */
+    /** The ref column points to the table for this application. */
     val ref: String? = null,
 )
 
-/** Column type (Design Draft §6.3): money stores integer minutes, time stores milliseconds, date stores yyyy-MM-dd, and file stores relative paths under data/files/. */
+/** Column types (Design Draft §6.3): money stores integer minutes, time stores milliseconds, date stores yyyy-MM-dd, file stores data/files/ relative paths. */
 @Serializable
 enum class ColType { text, number, money, bool, time, date, `enum`, ref, json, file }
 
-/** Types of actions (Design Draft §7.1); the first three are writing actions. */
+/** Types of actions (Design Draft §7.1); The first three are for writing actions. */
 @Serializable
 enum class ActionKind { insert, update, delete, query, aggregate, ask_ultronpro, ai, script }
 
@@ -56,11 +56,11 @@ data class ActionDecl(
     val title: String,
     val kind: ActionKind,
     val table: String? = null,
-    /** Which columns are collected as parameters; if not written, insert collects all columns of the table. */
+    /** Which columns are accepted as parameters; Insert all columns of the table when not writing. */
     val params: List<String>? = null,
-    /** Parameter Name → "<Columns> <Comparer>", e.g. "from": "at >="。 */
+    /** Parameter name → "<Column> <Compare and match>", such as "from": "at >=". */
     val filters: Map<String, String> = emptyMap(),
-    /** "<Columns>" or "<Columns> asc|desc"。 */
+    /** "<Column>" or "<Column>asc|desc". */
     val orderBy: String? = null,
     val limit: Int? = null,
     val groupBy: List<String> = emptyList(),
@@ -71,60 +71,60 @@ data class ActionDecl(
     val max: List<String> = emptyList(),
     /** ask_ultronpro Target template assigned to ULTRON-PRO. */
     val goal: String? = null,
-    /** Prompt word template for ai action. */
+    /** Prompt template for AI actions. */
     val prompt: String? = null,
-    /** Which write action is given the output of the ai action. */
+    /** Which one writes the AI action output? */
     val then: String? = null,
-    /** script Action script, relative to the version directory. */
+    /** script action script, relative to the version directory. */
     val file: String? = null,
-    /** Read-only query run before script action: Name → SQL. */
+    /** Read-only query run before script action execution: name → SQL. */
     val inputs: Map<String, String> = emptyMap(),
-    /** The script action allows writing via which write actions. */
+    /** The script action allows writing through which write actions. */
     val writes: List<String> = emptyList(),
 )
 
-/** Data source (design draft §9): when (on) + how to get it (goal or notification regular) + which writing action to write (then). */
+/** Data source (Design Draft §9): When (on) + How to retrieve (goal or notification regex) + Through which action (then). */
 @Serializable
 data class FeedDecl(
     val id: String,
     val title: String,
     val on: FeedOn,
     val then: String,
-    /** Timing and web page conditions are two goals that are handled by unattended Run. */
+    /** Timers and web conditions are two goals handled by an unattended Run. */
     val goal: String? = null,
-    /** Fixed filling in the parameters of the write action. */
+    /** Fixed parameters for fill write actions. */
     val fill: Map<String, JsonElement> = emptyMap(),
-    /** Notify the regex that when the full parameters are not taken, use the lightweight model to draw again. */
+    /** If the notification regex does not take all parameters, use a lightweight model to draw again. */
     val ai: Boolean = false,
 )
 
-/** Write exactly one of the three triggers. */
+/** Of the three triggers, just write one. */
 @Serializable
 data class FeedOn(val schedule: ScheduleOn? = null, val webCheck: WebCheckOn? = null, val notification: NotificationOn? = null)
 
-/** weekdays 1..7 corresponds to Monday to Sunday. */
+/** Weekdays 1:7 correspond to Monday to Sunday. */
 @Serializable
 data class ScheduleOn(val everyMinutes: Int? = null, val dailyAt: List<String> = emptyList(), val weekdays: List<Int> = emptyList())
 
 @Serializable
 data class WebCheckOn(val condition: String, val everyMinutes: Int)
 
-/** apps is the binding item (cleared when exporting); the named group of match directly becomes the parameter of the write action. */
+/** apps are bound items (cleared during export); The match name group directly becomes the parameter for writing the action. */
 @Serializable
 data class NotificationOn(val apps: List<String> = emptyList(), val match: String)
 
-/** ask_ultronpro It's... goal、ai It's... prompt - Yes. `{{Parameter Name}}`(The brackets can be filled with slots). */
+/** In ask_ultronpro's goal and AI's prompt, '{{parametername}}' (spaces can be on both sides of braces). */
 private val PLACEHOLDER = Regex("\\{\\{\\s*([^{}\\s]+)\\s*\\}\\}")
 
-/** The parameter names referenced in the template are arranged in order of appearance and duplicates are removed. */
+/** Parameter names referenced in the template are arranged in order of appearance and deduplicated. */
 fun templateParams(template: String): List<String> = PLACEHOLDER.findAll(template).map { it.groupValues[1] }.distinct().toList()
 
 /**
- * Press [values] Filling template: Each `{{Parameter Name}}` One-time conversion value (re-in-value) `{{…}}` No more exchanges;
- * Parameter names that are not in [values] are left as they are, and the caller first uses [templateParams] to check them.
+ * Fill the template with [[values]: each '{{parametername}}' is replaced with a value once (any '{{...}} ` that appears in the value will not be replaced again);
+ * Leave parameter names not in [values] as is, and the caller first uses [templateParams] to check them all.
  */
 fun fillTemplate(template: String, values: Map<String, String>): String =
     PLACEHOLDER.replace(template) { m -> values[m.groupValues[1]] ?: m.value }
 
-/** Parse app.json; only check the JSON shape, if the content is legal, use [ManifestCheck.issues]. */
+/** Parse app.json; only check JSON shapes; verify content legality and use [ManifestCheck.issues]. */
 fun parseManifest(text: String): Result<MiniAppManifest> = runCatching { MiniAppJson.decodeFromString(MiniAppManifest.serializer(), text) }

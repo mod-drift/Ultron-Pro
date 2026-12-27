@@ -81,8 +81,8 @@ fun CapsuleEdgeContent(
 }
 
 /**
- * The light effect of the edge semicircle during execution: strictly drawn within the radius of the semicircle, without overflow and cropping;
- * Under normal dynamic effects, a soft accent color flow flows along the arc edge with a slight inner edge breathing light. When the dynamic effect is weakened, it stops to a static accent color arc edge and soft light.
+ * The light effect in the execution of the welded semicircle: strictly drawn within the radius of the semicircle, without overflow and cropping;
+ * Under normal dynamic effects, a soft accent color flow flows along the arc edge with a slight inner edge breathing light. When the dynamic effect is weakened, it stops with a static accent color arc edge and soft light.
  */
 @Composable
 private fun RunningEdgeGlow(side: DockSide, modifier: Modifier = Modifier) {

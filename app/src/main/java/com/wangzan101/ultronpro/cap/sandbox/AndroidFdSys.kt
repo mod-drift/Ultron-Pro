@@ -17,12 +17,12 @@ import java.io.FileOutputStream
 import java.nio.channels.FileChannel
 
 /**
- * [FdSys] The Andreau Realization:Every step of the way. open(O_NOFOLLOW),Next passage `/proc/self/fd/<Contents handle>/<Name>` Walk relative to opened directory,
- * No longer re-parse from the beginning of the path; read the link of `/proc/self/fd/N` for the actual location, and see fstat for the type and number of hard links.
- * Use O_RDONLY|O_NONBLOCK to open the directory and then press fstat to determine the type (OsConstants does not have O_DIRECTORY, and the values of each architecture are also different).
+ * Android implementation of [FdSys]: Each step is open (O_NOFOLLOW), the next step goes through '/proc/self/fd/<Table of contents handle>/<Name>' relative to the open directory,
+ * No longer re-parse from the beginning of the path; The actual location reads the link `/proc/self/fd/N`; the type and number of hard links are based on fstat.
+ * The directory also uses O_RDONLY| O_NONBLOCK Open and then use fstat to determine the type (OsConstants does not have a O_DIRECTORY, and values vary by architecture).
  */
 object AndroidFdSys : FdSys {
-    /** The only gateway on the mobile phone. */
+    /** The only barrier on the phone. */
     val gate: WorkspaceFileGate by lazy { WorkspaceFileGate(this) }
 
     private class Fd(val pfd: ParcelFileDescriptor, private val writable: Boolean) : OpenFd {
@@ -32,7 +32,7 @@ object AndroidFdSys : FdSys {
         override fun realPath(): String = errno { Os.readlink(proc) }
         override fun stat(): FdStat = errno { Os.fstat(pfd.fileDescriptor) }.toFdStat()
 
-        // The stream created from FileDescriptor does not own it, closing the stream does not close the handle; the handle is closed by pfd
+        // Streams created from FileDescriptor do not own them, and related streams do not have handles; Handle is closed by pfd
         override fun channel(): FileChannel = ch ?: (if (writable) FileOutputStream(pfd.fileDescriptor).channel else FileInputStream(pfd.fileDescriptor).channel).also { ch = it }
 
         override fun truncate(size: Long) = errno { Os.ftruncate(pfd.fileDescriptor, size) }
@@ -51,7 +51,7 @@ object AndroidFdSys : FdSys {
 
     private fun open(path: String, flags: Int, mode: Int, writable: Boolean): Fd {
         val raw = errno { Os.open(path, flags, mode) }
-        // To int handle spell /proc path: dup becomes ParcelFileDescriptor, the handle is turned off
+        // To use the int handle to connect /proc to the path: dup to ParcelFileDescriptor, the original handle will be closed immediately
         return try { Fd(ParcelFileDescriptor.dup(raw), writable) } finally { runCatching { Os.close(raw) } }
     }
 
@@ -73,7 +73,7 @@ object AndroidFdSys : FdSys {
 
     override fun openFile(dir: OpenFd, name: String, how: OpenHow): OpenFd {
         val p = at(dir, name)
-        // O_NONBLOCK: When it is changed to FIFO, the opening will not wait for the peer; then press fstat to reject it.
+        // O_NONBLOCK: When switched to FIFO, opening will not keep waiting for the counterparty; Then press fstat to reject it
         return when (how) {
             OpenHow.READ -> open(p, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or NOFOLLOW_CLOEXEC, 0, writable = false)
             OpenHow.CREATE_NEW -> open(p, OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or NOFOLLOW_CLOEXEC, 384 /* 0600 */, writable = true)
@@ -92,7 +92,7 @@ object AndroidFdSys : FdSys {
 
     override fun list(dir: OpenFd): List<String> = File(fd(dir).proc).list()?.toList().orEmpty()
 
-    // remove(): unlink, when a directory is used; neither link to the last paragraph
+    // bionic's remove(): unlink, is the rmdir when in the directory; None of them follow the link in the last paragraph
     override fun remove(dir: OpenFd, name: String) = errno { Os.remove(at(dir, name)) }
 
     override fun rename(dir: OpenFd, from: String, to: String) = errno { Os.rename(at(dir, from), at(dir, to)) }
@@ -101,8 +101,8 @@ object AndroidFdSys : FdSys {
 
     override fun chmod(fd: OpenFd, mode: Int) = errno { Os.fchmod(fd(fd).pfd.fileDescriptor, mode) }
 
-    // The public android.system.Os does not have fchmodat/lchmod; before deleting the tree, lstat was only called to confirm that it was a directory item.
-    // And changing it to 0700 here is to tighten the permissions, and the risk of using chmod (following the last link) is acceptable.
+    // The publicly available android.system.OS does not have fchmodat/lchmod; Before deleting the tree, only the entry in the directory was confirmed to be called by lstat.
+    // Also, changing it to 0700 here tightens permissions, and using chmod (following the last link) is risky.
     override fun chmodAt(dir: OpenFd, name: String, mode: Int) =
         errno { Os.chmod(at(dir, name), mode) }
 

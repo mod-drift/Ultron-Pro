@@ -53,9 +53,9 @@ import kotlin.concurrent.thread
 private const val EXIT_TIMEOUT = 124
 private const val EXIT_LAUNCHER_ERROR = 125
 private const val EXIT_SIGKILL = 128 + 9
-/** PRoot failed to run the command (the loader /exec failed) leaving the trigger exit code: commanding its own 255 to separate from it, but only to combine "no output" judgement. */
+/** When PRoot fails to run the command (loader/exec fails), the exit code left by the launcher: the command's own 255 is indistinguishable from it, so it can only be judged as "no output." */
 private const val EXIT_START_FAILED = 255
-/** The trigger has its own time frame; the Kotlin side has been waiting for so long to kill. */
+/** The launcher has its own time limit; Kotlin waited so long and still hadn't finished and was forced to kill him. */
 private const val FALLBACK_GRACE_MS = 10_000L
 private const val DESTROY_GRACE_MS = 3_000L
 private const val READER_GRACE_MS = 2_000L
@@ -65,12 +65,12 @@ internal val FALLBACK_DNS = listOf("1.1.1.1", "8.8.8.8")
 private const val TAG = "AndroidSandbox"
 internal const val SHARE_MAX_FILES = 20
 internal const val SHARE_MAX_BYTES = 500L shl 20
-/** The minimum remaining space required before opening the user terminal (consistent with run_command). */
+/** Minimum remaining space required before opening the user terminal (consistent with run_command). */
 private const val MIN_FREE_BYTES = 500L shl 20
 
 /**
- * The export quota of a task (an AndroidSandbox), share_file is shared with `ultronpro share`.
- * Reserve according to file size before copying, and settle according to actual bytes after copying; export failure will not account for the quota.
+ * Export quota for one task (one Android Sandbox), share_file shared with `ultronpro share`.
+ * Reserve file size before copying, settle based on actual bytes after copying; Export failure does not count toward the quota.
  */
 internal class ShareQuota(private val maxFiles: Int = SHARE_MAX_FILES, private val maxBytes: Long = SHARE_MAX_BYTES) {
     private var files = 0
@@ -93,48 +93,48 @@ internal class ShareQuota(private val maxFiles: Int = SHARE_MAX_FILES, private v
 }
 
 /**
- * Start a dedicated thread for the sandbox process, which will remain active while the process is alive. The launcher sets PR_SET_PDEATHSIG,
- * It follows the line that fork takes out: when the thread pool recovers the free line, the order that the thread starts is killed as "ULTRON-PRO dead."
- * The coroutine scheduler returns the exception in start() to the caller, and the thread itself will not exit due to exception.
+ * Dedicated threads that start sandbox processes, which remain throughout the process's lifetime. The launcher is set to PR_SET_PDEATHSIG,
+ * It follows forking the thread that produces it: when the thread pool recycles an idle thread, the command initiated by that thread is treated as "ULTRON-PRO dead" and killed.
+ * The coroutine scheduler passes an exception from start() back to the caller, so the thread itself does not exit due to the exception.
  */
 private val launcherThread = Executors.newSingleThreadExecutor { r -> Thread(r, "ultronpro-sandbox-launcher").apply { isDaemon = true } }
     .asCoroutineDispatcher()
 
-/** Android implementation of [SandboxPort]: Launcher + PRoot runs commands, and file operations directly read and write the host directory. */
+/** Android implementation of [SandboxPort]: Launcher + PRoot run commands, file operations directly read and write the host directory. */
 class AndroidSandbox internal constructor(
     private val dirs: SandboxDirs,
     private val currentStatus: () -> SandboxStatus,
     private val dnsServers: () -> List<String>,
-    /** Open a bridge session for each run; if there is no Android socket in the JVM test, pass false. */
+    /** Initiate one bridge session per run; There is no Android socket in the JVM test, so false is passed. */
     private val bridges: Boolean = false,
     private val version: String = "",
-    /** Save to "Download /ULTRON-PRO" (file verified through pass, save name) Exported file; cannot be exported for space. */
+    /** Save to "Download/ULTRON-PRO" :(Files verified at checkpoints, save name) → Export files; Cannot export when empty. */
     private val exporter: (suspend (GatedFile, String) -> SharedFile)? = null,
-    /** Put it in the dialogue: (document verified through the pass, save name) → Files in the dialogue; all submissions when empty (no dialogue) are stored to "download /ULTRON-PRO". */
+    /** Put into the conversation: (Files verified at checkpoints, save name) → Files in the conversation; When empty (no dialogue), files must be saved to "Download/ULTRON-PRO". */
     private val keeper: (suspend (GatedFile, String) -> SharedFile)? = null,
-    /** Notify the task (file card) after the export is successful. */
+    /** After successful export, notify the task (file card). */
     private val onShared: (SharedFile) -> Unit = {},
-    /** Preparations made before each run (check the skill directory into the packaged copy). */
+    /** Preparations made before each run (verifying the skill catalog into the packaged version). */
     private val sync: suspend () -> Unit = {},
-    /** The skill script packaged with the App (relative path under the skills directory → content); both the manifest and the script shall be subject to it. */
+    /** Skill scripts packaged with the app (relative paths → content in the skill directory); The list and script are based on it. */
     private val skillFiles: () -> Map<String, ByteArray> = { emptyMap() },
-    /** Start (or get the ongoing) running environment preparation; no preparation is needed to be null. */
+    /** Start (or get ongoing) runtime environment preparation; No need to prepare for null. */
     private val startPreparing: () -> Job? = { null },
-    /** user ' s network settings; in position when not given. */
+    /** User network settings; If not provided, it is in a ready state. */
     private val allowNetwork: (() -> Boolean)? = null,
-    /** Network proxy (Settings › Network proxy, see [NetProxyStore]); the empty string is not used. Only given in commands that allow networking. */
+    /** Network Proxy (Settings › Network Proxy, see [NetProxyStore]); empty strings are not used. Only in commands that allow networking. */
     private val proxy: () -> String = { "" },
-    /** The bridge client in the APK; the existing running environment must also be updated with the APK. */
+    /** Bridge client within the APK; Existing runtime environments should also be updated with the APK. */
     private val clientScript: () -> ByteArray? = { null },
     override val folderFiles: com.wangzan101.ultronpro.core.cap.sandbox.FolderFiles? = null,
-    /** The maximum size of each workspace (Settings › Task Run › Maximum limit for a single workspace); the single file that can be written by the command is also calculated based on this. Get cash every time you run. */
+    /** Maximum occupancy per workspace (Settings › Task Run › Single workspace limit); The single file that the command can write is also counted accordingly. Instant retrieval per run. */
     private val workspaceMax: () -> Long = { SANDBOX_WORKSPACE_MAX_BYTES },
-    /** The commands in this workspace all carry environment variables (project level, see [com.wangzan101.ultronpro.chat.ProjectEnvStore]); only enter the sandbox through the environment. */
+    /** Commands in this workspace all come with environment variables (project-level, see [com.wangzan101.ultronpro.chat.ProjectEnvStore]); Only enter the sandbox through the process environment. */
     private val workspaceEnv: (workspace: String) -> Map<String, String> = { emptyMap() },
 ) : SandboxPort {
     override val tree get() = dirs.tree
 
-    /** [keeper] places files for users in the dialogue; it is not stored in "downloading /ULTRON-PRO" from time to time. */
+    /** [keeper] Place the file handed to the user into the conversation where the task is located; If not available, save to "Download/ULTRON-PRO". */
     constructor(
         context: Context, state: SandboxState,
         keeper: (suspend (GatedFile, String) -> SharedFile)? = null,
@@ -156,7 +156,7 @@ class AndroidSandbox internal constructor(
     override fun workspaceMaxBytes(): Long =
         runCatching { workspaceMax() }.getOrDefault(SANDBOX_WORKSPACE_MAX_BYTES).coerceAtLeast(1L)
 
-    /** The RLIMIT_FSIZE of the launcher (the upper limit of a single file, MB); is consistent with the upper limit of the workspace. One file can occupy the entire workspace at most. */
+    /** Launcher RLIMIT_FSIZE (single file limit, MB); Consistent with workspace limits, a single file can fill the entire workspace at most. */
     private fun maxFileMb(): Long = (workspaceMaxBytes() shr 20).coerceIn(1L, 1_048_576L)
 
     private val quota = ShareQuota()
@@ -166,7 +166,7 @@ class AndroidSandbox internal constructor(
 
     private fun dir(workspace: String): File = dirs.workspace(WorkspaceKey.parse(workspace))
 
-    /** The environment variable that comes with the workspace; if it cannot be read, it will not be included and the command will not be blocked. */
+    /** Environment variables built into the workspace; If you can't read it, don't bring it or block commands. */
     private fun envOf(workspace: String): Map<String, String> = runCatching { workspaceEnv(workspace) }.getOrDefault(emptyMap())
 
     override fun status(): SandboxStatus = currentStatus()
@@ -187,28 +187,28 @@ class AndroidSandbox internal constructor(
     override suspend fun runWithPhone(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit,
         phone: PhoneCommandHandler?): CommandResult {
         val network = (status() as? SandboxStatus.Ready)?.network == true
-        // Caller to cwd. Check again: must be standardized and remain in the workspace
+        // The cwd provided by the caller must be checked again: it must be normalized and still in the workspace
         val rel = cwd?.takeIf { it.isNotEmpty() }?.let { c ->
             val n = SandboxPaths.normalize(c)?.takeIf(SandboxPaths::isWritable)
                 ?: throw SandboxError("path_outside_workspace", "cwd must be a directory inside /workspace.", recoverable = true)
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
-        // Skill scripts don't synchronize and block orders: when scripts don't run, run_bundled_script will tell the truth
+        // Skill scripts are not synchronized and cannot be blocked. Command: If the script fails, run_bundled_script will report as is
         prepare()
         val timeoutSec = ((timeoutMs + 999) / 1000).coerceIn(1, 3600).toInt()
-        // The catalogue is in the license until the end of the command: the order is also written in the workspace, and the reset is to be deleted after it has run
+        // From directory creation to command end, everything is in the license: commands are written to the workspace, and reset only after it finishes before deleting
         val o = tree.shared {
             val ws = withContext(Dispatchers.IO) {
                 dir(workspace).also {
                     dirs.ensureBindSources(it)
                     syncClientScript()
-                    // If cwd does not exist in the workspace, build it (section by section, without following links); if it cannot be built, do not build it, and let PRoot report an error by itself.
+                    // If cwd does not exist in the workspace, create it (segment by segment, without following links); If you can't build it, don't build it; let PRoot report errors on its own
                     rel.takeIf { c -> c.isNotEmpty() }?.let { c -> runCatching { files.mkdirs(it, c) } }
                     if (network) writeResolvConf()
                 }
             }
             val cmd = ProcRunner.argv(dirs, ws, rel, timeoutSec, network, standIns(), argv, maxFileMb = maxFileMb())
-            // The bridge is closed when the order is terminated (including timeout, killing, cancellation): the old name and token are no longer usable
+            // When the command ends (including timeout, kill, cancellation), the bridge is closed: old names and tokens are no longer usable
             val session = if (bridges) bridgeFor(workspace, network, onProgress, phone).open() else null
             try {
                 launch(cmd, ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else "", extra = envOf(workspace)), timeoutSec * 1000L + FALLBACK_GRACE_MS)
@@ -238,12 +238,12 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * Start the resident stdio process in the sandbox. Just like the one-time command, first prepare the operating environment, build a workspace, and write resolv.conf; no mobile tool bridge is provided
-     * (stdio server only takes its own stdin/stdout).
+     * Start the persistent stdio process in the sandbox. Just like with a one-time command, first prepare the runtime environment, create a workspace, and write resolv.conf; Mobile toolbridges are not provided
+     * (The stdio server only takes its own stdin/stdout).
      *
-     * During the survival of the process, the lease of the tree ([SandboxTree.lease]) is held, which is not an ordinary shared: it needs to be exclusive (change the root file system, reset, clear the workspace)
-     * Stop the process and withdraw the permission as soon as it comes, so that the server that is open in a task will not be blocked for an hour; if you adjust the process later, it will report that the connection has been disconnected.
-     * Take another short shared from the time you create the directory to startup. The exclusive one will not be deleted until it is completed. Check again after startup to see if it has been reclaimed.
+     * During process survival, it holds the tree's lease ([SandboxTree.lease]), not a regular shared: must be exclusive (root file system, reset, workspace clear).
+     * Immediately stop the process and revoke permissions, so the server running in a task won't block it for an hour; Later, calling this process again will report the connection being lost.
+     * From directory creation to startup, take a short shared file again. For exclusive files, wait until it finishes before deleting. After startup, check again to see if it has been reclaimed.
      */
     override suspend fun openProcess(workspace: String, argv: List<String>, cwd: String?, environment: Map<String, String>): SandboxProcess {
         val network = (status() as? SandboxStatus.Ready)?.network == true
@@ -271,7 +271,7 @@ class AndroidSandbox internal constructor(
                     sandboxProcess(cmd, env, mergeStderr = false).start()
                 }
                 started.set(p)
-                // When the recovery fell between the lease and the registration process, onRevoke didn't see it: here to make the stop
+                // When retracting between getting the lease and registering the process, onRevoke didn't see it: here is a temporary stop
                 if (lease.revoked) {
                     stopNow(p)
                     throw SandboxError("sandbox_busy", "The sandbox is being reset; try again later.", recoverable = true)
@@ -289,8 +289,8 @@ class AndroidSandbox internal constructor(
     suspend fun openShell(key: WorkspaceKey, cols: Int = 80, rows: Int = 24): SandboxShell = openShell(key.wire, cols, rows)
 
     /**
-     * Terminal opened by the user: Open a `/bin/sh` with a pseudo terminal in [workspace]. The same set of launchers as the one-time command,
-     * The same workspace, the same network status; no mobile phone bridge is connected, no time limit is set, and it ends when the user turns it off or the tree lock is withdrawn.
+     * User-opened terminal: Create a pseudo-terminal `/bin/sh` in [workspace]. Same set of launchers as one-time commands,
+     * The same workspace, the same networked state; No phone bridge connected, no time limit, terminated by the user or retracted by the tree lock.
      */
     override suspend fun openShell(workspace: String, cols: Int, rows: Int): SandboxShell {
         val ready = status() as? SandboxStatus.Ready
@@ -361,7 +361,7 @@ class AndroidSandbox internal constructor(
 
     override val files: WorkspaceFileGate get() = dirs.gate
 
-    // Workspace directory is not built here: the new / at the level writes the path to the root directory (the caller then holds a SandboxTree license), and the read and check path is not built
+    // Workspace directories are not created here: the gateway's new/write path will create the root directory itself (the caller holds a SandboxTree license at that time), but read and lookup paths are not created
     override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = when {
         SandboxPaths.isWritable(normalized) -> dir(workspace) to normalized.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         forWrite -> null
@@ -370,7 +370,7 @@ class AndroidSandbox internal constructor(
 
     fun uploadCheck(key: WorkspaceKey, sandboxPath: String): WorkspacePathCheck = uploadCheck(key.wire, sandboxPath)
 
-    /** Path check for web_upload: Only ordinary documents that pass through the area; skills catalogue and outside the area are considered to be crossing the border. */
+    /** web_upload Path Check: Only accepts ordinary files in this workspace that pass the threshold; Skill catalogs and outside the work area are considered crossing the line. */
     fun uploadCheck(workspace: String, sandboxPath: String): WorkspacePathCheck {
         hostPath(workspace, sandboxPath, forWrite = true) ?: return WorkspacePathCheck.Outside
         val n = SandboxPaths.normalize(sandboxPath) ?: return WorkspacePathCheck.Outside
@@ -384,8 +384,8 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * [file] has been checked by ShareRules by workspace; it is opened once through the gateway when exporting (the root directory is the workspace where it is located), and the amount is calculated based on the size of the handle.
-     * Copies also read from this handle. Unexpected errors are only recorded on the ULTRON-PRO side, and only the error code and a sentence are handed over, without the private path of ULTRON-PRO.
+     * [file] Has been checked by ShareRules by workspace; When exporting, open once through the gate (the root directory is the workspace it belongs to), and the amount is calculated according to the size on the handle.
+     * Copy also read from this handle. Unexpected errors are only credited to ULTRON-PRO; only the error code and a sentence are handed over, without the ULTRON-PRO private path.
      */
     override suspend fun share(file: File, name: String, download: Boolean): String {
         val keep = keeper.takeIf { !download }
@@ -418,7 +418,7 @@ class AndroidSandbox internal constructor(
         else -> e
     }
 
-    /** The relative path between the workspace directory where the file is located (the first level under work/) and the workspace; it is null if it is not in any workspace. */
+    /** The workspace directory where the file is located (the first level under work/) and the relative path within the workspace; Not null in any workspace. */
     private fun workspaceOf(file: File): Pair<File, String>? {
         val work = dirs.work.canonicalFile
         val rel = file.canonicalFile.toRelativeString(work).takeIf { !it.startsWith("..") && it.isNotEmpty() && !File(it).isAbsolute } ?: return null
@@ -431,13 +431,13 @@ class AndroidSandbox internal constructor(
     fun workspaceBytes(key: WorkspaceKey): Long = workspaceBytes(key.wire)
 
     /**
-     * Can this workspace still accommodate [incoming] bytes: The mobile phone should leave at least [Attachments.MIN_FREE], and the workspace should not exceed the current level ([workspaceMaxBytes]).
-     * Channel pictures and files sent from the computer will be judged according to the margin; the size of a single file is governed by their respective quotas.
+     * Can this workspace still hold [incoming] bytes: The phone should at least keep [Attachments.MIN_FREE], and the workspace must not exceed the current level ([workspaceMaxBytes]).
+     * Channel images and files sent from computers are judged by this platform; The size of each file is managed by its respective quota.
      */
     fun hasRoom(key: WorkspaceKey, incoming: Long = 0): Boolean =
         freeBytes() - incoming >= Attachments.MIN_FREE && workspaceBytes(key) + incoming <= workspaceMaxBytes()
 
-    /** Accumulate without following the link; cache for one minute, and will be invalidated after the command is run in this workspace. */
+    /** Accumulate without following links; Cache for one minute; this workspace will expire after running the command. */
     override fun workspaceBytes(workspace: String): Long {
         val ws = dir(workspace)
         val cacheKey = ws.name
@@ -448,7 +448,7 @@ class AndroidSandbox internal constructor(
         return bytes
     }
 
-    /** Create a new file in .ultronpro/ via the gateway (does not overwrite the existing one); throws when .ultronpro is replaced by a link, etc., without writing anything. */
+    /** Create a new post in .ultronpro/ via the gateway (without overwriting existing ones); .ultronpro is replaced with a link, etc., thrown out without writing anything. */
     @Synchronized
     override fun saveOutput(workspace: String, text: String): String {
         val root = dir(workspace).apply { mkdirs() }
@@ -466,7 +466,7 @@ class AndroidSandbox internal constructor(
         throw IOException("cannot save output: too many files")
     }
 
-    /** Read the list packaged with the app: the commands in the sandbox can be changed, so you can’t believe it. */
+    /** Read the checklist bundled with the app: the command in the sandbox can be changed, but you can't trust it. */
     override fun scriptManifest(skillPath: String): List<ScriptEntry> {
         val bytes = skillFiles()["$skillPath/scripts/manifest.json"] ?: return emptyList()
         return ScriptManifest.parse(bytes.toString(Charsets.UTF_8))
@@ -478,7 +478,7 @@ class AndroidSandbox internal constructor(
 
     private val bundledClient: ByteArray? by lazy(clientScript)
 
-    /** The installed root filesystem version may not have changed, but the bridge client in the APK has been updated. */
+    /** The installed root file system version may not have changed, but the bridge client in the APK has been updated. */
     private fun syncClientScript() {
         val expected = bundledClient ?: return
         val rel = "usr/local/bin/ultronpro"
@@ -496,13 +496,13 @@ class AndroidSandbox internal constructor(
         return withContext(Dispatchers.IO) { SkillsSync.matches(dirs, rel, expected) }
     }
 
-    /** `ultronpro share` and share_file follow the same set of path rules. */
+    /** `ultronpro share` follows the same path rules as share_file. */
     private fun bridgeFor(workspace: String, network: Boolean, onProgress: (String) -> Unit, phone: PhoneCommandHandler?): SandboxBridge {
         return SandboxBridge(
         onProgress = onProgress,
         onShare = { path, name ->
             val (f, n) = withContext(Dispatchers.IO) { ShareRules.check(this@AndroidSandbox, workspace, path, name) }
-            // `ultronpro share` saved to Download /ULTRON-PRO, as usual
+            // `ultronpro share` Still save to "Download/ULTRON-PRO" (scripts and skills are written here)
             share(f, n, download = true)
         },
         info = {
@@ -513,23 +513,23 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * The launcher timeout exit code is 124, but the command itself may also exit with 124, and the launcher does not mark it otherwise.
-     * Therefore, only 124 that runs out of the time limit (leaving [TIMEOUT_SLACK_MS] margin) is considered a timeout; those that exit with 124 in advance will be counted as the actual exit code of the command.
+     * The initiator's timeout exit code is 124, but commands may also exit with 124 without marking it separately.
+     * So only 124 that has reached the full time limit (leaving [TIMEOUT_SLACK_MS] margin) counts as timeout; Exit code for the calculated command with 124 in advance.
      */
     internal fun launcherTimedOut(exitCode: Int, durationMs: Long, timeoutSec: Int): Boolean =
         exitCode == EXIT_TIMEOUT && durationMs >= timeoutSec * 1000L - TIMEOUT_SLACK_MS
 
     /**
-     * The starter is sending 255 from PRoot and there is no output in any line: PRoot failed to run the command (the loader /execKT failed) and then back off
-     * Not command yourself to exit 255 (the kind that will output, or at least run a simple command such as `echo`). When the command is really exit 255 and there is no output
-     * It's a little bit more like a startup failure, but it's a lot closer to the truth than a "order-out code" for a start-up failure.
+     * The launcher relays PRoot's 255 as is and outputs no line: PRoot fails to run the command (loader/exec fails) and then reverts.
+     * Not the command itself exit 255 (the kind that outputs or at least runs simple commands like [[[0]]). When the command truly exits 255 and no output
+     * It will also be considered a failed startup, but that is closer to the truth and better to remedy than reporting the failure as "Command Exit Code 255."
      */
     internal fun launcherFailedToStart(exitCode: Int, output: String): Boolean =
         exitCode == EXIT_START_FAILED && output.isBlank()
 
     private fun standIns(): List<String> = dirs.procStandIns.list()?.sorted().orEmpty()
 
-    /** When connecting to the Internet, write the DNS of the current network into the root file system: replace the entire file through the gateway (the commands in the root file system can be changed, but the original links are only replaced). */
+    /** When connecting to the network, write the current network's DNS into the root file system: replace the entire copy at the gateway (commands in the root file system can be changed; the original link is just replaced). */
     private fun writeResolvConf() {
         val servers = runCatching(dnsServers).getOrNull().orEmpty().ifEmpty { FALLBACK_DNS }
         files.replace(dirs.rootfs, "etc/resolv.conf", servers.joinToString("") { "nameserver $it\n" }.toByteArray())
@@ -561,16 +561,16 @@ class AndroidSandbox internal constructor(
         }
 
         /**
-         * Start() on the dedicated thread, and the rest on the IO thread: read output (upper limit 1 MB), etc. to end. If [limitMs] is reached and the game is still not over, kill by force.
-         * When canceling the coroutine, first SIGTERM (the launcher clears the entire process tree after receiving it), and then SIGKILL after [DESTROY_GRACE_MS].
+         * Start () on the dedicated thread, and end on the IO thread: read output (up to 1 MB), etc. If it still doesn't end at [limitMs], then kill aggressively.
+         * When canceling a coroutine, first SIGTERM (after the initiator receives it, it clears the entire process tree), and after [DESTROY_GRACE_MS], it still processes SIGKILL.
          */
         internal suspend fun launch(
             cmd: List<String>, env: Map<String, String>, limitMs: Long,
             start: (ProcessBuilder) -> Process = ProcessBuilder::start,
         ): ProcOutcome {
             val begin = System.nanoTime()
-            // The start is not canceled. withContext will lose the result if it is cancelled when it is returned to the original program
-            // So the process is written down in the block: lost results and know who to kill
+            // The startup itself cannot be canceled. withContext discards the result if canceled when returning the result to the original coroutine,
+            // So the process is recorded in blocks: even if you lose the result, you know who to kill
             var started: Process? = null
             try {
                 withContext(launcherThread + NonCancellable) {
@@ -581,19 +581,19 @@ class AndroidSandbox internal constructor(
                 throw e
             }
             val p = started!!
-            // Read output with normal thread: blocked read cannot be cancelled, and cancel will be kept waiting in the co-ordinated process
+            // Read output with a regular thread: blocked reads cannot be canceled; placing them in a coroutine will keep canceling waiting continuously
             val collector = OutputCollector(ProcRunner.OUTPUT_LIMIT)
             val reader = thread(isDaemon = true, name = "ultronpro-sandbox-output") { runCatching { p.inputStream.use(collector::drain) } }
             try {
-                // The start-up period has been canceled: throw it here, kill the process just started by the next catch
+                // Cancelled during startup: thrown here, the catch below kills the newly started process
                 currentCoroutineContext().ensureActive()
                 p.outputStream.close()
                 val finished = runInterruptible(Dispatchers.IO) { p.waitFor(limitMs, TimeUnit.MILLISECONDS) }
                 if (!finished) p.destroyForcibly()
                 val code = runInterruptible(Dispatchers.IO) { p.waitFor() }
-                // The whole process tree was cleared before the launcher exited at normal times, and the pipe was shut; if there were future generations who held the pipe, there was no limit to the same
+                // Under normal circumstances, before the initiator exits, the entire process tree is cleared, and the pipeline is closed; If there are still descendants occupying the pipeline, don't wait indefinitely
                 runInterruptible(Dispatchers.IO) { reader.join(READER_GRACE_MS) }
-                // And the next generation is in the pipeline: turn off our end and the readout is over
+                // And the descendants occupy the pipeline: shut down our end, and the read thread ends
                 if (reader.isAlive) runCatching { p.inputStream.close() }
                 val (bytes, dropped) = collector.snapshot()
                 return ProcOutcome(code, bytes, dropped, !finished, (System.nanoTime() - begin) / 1_000_000)
@@ -603,7 +603,7 @@ class AndroidSandbox internal constructor(
             }
         }
 
-        /** First SIGTERM (the launcher clears the entire process tree after receiving it), [DESTROY_GRACE_MS] and then SIGKILL. */
+        /** First, SIGTERM (after the initiator receives it, it clears the entire process tree), [DESTROY_GRACE_MS], and then continues to execute SIGKILL. */
         private fun abandon(p: Process) {
             p.destroy()
             reapAsync(p, "ultronpro-sandbox-reaper")
@@ -611,7 +611,7 @@ class AndroidSandbox internal constructor(
     }
 }
 
-/** ProcessBuilder of the sandbox process: only use [env] for environment variables (does not inherit from ULTRON-PRO); when [mergeStderr] is true, standard error will be merged into standard output. */
+/** Sandbox process's ProcessBuilder: environment variables only use [env] (does not inherit ULTRON-PRO); [mergeStderr] is a standard error when true, parallel standard output. */
 private fun sandboxProcess(cmd: List<String>, env: Map<String, String>, mergeStderr: Boolean): ProcessBuilder =
     ProcessBuilder(cmd).redirectErrorStream(mergeStderr).apply {
         environment().clear()
@@ -619,8 +619,8 @@ private fun sandboxProcess(cmd: List<String>, env: Map<String, String>, mergeStd
     }
 
 /**
- * Start a new daemon thread [name] to check: [DESTROY_GRACE_MS]. If [p] has not retreated, SIGKILL, and then (regardless of success or failure) call [after].
- * Do not send SIGTERM: the caller decides the order (the terminal must first set up the cover and then destroy).
+ * Start a new daemon thread [name] as a backup: [[DESTROY_GRACE_MS] and before [p] has not quit, SIGKILL, then (regardless of success or failure) set [after].
+ * No SIGTERM: the caller decides the order (the terminal must be backed before destroying).
  */
 private fun reapAsync(p: Process, name: String, after: () -> Unit = {}) {
     thread(isDaemon = true, name = name) {
@@ -632,7 +632,7 @@ private fun reapAsync(p: Process, name: String, after: () -> Unit = {}) {
     }
 }
 
-/** First SIGTERM the launcher (it will clear the entire process tree), then SIGKILL if [DESTROY_GRACE_MS] does not exit; block until the process is gone. */
+/** First, SIGTERM initiator (it will clear the entire process tree), and if you don't exit inside [DESTROY_GRACE_MS], SIGKILL is executed; Blocking until the process is gone. */
 private fun stopNow(p: Process) {
     runCatching { p.outputStream.close() }
     p.destroy()
@@ -642,7 +642,7 @@ private fun stopNow(p: Process) {
     }
 }
 
-/** The resident process of [AndroidSandbox.openProcess]: When shutting down, first SIGTERM the launcher (it will clear the entire process tree), then SIGKILL, and return the lease. */
+/** [AndroidSandbox.openProcess] persistent process: When shutting down, first use the SIGTERM launcher (which clears the entire process tree), then backend SIGKILL and return the lease. */
 private class SandboxProcessHandle(
     private val process: Process,
     private val lease: com.wangzan101.ultronpro.core.workspace.SandboxTree.Lease,
@@ -657,14 +657,14 @@ private class SandboxProcessHandle(
     override fun close() {
         runCatching { process.outputStream.close() }
         runCatching { process.destroy() }
-        // Process tree is clean before lease is returned: it should not be hit by a replacement (replacement will take over, process will stop on its own, not here)
+        // Only return the lease after the process tree is completely removed: processes still writing workspaces should not run into resets (resets will be recalled first, then the process will stop itself, no need to wait here).
         reapAsync(process, "ultronpro-sandbox-stdio-reaper") { lease.close() }
         runCatching { process.inputStream.close() }
         runCatching { process.errorStream.close() }
     }
 }
 
-/** When closing, first SIGTERM the launcher, then SIGKILL. The waiting thread hands back the lease after the process exits. */
+/** When closing, first run the SIGTERM launcher, then use SIGKILL as a backup. Wait for the thread to return the lease after the process exits. */
 private class SandboxShellHandle(
     private val process: Process,
     override val exited: Deferred<Int>,

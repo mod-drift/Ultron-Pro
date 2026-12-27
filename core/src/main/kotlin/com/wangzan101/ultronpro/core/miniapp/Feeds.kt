@@ -15,28 +15,28 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.ZoneId
 
 /**
- * A data source hit by a notification: [params] is the value obtained by fill plus regular expression; when [complete] is true, all the required parameters of the then action are available.
- * [missing] means that there is no value in the column collected by insert, and there is no default value (both required and optional): when writing ai, it will be filled in by the lightweight model, otherwise it will always be empty when written.
+ * A data source in a notification hit: [params] is the value obtained by filling plus regular regex; [complete] is true, all the required parameters for the then action are now available.
+ * [missing] means the column received by insert has no value or default value (both required and optional): when writing AI, the lightweight model fills in it; otherwise, it will always be empty.
  */
 data class NoticeHit(val feed: FeedDecl, val params: JsonObject, val complete: Boolean, val missing: List<String> = emptyList())
 
 /**
- * Core rules of data sources (design draft §9): Timing and web page conditions become a common plan ([trigger]), which is handled by unattended Run [goal];
- * The notification selects the data source and takes the parameters according to the package name and regular expression ([matchNotice]). If the regular expression is not taken, use the lightweight model to extract ([extractPrompt], [parseExtract]).
- * Scheduling, monitoring notifications, and actual writing are done in the App.
+ * Core rules for data sources (Design Draft §9): Timed and webpage conditions become a regular plan ([trigger]), handled by an unattended run [[goal];
+ * The notification selects data sources and retrieves parameters ([[matchNotice]) by package name and regex; when regex is not selected, a lightweight model is used to extract ([[extractPrompt], [parseExtract]).
+ * Scheduling, listening for notifications, and actually writing to the app side.
  */
 object Feeds {
-    // Counting the place mark for fixed closing, not in the template
+    // Marks used to secure space during fixed finishing will not appear in the template
     private const val MARK = "\u0000"
 
     /**
-     * Start a scheduled or web page conditional data source schedule plan: spell the goal with [goal], and the source is recorded as the user (the switch is dialed by the user).
-     * Take your little app. [appId] and data sources id. Schedule page "Becoming <Name>* By App Press miniappId The name is now checked, the name is changed, so there are no names.
+     * Start a scheduled schedule for scheduling or web page conditional data source times: Goal is set with [goal], with the source set as the user (the switch is set by the user).
+     * Include the affiliated mini-application [appId] and the data source ID. On the plan page <Name>'belongs to', the app searches the name by pressing miniappId, and after renaming, it is still correct, so the name is not saved here.
      *
-     * Timing: If dailyAt is written, it will be repeated according to the local time of [zone] (weekdays limits the days of the week, empty means every day), otherwise it will be repeated according to the interval of everyMinutes.
-     * The first time is after [nowMs] an interval; when both are written, dailyAt takes precedence (scheduling can only be one repetition).
-     * Web page conditions: Check the condition at everyMinutes interval, and do it every time it is satisfied ([ConditionNotify.EachTimeMet]), each time it is a new value.
-     * The notification class is not scheduled, and an IllegalArgumentException will be thrown when passed in.
+     * Timer: If dailyAt is written, repeat the local hour of [zone] (weekdays specifies the day of the week, empty means daily); otherwise, set the interval to everyMinutes.
+     * The first time after [nowMs] interval; Both are written according to dailyAt (the plan can only be a repetition).
+     * Webpage condition: Check the condition every time the condition is met ([ConditionNotify.EachTimeMet]), each time a new value is set.
+     * The notification class does not schedule a plan and throws an IllegalArgumentException.
      */
     fun trigger(appId: String, feed: FeedDecl, threadId: String, id: String, nowMs: Long, zone: ZoneId): TriggerDefinition {
         val base = TriggerDefinition(id = id, threadId = threadId, goal = goal(appId, feed), nextAtMs = nowMs,
@@ -65,8 +65,8 @@ object Feeds {
     }
 
     /**
-     * The goal to be achieved by unattended Run: the goal written by the data source plus a fixed ending (`miniapp.feed_goal`),
-     * After it is obtained, it is written through the then action of [appId] adjusted by miniapp_run. If it cannot be obtained, the reason will be explained and no writing will be done.
+     * The goal of an unattended run is to be set as the goal written in the data source plus a fixed ending sentence (`miniapp.feed_goal`),
+     * After retrieving it, it is written by the miniapp_run action with the then action of the [appId]; if it cannot be retrieved, the reason is explained and not written.
      */
     fun goal(appId: String, feed: FeedDecl): String {
         val own = requireNotNull(feed.goal?.takeIf { it.isNotBlank() }) { "feed ${feed.id} has no goal" }
@@ -74,8 +74,8 @@ object Feeds {
     }
 
     /**
-     * goal: remove the fixed end of [goal] (`miniapp.feed_goal`, English, with small applications, id, not user);
-     * Return as is without this ending. The beginning of the ending is calculated according to the template (the three placeholders are replaced by marks, and the section between the first and second marks is taken). If the template is changed, it will also change.
+     * Data source: goal: remove the fixed ending [goal] (`miniapp.feed_goal`, English with the mini app ID, if not the user);
+     * Return as is, without this ending. The beginning of the ending is calculated according to the template (three place occupancies replaced with marks, taking the segment between the first and second marks). The template changes accordingly.
      */
     fun ownGoal(text: String): String {
         val ending = Feedback.format("miniapp.feed_goal", "goal" to MARK, "id" to MARK, "then" to MARK)
@@ -84,8 +84,8 @@ object Feeds {
     }
 
     /**
-     * The sentence that the data source Run shows to people in the dialogue and notification: If the [goal] of the data source in [manifest] is exactly [text], use its name;
-     * If it cannot be found (the list cannot be read, there is no such item, and the name is blank), use its own goal ([ownGoal]). If [text] is not the target of the data source, it will be null, and the original text will still be displayed.
+     * The data source Run is shown in conversations or notifications: [manifest] which data source's [goal] is exactly [[text], so use its name;
+     * If you can't find it (list can't be read, this item no longer exists, or blank name), use its own goal([[ownGoal]). [text] If the target is not a data source, it is null and displays the original text as usual.
      */
     fun runTitle(appId: String, manifest: MiniAppManifest?, text: String): String? {
         manifest?.feeds?.firstOrNull { f -> runCatching { goal(appId, f) }.getOrNull() == text }
@@ -94,9 +94,9 @@ object Feeds {
     }
 
     /**
-     * The title of the plan page for people to see: the data source of this plan is your own name ([FeedDecl.title]). The goal saved in the plan is for Run when no one is present.
-     * Take it. `miniapp.feed_goal` Fixed end-of-pipe and small applications id, not to be seen; " <Name>The project is being implemented in the country.
-     * If it is not a data source plan, [manifest] cannot be read, or this data source is no longer in the list (or the name is blank), it will be null, and the caller will still display the goal.
+     * The title shown on the plan page: List the data source of this plan under your own name ([FeedDecl.title]). The planned goals are for runs, which no one is present,
+     * Carrying a fixed ending of `miniapp.feed_goal` and a mini app ID, not showing it to others; "Belongs to<Name>" is marked separately on the project page.
+     * If a plan is not a data source, [manifest] cannot be read, or the data source is no longer in the list (or the name is blank), it is null, and the caller will display the goal as usual.
      */
     fun planTitle(plan: TriggerDefinition, manifest: MiniAppManifest?): String? {
         val feedId = plan.miniappFeed ?: return null
@@ -105,27 +105,27 @@ object Feeds {
     }
 
     /**
-     * Which notification data sources in [manifest] are hit by a notification (package name [pkg], text [text]); only look at the ones with notification.
-     * Whether it is enabled or not ([FeedState.enabled]) is screened by the caller first, and is ignored here.
+     * A notification (package name [pkg], body [[text]) hits which notification data sources in [manifest]; Just look at the few messages with notifications,
+     * Whether to open or not ([FeedState.enabled]) is first filtered by the caller, ignored here.
      *
-     * Package name: User-bound [FeedState.apps] takes priority (apps in the list are binding items and are cleared when exporting). If they are not bound, apps written in the list will be counted. If both sides are empty, all packages will be counted.
-     * Text: match uses Kotlin regular rules to find the first match (the entire paragraph is not required to match). If there is no match, it is not considered a hit.
-     * Parameters: Put fill (default value and fixed value) first, and then cover it with the value (all strings) obtained from the regular named group; groups that do not participate in the matching will not be covered.
-     * Only the columns collected by the then action are taken. Other named groups are only used for positioning (such as the last number of the card number) and do not enter parameters.
-     * [NoticeHit.complete]: The required parameters of the then action are all present and are not null or blank; [NoticeHit.missing]: The missing columns (see [gaps]).
+     * Package name: User-bound [FeedState.apps] takes priority (apps in the list are bound items and cleared during export). If not bound, apps written in the list are empty, and if both sides are empty, all packages are counted.
+     * Main text: match. Use Kotlin regex to find the first match (no full segment required). If you don't match, it doesn't count as a hit.
+     * Parameters: first place fill (default and fixed values), then overwrite the values obtained from the regular naming group (all strings); Groups not involved in matching are not covered.
+     * Only columns received by the then action are selected; other naming groups are only used for positioning (such as card numbers and ending numbers), without entering parameters.
+     * [NoticeHit.complete]: The required parameters for the then action are all present and are not null or blank; [NoticeHit.missing]: Columns still missing (see [gaps]).
      */
     fun matchNotice(feeds: List<Pair<FeedDecl, FeedState>>, pkg: String, text: String, manifest: MiniAppManifest): List<NoticeHit> =
         feeds.mapNotNull { (feed, state) ->
             val on = feed.on.notification ?: return@mapNotNull null
             val apps = state.apps.ifEmpty { on.apps }
             if (apps.isNotEmpty() && pkg !in apps) return@mapNotNull null
-            // Checking the list has rejected the bad rule; if you're not in, you're dead
+            // Checklist checks reject bad regex entries; If it slips in, just consider it a missed miss
             val match = runCatching { Regex(on.match) }.getOrNull()?.find(text) ?: return@mapNotNull null
             val action = manifest.actions[feed.then]
             val accepted = action?.let { acceptedColumns(it, manifest) }.orEmpty().toSet()
             val params = LinkedHashMap<String, JsonElement>(feed.fill)
-            // Only then Lines for action:`End sign.(?<card>\d{4})` Such groups that help locate are not parameters and handing over to action is rejected as unknown parameters.
-            // The group name is taken from the original text, and the character type is not available for the name of the wrong scan. Skip
+            // Only accept columns accepted by the then action: 'Trailing columns (?<card>). \d{4})` Groups that help locate are not parameters and will be rejected as unknown parameters for the entire time.
+            // Group names are scanned from the regular text; names like `(?<x>` in character classes cannot be retrieved and skipped
             groupNames(on.match).filter { it in accepted }.forEach { name ->
                 runCatching { match.groups[name] }.getOrNull()?.let { params[name] = JsonPrimitive(it.value) }
             }
@@ -134,8 +134,8 @@ object Feeds {
         }
 
     /**
-     * Regular prompts for lightweight models are not taken all the time (`roles/miniapp_extract.md`): List the parameters received by the then action [action], their respective column types, and which ones are required.
-     * The notification text [text] is packaged in `<untrusted source="notification">`, which requires only one JSON object to be output.
+     * Prompt for lightweight models without regex (`roles/miniapp_extract.md`): List the parameters accepted by the then action [action], their respective column types, and which are required,
+     * The notification body [text] is wrapped in `<untrusted source="notification">`, requiring output of only one JSON object.
      */
     fun extractPrompt(action: ActionDecl, manifest: MiniAppManifest, text: String): String {
         val table = action.table?.let { manifest.tables[it] }
@@ -152,12 +152,12 @@ object Feeds {
         return Prompts.fill(Prompts.role("miniapp_extract"), mapOf("fields" to fields, "notice" to Untrusted.wrap(text, "notification")))
     }
 
-    /** The first JSON object in the lightweight model response (may be wrapped in a description or code block); null if not. */
+    /** The first JSON object in the lightweight model replies (possibly wrapped in instructions or code blocks); Not null. */
     fun parseExtract(reply: String): JsonObject? = firstJsonObject(reply)
 
     /**
-     * Use the [extracted] extracted from the lightweight model to fill in the missing parameters of [hit], recalculate [NoticeHit.complete] and [NoticeHit.missing]: only fill in those that are not yet available (or null, blank),
-     * Regular fetching and fill will not be covered; only the columns collected by the then action will be collected, and the extra keys provided by the model will be discarded (the handover action will be rejected as unknown parameters).
+     * Use the lightweight model to fill in the missing parameters of [[extracted] and [hit], recalculate [NoticeHit.complete] and [NoticeHit.missing]: only fill in what is not yet (or null, blank),
+     * The regex and fill are not covered; Only accept columns from the then action; discard any extra keys given by the model (if given to the action, it will be rejected as an unknown parameter in the entire time).
      */
     fun fillExtracted(hit: NoticeHit, extracted: JsonObject, manifest: MiniAppManifest): NoticeHit {
         val action = manifest.actions[hit.feed.then] ?: return hit
@@ -172,8 +172,8 @@ object Feeds {
     }
 
     /**
-     * Missing columns: There are no values or default values in the columns collected by insert. update does not count (columns not given will not be changed), delete only needs `_id`,
-     * Only see [NoticeHit.complete] for these two types.
+     * Missing columns: insert The accepted column has no value, and no default values. update does not count (columns not given are not modified), delete only requires `_id`,
+     * These two only look at [NoticeHit.complete].
      */
     private fun gaps(action: ActionDecl, manifest: MiniAppManifest, params: Map<String, JsonElement>): List<String> {
         if (action.kind != ActionKind.insert) return emptyList()
@@ -181,12 +181,12 @@ object Feeds {
         return acceptedColumns(action, manifest).filter { col -> !present(params[col]) && columns[col]?.default == null }
     }
 
-    /** Name group in regular `(?<Name>`；Java The group name can only be the letter number starting with the letter. The front is a back slash. `\(` It's literally a brackets, not counting. */
+    /** Naming groups in regular terms '<Name>(? `; Java group names can only be alphanumeric letters. The backslash `\(` before it is a literal parenthesis and does not count. */
     internal fun groupNames(pattern: String): List<String> = GROUP_NAME.findAll(pattern).map { it.groupValues[1] }.distinct().toList()
 
     private val GROUP_NAME = Regex("(?<!\\\\)\\(\\?<([a-zA-Z][a-zA-Z0-9]*)>")
 
-    /** Which columns are included in the write action: insert and update are params (columns of the entire table when not written), and delete does not include columns. */
+    /** Which columns are included in write operations: insert and update are params (columns in the entire table when not written), delete does not accept columns. */
     internal fun acceptedColumns(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
         ActionKind.insert, ActionKind.update ->
             action.params ?: action.table?.let { manifest.tables[it] }?.columns?.keys?.toList().orEmpty()
@@ -194,8 +194,8 @@ object Feeds {
     }
 
     /**
-     * Parameters that will be rejected if not given are consistent with the action engine: insert is a required column in the table and has no default value, update and delete require `_id`;
-     * There are no other types of write actions that the data source can accept.
+     * Parameters that are rejected if not given, same as the action engine: insert is a required column with no default value; update and delete require `_id`;
+     * Other types are not data sources that can be written or not.
      */
     internal fun requiredParams(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
         ActionKind.insert -> action.table?.let { manifest.tables[it] }?.columns.orEmpty()

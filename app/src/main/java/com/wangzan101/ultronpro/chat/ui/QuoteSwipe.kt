@@ -38,7 +38,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Usually referenced after sliding over 88dp. Try to leave 8dp when the short answer is against the starting edge and let go. All distances are calculated in dp. */
+/** Usually referenced only after sliding past 88dp. Short answer: When close to the starting edge, try to leave 8 DP and let go. All distances are calculated in dp. */
 internal class QuoteSwipe(room: Float) {
     private val threshold = (room - 8f).coerceIn(36f, 88f)
     val travelAtThreshold = minOf(60f, threshold)
@@ -48,7 +48,7 @@ internal class QuoteSwipe(room: Float) {
         private set
     private var signalled = false
 
-    /** Dragging back within the threshold will immediately remove the highlight, and it can still be referenced if it goes beyond it, but it will only vibrate once from the time it is pressed to the time it is released. */
+    /** Drag back within the threshold to immediately retract the highlight; if you cross it again, you can still reference, but press and release each time only once to vibrate. */
     fun update(distance: Float, released: Boolean): Boolean {
         progress = (distance / threshold).coerceIn(0f, 2f)
         shouldQuote = released && progress >= 1f
@@ -58,7 +58,7 @@ internal class QuoteSwipe(room: Float) {
     }
 }
 
-/** Inverse to sidebar. Only the drawn content is moved, the pressed position and the anchor point of the long-pressed menu remain in place. */
+/** And the sidebar is reversed. Only move the drawing content; the position of the press and the anchor point of the long-press menu remain in place. */
 @Composable
 internal fun Modifier.swipeToQuote(
     host: MessageMenuHost,
@@ -74,7 +74,7 @@ internal fun Modifier.swipeToQuote(
     val reduceMotion = UltronProTheme.reduceMotion
     val colors = UltronProTheme.colors
     val icon = rememberVectorPainter(UltronProIcons.Quote)
-    // The same message is re-engineered by simply updating the loose-hand backsliding, dragging and rebuffing. key will be reused when you switch to dialogue, distinguished by host.
+    // When reorganizing the same message, only release, pullback, drag and bounce are updated, and then continued. When switching conversations, the row key is reused and distinguished by the host.
     val latestQuote by rememberUpdatedState(onQuote)
     var progress by remember(host, key, direction, reduceMotion) { mutableFloatStateOf(0f) }
     var travel by remember { mutableFloatStateOf(0f) }
@@ -85,7 +85,7 @@ internal fun Modifier.swipeToQuote(
         coroutineScope {
             var rebound: Job? = null
             awaitEachGesture {
-                // Press the long-pressed consumption. You can still process the inner-scrolled code blocks, tables, etc.
+                // Long press to check and then press to check if you want to press down. When moving, the inner layers still have the code blocks, tables, and so on processed first.
                 val down = awaitFirstDown(requireUnconsumed = false)
                 if (down.type != PointerType.Touch) return@awaitEachGesture
                 val x = bounds.value.left + down.position.x
@@ -136,7 +136,7 @@ internal fun Modifier.swipeToQuote(
             drawContent()
             return@drawWithContent
         }
-        // Only a small part of the target is given after the target is met. The arrows that are the subject of the long answer are close to the pointer and do not run outside the screen.
+        // After reaching the standard, only a short section was conceded. The arrow for long answers stays close to the falling finger and won't run off the screen.
         val shift = minOf(size.width, travel * minOf(p, 1f) + 12.dp.toPx() * maxOf(0f, p - 1f))
         val radius = minOf(16.dp.toPx(), size.height / 2)
         val x = if (sign < 0) size.width - shift / 2 else shift / 2

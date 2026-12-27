@@ -39,14 +39,14 @@ data class RunNotes(
 )
 
 /**
- * The request for "Memory and Skills" (see on the result card): [draftId] is a draft of skills to be read
+ * Open the request for "Memory and Skills" (click "Look" on the result card): [draftId] is the draft skill you want to see;
  * [import] is a skill file shared by the system. When you come in, open the import page to preview it.
  */
 data class MemoryOpen(val draftId: String? = null, val import: com.wangzan101.ultronpro.skills.ui.SkillImportRequest? = null)
 
 /**
- * Memory storage, personal skills, switch and result card prompts. Created by App and given by [Owner]: several parallel tasks share the same [MemoryStore],
- * Writes serially by its own lock. The first time it is accessed, the disk will be read and decrypted, so do not adjust it on the main thread.
+ * Memory storage, personal skills, switch and outcome card prompts. Created by App, given by [Owner]: several parallel tasks share the same [MemoryStore],
+ * Writes are serialized by its own lock. The first time it is accessed, the disk will be read and decrypted, so do not adjust it on the main thread.
  */
 class MemoryRuntime(context: Context) {
     private val app = context.applicationContext
@@ -60,11 +60,11 @@ class MemoryRuntime(context: Context) {
     private var taskMemoryFile: TaskMemoryFile? = null
     private var taskMemory: TaskMemoryStore? = null
 
-    /** The learning after the task ends is run here: it will not be canceled when the service exits. */
+    /** The learning after the task ends is run here: it is not canceled when the service exits. */
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _notes = MutableStateFlow<Map<String, RunNotes>>(emptyMap())
-    /** Run number → Prompt; the interface is displayed under the result card accordingly. */
+    /** Run number → Prompt; the interface is displayed under the results card accordingly. */
     val notes: StateFlow<Map<String, RunNotes>> = _notes.asStateFlow()
 
     private val _open = MutableStateFlow<MemoryOpen?>(null)
@@ -75,7 +75,7 @@ class MemoryRuntime(context: Context) {
     fun publish(n: RunNotes) = _notes.update { it + (n.runId to n) }
 
     /**
-     * Memorize entries and get prompt text for result cards. When accessing for the first time, the disk is read and decrypted in the background, and it is empty before reading;
+     * Memorize the items and give the prompt text to the result card. When accessing for the first time, the disk is read and decrypted in the background, and it is empty before reading;
      * Then follow the storage changes.
      */
     fun items(): StateFlow<List<MemoryItem>> {
@@ -111,12 +111,12 @@ class MemoryRuntime(context: Context) {
         taskMemory ?: TaskMemoryStore(taskMemoryFile(), System::currentTimeMillis, { UUID.randomUUID().toString() }).also { taskMemory = it }
 
     /**
-     * "All clear": memory, remaining bad documents, personal skills and drafts are deleted and memory keys are rebuilt; the reminder in the conversation is removed.
+     * "Clear All": Memories, bad saved files, personal skills and drafts are all deleted, and the memory key is rebuilt; memory prompts in conversations are also removed.
      * The skill directory of the sandbox is synchronized for the last time, and the scripts and reference materials for imported skills are not left in it; the caller is placed on the background thread.
      */
     fun wipeAll() {
         wipeFiles()
-        // Without locking this object, wait: sync permission to have a sandbox catalogue, and other tasks during the period of time, take memories and personal skills
+        // Don't wait while holding the lock of this object: synchronization requires the permission of the sandbox directory, and while waiting, other tasks must obtain memory and personal skills.
         runCatching { runBlocking { SkillsSync.sync(SandboxDirs(app)) { SandboxState.get(app).status.value is SandboxStatus.Ready } } }
             .onFailure { UltronProLog.w(TAG, "skill sync after clearing everything failed", it) }
     }
@@ -133,14 +133,14 @@ class MemoryRuntime(context: Context) {
         _notes.update { m -> m.mapValues { (_, n) -> n.copy(skillNotes = emptyList()) } }
     }
 
-    /** Deleted these memories ([ids] is null = all): they are no longer mentioned in result cards and conversation files. */
+    /** These memories are deleted ([ids] is null = all): they are no longer mentioned in result cards and dialogue files. */
     fun stripMemory(ids: Set<String>?) {
         fun keep(id: String) = ids != null && id !in ids
         _notes.update { m -> m.mapValues { (_, n) -> n.copy(memoryNotes = n.memoryNotes.filter { keep(it.memoryId) }, usedMemory = n.usedMemory.filter(::keep)) } }
         runCatching { ConversationStore.shared(app).stripMemory(ids) }
     }
 
-    /** Gives the Application in the process. */
+    /** Give the application in the process. */
     interface Owner {
         val memory: MemoryRuntime
     }

@@ -11,11 +11,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The small application port for a task: exactly the same as [base]. In addition, after saving a small application ([SaveOutcome.Saved]), I wrote a batch of small applications.
- * （[ActionResult.Wrote]I'll be back later. [onMark], the dialogue page draws a small application card below the answer round, "Remembered<Name> · The line is cancelled.
- * In the tool results, run does not contain the mini-application number, and the name is checked by [nameOf] by number (read registration, the caller is already in the background thread); the number cannot be found.
+ * The small application port used for a task: exactly the same as [base]. In addition, I saved a small application ([SaveOutcome.Saved]) and wrote a batch of small applications into it.
+ * ([ActionResult.Wrote]) and then call back [onMark]. On the dialogue page, draw a small application card and the line "Already recorded in <name>·Cancelled" under the answer in that round.
+ * In the tool results, run does not contain the mini-application number, and the name is [nameOf]. Search by number (read registration, the caller is already in the background thread); the number cannot be found.
  * Callback errors are only logged and do not affect the results of the tool.
- * Click [bound] to identify the mini-application bound by the dialogue (the foreground dialogue and its sub-dialogue are considered the same dialogue, see [MiniApps.boundInDesk]). Check whether to expand this group at the beginning.
+ * The small application bound to the dialogue is recognized by [bound] (the foreground dialogue and its sub-dialogue are considered the same dialogue, see [MiniApps.boundInDesk]). Check whether to expand this group at the beginning.
  */
 class MiniAppTaskPort(
     private val base: MiniAppPort,

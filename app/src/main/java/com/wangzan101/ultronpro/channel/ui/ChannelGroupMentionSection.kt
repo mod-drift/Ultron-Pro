@@ -158,8 +158,8 @@ internal fun ChannelGroupMentionSection(
 }
 
 /**
- * The following "details" are available at the bottom of the channel page: privacy statements, privacy rules, ability to support, etc., which do not affect how to fit in, but rather to be seen here.
- * [capabilities] is "Capacity -- Support Status" and is placed in a list at the end.
+ * The "Details" at the bottom of the channel page: privacy instructions, private chat rules, support capabilities, etc. If they do not affect how to match, save them here and click to open them.
+ * [capabilities] is "ability - support situation", arranged in a list and placed at the end.
  */
 @Composable
 internal fun ChannelDetails(paragraphs: List<String>, capabilitiesTitle: String, capabilities: List<Pair<String, String>>) {

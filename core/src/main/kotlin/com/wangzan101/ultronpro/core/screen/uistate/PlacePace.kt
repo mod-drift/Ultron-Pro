@@ -1,14 +1,14 @@
 package com.wangzan101.ultronpro.core.screen.uistate
 
-/** `pace` in site knowledge and app knowledge refers to the browsing speed requirements of this website or app (for the pace in the app, see [com.wangzan101.ultronpro.core.cap.phone.AppPacing]). */
+/** Site knowledge and App knowledge [`pace` describe the website or app's requirements for browsing speed (see [com.wangzan101.ultronpro.core.cap.phone.AppPacing]] for the app's rhythm). */
 enum class PlacePace {
-    /** No special statement. */
+    /** No special explanation. */
     NORMAL,
-    /** This website or app limits the browsing speed (you will be blocked if you browse too fast or too much): longer pauses on each page, pages viewed in one task, and fewer screens. */
+    /** This website or app limits browsing speed (reading too fast, too many will get blocked): pausing longer per page, fewer pages and screens per task. */
     CAREFUL;
 
     companion object {
-        /** The value of the site knowledge header (`careful`; not written as null). */
+        /** The value of the site knowledge header (`careful`; Do not write as null). */
         fun of(value: String?): PlacePace = if (value == "careful") CAREFUL else NORMAL
     }
 }

@@ -27,15 +27,15 @@ internal object DeveloperOptionsNavigator {
     private const val SCROLL_DELAY_MS = 600L
     private const val MAX_NODES = 400
     private const val MAX_SCROLLS = 6
-    /** The one that cannot be found in the end, and if it doesn't work, turn back the hand and wait until the time is up. */
+    /** If you can't find the key point after scrolling, check a few more times and you'll be lost. Return to manual mode, and if you don't want to, wait for the time out. */
     private const val MAX_IDLE_CHECKS = 4
 
     private val aboutTitles = setOf(
         "About phone", "About device", "About tablet", "About emulated device",
-        "About phone", "About this device", "About device", "About tablet", "About phone", "About device",
+        "About mobile phones", "About the local machine", "About the device", "About tablets", "About mobile phones", "About the device",
     )
-    private val developerTitles = setOf("Developer options", "Developer Options", "Developer Options", "Developer Option", "Developer Options")
-    private val usbDebuggingTitles = setOf("USB debugging", "USB debug", "USB Error detection", "USB Debug", "USB Test")
+    private val developerTitles = setOf("Developer options", "Developer options", "Developer options", "Developer options", "Developer options")
+    private val usbDebuggingTitles = setOf("USB debugging", "USB debugging", "USB debugging", "USB debugging", "USB debugging")
     private val systemPromptPackages = setOf("android", SystemPackages.SYSTEM_UI)
     private val modalIds = setOf("alertTitle", "button1", "button2", "password_entry", "pinEntry", "lockPattern", "lockPatternView", "lock_password")
 
@@ -82,7 +82,7 @@ internal object DeveloperOptionsNavigator {
         return frame.settingsPage(settings) != null
     }
 
-    /** The pairing success callback may be closed before the system pop-up window is closed, and the setting page returns to focus before returning to ULTRON-PRO. */
+    /** A successful pairing callback may close before the system pop-up appears, and you can return to ULTRON-PRO once the settings page regains focus. */
     suspend fun awaitSettingsAfterPairing(service: ScreenAccessibility): Boolean {
         val settings = settingsPackage(service.packageManager) ?: return false
         return awaitSettings(service, settings, service = { service }, timeoutMs = 2_000L, alreadyInSettings = true) { true } != null

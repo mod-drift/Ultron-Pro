@@ -27,22 +27,22 @@ import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.nio.ByteBuffer
 
-/** Where to hang the web page tag: Presentation on a private display, a window added directly to the display, or no window (the page may not be fully rendered). */
+/** Where to hang web tags: Presentation on private displays, directly added to the window on that display, or without a window (the page may not be fully rendered). */
 enum class HostMode { Presentation, WindowManager, Detached }
 
 /**
- * Backend host of web page tags: App’s self-built private virtual display (without PUBLIC flag, assistant without shell identity),
- * Place a window above the WebView hosting the current label. The page therefore considers itself visible, and timers, animation frames, and lazy loading run as usual;
- * The displayed screen is entered into ImageReader and is only used for screenshots and visual positioning.
+ * Backend host of web tags: Private virtual display created by the app (assistant without PUBLIC flag or shell identity),
+ * Place a window on top of the WebView holding the current tag. The page therefore thinks it is visible, and the timer, animation frames, and lazy loading continue to operate as usual;
+ * The displayed image is imported into ImageReader, only for screenshots and visual positioning.
  *
- * Two pieces of display: the mobile version label is hung on the piece that is the same size as the main screen; the desktop version label is hung on the piece that is the size of the desktop viewport. Each block is only created when there are tags to use
- * (The desktop version is the default, so build it first when building the host; if it cannot be built, use the mobile version), it will not be built in vain, and it will be displayed in vain;
- * The page is drawn according to 1 CSS pixel to 1 pixel, the screenshot is clear, and the coordinates are not compressed. Only one view is hung at the same time, and [width], [height], and screenshots are all based on the area where it is located.
+ * Two displays: the mobile label hangs on the one as large as the main screen; The desktop version label hangs on the area with the desktop viewport size. Each block is only created when it has a tag and needs to be used
+ * (The desktop version is the default, so when creating hosts, you should create it first; If you can't build it, use the phone part), don't build or dismantle it for free;
+ * The page is drawn with 1 CSS pixel to 1 pixel, with clear screenshots and uncompressed coordinates. At the same time, only one view is displayed, and [width], [[height], and screenshots are all set to the one they are on.
  *
- * Construction, attach/detach, and close are all called on the main thread.
+ * Constructors, attach/detach, and close are all called by the main thread.
  */
 class WebHost(private val context: Context, widthPx: Int, heightPx: Int, densityDpi: Int) : Closeable {
-    /** A private display and its windows and frames. */
+    /** A private display and the windows or frames on it. */
     private inner class Layer(val width: Int, val height: Int, dpi: Int, name: String) {
         val reader: ImageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
         val virtualDisplay: VirtualDisplay
@@ -51,7 +51,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         var presentation: Presentation? = null
         var windowManager: WindowManager? = null
 
-        // pendingImage/copyScheduled/lastCopyAt/scratch only moves on the frame thread; the frame is protected by frameLock, and the screenshot is read from any thread
+        // pendingImage/copyScheduled/lastCopyAt/scratch only moves on the frame thread; frame is protected by frameLock, and screenshots are read from any thread
         val frameLock = Any()
         var frame: Bitmap? = null
         var pendingImage: Image? = null
@@ -65,7 +65,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
             try {
                 reader.setOnImageAvailableListener({ r -> onFrame(r) }, frameHandler)
                 val dm = context.getSystemService(DisplayManager::class.java)
-                // flags=0: Private display, only this App can put content there
+                // flags=0: Private display, only this app can upload content
                 vd = dm.createVirtualDisplay(name, width, height, dpi, reader.surface, 0)
                     ?: error("createVirtualDisplay returned null")
                 val display = vd.display
@@ -82,7 +82,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
                 virtualDisplay = vd
                 container = box
                 mode = chosen
-                // The view is attached to the host, and it can be found from its parent container
+                // Locate the view to which host it is mounted on, and you can retrieve it from its parent container (adjust the display accordingly when changing versions).
                 box.tag = this@WebHost
             } catch (e: Throwable) {
                 reader.setOnImageAvailableListener(null, null)
@@ -114,7 +114,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         }
 
         private fun addWindow(display: Display): FrameLayout? {
-            // createWindowContext is only available since Android 11; earlier systems return WebView without a host (rendering and screenshots as usual).
+            // createWindowContext was introduced starting from Android 11; Earlier systems reverted to hostless WebViews (rendering as usual, screenshots).
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
             return try {
                 val wctx = context.createDisplayContext(display)
@@ -139,7 +139,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
 
         fun copy(): Bitmap? = synchronized(frameLock) { frame?.let { Bitmap.createBitmap(it, 0, 0, width, height) } }
 
-        /** Called after the frame thread has stopped. */
+        /** Frame thread stopped post-call. */
         fun release() {
             reader.setOnImageAvailableListener(null, null)
             pendingImage?.close()
@@ -155,7 +155,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
             }
         }
 
-        // Only the latest one for each frame, at most, will be copied once for 100 milliseconds; static pages will not be made new and the last one under pressure will be tortured
+        // Only the latest one is kept for each frame, with a maximum of one copy every 100 milliseconds; Static pages no longer generate new frames, and the last frame pressed will be copied
         private fun onFrame(r: ImageReader) {
             try {
                 val image = r.acquireLatestImage() ?: return
@@ -177,13 +177,13 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
             pendingImage = null
             try {
                 val plane = image.planes[0]
-                // Line tail may be aligned to fill: bitcharts are allocated for repeated use by row spacing and the width of display is reduced to the transect
+                // There may be alignment fill at the end of lines: the bitmap is allocated once and repeated according to line span, then cropped to the display width when taking screenshots
                 val stridePx = plane.rowStride / plane.pixelStride
                 synchronized(frameLock) {
                     val cur = frame
                     val target = if (cur != null && cur.width == stridePx && cur.height == image.height) cur
                     else Bitmap.createBitmap(stridePx, image.height, Bitmap.Config.ARGB_8888).also { cur?.recycle() }
-                    // The last line may be filled without a buffer shorter than the whole bitmap: copyStridedFrame first to put an equal buffer
+                    // The last line may not have padding and the buffer is shorter than the entire bitmap: copyStridedFrame first inserts a buffer of equal length
                     scratch = copyStridedFrame(target, plane.buffer, scratch)
                     frame = target
                 }
@@ -207,14 +207,14 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
     private var desktopFailed = false
     @Volatile private var active: Layer
 
-    /** The pixel size of the currently hanging display (that is, the web page viewport). */
+    /** The pixel size of the currently hanging display (i.e., the webpage viewport). */
     val width: Int get() = active.width
     val height: Int get() = active.height
-    /** The id and hanging method of the currently hung piece of display. */
+    /** The currently displayed ID and hanging method. */
     val displayId: Int get() = active.displayId
     val mode: HostMode get() = active.mode
 
-    /** After [close], it is true: the view cannot be hung up. */
+    /** [close] followed by true: no further panning of views is allowed. */
     @Volatile var closed: Boolean = false
         private set
 
@@ -222,7 +222,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         checkMain()
         frameThread = HandlerThread("ultronpro-web-frames").apply { start() }
         frameHandler = Handler(frameThread.looper)
-        // New tab default desktop version: build the desktop first; build the cell phone if you can't do it, and throw it out if you can't do it
+        // New tab default desktop version: first create the desktop section; If it can't be built, build the phone section; if both fail, throw it out (the caller only provides the phone interface).
         active = try {
             desktopLayer() ?: Layer(widthPx, heightPx, densityDpi, PHONE_NAME).also { phone = it }
         } catch (e: Throwable) {
@@ -233,8 +233,8 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
     }
 
     /**
-     * Puts the tab view in the host window and replaces the hung one. [desktop] is a true that is hung on the desktop viewer (the cell phone that cannot be built);
-     * By default, press the version currently used by this label.
+     * Place the label view into the host window and replace the one that is currently hanging. [desktop] When set to true, hang it to the desktop viewport display (if it can't be built, hang it on the phone side);
+     * By default, click this tag to the version currently in use.
      */
     fun attach(tab: WebTab, desktop: Boolean = tab.devtools.wantsDesktopHost(tab.view)) {
         val view = tab.view
@@ -282,12 +282,12 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         }
     }
 
-    /** The latest frame on the display (a copy cropped to the display width), used for the small picture-in-picture window; null when there is no picture yet. */
+    /** The latest frame on the display (cropped to a copy of the display width), used for the picture-in-picture small window; Null when no image is available. */
     fun latestFrame(): Bitmap? = active.copy()
 
     /**
-     * The latest frame on display (at most about 100 milliseconds later); null if no frame has been drawn yet.
-     * PNG encoding takes tens of milliseconds, so don’t adjust it on the main thread.
+     * The latest frame on display (up to about 100 milliseconds late); Null when no frame has been drawn.
+     * PNG encoding takes tens of milliseconds, so don't dial it in the main thread.
      */
     fun latestFramePng(): ByteArray? {
         val bmp = active.copy() ?: return null
@@ -302,7 +302,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         checkMain()
         if (closed) return
         closed = true
-        // Stop the frame thread first, and then safely close the image and reader in its hand
+        // First, pause the thread, then safely close the image and reader in its hands
         phone?.reader?.setOnImageAvailableListener(null, null)
         desktop?.reader?.setOnImageAvailableListener(null, null)
         frameThread.quitSafely()
@@ -311,7 +311,7 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         desktop?.release()
     }
 
-    // When the window is not hung, no one will layout the view. Manually measure according to the display size.
+    // When no window is hung, no one will format the view; manually measure once by pressing the display size
     private fun layoutDetached(l: Layer, view: View) {
         val w = View.MeasureSpec.makeMeasureSpec(l.width, View.MeasureSpec.EXACTLY)
         val h = View.MeasureSpec.makeMeasureSpec(l.height, View.MeasureSpec.EXACTLY)
@@ -328,8 +328,8 @@ class WebHost(private val context: Context, widthPx: Int, heightPx: Int, density
         private const val PHONE_NAME = "ultronpro-web"
 
         /**
-         * The label of the view has been changed to the mobile version/desktop version: if it is hanging on a certain host, it will be changed to the display of the corresponding size. No matter who put it up in the first place.
-         * The main line is called.
+         * The tab for the view has been changed to mobile/desktop version: if it is currently hanging on a host, it will be moved to the display of the corresponding size. No matter who hung it up in the first place.
+         * If not on the host (in the user's hands during takeover, in the backend), the next time it is installed, it will be fixed according to the version. Main thread call.
          */
         fun followMode(tab: WebTab) {
             val host = (tab.view.parent as? View)?.tag as? WebHost ?: return

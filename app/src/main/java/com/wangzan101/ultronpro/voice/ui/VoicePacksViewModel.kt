@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * An item on the voice package page. [progress] only appears when the download is in progress or the last download failed (it has not been installed yet).
+ * An item on the voice package page. [progress] Only appears when the download is in progress or the last download failed (it has not been installed yet).
  */
 data class VoicePackCard(
     val entry: VoicePackEntry,
@@ -41,28 +41,28 @@ data class VoicePackCard(
     val recommended: Boolean,
 )
 
-/** What the user needs to confirm before downloading. */
+/** User confirmation is required before downloading. */
 sealed interface VoicePackPrompt {
     /** Network billed by traffic: indicate the size, and the user confirms before downloading. */
     data class Metered(val entry: VoicePackEntry, val bytes: Long) : VoicePackPrompt
 }
 
-/** A result prompt above the card (the latest one). */
+/** A result prompt (the latest one) above the card. */
 sealed interface VoicePackNotice {
     data class NoSpace(val needed: Long, val free: Long) : VoicePackNotice
     data object Unsupported : VoicePackNotice
-    /** Already downloading, or there is no available source. */
+    /** It is already downloading, or there is no available source. */
     data object NotStarted : VoicePackNotice
     data object DeleteFailed : VoicePackNotice
-    /** The "Down through Mirror" switch was not stored. */
+    /** The "Download via mirror" switch is not enabled. */
     data object MirrorSaveFailed : VoicePackNotice
 }
 
-/** The installation operation used by the voice pack card; in the App, it is [VoicePackInstaller] plus [VoicePackStore], and the test is replaced with a fake one. */
+/** The installation operation required for the voice pack card; in the App, it is [VoicePackInstaller] plus [VoicePackStore], and the test is replaced with a fake one. */
 interface VoicePackOps {
-    /** Packages in the list (engines and model families recognized by the current version). */
+    /** Packages in the manifest (engines and model families recognized by the current version). */
     val packs: List<VoicePackEntry>
-    /** Whether this device can run this package (the engine recognizes this model family and the processor architecture supports it). */
+    /** Can this device run this package (the engine recognizes this model family and the processor architecture supports it). */
     fun runnable(entry: VoicePackEntry): Boolean
     fun status(entry: VoicePackEntry): VoicePackStatus
     fun preflight(entry: VoicePackEntry): Preflight
@@ -70,17 +70,17 @@ interface VoicePackOps {
     fun progress(entry: VoicePackEntry): StateFlow<DownloadProgress>
     fun cancel(entry: VoicePackEntry)
     suspend fun delete(entry: VoicePackEntry)
-    /** Download first the mirror (and the same settings as the page "Use mirror download" for App updates and voice packages shared). */
+    /** Download the image first (the same setting as "Use image download" on the about page, shared by App updates and voice packs). */
     val mirrorEnabled: StateFlow<Boolean>
     /** Change this switch; returns false if not saved. Can write files, do not call it on the main thread. */
     fun setMirrorEnabled(on: Boolean): Boolean
 }
 
 /**
- * The status and actions of the "outline speech pack" section of the settings. [recommended] is a package recommended to the current interface language (see [OnDeviceLanguage.recommended])
- * Come to the top. When the device cannot run a single package, [visible] is false and the entire section is not displayed.
- * The download only starts when the user clicks: [download] First go through [VoicePackOps.preflight], if there is not enough space, just prompt, and ask first ([prompt]) for billing based on traffic.
- * The status of the card depends on the file (not pushed): when the download progress changes, the import and deletion is completed, and [refresh] (the page returns to the foreground) is recalculated, it is counted in [io].
+ * The status and actions of the "Offline Voice Pack" section in the settings. [recommended] is the recommended package for the current interface language (see [OnDeviceLanguage.recommended]),
+ * Be at the top. When the device cannot run a single package, [visible] is false and the entire section is not displayed.
+ * The download only starts when the user clicks: [download] Go through [VoicePackOps.preflight] first, only prompt if there is insufficient space, and ask first if the data is billed ([prompt]).
+ * The status of the card depends on the file (not pushed): when the download progress changes, the import and deletion is completed, and [refresh] (the page returns to the foreground), it is recalculated and counted on [io].
  */
 class VoicePacksViewModel(
     private val ops: VoicePackOps,
@@ -121,7 +121,7 @@ class VoicePacksViewModel(
             VoicePackCard(entry, status, shown, entry.id == recommended?.id)
         }
 
-    /** Called when the page returns to the foreground: the file may have been deleted or installed elsewhere. */
+    /** When the page returns to the foreground, the file may have been deleted or installed elsewhere. */
     fun refresh() = tick.update { it + 1 }
 
     fun download(entry: VoicePackEntry) {
@@ -167,7 +167,7 @@ class VoicePacksViewModel(
         }
     }
 
-    /** Download the mirror first: Used when GitHub is slow or cannot be connected. */
+    /** Download the mirror first: Use it when GitHub is slow or cannot be connected. */
     val mirrorEnabled: StateFlow<Boolean> get() = ops.mirrorEnabled
 
     fun setMirrorEnabled(on: Boolean) {
@@ -223,17 +223,17 @@ internal fun VoiceModelEnvironment.voicePackCatalogOrNull(): VoicePackCatalog? =
     null
 }
 
-/** Whether this device can run [entry]: It has its engine, the engine recognizes this model family, and the processor architecture supports it. */
+/** Whether this device can run [entry]: It has its engine, engine recognition model family, and processor architecture support. */
 internal fun VoiceModelEnvironment.runsVoicePack(entry: VoicePackEntry): Boolean =
     voicePackBackends?.find(entry.backend)?.let { it.supports(entry.family) && it.abiSupported() } == true
 
-/** The device has a runable voice pack section, the entry to the selected page and the "download offline voice pack" hint, which is displayed as it appears. */
+/** There is a voice pack that can run on this device: the "Offline Voice Pack" section, the entrance to the selection page, and the "Download Offline Voice Pack" prompt are all displayed by clicking on it. */
 internal fun VoiceModelEnvironment.hasRunnableVoicePacks(): Boolean =
     voicePackCatalogOrNull()?.packs?.any(::runsVoicePack) == true
 
 /**
- * The selection list is the voice package, the file is not available (recovered from backup, deleted): the label "needs to download" is left, the choice is left, and the selection is not re-selected.
- * Only check whether the file is present (older versions also count and can still be used), not the checksum.
+ * This item in the selection list is the local voice package, but the file is not there (restored from backup, deleted): mark "Requires download", select to keep it, and do not need to re-select it after downloading.
+ * It only checks whether the file is present (older versions also count and can still be used), not the checksum.
  */
 internal fun VoiceModelEnvironment.voicePackNeedsDownload(ref: VoiceModelRef): Boolean {
     if (!OnDeviceCatalog.isOnDevice(ref)) return false

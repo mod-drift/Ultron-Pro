@@ -23,7 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
-/** Reconnection wait after connection error: doubled from 1 second, four channels are capped uniformly [MAX_MS]; reconnection starts from the beginning. */
+/** The reconnection wait after a connection error: doubled from 1 second, and the four channels are uniformly capped [MAX_MS]; reconnection will be calculated from the beginning. */
 class ChannelBackoff(private val initialMs: Long = 1_000L, private val maxMs: Long = MAX_MS) {
     private var next = initialMs
     fun reset() { next = initialMs }
@@ -35,11 +35,11 @@ class ChannelBackoff(private val initialMs: Long = 1_000L, private val maxMs: Lo
 }
 
 /**
- * Common runtime for remote channel long connections (long polling or WebSocket): gateway registration, keepalive service start and stop, network switching reconnection,
- * The four channels only hand over their "run-round" sessions.
+ * Common runtime for remote channel long connection (long polling or WebSocket): registration gateway, start and stop of keepalive service, network switching reconnection,
+ * Error avoidance, certificate invalidation and "re-binding required", and connection status are all here. The four channels only hand over their respective "run a round of sessions".
  *
- * - [runSession]: Run one round. Long polling is an update; WebSocket is an entire session, and the server returns normally when requesting reconnection.
- * Call `connected()` when connected (or successful in this round). Throw an exception and reconnect after failure; when [isRevoked] is true, stop and wait for rebinding.
+ * - [runSession]: Run for one round. Long polling is an update; WebSocket is an entire session, and the server returns normally when requesting reconnection.
+ * When connected (or successful this round), adjust `connected()`. Throw an exception and reconnect after failure; when [isRevoked] is true, stop and wait for rebinding.
  * - [sessionRestartMs]: How long to wait before reconnecting after the session ends normally (for WebSocket, long polling is 0).
  */
 abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRuntime {
@@ -56,7 +56,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     /** The switch and identity determination of @ULTRON-PRO in group chat and server channels; channels that do not support group chat are null. */
     protected open val groups: ChannelGroups? = null
 
-    /** Group chat switch; channels that do not support group chat are always fully off. */
+    /** Group chat switch; channels that do not support group chat are always turned off. */
     val groupPolicy: StateFlow<ChannelGroupPolicy> by lazy { groups?.policy ?: MutableStateFlow(ChannelGroupPolicy()).asStateFlow() }
 
     override fun allowsPhoneTasks(peer: ChannelPeer): Boolean = groups?.allowsPhoneTasks(peer) ?: (peer.group == null)
@@ -64,8 +64,8 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     override fun isOwnerSender(peer: ChannelPeer): Boolean = groups?.isOwner(peer) ?: (peer.group == null)
 
     /**
-     * Regroup to talk about switches. Repeat when the message changes: the gateway intent for Discord, the @ event is connected.
-     * Only the conversations are being monitored and the user's reception switch is still on.
+     * Change the group chat switch. Reconnect when there is a change in whether or not to receive group messages: Discord's gateway intent and Slack's @ event are determined when the connection is made.
+     * Only the listening session is reconnected, and the user's receiving switch does not move.
      */
     fun setGroupPolicy(policy: ChannelGroupPolicy) {
         val groups = groups ?: return
@@ -92,9 +92,9 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     /** is bound and the user has turned on receiving. */
     protected abstract fun isEnabled(): Boolean
     protected abstract fun saveEnabled(enabled: Boolean)
-    /** The peer that has been bound to the master, and the master identity registered to the gateway. */
+    /** The peer that has bound the master, registers the master identity with the gateway. */
     protected abstract fun ownerPeer(): ChannelPeer?
-    /** Default: When bound and open for reception, the private message sent to the owner is [ownerPeer]. The session should be covered by the channel of the separate thread. */
+    /** Default: When bound and receiving is turned on, the private message sent to the owner is [ownerPeer]. The session should be covered by the channel of the separate thread. */
     override fun ownerDeliveryPeer(): ChannelPeer? = if (isBound() && isEnabled()) ownerPeer() else null
     /** Clear the binding (called when unbinding). */
     protected abstract fun clearBinding()
@@ -102,13 +102,13 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     protected abstract fun isRevoked(e: Exception): Boolean
     protected open suspend fun onSessionFailure(e: Exception) {}
     protected open fun failureMessage(e: Exception): String = e.message ?: e::class.simpleName.orEmpty()
-    /** Each time (re)starts monitoring pre-tuning, the channel clears the previous round of continuation status here. */
+    /** Each time (re)starts monitoring the pre-tuning, the channel clears the previous round of continuation status here. */
     protected open fun onMonitorStart() {}
 
-    /** The question that the task is waiting for is used for the channel’s receiving rules. */
+    /** The question "The task is waiting" is used for the channel's receiving rules. */
     protected fun activeAsk(threadId: String): Delivery.Ask? = app.taskState.asking(threadId)?.activeAsk
 
-    /** The prompt that the receiving rule needs to return to the owner should go to the outbox, which is the same retry path as the task result. */
+    /** The receiving rule should return a prompt to the owner to go to the outbox, which is the same retry path as the task result. */
     protected suspend fun reportNotice(peer: ChannelPeer, notice: Delivery.Notice) {
         app.outbox.deliver(channel, peer, notice)
     }
@@ -135,14 +135,14 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
         monitor = null
         registration?.close()
         registration = null
-        // The certificate was changed to "needs re-belt" when it expired; the service was then destroyed and transferred here, so it is not covered back to "closed"
+        // When the certificate expired, it was changed to "requires rebinding"; the service was subsequently destroyed and transferred here. Do not cover it back to "closed"
         setState(if (!isBound() || state.value == ChannelConnectionState.NeedsBinding)
             ChannelConnectionState.NeedsBinding else ChannelConnectionState.Off)
     }
 
     @Synchronized override fun ensureRunning() {
         if (!isBound() || !isEnabled()) return
-        // Don't play it again. Back to the reception desk, you'll come here every time, and don't "getting connected" back
+        // If it’s already connected, don’t pull it again: you’ll come here every time you go back to the front desk, so don’t put the connected status back to “Connecting.”
         if (monitor?.isActive == true && registration != null) return
         context.startChannelService(service) { setState(ChannelConnectionState.Failed(it.message ?: it::class.simpleName.orEmpty())) }
     }
@@ -164,7 +164,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
         setState(ChannelConnectionState.NeedsBinding)
     }
 
-    /** If the network is changed or the account is changed: If the current connection is being monitored, the current connection will be lost and the connection will be reconnected immediately. */
+    /** If the network is changed or the account is changed: if it is monitoring, the current connection will be lost and the connection will be reconnected immediately. */
     @Synchronized protected fun restartMonitor() {
         if (!isEnabled() || monitor?.isActive != true) return
         monitor?.cancel()
@@ -193,7 +193,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
                 throw e
             } catch (e: Exception) {
                 if (isRevoked(e)) {
-                    // The certificate was revoked and cancelled: it won't work. Turn it off, change it to "need to re-tie" and stop the job
+                    // The voucher was revoked and invalidated: Trying again will not help. Turn off reception, change to "requires rebinding", and stop the keep-alive service
                     UltronProLog.w(tag, "Credentials rejected: ${e.message}")
                     saveEnabled(false)
                     setState(ChannelConnectionState.NeedsBinding)

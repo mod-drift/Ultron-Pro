@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.ui
 
-/** All uses dp within the window content area; does not depend on device model, screen orientation, or Android Rect, making it easy to verify boundaries. */
+/** Use all dp within the window content area; Regardless of device model, screen orientation, or Android Rect, it makes border verification convenient. */
 internal data class PaneBounds(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width get() = right - left
     val height get() = bottom - top
@@ -18,10 +18,10 @@ internal data class AdaptiveLayout(
 }
 
 /**
- * Starting from 640dp, the sidebar is permanently 280dp, and starting from 840dp, the sidebar is widened to 304dp. The vertical folding screen is divided into columns according to the real hinge.
- * At least 280dp for the list and 360dp for the chat, taking into account the folding screen which is still less than 840dp after unfolding.
- * When there are horizontal creases, multiple hinges, or any column is too narrow, select the largest complete area; the left/upper side is preferred for the same area.
- * Non-delimited, uncensored flat creases are filtered by the caller and should not waste available space.
+ * Starting at 640dp, the sidebar is permanently on the 280dp sidebar; from 840dp, the sidebar is widened to 304dp. Vertical folding screens are divided by real hinge columns.
+ * At least 280dp for listing, 360dp for chat, and for foldable screens that are still under 840dp when unfolded.
+ * For transverse creases, multiple hinges, or any column that is too narrow, select the largest complete area; Priority is given to the left/top side of the same area.
+ * Unseparated, unobstructed flat creases are filtered by the caller and should not waste usable space.
  */
 internal fun adaptiveLayout(width: Float, height: Float, folds: List<FoldObstacle>, navigation: Boolean): AdaptiveLayout {
     val full = PaneBounds(0f, 0f, width.coerceAtLeast(0f), height.coerceAtLeast(0f))

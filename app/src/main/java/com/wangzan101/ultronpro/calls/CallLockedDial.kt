@@ -12,7 +12,7 @@ import com.wangzan101.ultronpro.calls.CallRuntime.CallProblem
 import com.wangzan101.ultronpro.calls.CallRuntime.PendingLockedDial
 import com.wangzan101.ultronpro.calls.CallRuntime.Work
 
-// Phones running: queued during locking
+// While the phone is running: Queue outgoing calls while the screen is locked
 /** Takes effect only after the owner confirms this specific task while the app is visible. */
 suspend fun CallRuntime.queueLockedDial(number: String, simId: String? = null, task: CallTaskBrief): CallActionResult = onMain {
     if (!interactiveForeground() || !userUnlocked()) return@onMain fail(CallMsg.LOCKED_UNLOCK_TO_CONFIRM())

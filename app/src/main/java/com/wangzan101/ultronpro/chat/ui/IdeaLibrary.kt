@@ -5,15 +5,15 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * Empty dialogue case library (`assets/chat/empty_ideas.json`): A list of facades that I have chosen. The more, the better. One set for each interface language:
- * The Chinese interface uses the set of the domestic app (simplified and traditional writing), Uyghur also uses the set of the domestic app, and other languages use the set of the overseas app, and the text is in that language.
- * Each package name bound to a specific App will only be displayed after it is installed on the phone. Rules for choosing: It can be seen in one sentence that I am entering the app for you to do things, and one line can be accommodated.
- * There is no need to collect gold coins and sign in; the scenes (eating, drinking, shopping, traveling...) are separated, and empty dialogues are made up of three different scenes each time.
+ * Case library of empty dialogues (`assets/chat/empty_ideas.json`): a carefully selected list of storefronts; more is not always better. Each is based on the interface language:
+ * The Chinese interface uses the same set as the domestic app (both Simplified and Traditional forms), Uyghur uses the same set from the domestic app, and other languages use the same set as the overseas app, with the text in that language.
+ * Each package name is linked to a specific app, and only shows up when installed on the phone. Rules for picking: One sentence clearly shows they're helping you get things done in the app, can put down a line,
+ * No gold coin check-in or similar items; Scenarios (Dining and Drinking, Shopping, Travel......) Separate and empty dialogues to complete three different scenes each time.
  */
 internal object IdeaLibrary {
     private const val ASSET_PATH = "chat/empty_ideas.json"
 
-    /** A case: scene (eating, drinking, shopping..., used to stagger similar categories and select icons), the name of the package that can receive it (take the first installed one in order), and this sentence. */
+    /** A case: scenario (food, drink, shopping...... used to separate similar items and pick icons), the package name that can be used (pick the first one installed in order), and this message. */
     data class Entry(val scene: String, val packages: List<String>, val text: String)
 
     @Volatile private var cached: JSONObject? = null
@@ -34,7 +34,7 @@ internal object IdeaLibrary {
         }
     }.getOrDefault(emptyList())
 
-    /** Interface language → (which set to use, which text to use). Chinese looks at the writing system or distinguishes between simplified and traditional; the old way of writing Indonesian is in when id. */
+    /** Interface language → (choose which set to use). Chinese is based on the writing system or the division of simplified and traditional characters; The old Indonesian spelling is in when id. */
     internal fun setFor(locale: Locale): Pair<String, String> {
         val lang = locale.language.let { if (it == "in") "id" else it }
         if (lang == "zh") {

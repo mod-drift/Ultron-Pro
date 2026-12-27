@@ -1,27 +1,27 @@
 package com.wangzan101.ultronpro.core.device.shell
 
 /**
- * ULTRON-PRO gives the inner assistant the wish to pull up his own process ([revive]) and write back the list of ULTRON-PRO accessibility services ([accessibility]) before he kills.
- * The assistant cannot read the settings of ULTRON-PRO and only recognizes the last copy of ULTRON-PRO handed over by Binder (see [RestoreWishSender]).
+ * The wish ULTRON-PRO entrusted to the built-in assistant: whether to pull up its own process after it is killed ([revive]), and whether to write ULTRON-PRO's accessibility services back to the system list before pulling it up ([[accessibility]).
+ * The assistant cannot read ULTRON-PRO's settings and only recognizes the last copy ULTRON-PRO submitted by Binder (see [RestoreWishSender]).
  */
 data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
-    /** Integer passed via AIDL. */
+    /** An integer passed through AIDL. */
     val flags: Int get() = (if (revive) REVIVE else 0) or (if (accessibility) ACCESSIBILITY else 0)
 
     companion object {
         const val REVIVE = 1
         const val ACCESSIBILITY = 2
 
-        /** When the assistant just wakes up and ULTRON-PRO has not handed over the wish: do nothing. */
+        /** When the assistant just wakes up and ULTRON-PRO hasn't delivered the wish yet: do nothing. */
         val NONE = RestoreWish(revive = false, accessibility = false)
 
         fun fromFlags(flags: Int) = RestoreWish(flags and REVIVE != 0, flags and ACCESSIBILITY != 0)
 
         /**
-         * Restore the ability that the user is still using when dying abnormally: the capsule is always displayed, the task is running, or the accessibility service is turned on.
-         * The last one also restores the service authorization, which cannot be repaired only when the resident capsule or task is in progress.
-         * Accessibility services are only closed in ULTRON-PRO without users
-         * And only when there is indeed ULTRON-PRO ([accessibilityOn]) in the system list at this moment is it written back: The user turned off ULTRON-PRO in the system settings while it was alive, and did not turn it on for him.
+         * Restore the user's abilities when dying abnormally: capsules always displayed, tasks running, or accessibility services enabled.
+         * The last option also restores service authorization, so it cannot only be repaired when the capsule is resident or when there is a task.
+         * Accessibility services only work if the user has not turned off "Enable Accessible for Me" in ULTRON-PRO ([accessibilityWanted]).
+         * And only when ULTRON-PRO ([accessibilityOn]) is in the system list do you write: If the user closed ULTRON-PRO in the system settings while it was still alive, don't open it for them.
          */
         fun of(
             capsuleAlways: Boolean,
@@ -36,8 +36,8 @@ data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
 }
 
 /**
- * ULTRON-PRO side: Give your wishes to the assistant in your hand. Submit only after you have changed your assistant (new Binder) or your wish has changed; if you fail to submit, you will not be remembered and will submit again next time.
- * [send] Returns whether it has been handed in.
+ * ULTRON-PRO side: entrusting your wishes to your assistant. Submit only after changing assistants (new Binder) or changing wishes; If you fail, don't record it; submit it again next time.
+ * [send] Returns whether it was delivered.
  */
 class RestoreWishSender<T : Any>(private val send: (T, RestoreWish) -> Boolean) {
     private var shell: T? = null
@@ -61,14 +61,14 @@ class RestoreWishSender<T : Any>(private val send: (T, RestoreWish) -> Boolean) 
     }
 }
 
-/** What the assistant tells ULTRON-PRO during handover: the last time it was pulled up, how many times it was pulled up in the recent window, and the last time it was stopped because it was pulled too hard (wall clock milliseconds, 0 means none). */
+/** During handover, the assistant told ULTRON-PRO the following time: the last time it was pulled up, how many times it was pulled in the most recent window, and the last time it was abandoned because it was pulled too frequently (the wall clock is milliseconds, 0 means none). */
 data class HelperRestoreReport(val lastRestoredAtMs: Long, val recent: Int, val gaveUpAtMs: Long) {
     val empty: Boolean get() = lastRestoredAtMs == 0L && gaveUpAtMs == 0L
 }
 
 /**
- * Assistant side: When the process of ULTRON-PRO is gone and has not returned after passing [GRACE_MS], decide whether to pull it up or not.
- * Only look at the last [RestoreWish] handed in by ULTRON-PRO and whether the system marks the package as forced stop; [windowMs] can be pulled up to [maxAttempts] times, and if it is pulled up and it dies immediately, stop and wait for the window to pass.
+ * Assistant side: When the ULTRON-PRO process is lost or passes [GRACE_MS] and hasn't returned yet, decide whether to pull it up.
+ * Just look at the final [RestoreWish] delivered by ULTRON-PRO and whether the system marks the package as a forced stop; [windowMs] can pull [maxAttempts] at most, then if you pull it up and die immediately, stop and wait for the window to pass.
  */
 class HelperRestorePolicy(
     private val maxAttempts: Int = MAX_ATTEMPTS,
@@ -76,13 +76,13 @@ class HelperRestorePolicy(
 ) {
     enum class Decision {
         Restore,
-        /** ULTRON-PRO is not required (the user has explicitly exited, or has no ability that is still in use and needs to be restored). */
+        /** ULTRON-PRO was not accepted (the user explicitly quit or lacked the ability to use it or need recovery). */
         NotWanted,
-        /** The user forcibly stopped ULTRON-PRO in the system; this death cannot be automatically pulled back like abnormal death. */
+        /** The user forcibly stopped ULTRON-PRO in the system; This death cannot be automatically pulled back like an abnormal death. */
         ForceStopped,
-        /** While waiting for a while, ULTRON-PRO came back by itself (or was being handed over). */
+        /** While I was waiting, ULTRON-PRO returned on its own (or was in the process of handing over). */
         AppBack,
-        /** I have been pulling too hard recently: ULTRON-PRO dies as soon as I pull it up and stops pulling it. */
+        /** I've been pulling too often lately: the ULTRON-PRO dies again as soon as I pull it, and I stopped pulling. */
         BackedOff,
     }
 
@@ -112,41 +112,41 @@ class HelperRestorePolicy(
     }
 
     private fun prune(now: Long) {
-        // And when the clock goes backwards, it's clear: it doesn't count if it can't be seen
+        // Clear it when the clock goes back: if you can't see clearly, it doesn't count
         while (attempts.isNotEmpty() && (now - attempts.first() >= windowMs || now < attempts.first())) attempts.removeFirst()
     }
 
     companion object {
-        /** Wait this long after ULTRON-PRO dies: the system or user may reopen it immediately, so there is no need for an assistant to do so. */
+        /** ULTRON-PRO waits so long after death: the system or user might immediately reboot it, so there's no need for assistants to do anything. */
         const val GRACE_MS = 8_000L
         const val MAX_ATTEMPTS = 3
         const val WINDOW_MS = 10 * 60_000L
     }
 }
 
-/** Before the assistant pulls up ULTRON-PRO, write back the accessibility service command (the way the original Android settings are written). */
+/** Before the assistant pulls ULTRON-PRO up, it writes back to the accessibility service command (the original Android settings format). */
 object RestoreCommands {
     const val ENABLE_ACCESSIBILITY = "settings put secure accessibility_enabled 1"
 
-    /** If there is no ULTRON-PRO in the list, add it (other services will not move), if there is, just turn on the main switch; [current] is the original output read by `settings get`. */
+    /** If ULTRON-PRO is not in the list, add it (leave no other services); if it does, just turn on the main switch; [current] is the output as read by `settings get`. */
     fun accessibility(current: String?, component: String): List<String> =
         if (AccessibilityList.contains(current, component)) listOf(ENABLE_ACCESSIBILITY)
         else PermissionCommands.writeAccessibility(AccessibilityList.with(current, component))
 }
 
-/** Accessibility service problem seen when ULTRON-PRO is started: it is removed from the system list, or it is in the list but has not been bound. */
+/** Accessibility service issues seen when ULTRON-PRO starts: removed from the system list or never bound in the list. */
 enum class A11yLoss { Removed, Unbound }
 
-/** Accessibility service issue and time (wall clock milliseconds) last seen on ULTRON-PRO startup. */
+/** The last accessibility service issue and time seen during ULTRON-PRO launch (wall clock milliseconds). */
 data class A11yLossRecord(val loss: A11yLoss, val atMs: Long)
 
 object A11yStartCheck {
-    /** The time to wait for the service to connect: When the process just starts, the system usually binds within a few seconds. */
+    /** Time to connect to the service: When a process starts, the system usually binds within seconds. */
     const val CONNECT_WAIT_MS = 5_000L
 
     /**
-     * [initial] is what ULTRON-PRO looks like when it first wakes up, [connectedSoon] is [CONNECT_WAIT_MS] and is it connected;
-     * When [expected] is false (the service has never been connected, for example, it has not been set up), it is not a problem.
+     * [initial] is what ULTRON-PRO looks like when it first started, [connectedSoon] is whether [CONNECT_WAIT_MS] is connected or not;
+     * [expected] is false (the service has never been connected, for example, not set yet) and is not a problem.
      */
     fun loss(initial: A11yObservation, connectedSoon: Boolean, expected: Boolean): A11yLoss? = when {
         !expected || initial.connected -> null

@@ -46,9 +46,9 @@ import dev.chrisbanes.haze.hazeEffect
 private val PillShape = RoundedCornerShape(percent = 50)
 
 /**
- * The bottom bar of the sidebar: the search box and the new conversation are two pieces of glass, hanging above the conversation list. The conversation is blurred through the glass when it rolls down.
- * The keyboard is below when searching ([searching]), the right is replaced by the "set" instead of "cancelled" and the search box is the same glass, not the grey bottom.
- * When there is no search index ([canSearch] is false), only new conversations are left, right.
+ * At the bottom of the sidebar, there are two panes of glass: the search box and the new conversation, suspended above the conversation list. When scrolling through dialogues from below, they become blurred through the glass.
+ * When searching ([searching]), the keyboard is at the bottom, and on the right, switch from "Settings" to "Cancel." The search box remains the same glass panel, no gray background.
+ * If there is no search index ([canSearch] is false), only new conversations are left, aligned to the right.
  */
 @Composable
 internal fun DrawerBottomBar(
@@ -65,7 +65,7 @@ internal fun DrawerBottomBar(
 ) {
     Row(
         modifier.fillMaxWidth()
-            // Search box and settings are as wide as the current grey base for dialogue
+            // The search box and the outer edge of the settings are as wide as the light gray background of the current conversation
             .padding(start = DrawerRowOuter, end = DrawerRowOuter, top = 8.dp, bottom = 12.dp)
             .testTag("drawer-bottom"),
         verticalAlignment = Alignment.CenterVertically,
@@ -83,13 +83,13 @@ internal fun DrawerBottomBar(
         if (searching) {
             DrawerSearchCancel(haze, onCancel)
         } else {
-            // Set it at the bottom right: the least used, but used to look at it at the bottom
+            // Set at the bottom right: used the least, but habitually find it at the bottom
             SettingsButton(haze, dot = settingsDot, onClick = onSettings)
         }
     }
 }
 
-/** Searching for "Closed" on the right: glass capsules with the same material as the search box, with words in it, and a click exiting search. */
+/** On the right side of the search status, click "Cancel": a glass capsule made of the same material as the search box, containing text. Click once to exit the search. */
 @Composable
 private fun DrawerSearchCancel(haze: HazeState, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -107,9 +107,9 @@ private fun DrawerSearchCancel(haze: HazeState, onClick: () -> Unit) {
 }
 
 /**
- * A piece of glass: the content behind is blurred and brightened (from Android 12; earlier systems do not have this blur and fall back to an almost opaque bottom).
- * When the color is light, the glass has a bit of gray, otherwise the white glass will not be able to distinguish the edges on a white background; there is a white highlight on the top, a very thin dark edge on the bottom, and a shadow on the bottom to make it float.
- * Press to shrink a little and release to rebound.
+ * A piece of glass: the content behind is blurred and brightened (from Android 12; Earlier systems did not have this blur, reverting to an almost opaque bottom).
+ * When light, the glass has a bit of gray; otherwise, white glass on a white background is indistinguishable; A white highlight above it, a very thin dark edge below, and a layer of shadow below that makes it float.
+ * Press down a bit to retract, release the rebound band.
  */
 @Composable
 internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: InteractionSource): Modifier {
@@ -120,7 +120,7 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
     val style = remember(c.bg, c.surface, dark) {
         HazeStyle(
             backgroundColor = c.bg,
-            // Light is white glass: no ash, and white bottoms are separated by a line and two layers; a little bit more blurry, and the words rolling back are only a soft color
+            // Light color is white glass: unstained gray, separated from the white base by a ring of fine lines and two layers of light shadow; If the blur is bigger, the characters at the end will only have a soft color
             tints = listOf(HazeTint(if (dark) c.surface.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.78f))),
             blurRadius = 22.dp,
             noiseFactor = 0f,
@@ -137,7 +137,7 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
             if (dark) {
                 Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.6f))
             } else {
-                // A layer of large, light shadow gives the air a sense of air, and a layer of small, close-fitting shadow makes it float; both are light, and the bottom is not weighed down.
+                // A large, faint shadow gives a sense of airiness, a close-fitting shadow makes it float; Very light, and the bottom is not crushed with dust
                 Modifier
                     .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.03f), spotColor = Color.Black.copy(alpha = 0.10f))
                     .shadow(2.dp, shape, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.10f))
@@ -162,7 +162,7 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
                     shape,
                 )
             } else {
-                // A uniform circle of thin gray lines on a white background; consistent with the light-colored glass strokes of Glass.kt
+                // A uniform light gray fine line is used to mark the boundary on a white background; Consistent with Glass.kt's light-colored glass outlines
                 Modifier.border(0.5.dp, Color.Black.copy(alpha = 0.12f), shape)
             },
         )

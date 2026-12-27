@@ -4,30 +4,30 @@ import java.net.IDN
 import java.net.URI
 import java.net.URLDecoder
 
-/** The host name and site of the site, "where is it?" (read screen, run, knowledge matching, draft skills) are all counted according to it. */
+/** Hostname and site in the website: the statement "which website" (screen reading, running status, knowledge matching, skill draft) is calculated accordingly. */
 object UrlHost {
-    /** Common two-section public suffix. */
+    /** Two common common suffixes. */
     private val TWO_PART_SUFFIXES = setOf(
         "com.cn", "net.cn", "org.cn", "gov.cn", "edu.cn", "ac.cn",
         "com.hk", "com.tw", "com.mo", "com.sg", "com.au", "com.br",
         "co.uk", "org.uk", "ac.uk", "co.jp", "ne.jp", "or.jp", "co.kr", "co.in", "co.nz",
     )
 
-    /** Host platform: Each user has a different sub-domain name, which itself is a public suffix. */
+    /** Hosting platform: Each user's subdomain is a different site, and the platform domain itself serves as the public extension. */
     private val PRIVATE_SUFFIXES = setOf(
         "github.io", "vercel.app", "pages.dev", "netlify.app", "blogspot.com", "herokuapp.com",
         "amazonaws.com", "workers.dev", "web.app", "appspot.com", "firebaseapp.com",
     )
 
-    /** Words often used as the second public suffix under national top-level domain names. */
+    /** Words commonly used as the second public suffix under country top-level domains. */
     private val GENERIC_SECOND_LEVEL = setOf("co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go")
 
-    /** Lowercase ASCII domain name (internationalized domain name converted to xn-- form), remove the port and the www. at the beginning; if not parsed, it will be null. */
+    /** Lowercase ASCII domain names (internationalized domains converted to xn-- format), removing the port and the starting 'www.'; Parses not to null. */
     fun of(url: String): String? = raw(url)?.removePrefix("www.")?.ifEmpty { null }
 
     /**
-     * Whether the two addresses are the same site: the host name is the same (excluding www), or they belong to the same registrable domain name that can be determined.
-     * Does not look at the protocol and port. Uncertain suffixes will be judged as different sites.
+     * Whether the two addresses are the same site: the hostname is the same (excluding www), or they belong to a single identifiable registrable domain name.
+     * Ignore protocols and ports. Any suffix you can't identify is always classified as a different site.
      */
     fun sameSite(a: String, b: String): Boolean {
         val ha = of(a) ?: return false
@@ -39,7 +39,7 @@ object UrlHost {
 
     internal fun raw(url: String): String? {
         val u = runCatching { URI(url.trim()) }.getOrNull() ?: return null
-        // URI unsolved host, not authority
+        // Hostname URIs containing non-ASCII characters cannot be resolved as host, so it is taken from authority
         val h = u.host ?: u.rawAuthority?.let(::hostOfAuthority) ?: return null
         val ascii = runCatching { IDN.toASCII(h.trimEnd('.')) }.getOrNull()?.lowercase() ?: return null
         return ascii.ifEmpty { null }
@@ -51,7 +51,7 @@ object UrlHost {
         return a.substringBefore(':').ifEmpty { null }
     }
 
-    /** Registerable domain name (public suffix plus one paragraph); null when the suffix is uncertain or the host name is the suffix itself. */
+    /** Domain names can be registered (with a public extension plus one paragraph); If the suffix is uncertain or the hostname is the suffix itself, it is null. */
     fun registrable(host: String): String? {
         if (host.startsWith("[") || host.all { it.isDigit() || it == '.' }) return null
         val labels = host.split('.')

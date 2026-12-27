@@ -9,8 +9,8 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * What kind of remote connection (Tailscale / self-built gateway) and Tailscale are open and stored as a small JSON file (no secret: the Tailscale login status is in its own directory).
- * [mode] is empty: a gateway that has been set for a twinkle, and other Tailscale. [enabled] is only real after the "Loging in Tailscale" point, and exits.
+ * Which type to use for remote connection (Tailscale / custom gateway) and whether Tailscale is enabled or not, save it as a small JSON file (no secret: Tailscale's login status is in its own directory).
+ * [mode] is empty means no selection: for paired gateways, press gateway; for others, press tailscale. [enabled] Only true after clicking "Log in to Tailscale"; it is closed when exiting.
  */
 @Serializable
 data class TailscaleConfig(val mode: String? = null, val enabled: Boolean? = null) {

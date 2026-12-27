@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.sandbox.SandboxService
 
 /**
- * Foreground service during preparation of running environment (type dataSync, Android requires foreground service for long-term background work).
- * Show only one low priority "ULTRON-PRO is ready" and withdraws when it is ready; no result notification is issued. Prepare itself to be in [RuntimePreparer].
+ * Front-end services during environment preparation (type dataSync; Android requires long-term background work with foreground services).
+ * Only a low-priority "ULTRON-PRO in preparation" is displayed, and it is removed after preparation; No notification of results will be sent. The preparation itself is in [RuntimePreparer].
  */
 open class SandboxForeground : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -36,7 +36,7 @@ open class SandboxForeground : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Must enter the foreground as soon as possible after startForegroundService
+        // After startForegroundService, you must enter the foreground as soon as possible
         startForeground(ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         if (watcher?.isActive == true) return START_NOT_STICKY
         watcher = scope.launch {
@@ -71,7 +71,7 @@ open class SandboxForeground : Service() {
         private const val CHANNEL = "runtime_prepare"
         private const val ID = 20
 
-        /** Enter the foreground and wait for the current preparation of [RuntimePreparer] to end. Only called by [RuntimePreparer]. */
+        /** Enter the front desk and wait [RuntimePreparer] The current preparation is complete. Called only by [RuntimePreparer]. */
         internal fun start(context: Context) {
             context.startForegroundService(Intent(context, SandboxService::class.java))
         }

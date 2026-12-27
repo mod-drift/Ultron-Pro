@@ -4,14 +4,14 @@ import com.wangzan101.ultronpro.core.net.LocalHosts
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** The page retrieved; the title, text and links are only untrusted information and cannot be used as instructions. */
+/** A page retrieved; The title, body, and links are only unreliable sources and should not be considered directives. */
 data class WebPage(
     val url: String,
     val finalUrl: String,
     val title: String,
     val text: String,
     val links: List<String> = emptyList(),
-    /** The response exceeds the reading limit, [text] is just the first part. */
+    /** The response exceeds the read limit, [text] is just the earlier part. */
     val cut: Boolean = false,
 )
 
@@ -21,14 +21,14 @@ sealed interface WebFetchResult {
 }
 
 /**
- * A port that converts a page into text. The default is to fetch directly ([DirectFetch]); when Ollama is selected for web search, it will be fetched through Ollama first, and if it is not fetched, it will be fetched directly ([FallbackFetch]).
- * When the text cannot be obtained (script running, blocked, error), web_fetch allows the model to use the built-in browser instead.
+ * Port that takes a page as text. By default, direct fetch ([DirectFetch]); When selecting Ollama in a web search, first go through Ollama; if not, go directly ([[FallbackFetch]).
+ * When the main text cannot be retrieved (script required, blocked, error), web_fetch has the model switch to the built-in browser.
  */
 interface WebFetch {
     suspend fun fetch(url: String): WebFetchResult
 
     companion object {
-        /** Only accepts HTTP(S), and does not include the account password in the address (the query string and anchor point are retained as usual). */
+        /** Only HTTP(S) is accepted, and no account or password is added to the address (query strings and anchors are kept as usual). */
         fun parseUrl(raw: String): HttpUrl? = raw.trim().toHttpUrlOrNull()?.takeIf {
             (it.scheme == "https" || it.scheme == "http") && it.username.isEmpty() && it.password.isEmpty()
         }
@@ -36,8 +36,8 @@ interface WebFetch {
 }
 
 /**
- * Get it first through [service] (external crawling service), if not get it, return it to [direct]; if the address of the local machine or LAN cannot be reached by external services, get it directly.
- * The new route can still be used when it fails, no worse than just taking it directly.
+ * First retrieved by [service] (external scraping service); if not found, return [direct]]; If external services cannot reach the local or LAN address, it can be accessed directly.
+ * If the new route fails, it can still be used as before, unlike just taking the wrong route.
  */
 class FallbackFetch(private val service: WebFetch, private val direct: WebFetch) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {

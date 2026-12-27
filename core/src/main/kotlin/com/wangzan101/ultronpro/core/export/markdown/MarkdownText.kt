@@ -2,20 +2,20 @@ package com.wangzan101.ultronpro.core.export.markdown
 
 import java.net.URLEncoder
 
-/** Escape when exporting Markdown: ordinary text is treated as plain text, and link destinations are processed separately. */
+/** Escape when exporting Markdown: Plain text is treated as plain text, and the link destination is handled separately. */
 internal object MarkdownText {
     private val SPECIAL = setOf('\\', '`', '*', '_', '[', ']', '<', '>', '|', '#', '!', '~')
 
-    /** Named entities references (&amp;, &copy;) are decoded by rendering; # in the number references has been converted, without care. */
+    /** Named entity references (&amp;, © ) will be decoded by the renderer; The # in the numeric quote has already been escaped, so don't worry about it. */
     private val NAMED_ENTITY = Regex("&[A-Za-z][A-Za-z0-9]*;")
 
     private fun needsEscape(text: String, i: Int): Boolean =
         text[i] in SPECIAL || (text[i] == '&' && NAMED_ENTITY.matchesAt(text, i))
 
     /**
-     * Plain text such as user original words, titles, and descriptions: escapes will be interpreted by Markdown as structural or HTML characters.
-     * Pairs of ~~ will be interpreted as strikethroughs and whole character set escapes. There is also a whole line structure at the beginning of the line:
-     * -/+ open list, continuous =/- lift the previous line into a setext title, number +. or) open an ordered list, the first character of the line must be escaped.
+     * Plain text such as the user's original words, titles, and descriptions: escape is interpreted by Markdown as structural or HTML characters.
+     * Paired ~~ is interpreted as strikethrough, escaping the entire character set. At the beginning of the line, there is also a full-line structure:
+     * -/+ Open list, Consecutive =/- Raise the previous row to setext title, number + or) open an ordered list, all need to escape the first character of the line.
      */
     fun plain(text: String): String = buildString(text.length) {
         var lineStart = true
@@ -71,14 +71,14 @@ internal object MarkdownText {
         }
     }
 
-    /** Inline code: Use a fence longer than the longest backtick string in the content, and the backtick marks in the content will not end early. */
+    /** Inline code: Use fences longer than the longest backquote string in the content; backquotes in the content will not end early. */
     fun codeSpan(text: String): String {
         val longest = Regex("`+").findAll(text).maxOfOrNull { it.value.length } ?: 0
         val fence = "`".repeat(maxOf(1, longest + 1))
         return "$fence$text$fence"
     }
 
-    /** Only http/https is allowed; wrapped in angle brackets to prevent brackets/spaces in the address from ending the link early. */
+    /** Only http/https is allowed; Enclose it in angle brackets to prevent parentheses/spaces in the address from ending the link prematurely. */
     fun destination(url: String): String? {
         val trimmed = url.trim()
         if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) return null
@@ -86,19 +86,19 @@ internal object MarkdownText {
         return "<$safe>"
     }
 
-    /** Asset path in the package: The file name is encoded by UTF-8 percent sign, brackets, etc. will not jump out of the link. */
+    /** Asset path within the package: File names are encoded according to UTF-8 percent, parentheses and similar elements will not pop up links. */
     fun assetPath(fileName: String): String = "assets/" + URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
 
-    /** Tool output may contain strings of backticks of any length; the fence must be at least one more than the longest string. */
+    /** Tool output may include backquote strings of arbitrary length; The fence is at least one more than the longest string. */
     fun codeFence(text: String): String {
         val longest = Regex("`+").findAll(text).maxOfOrNull { it.value.length } ?: 0
         return "`".repeat(maxOf(3, longest + 1))
     }
 
     /**
-     * The answer text remains in Markdown, but HTML outside the fenced code block is not released as it is:
-     * Model output may be guided by web page content, and the exported file may be opened by other renderers.
-     * The fence only recognizes 0-3 space indentation (CommonMark); `<` in inline code is not processed to avoid changing the code display.
+     * Answer: Keep Markdown in the main text, but do not release HTML outside the fence code block as is:
+     * The model output may be guided by web content, and the exported file may be opened by another renderer.
+     * The fence only recognizes 0–3 spaces indented (CommonMark); Do not handle `<` in inline code to avoid corrupting code display.
      */
     fun safeHtml(text: String): String {
         val out = StringBuilder(text.length)
@@ -135,7 +135,7 @@ internal object MarkdownText {
         var length = 0
         while (length < trimmed.length && trimmed[length] == ch) length++
         if (length < 3) return null
-        // The info string in the anti-thrust fence cannot be re-referenced without an inverted sign, otherwise it is not a fence and cannot be used to turn it off.
+        // There must be no backquotes in the info string of the backtick fence; otherwise, it is not a fence and cannot be used to close escapes.
         if (ch == '`' && '`' in trimmed.substring(length)) return null
         return ch to length
     }
@@ -147,7 +147,7 @@ internal object MarkdownText {
         return n >= length && trimmed.substring(n).isBlank()
     }
 
-    /** `<` in inline code is retained as it is; `<` outside the code is escaped to avoid forming HTML tags. */
+    /** Keep `<` in inline code as is; Escape `<` outside of code to avoid forming HTML tags. */
     private fun escapeInlineHtml(line: String): String {
         val out = StringBuilder(line.length)
         var i = 0

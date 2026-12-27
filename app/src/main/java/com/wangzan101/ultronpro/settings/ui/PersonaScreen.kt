@@ -41,9 +41,9 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.settings.ui.models.pick
 
 /**
- * Settings › Personality. The bottom of the page is the one we are using now: options are saved when clicked, names and commands are saved when leaving the page (or the app returns to the background),
- * Effective for all conversations from the next message. The whole default is not shown on the current page. The first set (name "my style") is created and is now in use.
- * Only one set: If you have saved multiple sets before, the rest will remain in the storage and will not be displayed.
+ * Settings › Personality. Page to the end, just like the current setup: options saved when clicked, salutation and commands saved when leaving the page (or the app reverted to the background).
+ * Effective for all conversations starting from the next message. Before using it, the page displays all defaults; only the first change was a set (named "My Style") and set as active.
+ * Only one set: stores stored multiple times before, leaving the rest in storage and not displayed.
  */
 @Composable
 fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
@@ -53,15 +53,15 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
     val myStyle = stringResource(R.string.persona_my_style)
     val saveFailed = stringResource(R.string.persona_save_failed)
 
-    // Page values: Take one time on the entry page and change it only from this page. Instead of storing it, retake it: the first change will create a new set of existing ids, and then change it
-    // Retrieving changes these states, and leavings is the old values that were before
+    // Values on the page: Retrieved once when entering the page, then only changed on that page. Do not follow storage retakes: the first change will create a new set of IDs, and the IDs in use will change accordingly.
+    // Retaking replaces these states, and when leaving, the saved value becomes the previous value
     var style by remember { mutableStateOf(active?.style ?: PersonaStyle.DEFAULT) }
     var prompt by remember { mutableStateOf(active?.prompt.orEmpty()) }
     var nickname by remember { mutableStateOf(active?.nickname.orEmpty()) }
 
     val tooLong = prompt.length > PersonaPrompt.MAX_PROMPT_CHARS
     val nicknameOk = PersonaPrompt.nicknameAccepted(nickname)
-    // Saves the value on the page: the one that is left unsustainable when the command is too long or when the name is not in compliance (as it is used to keep) and the page is hinted at
+    // Save the value on the page: if the command is too long or the naming is incorrect, don't save the item (just keep the saved one as usual); the page will prompt it
     fun persist() {
         val cur = store.personas.value.firstOrNull { it.id == store.activeId.value }
         val p = if (tooLong) cur?.prompt.orEmpty() else prompt.trim()
@@ -73,11 +73,11 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
         }
     }
     val latestPersist by rememberUpdatedState(::persist)
-    // Save name and commands when leaving page or backstage
+    // Save salutations and commands when leaving the page or backing to the background
     LifecycleResumeEffect(Unit) { onPauseOrDispose { latestPersist() } }
 
     PageScaffold(stringResource(R.string.persona_title), onBack) {
-        // Name: ULTRON-PRO claims that it is empty, only the characters that are in the name, and other on-the-spot tips, without swipes
+        // Name: ULTRON-PRO's self-designation, which is simply ULTRON-PRO; Only accept characters that should be in the name; other prompts are prompted on the spot, not deleted quietly
         GroupCard(
             note = if (nicknameOk) stringResource(R.string.persona_nickname_about)
             else stringResource(R.string.persona_nickname_invalid, PersonaPrompt.MAX_NICKNAME),
@@ -100,7 +100,7 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
             }
         }
 
-        //Three levels: three levels on the spot, click to save
+        // Three levels: Third gear on the spot, click and save
         GroupCard {
             levelOptions(style).forEachIndexed { i, o ->
                 ListRow(null, stringResource(o.title), first = i == 0)
@@ -113,7 +113,7 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
         }
 
         GroupLabel(stringResource(R.string.persona_prompt))
-        // The card itself is the shape of the input frame: it is an unscanted input area (with input lines in the card) and no more a straight angle frame
+        // The card itself is the shape of the input box: inside is an input area without strokes (the same input line as the card), no longer wrapped in a right-angle box
         val nearLimit = prompt.length > PersonaPrompt.MAX_PROMPT_CHARS * 9 / 10
         val promptNote = listOfNotNull(
             if (tooLong) stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS)
@@ -134,7 +134,7 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
     }
 }
 
-/** Sets the value of the end of the line of the first page 'Personal ': the name of / has been adjusted when the default / has multiple sets in store using the basic style of /. */
+/** Set the value at the end of the "Personality" line on the homepage: default / when multiple sets are saved, use the name of the set / name of the basic style / adjusted. */
 @Composable
 internal fun personaSummaryValue(store: PersonaStore): String {
     val personas by store.personas.collectAsState()
@@ -147,7 +147,7 @@ internal fun personaSummaryValue(store: PersonaStore): String {
     }
 }
 
-/** What a three-level option looks like on the interface: title, (optional) a description, the name of the third level, which level is currently selected, and [PersonaStyle] after selecting the i-th level. */
+/** A three-tier option appears on the interface: title, (optional) a description, the name of the third-tier, which tier is currently selected, and the [[PersonaStyle] after selecting the i-th tier. */
 private class StyleOption(
     val tag: String,
     val title: Int,
@@ -157,7 +157,7 @@ private class StyleOption(
     val pick: (PersonaStyle, Int) -> PersonaStyle,
 )
 
-/** Three three-level options: emoticons, answer length, and progress instructions, placed in one card. */
+/** Three three-tier options: emojis, response length, and progress notes, all placed on a card. */
 private fun levelOptions(style: PersonaStyle): List<StyleOption> {
     val levels = PersonaStyle.Level.entries
     val scale = listOf(R.string.persona_level_less, R.string.persona_level_default, R.string.persona_level_more)
@@ -185,7 +185,7 @@ private fun baseLabel(base: PersonaStyle.Base): Int = when (base) {
     PersonaStyle.Base.Playful -> R.string.persona_base_playful
 }
 
-/** The description below each item of the basic style is written according to the sentence actually received by the model in style.md. */
+/** For each basic style, the explanation below is written according to the sentence actually received by the model in style.md. */
 private fun baseAbout(base: PersonaStyle.Base): Int = when (base) {
     PersonaStyle.Base.Default -> R.string.persona_default_sub
     PersonaStyle.Base.Crisp -> R.string.persona_base_crisp_sub

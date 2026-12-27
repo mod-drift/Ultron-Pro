@@ -12,7 +12,7 @@ class ChatCallMarksTest {
     private fun List<CallMark>.keys() = map { it.key }
 
     @Test
-    fun `The rounds started and ended in one line and another.`() {
+    fun `The rounds started and ended in one line and another`() {
         val call = ConversationCall("a", 150L, 400L, ConversationCall.END_HANGUP, spoke = true)
         val list = listOf(turn(100), turn(200, "a"), turn(300, "a"), turn(500))
         val marks = callMarks(list, listOf(call))
@@ -23,7 +23,7 @@ class ChatCallMarksTest {
     }
 
     @Test
-    fun `Still on the phone.,The call ends at the end.`() {
+    fun `Still on the phone The call ends at the end`() {
         val list = listOf(turn(100), turn(200, "a"))
         val live = callMarks(list, listOf(ConversationCall("a", 150L)))
         assertEquals(listOf("call-a"), live.before(1).keys())
@@ -33,7 +33,7 @@ class ChatCallMarksTest {
     }
 
     @Test
-    fun `Call without a word, press the intermission time to line up.,No more rounds, no more.`() {
+    fun `Call without a word press the intermission time to line up No more rounds no more`() {
         val list = listOf(turn(100), turn(300))
         val silent = ConversationCall("s", 200L, 205L)
         val marks = callMarks(list, listOf(silent))
@@ -45,7 +45,7 @@ class ChatCallMarksTest {
     }
 
     @Test
-    fun `I'll start with the phone records.,The first round of the day.`() {
+    fun `I'll start with the phone records The first round of the day`() {
         val marks = callMarks(listOf(turn(100), turn(200, "x")), emptyList())
         val start = marks.before(1).single()
         assertTrue(start is CallMark.Start)
@@ -53,12 +53,12 @@ class ChatCallMarksTest {
     }
 
     @Test
-    fun `I don't paint anything without a call.`() {
+    fun `I don't paint anything without a call`() {
         assertTrue(callMarks(listOf(turn(100)), emptyList()).isEmpty())
     }
 
     @Test
-    fun `Phone flow list key,Jump to the line where the call starts.`() {
+    fun `Phone flow list key Jump to the line where the call starts`() {
         val call = ConversationCall("a", 150L, 400L, spoke = true)
         val list = listOf(turn(100), turn(200, "a"))
         val marks = callMarks(list, listOf(call))
@@ -71,7 +71,7 @@ class ChatCallMarksTest {
     }
 
     @Test
-    fun `Only one call that didn't speak was empty.`() {
+    fun `Only one call that didn't speak was empty`() {
         val marks = callMarks(emptyList(), listOf(ConversationCall("s", 1L, 5L)))
         val keys = chatItemKeys(emptyList(), kept = null, phoneSetupRow = null, hasBlocked = false, calls = marks)
         assertEquals(listOf("call-s"), keys)

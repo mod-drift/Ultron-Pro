@@ -17,11 +17,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Things placed on the chat page on this machine: audio, video generated in the workspace, recited answers, and the cover of the video card. One copy of the entire process is held by [UltronProApp.chatMedia].
+ * Items stored locally on the chat page: audio and video generated in the workspace, read-aloud answers, and video card covers. The entire process is held by [UltronProApp.chatMedia].
  */
 class ChatMedia(private val app: UltronProApp) {
 
-    /** Play a piece of audio in the workspace (generate the result); do nothing if it cannot be read. */
+    /** Play an audio clip in the workspace (generate results); Do nothing when you can't read. */
     suspend fun playWorkspaceAudio(conversationId: String, path: String) {
         val prefix = SandboxPaths.WORKSPACE + "/"
         if (!path.startsWith(prefix)) return
@@ -48,7 +48,7 @@ class ChatMedia(private val app: UltronProApp) {
         app.voicePlayer.play(bytes, mime)
     }
 
-    /** Synthesize a sentence and play it on the local machine; skip it when it is closed or not configured. If it fails, it will be displayed on the chat page. */
+    /** Synthesize a sentence and play it locally; Skip when closed or unconfigured; failure is displayed on the chat page. */
     suspend fun speak(
         text: String,
         synthesize: suspend (String) -> Unit = { words ->
@@ -73,8 +73,8 @@ class ChatMedia(private val app: UltronProApp) {
     ) = synthesize(text)
 
     /**
-     * Open a video in the workspace in the system player: copy it to the cache transfer area through the gateway and then hand it over. The workspace itself is not open.
-     * Only the most recent copy is kept in the transfer area (the previous section is deleted when playing another section), and the rest are cleared when starting.
+     * A video of opening the workspace in the system player: copy it to the cache transfer area via the gateway and then hand it over; the workspace itself is not open.
+     * Only the most recent copy is left in the transfer area (delete the previous one when playing a new segment); the rest are cleared upon startup.
      */
     suspend fun playWorkspaceVideo(conversationId: String, path: String) {
         val dirs = SandboxDirs(app)
@@ -99,12 +99,12 @@ class ChatMedia(private val app: UltronProApp) {
         runCatching { app.startActivity(intent) }
     }
 
-    /** Take the first frame of a video in the workspace as the chat card cover (decode it directly on the gate handle, without copying the video); if it cannot be read, return null. */
+    /** Take the first frame of a video from the workspace as the chat card cover (decode directly on the gate handle, without copying the video); Cannot read back, returns null. */
     suspend fun videoPoster(conversationId: String, path: String): Bitmap? =
         AndroidVideoPort(app, conversationId).poster(path, maxSide = 320)
 
     companion object {
-        /** The playback copy directory (under cacheDir) when the chat video card is clicked; corresponds to res/xml/video_playback_files.xml. */
+        /** The playback copy directory when the chat video card is opened (under cacheDir); Corresponds to res/xml/video_playback_files.xml. */
         const val VIDEO_PLAY_DIR = "videoplay"
     }
 }

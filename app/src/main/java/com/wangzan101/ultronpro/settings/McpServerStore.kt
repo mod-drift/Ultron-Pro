@@ -56,7 +56,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** A configuration of the external MCP server; the token is not in this object and is stored separately and encrypted. */
+/** A configuration for an external MCP server; The token is not in this object and is encrypted separately. */
 @Serializable
 data class McpServerConfig(
     val id: String = UUID.randomUUID().toString(),
@@ -69,21 +69,21 @@ data class McpServerConfig(
     val previewChars: Int = 4000,
     val maxCostUnits: Long? = null,
     val allowLocalHttp: Boolean = false,
-    /** streamable-http | http-sse (2024-11-05 old version) | stdio (local process in the sandbox) */
+    /** streamable-http | http-sse (2024-11-05 old version) | stdio (local process in sandbox) */
     val transport: String = "streamable-http",
-    /** The command line of stdio; without going through the shell, press argv to execute directly. */
+    /** the command line of stdio; Execute directly with argv without going through the shell. */
     val command: String = "",
-    /** token | oauth (token is a manual Bearer/custom header; oauth uses OAuth 2.1 login) */
+    /** token | oauth(token is a manual bearer/custom header; oauth walks to OAuth 2.1 login) */
     val auth: String = "token",
-    /** Expose only these tools; null means all. */
+    /** Only expose these tools; null means all. */
     val allowedTools: List<String>? = null,
-    /** Unencrypted custom request header; Authorization is saved as a file. */
+    /** Custom request headers without secret; Authorization Save as. */
     val headers: Map<String, String> = emptyMap(),
-    /** Default id (from directory); null indicates custom configuration. */
+    /** Preset id (from directory); null indicates a custom configuration. */
     val presetId: String? = null,
-    /** Secretless connection snapshot; directory updates do not change existing configured addresses, transports, authentication destinations, or commands. */
+    /** Secretless connection snapshots; Directory updates do not change existing configured addresses, transports, authentication destinations, or commands. */
     val presetSnapshot: McpPreset? = null,
-    /** Only store non-secret field values; secret fields go to [McpFieldSecrets]. */
+    /** Only non-secret field values are stored; Secret field goes [McpFieldSecrets]. */
     val fieldValues: Map<String, String> = emptyMap(),
 )
 
@@ -98,8 +98,8 @@ data class McpConnections(
 data class McpTestResult(val serverName: String?, val instructions: String?, val tools: List<String>)
 
 /**
- * External MCP server settings: The configuration is saved in `files/settings/mcp-servers.json`, and the token is encrypted with [KeyCipher] and saved.
- * [connectionsFor] Connect all enabled items at the beginning of the task (the entire period has a total time limit). Failure or timeout will not affect other tasks/other servers.
+ * External MCP server settings: configure storage `files/settings/mcp-servers.json`, and save tokens encrypted with [[KeyCipher].
+ * [connectionsFor] Connect all enabled items at the start of the task (the entire segment has a total time limit); failures or timeouts do not affect other tasks or other servers.
  */
 class McpServerStore(
     private val dir: File,
@@ -107,13 +107,13 @@ class McpServerStore(
     private val http: OkHttpClient = NetProxy.shared.client(
         OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(70, TimeUnit.SECONDS),
     ),
-    /** The stdio server can only be started by the sandbox; when it is null, the stdio configuration will be reported as unavailable. */
+    /** Stdio Server can only be started from the sandbox; When null, stdio configuration will report unavailable. */
     private val stdio: McpStdioLauncher? = null,
-    /** Built-in default directory; test injects temporary directory, App asset loading is wired elsewhere. The UI uses the same instance to retrieve the directory. */
+    /** Built-in preset catalog; Test injection into a temporary directory, app assets loaded elsewhere. UI retrieves the directory using the same instance. */
     val catalog: McpCatalog = McpCatalog.Empty,
-    /** The stdio default contains the installation/caching of packages; when it is null, this type of default is reported to be unavailable. */
+    /** stdio presets installation/cache when packages are included; When null, such preset reports are unavailable. */
     private val packageProvisioner: McpPackageProvisioner? = null,
-    /** stdio package download confirmation; confirmed "package name + exact version + source" is persistent and is valid after reloading App without double confirmation. */
+    /** stdio package download confirmation; Confirmed "Package Name + Exact Version + Source" persistence remains valid after reinstalling the app, so no need to confirm again. */
     val packageConsent: McpPackageConsent = McpPackageConsent(File(dir, "mcp-package-consent.json")),
 ) {
     private val file = File(dir, "mcp-servers.json")
@@ -121,19 +121,19 @@ class McpServerStore(
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
     private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<McpServerConfig>> = _servers.asStateFlow()
-    // Only the interface summary is taken on startup. The opening settings are not prevented by temporary reading, but the empty summary must not be retrieved.
+    // Only the interface summary is retrieved at startup. Temporarily unreadable does not prevent opening settings, but empty summaries must never be written back.
     private val _savedTokenIds = MutableStateFlow(emptySet<String>())
     init {
-        try { loadSecrets() } catch (_: IOException) { /* Next reader, take a summary */ }
+        try { loadSecrets() } catch (_: IOException) { /* Retrieval the summary on the next read */ }
     }
-    /** The server id set of custom access tokens currently saved in local encrypted storage (excluding OAuth and default field secrets). */
+    /** Currently, a collection of server IDs for custom access tokens is stored in the local encrypted storage (excluding OAuth and preset field secrets). */
     val savedTokenIds: StateFlow<Set<String>> = _savedTokenIds.asStateFlow()
     private val oauth = McpOAuth(http)
     private val tokenJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val fieldSecrets = McpFieldSecrets(::loadSecrets, ::saveSecrets)
     private val resolver = McpPresetResolver()
     private val _health = MutableStateFlow<Map<String, McpHealth>>(emptyMap())
-    /** The result of the latest connection/test; only within the process, not saved to disk. */
+    /** Results of the most recent connection/test; Only within the process, no trades taken. */
     val health: StateFlow<Map<String, McpHealth>> = _health.asStateFlow()
 
     @Synchronized fun add(name: String, url: String, token: String? = null): Result<McpServerConfig> =
@@ -144,7 +144,7 @@ class McpServerStore(
         if (_servers.value.any { it.id == config.id }) return Result.failure(IllegalArgumentException("duplicate server id"))
         val next = _servers.value + config
         return try {
-            //Write the credentials first, and the configuration is placed last. Only after both copies are successful will the interface and tasks see the new server.
+            // First, write the credentials, configure the setup, and finally, execute the transaction. Only after both succeed do you show the interface and tasks the new server.
             if (token.isNullOrBlank()) {
                 saveConfigs(next)
             } else {
@@ -154,7 +154,7 @@ class McpServerStore(
                 try {
                     saveConfigs(next)
                 } catch (failure: Exception) {
-                    // Backroll also failed to release configurations and to keep two errors for diagnosis.
+                    // If rollback also fails, the configuration is still not published, and two errors are retained for diagnosis.
                     try { writeSecrets(previous) } catch (rollback: Exception) { failure.addSuppressed(rollback) }
                     throw failure
                 }
@@ -219,7 +219,7 @@ class McpServerStore(
         }
     }
 
-    /** Clear the saved access tokens of the specified external MCP server and clear the expired connection health cache. */
+    /** Clear the access tokens saved by the specified external MCP server and clear expired connection health caches. */
     @Synchronized fun clearToken(id: String) = setToken(id, null)
 
     @Synchronized fun secret(configId: String, fieldId: String): String? = fieldSecrets.get(configId, fieldId)
@@ -255,8 +255,8 @@ class McpServerStore(
     }
 
     /**
-     * Add or replace by default id: reuse the existing configuration id when retrying/reauthorizing, and no duplicate entries will be generated (the secret still belongs to the same config id).
-     * Reusing IDs also prevents multiple disabled copies from appearing after the same preset is added repeatedly.
+     * Add or replace according to preset IDs: Reuse existing configuration IDs during retry/reauthorization without duplicate entries (secrets remain under the same config ID).
+     * Reusing ids also prevents multiple disabled copies after repeatedly adding the same preset.
      */
     @Synchronized fun savePreset(config: McpServerConfig): Result<McpServerConfig> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
@@ -270,8 +270,8 @@ class McpServerStore(
     }
 
     /**
-     * After the default form in the directory is changed (such as local package → official remote OAuth), it is replaced by the same ID: fields that are not declared in the new snapshot are secretly deleted.
-     * Otherwise, resolver will always report "unknown fields"; the connection target (the address of / transfers / authentication) has changed and the tokens given to the old target have been invalidated.
+     * If the preset in the directory changes its format (e.g., local package → official remote OAuth), replace with the same ID: Fields not declared in the new snapshot are secretly deleted,
+     * Otherwise, resolver will always report "Unknown field"; The connection target (address/transmission/authentication) changes, and the token issued to the old target is also invalidated.
      */
     private fun dropStaleSecrets(old: McpServerConfig, new: McpServerConfig) {
         val declared = new.presetSnapshot?.fields?.map { it.id }?.toSet() ?: return
@@ -295,7 +295,7 @@ class McpServerStore(
     ): Result<McpTestResult> {
         val config = presetConfig(presetId, values).getOrElse { return Result.failure(it) }
         val saved = savePreset(config).getOrElse { return Result.failure(it) }
-        // Only the secret field (not empty) of the pre-stated statement is written; the unknown field does not fall into encrypted storage to avoid resolver permanently reporting "unknown field " .
+        // Only write the secret field of the preset declaration (non-empty); Unknown fields are not stored in encrypted storage, preventing resolvers from permanently reporting "unknown fields."
         val declared = saved.presetSnapshot?.fields?.filter { it.secret }?.map { it.id }?.toSet()
         secrets.forEach { (fieldId, value) ->
             if (value.isNotBlank() && (declared == null || fieldId in declared)) setSecret(saved.id, fieldId, value)
@@ -311,12 +311,12 @@ class McpServerStore(
         return resolver.resolve(snapshot, config.fieldValues + fieldSecrets.all(config.id))
     }
 
-    /** Combine the executable directory prefix returned by provisioner and the argv of the default declaration (the first element is the executable name) to form the final argv. */
+    /** Combine the executable directory prefix returned by the provisioner and the argv of the predefined declaration (the first element is the executable name) to form the final argv. */
     private fun composeArgv(prefix: List<String>, command: List<String>): List<String> =
         if (prefix.isEmpty() || command.isEmpty()) command
         else listOf(prefix.first() + "/" + command.first()) + command.drop(1)
 
-    /** UI is called after the user confirms the download; bind package name + precise version + source. */
+    /** UI is called after the user confirms the download; Bind package name + exact version + source. */
     fun acceptPackage(spec: McpPackageSpec) = packageConsent.accept(spec)
 
     /** Whether the package (name + exact version + source) has been confirmed. */
@@ -325,7 +325,7 @@ class McpServerStore(
     fun validate(config: McpServerConfig): String? {
         if (config.name.isBlank()) return "name is required"
         if (config.previewChars <= 0) return "previewChars must be greater than zero"
-        // Same client as the one that transferred: stdio longest 36002KT, HTTP/SSE longest 600 s
+        // Consistent with each client transmission: stdio up to 3600 s, HTTP/SSE up to 600 s
         val maxTimeoutSec = if (config.transport == "stdio") 3600 else 600
         if (config.timeoutSec !in 1..maxTimeoutSec) return "timeout must be 1..$maxTimeoutSec seconds"
         config.presetSnapshot?.let { snapshot ->
@@ -383,14 +383,14 @@ class McpServerStore(
         }
     }
 
-    /** Refresh the status of all enabled servers (in parallel). */
+    /** Refresh the status of all enabled servers (parallel). */
     suspend fun testAll() = coroutineScope {
         _servers.value.filter { it.enabled }.map { config -> async { test(config) } }.awaitAll()
     }
 
     /**
-     * At the beginning of the task, use: the connected owner [owner] ([ResourceScope] of the task), and when the task ends and closes the scope, it will be closed together;
-     * It will not be missed even if the cancellation is in the middle of the connection or has just been connected and has not been handed back (the process and sandbox lease of the stdio server will be released accordingly).
+     * At the beginning of a task, use the [owner] on the connection (the task's [ResourceScope]]), and close it together when the scope is closed at the end;
+     * Cancellations are not missed mid-connection or when just connected and not yet returned (stdio server's processes and sandbox leases are released accordingly).
      */
     suspend fun connectionsFor(
         owner: ResourceScope,
@@ -400,8 +400,8 @@ class McpServerStore(
     ): McpConnections = owner.acquire(Dispatchers.IO, { c: McpConnections -> c.close() }) { connections(resultStore, workspace, budgetMs) }
 
     /**
-     * Connect all enabled items in parallel; a single failure is only logged, not thrown. Maximum wait for the entire segment [budgetMs]: If the connection is not connected at the end, we will not connect this time.
-     * Record it as a failure (timeout is indicated in the health status), and do not delay the beginning of the task; if it is already connected, use it as usual. When canceled, the connected ones are also closed and thrown again.
+     * Connect all enabled items in parallel; Single failures are only recorded, not thrown away. Maximum waiting for the whole segment [budgetMs]: If you haven't connected yet, this time you won't take it,
+     * Record as failure (health status indicates timeout), do not delay the start of the task; Once connected, continue to use it. When canceled, even the top one is turned off before throwing.
      */
     suspend fun connections(
         resultStore: com.wangzan101.ultronpro.core.cap.mcp.McpResultStore? = null,
@@ -431,7 +431,7 @@ class McpServerStore(
         val closed = java.util.concurrent.atomic.AtomicBoolean(false)
         return McpConnections(
             connections = connected.map { it.second },
-            // Both the task end and its ResourceScope will be closed; only close once
+            // Task closure and its ResourceScope will be turned off; Only once closed
             close = {
                 if (closed.compareAndSet(false, true)) connected.forEach { (it.second.endpoint as? Closeable)?.let { c -> runCatching { c.close() } } }
             },
@@ -439,14 +439,14 @@ class McpServerStore(
         )
     }
 
-    /** Connect to a server and note the health status. */
+    /** Connect to a server and record the health status. */
     private suspend fun attempt(
         config: McpServerConfig,
         resultStore: com.wangzan101.ultronpro.core.cap.mcp.McpResultStore?,
         workspace: String,
     ): Result<McpConnection> {
         val result = try {
-            // The old configuration saved is also verified individually to avoid interrupting the whole group when connecting to the back-constructing McpConnection.
+            // Save old configurations should also be checked one by one to avoid interrupting the entire group when constructing McpConnection after connecting.
             validate(config)?.let { throw IllegalArgumentException(it) }
             open(config, workspace)
         } catch (e: CancellationException) {
@@ -475,15 +475,15 @@ class McpServerStore(
     }
 
     /**
-     * The connection used in the task: When the connection is interrupted midway (SSE stream interruption, stdio process exit, session 404), the next call will be reconnected and the handshake will be reconnected.
-     * Prevent the timeout from waiting for each subsequent call.
+     * Connection used in tasks: If the connection is interrupted midway (SSE flow dropped, stdio process exits, session 404), the next call reconnects the handshake,
+     * If not, every call will time out after the wait is full.
      */
     private suspend fun open(config: McpServerConfig, workspace: String): Result<McpEndpoint> =
         openOnce(config, workspace).map { first ->
             ResilientMcpEndpoint(first) { openOnce(config, workspace).getOrThrow() }
         }
 
-    /** Connect once; HTTP request headers for both transmissions (including OAuth tokens) are retrieved for each request, and are refreshed according to existing logic when expired. */
+    /** One consecutive session; HTTP requests for two types of transmission (including OAuth tokens) are taken on each request and refreshed as existing logic upon expiration. */
     private suspend fun openOnce(
         config: McpServerConfig,
         workspace: String,
@@ -566,8 +566,8 @@ class McpServerStore(
     }
 
     /**
-     * OAuth 2.1 login: Discover the authorization server → Dynamically register the native callback → Open the browser → Wait for the callback to change the token.
-     * [openBrowser] is called once at the beginning of login (the system browser is opened by the UI); the entire process can wait up to 5 minutes.
+     * OAuth 2.1 Login: Discover the authorization server → dynamically register local callbacks → open browser → wait for callbacks to exchange tokens.
+     * [openBrowser] is called once at the start of login (UI opens the system browser); The entire process can take up to 5 minutes.
      */
     suspend fun authorize(config: McpServerConfig, openBrowser: (String) -> Unit): Result<McpOAuthTokens> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
@@ -629,12 +629,12 @@ class McpServerStore(
 
     private fun saveConfigs(configs: List<McpServerConfig>) = atomicWrite(file) { json.encodeToString(configs) }
 
-    /** Only start with an empty table if you confirm that the file does not exist. If the reading fails, this modification must be aborted and read again in the next operation. */
+    /** Only confirm that the file does not exist start from an empty table. If a read fails, the current modification must be aborted, and the next operation will reload. */
     private fun loadSecrets(): Map<String, String> {
         val secrets = try {
             if (Files.notExists(secretsFile.toPath())) emptyMap() else readSecrets()
         } catch (_: Exception) {
-            // The resolution of anomalies may have original content and cannot be displayed to users.
+            // Parsing exceptions may contain original content and cannot be shown to users.
             throw IOException("Could not read MCP credentials. Please retry.")
         }
         _savedTokenIds.value = tokenIdsFrom(secrets)
@@ -676,11 +676,11 @@ class McpServerStore(
     private fun isLocalHost(host: String): Boolean = LocalHosts.isPrivateOrMesh(host)
 
     companion object {
-        /** Set up the sandbox workspace used when testing the stdio server on the page; use the session ID in the task. */
+        /** Configure the sandbox workspace used to test the stdio server; Use the conversation ID in the task. */
         const val SETTINGS_WORKSPACE = "mcp-settings"
         /**
-         * The task begins with an external connection to server that can wait for up to this time (all servers together). The individual servers can last for a few minutes for their own timeout
-         * That's for tools; it starts with handshakes, this slow break, so the mission does not stop in "preparation." stdio server in the sandbox is to be kept wide.
+         * At the beginning of the task, connecting to an external server can take at most this long (counting all servers together). A single server's own timeout can last several minutes,
+         * That is for tool calls; It started with just a handshake; this time I was slow to accept it and didn't let the task stay stuck in "preparation." The stdio server in the sandbox should be set up with PRoot, leaving it a bit wider.
          */
         const val CONNECT_BUDGET_MS = 15_000L
     }

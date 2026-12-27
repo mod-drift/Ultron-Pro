@@ -11,8 +11,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 /**
- * Project-level environment variables: Each dialogue in the project, the tasks it dispatches, and the commands run by subtasks in the sandbox (one-time commands, background commands, MCP processes, terminals) are included.
- * Mostly the key.,Encryption in full exists `files/projects/env/<Item>.bin`;Only process environment into sandboxes,No command line, no log.
+ * Project-level environment variables: Each dialogue in the project, the tasks it dispatches, and the commands (one-time commands, background commands, MCP processes, terminals) run in the sandbox are carried.
+ * The value is mostly the key, and the entire encryption is stored in 'files/projects/env/<Project>.bin'; only enter the sandbox through the environment, no command line, no log writing.
  * The name is verified by [ProcRunner.isAllowedEnvName]. Those filled in by ULTRON-PRO (PATH, HOME, proxy...) cannot be changed.
  */
 class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
@@ -31,7 +31,7 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
         return read
     }
 
-    /** Replace the entire copy with [vars]; delete files from empty tables. If the name or value is illegal, the entire copy will not be saved and failure will be returned (the first illegal name is in the message). */
+    /** Replace the entire copy with [vars]; delete the file if it is empty. If the name or value is invalid, the entire file is not saved, and failure returns (the first invalid name in the message is the first invalid name). */
     @Synchronized
     fun set(projectId: String, vars: Map<String, String>): Result<Unit> = runCatching {
         require(ProjectStore.isValidId(projectId)) { "invalid project id" }
@@ -68,7 +68,7 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
                 ProjectStore.isValidId(relativePath.removePrefix("$DIRECTORY/").removeSuffix(".bin"))
 
         /**
-         * Text resolution to variable in the edit box:Lines `Name=Value`,Empty Lines and `#` Start Line Skipping,The blanks on both sides of the name are removed and the value is retained as they are.
+         * Text in the edit box is parsed into variables: each line 'name=value', skip blank lines and lines beginning with ['#', remove spaces on both sides of the name, and keep values as is.
          * If a line is illegal, a failure is returned, and the message is the line number of that line (starting from 1).
          */
         fun parse(text: String): Result<Map<String, String>> = runCatching {

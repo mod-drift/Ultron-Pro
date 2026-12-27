@@ -10,13 +10,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** Generating activities from real implementation results avoid speculation about what is done by the model ' s progress text. */
+/** Generate activities from real execution results, avoiding guessing what was done from the model's progress text. */
 internal object ActivityRecord {
     private val controls = setOf(
         Verb.Wait, Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser,
         Verb.HandleObstacle, Verb.EndNotDone,
     )
-    //The element number (ref) is only meaningful to the model and is not an object for people to see.
+    // Element numbers (refs) are only meaningful to the model and are not intended for public viewing
     private val targetKeys = listOf("package", "url", "path", "query")
 
     fun of(
@@ -25,7 +25,7 @@ internal object ActivityRecord {
     ): RunEvent.Activity? {
         val verb = tools.verb(tool)
         if (verb in controls) return null
-        // The word sifted during the reading of the notice (person, session) is not recorded as an object
+        // When reading the notification, the selected text (name, conversation name) should not be recorded as a target
         val target = if (verb == Verb.NoticesRead) null else RunEvent.placeLabel(exec.place)
             ?: targetKeys.firstNotNullOfOrNull { (args[it] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
         val content = exec.content

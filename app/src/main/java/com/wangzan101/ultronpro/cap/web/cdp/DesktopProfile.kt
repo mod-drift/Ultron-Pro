@@ -6,48 +6,48 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
-/** kernel self-reported a brand and version.(UA-CH It's... brands / fullVersionList Take one version each)。 */
+/** The kernel self-reported a brand and version (UA-CH's brands / fullVersionList each takes one version). */
 data class Brand(val brand: String, val major: String, val full: String)
 
 /**
- * Desktop identity: UA and UA-CH for Linux desktops, kernel number of which is the same as the WebView, and brand of which is the same (eliminate Android WebView).
- * Everything that can be read on the page must match this identity: UA / UA-CH / navigator.platform and the viewport, screen, and pixel ratio are determined by the simulation settings ([userAgentOverride],
- * [metricsOverride], [emulationCalls]); cannot be set by simulation (touch capabilities, pointer and hover media queries, window frames, WebView-specific traces)
- * Complemented by the [identityScript] injected at the beginning of the document. The time zone does not change and the local one is used; the language default is also the local one when the user selects the language in ULTRON-PRO.
+ * Desktop web page identity: Linux desktop UA and UA-CH, kernel version numbers are faithfully retained from the native WebView, branding is retained by the kernel itself (excluding Android WebView).
+ * Everything readable on the page must correspond to this identity: UA / UA-CH / navigator.platform and viewports, screen, pixel ratios set by simulation ([userAgentOverride],
+ * [metricsOverride]、[emulationCalls]); Simulation cannot set up (touch capabilities, pointer and hover media queries, window outlines, WebView-specific traces)
+ * Supplemented by the [identityScript] injected at the start of the document. Time zone unchanged, retaining the machine's own usage; The default language is also used locally, when the user selects the language in ULTRON-PRO
  * Replace the request header with navigator.language(s) (see [PageLanguage]).
- * The mobile version of the site will not be changed, and the real mobile phone identity of the machine will be used.
+ * The mobile site remains unchanged; use your real phone identity on your device.
  */
 object DesktopProfile {
     /** Desktop viewport width (CSS pixels). */
     const val WIDTH = 1280
     const val FALLBACK_HEIGHT = 800
-    /** Host display for desktop tabs: Draw the desktop viewport 1 CSS pixel by 1 pixel. */
+    /** Desktop tab host display: draw desktop viewport by 1 CSS pixel to 1 pixel. */
     const val HOST_WIDTH = WIDTH
     const val HOST_HEIGHT = 800
     const val HOST_DPI = 160
     const val NAVIGATOR_PLATFORM = "Linux x86_64"
     const val PLATFORM = "Linux"
-    /** The height of the parts outside the web page (tab bar, address bar) in the desktop browser window: the window frame is this much higher than the web page viewport. */
+    /** The height of the parts outside the webpage (tab bar, address bar) in a desktop browser window: the window frame is much higher than the webpage viewport. */
     const val WINDOW_CHROME_PX = 85
     private const val WEBVIEW_BRAND = "Android WebView"
     private val CHROME = Regex("""Chrome/(\d+)((?:\.\d+)*)""")
 
-    /** Get the version from the kernel default UA: (main version, full version). */
+    /** Retrieve the version from the kernel's default UA: (Major version, Full version). */
     fun version(defaultUa: String): Pair<String, String>? =
         CHROME.find(defaultUa)?.let { m -> m.groupValues[1] to (m.groupValues[1] + m.groupValues[2]) }
 
-    /** By convention, the version in UA only writes the main version (the rest are 0). */
+    /** Versions in UA conventionally only write the master version (others are 0). */
     fun userAgent(major: String): String =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 Safari/537.36"
 
-    /** Remove Android WebView from the brand given by the kernel; use Chromium to add a placeholder brand when it is not available. */
+    /** The kernel gave the brand without Android WebView; If you can't get it, use Chromium plus a placeholder brand. */
     fun brands(engine: List<Brand>?, major: String, full: String): List<Brand> =
         engine?.filter { it.brand != WEBVIEW_BRAND }?.takeIf { l -> l.any { it.brand == "Chromium" } }
             ?: listOf(Brand("Chromium", major, full), Brand("Not_A Brand", "24", "24.0.0.0"))
 
     /**
-     * The parameters for `Emulation.setUserAgentOverride`. This is where the user is kept without acceptLanguage: following the system;
-     * Added by [PageLanguage.withLanguage] when the user selects the language in ULTRON-PRO.
+     * `Emulation.setUserAgentOverride` parameters. Here, acceptLanguage is omitted: when following the system, the language remains user-friendly;
+     * When users select a language in ULTRON-PRO, it is added by [PageLanguage.withLanguage].
      */
     fun userAgentOverride(major: String, full: String, brands: List<Brand>): JsonObject = buildJsonObject {
         put("userAgent", userAgent(major))
@@ -55,7 +55,7 @@ object DesktopProfile {
         put("userAgentMetadata", metadata(brands, full, PLATFORM, "", "x86", "", mobile = false, bitness = "64", wow64 = false))
     }
 
-    /** `Emulation.UserAgentMetadata` for CDP; desktop identity shared with the default identity of the mobile phone version ([PageLanguage.mobileOverride]). */
+    /** CDP's `Emulation.UserAgentMetadata`(UA-CH); The desktop identity is shared with the default mobile version identity ([PageLanguage.mobileOverride]). */
     fun metadata(
         brands: List<Brand>, fullVersion: String, platform: String, platformVersion: String,
         architecture: String, model: String, mobile: Boolean, bitness: String, wow64: Boolean,
@@ -72,21 +72,21 @@ object DesktopProfile {
         put("wow64", wow64)
     }
 
-    /** The viewport height is enlarged to the desktop width according to the aspect ratio of the host, and the entire page just fills the host; use 800 when the host size is unknown. */
+    /** The viewport height is enlarged to the desktop width according to the host's aspect ratio, so the entire page is just covered by the host; Use 800 when the host size is unknown. */
     fun height(viewW: Int, viewH: Int): Int =
         if (viewW > 0 && viewH > 0) (WIDTH.toDouble() * viewH / viewW).roundToInt() else FALLBACK_HEIGHT
 
     /**
-     * Scaling of the simulation screen: 1 CSS pixel occupies [density] (devicePixelRatio of the page without simulation) view pixels without time scaling,
-     * A desktop-width page may only expose a section of the left side; shrink to the full page [WIDTH] to exactly fill the view width. The ratio of view pixels to CSS pixels is viewW / WIDTH
-     * (Click it to read screen conversion). The view width on the desktop host is [WIDTH], one to one.
+     * Simulation screen scaling: without time-lapse, 1 CSS pixel occupies [density] (devicePixelRatio on the page without simulation) view pixels,
+     * Pages with desktop width may only show the left side; Shrinking to the entire page [WIDTH] perfectly fills the view width, and the ratio of view pixels to CSS pixels is viewW / WIDTH
+     * (Screen reading conversion is as follows). The desktop host's top view width is [WIDTH], 1:1.
      */
     fun fitScale(viewW: Int, density: Float): Double? =
         if (viewW > 0 && density > 0f) viewW / (WIDTH * density.toDouble()) else null
 
     /**
-     * Parameters of `Emulation.setDeviceMetricsOverride`: desktop width, pixel ratio 1, non-mobile terminal; [scale] shrink the entire page to the host width for display.
-     * The screen is counted as " window-covered whole screen": wide-sighted with a view plus the frame of the browser window ([WINDOW_CHROME_PX]), which corresponds to the script given to outerHeight.
+     * `Emulation.setDeviceMetricsOverride` parameters: desktop width, pixel ratio 1, non-mobile; [scale] Shrink the entire page to the host width for display.
+     * The screen is calculated as "window filling the entire screen": width equals the viewport, height is the viewport plus the browser window's outline ([WINDOW_CHROME_PX]), matching the outerHeight provided by the script.
      */
     fun metricsOverride(viewW: Int, viewH: Int, scale: Double?): JsonObject = buildJsonObject {
         val h = height(viewW, viewH)
@@ -105,9 +105,9 @@ object DesktopProfile {
     }
 
     /**
-     * The desktop version also sends simulation commands (methods, parameters) in addition to UA and viewport: touch simulation is not turned on, the mouse does not derive touch events,
-     * Pointer and mouseover reporting (this item does not work when the kernel does not recognize these media features, and [identityScript] takes care of it).
-     *Each entry will be sent separately, and any rejection will not affect the others.
+     * Desktop version requires simulation commands (methods, parameters) outside UA and viewport: do not enable touch simulation, do not trigger touch events with mouse,
+     * Pointer and hover are reported by mouse press (this does not work if the kernel does not recognize these media characteristics, and is covered by [identityScript].
+     * Each message is posted separately; which one is rejected does not affect the others.
      */
     fun emulationCalls(): List<Pair<String, JsonObject>> = listOf(
         "Emulation.setTouchEmulationEnabled" to buildJsonObject { put("enabled", false) },
@@ -118,33 +118,33 @@ object DesktopProfile {
     )
 
     /**
-     * Which of the windows of the desktop table will be used: the Agent label will imitate the entire page of [WIDTH] indentation view ([metricsOverride], read screen and input coordinates converted by [scale]);
-     * The user-showed, hand-held tag ([handOperated]) without visual imitation (withdrawn) to WebView's own wide-visibility and overview mode -
-     * When opening, the whole page is indented into the screen, and you can zoom in with two fingers; the simulation locks the zoom and cannot zoom in. UA, UA-CH, and identity patch labels are the same.
+     * Which viewport on the desktop version is used: Agent labels simulate the entire page [WIDTH] indented into view ([metricsOverride], with screen reading and input coordinates converted by [[scale]);
+     * Tags that users personally view and click ([[handOperated]) do not add viewport simulation (which one is undone); instead, WebView handles its own wide viewing and overview modes—
+     * When opened, the entire page is indented to the screen, and two fingers can zoom in; Simulation is fixed and scaled, but cannot be zoomed in. The labels UA, UA-CH, and identity patches are the same.
      */
     fun viewportCall(handOperated: Boolean, viewW: Int, viewH: Int, scale: Double?): Pair<String, JsonObject> =
         if (handOperated) "Emulation.clearDeviceMetricsOverride" to JsonObject(emptyMap())
         else "Emulation.setDeviceMetricsOverride" to metricsOverride(viewW, viewH, scale)
 
-    /** Undo the changed media characteristics in [emulationCalls] when switching back to the mobile version (an empty list means undoing). */
+    /** When switching back to mobile version, undo media attributes changed in [emulationCalls] (if the list is empty, revert it). */
     fun clearMediaCall(): Pair<String, JsonObject> =
         "Emulation.setEmulatedMedia" to buildJsonObject { put("features", JsonArray(emptyList())) }
 
     private val DESKTOP_MEDIA = listOf("pointer" to "fine", "any-pointer" to "fine", "hover" to "hover", "any-hover" to "hover")
 
     /**
-     * The desktop version injects patches at the beginning of each document (including frames), which only compensates for things that cannot be set by the simulation:
-     * - Touch: navigator.maxTouchPoints is 0, remove the ontouch* processor attribute, `document.createEvent('TouchEvent')` is not supported like the desktop;
-     * - Pointer and hover: pointer / any-pointer / hover / any-hover in matchMedia. Answer by pressing the mouse (the rest is left to the kernel as is),
-     * The media of the returned object is still the original text given by the page (changed to the getter of the prototype, there are not many attributes on the object);
-     * - Window outer frame: outerWidth = innerWidth, outerHeight = innerHeight + [WINDOW_CHROME_PX];
-     * - navigator.platform is [NAVIGATOR_PLATFORM] (also suitable for UA without DevTools); navigator.webdriver is false;
-     * navigator.connection removes the type that is only available on mobile phones; fill in an empty object when there is no window.chrome (it is always there on desktop browsers).
-     * The replaced getter first adjusts the original one (it will still report Illegal invocation when the receiver is wrong) and then gives the new value; the replaced method retains the original length;
-     * Their source codes are displayed as built-in functions, and toString in other windows looks the same (the patch source codes in each window are the same, so identify them by source code).
-     * The same origin framework (about:blank, srcdoc) created by the page script does not necessarily start to be injected through the document: the first time it is injected through contentWindow / contentDocument
-     * The same one is added to the frame 's own environment when it is taken (the frame is returned to the space when the eval is banned). The window that has been reported as a 0 contact is not filled.
-     * Does not touch UA, language, time zone, hardware parameters.
+     * The patches injected at the start of each document (including frameworks) in the desktop version only cover what the simulation cannot configure:
+     * - Touch: navigator.maxTouchPoints is set to 0, remove the ontouch* processor property, and `document.createEvent('TouchEvent')` report as unsupported like the desktop;
+     * - Pointer and hover: in matchMedia, pointer / any-pointer / hover / any-hover respond with the mouse (the rest is left to the kernel as is).
+     *   The return object's media is still the original text provided by the page (changed to the prototype's getter, with few existing properties on the object);
+     * - Window outline: outerWidth = innerWidth, outerHeight = innerHeight + [WINDOW_CHROME_PX];
+     * - navigator.platform is [NAVIGATOR_PLATFORM] (it still matches UA without DevTools); navigator.webdriver is false;
+     *   navigator.connection: Remove the type that only phones have; If window.chrome is missing, add an empty object (it always exists on desktop browsers).
+     * The replaced getter first adjusts the original one (if the receiver is wrong, it still reports Illegal invocation) before giving a new value; The method that has been replaced retains the original length;
+     * Their source code is displayed as a built-in function, and toString in other windows is the same (patch source code is the same across windows, so it's recognized as source code).
+     * Page scripts created with homologous frameworks (about:blank, srcdoc) do not necessarily start injection through the document: the first time is via contentWindow/contentDocument
+     * When retrieving it, add the same copy in the frame's own environment (if the framework forbids eval, return it to the original environment). Windows that have reported zero touchpoints will not be filled.
+     * Do not touch UA, language, time zone, or hardware parameters.
      */
     fun identityScript(): String = IDENTITY_SCRIPT
         .replace("__PLATFORM__", NAVIGATOR_PLATFORM)
@@ -227,7 +227,7 @@ object DesktopProfile {
 
   if (!('chrome' in W)) Object.defineProperty(W, 'chrome', { value: {}, writable: true, enumerable: true, configurable: true });
 
-  The new about:blank 2KT srcdoc frame in the // script does not necessarily start injection through the document: the same one is added when first taken
+  // \u811a\u672c\u91cc\u65b0\u5efa\u7684 about:blank / srcdoc \u6846\u67b6\u4e0d\u4e00\u5b9a\u7ecf\u8fc7\u6587\u6863\u5f00\u59cb\u6ce8\u5165:\u7b2c\u4e00\u6b21\u88ab\u53d6\u5230\u65f6\u8865\u4e0a\u540c\u4e00\u4efd
   var self = desktopIdentity, source = readSource.call(self);
   function adopt(child) {
     try { if (!child || child === W || child.navigator.maxTouchPoints === 0) return; } catch (e) { return; }

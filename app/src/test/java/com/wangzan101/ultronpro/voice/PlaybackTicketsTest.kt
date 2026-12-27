@@ -41,7 +41,7 @@ class PlaybackTicketsTest {
     }
 
     @Test
-    fun `I've been counting back and forth in the same generation.`() {
+    fun `I've been counting back and forth in the same generation`() {
         val tickets = PlaybackTickets()
         val ticket = tickets.begin()
         assertTrue(tickets.owns(ticket))

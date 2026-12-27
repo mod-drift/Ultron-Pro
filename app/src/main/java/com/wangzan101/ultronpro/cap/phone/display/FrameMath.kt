@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.cap.phone.display
 import kotlin.math.abs
 
 /**
- * Rough screen judgment, only uses pixel reading function, does not rely on Android class (can be tested on JVM).
+ * Rough image analysis, only pixel reading functions, not relying on Android classes (can be tested on the JVM).
  * [pixel] Returns the ARGB color value at (x, y).
  */
 object FrameMath {
@@ -16,11 +16,11 @@ object FrameMath {
     private const val BLACK_SAMPLES = 24
     private const val BLACK_LEVEL = 8
 
-    /** Take 5×5 points from the small area where you clicked. At least 2 points will be considered changed if they have obviously changed. */
+    /** Click that small area to take 5×5 dots, at least 2 points must clearly change to count as changing. */
     const val SPOT_SAMPLES = 5
     const val SPOT_MIN_POINTS = 2
 
-    /** Cut the screen into [GRID_W]×[GRID_H] grids, and take the average brightness of 4×4 points in each grid. */
+    /** Divide the screen into [GRID_W]×[[GRID_H] frames, each frame taking 4×4 points of average brightness. */
     fun lumaGrid(width: Int, height: Int, pixel: (Int, Int) -> Int): IntArray {
         val out = IntArray(GRID_W * GRID_H)
         val cw = width / GRID_W
@@ -36,19 +36,19 @@ object FrameMath {
         return out
     }
 
-    /** The picture has changed only when enough grids have significantly brightened or darkened. Small changes such as cursor flashing do not count. */
+    /** Only when enough squares become noticeably brighter or darker does the image count as a change; small changes like cursor flickering do not. */
     fun differs(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= MIN_CELLS
     }
 
-    /** At least the [PAGE_SHARE] grid has changed: a whole page has been changed (or the whole screen is moving), not local changes such as avatar animations, cursors, and progress circles. */
+    /** At least the [PAGE_SHARE] grid has changed: an entire page (or the whole screen is moving), not a local change like the avatar GIF, cursor, or progress circle. */
     fun pageChanged(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= a.size * PAGE_SHARE
     }
 
-    /** At least 99.5% of the uniformly sampled points for each channel are ≤ [BLACK_LEVEL] to be considered completely black. */
+    /** At least 99.5% of the evenly sampled points have each channel ≤ [BLACK_LEVEL] to be considered completely black. */
     fun isBlack(width: Int, height: Int, pixel: (Int, Int) -> Int): Boolean {
         if (width <= 1 || height <= 1) return false
         var dark = 0
@@ -60,7 +60,7 @@ object FrameMath {
         return dark * 1000 >= total * 995
     }
 
-    /** Take the brightness of 5×5 points in a small area with (x, y) as the center and a side length of 1/20 of the short side of the screen. */
+    /** Take 5×5 brightness points from a small piece centered on (x, y) with edge length equal to 1/20 of the short side of the image. */
     fun spot(width: Int, height: Int, pixel: (Int, Int) -> Int, x: Int, y: Int): IntArray {
         val half = maxOf(2, minOf(width, height) / 20 / 2)
         val out = IntArray(SPOT_SAMPLES * SPOT_SAMPLES)
@@ -72,13 +72,13 @@ object FrameMath {
         return out
     }
 
-    /** The brightness of at least [SPOT_MIN_POINTS] points in this small area has changed significantly. */
+    /** At least [SPOT_MIN_POINTS] points in this small area show a noticeable change in brightness before it can be considered a change. */
     fun spotDiffers(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= SPOT_MIN_POINTS
     }
 
-    /** The two samples after the action are different from those before the action, but they are the same between the two times: the change is retained, not the cursor flashing. */
+    /** The two samples taken after the action are different from before, and the two times are the same: the changes remain, not the cursor flashing. */
     fun spotSettled(before: IntArray?, first: IntArray?, second: IntArray?): Boolean =
         spotDiffers(before, first) && spotDiffers(before, second) && !spotDiffers(first, second)
 

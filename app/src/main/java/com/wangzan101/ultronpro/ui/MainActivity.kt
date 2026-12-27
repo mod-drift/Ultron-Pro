@@ -170,12 +170,12 @@ class MainActivity : ComponentActivity() {
     private var verifiedShareUris: List<String> = emptyList()
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // The system will not be slammed when the user has chosen "no more questions" and will only be opened in settings
+        // When users select "Do Not Ask," the system will no longer pop up and can only be opened in settings
         if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings()
         monitor.refresh()
     }
 
-    // Anjo 12 and previously used to include the language selected in App; 13 up system self-set
+    // For Android 12 and before, the language selected in the App is applied; from Android 13 onwards, the system can apply it by itself.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -195,7 +195,7 @@ class MainActivity : ComponentActivity() {
         shareInCurrent = savedInstanceState?.getBoolean(STATE_SHARE_IN_CURRENT, false) ?: false
         shareHandled = savedInstanceState?.getBoolean(STATE_SHARE_HANDLED, false) ?: false
         verifiedShareUris = savedInstanceState?.getStringArrayList(STATE_VERIFIED_SHARE_URIS).orEmpty()
-        // The share that has been processed does not trigger the re-engineering of /; the real cold start-up sharing or the unfinished back-office sharing continues to be collected.
+        // Processed shares are not triggered repeatedly during rotation/rebuild; True cold start shares or unfinished background shares continue to be accepted.
         if (!shareHandled && (savedInstanceState == null || isShareIntent(intent))) {
             receiveShare(intent, inCurrentConversation = shareInCurrent)
         }
@@ -203,11 +203,11 @@ class MainActivity : ComponentActivity() {
         monitor = SystemStatusMonitor(this, PhoneServices.of(this).shellControl)
         val store = ProviderStore.get(this)
         setContent {
-            // Appearance by setting, change on-site; system bar icons follow the interface in depth
+            // Appearance is set according to settings, and changes are made on the spot; The shade of the system bar icon follows the interface
             val dark = appearanceDark()
             LaunchedEffect(dark) { systemBarsFor(dark) }
             UltronProTheme(dark = dark, reduceMotion = animationsOff(this)) {
-                // Click or drag outside the input frame to close the keyboard, all Apps
+                // Tap or drag outside the input box to close the keyboard, unified across all apps
                 KeyboardDismissArea(Modifier.fillMaxSize()) {
                     UltronProRoot(
                         store, monitor, ::perform, requestedConversation, { requestedConversation = null },
@@ -217,7 +217,7 @@ class MainActivity : ComponentActivity() {
                         onSharedDraftOpened = { accepted, draft ->
                             requestedSharedDraft = null
                             shareHandled = true
-                            // Change intent after processing to avoid subsequent rotation screens again using sharing as a new sharing or repetition failure.
+                            // After processing, replace the intent to prevent the screen spinning later and treating this share as a new share or repeatedly showing failure prompts.
                             setIntent(Intent(this@MainActivity, MainActivity::class.java))
                             if (!accepted) {
                                 (application as UltronProApp).sharedDrafts.discard(draft.attachments)
@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
         takeTeach(intent)
         requestedSharedDraft?.let { app.sharedDrafts.discard(it.draft.attachments) }
         requestedSharedDraft = null
-        // The interface is shared when it is alive in the backstage: insert the currently open session instead of creating a new session.
+        // The interface has been shared while alive in the background: place the currently open session instead of creating a new one.
         shareInCurrent = true
         shareHandled = false
         verifiedShareUris = emptyList()
@@ -262,7 +262,7 @@ class MainActivity : ComponentActivity() {
         takeDraftText(intent)
     }
 
-    /** Other places (the "Question ULTRON-PRO" for small applications) have to open a new conversation and prefill input boxes: the same path as the text shared, and the same switch from intent after processing. */
+    /** Elsewhere, (the "Ask ULTRON-PRO" in the mini app) you need to open a new conversation and prefill the input box: follow the same path as the shared text, and after processing, replace the intent again. */
     private fun takeDraftText(intent: Intent) {
         val text = intent.getStringExtra(EXTRA_DRAFT_TEXT)?.takeIf { it.isNotBlank() } ?: return
         requestedSharedDraft = SharedDraftRequest(SharedDraft("", text), ++shareSerial, inCurrentConversation = false)
@@ -296,7 +296,7 @@ class MainActivity : ComponentActivity() {
                 }
                 verifiedShareUris = uriStrings
                 shareJob = lifecycleScope.launch {
-                    // Shares a skill (SKILL.md, .skill, or zip with SKILL.md): Opens the Import Skills preview directly, without dialogue
+                    // What I shared is a skill (SKILL.md, .skill, or a zip with SKILL.md): just open the "Import Skill" preview and don't enter the dialogue
                     if (content.uris.size == 1) {
                         val skill = withContext(Dispatchers.IO) {
                             runCatching { com.wangzan101.ultronpro.skills.SkillImportFlow.readUri(this@MainActivity, content.uris[0]) }.getOrNull()
@@ -326,21 +326,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // The owner opened the ULTRON-PRO: to clear the records of the system, rescheduled the power for a periodic check, as authorized
+        // The owner personally opens ULTRON-PRO: clears the "system has been actively stopped" record and reschedules the call standby cycle according to the authorization
         CallStandbyRecoveryJob.onOwnerOpenedApp(application as UltronProApp)
         monitor.start()
-        // Every time they open, they search for a new version
+        // Every time I open it, it quietly checks for the new version (only once within two minutes of opening consecutively), and if it fails, it doesn't say a word
         val app = application as UltronProApp
         val check = app.updates.autoCheckInBackground()
         updateWatch = lifecycleScope.launch {
             check.join()
             app.automaticUpdates.watch(app.updates.state)
         }
-        // Computer connections are open, services are not available (systems are stopped, no backstage is available): interfaces are filled at the front desk
+        // The computer is connected but the service is not available (the system has stopped it, or it couldn't be accessed from the background): the interface is fixed when it is in the front end
         (application as UltronProApp).mcp.ensureRunning()
-        // The maintenance service of the remote channel is the same: Android 12+ cannot be pulled backstage and added back to the front desk
+        // The same applies to remote channel support services: if Android 12+ can't be pulled up in the backend, it will be restored to the frontend to make up for it
         (application as UltronProApp).channels.ensureRunning()
-        // When you start, the user opens it and replaces it with a jump-up active capacity
+        // During startup, due to the active ability that jumps consecutively, users manually open it and then add it
         (application as UltronProApp).resumeSkippedAutoStart()
     }
 
@@ -359,7 +359,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         shareJob?.cancel()
-        // Private copies of the dialogue that have not been tied to the dialogue are cleared with this receipt; the accepted draft is restored by CurrentChat and not deleted here.
+        // Private instances not bound to dialogue will be cleared upon the end of this reception; Accepted drafts are restored by CurrentChat and are not deleted here.
         requestedSharedDraft?.let { (application as UltronProApp).sharedDrafts.discard(it.draft.attachments) }
         requestedSharedDraft = null
         if (isFinishing) {
@@ -382,8 +382,8 @@ class MainActivity : ComponentActivity() {
             Fix.OpenAttentionChannel -> openChannelSettings(TaskService.CHANNEL_ATTENTION)
             Fix.OpenResultChannel -> openChannelSettings(TaskService.CHANNEL_RESULT)
             Fix.OpenPairingChannel -> openChannelSettings(PairingNotifier.ensureChannel(this).id)
-            Fix.AddModel -> Unit // Set Pages to Handle By
-            // Page replacement processed by UltronProRoot
+            Fix.AddModel -> Unit // The settings page handles it yourself
+            // Page breaks are handled by UltronProRoot
             Fix.OpenPhoneSetup, Fix.OpenPhoneHelper, Fix.RepairPhoneHelper -> Unit
             Fix.RetryPhoneHelper -> phone.pairing.scope.launch {
                 phone.sharedShell.reconnect()
@@ -402,7 +402,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openNotificationSettings() = open(appNotificationSettings())
 
-    /** Directly open the settings page of a notification channel; if the system does not have this page, return to the application notification general page. */
+    /** Directly open the settings page of a notification channel; If the system does not have this page, it returns to the main page of app notifications. */
     private fun openChannelSettings(channelId: String) {
         val channelPage = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
@@ -412,7 +412,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Try in order, and use the first one that can be opened: each settings page does not necessarily agree with the same entrance. */
+    /** Try them one by one, and the first one that can be opened is used: not all settings pages from different brands agree to the same entry point. */
     private fun openFirst(intents: List<Intent>) {
         val hit = intents.firstOrNull { it.resolveActivity(packageManager) != null } ?: intents.last()
         open(hit)
@@ -433,14 +433,14 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(EXTRA_OPEN_TEACH)
     }
 
-    /** The capsule menu "Speak chat" is open: signal +1 is sent to the interface level; once read, removes it and rotates without repeating. */
+    /** Capsule menu "Voice Chat" direct open: signal +1 handed over to the interface layer; Delete after one read, rotate without repeating triggers. */
     private fun takeVoiceCall(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_VOICE_CALL, false)) return
         voiceCallSignal++
         intent.removeExtra(EXTRA_OPEN_VOICE_CALL)
     }
 
-    /** Standby notice to "go" to open the phone page for on-call inspection: one-time request, which is cleared when the page is opened; one reading is removed and the rotation is not triggered. */
+    /** Standby notification "Go to handle" standby check on the phone page opening directly: one-time request, cleared after opening the check page on the phone page; Delete after one read, rotate without repeating triggers. */
     private fun takeCallStandby(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_CALL_STANDBY, false)) return
         requestedCallStandby = true
@@ -449,7 +449,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_CONVERSATION = "open_conversation"
-        /** Open a new dialog and prefill this text in the input box (not sent). */
+        /** Open a new conversation and pre-fill this text in the input box (do not send it). */
         const val EXTRA_DRAFT_TEXT = "draft_text"
         const val EXTRA_OPEN_CALLS = "open_calls"
         const val EXTRA_CALL_HISTORY_ID = "call_history_id"
@@ -462,14 +462,14 @@ class MainActivity : ComponentActivity() {
         private const val STATE_VERIFIED_SHARE_URIS = "verified_share_uris"
         private const val TAG = "UltronProMain"
 
-        /** Whether the main interface (chat) is visible in the foreground at this moment. When the task is completed, it is decided whether to pop up the completion notification (#731). */
+        /** Is the main interface (chat) visible in the front end at this moment? When the task is completed, decide whether to display the completion notification (#731). */
         @Volatile var foreground: Boolean = false
     }
 }
 
 /**
- * Open web links (GitHub,
- * Links that are not web pages (or the built-in browser is not ready yet) are handed over to the system.
+ * Open web links (GitHub, X, documentation, etc.): ULTRON-PRO comes with a built-in browser, so all pages open in the new tab of the built-in browser;
+ * Only links that are not webpages (or the built-in browser is not yet ready) are handed over to the system.
  */
 internal fun openInBrowser(context: Context, url: String) {
     val web = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
@@ -477,12 +477,12 @@ internal fun openInBrowser(context: Context, url: String) {
     openInSystemBrowser(context, url)
 }
 
-/** The built-in browser opens the entrance to the web page, and is hung up by the main interface when it is displayed. */
+/** The entry point for opening web pages with a built-in browser is displayed by the main interface. */
 internal object InAppLinks {
     @Volatile var open: ((String) -> Boolean)? = null
 }
 
-/** Must be opened with the system browser: To jump back to ULTRON-PRO on the login authorization page, you must use the system browser. */
+/** Always open it with the system browser: the login authorization page will redirect to ULTRON-PRO, so you need to go through the system browser. */
 internal fun openInSystemBrowser(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -494,7 +494,7 @@ internal fun openInSystemBrowser(context: Context, url: String) {
 /** The package name of the GitHub Android App. */
 private const val GITHUB_APP_PACKAGE = "com.github.android"
 
-/** Open the GitHub link: If the GitHub App is installed, jump to the App (click Star to make it easier). If it is not installed or cannot be opened, return to the built-in browser. */
+/** Open the GitHub link: Once you install the GitHub app, it will open (clicking Star makes it easier). If it's not installed or won't open, it will return to the built-in browser. */
 internal fun openGitHub(context: Context, url: String) {
     if (context.packageManager.getLaunchIntentForPackage(GITHUB_APP_PACKAGE) != null) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
@@ -506,13 +506,13 @@ internal fun openGitHub(context: Context, url: String) {
             context.startActivity(intent)
             return
         } catch (_: ActivityNotFoundException) {
-            // I've got a link that I can't recognize on this page
+            // I installed it, but this version doesn't recognize the link, so it reverts to the built-in browser
         }
     }
     openInBrowser(context, url)
 }
 
-/** Try [candidates] in sequence, and stop if the first [start] succeeds; if not, return false. Not all companies have a system settings page, so you can use this to return to the general page. */
+/** Try [candidates] one by one, stop if the first [start] succeeds; None of these works return false. Not every brand has a system settings page; use this to return to the general page. */
 internal fun <T> firstThatStarts(candidates: List<T>, start: (T) -> Boolean): Boolean = candidates.any(start)
 
 private data class SharedDraftRequest(
@@ -524,8 +524,8 @@ private data class SharedDraftRequest(
 )
 
 /**
- * Page switching: The dialog page is the root, the sidebar and settings and other entrances are pushed into [NavStack], and the return key and the return button on the page are all moved to [NavStack.back].
- * Each page only enters and exits through callbacks and does not know each other.
+ * Page switching: The dialog page is the root page, sidebar, and settings entry points to press the page into [NavStack], while both the back key and the back button on the page are moved to [[NavStack.back].
+ * Each page only comes and goes through callbacks, not knowing each other.
  */
 @Composable
 private fun UltronProRoot(
@@ -550,31 +550,31 @@ private fun UltronProRoot(
     val nav = rememberNavStack(Route.Chat)
     var filesFromDrawer by rememberSaveable { mutableStateOf(false) }
     var filesConversation by rememberSaveable { mutableStateOf<String?>(null) }
-    // Go back to the pairing step when you enter the settings page "Rematching"
+    // When entering from the settings page "Repairing," first go back to the pairing step
     var setupRepair by rememberSaveable { mutableStateOf(false) }
-    // When you start working, which step you're taking; you're not in the process. Configure the model pages you go back where you came from
+    // What step are you taking when you're new to the game? When empty, it is not part of the onboarding process. Configure the model page to return to where it came from
     var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
-    // First time since upgrade, open "Supposed Star"; clicked Star or read it and stopped playing
+    // After upgrading, open the 'Request Star' button for the first time; After clicking Star or watching it, it stops playing
     var starPrompt by remember { mutableStateOf(false) }
-    // When you click "GitHub", close the window, and then you play the last time when the user returns to the dialogue page
+    // After clicking "Go to GitHub," the popup is closed first, and the user returns to the chat page to pop it one last time
     var starAwaitingReturn by remember { mutableStateOf(false) }
-    // Walking inner browser: return the dialogue page from the browser (navigation back to Chat) and re-play it once
+    // Use built-in browser: When you return to the chat page from the browser (navigation switches back to Chat), it will reload
     LaunchedEffect(nav.current) {
         if (starAwaitingReturn && nav.current == Route.Chat) {
             starPrompt = true
             starAwaitingReturn = false
         }
     }
-    // Jump outside GitHub App: to cut back to ULTRON-PRO and replay it on the dialogue page
+    // Jump to external GitHub app: switch back to ULTRON-PRO and replay once on the talk page
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (starAwaitingReturn && nav.current == Route.Chat) {
             starPrompt = true
             starAwaitingReturn = false
         }
     }
-    // Setup sub-pages (cellular operations, common task for sidebars) to be opened directly elsewhere; set pages to be taken and cleared
+    // Setting subpages that need to be opened elsewhere (such as mobile operations and common sidebar tasks); Clear the settings page after taking over
     var settingsOpen by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
-    // Line to light when opening (SettingsFocusKey); with settingsOpen to set page
+    // The row to highlight when opened (SettingsFocusKey); Passed to the settings page together with settingsOpen
     var settingsFocus by rememberSaveable { mutableStateOf<String?>(null) }
     val onFix: (Fix) -> Unit = { fix ->
         when (fix) {
@@ -583,7 +583,7 @@ private fun UltronProRoot(
                 setupRepair = fix == Fix.RepairPhoneHelper
                 nav.push(Route.PhoneSetup)
             }
-            // Shizuku is not installed or authorized: Go to the mobile phone operation page, and the Shizuku line is in the connection method.
+            // Shizuku is not installed or authorized: go to the phone's operation page, and the line for Shizuku is under the connection method
             Fix.OpenPhoneHelper -> {
                 settingsOpen = SettingsPage.PhoneOps
                 nav.push(Route.Settings)
@@ -592,7 +592,7 @@ private fun UltronProRoot(
         }
     }
     var runId by rememberSaveable { mutableStateOf<String?>(null) }
-    // Run Process is started from the call page point: it is turned back on return and is opened from elsewhere as null
+    // "Run" opens from the call page: when returning, set it to light up the call page again; Null when opened from elsewhere
     var reportRunId by rememberSaveable { mutableStateOf<String?>(null) }
     var playbackScreenshotId by rememberSaveable { mutableStateOf<Int?>(null) }
     var sourceRunId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -603,7 +603,7 @@ private fun UltronProRoot(
     val check = Prerequisites.check(status, hasMain)
     val app = context.applicationContext as UltronProApp
     val personasOn = FeatureFlags.get(context).persona()
-    // Phone entry: input bar resident listener button; call pages flash as soon as the signal rises (open extra or button directly)
+    // Call entry: Input bar permanent handset button; When the signal rises, the call page will appear (either open extra or the button directly).
     var localVoiceCall by remember { mutableIntStateOf(0) }
     val voiceCallScope = rememberCoroutineScope()
     val voiceCallResumed = remember { MutableStateFlow(true) }
@@ -622,7 +622,7 @@ private fun UltronProRoot(
             newConversation = { app.chat.claimConversation() },
             deskParent = { ConversationStore.shared(context).availableDeskParent(it) },
             turns = { ConversationStore.shared(context).turns(it) },
-            // The line is attached. From the application level field: the file is read and written on IO
+            // During the call, you talk while saving, and bring it over from the application-level scope: file read/write is placed on IO
             appendTurn = { id, turn -> withContext(Dispatchers.IO) { ConversationStore.shared(context).append(id, turn) } },
             recordCall = { id, call -> withContext(Dispatchers.IO) { ConversationStore.shared(context).recordCall(id, call) } },
             attachService = { VoiceCallService.attach(context, it) },
@@ -631,13 +631,13 @@ private fun UltronProRoot(
                 app.chat.openConversation(id)
                 nav.reset()
             },
-            // Run it over the phone page, and then back to the phone page
+            // The operation process is pressed on the call page; returning returns to the call page
             openRun = { id ->
                 runId = id
                 nav.push(Route.Run)
             },
             calls = { ConversationStore.shared(context).observeCalls(it) },
-            // One of the calls: go to the beginning of the chat
+            // Click one in the call log: go to the start of the chat (call after call, with the 'On Call' line at the top)
             openCallRecord = { id, callId ->
                 app.chat.openConversationAt(id, com.wangzan101.ultronpro.chat.ui.ChatTarget.Call(callId))
                 nav.reset()
@@ -649,7 +649,7 @@ private fun UltronProRoot(
         )
     }
     val voiceCall = rememberVoiceCallController(voiceCallDeps)
-    // New version found: sidebar, set the front page, red dots on the page
+    // New versions found: Sidebar, Home Settings, About Page Red Dot—all check it
     val updateState by app.updates.state.collectAsState()
     val autoUpdate by app.automaticUpdates.enabled.collectAsState()
     val readyUpdate by app.automaticUpdates.ready.collectAsState()
@@ -669,14 +669,14 @@ private fun UltronProRoot(
             onCallsOpened()
         }
     }
-    // Only to topline the telephone page; request to leave the page until it is actually open (onCallStandbyOpened)
+    // Only responsible for placing the phone page at the top; Request is left until the phone page is cleared when the check page is actually opened (onCallStandby Opened)
     LaunchedEffect(requestedCallStandby) {
         if (requestedCallStandby) {
             focusedCallHistoryId = null
             nav.bringToTop(Route.Calls)
         }
     }
-    // Request Star: upgrade (version sizes to be increased); first installation is unloaded, only current version recorded
+    // Request Star: Upgrade (version number increases) before it will appear; The first fresh installation did not reject the current version, only the current version was recorded
     LaunchedEffect(Unit) {
         val state = StarPromptState(context)
         val current = BuildConfig.VERSION_CODE
@@ -701,7 +701,7 @@ private fun UltronProRoot(
             onSharedDraftOpened(accepted, draft)
         }
     }
-    // Consumer tasks or internal notification entry requests.
+    // Own operation requests submitted by consumption tasks or internal notification portals.
     suspend fun openSelfFile(file: com.wangzan101.ultronpro.self.SelfFileRequest) {
         if (!AttachFiles.openSent(context, file.conversationId, file.path)) {
             Toast.makeText(context, R.string.self_file_failed, Toast.LENGTH_SHORT).show()
@@ -718,7 +718,7 @@ private fun UltronProRoot(
         UserBrowser.of(context).openFavorite(com.wangzan101.ultronpro.browser.FavoriteSite(host, loggedIn = false))
             ?.let { Toast.makeText(context, R.string.self_browser_failed, Toast.LENGTH_SHORT).show() }
     }
-    // Sets, links, links to the page in the instructions are entered into the built-in browser; if so, back to the original page
+    // Web links in Settings, About, and Description are all stored in the built-in browser; If you open it this way, you can return to the original page after backing out
     var browserReturn by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         val open: (String) -> Boolean = { url -> browserReturn = true; openSelfUrl(url, newTab = true); true }
@@ -737,7 +737,7 @@ private fun UltronProRoot(
         app.selfUi.consumed(r.id)
     }
     val release = remember { Build.VERSION.RELEASE }
-    // As a result, the card was ordered "see" or system-sharing skills: Open the skills page
+    // But if you click "Look" on the card or the system shares it to the skill file, open the skill page
     val memoryRuntime = remember { MemoryRuntime.of(context) }
     val phoneSetup = remember { PhoneServices.of(context).setupPrompt }
     val openMemory by memoryRuntime.openRequest.collectAsState()
@@ -748,7 +748,7 @@ private fun UltronProRoot(
             onTeachOpened()
         }
     }
-    // First open: Welcome configuration model, phone operation; jump two steps ahead of model, mobile operation is ready or has seen the last step of the lead
+    // First opening: Welcome → Configure Model → Mobile Operation; If you have already equipped the model, skip the first two steps; if your phone is ready or have watched the guide, skip the last step
     val onboardingState = remember { OnboardingState(context) }
     fun onboardingInputs() = Onboarding.Inputs(
         hasMainModel = store.roles.value.hasMain,
@@ -759,7 +759,7 @@ private fun UltronProRoot(
     fun goOnboarding(step: OnboardingStep?) {
         onboarding = step
         when (step) {
-            // Every step of getting started is placed directly on the top layer of the dialogue page. After finishing, return to the dialogue page.
+            // Every step you get started is placed one layer above the chat page, and after finishing, you return to the chat page
             OnboardingStep.Welcome -> nav.show(Route.Welcome)
             OnboardingStep.Model -> nav.show(Route.ModelSetup)
             OnboardingStep.Phone -> { setupRepair = false; nav.show(Route.PhoneSetup) }
@@ -772,29 +772,29 @@ private fun UltronProRoot(
         }
     }
     val phoneSetupNeed by phoneSetup.needed.collectAsState()
-    // Pages have their own return processing (sets the sub-pages, sidebars) first; here you can just return one page
+    // When a page has its own return handling (subpages or sidebars within the settings page), they take over first; Here, just go back to the previous page
     BackHandler(enabled = nav.canGoBack) { nav.back() }
     val back: () -> Unit = { nav.back() }
-    // (a) Retain list positions and input contents when each page leaves the cluster tree: the page that returns to the inn is restored as it is, the page that exits the inn is thrown out and the next entry starts from the beginning;
-    // The dialogue page is a root page, always kept
+    // When each page leaves the composite tree, it retains the list position and input: pages still on the return stack are restored as they were restored, pages that leave the stack are discarded, and the next time you come in, you can start over;
+    // The talk page is the root page and has always been retained
     val screenStates = rememberPageStates(keep = { it == Route.Chat.name })
     val sidebarPage = nav.current in setOf(Route.Chat, Route.Plans, Route.Browser)
-    // When the page is not above, the top one is "Calling back"; the bottom page starts below it
+    // When the call page is not at the top, a message titled "On a call · "Back to the call"; The following page starts below it
     val liveCall = voiceCall.liveCall()
     val callBar = liveCall != null && nav.current != Route.VoiceCall
     Column(Modifier.fillMaxSize()) {
     if (callBar && liveCall != null) VoiceCallBar(liveCall) { nav.bringToTop(Route.VoiceCall) }
     Box(Modifier.weight(1f).fillMaxWidth().then(if (callBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
     AdaptiveWindow(navigation = sidebarPage) {
-        // Read only when clicking in the normal container: changing it in combination does not trigger reorganization
+        // Read only when clicked, stored in a regular container: changing it in the group does not trigger reassembly
         val openDrawerAction = remember { arrayOf<() -> Unit>({}) }
         val movablePage = remember { movableContentOf<@Composable () -> Unit> { body -> body() } }
         val page: @Composable () -> Unit = {
             val openDrawer: () -> Unit = { openDrawerAction[0]() }
-    // Global page change sets sliding push transition; all pages use route instead of nav.current: the old page is still rendering during the transition animation, and the face will change instantly when reading the real-time status
+    // Global page sleeve slide push transition; Always use route within pages, not nav.current: during the transition animation, the old page is still rendering, and reading the real-time state will instantly change the face
     NavSlide(nav.stack, depth = { it.size }, states = screenStates, pageKey = { it.last().name }) { stack ->
     val route = stack.last()
-    // Page Styles Unifiedd with Route.style, with branches only drawing the page itself
+    // Page styles are unified according to Route.style, and each branch only draws the page itself
     RouteStyle(route.style) {
     when (route) {
         Route.PhoneSetup -> PhoneSetupScreen(status, setupRepair, onFix, onboarding = onboarding == OnboardingStep.Phone) {
@@ -816,12 +816,12 @@ private fun UltronProRoot(
             )
         }
         Route.Chat -> {
-            // Dialogue pages are re-observed (back to the front desk, back from other pages): fill the rounds stored elsewhere and take on tasks that begin elsewhere
+            // The dialog page is visible again (back to the front desk, returning from another page): Fill in the rounds saved elsewhere, and resume tasks started elsewhere
             LifecycleStartEffect(Unit) {
                 app.chat.refresh()
                 onStopOrDispose {}
             }
-            // When the chat pages are visible, the desk reports are in the conversation; when you leave or backstage, you turn them back in
+            // When the chat page is visible, the front desk report is said to be in the conversation; Leave or retreat to the backend and return the safety net (notification)
             LifecycleStartEffect(route) {
                 app.chat.pageShown(route == Route.Chat)
                 onStopOrDispose { app.chat.pageShown(false) }
@@ -853,7 +853,7 @@ private fun UltronProRoot(
                                 app.teach.prefill(hint)
                                 nav.push(Route.Teach)
                             },
-                            // Permanent entrance: When no credentials are provided/the protocol is incompatible, the access control page will be entered (description + go to configuration), and will not disappear silently.
+                            // Permanent entry: If credentials are not provided or protocol is incompatible, you enter the access control page (explanation + unconfigured), and disappears silently
                             onVoiceCall = { localVoiceCall++ },
                             openDeskRun = { id, phase ->
                                 voiceCallScope.launch {
@@ -888,7 +888,7 @@ private fun UltronProRoot(
                 }
         }
         Route.Settings -> {
-            // Sets a list of short items: Ashes, Pure White Grouping, Icons without Bottom Blocks
+            // Setup uses a minimalist list: light gray pages, pure white grouping, icons without a base block
             SettingsScreen(store, status, release, onFix, onBack = back, onOpenMemory = { nav.push(Route.Memory) }, onOpenSkills = { nav.push(Route.Skills) },
                 onUseSavedTask = { prompt -> if (app.chat.openSharedDraft(SharedDraft("", prompt), inCurrentConversation = false)) nav.reset() },
                 onOpenConversation = { app.chat.openConversation(it); nav.reset() },
@@ -912,9 +912,9 @@ private fun UltronProRoot(
                     })
                 })
         }
-        // Sets the separate pages that are entered by the point to use the same simple list style
+        // The standalone pages you click into in settings also use a minimalist list style
         Route.Models -> ModelsScreen(store, onBack = back, onOpenSpeech = { nav.push(Route.SpeechModel) }, onOpenVoice = { nav.push(Route.VoiceModel) }, onOpenImage = { nav.push(Route.ImageModel) }, onOpenVideo = { nav.push(Route.VideoModel) }, onOpenUsage = { nav.push(Route.Usage) }, onOpenVoiceCatalog = { nav.push(Route.VoiceServices) }, onOpenCallMode = { nav.push(Route.CallMode) },
-            // Web search page in settings: Open the page directly and return to the model page
+            // The web search page is in Settings: Open that page directly and return to the model page
             onOpenWebSearch = { settingsOpen = SettingsPage.WebSearch; nav.push(Route.Settings) })
         Route.VoiceModel -> VoiceModelScreen(store, onBack = back, onAsk = { ask ->
             com.wangzan101.ultronpro.settings.ui.models.VendorDirectoryRequest.pending.value = ask
@@ -943,8 +943,8 @@ private fun UltronProRoot(
         Route.VoicePacks -> com.wangzan101.ultronpro.voice.ui.VoicePacksScreen(onBack = back)
         Route.MiniApps -> {
             val draft = androidx.compose.ui.res.stringResource(R.string.miniapp_new_draft)
-            // "New": a new conversation, a box prefilling "A little application for me: " , and a path along the same lines as other prefilling text
-            // Add "Inport" directory (Task 25) to list page
+            // "New": Open a new conversation, pre-fill "Help me make a small app:" in the input box, following the same path as pre-filled text elsewhere
+            // Add "Import" to "Table of Contents" (Task 25) to the list page
             com.wangzan101.ultronpro.miniapp.ui.MiniAppsPage(onBack = back, onNew = {
                 if (app.chat.openSharedDraft(SharedDraft("", draft), inCurrentConversation = false)) nav.reset()
             })
@@ -999,7 +999,7 @@ private fun UltronProRoot(
                     onTeach = { app.teach.prefill(""); nav.push(Route.Teach) },
                 )
             } ?: run {
-                // Draw the page skeleton before the data is finished and let it slide with the change of page.
+                // Before the data is fully loaded, first draw the page framework so it slides in with the page change animation.
                 BackHandler(onBack = closeMemory)
                 val title = when {
                     part == MemoryPart.Memory -> R.string.memory_memory
@@ -1053,7 +1053,7 @@ private fun UltronProRoot(
     }
         }
         val permanent = LocalAdaptiveLayout.current.hasNavigation
-        // New version of the sidebar Update button: pops up the sidebar and turns it back on
+        // The new version of the sidebar "Update" button opens the explanation: it pops up above the sidebar; turning it off returns to the sidebar
         var updateSheet by remember { mutableStateOf(false) }
         if (nav.current == Route.Chat || (permanent && sidebarPage)) {
             fun openFromSidebar(route: Route) {
@@ -1075,7 +1075,7 @@ private fun UltronProRoot(
                 onReopened = nav::drawerReopened,
                 onRegularChat = nav::reset,
                 resetKey = nav.resetSerial,
-                // Personal assistant shows the entrance on the sidebar
+                // The personal assistant only shows the entrance in the sidebar when enabled (toggle on and off in "Preferences").
                 onPlans = { openFromSidebar(Route.Plans) },
                 onMiniApps = { openFromSidebar(Route.MiniApps) },
                 onFiles = { filesFromDrawer = true; filesConversation = app.chat.ui.value.conversationId; openFromSidebar(Route.Files) },
@@ -1083,7 +1083,7 @@ private fun UltronProRoot(
                 onBrowser = { openFromSidebar(Route.Browser) },
                 onTeach = { app.teach.prefill(""); openFromSidebar(Route.Teach) },
                 onCalls = { openFromSidebar(Route.Calls) },
-                // And the two lines in the setup are on the same page, and on top of it, back to the sidebar
+                // The two rows in the settings are on the same page; returning to them returns to the sidebar
                 onConnectAi = { settingsOpen = SettingsPage.ComputerAccess; openFromSidebar(Route.Settings) },
                 onChannels = { settingsOpen = SettingsPage.MessagingChannels; openFromSidebar(Route.Settings) },
                 frames = if (nav.current == Route.Chat) app.taskState.frames else null,
@@ -1106,14 +1106,14 @@ private fun UltronProRoot(
     }
     }
 
-    // The host of the call is outside the navigation: the page is a page in the booth, leaving it and then going through, and getting back to it
+    // The call host is outside the navigation: the call page is a page in the page stack. Leave it and continue calls (service maintenance), and you can return at any time
     VoiceCallHost(voiceCall, voiceCallSignal + localVoiceCall, showPage = { nav.bringToTop(Route.VoiceCall) }, hidePage = { nav.leave(Route.VoiceCall) }, onGoConfigure = { gate ->
-        // Standard calls are missing models of listening and talking, "telephones"; real-time calls are missing, voice settings on the telephone pages
+        // What standard calls lack is the listening and speaking model, the "call mode"; Live calls lack credentials; go to the voice settings on the phone page
         nav.push(if (gate == com.wangzan101.ultronpro.voicecall.ui.VoiceCallGateStage.NeedListenSpeak) Route.CallMode else Route.Calls)
     })
 
-    // Backup is back: the process is still the same as the previous server, dialogue and project, and the data are already back.
-    // The top of the page, "Close ULTRON-PRO": Without a click, it will not be enough to get any page, and nothing will be written on the newly recovered file.
+    // Backup and restoration complete: The process still contains the same service provider, conversations, and projects as before import, while the data on the disk has already been restored.
+    // Cover it at the top, leaving only "Close ULTRON-PRO": without clicking it, you won't reach any pages, and whatever you write won't fall on the newly restored files.
     val restored by BackupRestoreGate.restored.collectAsState()
     restored?.let { manifest ->
         BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.ultronpro.UltronProRestart.closeForRestore(context) })
@@ -1129,7 +1129,7 @@ private fun UltronProRoot(
     )
 }
 
-/** ULTRON-PRO top-level pages that can be opened by its own tools; only these pages are given, and permissions are not given to the /root/developer sub-page. */
+/** ULTRON-PRO top-level pages that can be opened by its own tools; Only give these pages, no permissions to the /root/developer subpage. */
 private fun com.wangzan101.ultronpro.core.self.SelfScreen.route(): Route = when (this) {
     com.wangzan101.ultronpro.core.self.SelfScreen.Chat -> Route.Chat
     com.wangzan101.ultronpro.core.self.SelfScreen.Settings -> Route.Settings

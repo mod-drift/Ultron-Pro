@@ -57,7 +57,7 @@ internal sealed interface TimeTarget {
     data object WindowEnd : TimeTarget
 }
 
-/** A localized version of the term "15 min" (22KT, 30 min) is given to ICU by spelling by language. */
+/** A period of time is written in localized format ("15 minutes", "2 hr, 30 min") and handed over to the ICU for spelling by language. */
 internal fun formatDuration(deltaMs: Long, locale: Locale): String {
     val parts = PlanTimeFormat.durationParts(deltaMs)
     val measures = buildList {
@@ -69,7 +69,7 @@ internal fun formatDuration(deltaMs: Long, locale: Locale): String {
         .formatMeasures(*measures.toTypedArray())
 }
 
-/** Large click area such as date and hour: the whole block can be clicked, at least 48dp high. */
+/** Large click area such as date and hour: the whole area can be clicked, at least 48dp high. */
 @Composable
 internal fun PickerTapTile(
     icon: ImageVector,
@@ -99,7 +99,7 @@ internal fun PickerTapTile(
     }
 }
 
-/** A row of small buttons: the buttons themselves are 32dp high, with a 48dp touch area left outside each. */
+/** A row of small buttons: The buttons themselves are 32dp high, with 48dp of touch area left on the outside. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChipRow(content: @Composable () -> Unit) {
@@ -117,7 +117,7 @@ internal fun Chip(text: String, selected: Boolean = false, tag: String? = null, 
 }
 
 /**
- * The short time is "15 minutes later" and "1 hours later" and "9 point tonight" and "9 point tomorrow morning."
+ * Quick time: "15 minutes later", "1 hour later", "9 o'clock tonight", "9 o'clock tomorrow morning". What time is it now? Pick it up at the moment you click on it.
  * The time when the editor is opened is not used (leave the editor open for a while and then click it, it is also calculated from the moment of clicking).
  */
 @Composable
@@ -136,7 +136,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
         if (showTonight) {
             Chip(tr(R.string.plans_quick_tonight, ClockFormat.formatTime(tonight, use24Hour, locale)), tag = "plan-quick-tonight") {
                 val at = now()
-                // The editor has left the 21 on, and then a little bit more: tomorrow night, without giving a time that is past
+                // Open the editor after 21 o'clock and click again: change it to tomorrow night without giving a past time.
                 val day = if (at.toLocalTime().isBefore(tonight)) at.toLocalDate() else at.toLocalDate().plusDays(1)
                 onPick(day.atTime(tonight))
             }
@@ -147,7 +147,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
     }
 }
 
-/** Daily/weekly hours: one hour per hour, hour click to change, cross click to delete; each click area is at least 48dp. */
+/** Daily/weekly hours: one hour per hour, hour to change, cross to delete; each click area is at least 48dp. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClockChips(

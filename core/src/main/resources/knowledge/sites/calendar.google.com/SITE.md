@@ -2,12 +2,12 @@
 name: calendar.google.com
 display: Google Calendar
 domains: ["calendar.google.com"]
-aliases: ["Calendar.google.com"]
+aliases: ["Google Calendar", "Google Calendar"]
 apps: ["google-calendar"]
 open: calendar.google.com
 mode: desktop
-description: Google Synchronising folder failed: %s: %s,
+description: Google's online calendar, which reads and maintains calendar events.
 ---
 ## What is it?
 
-Google Synchronising folder failed: %s: %s,
+Google's online calendar, which reads and maintains calendar events.

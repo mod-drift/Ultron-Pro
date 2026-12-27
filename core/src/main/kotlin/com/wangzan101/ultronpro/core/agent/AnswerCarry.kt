@@ -1,24 +1,24 @@
 package com.wangzan101.ultronpro.core.agent
 
 /**
- * The text interface written with the tool call only displays the progress description of one step and replaces it with the next step. Models sometimes write entire responses (tables, lists) here,
- * The last sentence says, "The table above contains...": the text is missing from the user, the answers check and the answers obtained in the channel.
- * If the text written with the call is a structured text ([isBody]: at least two table rows or list items), write it down first;
- * When submitting the final answer, there is no ([merge]) in the content of the answer. It should be submitted before the answer.
- * Only the structure does not recognize the number of lines, length: it is common to write a statement of progress for two or three rows ( "Open settings. Check results now " ), which is not part of the answer.
+ * On the interface where the tool calls the writing text, only the progress of one step is displayed; the next step is replaced. Sometimes the model writes the entire answer paragraph (table, checklist) here,
+ * The closing sentence only says, "The above table lists it...": Users, answer verification, and answers obtained through channels all lack the main text.
+ * A segment written on the call is a structured body text ([isBody]: at least two table rows or list entries), so record it first;
+ * When submitting the final answer, the content is not in the answer ([merge]), so it is submitted together before the answer.
+ * Only recognizes structure, not line count or length: write two or three lines of progress notes on call ("Settings enabled). Now check the results." ) It's very common, that's not part of the answer.
  */
 internal object AnswerCarry {
-    /** The body text must have at least this many table rows or list items. */
+    /** The body should have at least this many rows, table rows, or list entries. */
     private const val MIN_ROWS = 2
-    /** Markdown table rows, or unordered/ordered list items. */
-    private val ROW = Regex("^\\s*(\\|.*\\||[-*•]\\s+\\S|\\d+(\\.\\s+|[、)]\\s*)\\S)")
-    /** When judging whether there is that text in the answer, a line must have at least this many words (too short lines can be found everywhere). */
+    /** Markdown table rows, or unordered/ordered list entries. */
+    private val ROW = Regex("^\\s*(\\|.*\\||[-*\u2022]\\s+\\S|\\d+(\\.\\s+|[\u3001)]\\s*)\\S)")
+    /** When judging whether the answer contains that main text, a line should have at least this many characters to compare (lines that are too short are everywhere). */
     private const val MIN_LINE = 6
     private val NON_TEXT = Regex("[^\\p{L}\\p{N}]+")
 
     fun isBody(text: String?): Boolean = text.orEmpty().lines().count { ROW.containsMatchIn(it) } >= MIN_ROWS
 
-    /** [carried] is the latest text written with the call; more than half of its content lines are already in the answer. Hand over [answer] as it is. */
+    /** [carried] is the most recent text written on call; If more than half of the content is already in the answer, hand it over as is. [[answer] */
     fun merge(carried: String?, answer: String): String {
         val body = carried?.trim()?.takeIf { isBody(it) } ?: return answer
         val lines = body.lines().map { it.replace(NON_TEXT, "") }.filter { it.length >= MIN_LINE }

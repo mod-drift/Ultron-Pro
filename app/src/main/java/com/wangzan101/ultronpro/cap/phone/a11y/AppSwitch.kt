@@ -1,16 +1,16 @@
 package com.wangzan101.ultronpro.cap.phone.a11y
 
-/** The front desk was replaced with another package, which is not "scraped." */
+/** If the front desk switches to another bag, does that count as being "cut off"? */
 internal object AppSwitch {
-    /** [byTarget]: The new frontend is opened by the target App in its own task (such as sharing to another App), and the wording does not constitute an interruption. */
+    /** [byTarget]: The new frontend is opened by the target app's own tasks (such as sharing to another app), and the wording should not be treated as interruption. */
     data class Switch(val packageName: String, val byTarget: Boolean)
 
     /**
-     * Not counted as being cut away: the system selector, file/photo selector, permission box ([partOfTask]), and the target App are in their own tasks
-     * The opened system settings page ([settingsPage], such as the city selection page provided by the system settings). Other apps in the target task
-     * (Including pre-installed browsers and app stores) are still reported, but marked byTarget.
-     * [sameTask] is only checked when the package names are different and not selectors.
-     * When the package names are the same, only [otherCopy] will be viewed: If the same App is installed in two copies (clone, work data), and the top one is replaced by the one that is not the target, it is also considered to be cut away.
+     * Not considered to be cut off: system selector, file/photo selector, permission box ([partOfTask]), and target apps within their own tasks
+     * Open the system settings page ([settingsPage], such as the city selection page provided by system settings). Other apps within the target task
+     * (including pre-installed browsers and app stores) are still reported but marked as byTarget.
+     * [sameTask] Only checks when the package name differs and the package is not a selector.
+     * When the package name is the same, only [otherCopy]] is checked: If the same app has two copies (alternate account and work profile), and the top one is replaced with the non-target one, it is also considered to be taken away.
      */
     fun switchedTo(
         target: String?,

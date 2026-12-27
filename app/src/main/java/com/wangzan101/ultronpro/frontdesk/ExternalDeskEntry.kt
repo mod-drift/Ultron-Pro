@@ -44,18 +44,18 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * The words passed by other AI through MCP ([ExternalDesk]) are on the other end of the mobile phone: the words are handed over to the front desk of the conversation ([DeskTurns], the same as the chat page and the same reply queue),
- * What is returned to the other party is the text ([DeskTranscript]) and cursor ([DeskFeed]) written in that conversation.
+ * Other AIs passing messages via MCP ([ExternalDesk]) on the other end of the phone: the conversation is passed to the front desk of the conversation ([DeskTurns], the same line and the same reply queue on the chat page),
+ * What is returned to the other party is the text written in that conversation ([[DeskTranscript]) and the cursor ([[DeskFeed]).
  *
- * How to pick up a conversation: If the other party brings the conversation number, pick up the dialogue number; if not, pick up the dialogue that the AI recently talked to, no matter how long it has been; only open a new one when the other party says to start a new one.
- * The next paragraph has been deleted on the phone, open a new one, and say that the previous paragraph has been deleted.
+ * How to respond to dialogue: If the other person brings a dialogue number, pick up that segment; When not wearing it, continue the recent part of the AI speaking, no matter how much time passes; The other party said to open a new one, so only open a new one.
+ * The next part was deleted from the phone, a new one was created, and the previous one was deleted.
  *
- * Notification: When the other party follows a conversation in [read], here it receives the report from the front desk (written into the conversation, without sending a notification, it will tell the user by itself);
- * If the user is required to take action on the mobile phone, the notification will be sent to Doudi as usual. When it is not following, it will not receive anything. Reports will be written into conversations and notifications will be sent as usual.
+ * Notification: When the other party is following a conversation in [read], this is where the front desk reports (write into the conversation, no notification sent, it will inform the user itself);
+ * If users need to do it on their phones, they can still hand it over to Hou Hou to send notifications. When it wasn't following up, it didn't respond to anything, just wrote reports into conversations and sent notifications as usual.
  */
 class ExternalDeskEntry(
     private val app: UltronProApp,
-    /** Files handed over from the computer are uploaded here first (uploaded in the same chunk as the task interface); it is null when the mobile phone does not receive files. */
+    /** Files submitted by the computer are first uploaded here (uploaded in the same block as the task interface); The phone is null when not receiving files. */
     override val uploads: RemoteUploads?,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : ExternalDesk {
@@ -63,7 +63,7 @@ class ExternalDeskEntry(
     private val latest = LatestConversations(File(app.filesDir, "external-desk/latest.json"))
     private val pending = PendingDeskReplies(conversations)
 
-    /** How long each AI call lasts: based on how long it actually gives up learning, recorded in the file. */
+    /** How long each AI can hold on a single call: record it as long as it actually quits learning. */
     private val holds = ClientHolds(File(app.filesDir, "external-desk/holds.json"))
     private val writes = DeskWriteFailures()
 
@@ -86,7 +86,7 @@ class ExternalDeskEntry(
         val target = withContext(Dispatchers.IO) { target(caller, conversation, new) }
         val line = target.line
         val id = line.conversationId
-        // The old round, which had been waiting to write before the time was passed, had not been reported: it had been collected and rejected before the new round had started, and should not have been left behind until read had appeared.
+        // The previous cycle that failed after waiting for a timeout before writing failed has not yet been reported: before starting a new cycle, claim and reject it, so the old failure doesn't appear until the next read.
         checkWrite(caller, id)
         val note = target.note
         val before = target.before
@@ -104,7 +104,7 @@ class ExternalDeskEntry(
                 line.queue.withLock { line.reply(brain, text, runId, startedAt, object : DeskTurnSink {}, via = caller.label) }
             }
         } else {
-            // A sentence with attachments and a new task without a front-office model; file in this dialogue and copy in the task
+            // A sentence with attachments, just like in ULTRON-PRO, is sent directly as a new task without going through the front end model; Put the file into this conversation first, then copy it into that task
             val files = withContext(Dispatchers.IO) { importUploads(id, attachments) }
             val goal = ChatReduce.withAttachments(text, files)
             writes.launch(scope, caller.key, id, runId) {
@@ -132,19 +132,19 @@ class ExternalDeskEntry(
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
         if (!withContext(Dispatchers.IO) { pending.available(conversation) }) {
-            // The first round of failure in writing also had no dialogue paper, and priority was given to reporting on the real causes of failure.
+            // If the first write fails, there is no conversation file; the true cause of failure is reported first.
             checkWrite(caller, conversation)
             throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
         }
         val since = DeskFeed.Cursor.decode(cursor)
         val deadline = System.currentTimeMillis() + waitMs
-        // The period followed: no calls, no conversations; no other access points (chats, calls) followed by no robberies
+        // During this period, I handled the report for the other party: writing it into the conversation, but not notifying it; Other entry points (chat pages, calls) are not rushed to the next level
         val surface = Follower(conversation)
         var handle: AutoCloseable? = null
         var desk: com.wangzan101.ultronpro.core.frontdesk.FrontDesk? = null
         try {
             while (true) {
-                // The first round of responses was left unturned and the front desk was not built: never going to fit in would leave the empty permanent desk.
+                // If you don't build a frontline before the first round of replies is settled or the front desk is built: if you keep not being able to write it, you'll end up with a permanent front desk with nowhere to collect.
                 if (desk == null) {
                     desk = withContext(Dispatchers.IO) {
                         app.desks.existing(conversation)
@@ -160,7 +160,7 @@ class ExternalDeskEntry(
                 if (delta.urgent || left <= 0) {
                     return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode(), replying = pending.replying(conversation))
                 }
-                // And when the conversation moves into a new round or changes in the way it is done, ordinary progress is saved and then together, at point or point
+                // Waiting for the dialogue to enter a new round, or if there are changes in ongoing work; Ordinary progress is saved and given together when the time comes or something urgent is needed
                 val changes = conversations.changes.filter { it == conversation }.map { }
                 val failureChanges = writes.changes(caller.key, conversation)
                 if (currentDesk != null) {
@@ -191,10 +191,10 @@ class ExternalDeskEntry(
         return item.read(app, offset)
     }
 
-    /** The conversation to be picked up, the sentence to be transferred to the user as it is (the previous paragraph has been deleted) and the starting snapshot; the three belong to the same generation of conversation. */
+    /** The conversation to be continued, the sentence to be forwarded to the user as is (the previous paragraph has been deleted), and the initial snapshot; All three belong to the same generation of dialogue. */
     private class Target(val line: DeskLine, val note: String?, val before: Snapshot)
 
-    /** Select the conversation to be answered and take a starting snapshot; if the conversation has been deleted between checks, replace it with a new one and explain. Called on IO. */
+    /** Select the conversation to pick up and capture the starting snapshot; If the dialogue between checks has been deleted, replace it with a new one and explain it. Invoke on IO. */
     private fun target(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Target {
         val existing = when {
             asked != null -> asked.takeIf { conversations.deskParent(it) == null }
@@ -210,7 +210,7 @@ class ExternalDeskEntry(
         return freshTarget(caller, if (asked != null) tr(R.string.external_conversation_replaced) else null)
     }
 
-    /** [DeskLine] of the same generation: first record the generation and then check whether it exists. After establishing the entrance, check again. If it is deleted during the period, give up. */
+    /** For the same generation [DeskLine]: first record the generation and then check if it exists. After building the entrance, verify again. If deleted during this period, abandon it. */
     private fun existingLine(id: String): DeskLine? {
         val epoch = conversations.epoch(id)
         if (!pending.available(id)) return null
@@ -248,15 +248,15 @@ class ExternalDeskEntry(
     private fun records(conversation: String): List<Pair<Turn, List<SharedFile>>> =
         runCatching { conversations.records(conversation) }.getOrDefault(emptyList())
 
-    /** One thing in the conversation, and how to read it: the files handed to the user are read according to the address, and the generated images, audio and video are read according to the workspace path (for this conversation or the tasks it sends). */
+    /** One thing in a conversation and how to read it: files handed to users are read by address, generated images and audio and video are read by workspace paths (either from the conversation or the tasks it assigns). */
     internal class Located(
         val turn: Int, val item: DeskTranscript.Item, val uri: String? = null, val path: String? = null, val workspaces: List<String> = emptyList(),
     ) {
         companion object {
-            /** The files, pictures, videos, and audios brought in each round of the conversation are numbered according to where they are and what they are called (the same thing is numbered the same every time). */
+            /** Each file, image, video, and audio in a conversation is numbered by where it is and what it is called (the same item has the same number each time). */
             fun items(conversation: String, records: List<Pair<Turn, List<SharedFile>>>): List<Located> = records.flatMapIndexed { i, (turn, files) ->
                 val workspaces = listOf(conversation) + turn.deskTasks
-                // Charts, videos and audio from reporting lines are derived from subtasks and the main session may have older files with the same name.
+                // The report line's graphs, videos, and audio come from subtasks, and the main session may have old files with the same name.
                 val reportWorkspaces = if (turn.status == DeskTurn.REPORT_STATUS && turn.deskTasks.isNotEmpty()) turn.deskTasks else workspaces
                 files.map { f -> Located(i, DeskTranscript.Item(idOf("f", f.uri), f.name, f.size, kindOf(f.name)), uri = f.uri) } +
                     turn.photos.map { located(i, "image", it.path, reportWorkspaces) } +
@@ -273,9 +273,9 @@ class ExternalDeskEntry(
             val whole = mime.startsWith("image/")
             uri?.let { u ->
                 val size = item.size ?: 0
-                //Files handed to the user are read according to the address: the system may no longer release this file after the file is moved/cleared externally, or the App data is cleared and reinstalled.
-                // MediaStore address (it is not a SAF mandate, not available). This situation is downgraded by "document is no longer available"
-                // SecurityException/FileNotFoundException thrown at the caller (#1382).
+                // Files handed to users are read by address: If the file is removed or cleared externally, or if the app data is wiped and reinstalled, the system may no longer approve this rule
+                // MediaStore address (it is not SAF authorized, so reapplication cannot be achieved). In such cases, downgrade to 'File no longer exists'—don't take it
+                // SecurityException/FileNotFoundException impersonated the caller (#1382).
                 val bytes = runCatching {
                     app.contentResolver.openInputStream(Uri.parse(u))?.use { input ->
                         if (whole) input.readBytes() else chunk(input, offset)
@@ -302,7 +302,7 @@ class ExternalDeskEntry(
         }
     }
 
-    /** Put the uploaded file into /workspace/inbox/ of this conversation and return (sandbox path, number of bytes). */
+    /** The uploaded file is placed in the /workspace/inbox/ of this conversation, returning (sandbox path, bytes). */
     private fun importUploads(conversation: String, ids: List<String>): List<Pair<String, Long>> {
         val dirs = SandboxDirs(app)
         val root = dirs.workspace(WorkspaceResolver.resolveFor(app, conversation))
@@ -320,7 +320,7 @@ class ExternalDeskEntry(
 
     private fun uploadsOrRefuse(): RemoteUploads = uploads ?: throw ExternalDesk.Refused(tr(R.string.external_no_files))
 
-    /** Same as the chat page: the files in the inbox of this conversation are copied into the new task [child]; if one is not copied, the entire achievement will not be sent (null). */
+    /** Just like the chat page: copy these files from the inbox of this conversation into the new task [child]; One achievement without copiing is null. */
     private suspend fun copyInto(parent: String, child: String, files: List<Pair<String, Long>>): List<Pair<String, Long>>? {
         val maxBytes = maxOf(BranchWorkspace.DEFAULT_MAX_BYTES, files.sumOf { it.second })
         val copied = AndroidBranchWorkspace(app).copyInboxForRetry(parent, child, files.map { it.first }, maxBytes)
@@ -329,8 +329,8 @@ class ExternalDeskEntry(
     }
 
     /**
-     * When the other party follows in [read], connect to the entrance of the front desk: the final report is written into the conversation as if it were in full (without sending a notification, the other party will tell the user);
-     * The user is required to hand over the details manually on the mobile phone and send notifications as usual; start, queue, progress, and ask questions do not need to be written separately, and the other party can see it from what is being done.
+     * When the other party follows in [read], connect to the front end: write the final report photo as a backup in the conversation (no notification, the other party will inform the user);
+     * Users who need to manually hand over the safety net on their phones will receive notifications as usual; Start, queue, progress, and questions are not written separately; the other party can see this from the tasks they are doing.
      */
     private inner class Follower(private val conversation: String) : DeskSurface {
         private val rows = DeskNotifier(conversations) { }
@@ -348,10 +348,10 @@ class ExternalDeskEntry(
         const val CHUNK = 128 * 1024
         const val LIST_SIZE = 20
 
-        /** When the first round of replies has not yet been placed, how often should you check to see if there is a new front desk. */
+        /** How often before the first round of replies is closed? Check if there is a new front desk. */
         const val DESK_RECHECK_MS = 100L
 
-        /** Read a section starting from [offset] (up to [CHUNK] bytes). */
+        /** Read a paragraph starting from [offset] (up to [CHUNK] bytes). */
         fun chunk(input: java.io.InputStream, offset: Long): ByteArray {
             var skip = offset
             while (skip > 0) {
@@ -383,7 +383,7 @@ class ExternalDeskEntry(
     }
 }
 
-/** The conversation that each AI recently spoke (by [ExternalDesk.Caller.key]) is stored in a small file and will continue after restarting. */
+/** The most recent conversation each AI spoke to (press [ExternalDesk.Caller.key]) is stored in a small file, which resumes after rebooting. */
 private class LatestConversations(private val file: File) {
     private val json = Json { ignoreUnknownKeys = true }
     private var map: MutableMap<String, String>? = null
@@ -398,7 +398,7 @@ private class LatestConversations(private val file: File) {
             file.parentFile?.mkdirs()
             com.wangzan101.ultronpro.core.workspace.AtomicFiles.write(file, json.encodeToString(MapSerializer(String.serializer(), String.serializer()), m), durable = false)
         } catch (_: java.io.IOException) {
-            // I can't remember what this conversation is about, but I don't know which part to take after we reboot
+            // I can't remember but still continue this conversation, but after restarting, I don't know which part to pick up
         }
     }
 

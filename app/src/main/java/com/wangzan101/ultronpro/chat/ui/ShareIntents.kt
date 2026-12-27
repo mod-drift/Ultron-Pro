@@ -10,7 +10,7 @@ import android.os.Parcelable
 import android.os.Process
 import com.wangzan101.ultronpro.chat.SharedDraftStore
 
-/** The content shared by the system: a paragraph of text, or one or more files with postscripts; any that do not match, are too long, or are illegal will be rejected. */
+/** Content shared by the system: a piece of text, or one or more files with a postscript; Documents that do not match, are too long, or are illegal, will be rejected. */
 internal sealed interface ShareContent {
     data class Text(val text: String) : ShareContent
     data class Files(
@@ -38,7 +38,7 @@ internal sealed interface ParsedShare<out U> {
 internal fun isShareIntent(intent: Intent): Boolean =
     intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
 
-/** Pure logical parsing shared fields facilitate coverage of single file, multiple files and various exception inputs in JVM single test. */
+/** Pure logical parsing of shared fields makes it easy to overwrite single files, multiple files, and various exception inputs in JVM single tests. */
 internal fun <U> parseShareInput(
     multiple: Boolean,
     type: String?,
@@ -49,7 +49,7 @@ internal fun <U> parseShareInput(
     malformedStream: Boolean,
     maxAttachments: Int = AttachTray.LIMIT,
 ): ParsedShare<U> {
-    // Shared Word: Remove the tag for small application values (telephones from ULTRON-PRO may be carried with, see PageValues) and cannot be used as a value for page entries
+    // Shared words: Remove the tags from the page value of the mini app (words copied from ULTRON-PRO may be included, see PageValues), so they cannot be used as values filled in from the page
     val words = PageValues.plain(text)
     val normalizedType = type?.substringBefore(';')?.trim()?.lowercase()
     if (words.length > SharedDraftStore.MAX_TEXT_CHARS) return ParsedShare.Rejected
@@ -77,7 +77,7 @@ internal fun <U> parseShareInput(
     return ParsedShare.Files(words, accepted, normalizedType, clipUris.toSet(), overLimit)
 }
 
-/** Read out the content of the sharing intent; it is null when it is not sharing (ACTION_SEND/ACTION_SEND_MULTIPLE). */
+/** Read out the content of the shared intent; Null when not shared (ACTION_SEND/ACTION_SEND_MULTIPLE). */
 internal fun readShare(intent: Intent): ShareContent? {
     val multiple = when (intent.action) {
         Intent.ACTION_SEND -> false
@@ -136,7 +136,7 @@ internal fun readShare(intent: Intent): ShareContent? {
     }
 }
 
-/** Checks the sharer 's read rights to avoid reading any URI with the album or folder permission of ULTRON-PRO. */
+/** Check the sharing party's read permissions to avoid using ULTRON-PRO's album or folder permissions to read arbitrary URIs. */
 internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>): Boolean {
     if (uri.scheme != "content") return false
     val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -144,7 +144,7 @@ internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>)
         if (Build.VERSION.SDK_INT >= 35) {
             caller?.let { return@runCatching it.checkContentUriPermission(uri, read) == PackageManager.PERMISSION_GRANTED }
         }
-        // The old system cannot query the starter, only accept content with a read mark and ULTRON-PRO does have a URI mandate.
+        // The old system could not query the initiator and only accepted content with read flags and where ULTRON-PRO indeed had URI authorization.
         (intent.flags and read) != 0 && (uri in clipUris || intent.data == uri) &&
             checkUriPermission(uri, Process.myPid(), Process.myUid(), read) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)

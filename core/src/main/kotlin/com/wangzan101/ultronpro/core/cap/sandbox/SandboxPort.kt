@@ -12,7 +12,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 
-/** When the sandbox command requests the mobile tool, return the action execution entry of this task. */
+/** When the sandbox command requests a mobile tool, it returns the action execution entry for this task. */
 fun interface PhoneCommandHandler {
     suspend fun call(tool: String, args: JsonObject): JsonObject
 }
@@ -25,57 +25,57 @@ sealed interface SandboxStatus {
     data class Broken(val reason: String) : SandboxStatus
 }
 
-/** The default file limit for a single workspace (4 GiB); the default file size in the settings and the default upper limit for attachment import all use this value. */
+/** Default file for the maximum limit of a single workspace (4 GiB); The default level in settings and the default upper limit for attachment import both use this value. */
 const val SANDBOX_WORKSPACE_MAX_BYTES = 4L shl 30
 
-/** Agent is the only entrance to the Linux sandbox; the paths are all paths in the sandbox ([SandboxPaths]). */
+/** The only entry point for the Agent to access the Linux sandbox; All paths are in the sandbox ([[SandboxPaths]). */
 interface SandboxPort {
     val folderFiles: FolderFiles? get() = null
 
-    /** Tree lock of sandbox directory: everything written to the workspace is written in its permission. */
+    /** Sandbox directory tree lock: everything written to the workspace is written in its permissions. */
     val tree: SandboxTree
 
     fun status(): SandboxStatus
 
-    /** Whether the user allows the sandbox to connect to the Internet (it will also be known when the running environment is not ready yet); by default, it is in the ready state. */
+    /** Whether users are allowed to connect to the sandbox (even when the runtime environment is not yet ready); By default, it is set to the ready state. */
     fun networkAllowed(): Boolean = (status() as? SandboxStatus.Ready)?.network == true
 
-    /** [cwd]: Relative path under `/workspace`, null is `/workspace` itself. */
+    /** [cwd]: Relative path under `/workspace`, where null is `/workspace` itself. */
     suspend fun run(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit): CommandResult
 
     /**
-     * Start a resident command (stdio MCP server), and stdin/stdout/stderr is directly connected to the process. Not supported by default;
-     * The implementation must lock the process in a sandbox and cannot let it access the App private directory. [environment] is the environment that is explicitly appended
-     * (The secret enters the process here, not argv), realizes merging according to allowlist, and does not inherit the host/App environment.
+     * Start a persistent command (stdio MCP server), and stdin/stdout/stderr directly connect to the process. Not supported by default;
+     * The implementation must keep processes in the sandbox and not allow them to access the app's private directory. [environment] is an explicit append environment
+     * (Secrets enter the process here, not argv), merge by allowlist without inheriting the host/app environment.
      */
     suspend fun openProcess(workspace: String, argv: List<String>, cwd: String? = null, environment: Map<String, String> = emptyMap()): SandboxProcess =
         throw SandboxError("sandbox_stdio_unsupported", "This device cannot run stdio MCP servers.", recoverable = true)
 
     /**
-     * Terminal opened by the user: open a shell with a pseudo terminal in [workspace]. It does not belong to any task and does not go through the model.
-     * Nor does it write running records; just like [run], it is executed according to the current network settings. Not supported by default.
+     * User-opened terminal: Create a shell with a fake terminal in [workspace]. It does not belong to any task, does not go through the model,
+     * Nor do they write operation logs; Execute according to the network settings at the time just like [run]. Not supported by default.
      */
     suspend fun openShell(workspace: String, cols: Int = 80, rows: Int = 24): SandboxShell =
         throw SandboxError("sandbox_shell_unsupported", "This device cannot open a terminal.", recoverable = true)
 
-    /** When the current task provides the mobile tool entrance, the command can be called through the bridge; the old implementation can still only implement [run]. */
+    /** When the current task provides a mobile tool entry, commands can be called via bridge; The old implementation can still only implement [run]. */
     suspend fun runWithPhone(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long,
         onProgress: (String) -> Unit, phone: PhoneCommandHandler?): CommandResult =
         run(workspace, argv, cwd, timeoutMs, onProgress)
 
-    /** The host file corresponding to the sandbox path; when it goes out of bounds (including symbolic links pointing outside) or is not in the workspace during [forWrite], null is returned. Only used for judgment, reading and writing [files]. */
+    /** Host files corresponding to sandbox paths; If out of bounds (with symbolic links pointing outside) or [forWrite] not in the workspace, returns null. It is only used for judgment, reading and writing [[files]. */
     fun hostPath(workspace: String, sandboxPath: String, forWrite: Boolean): File?
 
-    /** Reading and writing files in the sandbox directory on the host side goes through this process: open it once, verify it on the handle, and then read and write it on this handle. */
+    /** Host-side read/write files in the sandbox directory go through this process: open once, verify on the handle, and then read and write on that handle. */
     val files: WorkspaceFileGate
 
-    /** The normalized sandbox path → (host root directory, relative path under the root), handed to [files]; the skill directory is read-only, and is null when out of bounds. Create the workspace directory if it does not exist. */
+    /** The normalized sandbox path → (host root directory, relative path below the root) is handed over to [files]; Skill catalog read-only, if out of bounds, null. Create when the workspace directory does not exist. */
     fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>?
 
     /**
-     * Hand the file to the user: put this dialog (file card, opened in ULTRON-PRO) by default and return the file name;
-     * [download] Really?(Users need to save their cell phones.)Save to Download/UltronPro」,Back "Download/UltronPro/<Name>"。
-     * The blog also has a list of the most important topics that can be used to create a new environment for the community.
+     * Hand the file to the user: by default, it is placed in this dialog (file card, opened in ULTRON-PRO), and returns the file name;
+     * [download] is true (users want to save to their phone), save to "Download/ULTRON-PRO", then return "Download/ULTRON-PRO/<Name>".
+     * If there is no dialogue to store (for example, in the terminal), it is also saved to "Download/ULTRON-PRO".
      */
     suspend fun share(file: File, name: String, download: Boolean = false): String
 
@@ -83,56 +83,56 @@ interface SandboxPort {
     fun workspaceBytes(workspace: String): Long
 
     /**
-     * The maximum size of a workspace (Settings › Task Run › Maximum limit for a single workspace). A single file that can be written by the sandbox command is also counted.
-     * So it is allowed to produce a file as large as the upper limit in the workspace. Default [SANDBOX_WORKSPACE_MAX_BYTES].
+     * Maximum size of a workspace (Settings › Task Runs › Single Workspace Limit). The sandbox command counts the individual files it can write,
+     * So producing a file in the workspace as large as the upper limit is allowed. Default [SANDBOX_WORKSPACE_MAX_BYTES].
      */
     fun workspaceMaxBytes(): Long = SANDBOX_WORKSPACE_MAX_BYTES
 
     /**
-     * Save the complete output to /workspace/.ultronpro/out-<n>.txt and return the sandbox path. Created via [files] (an exception will be thrown when .ultronpro is replaced by a link, etc., and nothing will be written).
+     * Save the full output to /workspace/.ultronpro/out-<n>.txt and return the sandbox path. Create it with [files] (.ultronpro throws exceptions when replaced with links, etc., without writing anything).
      */
     fun saveOutput(workspace: String, text: String): String
 
-    /** [skillPath]: The skill directory (relative path) under `/opt/ultronpro/skills`; read the list packaged with the App, and it will not be empty. */
+    /** [skillPath]:`/opt/ultronpro/skills` skill directory (relative path); Read the list bundled with the app, not empty. */
     fun scriptManifest(skillPath: String): List<ScriptEntry>
 
     /**
-     * When the running environment is not ready yet (unpacking is being started for the first time, or has not yet started): start preparation and wait for it, up to [timeoutMs]; return to the state after waiting.
-     * For unsupported devices, return as soon as possible when preparation fails. The default implementation is not equal.
+     * When the runtime environment is not ready (in the process of first startup and unpacking, or not yet started): start preparing and wait for it, at most [timeoutMs]; Returns the state after waiting.
+     * Unsupported devices or preparations fail to return as soon as possible. Default implementations vary.
      */
     suspend fun awaitReady(timeoutMs: Long): SandboxStatus = status()
 
-    /** Check `/opt/ultronpro/skills` to the package that goes with App: All over, missing, modified is re-synchronised. Failures are recorded, not dropped. */
+    /** Verify `/opt/ultronpro/skills` to match the version bundled with the app: any additions, missing items, or changes will be resynchronized. Failure is only recorded, never thrown away. */
     suspend fun prepare() {}
 
-    /** The [file] under [skillPath] is the same as the packaged copy byte by byte; if it is different, resynchronize it and check again. If it is still different, it will be false. */
+    /** [skillPath] [file] is the same as the packaged byte-byte copy; If not, resynchronize and verify again, but still set to false. */
     suspend fun verifyScript(skillPath: String, file: String): Boolean = true
 }
 
-/** The resident process returned by [SandboxPort.openProcess]; the entire process tree ends when closed. */
+/** [SandboxPort.openProcess] Returned persistent process; The entire process tree ends when closed. */
 interface SandboxProcess : Closeable {
     val stdin: OutputStream
     val stdout: InputStream
     val stderr: InputStream
 
-    /** Wait for the process to exit at most [timeoutMs] (0 means not equal), and return the exit code; it is still running or the implementation is not known to be null. */
+    /** Wait until the process exits at most [timeoutMs] (0 means unequal), then return the exit code; Still running or implementing unknown null. */
     fun awaitExit(timeoutMs: Long): Int? = null
 }
 
 /**
- * User terminal session: [input] is written to stdin of the shell, [output] is the combined output of stdout and stderr.
- * The entire process tree ends when it is closed; [revoked] becomes true when the tree lock is reset/cleaned up.
+ * User terminal session: [input] is written to the shell's stdin, [output] is the output after stdout and stderr are merged.
+ * When shut down, the entire process tree ends; When the tree lock is reset/cleared and reclaimed, [revoked] becomes true.
  */
 interface SandboxShell : Closeable {
     val input: OutputStream
     val output: InputStream
 
-    /** The exit code when the shell exits; killed by a signal is 128 + signal. */
+    /** The exit code when the shell exits; Killed by signal is 128+ signals. */
     val exited: Deferred<Int>
 
-    /** This is true after the exclusive permission of [SandboxTree] is revoked (reset, clear workspace). */
+    /** Returns true after being reclaimed (reset, cleared workspace) by [SandboxTree] exclusive permission. */
     val revoked: StateFlow<Boolean>
 
-    /** Change the window size; do nothing if the implementation does not support it. */
+    /** Change window size; Implement doing nothing when unsupported. */
     fun resize(cols: Int, rows: Int) {}
 }

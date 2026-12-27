@@ -18,10 +18,10 @@ import kotlinx.serialization.json.put
 import com.wangzan101.ultronpro.core.screen.uistate.screen
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
-/** Diagnose blank, loading, locked or protected screens; you need to pass the lock screen level (nothing can be diagnosed on a locked screen). */
+/** Diagnose blank, loading, locked, or protected screens; Needs to pass the lock screen level (no diagnostics on the locked screen). */
 internal class Diagnose(f: ScreenFamily) : ScreenTool(f, "diagnose") {
     override val verb = Verb.Diagnose
-    override val label = "Check Screen"
+    override val label = "Check the screen"
     override val risk = Risk.Write
     override val def by lazy { ToolDef(name, describe()) }
 
@@ -39,14 +39,14 @@ internal class Diagnose(f: ScreenFamily) : ScreenTool(f, "diagnose") {
                     ScreenState.NORMAL -> if (c.takeoverReason == ScreenDiagnosis.UNSUPPORTED_BROWSER) put("hint", HINT_UNSUPPORTED_BROWSER)
                     ScreenState.BLANK -> put("hint", when {
                         c.currentApp == null && c.cause == ScreenDiagnosis.NO_WINDOW -> Feedback[family.emptyHint]
-                        // Front desk App is, just can't read the window: not without opening, don't start again
+                        // The frontend app is present, but the window can't be read: it's not that it's not open, don't start it again
                         c.currentApp != null && c.cause == ScreenDiagnosis.UNREADABLE_WINDOW -> Feedback.format("unreadable_window", "app" to c.currentApp)
                         else -> Feedback["screen.blank"]
                     })
                     ScreenState.LOADING -> put("hint", Feedback["screen.loading"])
                     ScreenState.PROTECTED -> put("hint", HINT_PROTECTED)
                     ScreenState.CAPTURE_UNAVAILABLE -> put("hint", HINT_DISPLAY_CAPTURE)
-                    // Access restricted: do not try again immediately except for handing over to the user
+                    // Access restrictions: Besides handing it over to the user, don't try again immediately
                     ScreenState.NEEDS_HUMAN -> put("hint", if (c.takeoverReason == "access_blocked") Feedback["barrier.access_blocked"]
                         else Feedback.format("screen.needs_human", "reason" to c.takeoverReason))
                 }

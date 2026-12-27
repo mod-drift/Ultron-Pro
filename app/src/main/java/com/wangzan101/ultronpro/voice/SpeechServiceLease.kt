@@ -10,7 +10,7 @@ import android.os.IBinder
 import android.speech.RecognitionService
 
 /**
- * Maintain an open service connection during identification, allowing identification services to use the forwarding capacity of the caller.
+ * Maintain an open service connection during identification so that the identification service can use the caller's foreground capabilities.
  * Here we only wait for the connection notification and do not call the Binder protocol of the service; the recognition itself is still handed over to the SpeechRecognizer.
  */
 internal class SpeechServiceLease(
@@ -18,7 +18,7 @@ internal class SpeechServiceLease(
     private val onReady: () -> Unit,
     private val onUnavailable: () -> Unit,
 ) : AutoCloseable {
-    /** Thin interface for platform connection; life cycle can be tested without relying on system objects. */
+    /** Thin interface to platform connectivity; lifecycle can be tested without relying on system objects. */
     interface Binder {
         fun bind(onConnected: () -> Unit, onUnavailable: () -> Unit): Boolean
         fun unbind()
@@ -36,7 +36,7 @@ internal class SpeechServiceLease(
 
     /**
      * Each connection is initiated only once. false means it is not bound, the caller uses the normal identification path, and no additional invalidation notification is sent here.
-     * The callback that arrives synchronously within bind will be handed over to the caller after it returns successfully, so as to avoid starting the identification of failed binding first.
+     * The callback that arrives synchronously within bind will be handed over to the caller after it returns successfully, to prevent failed binding from initiating recognition first.
      */
     fun start(): Boolean {
         synchronized(lock) {
@@ -74,7 +74,7 @@ internal class SpeechServiceLease(
             return@synchronized
         }
         ready = true
-        // Reconcile close lines; the caller can also be re-entered in the back.
+        // Callbacks and close are serialized; the caller can also close reentrantly in the callback.
         try {
             onReady()
         } catch (e: Exception) {
@@ -101,7 +101,7 @@ internal class SpeechServiceLease(
         val cleanup = synchronized(lock) {
             if (closed) return
             closed = true
-            // Cannot unbind in advance before bind returns: it may not have registered the connection yet. After returning, start will make up for it.
+            // You cannot unbind early before bind returns: it may not have registered the connection yet. After returning, start will make up for it.
             takeUnbind()
         }
         if (cleanup) unbindQuietly()
@@ -118,12 +118,12 @@ internal class SpeechServiceLease(
         try {
             binder.unbind()
         } catch (_: Exception) {
-            // The failure to register successfully and the disappearance of services are also considered as complete and do not repeat the decoupling.
+            // If the registration is not successful, the service has disappeared, etc., it is considered to have been dealt with, and there will be no repeated unbundling.
         }
     }
 
     companion object {
-        /** Only holds connections to public services that the caller has the right to bind; does not apply for permissions or change system configuration. */
+        /** Only holds connections to public services that the caller has the right to bind; does not apply for permissions and does not change system configuration. */
         fun forService(
             context: Context,
             service: ComponentName,
@@ -163,7 +163,7 @@ internal class SpeechServiceLease(
         }
 
         override fun unbind() {
-            // Even if the system is untied, it is not allowed to hold a session late in the back.
+            // Even if the system's unbinding throws an error, the late callback will not be allowed to hold the session again.
             connected = null
             unavailable = null
             context.unbindService(connection)

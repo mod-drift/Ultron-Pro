@@ -38,14 +38,14 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /*
- * Alarm clock, timer, and schedule: handed over to the clock and calendar apps on the phone through Android’s standard interface, without having to operate their interfaces one by one.
- * If there is no App connected, it will report not_supported, and the model will return to the operation interface. Just change things on your phone, don’t spend money: the risk is the same as opening the app.
+ * Alarm, timer, schedule: via Android's standard interface, hand over to the clock and calendar apps on your phone, without navigating their interfaces individually.
+ * If there is no app to not_supported the time report, the model will revert to the operation interface. Only modify things on your phone, don't spend money: the risk is the same as opening an app.
  */
 
-/** The way the seven days of the week are written in the parameters → the day of the week in java.util.Calendar (Sunday = 1). */
+/** The seven days of a week in the parameter → the week of java.util.Calendar (Sunday = 1). */
 private val WEEKDAYS = listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
 
-/** The local time written in the result for the model to see. */
+/** The local time shown to the model in the results. */
 private val LOCAL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
 internal object SetAlarm : PhoneTool {
@@ -99,14 +99,14 @@ internal object SetAlarm : PhoneTool {
         val time = time(r) ?: return emptyList()
         val check = (r.content["check"] as? JsonPrimitive)?.contentOrNull
         val by = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull
-        val tail = if (check == AlarmCheck.Status.VERIFIED.wire) "The next alarm clock in the system is this" else "The system didn't report it"
-        return listOf(Observation(ObsKind.Fact, "$name - Put it on. $time The alarm clock is in hand. ${by ?: "Clock App"}$tail", source = PHONE))
+        val tail = if (check == AlarmCheck.Status.VERIFIED.wire) "The system will send the next alarm clock" else ", the system did not report it (unverified)"
+        return listOf(Observation(ObsKind.Fact, "$name handed over the alarm clock for [${by ?: "Clock app"}$tail", source = PHONE))
     }
 }
 
 internal object SetTimer : PhoneTool {
     override val verb = Verb.SetTimer
-    override val label = "Design timer"
+    override val label = "Design timers"
     override val risk = Risk.Write
     override val entry = Entry.Alone
     override val logged = true
@@ -132,11 +132,11 @@ internal object SetTimer : PhoneTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val by = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull
-        return listOf(Observation(ObsKind.Fact, "$name - Put it on. ${seconds(o)} The timer is in hand. ${by ?: "Clock App"}", source = PHONE))
+        return listOf(Observation(ObsKind.Fact, "$name handed over the timer for [${seconds(o)} to ${by ?: "Clock app"}", source = PHONE))
     }
 }
 
-/** Open the alarm list of the clock on the ULTRON-PRO screen: check, delete, and change alarms are all operated on that page. */
+/** Open the clock's alarm list on the ULTRON-PRO screen: check, delete, and change alarms all operate on that page. */
 internal object ShowAlarms : PhoneTool {
     override val verb = Verb.ShowAlarms
     override val label = "Check the alarm clock"
@@ -155,10 +155,10 @@ internal object ShowAlarms : PhoneTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull
 }
 
-/** Open a new schedule page pre-filled in the calendar: click on that page to save the model, nothing is saved here; no calendar permissions are required. */
+/** Open a new calendar pre-filled calendar page: Save the model clicked on that page, but nothing is saved here; Do not have calendar permissions. */
 internal object AddCalendarEvent : PhoneTool {
     override val verb = Verb.AddCalendarEvent
-    override val label = "Add Schedule"
+    override val label = "Add a schedule"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val showsScreenAfter = true
@@ -192,17 +192,17 @@ internal object AddCalendarEvent : PhoneTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val by = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull ?: return emptyList()
-        return listOf(Observation(ObsKind.Fact, "$name opened a new $by calendar page (not saved)", source = PHONE))
+        return listOf(Observation(ObsKind.Fact, "$name opened a new calendar page for $by (not saved yet)", source = PHONE))
     }
 }
 
 /**
- * The calendar provider writes 1–100 events at a time. The whole batch is parsed first before touching the phone; according to the UTC date boundary throughout the day,
- * Avoid local midnight being moved to another day on bulk providers. There is no permission box popping up here, nor is the calendar interface operated.
+ * One calendar provider writes 1–100 calendars at once. The whole batch was parsed before touching the phone; All day by UTC date boundary,
+ * Avoid local midnights being moved to another day by the bulk provider. Here, there is no permission box popping up, nor does it operate the calendar interface.
  */
 internal object BulkAddCalendarEvents : PhoneTool {
     override val verb = Verb.BulkAddCalendarEvents
-    override val label = "Batch Add Schedule"
+    override val label = "Add schedules in bulk"
     override val risk = Risk.Write
     override val entry = Entry.Alone
     override val offScreen = true
@@ -239,7 +239,7 @@ internal object BulkAddCalendarEvents : PhoneTool {
         if (res.result is ActionResult.Ok &&
             (res.eventUris.size != events.size || res.eventUris.any { eventId(it) == null })
         ) {
-            // The bad results obtained after the provider had begun writing cannot be considered “not written” and cannot be automatically retryed.
+            // Bad results obtained after the provider has already started writing cannot be considered "not written" or automatically retry.
             res = SystemActionResult(ActionResult.Failed("calendar_write_unconfirmed"))
         }
         return systemResult(ctx, res) {
@@ -253,13 +253,13 @@ internal object BulkAddCalendarEvents : PhoneTool {
         val first = (events.firstOrNull() as? JsonObject)?.get("title")?.let {
             (it as? JsonPrimitive)?.contentOrNull
         }
-        return listOfNotNull("${events.size}", first).joinToString(" · ")
+        return listOfNotNull("${events.size} article", first).joinToString(" · ")
     }
 
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val count = (r.content["inserted"] as? JsonPrimitive)?.contentOrNull ?: return emptyList()
-        return listOf(Observation(ObsKind.Fact, "Calendar provider confirmed saving $count calendar", source = PHONE))
+        return listOf(Observation(ObsKind.Fact, "The calendar provider has confirmed the retention of $count schedules", source = PHONE))
     }
 
     private fun eventId(uri: String): String? =
@@ -267,7 +267,7 @@ internal object BulkAddCalendarEvents : PhoneTool {
             ?.takeIf { it.toLongOrNull()?.let { id -> id > 0 } == true }
 }
 
-/** Single interface prefill and batch direct writing share field verification; batch uses UTC throughout the day, and single interface maintains the original local date behavior. */
+/** Single-line interface prefill and batch direct writing shared field validation; Batch usage is all day UTC, with a single interface maintaining the original local date behavior. */
 private fun calendarEvent(a: Args, zone: ZoneId, utcAllDay: Boolean): SystemAction.AddCalendarEvent {
     val title = a.str("title", max = 200)!!
     val allDay = a.bool("allDay", false)
@@ -283,7 +283,7 @@ private fun calendarEvent(a: Args, zone: ZoneId, utcAllDay: Boolean): SystemActi
     )
 }
 
-/** Result: The action result of the port is transferred as usual (failure will be explained according to the error code), and the App and [more] taken over will be added when successful. */
+/** Result: The port action results proceed as usual (failure is indicated by error code). On success, add the inherited App and [more]. */
 private fun systemResult(ctx: ToolContext, res: SystemActionResult, more: JsonObjectBuilder.() -> Unit): ToolExecution {
     val r = ctx.action(res.result)
     if (r.content["ok"] != JsonPrimitive(true)) return r
@@ -292,29 +292,29 @@ private fun systemResult(ctx: ToolContext, res: SystemActionResult, more: JsonOb
         if (res.showing) put("screenOpened", true)
         more()
     }
-    // Port gives a hint (to be cut, to be opened on the main screen...) in front, and here the instructions are in the back
+    // Port prompts (switched to the main screen......) Listed first, the explanation here follows
     val hints = listOfNotNull((r.content["hint"] as? JsonPrimitive)?.content, (extra["hint"] as? JsonPrimitive)?.content)
     val merged = r.content + extra + (if (hints.isEmpty()) emptyMap() else mapOf("hint" to JsonPrimitive(hints.joinToString(" "))))
     return ToolExecution(JsonObject(merged), changed = r.changed)
 }
 
-/** Description of this type of result: This should be set silently ([silent]) but when the interface is opened, use [normal]. */
+/** Explanation of this type of result: The ([silent]) that should have been quietly set up but said this when opening the interface; otherwise, use [normal]. */
 private fun hint(b: JsonObjectBuilder, normal: String?, res: SystemActionResult, silent: Boolean) {
     (if (silent && res.showing) Feedback["system_action.screen_opened"] else normal)?.let { b.put("hint", it) }
 }
 
 private fun local(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(LOCAL_TIME)
 
-/** Does the next alarm reported by the system match the one to be set? */
+/** The next alarm reported by the system matches the one to be set. */
 internal object AlarmCheck {
     enum class Status(val wire: String) {
-        /** The next alarm clock reported by the system is this time. */
+        /** The next alarm clock from the system was at this moment. */
         VERIFIED("verified"),
-        /** The next one is another earlier alarm clock, this one cannot be seen. */
+        /** Next is an earlier alarm clock, but this one is invisible. */
         EARLIER_FIRST("earlier_alarm_first"),
-        /** The system did not report it (there is no next alarm clock, or the next one is later than it). */
+        /** The system didn't report it (no next alarm, or the next one was later). */
         NOT_SEEN("not_seen"),
-        /** Can't read the system's next alarm clock. */
+        /** The next alarm clock for the system cannot be read. */
         UNKNOWN("unknown"),
     }
 
@@ -323,7 +323,7 @@ internal object AlarmCheck {
         val next = res.nextAlarmAfter ?: return Status.NOT_SEEN
         val at = Instant.ofEpochMilli(next).atZone(zone)
         if (at.hour == hour && at.minute == minute) return Status.VERIFIED
-        // When is the next time this moment: the next alarm clock is before it, and it's blocked earlier
+        // When will this happen next? The next alarm clock is earlier than it, or it is blocked even earlier
         val mine = nextOccurrence(hour, minute, Instant.ofEpochMilli(now).atZone(zone))
         return if (next < mine) Status.EARLIER_FIRST else Status.NOT_SEEN
     }
@@ -335,7 +335,7 @@ internal object AlarmCheck {
     }
 }
 
-/** Schedule time: local date and time (or whole day with only date), with time zone offset also recognized. */
+/** Schedule time: local date time (or full day with only dates), and time zone offsets are also accepted. */
 internal object CalendarTime {
     fun parse(s: String, allDay: Boolean, zone: ZoneId, utcAllDay: Boolean = false): Long? {
         val t = s.trim()

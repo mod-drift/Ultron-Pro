@@ -1,14 +1,14 @@
 package com.wangzan101.ultronpro.calls
 
 /**
- * Users are no longer required to test whether the voices on both sides are normal before checking: they will be asked once after the first AI call is over (only asked once per installation,
- * Asking for [CallSettings.claimAudioCheck], "unnormal" answers, you turn off the automatic phone and prepare a list of "phone calls."
+ * Whether the voices of both parties are normal or not, users no longer need to test it themselves before checking: they will be asked once after the first call made by the AI (only asked once per installation,
+ * If you ask, record it as [CallSettings.claimAudioCheck]). If you answer "not normal", turn off automatic answering, and add "mobile phone call audio" to the preparation list.
  */
 internal fun CallRuntime.askAudioCheckOnce(callId: String) {
     if (settings.claimAudioCheck()) notifications.audioCheck(callId)
 }
 
-/** The reply in the circular is "unnormal" and "normal" is only collected when it is off the radio (backstage standby with the setup). */
+/** The answer in the notification: "Abnormal" turns off automatic answering (background standby is stopped along with the setting), "Normal" only closes the notification. */
 fun CallRuntime.answerAudioCheck(ok: Boolean) {
     if (!ok) runCatching { synchronized(settings) { settings.save(settings.state.value.copy(autoAnswer = false, audioCheckFailed = true)) } }
     notifications.audioCheckAnswered(turnedOff = !ok)

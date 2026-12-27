@@ -91,13 +91,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Group subtitle: 13 / 500, auxiliary text color. Shrink it inward by 16, and align it with the starting point of the icon and text in the card (do not stop at the outer edge of the card). */
+/** Group subheading: 13 / 500, auxiliary text color. Shrink 16 inches in, aligning with the starting point of the icons and text on the card (continuously on the card's edge). */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(start = 16.dp, top = 6.dp, bottom = 8.dp), style = UltronProType.Label, color = UltronProTheme.colors.ink3)
 }
 
-/** The description below the group is aligned with the text in the card. */
+/** Align the instructions below the group with the text on the card. */
 @Composable
 fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Text(
@@ -106,7 +106,7 @@ fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color
     )
 }
 
-/** A row summary + expanded 'details ': the default is only to show LD0KL, and do 'details 'fortify the full [detail]. The spacing is given by the caller [modifier]. */
+/** One-line summary + expandable "Details": By default, only [summary] is displayed (can be empty, leaving only "Details"). Click "Details" to expand the full text of [detail]. The spacing is given by the caller using [modifier]. */
 @Composable
 fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -286,7 +286,7 @@ private fun FoldExpandPill(expanded: Boolean, reduceMotion: Boolean) {
     }
 }
 
-/** icon. The default neutral; only state colours are displayed. [Accent] is an action line like " Add " , which is also black and white, without emphasis on colour. */
+/** Background color and graphic color of the icon block. Default is neutral; Only the state is colored. [Accent] is an action line like "add," also in black and white, without emphasis colors. */
 enum class TileTone {
     Neutral, Accent, Ok, Warn, Bad;
 
@@ -300,16 +300,16 @@ enum class TileTone {
 }
 
 /**
- * Icon block on the left side of the row: 30dp, rounded corners 9, inner graphics 18dp.
- * [brandTile] is a self-colored brand logo when it is not empty: use it as the background color (the same in both modes), and the graphics retains its own color.
+ * Icon block on the left side of the row: 30dp, rounded corners 9, internal graphics 18dp.
+ * [brandTile] When not empty, it is a self-coloring branding: use it for the base color (both modes are the same), and the graphic retains its own color.
  */
 @Composable
 fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Color? = null) {
     val (bg, fg) = if (brandTile != null) (brandTile to Color.Unspecified) else tone.colors(UltronProTheme.colors)
-    // Brief list: icons draw straight and without mating; no position width and partition lines and text remain aligned
+    // Minimalist list: Draw icons directly, no base blocks; The placeholder width remains unchanged, and the separator and text remain aligned
     if (brandTile == null && LocalPlainList.current) {
         Box(Modifier.size(UltronProSize.Tile), contentAlignment = Alignment.Center) {
-            // Icon is lighter than title: First read words, icons are just helpful
+            // The icon is one level lighter than the title: you first see the words, the icon just helps you recognize it
             Icon(icon, null, Modifier.size(22.dp), tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) UltronProTheme.colors.ink2 else fg)
         }
         return
@@ -319,10 +319,10 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
     }
 }
 
-/** The dividing line between rows is drawn from [start] to the right; the first row of the group ([first]) is not drawn. */
+/** Draw the separator line between rows from [start] to the right; The first row of the group ([first]) is not underlined. */
 private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modifier = topHairline(first, color) { start }
 
-/** The starting point is the dividing line that is determined when drawing (the starting point follows the icon that is determined after the group is measured). */
+/** The starting point is the dividing line set at the time of drawing (the starting point follows the icon set after the group is measured). */
 private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp): Modifier =
     if (first) this
     else drawBehind {
@@ -330,7 +330,7 @@ private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp):
         drawLine(color, Offset(start().toPx(), y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
     }
 
-/** When [shown] is false, this area does not occupy space and is not drawn. When reading during measurement, the results determined by each row of the group will take effect in the first frame. */
+/** [shown] When fake, this area does not take up space or be drawn. When reading, the group's result is applied in the first frame according to each line. */
 private fun Modifier.collapsedUnless(shown: () -> Boolean): Modifier = layout { measurable, constraints ->
     if (!shown()) layout(0, 0) {}
     else {
@@ -344,9 +344,9 @@ private val TextStartWithIcon = 60.dp
 private val TextStartPlain = 16.dp
 
 /**
- * List row: Optional icon block on the left, title and description in the middle, [trailing] (value, capsule, switch, arrow) on the right.
- * [detail] is a small word (e. g. "result") for the next line, the colour is determined by [detailColor].
- * When [first] is the first row of the group, no dividing line is drawn; when [onClick] is empty, the entire row cannot be clicked.
+ * List row: Icon block on the left is optional, with a middle title and description, and the right side is [trailing] (value, capsule, switch, arrow).
+ * [detail] is the small text indicating the next line below (e.g., "Last Result"), with the color set by [detailColor].
+ * [first] Do not draw a divider when the first row of a group is used; [onClick] is empty, and the entire row cannot be dotted.
  */
 @Composable
 fun ListRow(
@@ -361,17 +361,17 @@ fun ListRow(
     detailColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** The maximum number of lines of the title, if any, it is omitted (use 1 for long titles in the list). */
+    /** Headings can be at most a few rows, beyond which are omitted (long headings in the list are marked with 1). */
     titleMaxLines: Int = Int.MAX_VALUE,
-    /** Explanation of what this line is: in the simple list, the card received is used as a footnote, and elsewhere it is still displayed under the title. */
+    /** Explanation of what this line is: in the short list, the receipt card is placed under the footnote as a footnote, and elsewhere it remains displayed under the title. */
     note: String? = null,
-    /** The label behind the title (e.g. "Language" "USB" access); the title is long and omitted and the label is kept. */
+    /** Small tabs after the title (e.g., access method "Remote" or "USB"); If the title is long, omit the title and keep the tag. */
     titleTag: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = UltronProTheme.colors
     val noteInCard = rememberCardNote(title, note)
-    // The group allows the painting icon to be measured (see rememberCardIcon)
+    // Whether the group is allowed to draw icons is only determined during measurement (see rememberCardIcon); here only whether icons are present
     val iconShown = if (brandTile != null) AlwaysShowIcon else rememberCardIcon(icon)
     val sub = listOfNotNull(subtitle?.takeIf { it.isNotEmpty() }, note?.takeIf { !noteInCard && it.isNotEmpty() }).joinToString("\n").ifEmpty { null }
     RowSlots(
@@ -412,17 +412,17 @@ fun ListRow(
     )
 }
 
-/** The spacing between icon blocks, titles, and end of lines in the row. */
+/** Spacing between icon blocks, headers, and line footers within the row. */
 private val RowGap = 14.dp
 
-/** When both sides cannot fit, the end of the line (the trailing of [ListRow]) occupies at most the proportion of the width outside the icon block. */
+/** When neither side fits, the end of the line (trailing of [ListRow]) occupies at most the width outside the icon block. */
 private const val TrailingMaxFraction = 0.52f
 
 /**
- * How to divide the width of the icon, title, and line end in a line: the title and line end each occupy the width they want, and they are not omitted if they can be accommodated.
- * (Long values next to short headings, such as "0.1.62 can be updated" and no longer cut by a one-size-fits-all ratio);
- * When both sides cannot be added together, the end of the line will occupy up to [TrailingMaxFraction], and the title will take the rest - the value omitted is the value at the end of the line, and the title will not be squeezed out.
- * When there is no content at the end of the line, the whole block does not occupy space, and the title is arranged until the end of the line. Each piece is centered lengthwise and measured at one time, without sub-assemblies.
+ * How to divide the width of icons, titles, and line footers in a line: the title and line footer each occupy the width you want, and if you can fit them, don't omit them
+ * (The long value next to the short title, such as "0.1.62 updatable," is no longer cut off by a one-size-fits-all scale);
+ * When both sides add up and can't fit, the end of the line occupies at most [TrailingMaxFraction], and the header takes the remaining value — omitting the value at the end of the line prevents the header from being overcrowded.
+ * When there is no content at the end of the line, the entire block takes up no space; the title is arranged all the way to the end of the line. Each block is centered longitudinally and measured in a single phase, without subgrouping.
  */
 @Composable
 private fun RowSlots(
@@ -445,7 +445,7 @@ private fun RowSlots(
             val trailNeed = trailItem?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
             val gapW = if (trailNeed > 0) gapPx else 0
             val titleNeed = titleItem.maxIntrinsicWidth(Constraints.Infinity)
-            // If you can do so, you can do it as you want; if you can't, you can do it with the title, and you can do it with the rest of the line, or you can do it with the bottom up
+            // If you can let go, give as needed; If you can't fit it and want fewer titles, just give the rest to the end of the line; otherwise, the end of the line will be pushed back to the upper limit
             val cap = ((avail * TrailingMaxFraction).roundToInt() - gapW).coerceAtLeast(0)
             val spare = (avail - gapW - titleNeed).coerceAtLeast(0)
             trailP = trailItem?.measure(loose.copy(maxWidth = trailNeed.coerceAtMost(maxOf(cap, spare))))
@@ -472,7 +472,7 @@ private fun RowSlots(
 
 enum class ValueTone { Plain, Ok, Warn, Bad, Link }
 
-/** The value at the end of the line. If it cannot be placed, omit it and give the position to the switches and arrows at the end of the same row. */
+/** Value at the end of the line. If you can't put it down, skip it, and give up the position to the switch or arrow at the end of the same row. */
 @Composable
 fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -481,7 +481,7 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
         fontWeight = if (tone == ValueTone.Link) FontWeight.Medium else FontWeight.Normal,
         color = when (tone) {
             ValueTone.Plain -> c.ink3
-            // The "normal" list is not colorful. Only if you have to handle it
+            // The "normal" in the minimalist list doesn't add color; only the items you need to handle have color
             ValueTone.Ok -> if (LocalPlainList.current) c.ink3 else c.ok
             ValueTone.Warn -> c.warn
             ValueTone.Bad -> c.bad
@@ -493,9 +493,9 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
 }
 
 /**
- * The small arrow at the end of the line: Click to enter and there will be another page. One level lighter than the value at the end of the line, dozens of arrows on a page will not be eye-catching.
- * The graphic only occupies a small strip in the middle of the 16dp icon, and the left side is originally empty: move to the left to make way for [ChevronTuck], and there is no longer a large empty space between the value and the arrow.
- * The arrows do not move their own position.
+ * Small arrow at the end of the line: click to enter and there's still a page. Compared to the value at the end of a line, dozens of arrows on a page are not eye-catching.
+ * The graphic only occupies a small strip in the middle of the 16dp icon, with the left side already empty: to the left, the position [ChevronTuck] is left to the left, so there is no longer a large gap between the value and the arrow.
+ * The arrow remains in its position.
  */
 @Composable
 fun RowChevron() {
@@ -512,7 +512,7 @@ fun RowChevron() {
 
 private val ChevronTuck = 8.dp
 
-/** Single selection row: circle on the left, solid accent color when selected. The separator line starts at the text. */
+/** Single Selection Row: Circle on the left, solid accent color when selected. Separator line starts at the text. */
 @Composable
 fun RadioRow(
     title: String,
@@ -522,10 +522,10 @@ fun RadioRow(
     first: Boolean = false,
     enabled: Boolean = true,
     titleStyle: TextStyle = UltronProType.Body,
-    /** Additional content below the title (such as a small ability label). */
+    /** Additional content under the title (e.g., capability tags). */
     below: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** Description of this item: In the simple list, it is only displayed under the card when selected, and is displayed under the title elsewhere. */
+    /** Explanation for this item: In the simplified list, it only appears below the card when selected; other parts show below the title. */
     note: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -582,9 +582,9 @@ private fun RadioMark(selected: Boolean, enabled: Boolean = true) {
 }
 
 /**
- * Input row in the card: Fixed-width title on the left, single-line input box on the right (displays [placeholder] when empty).
- * [secret] is displayed by password when it is true; [trailing] is placed to the right of the input box (e. g. " Show " ).
- * When [onClear] is not empty and there are words in the input box, put a clear button to the right of the text (the same set of crosses as the search box).
+ * Input lines in the card: fixed-width title on the left, single-line input box on the right (displays [placeholder]] when empty).
+ * [secret] displays by password when true; [trailing] is placed to the right of the input box (for example, "Show").
+ * [onClear] When not empty and containing text in the input box, place a clear button to the right of the text (same set as the X in the search box).
  */
 @Composable
 fun InputRow(
@@ -626,7 +626,7 @@ fun InputRow(
     }
 }
 
-/** The cross at the end of the input box: click to clear it. The same size and color as the clear button of the search box, and is only released by the caller when there is content. */
+/** Cross at the end of the input box: Tap to clear. Same size and color as the clear button in the search box, only released by the caller when content is present. */
 @Composable
 fun FieldClearButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -638,7 +638,7 @@ fun FieldClearButton(description: String, onClick: () -> Unit, modifier: Modifie
     }
 }
 
-/** The dividing line between self-typed blocks in the card, drawn from [start] to the right. */
+/** Draw the separator line between the blocks you typeset yourself on the card, from [start] to the right. */
 @Composable
 fun Hairline(start: Dp = TextStartWithIcon) {
     Box(Modifier.fillMaxWidth().padding(start = start).height(0.5.dp).background(UltronProTheme.colors.hair))

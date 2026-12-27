@@ -5,35 +5,35 @@ import kotlin.random.Random
 import com.wangzan101.ultronpro.core.screen.uistate.PlacePace
 
 /**
- * The rhythm of reading from page to page on a web page (pure logic, without touching the clock and the page): When people open a page, they always have to look at it for a while before turning to the next page and clicking on the next item.
- * Every time a new page of content comes ([noteLoad]: a new address is opened, or the page itself pulls in a batch of content when scrolling down) determine how long to stay on this page according to the recently viewed pages of this website;
- * Ask [waitBefore] before any subsequent page change actions (open the same site URL, click, back, scroll down, press a button): If this page has not stopped enough, make up for the remaining time.
+ * The rhythm of scrolling down page by page (pure logic, without touching the clock or pages): When people open a page, they always have to look at it for a while before turning to the next page or clicking on the next.
+ * Each new page ([noteLoad]: opens a new address, or when scrolling down, the page pulls a new batch of content) and determines how long to stay on that page based on how many pages the website has recently viewed;
+ * Before switching pages (opening the same site, clicking, backing, scrolling down, pressing the key), ask [waitBefore]: If you haven't paused enough on this page, make up the remaining time.
  *
- * - The first page in a website does not stop (when you first arrive at this website, the first action is as usual);
- * - Starting from the second page, the length of stay is randomly selected from [Limits.firstDwellMs]. The more you have viewed in [Limits.windowMs] recently, the upper and lower limits will be increased by one ([Limits.perPageMs]).
- * None exceed [Limits.maxDwellMs];
- * - Starting from the moment when the stay comes from that page, the time spent by the model thinking and reading the page is included, and only the insufficient part is made up;
- * - The website is identified by the registrable domain name (www.example.com and m.example.com are the same); if you go to another website, it will start from the first page.
- * - When the site knowledge says that this website limits browsing speed ([PlacePace.CAREFUL]), the pages of this website will stay in the [careful] range (longer).
- * - When the page limit ([Limits.pageCap]) is given, there can be at most this many pages from the same website in a task. After that, [capReached] becomes true and the caller will no longer change pages;
- * Not set by default (stopping to ask someone will make it impossible to complete tasks such as reading and summarizing and tasks where no one is around, and the risk of being stopped can be suppressed by stopping);
- * Count again after the user has answered ([userAnswered]). The upper limit is only browsing: after this task has performed external actions on this website ([outwardDone], send and submit),
- *   The site will not be capped for the rest of the mandate (consistent contacts, delivery to achieve the website ' s own ceiling) and will remain as it was for the rest of the mandate.
+ * - The first page of a website keeps moving (the first action is normal when you first arrive);
+ * - From the second page onward, the dwell duration is randomly selected in [Limits.firstDwellMs]; the more you look at the most recent [Limits.windowMs], the upper and lower limits are each added by one segment ([Limits.perPageMs]),
+ *   None exceed [Limits.maxDwellMs];
+ * - Stop from the moment the page arrives, including the time the model spends thinking and reading the page, only filling in the insufficient parts;
+ * - Websites are recognized as registrable domains (www.example.com and m.example.com are the same); Go to another website, and there, count from the first page.
+ * - Site knowledge says that when a website limits browsing speed ([PlacePace.CAREFUL]), pages of this website stay within the range of [[careful] (longer).
+ * - When a page limit ([Limits.pageCap]) is set, the maximum number of pages per task from the same website can be this much. After that, [capReached] is true, and the caller stops changing pages;
+ *   By default, it is not set (forcibly stopping to ask for instructions will cause tasks like reading or summarizing and tasks without anyone nearby to be completed, and the risk of being blocked is reduced by staying longer);
+ *   After the user answers ([userAnswered]), count again. Limit to browsing: After performing external actions ([outwardDone], such as sending or submitting),
+ *   This website will no longer have a limit for the rest of the task (batch contacts and deliveries must meet the website's own limits), and will remain as usual.
  *
- * [Off] never waits and does not set a page limit (use it for testing and callers that do not need rhythm).
+ * [Off] Never waits, nor does it have a page limit (used for testing and callers who don't need rhythm).
  */
 class PagePacing(private val random: Random?, val limits: Limits = Limits(), val careful: Limits = Limits.CAREFUL) {
-    /** Duration in milliseconds. */
+    /** Duration: milliseconds. */
     data class Limits(
-        /** The stay range of the second page of a website. */
+        /** The scope of the second page of a website. */
         val firstDwellMs: LongRange = 4_000L..7_000L,
-        /** For each additional page after that, add the upper and lower limits (lower limit, upper limit). */
+        /** After that, for each additional page, increase the upper and lower limits by a certain amount (lower and upper limits). */
         val perPageMs: Pair<Long, Long> = 600L to 1_000L,
-        /** The upper limit of stay: no matter how many pages there are, it will not exceed it. */
+        /** Limit of staying: no matter how many pages you have, never exceed it. */
         val maxDwellMs: Long = 12_000L,
-        /** The time window for "We've seen a few pages recently" is a window. */
+        /** Count the time window for 'how many pages have been viewed recently.' */
         val windowMs: Long = 10 * 60_000L,
-        /** The maximum number of pages from the same website in one task (between user responses); null means no upper limit (default). */
+        /** How many pages can the same website appear in a task (between user responses); null means no limit (default). */
         val pageCap: Int? = null,
     ) {
         companion object {
@@ -46,18 +46,18 @@ class PagePacing(private val random: Random?, val limits: Limits = Limits(), val
 
     private val loads = ArrayDeque<Load>()
 
-    /** How many pages have been visited by each website in this task (since the last time the user answered); they will not be cleared with the time window. */
+    /** In this task (since the last user reply), how many pages have been posted on various websites? Does not clear with the time window. */
     private val pages = HashMap<String, Int>()
 
-    /** Websites that have taken external actions in this task: the page limit no longer counts for them; user responses are also unclear. */
+    /** Websites that have taken external actions in this task: page count limits no longer count toward them; The user's response was unclear. */
     private val outward = HashSet<String>()
 
     /** Rhythmic (not [Off]). */
     val paced: Boolean get() = random != null
 
     /**
-     * The website has a new page of content on [site] (either host name or URL); return the duration set for this page.
-     * [pace] is a statement of the slowness of the site's access to site knowledge.
+     * A new page of content (hostname or URL) has appeared on [site]; Return to the length of stay set on this page.
+     * [pace] is a term used by site knowledge to describe how quickly a website is browsed.
      */
     @Synchronized
     fun noteLoad(site: String, nowMs: Long, pace: PlacePace = PlacePace.NORMAL): Long {
@@ -72,30 +72,30 @@ class PagePacing(private val random: Random?, val limits: Limits = Limits(), val
         return dwell
     }
 
-    /** How many pages have been uploaded to [site] in this task (since the last time the user answered). */
+    /** In this task (since the last user reply), [site] has appeared several pages. */
     @Synchronized
     fun pagesOn(site: String): Int = key(site)?.let { pages[it] } ?: 0
 
-    /** The upper limit of the number of pages according to [pace]; null means not set. */
+    /** Limit the number of pages by [pace]; null means not set. */
     fun capFor(pace: PlacePace): Int? = limitsFor(pace).pageCap
 
-    /** [site] The number of uploaded pages has reached the upper limit: stop before changing the page (read after user agrees). For websites that have done external actions ([outwardDone]), [Off] is always false. */
+    /** [site] The page you came on has reached its limit: you must stop before switching pages (user agrees to check later). Websites that have performed external actions ([[outwardDone]) and [[Off] are always false. */
     @Synchronized
     fun capReached(site: String, pace: PlacePace = PlacePace.NORMAL): Boolean =
         random != null && key(site)?.let { it in outward } != true && capFor(pace)?.let { pagesOn(site) >= it } == true
 
-    /** This task performed an external action (send, submit) on [site]: there will no longer be a page limit for this website for the rest of the time. */
+    /** This task performed an external action (send, submit) on [site]: the page limit will no longer be set for the remainder of the website. */
     @Synchronized
     fun outwardDone(site: String) {
         key(site)?.let(outward::add)
     }
 
-    /** The user has answered the question (answered the follow-up question and handed in the acceptance): the number of pages on each website has been recalculated. */
+    /** User has answered (answered follow-up questions, returned to takeover): The page counts for each website are recounted. */
     @Synchronized
     fun userAnswered() = pages.clear()
 
     /**
-     * How long to wait before doing a possible page change on [site]: the remaining time if the latest page is from this website and has not stopped enough, otherwise 0.
+     * How long must you wait before performing a possible page break on [site]: The most recent page from this site is the remaining time; otherwise, 0.
      * [Off] is always 0.
      */
     @Synchronized
@@ -107,7 +107,7 @@ class PagePacing(private val random: Random?, val limits: Limits = Limits(), val
         return (last.dwellMs - (nowMs - last.atMs)).coerceIn(0, last.limits.maxDwellMs)
     }
 
-    /** We have stopped enough for the most recent page on [site] (the caller has finished waiting): actions after this page will no longer wait. */
+    /** On [site], you have paused enough for the most recent page (caller waited): actions after this page will not wait. */
     @Synchronized
     fun served(site: String) {
         val key = key(site) ?: return
@@ -116,7 +116,7 @@ class PagePacing(private val random: Random?, val limits: Limits = Limits(), val
 
     private fun limitsFor(pace: PlacePace) = if (pace == PlacePace.CAREFUL) careful else limits
 
-    /** The duration of pressing [l] on page [n] (n ≥ 2). */
+    /** Page [[n] (n ≥ 2) dwell duration according to [[l]. */
     private fun dwellFor(n: Int, l: Limits): Long {
         val r = random ?: return 0
         val extra = (n - 2).toLong()
@@ -138,7 +138,7 @@ class PagePacing(private val random: Random?, val limits: Limits = Limits(), val
         /** Never wait. */
         val Off = PagePacing(null)
 
-        /** Like the rhythm of people reading web pages; [random] can be changed to a fixed seed (test). */
+        /** Like the pace of a person browsing a webpage; [random] Can be replaced with fixed seeds (testing). */
         fun human(random: Random = Random.Default, limits: Limits = Limits(), careful: Limits = Limits.CAREFUL) =
             PagePacing(random, limits, careful)
     }

@@ -5,52 +5,52 @@ import kotlin.random.Random
 import com.wangzan101.ultronpro.core.screen.uistate.IdleScroll
 
 /**
- * The rhythm of the step-by-step operation in the App (pure logic, without touching the clock and interface): people always have to take a look before clicking the next one, and they have to look at the new screen for a while.
- * After each action to change the screen ([noteAction]), click whether it has changed to a new screen to determine the minimum interval until the next action; ask [waitBefore] before the next action:
- * If the interval is not enough, make up the remaining time.
+ * The step-by-step rhythm of operation in the app (pure logic, without touching the clock or interface): after tapping, you have to glance at it before tapping, and when you reach a new screen, you have to look a bit longer.
+ * After completing an action to change the screen ([noteAction]), determine whether it has switched to the new screen and at least how long it is between the next action; Before the next move, ask [waitBefore]:
+ * Before the gap was sufficient, he made up for the remaining time.
  *
- * - Continue doing things on the same screen (typing, flipping switches, only changing one or two elements): stop a random section in [Limits.sameScreenMs];
- * - Switched to a new screen (interface changed drastically, changed App): Stop a paragraph in [Limits.newScreenMs], and press the number of words on this screen to add a period of reading time
- * ([Limits.readMsPerChar], at most [Limits.maxReadMs]);
- * - Occasionally ([Limits.pauseChance]) pause for a while longer ([Limits.pauseMs]); stay no more than [Limits.maxDwellMs] at a time;
- * - The pause is calculated from the completion of the previous action, including the time spent on model thinking and screen reading, and only the insufficient part is made up.
- * - The actual rhythm of this App is [AppTempo.CAREFUL] (like people in settings, press application coverage, App knowledge says it limits browsing speed), press [careful] to stop (longer);
- * [AppTempo.FAST] The actions completed in the App do not remember the stops, and the previously recorded ones are cleared: it does not wait inside, and the old stops are not made up when going out.
- * - Apps that limit browsing speed ([capped] is true) will still remember the number of times they switch to a new screen; when [screenCap] is given, the screen can be changed at most so many times in one task, and after that, [capReached] will be true.
- * The caller will no longer change the screen; the count will be restarted after the user answers ([userAnswered]); this task has been done in this App as an external action ([outwardDone], a category of sending and submitting)
- * There will be no upper limit after this. There is no upper limit by default ([screenCap] is null): Stopping to ask someone will make tasks such as reading and summarizing and tasks where no one is around can be completed.
- * The risk of being stopped can be reduced by staying longer. It is the same statement as the rhythm of reading web pages page by page ([com.wangzan101.ultronpro.core.cap.web.PagePacing]).
+ * - On the same screen, continue (typing, toggling switches, only changing one or two elements): pause a randomly selected segment from [Limits.sameScreenMs];
+ * - Switched to a new screen (major interface changes, changed apps): pause a segment in [Limits.newScreenMs], then add a reading time to the number of characters on that screen
+ *   ([Limits.readMsPerChar], up to [Limits.maxReadMs]);
+ * - Occasionally ([Limits.pauseChance]) pause a bit longer ([[Limits.pauseMs]); A single stay shall not exceed [Limits.maxDwellMs];
+ * - Stop counting from the previous action completed; the time spent on model thinking and screen reading is included, only filling in the missing parts.
+ * - The actual rhythm of this app is [AppTempo.CAREFUL] (set to 'human', use app override, App knowledge says it limits browsing speed), pause within the [careful] range (for longer);
+ *   [AppTempo.FAST] Actions completed in the app are not remembered, and previous notes are cleared: 'Inside is not waiting, going out is not filling in the old lingering.'
+ * - Apps that limit browsing speed ([capped] are true) are still recorded the same number of times they switch to a new screen; When given [screenCap], you can change screens this many times per task, and when it comes to [capReached], it becomes true.
+ *   The caller no longer switches screens; After the user answers ([userAnswered]), count again; This task has been performed externally in this app ([outwardDone], such as sending and submitting).
+ *   No more upper limit will be set afterward. By default, there is no limit ([screenCap] is null): forcibly stopping to ask will cause tasks like reading and summarizing, as well as tasks when no one is nearby, to be unfinished.
+ *   The risk of being blocked depends on staying longer to suppress it. This is the same logic as the rhythm of reading pages one by one on a webpage ([com.wangzan101.ultronpro.core.cap.web.PagePacing]).
  *
- * [Off] never waits, does not set a ceiling ( "quick " , test, does not need rhythm callers).
+ * [Off] Never waits, nor does it have limits (use it for "fast," testing, and calls that don't require rhythm).
  */
 class AppPacing(
     private val random: Random?,
     val limits: Limits = Limits(),
     val careful: Limits = Limits.CAREFUL,
-    /** Limits the maximum number of times the browsing speed of an App can be changed to a new screen in one task (between user responses); null means no upper limit (default). */
+    /** Limiting browsing speed in apps: how many times a new screen can be switched between user responses in a single task; null means no limit (default). */
     val screenCap: Int? = null,
 ) {
-    /** Duration in milliseconds. */
+    /** Duration: milliseconds. */
     data class Limits(
-        /** The staying range when continuing on the same screen. */
+        /** The range of stays when continuing on the same screen. */
         val sameScreenMs: LongRange = 500L..1_200L,
-        /** The stay range after switching to a new screen (excluding reading time). */
+        /** The dwell range after switching to a new screen (excluding reading time). */
         val newScreenMs: LongRange = 900L..2_000L,
-        /** How much reading time is added to each word on the new screen; 0 means no addition. */
+        /** How much time to read each character on the new screen; 0 means no addition. */
         val readMsPerChar: Long = 0L,
-        /** The upper limit of reading time. */
+        /** The upper limit of the reading time. */
         val maxReadMs: Long = 0L,
-        /** An opportunity to stop for a while. */
+        /** A chance to pause a little longer. */
         val pauseChance: Double = 0.05,
-        /** Additional range when stopping for a while. */
+        /** Additional range when pausing for a while. */
         val pauseMs: LongRange = 600L..1_500L,
-        /** The upper limit of one stay. */
+        /** The maximum limit for one stay. */
         val maxDwellMs: Long = 3_500L,
-        /** When you stay on the new screen for a long enough time, you can gently scroll a few times while staying (see [com.wangzan101.ultronpro.core.screen.uistate.IdleScroll]). */
+        /** When you hover long enough on a new screen, you can gently roll a few times in the pause (see [com.wangzan101.ultronpro.core.screen.uistate.IdleScroll]). */
         val idleScroll: Boolean = false,
     ) {
         companion object {
-            /** The only way to stop the fast-moving App (and "like-man" all of App): stop longer, read in word, and stay in the middle and roll a few times. */
+            /** Apps that limit browsing speed (and all apps when "human"): pause longer, read by word count, and gently scroll a few times while pausing in the room. */
             val CAREFUL = Limits(
                 sameScreenMs = 900L..2_200L, newScreenMs = 2_500L..5_000L, readMsPerChar = 15L, maxReadMs = 8_000L,
                 pauseChance = 0.1, pauseMs = 2_000L..5_000L, maxDwellMs = 15_000L, idleScroll = true,
@@ -62,24 +62,24 @@ class AppPacing(
 
     private var last: Last? = null
 
-    /** In this task (since the last time the user answered), various apps that limit browsing speed have been changed to new screens several times. */
+    /** In this task (since the last user reply), apps that restricted browsing speed have been switched to the new screen several times. */
     private val screens = HashMap<String, Int>()
 
-    /** The App: screen ceiling for external actions in this task is no longer counted for them; user answers are unclear. */
+    /** Apps that have performed external actions in this task: the screen count limit will no longer be counted against them; The user's response was unclear. */
     private val outward = HashSet<String>()
 
     /** Rhythmic (not [Off]). */
     val paced: Boolean get() = random != null
 
     /**
-     * Completed an action to change the screen in [app] (package name; I don’t know if it is null): [newScreen] is changed to a new screen.
-     * [counts] When this screen is included in the number of screens of the app that limits browsing speed (scrolling down to read the rest of the same page does not count).
-     * [tempo] is the actual rhythm of this App ([AppTempo.FAST] does not remember to stay), [capped] says whether it limits the browsing speed (counting screens, subject to upper limit).
+     * In [app](package name; Not sure if it was null) that completed a screen modification action: [[newScreen] It was replaced with a new screen,
+     * [counts] This screen counts toward the number of screens in apps that limit browsing speed (scrolling down to the rest of the same page does not count).
+     * [tempo] is the actual rhythm of the app ([AppTempo.FAST] does not record pause), [capped] indicates whether it limits browsing speed (screen count, cap).
      */
     @Synchronized
     fun noteAction(app: String?, nowMs: Long, newScreen: Boolean, tempo: AppTempo = AppTempo.NORMAL, counts: Boolean = newScreen, capped: Boolean = false) {
         val r = random ?: return
-        // The "Fast" App moves clear the last stop: it doesn't wait, it doesn't go out and make up the old ones
+        // The actions completed in the "Quick" app clear away the previous lingering notes: "Inside is not waiting, going out is not filling the old gap."
         if (tempo == AppTempo.FAST) {
             last = null
             return
@@ -92,8 +92,8 @@ class AppPacing(
     }
 
     /**
-     * How long to wait before the next action: the remaining time if there is not enough stop after the previous action, otherwise 0.
-     * [textChars] is the number of words on this screen at the moment: when the previous action changes to a new screen, press it to add the reading time. [Off] is always 0.
+     * How much longer do you have to wait before the next action? If you haven't stopped enough after the previous move, that's the remaining time; otherwise, it's 0.
+     * [textChars] is the number of characters on the current screen: when the previous action switched to a new screen, press the time it reads. [Off] is always 0.
      */
     @Synchronized
     fun waitBefore(nowMs: Long, textChars: Int = 0): Long {
@@ -103,26 +103,26 @@ class AppPacing(
         return (dwell - (nowMs - l.atMs)).coerceIn(0, l.limits.maxDwellMs)
     }
 
-    /** You can scroll a few times during this stay: the previous action has changed to a new screen, and the pressing range allows. */
+    /** During this pause, you can gently roll a few times: the previous action switches to a new screen, and the press range allows. */
     @Synchronized
     fun idleAllowed(): Boolean = last?.let { it.newScreen && it.limits.idleScroll } == true
 
-    /** In this task (since the last time the user answered) [app] has changed to a new screen several times. */
+    /** In this task (since the last user reply), [app] has switched to a new screen several times. */
     @Synchronized
     fun screensIn(app: String): Int = screens[app] ?: 0
 
-    /** [app] The number of times to switch to a new screen has reached the upper limit (check only for [capped] Apps): Stop before changing the screen again (check again after the user agrees). Ordinary apps, apps that have performed external actions, and [Off] are always false. */
+    /** [app] The limit for switching to a new screen has been reached (only checked by the [[capped] app): You must stop before switching screens again (user agrees to check later). Normal apps, apps that have performed external actions, and [Off] are always set to false. */
     @Synchronized
     fun capReached(app: String?, capped: Boolean): Boolean =
         random != null && app != null && capped && app !in outward && screenCap != null && screensIn(app) >= screenCap
 
-    /** This task performed an external action (send, submit) in [app]: there will no longer be a screen limit for this app for the rest of the time. */
+    /** This task performed one external action (send, submit) in [app]: the app no longer has a screen limit for the rest of the time. */
     @Synchronized
     fun outwardDone(app: String) {
         if (random != null) outward += app
     }
 
-    /** The user has answered the question (answered the follow-up question and handed over the takeover): the number of screens for each App will be recalculated. */
+    /** User has answered (answered follow-up questions, returned to takeover): The number of screens for each app is recalculated. */
     @Synchronized
     fun userAnswered() = screens.clear()
 
@@ -132,7 +132,7 @@ class AppPacing(
         /** Never wait. */
         val Off = AppPacing(null)
 
-        /** Like the rhythm of a person operating step by step in the App; [random] can be replaced with a fixed seed (test). */
+        /** Like a person navigating the app step by step; [random] Can be replaced with fixed seeds (testing). */
         fun human(random: Random = Random.Default, limits: Limits = Limits(), careful: Limits = Limits.CAREFUL) =
             AppPacing(random, limits, careful)
     }

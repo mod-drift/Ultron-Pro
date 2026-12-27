@@ -55,7 +55,7 @@ class VoiceModelListsTest {
             ?.capabilities?.single())
     }
 
-    @Test fun `built-in and typed-in models survive a refresh, listed ones are replaced`() {
+    @Test fun `built-in and typed-in models survive a refresh listed ones are replaced`() {
         val manual = VoiceModel(s, "my-asr", "my-asr", stt = sttBinding, origin = VoiceModelOrigin.Manual)
         val oldListed = VoiceModel(s, "old", "old", stt = sttBinding, origin = VoiceModelOrigin.Listed)
         val chosen = VoiceModel(s, "chosen", "chosen", stt = sttBinding, origin = VoiceModelOrigin.Listed)

@@ -70,49 +70,49 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /*
- * "Let AI use the ULTRON-PRO pages." Other AIs are hosted by MCP, ULTRON-PRO, by default, by remote connection (Tailscale), and other routes (USB, Wi-Fi, self-built gateway) on "Other connection"
- * One page at a level: the top of the home page is a line with remote connections (lines to process, change to a card), and the following is "a new AI" and "ULTRON-PRO"
- * And the ones that are already connected. AI One line.(The little label behind the name is the access.),It's his own page.;The first one is "other connections."
- * This is only display and user action callback. Even the method and authentication are in McpRuntime, and the page is not touched.
+ * "Getting AI with ULTRON-PRO" each page. Other AIs connect to ULTRON-PRO via MCP, with default remote connections (Tailscale), and other channels (USB, Wi-Fi, custom gateways) under "Other Connection Methods."
+ * One page per floor: The top line of the homepage is Remote Connection (one line when ready, replaced with a manual card when needed), below is "Connecting a new AI" and "Conversation with ULTRON-PRO",
+ * Below, the connected AI is listed one by one (the small tag after the name indicates the connection method), and clicking it takes you to its own page; At the bottom, "Other connection methods."
+ * Here, it's just display and user action callbacks; even the law and authorization are in McpRuntime, not on the page.
  */
 
-/** Several pages within the page; click on the home page from the home page, and return layer by layer. */
+/** Several pages within a page; Outside the homepage, you can click into it from the homepage, returning layer by layer. */
 internal enum class ConnectPage { Home, Remote, Ai, Conversations, Add, Other, Gateway, Cli }
 
-/** A read-only snapshot of the page. */
+/** A snapshot of a read-only page. */
 internal data class ConnectAiUi(
     val server: McpServerState,
     val usb: Boolean,
     val wifi: Boolean,
     val port: Int,
     val addresses: List<String> = emptyList(),
-    /** Copy the token to be sent out next time (it counts only when you copy the connection description, request header, configuration, and command line, and replace it with another one after copying). */
+    /** The next copy of the token to be sent (only counts when copying connection descriptions, request headers, configurations, and command lines; replace with another one after copying). */
     val token: String? = null,
-    /** Use Tailscale remotely (this phone comes with it and does not use a self-built gateway); otherwise, the remote use is a self-built gateway. */
+    /** For remote use, use Tailscale (this phone comes with it, but didn't switch to a custom gateway); Otherwise, the remote is a self-built gateway. */
     val tailscaleMode: Boolean = true,
-    /** The government has not yet checked out the "Druck in Tailscale" and has not yet checked out. */
+    /** I clicked "Log in to Tailscale" but still haven't logged out. */
     val tailscaleOn: Boolean = false,
     val tailscale: TailscaleNode.State = TailscaleNode.State.Off,
     val relayPaired: Boolean = false,
     val relayEnabled: Boolean = false,
     val relayState: RelayState = RelayState.Off,
-    /** The remote public network address (without the trailing slash), empty if not yet available. */
+    /** The remote public address (without a trailing slash) is empty when it does not exist. */
     val publicBase: String? = null,
-    /** Authorized access to AI (the web version of AI uses the authorization code). */
+    /** Authorized access to AI (the web version of AI runs through the authorization code route). */
     val clients: List<OAuthClientInfo> = emptyList(),
-    /** The AIs (MCP, command line) that have been connected with the token, the most recently used ones are listed first. */
+    /** AI (MCP, command line) connected via token, with the most recent ones used first. */
     val tokenClients: List<TokenClientInfo> = emptyList(),
     val code: String = "",
-    /** There are several paragraphs on "Dialogue with ULTRON-PRO". */
+    /** There are several segments in the "Conversation with ULTRON-PRO." */
     val conversations: Int = 0,
-    /** Conversations handed in by the connected AI (newest first), single AI on that page selects it by name. */
+    /** Conversations delivered by the connected AI (new ones first), individual AI pages are selected by name. */
     val conversationList: List<ConversationSummary> = emptyList(),
-    /** Which AI is clicked ([ConnectedAi.key]). */
+    /** Which AI is it clicked on ([[ConnectedAi.key]). */
     val selected: String? = null,
-    /** The "speak a message" copy of the note. */
+    /** The explanatory passage copied from "Sending a Message." */
     val prompt: String = "",
 ) {
-    /** Connected AIs: those with authorization codes and those with tokens are put together, with the most recently used ones first. */
+    /** Connected AI: Put the authorization code and token together with the most recently used AI. */
     val ais: List<ConnectedAi> get() = (clients.map {
         ConnectedAi("oauth:${it.id}", it.name, RemoteTransport.Relay, ConnectHow.Code, it.host.takeIf { h -> h.isNotEmpty() }, it.approvedAt, it.lastUsedAt)
     } + tokenClients.map {
@@ -129,26 +129,26 @@ internal data class ConnectAiUi(
         ConnectedAi("token:${it.id}", it.name, it.via, how, null, it.firstAt, it.lastAt)
     }).sortedByDescending { it.lastAt ?: it.firstAt }
     val aiCount: Int get() = clients.size + tokenClients.size
-    /** The AI that was clicked; null if it has been removed. */
+    /** The AI you clicked on; Null when removed. */
     val selectedAi: ConnectedAi? get() = selected?.let { k -> ais.firstOrNull { it.key == k } }
     val remoteOn: Boolean get() = if (tailscaleMode) tailscaleOn else relayPaired && relayEnabled
     val remoteReady: Boolean get() = remoteOn && (if (tailscaleMode) tailscale is TailscaleNode.State.Ready else relayState == RelayState.Online)
-    /** The address of other AI companies when remote is ready. */
+    /** Address of another AI connection when remote readiness. */
     val remoteMcp: String? get() = publicBase?.takeIf { remoteReady }?.let { it.trimEnd('/') + "/mcp" }
     val local: Boolean get() = usb || wifi
     private val localFailure: String? get() = (server as? McpServerState.Failed)?.message?.takeIf { local }
-    /** The address when you are only around: USB is the local loopback (adb forward on the computer), Wi-Fi is the first local address. */
+    /** Address when only nearby: USB is the local loopback (adb forwards on the computer), Wi-Fi is the first local address. */
     val localMcp: String? get() = when {
         wifi -> addresses.firstOrNull()?.let { McpRuntime.url(it, port) }
         usb -> McpRuntime.url("127.0.0.1", port)
         else -> null
     }
-    /** Address for "Packing-in configuration": Remote readiness is remote, otherwise Wi-Fi is opened using its own address; USB is to switch port on the computer first, not to give. */
+    /** Address for "Fill in the configuration": Use remote when remotely ready; otherwise, use local address when Wi-Fi is enabled; USB ports must be ported on the computer first; do not give it. */
     val configUrl: String? get() = remoteMcp ?: if (wifi) addresses.firstOrNull()?.let { McpRuntime.url(it, port) } else null
-    /** Do you have an address in the "Send a message" copy: only when a remote is ready; only if a token is not opened (McpScreen spelling is the same condition). */
+    /** Is the address in the instructions copied from "Send a Message": only available when remotely ready; When remote is not enabled, only the token is used (McpScreen spelling uses the same condition). */
     val setupMessageHasAddress: Boolean get() = remoteMcp != null
 
-    /** What does the card at the top of the home page say. */
+    /** What does the card at the top of the homepage say? */
     val hero: ConnectHero get() {
         val ts = tailscale
         return when {
@@ -167,28 +167,28 @@ internal data class ConnectAiUi(
     }
 }
 
-/** How to get in: Authorization code, copied connection description/request header/configuration/command line token, previously shared token, data line. */
+/** How to connect: authorization code, copied connection description / request header / configuration / command line token, previously shared token, data cable. */
 internal enum class ConnectHow { Code, Message, Header, Config, Cli, Shared, Usb }
 
-/** "Inputed AIOne of them.[key] Yes. `oauth:Numbering` or `token:Numbering`;[name] It's the name of the paper.(The token is empty.)。 */
+/** One of the "Connected AI" sections. [key] is 'oauth:number' or 'token:number'; [name] is the name it reports (if the token is not reported, it is empty). */
 internal data class ConnectedAi(
     val key: String, val name: String, val via: RemoteTransport, val how: ConnectHow, val host: String?,
     val firstAt: Long, val lastAt: Long?,
 ) {
-    /** If the data cable is disconnected, it is not removed here; others can be removed individually. */
+    /** If the data cable is unplugged, it breaks and does not remove it here; Everything else can be removed individually. */
     val removable: Boolean get() = how != ConnectHow.Usb
 }
 
 internal sealed interface ConnectHero {
-    /** Remote ready; [user] is the Tailscale account (empty when using a self-built gateway). */
+    /** Remote readiness; [user] is a Tailscale account (empty when using custom gateways). */
     data class Ready(val address: String, val user: String?) : ConnectHero
     data object Starting : ConnectHero
     data class Login(val url: String) : ConnectHero
     data class Funnel(val user: String, val url: String) : ConnectHero
     data object TailscaleFailed : ConnectHero
-    /** Use self-built gateway, open but not connected yet. */
+    /** Using a custom gateway, open but not connected yet. */
     data class Gateway(val state: RelayState) : ConnectHero
-    /** Remote is not turned on, only USB or Wi-Fi is turned on; it is still turned on when the address is empty. */
+    /** Remote is not enabled, only USB or Wi-Fi is enabled; Still open when the address is empty. */
     data class Local(val address: String?) : ConnectHero
     data class LocalFailed(val message: String) : ConnectHero
     data object Off : ConnectHero
@@ -207,7 +207,7 @@ internal class ConnectActions(
     val wifi: (Boolean) -> Unit = {},
     val fixPort: () -> Unit = {},
     val copyConfig: () -> Unit = {},
-    /** I just copied the thing with the token: write down the token (the source of [TokenClients]) and replace it with a new one. */
+    /** Just copied something with a token out: write down that token (the source of [[TokenClients]) and keep a new one ready. */
     val issue: (String) -> Unit = {},
     val newCode: () -> Unit = {},
     val openAi: (String) -> Unit = {},
@@ -236,7 +236,7 @@ internal fun ConnectPage.title(): String = stringResource(when (this) {
 internal fun ColumnScope.ConnectHome(ui: ConnectAiUi, a: ConnectActions, busy: Boolean = false, now: Long = System.currentTimeMillis()) {
     Hero(ui, a, busy)
     val ais = ui.ais
-    // When we're not ready, we're not going to have a AI
+    // If you haven't fully opened it (logging in or opening the public website) and there's no AI, the entire page only shows the guidance card at the top
     val setup = ui.hero.let { it is ConnectHero.Off || it is ConnectHero.Login || it is ConnectHero.Funnel || it is ConnectHero.Starting }
     if (!setup || ais.isNotEmpty()) {
         Spacer(Modifier.height(4.dp))
@@ -274,13 +274,13 @@ internal fun ColumnScope.ConnectHome(ui: ConnectAiUi, a: ConnectActions, busy: B
     }
 }
 
-/** How long ago: "just" in one minute, not "0 minutes ago." */
+/** How long ago: write "just" within one minute, not "0 minutes ago." */
 @Composable
 private fun ago(t: Long, now: Long): String =
     if (now - t < DateUtils.MINUTE_IN_MILLIS) stringResource(R.string.connect_just_now)
     else DateUtils.getRelativeTimeSpanString(t, now, DateUtils.MINUTE_IN_MILLIS).toString()
 
-/** The small label after the name: which way it was connected. */
+/** The small tag after the name: which road it came in. */
 @Composable
 private fun viaTag(via: RemoteTransport): String = when (via) {
     RemoteTransport.Relay -> stringResource(R.string.connect_tag_remote)
@@ -288,7 +288,7 @@ private fun viaTag(via: RemoteTransport): String = when (via) {
     RemoteTransport.Usb -> "USB"
 }
 
-/** List and title of the single AI page: the name it registered with the authorized code, the name of the paper by the token, changed to the form that adults recognized, and the unwritten "AI without the name". */
+/** The title of the list and individual AI page is: for authorization codes, use the registered name; for tokens, replace the registered name with a human-recognized form; for those not registered, write "AI without a name." */
 @Composable
 internal fun aiLabel(ai: ConnectedAi): String = when {
     ai.how == ConnectHow.Code -> ai.name
@@ -302,7 +302,7 @@ private fun Hero(ui: ConnectAiUi, a: ConnectActions, busy: Boolean) {
     val open = if (ui.tailscaleMode) a.startTailscale else ({ a.go(ConnectPage.Gateway) })
     GroupCard(Modifier.testTag("connect-hero")) {
         when (h) {
-            // Just one line: take the address in "Take a new AI", account number, exit the page at point in
+            // When ready, just one line: the address is in 'Connecting to a new AI', and the account and logout are on the page you enter
             is ConnectHero.Ready -> ListRow(UltronProIcons.Globe, stringResource(R.string.mcp_relay_row), first = true, tone = TileTone.Ok,
                 onClick = { a.go(if (ui.tailscaleMode) ConnectPage.Remote else ConnectPage.Gateway) },
                 modifier = Modifier.testTag("connect-remote")) {
@@ -381,21 +381,21 @@ private fun Cancel(busy: Boolean, onCancel: () -> Unit) {
     }
 }
 
-/** The grey capsule on the right of the line: a single item is ordered (copying, changing, opening). The whole "tkökt" is used as a button. */
+/** Gray capsule on the right of the row: click to do one thing (copy, replace one, open it). The entire "Let AI Use ULTRON-PRO" button looks like this one. */
 @Composable
 private fun Pill(text: String, onClick: () -> Unit, tag: String? = null, enabled: Boolean = true) {
     UltronProButton(text, onClick, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = enabled,
         modifier = if (tag != null) Modifier.testTag(tag) else Modifier)
 }
 
-/** Action that will disconnect: red text. */
+/** Actions that disconnect: red text. */
 @Composable
 private fun Danger(text: String, onClick: () -> Unit, tag: String? = null) {
     Text(text, (if (tag != null) Modifier.testTag(tag) else Modifier).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)
         .padding(horizontal = 6.dp, vertical = 6.dp), style = UltronProType.Body, color = UltronProTheme.colors.bad)
 }
 
-/** Line 1: Optional title, the following equal value (address, token), right "copy" */
+/** One line: optional title, with a uniform-width value (address, token) below, and "copy" on the right. */
 @Composable
 private fun ValueRow(title: String?, value: String, copy: (String) -> Unit, shown: String = value, tag: String? = null,
                      copyTag: String? = tag?.let { "$it-action" }, enabled: Boolean = true, more: @Composable () -> Unit = {}) {
@@ -413,14 +413,14 @@ private fun ValueRow(title: String?, value: String, copy: (String) -> Unit, show
     }
 }
 
-/** Numbering step: the number in the circle on the left, what to do, the following is the value to be used, and a capsule on the right. Not the thin line above that starts at the text in the first step. */
+/** Numbering step: the number in the circle on the left, what to do, the value to use below, and a capsule on the right. Not the thin line above that starts from the text in the first step. */
 @Composable
 private fun StepRow(n: String?, title: String, first: Boolean = false, value: (@Composable () -> Unit)? = null, action: @Composable () -> Unit) {
     val c = UltronProTheme.colors
     Column {
         if (!first) Box(Modifier.fillMaxWidth().padding(start = if (n != null) 48.dp else 16.dp).height(0.5.dp).background(c.hair))
         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Do not leave serial numbers when no serial numbers: the number of copies to be copied is not sequential
+            // If there is no serial number, no serial number bits are left: the items to be copied in the connection method are not in particular order
             if (n != null) Box(Modifier.padding(end = 12.dp).size(20.dp).border(1.dp, c.ink3.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
                 Text(n, style = UltronProType.Hint.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = c.ink2)
             }
@@ -441,7 +441,7 @@ private fun Mono(text: String, tag: String? = null) {
 
 private fun masked(token: String) = token.take(6) + "…" + token.takeLast(4)
 
-// ---- Remote connection (Tailscale) ----
+// ---- Remote Connection (Tailscale) ----
 
 @Composable
 internal fun ColumnScope.ConnectRemote(ui: ConnectAiUi, a: ConnectActions, busy: Boolean = false) {
@@ -472,9 +472,9 @@ internal fun ColumnScope.ConnectRemote(ui: ConnectAiUi, a: ConnectActions, busy:
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
-// ---- an AI ----
+// ---- An AI ----
 
-/** Who is it, how was it picked up, and the dialogue handed in, removed at the bottom. If you use a shared token before, if you remove it, it will be disconnected along with the others. Please ask first. */
+/** Who it is, how it was received, and the conversation it received—remove it from the bottom. If you used to share a token, removing it will disconnect along with other tokens. Just asking. */
 @Composable
 internal fun ColumnScope.ConnectAiDetail(ui: ConnectAiUi, a: ConnectActions, now: Long = System.currentTimeMillis()) {
     val context = LocalContext.current
@@ -515,7 +515,7 @@ internal fun ColumnScope.ConnectAiDetail(ui: ConnectAiUi, a: ConnectActions, now
     }
     Spacer(Modifier.height(12.dp))
     if (ai.removable) {
-        // When you used to share a token, you said the Qing will break it together
+        // If you use more than one token before, first clarify that it will be disconnected together
         val sharing = if (ai.how == ConnectHow.Shared) ui.ais.filter { it.how == ConnectHow.Shared && it.key != ai.key } else emptyList()
         val label = aiLabel(ai)
         GroupCard {
@@ -534,16 +534,16 @@ internal fun ColumnScope.ConnectAiDetail(ui: ConnectAiUi, a: ConnectActions, now
     } else FooterNote(stringResource(R.string.connect_usb_unplug))
 }
 
-/** This conversation is not from this AI: it's by the name it reports (the registered name by the authorized code); the command line (starting with `mcp-`) is in the "command line". */
+/** Was this conversation provided by this AI? According to the name it reported (for authorization codes, use the registered name); Command-line conversations (starting with [[[0]]) belong to the "command line." */
 private fun ConversationSummary.belongsTo(ai: ConnectedAi): Boolean {
     val v = via?.takeIf { it.isNotBlank() }
     if (v == null) return ai.name == "ultronpro-cli" && origin == ConversationSummary.Origin.Computer
     return if (ai.how == ConnectHow.Code) v == ai.name else ai.name.isNotEmpty() && TokenClients.normalize(v) == ai.name
 }
 
-// ---- Pick up a new AI ----
+// ---- Taking a new AI ----
 
-/** The name reported by the client is changed to a writing method that people can recognize; those that are not recognized are displayed as they are. */
+/** The client names are changed to a way that recognizes people; Display unrecognized items as is. */
 @Composable
 private fun clientLabel(raw: String): String = when (raw.lowercase()) {
     "ultronpro-cli" -> stringResource(R.string.connect_client_cli)
@@ -554,8 +554,8 @@ private fun clientLabel(raw: String): String = when (raw.lowercase()) {
 }
 
 /**
- * Connecting a new AI: The top paragraph talks about which AIs can be connected. Choose one of the following three connection methods (not divided by product: the same AI often can be used in several ways), ranked according to how often it is used:
- * Fill out the address and token, fill in the web site with an authorized number, and send a link description. Write " or " between blocks, with the icon not a serial number, but not a three-step reading.
+ * Connect a new AI: The previous paragraph mentioned which AIs can be connected. Choose one of the following three ways (not by product: the same AI can usually be used in multiple ways), arranged according to how many are used:
+ * Fill in the address and token, only the website address and authorization code, and send a link description. Write "or" between blocks, with an icon before the title instead of a serial number, so it doesn't read like three steps.
  */
 @Composable
 internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
@@ -603,17 +603,17 @@ internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
     }
 }
 
-/** The two ways of doing it are "or": one way, not the next. */
+/** The 'or' between two connections: switching to another connection, not the next step. */
 @Composable
 private fun WayOr() {
     Text(stringResource(R.string.connect_or), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = UltronProType.Hint,
         color = UltronProTheme.colors.ink3, textAlign = TextAlign.Center)
 }
 
-/** The request header name filled in by other AIs: the same as in the MCP configuration. */
+/** Other AI's request headers: same as in the MCP configuration. */
 private const val HEADER = "Authorization"
 
-/** "or": a blank, one line in the middle, another usage, not the next. */
+/** "Or": a blank section, a thin line of writing in the middle, followed by another usage, unlike the next step. */
 @Composable
 private fun OrSeparator(text: String) {
     val c = UltronProTheme.colors
@@ -630,7 +630,7 @@ private fun NeedRemote(a: ConnectActions) {
     StepRow("!", stringResource(R.string.connect_need_remote), first = true) { Pill(stringResource(R.string.connect_go_open), a.home) }
 }
 
-/** A connection method: icon and connection method name (what you want to do), one line for each item below to be copied. */
+/** One connection: icon and connection name (what you want to do), and a line to copy each below. */
 @Composable
 private fun Way(icon: ImageVector, title: String, tag: String, content: @Composable ColumnScope.() -> Unit) {
     val c = UltronProTheme.colors
@@ -644,7 +644,7 @@ private fun Way(icon: ImageVector, title: String, tag: String, content: @Composa
     }
 }
 
-// ---- Other connection methods ----
+// ---- Other connection methods----
 
 @Composable
 internal fun ColumnScope.ConnectOther(ui: ConnectAiUi, a: ConnectActions) {
@@ -659,7 +659,7 @@ internal fun ColumnScope.ConnectOther(ui: ConnectAiUi, a: ConnectActions) {
                 Pill(stringResource(R.string.mcp_change_port), a.fixPort)
             }
         }
-        // The Wi-Fi: address is below the switch
+        // Wi-Fi is turned on: the local address is listed under the switch, click Copy
         if (ui.wifi) {
             if (ui.addresses.isEmpty()) ListRow(UltronProIcons.Link, stringResource(R.string.mcp_no_address))
             ui.addresses.forEach { address ->

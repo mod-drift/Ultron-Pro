@@ -12,17 +12,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * The computer pulls a running record. Format version [FORMAT]: write clearly task_id → conversation_id → run_id,
- * `run` is the run.json that has been desensitized again, and `events` is the event that has been desensitized again.
- * No screenshot file body; the media in the event only retains the number and step number. In progress (not yet finished) mark [partial].
+ * The computer pulls a single run record. Format version [FORMAT]: Clearly written in the head task_id → conversation_id → run_id,
+ * `run` is the run.json that desensitizes again, and `events` is the event that desensitizes again.
+ * No screenshot file format; In the event, media only retains the number and step number. Ongoing (not yet finished) bid [partial].
  */
 object RunRecordExport {
     const val FORMAT = 1
 
-    /** The same directory name as the mobile phone `files/runs/<id>/`. */
+    /** Same set as the directory name for the phone `files/runs/<id>/`. */
     val RUN_ID = Regex("""\d{8}-\d{6}-[a-z0-9]{6}""")
 
-    /** Parameters, tool results, and verification details are JSON embedded in strings. Follow the desensitization path of web page data again. */
+    /** Parameters, tool results, and verification details are JSON embedded in strings, and you can follow the webpage data annotation path again. */
     private val JSON_TEXT = setOf("argsJson", "resultJson", "detailJson")
 
     data class Payload(val json: JsonObject, val jsonl: String)
@@ -56,7 +56,7 @@ object RunRecordExport {
         return Payload(json, jsonl)
     }
 
-    /** Pass all strings through [Redactor.text]; pass nested JSON text through [Redactor.pageData] (including Key, JWT, and credential fields). */
+    /** All strings are passed again [Redactor.text]; Nest JSON text and then [Redactor.pageData] (including Key, JWT, credential fields). */
     fun redact(element: JsonElement): JsonElement = when (element) {
         is JsonObject -> JsonObject(element.mapValues { (key, value) ->
             if (key in JSON_TEXT && value is JsonPrimitive && value.isString) JsonPrimitive(Redactor.pageData(value.content))
@@ -72,8 +72,8 @@ object RunRecordExport {
 }
 
 /**
- * Get exportable records by task number or running record number. Runs initiated on the mobile phone are not included in this list.
- * The implementation only reads the records that have been placed on the disk, and does not include screenshot bytes.
+ * Retrieve exportable records by task number or run record number. Runs initiated on mobile phones are not included here.
+ * The implementer only reads records that have already been executed, without including screenshot bytes.
  */
 interface RunExportSource {
     fun scope(owner: String): RunExportSource = this
@@ -81,17 +81,17 @@ interface RunExportSource {
 }
 
 sealed interface RunExportLookup {
-    /** There is no such computer task, and there is no exportable running record. */
+    /** There is no computer task for this task, nor is there any exportable runtime. */
     data object Missing : RunExportLookup
 
-    /** The task still remembers the running number, but the record file is no longer there. */
+    /** The task still remembers the run number, but the record file is no longer there. */
     data class Gone(val taskId: String, val runId: String) : RunExportLookup
 
     data class Found(val record: RunExportRecord) : RunExportLookup
 }
 
 /**
- * [runId] has the same characteristics as [summary]: the task has been handed over, the running record has not been opened, both are empty, and the export standard is partial.
+ * [runId] and [summary] both exist and absent: the task has been handed over but the run log hasn't been opened yet, both are empty, export labeled partial.
  */
 data class RunExportRecord(
     val taskId: String?,

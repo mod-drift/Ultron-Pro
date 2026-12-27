@@ -22,14 +22,14 @@ import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** The current slot on the right of the line "Thinking degree" in the "+" panel: write "Default " , set slots when following settings. */
+/** In the "+" panel, the current level is written to the right of the "Thinking Level" line: when following the settings, write "Default · Settings. */
 @Composable
 internal fun thinkingLevelText(ui: MainModelUi): String = when (val effort = ui.effort) {
     null -> stringResource(R.string.chat_model_chip_follow) + (ui.globalEffort?.let { " · " + reasoningLabel(it) } ?: "")
     else -> reasoningLabel(effort)
 }
 
-/** The dialogue's reflection slot: "Default" follows the settings of the main model, the rest of which are currently available. */
+/** The thinking level for this dialogue: "Default" follows the main model's settings settings, while the rest are the current main model's selectable settings. */
 @Composable
 internal fun ThinkingLevelDialog(ui: MainModelUi, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
     UltronProDialog(

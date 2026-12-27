@@ -6,10 +6,10 @@
     "com.lucky.luckyclient"
    ],
    "text": {
-    "zh-Hans": "Luckin ordered a raw coconut latte and used the biggest coupon",
-    "zh-Hant": "Luckin ordered a raw coconut latte and used the biggest coupon",
-    "ug": "You're lucky to be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in your room, and you're gonna be in the car",
-    "ug-Latn": "Lucky Ray. din bir istakan kokos sütlük lattë zakaz qiling, eng chong ëtibar bëlitini ishliting"
+    "zh-Hans": "Luckin ordered a coconut latte, using the largest coupon",
+    "zh-Hant": "Luckin ordered a coconut latte, using the largest coupon",
+    "ug": "Luckin ordered a coconut latte, using the largest coupon",
+    "ug-Latn": "Luckin ordered a coconut latte, using the largest coupon"
    }
   },
   {
@@ -18,10 +18,10 @@
     "me.ele"
    ],
    "text": {
-    "zh-Hans": "Order the same takeout order from last time",
-    "zh-Hant": "Order the same takeout order from last time",
-    "ug": "ئالدىنقى قېتىمقى تاماق زاكازىنى ئەينەن يەنە بىر قېتىم زاكاز قىلىڭ",
-    "ug-Latn": "Aldinqi qëtimqi tamaq zakazini eynen yene bir qëtim zakaz qiling"
+    "zh-Hans": "Order another order just as it was from last time",
+    "zh-Hant": "Order another order just as it was from last time",
+    "ug": "Order another order just as it was from last time",
+    "ug-Latn": "Order another order just as it was from last time"
    }
   },
   {
@@ -30,10 +30,10 @@
     "com.taobao.taobao"
    ],
    "text": {
-    "zh-Hans": "Which one is cheaper, Taobao or Pinduoduo, to compare AirPods 4",
-    "zh-Hant": "Which one is cheaper, Taobao or Pinduoduo, to compare AirPods 4",
-    "ug": "Taobao بىلەن Pinduoduo دا AirPods 4 نىڭ قايسىسىدا ئەرزان ئىكەنلىكىنى سېلىشتۇرۇڭ",
-    "ug-Latn": "- The treasure hunt. bilen I'll make it a lot. da AirPods 4 ning qaysisida erzan ikenlikini sëlishturung"
+    "zh-Hans": "Which is cheaper than Taobao or Pinduoduo compared to AirPods 4?",
+    "zh-Hant": "Which is cheaper than Taobao or Pinduoduo compared to AirPods 4?",
+    "ug": "Which is cheaper than Taobao or Pinduoduo compared to AirPods 4?",
+    "ug-Latn": "Which is cheaper than Taobao or Pinduoduo compared to AirPods 4?"
    }
   },
   {
@@ -42,10 +42,10 @@
     "com.jingdong.app.mall"
    ],
    "text": {
-    "zh-Hans": "JD.com, please check where my express delivery is",
-    "zh-Hant": "JD.com check where my express delivery is",
-    "ug": "You're in the middle of a new era",
-    "ug-Latn": "Kyodong! din yollanmamning qeyerge kelgenlikini tekshürüng"
+    "zh-Hans": "JD.com checks where my package has gone",
+    "zh-Hant": "JD.com checks where my package has gone",
+    "ug": "JD.com checks where my package has gone",
+    "ug-Latn": "JD.com checks where my package has gone"
    }
   },
   {
@@ -54,10 +54,10 @@
     "com.sdu.didi.psnger"
    ],
    "text": {
-    "zh-Hans": "Didi asked a car to go to Hongqiao Airport T2",
-    "zh-Hant": "Didi asked a car to go to Hongqiao Airport T2",
-    "ug": "I'm at the Rainbow Bridge, and I'm at the T2",
-    "ug-Latn": "din Rainbow Bridge ayrodromi T2 ge baridighan bir6KT chaqiring"
+    "zh-Hans": "A Didi call a car to Hongqiao Airport T2",
+    "zh-Hant": "A Didi call a car to Hongqiao Airport T2",
+    "ug": "A Didi call a car to Hongqiao Airport T2",
+    "ug-Latn": "A Didi call a car to Hongqiao Airport T2"
    }
   },
   {
@@ -66,10 +66,10 @@
     "com.MobileTicket"
    ],
    "text": {
-    "zh-Hans": "12306 Find out the earliest high-speed train from Beijing to Shanghai tomorrow",
-    "zh-Hant": "12306 Check out the earliest high-speed train from Beijing to Shanghai tomorrow",
-    "ug": "12306 دىن ئەتە بېيجىڭدىن شاڭخەيگە بارىدىغان ئەڭ بالدۇرقى يۇقىرى سۈرئەتلىك پويىزنى تەكشۈرۈڭ",
-    "ug-Latn": "12306 din ete bëyjingdin shangxeyge baridighan eng baldurqi yuqiri sür'etlik poyizni tekshürüng"
+    "zh-Hans": "12306 Found out that the earliest high-speed train from Beijing to Shanghai is today",
+    "zh-Hant": "12306 Found out that the earliest high-speed train from Beijing to Shanghai is today",
+    "ug": "12306 Found out that the earliest high-speed train from Beijing to Shanghai is today",
+    "ug-Latn": "12306 Found out that the earliest high-speed train from Beijing to Shanghai is today"
    }
   },
   {
@@ -78,10 +78,10 @@
     "com.sina.weibo"
    ],
    "text": {
-    "zh-Hans": "Look at Weibo and see what is the most searched topic and give me a summary",
-    "zh-Hant": "Look at Weibo and see what is the most searched topic and give me a summary",
-    "ug": "We're going to the next room to the next room, to the next room",
-    "ug-Latn": "Weibo da qiziq izdeshning birinchisi nëme ish ikenlikini körüp, manga xulasilep bëring"
+    "zh-Hans": "Check Weibo to see what it means to be number one on the trending list, summarize it for me",
+    "zh-Hant": "Check Weibo to see what it means to be number one on the trending list, summarize it for me",
+    "ug": "Check Weibo to see what it means to be number one on the trending list, summarize it for me",
+    "ug-Latn": "Check Weibo to see what it means to be number one on the trending list, summarize it for me"
    }
   },
   {
@@ -90,10 +90,10 @@
     "com.tencent.mm"
    ],
    "text": {
-    "zh-Hans": "We'll send a message to the \"home people\": I'll be back tonight",
-    "zh-Hant": "We'll send a message to the \"home people\": I'll be back tonight",
-    "ug": "ئۈندىداردا «family group» گە «بۈگۈن كەچ سەل كېچىكىپ قايتىمەن» دەپ يوللاڭ",
-    "ug-Latn": "Ündidarda «Home crowd.» ge «bügün kech sel këchikip qaytimen» dep yollang"
+    "zh-Hans": "Send a WeChat message to the 'Family Group': I'll reply later tonight",
+    "zh-Hant": "Send a WeChat message to the 'Family Group': I'll reply later tonight",
+    "ug": "Send a WeChat message to the 'Family Group': I'll reply later tonight",
+    "ug-Latn": "Send a WeChat message to the 'Family Group': I'll reply later tonight"
    }
   },
   {
@@ -102,10 +102,10 @@
     "com.xingin.xhs"
    ],
    "text": {
-    "zh-Hans": "Red, \"Where are you going on weekends?\" Pick out three collections",
-    "zh-Hant": "Red, \"Where are you going this weekend?\" Pick out three collections",
-    "ug": "Where are you going this weekend?",
-    "ug-Latn": "Little Red Book da «Where are you going on weekends?» ni izdep, üch parchisini tallap saqliwëling"
+    "zh-Hans": "Search 'Where to go on weekends' on Xiaohongshu and pick three articles to save",
+    "zh-Hant": "Search 'Where to go on weekends' on Xiaohongshu and pick three articles to save",
+    "ug": "Search 'Where to go on weekends' on Xiaohongshu and pick three articles to save",
+    "ug-Latn": "Search 'Where to go on weekends' on Xiaohongshu and pick three articles to save"
    }
   }
  ],
@@ -117,15 +117,15 @@
    ],
    "text": {
     "en": "Reorder my last Uber Eats order",
-    "ar": "أعد طلب آخر طلب لي من Uber Eats",
-    "es": "Repite mi último pedido de Uber Eats",
-    "fa": "آخرین سفارشم در Uber Eats را دوباره ثبت کن",
-    "id": "Pesan ulang pesanan Uber Eats terakhirku",
-    "ja": "Uber Eats, return to the Apostille Hand",
-    "ko": "Uber Eats 지난 주문 다시 시켜 줘",
-    "pt": "Repita meu último pedido no Uber Eats",
-    "ru": "Повтори мой последний заказ в Uber Eats",
-    "tr": "Uber Eats'teki son siparişimi tekrarla"
+    "ar": "Reorder my last Uber Eats order",
+    "es": "Reorder my last Uber Eats order",
+    "fa": "Reorder my last Uber Eats order",
+    "id": "Reorder my last Uber Eats order",
+    "ja": "Reorder my last Uber Eats order",
+    "ko": "Reorder my last Uber Eats order",
+    "pt": "Reorder my last Uber Eats order",
+    "ru": "Reorder my last Uber Eats order",
+    "tr": "Reorder my last Uber Eats order"
    }
   },
   {
@@ -135,15 +135,15 @@
    ],
    "text": {
     "en": "Compare AirPods 4 on Amazon and eBay",
-    "ar": "قارن سعر AirPods 4 على Amazon وeBay",
-    "es": "Compara los AirPods 4 en Amazon y eBay",
-    "fa": "قیمت AirPods 4 را در Amazon و eBay مقایسه کن",
-    "id": "Bandingkan harga AirPods 4 di Amazon dan eBay",
-    "ja": "Amazon Yeah. eBay Zenium AirPods 4 It's a bit of a twilight.",
-    "ko": "Amazon이랑 eBay에서 AirPods 4 가격 비교해 줘",
-    "pt": "Compare o AirPods 4 na Amazon e no eBay",
-    "ru": "Сравни цены на AirPods 4 в Amazon и eBay",
-    "tr": "AirPods 4'ü Amazon ve eBay'de karşılaştır"
+    "ar": "Compare AirPods 4 on Amazon and eBay",
+    "es": "Compare AirPods 4 on Amazon and eBay",
+    "fa": "Compare AirPods 4 on Amazon and eBay",
+    "id": "Compare AirPods 4 on Amazon and eBay",
+    "ja": "Compare AirPods 4 on Amazon and eBay",
+    "ko": "Compare AirPods 4 on Amazon and eBay",
+    "pt": "Compare AirPods 4 on Amazon and eBay",
+    "ru": "Compare AirPods 4 on Amazon and eBay",
+    "tr": "Compare AirPods 4 on Amazon and eBay"
    }
   },
   {
@@ -153,15 +153,15 @@
    ],
    "text": {
     "en": "Navigate to the nearest EV charger, no tolls",
-    "ar": "وجّهني إلى أقرب شاحن سيارات كهربائية دون طرق برسوم",
-    "es": "Llévame al cargador eléctrico más cercano, sin peajes",
-    "fa": "مسیر نزدیک‌ترین شارژر خودروی برقی را بدون عوارضی نشان بده",
-    "id": "Arahkan ke pengisi daya mobil listrik terdekat, hindari tol",
-    "ja": "Navigate to the nearest EV charging spot without toll roads",
-    "ko": "가장 가까운 전기차 충전소로 안내해 줘, 유료도로 빼고",
-    "pt": "Me leve ao carregador elétrico mais próximo, sem pedágio",
-    "ru": "Проложи маршрут до ближайшей зарядки для электромобиля без платных дорог",
-    "tr": "En yakın elektrikli araç şarj istasyonuna ücretli yol olmadan git"
+    "ar": "Navigate to the nearest EV charger, no tolls",
+    "es": "Navigate to the nearest EV charger, no tolls",
+    "fa": "Navigate to the nearest EV charger, no tolls",
+    "id": "Navigate to the nearest EV charger, no tolls",
+    "ja": "Navigate to the nearest EV charger, no tolls",
+    "ko": "Navigate to the nearest EV charger, no tolls",
+    "pt": "Navigate to the nearest EV charger, no tolls",
+    "ru": "Navigate to the nearest EV charger, no tolls",
+    "tr": "Navigate to the nearest EV charger, no tolls"
    }
   },
   {
@@ -171,15 +171,15 @@
    ],
    "text": {
     "en": "Get an Uber to JFK Terminal 4",
-    "ar": "اطلب Uber إلى مطار JFK المبنى 4",
-    "es": "Pide un Uber al aeropuerto JFK, terminal 4",
-    "fa": "یک Uber تا ترمینال ۴ فرودگاه JFK بگیر",
-    "id": "Pesan Uber ke Bandara JFK Terminal 4",
-    "ja": "JFK Airport is now 4-KK1KT,",
-    "ko": "JFK 공항 4터미널까지 Uber 불러 줘",
-    "pt": "Chame um Uber para o terminal 4 do JFK",
-    "ru": "Вызови Uber в аэропорт JFK, терминал 4",
-    "tr": "JFK Terminal 4'e bir Uber çağır"
+    "ar": "Get an Uber to JFK Terminal 4",
+    "es": "Get an Uber to JFK Terminal 4",
+    "fa": "Get an Uber to JFK Terminal 4",
+    "id": "Get an Uber to JFK Terminal 4",
+    "ja": "Get an Uber to JFK Terminal 4",
+    "ko": "Get an Uber to JFK Terminal 4",
+    "pt": "Get an Uber to JFK Terminal 4",
+    "ru": "Get an Uber to JFK Terminal 4",
+    "tr": "Get an Uber to JFK Terminal 4"
    }
   },
   {
@@ -189,15 +189,15 @@
    ],
    "text": {
     "en": "Play my Discover Weekly on Spotify from the top",
-    "ar": "شغّل قائمة Discover Weekly على Spotify من البداية",
-    "es": "Pon mi Descubrimiento semanal en Spotify desde el principio",
-    "fa": "Discover Weekly من را در Spotify از اول پخش کن",
-    "id": "Putar Discover Weekly-ku di Spotify dari awal",
-    "ja": "Spotify Yeah. Discover Weekly It's a regenerative beginning.",
-    "ko": "스포티파이 Discover Weekly 처음부터 틀어 줘",
-    "pt": "Toque meu Descobertas da Semana no Spotify desde o início",
-    "ru": "Включи мой «Открытия недели» в Spotify с начала",
-    "tr": "Spotify'da Haftalık Keşif listemi baştan çal"
+    "ar": "Play my Discover Weekly on Spotify from the top",
+    "es": "Play my Discover Weekly on Spotify from the top",
+    "fa": "Play my Discover Weekly on Spotify from the top",
+    "id": "Play my Discover Weekly on Spotify from the top",
+    "ja": "Play my Discover Weekly on Spotify from the top",
+    "ko": "Play my Discover Weekly on Spotify from the top",
+    "pt": "Play my Discover Weekly on Spotify from the top",
+    "ru": "Play my Discover Weekly on Spotify from the top",
+    "tr": "Play my Discover Weekly on Spotify from the top"
    }
   },
   {
@@ -207,15 +207,15 @@
    ],
    "text": {
     "en": "Continue the show I was watching on Netflix",
-    "ar": "تابع المسلسل الذي كنت أشاهده على Netflix",
-    "es": "Sigue la serie que estaba viendo en Netflix",
-    "fa": "سریالی که در Netflix می‌دیدم را ادامه بده",
-    "id": "Lanjutkan serial yang sedang kutonton di Netflix",
-    "ja": "Netflix, see the regenerative of the Zephyrium",
-    "ko": "넷플릭스에서 보던 드라마 이어서 틀어 줘",
-    "pt": "Continue a série que eu estava vendo na Netflix",
-    "ru": "Продолжи сериал, который я смотрел на Netflix",
-    "tr": "Netflix'te izlediğim diziye devam et"
+    "ar": "Continue the show I was watching on Netflix",
+    "es": "Continue the show I was watching on Netflix",
+    "fa": "Continue the show I was watching on Netflix",
+    "id": "Continue the show I was watching on Netflix",
+    "ja": "Continue the show I was watching on Netflix",
+    "ko": "Continue the show I was watching on Netflix",
+    "pt": "Continue the show I was watching on Netflix",
+    "ru": "Continue the show I was watching on Netflix",
+    "tr": "Continue the show I was watching on Netflix"
    }
   },
   {
@@ -225,15 +225,15 @@
    ],
    "text": {
     "en": "Tell the family group on WhatsApp I'll be late tonight",
-    "ar": "أخبر مجموعة العائلة على WhatsApp أنني سأتأخر الليلة",
-    "es": "Dile al grupo de familia en WhatsApp que hoy llego tarde",
-    "fa": "در گروه خانواده در WhatsApp بگو امشب دیر می‌آیم",
-    "id": "Bilang ke grup keluarga di WhatsApp aku pulang telat malam ini",
-    "ja": "WhatsApp, the family's boss is going to be here tonight",
-    "ko": "WhatsApp 가족 단톡방에 오늘 늦는다고 보내 줘",
-    "pt": "Avise o grupo da família no WhatsApp que vou chegar tarde hoje",
-    "ru": "Напиши в семейный чат WhatsApp, что сегодня задержусь",
-    "tr": "WhatsApp'taki aile grubuna bu akşam geç kalacağımı yaz"
+    "ar": "Tell the family group on WhatsApp I'll be late tonight",
+    "es": "Tell the family group on WhatsApp I'll be late tonight",
+    "fa": "Tell the family group on WhatsApp I'll be late tonight",
+    "id": "Tell the family group on WhatsApp I'll be late tonight",
+    "ja": "Tell the family group on WhatsApp I'll be late tonight",
+    "ko": "Tell the family group on WhatsApp I'll be late tonight",
+    "pt": "Tell the family group on WhatsApp I'll be late tonight",
+    "ru": "Tell the family group on WhatsApp I'll be late tonight",
+    "tr": "Tell the family group on WhatsApp I'll be late tonight"
    }
   },
   {
@@ -243,15 +243,15 @@
    ],
    "text": {
     "en": "Summarize today's top post on r/Android",
-    "ar": "لخّص أبرز منشور اليوم في r/Android",
-    "es": "Resume la publicación más votada de hoy en r/Android",
-    "fa": "پربازدیدترین پست امروز r/Android را خلاصه کن",
-    "id": "Ringkas postingan teratas hari ini di r/Android",
-    "ja": "r/Android, the present day's contribution is about to be announced",
-    "ko": "r/Android 오늘 인기 글 요약해 줘",
-    "pt": "Resuma o post mais votado de hoje no r/Android",
-    "ru": "Перескажи главный пост дня в r/Android",
-    "tr": "r/Android'deki bugünün en popüler gönderisini özetle"
+    "ar": "Summarize today's top post on r/Android",
+    "es": "Summarize today's top post on r/Android",
+    "fa": "Summarize today's top post on r/Android",
+    "id": "Summarize today's top post on r/Android",
+    "ja": "Summarize today's top post on r/Android",
+    "ko": "Summarize today's top post on r/Android",
+    "pt": "Summarize today's top post on r/Android",
+    "ru": "Summarize today's top post on r/Android",
+    "tr": "Summarize today's top post on r/Android"
    }
   },
   {
@@ -261,15 +261,15 @@
    ],
    "text": {
     "en": "What's trending on X right now? Sum it up",
-    "ar": "ما الرائج على X الآن؟ لخّصه لي",
-    "es": "¿Qué es tendencia en X ahora? Resúmelo",
-    "fa": "الان در X چه چیزی ترند است؟ خلاصه‌اش کن",
-    "id": "Apa yang lagi trending di X? Ringkas dong",
-    "ja": "Today, the X is a very good place to be",
-    "ko": "지금 X에서 뭐가 트렌드야? 요약해 줘",
-    "pt": "O que está em alta no X agora? Resuma",
-    "ru": "Что сейчас в трендах X? Кратко перескажи",
-    "tr": "Şu an X'te ne gündemde? Özetle"
+    "ar": "What's trending on X right now? Sum it up",
+    "es": "What's trending on X right now? Sum it up",
+    "fa": "What's trending on X right now? Sum it up",
+    "id": "What's trending on X right now? Sum it up",
+    "ja": "What's trending on X right now? Sum it up",
+    "ko": "What's trending on X right now? Sum it up",
+    "pt": "What's trending on X right now? Sum it up",
+    "ru": "What's trending on X right now? Sum it up",
+    "tr": "What's trending on X right now? Sum it up"
    }
   }
  ]

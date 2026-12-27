@@ -52,7 +52,7 @@ internal const val REMINDER_RUN_PREFIX = "reminder:"
 /** A thin shell for the Android alarm clock; the time and deduplication are determined by the persistent TriggerStore, and the alarm clock broadcast can be repeated. */
 object TriggerRuntime {
     private var recovered = false
-    /** Save and set the alarm clock; when the system does not allow the alarm clock to be on time (it may not be on time or unable to get up), the user will be guided to turn it on once, and the results will tell you whether there is any prompt. */
+    /** Save and set the alarm; when the system does not allow the alarm to be on time (the alarm may not be on time or cannot be woken up), the user will be directed to turn it on once, and the results will tell the truth whether there is any prompt. */
     @Synchronized fun schedule(context: Context, definition: TriggerDefinition, original: TriggerDefinition? = null): Scheduled {
         val store = store(context)
         if (original != null) check(store.edit(definition, original)) { tr(R.string.trigger_deleted) }
@@ -60,7 +60,7 @@ object TriggerRuntime {
         engine(context, store).rearm(System.currentTimeMillis())
         val granted = canScheduleExactly(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // Only if the notice is sent; no more to try again
+        // Only when the notification is actually sent is it considered a reminder; if it is not sent, try again next time.
         val notified = ExactAlarmGuide.shouldPrompt(granted, prefs.getBoolean(PROMPTED, false)) && promptExactAlarm(context)
         if (notified) prefs.edit().putBoolean(PROMPTED, true).apply()
         return Scheduled(granted, notified, reminderNotificationsBlocked =
@@ -76,7 +76,7 @@ object TriggerRuntime {
         return EditedSchedule(plan, schedule(context, plan, original = current))
     }
 
-    /** The system 'alarm clocks and alarms' authorization page (Anjo 12 up). */
+    /** The system's "Alarm Clock and Reminder" authorization page (starting from Android 12). */
     fun exactAlarmSettings(context: Context): Intent =
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -103,7 +103,7 @@ object TriggerRuntime {
         engine(context, store(context)).fire(System.currentTimeMillis())
     }
 
-    /** After the device time zone changes, the local time plan following the old device time zone is recalculated to the new time zone; other time zones are explicitly fixed. Without a baseline (first time use) just note the current time zone. */
+    /** After the device time zone changes, the local time plan following the old device time zone is recalculated to the new time zone; other time zones are explicitly pinned. Without a baseline (first time use) just note the current time zone. */
     @Synchronized fun syncTimeZone(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val current = ZoneId.systemDefault().id
@@ -168,7 +168,7 @@ object TriggerRuntime {
 
     @Synchronized fun list(context: Context): List<TriggerDefinition> = store(context).all()
 
-    /** This plan failed several times before [key] this time, see [com.wangzan101.ultronpro.core.trigger.failureStreakBefore]. */
+    /** The plan failed several times before [key] this time, see [com.wangzan101.ultronpro.core.trigger.failureStreakBefore]. */
     @Synchronized fun failureStreakBefore(context: Context, key: String): Int = com.wangzan101.ultronpro.core.trigger.failureStreakBefore(store(context).windows(), key)
 
     fun canScheduleExactly(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -178,7 +178,7 @@ object TriggerRuntime {
         TriggerSnapshot(it.all(), it.windows())
     }
 
-    /** Pause or resume; return false when it cannot be changed (there is no such plan, resume the one-time plan that ran), see [TriggerEngine.setEnabled]. */
+    /** Pause or resume; return false when it cannot be changed (there is no such plan, resume a one-time plan that has been run), see [TriggerEngine.setEnabled]. */
     @Synchronized fun setEnabled(context: Context, id: String, enabled: Boolean): Boolean =
         store(context).let { engine(context, it).setEnabled(id, enabled, System.currentTimeMillis()) }
 
@@ -228,20 +228,20 @@ object TriggerRuntime {
             TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched,
         ) }
         val activeKeys = active.mapTo(mutableSetOf()) { it.key }
-        // When the window is closed and the process exits, the closing is not completed.
+        // When the process exits after the window has recorded the final state, the queued records that have not yet been completed will be added.
         runs.filter { it.neverStartedScheduled && it.triggerWindowKey !in activeKeys }
             .forEach { run -> runCatching { app.runStore.save(run.copy(phase = RunPhase.Ended)) } }
         active.forEach { window ->
             val trigger = store.get(window.triggerId)
             when {
-                window.key in sendingReminders -> Unit // Job service stopped affecting the ongoing delivery of alarms in the application field
+                window.key in sendingReminders -> Unit // Stopping the task service does not affect the reminders being delivered in the application scope.
                 trigger?.reminderText != null && window.state == TriggerWindowState.Dispatched -> {
                     // The previous process may have already sent it, and it cannot be resent according to the currently bound channel.
                     store.mark(window.key, TriggerWindowState.Unknown)
                 }
                 trigger?.reminderText != null -> runCatching { deliverReminder(context, store, trigger, window.key) }
                     .onFailure { error -> store.mark(window.key, TriggerWindowState.Unknown, error::class.simpleName) }
-                // This mission has not been registered (only handover records) or is queuing, and has not started at all: re-dispatch when it is still queuing; no "results to be confirmed" or hints to verify
+                // The task this time has not been registered (only the handover record) or is still in the queue, and has not been executed once: resend it as if it is still in the queue; do not write "result to be confirmed", and do not prompt for verification.
                 trigger != null && neverStartedScheduledRun(runs, window.key) != null ->
                     restartQueued(context, store, trigger, window)
                 else -> {
@@ -255,12 +255,12 @@ object TriggerRuntime {
     }
 
     /**
-     * The task dispatched during this period has not started execution (the task service has not been registered after dispatching, or the process is recycled/restarted while it is still queued, or the task service is lost while queued): resend according to the original period, while it is still queued.
-     * Reassignments keep the handover records.([startTrigger]),It's the old record.;I'm gonna have to do it when I can't get out.(Window Log Failed),
-     * Not "results to be confirmed.",And don't leave the window in progress.(If you keep it. claimDue/claimNow I'll skip this plan all the time.)。
+     * The task dispatched during this time period has not started execution (the task service has not been registered after dispatching, or the process is recycled/restarted while it is still queued, or the task service is lost while queued): resend according to the original time period, while it is still queued.
+     * For redispatch, the handover record ([startTrigger]) will be left first as usual, and the old record will be replaced by it; when the handover cannot be sent out, click "Failed to Start" to hand over (the window will be marked as Failed).
+     * Do not write "result pending confirmation", and do not leave the window in progress (if you leave it, claimDue/claimNow will always skip this plan).
      */
     private fun restartQueued(context: Context, store: FileTriggerStore, trigger: TriggerDefinition, window: TriggerWindow) {
-        // The condition plan is for a read-only check at the check-up stage; the one time the action is checked, press ActionDispatched
+        // The conditional plan dispatches a read-only check during the check phase; press ActionDispatched to confirm the action after the check passes.
         val checking = window.state != TriggerWindowState.ActionDispatched
         try {
             startTrigger(context, trigger, window.key, checking)
@@ -269,14 +269,14 @@ object TriggerRuntime {
                 .onFailure { failure -> UltronProLog.w("UltronProTrigger", "could not report restart failure", failure) }
             return
         }
-        // The one who had already been posted before the dispatch, this time, as the TriggerEngine.fire has been sent
+        // If it has been posted (Claimed) before dispatch, it will be dispatched this time and will be recorded as dispatched just like TriggerEngine.fire.
         if (window.state == TriggerWindowState.Claimed) runCatching { store.mark(window.key, TriggerWindowState.Dispatched) }
     }
 
     /**
-     * Give [key] to the task service this time according to the plan; when [checking], the conditional plan sends a read-only check first (the unconditional plan is the same).
-     * The actions of reaching the point, executing immediately, redistributing after restarting, and passing the conditions all go through here: first leave a handover record ([triggerHandoff]) in the running ledger, and then send it to the task service.
-     * When the process is killed between dispatch and registration, recovery can recognize that this time it has not started yet.
+     * According to the plan, [key] is handed over to the task service this time; when [checking], the conditional plan sends a read-only check first (the unconditional plan is the same).
+     * Actions that reach the point, execute immediately, redispatch after restart, and conditions are passed all go through here: first leave a handover record ([triggerHandoff]) in the running ledger, and then send it to the task service.
+     * When a process is killed between dispatch and registration, recovery will recognize that this time has not started yet.
      */
     private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true,
         goal: String = trigger.goal, threadId: String = trigger.threadId) {
@@ -313,8 +313,8 @@ object TriggerRuntime {
             recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Failed)
             return
         }
-        // Only the channel is available. The network request is executed outside the lock, reread from disks after completion, and edits and other plans between them are maintained.
-        // Reminders were posted before leaving the alarm broadcast, and the interruption of the process was readable, but did not claim to have been delivered.
+        // Only channels can deliver. Network requests are executed outside the lock, and are reread from disk after completion, retaining edits and other plans in the meantime.
+        // Save the reminder before leaving the alarm broadcast. The process interruption also has readable content, but it does not claim to have been delivered.
         recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Pending)
         sendingReminders.add(key)
         app.appScope.launch {
@@ -444,24 +444,24 @@ internal fun recordReminder(
 }
 
 /**
- * The handover logs that were left before the assignment were sent to the mission: queue, time-number, and lined up time are "not started" ([neverStartedScheduled]).
- * When the task service registers a new run, it replaces it in the same write (see [com.wangzan101.ultronpro.core.run.RunStore.save]);
- * The process is killed between dispatch and registration, and is reissued as queued, not "results to be confirmed". The window ends with finishQueuedRuns.
+ * The handover record left before dispatching to the task service: queuing, with period number, and the same as the queuing scheduled run, it is considered "not started yet" ([neverStartedScheduled]).
+ * The task service replaces it in the same write when registering a new runtime (see [com.wangzan101.ultronpro.core.run.RunStore.save]);
+ * If the process is killed between dispatch and registration, it will be re-dispatched according to the queue during recovery and should not be regarded as "result pending confirmation". The final state of the window is ended by finishQueuedRuns.
  */
 internal fun triggerHandoff(key: String, threadId: String, goal: String, epoch: Long): StoredRun =
     StoredRun(RunId("trigger-handoff:$key"), threadId, goal, RunPhase.Queued, triggerWindowKey = key, epoch = epoch)
 
 /**
- * Is the run dispatched during this period still queued and never started? If so, it will be re-sent after restarting, and the result will not be unknown.
+ * Is the run dispatched during this period still queued and not executed at all? If so, it will be re-dispatched after restarting, and the result will not be unknown.
  * Runs that have already started, are marked as interrupted by the aftermath, or do not exist in the ledger at all, will be accounted for in the original way.
  */
 internal fun neverStartedScheduledRun(runs: List<StoredRun>, windowKey: String): StoredRun? =
     runs.firstOrNull { it.triggerWindowKey == windowKey && it.neverStartedScheduled }
 
 /**
- * Write "out of results" in the dialogue and take the dialogue from the start of this operation (see [StoredRun.epoch]):
- * If the conversation is deleted during operation, the times have been incremented by one. This time the supplement will be discarded by [ConversationStore.append], and the deleted conversation will not be written back.
- * If there is no record of this run (record left by the old version) in the ledger, it will be null, and it will be written as before; if there is already this prompt, it will not be written again.
+ * Write the scheduled run "unknown result" into the dialog, and bring the dialog generation when this run was created (see [StoredRun.epoch]):
+ * If the dialogue is deleted during operation, the epoch has been incremented by one. This time the replacement will be discarded by [ConversationStore.append], and the deleted dialogue will not be written back.
+ * If there is no record of this run (record left by the old version) in the ledger, it will be null, and it will be written as before; if there is already this prompt, it will not be written repeatedly.
  */
 internal fun writeUncertainTurn(
     runs: List<StoredRun>,
@@ -477,7 +477,7 @@ internal fun writeUncertainTurn(
     conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)
 }
 
-/** The guide to the punctual alarm: a reminder is only made once, and is then kept on the time sheet. */
+/** Guidance on punctual alarm clock permissions: it will only remind you once when it is not turned on, and then it will always be written on the scheduled task page. */
 object ExactAlarmGuide {
     val TITLE: String get() = tr(R.string.trigger_alarm_title)
     val BODY: String get() = tr(R.string.trigger_alarm_body)

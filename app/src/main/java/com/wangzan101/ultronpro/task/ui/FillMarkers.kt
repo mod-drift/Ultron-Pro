@@ -10,8 +10,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 
 /**
- * The "empty to fill" is stored in a frequently used task
- * list, only name and colour emphasis (striped text remains unchanged).
+ * The "blanks to be filled in every time" in common tasks are saved as '{{Name}}'. Show the curly braces without showing them to people:
+ * The list is written as '[Name]', and only the name is displayed in the edit box and marked with an accent color (the saved text remains unchanged).
  */
 internal object FillMarkers {
     private val marker = Regex("\\{\\{([^{}\\r\\n]{1,40})\\}\\}")
@@ -24,7 +24,7 @@ internal object FillMarkers {
         val raw = text.text
         val matches = marker.findAll(raw).toList()
         if (matches.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-        // Each original position corresponds to the position in the display; the brackets themselves are shown to the beginning or end of the name
+        // Each position in the original text corresponds to a position in the display; the curly braces themselves map to the beginning or end of the name.
         val toShown = IntArray(raw.length + 1)
         val toRaw = ArrayList<Int>(raw.length + 1)
         val shown = buildAnnotatedString {

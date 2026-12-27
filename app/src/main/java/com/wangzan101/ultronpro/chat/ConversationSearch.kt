@@ -17,7 +17,7 @@ import java.io.File
 
 /**
  * One hit. [inTitle] means there are words in the title; the fragment is taken from the text, and it is null when there is no suitable text fragment.
- * [target] is the chat message where the text is hit; it is null when only the title is hit.
+ * [target] is the chat message where the body hit is; null if only the title is hit.
  */
 data class ConversationHit(
     val id: String,
@@ -31,30 +31,30 @@ data class ConversationHit(
 data class SearchResult(val hits: List<ConversationHit>, val truncated: Boolean = false)
 
 /**
- * Sidebar search: look at the words that can be seen in the dialogue title and dialogue (as indicated on the bubble by user words and plug-ins, see [shown]; assistant ' s answer).
+ * Sidebar search: Check the conversation title and visible text in the conversation (the user's words and comments are taken as displayed on the bubble, see [shown]; assistant's answer).
  *
  * The text is cached according to the modification time of the conversation file: the file will not be parsed if it does not change. Read the file through [turnsOf] (which is the analysis of [ConversationStore]),
- * Without taking the store lock, the background task will not be blocked by the search when it is added to the conversation at the end.
+ * Without taking the store lock, the background task will not be blocked by the search when it is finished and added to the conversation.
  */
 class ConversationSearch(
     private val fileOf: (String) -> File,
     private val turnsOf: (File) -> List<Turn>?,
 ) {
-    /** A cached text. [updatedAt] is [ConversationSummary.updatedAt], reread if it changes. */
+    /** A cached text. [updatedAt] is [ConversationSummary.updatedAt], reread it if it changes. */
     private data class Entry(val updatedAt: Long, val body: Body)
 
     /** A visible text and its corresponding message in the chat page. */
     private data class Segment(val text: String, val target: ChatTarget)
 
-    /** Visible text in a conversation, in order of appearance; fragments are taken from one of the paragraphs. */
+    /** The visible text in a conversation is in the order of appearance; the fragments are taken from one of the paragraphs. */
     private data class Body(val segments: List<Segment>, val firstUser: String?)
 
     private val lock = Any()
     private val cache = HashMap<String, Entry>()
 
     /**
-     * Only check the title (pure memory), it will be displayed immediately when input. The title only counts if all the words are in it;
-     * There is a word that is only in the main text and will not be displayed until [search] scans the main text.
+     * Only the title is checked (pure memory), and it is displayed immediately when input. The title only counts if all the words are in it;
+     * There is a word that is only in the main text and will not be displayed until [search] finishes scanning the main text.
      */
     fun titleMatches(query: String, candidates: List<ConversationSummary>): List<ConversationHit> {
         val terms = termsOf(query)
@@ -82,12 +82,12 @@ class ConversationSearch(
             val body = if (c.updatedAt == 0L) Body(emptyList(), null) else body(c)
             val inTitle = terms.map { c.title.contains(it, ignoreCase = true) }
             val inBody = terms.map { t -> body.segments.any { it.text.contains(t, ignoreCase = true) } }
-            // Each word appears in at least one of the headings or the body of the text
+            // Each word appears in at least one place in the title or text
             if (inTitle.indices.any { !inTitle[it] && !inBody[it] }) continue
             val titleAll = inTitle.all { it }
             val best = bestSegment(body.segments, terms)
-            // The title is the first sentence (or the name of the document when only one document is issued) and the same sentence is not repeated as a stub when the title has been struck;
-            // The title is a good or modified one, and the first sentence is not the same as the other
+            // The title is the first sentence (or the file name when only one file is sent), and when the title has been hit, the same sentence is no longer repeated as a fragment;
+            // Even if the title is a good one or a modified one, and it is different from the first sentence, it will still be given to the clip.
             val sameAsTitle = { text: String -> text == c.title || (text == body.firstUser && ChatCopy.plainTitle(text) == c.title) }
             val snippet = best?.takeIf { !(titleAll && sameAsTitle(it.text)) }?.let(::window)
             hits += ConversationHit(
@@ -112,7 +112,7 @@ class ConversationSearch(
         val turns = runCatching { turnsOf(fileOf(c.id)) }.getOrNull().orEmpty()
         val segments = ArrayList<Segment>()
         turns.forEachIndexed { index, turn -> segments += visibleText(turn, index) }
-        // Just watch the first round: the first one only sends the attachment, it types empty on the screen, not tops the next round
+        // Only look at the first round: only the attachment is sent in the first sentence, and the words it typed in the screen are empty. If you do not take the words from the next round, they will be added.
         val firstUser = turns.firstOrNull()?.let { shown(it.userText).first() }?.takeIf(String::isNotBlank)
         val body = Body(segments, firstUser)
         synchronized(lock) { cache[c.id] = Entry(c.updatedAt, body) }
@@ -120,8 +120,8 @@ class ConversationSearch(
     }
 
     /**
-     * Words that the user and assistant can see in the round; only one copy is left in the same round. Users' words and plug-ins are taken by [shown];
-     * [Turn.result] is the determined ending code (done, partial...). It is not displayed on the dialogue page and is not used for search.
+     * The words visible to the user and the assistant in a round; only one copy of the words repeated in the same round is kept. Press [shown] to get the user's words and comments;
+     * [Turn.result] is the determined ending code (done, partial...). It is not displayed on the dialogue page and is not used for searching.
      */
     private fun visibleText(t: Turn, turnIndex: Int): List<Segment> = buildList {
         fun put(s: String?, target: ChatTarget) {
@@ -143,9 +143,9 @@ class ConversationSearch(
     }.distinctBy { it.text }
 
     /**
-     * The words that the user says (opening words, interpolations) are displayed on the bubble, the same way they are removed: the web page shows the site and the selected word, the quote is the quote, and the text is not used
+     * The words displayed on the bubble in the user's words (starting words, interruptions) are split in the same way as bubbles: the web page displays the website and the selected word, and the quote displays the quoted paragraph.
      * The file card displays the file name (photos only display images), and the screen displays screenshots. The page description lines, the reference header, the path in the attachment line, and the screen line are not displayed.
-     * The search is not done (the column headings are also removed); the document size card is not searched, so that the KB is not searched for every conversation with the attachment.
+     * It is not used for searching (the side column title also removes these and then compared); it is on the file size card, and it is not used for searching, so as to avoid searching for "KB" and hitting every conversation with attachments.
      * The first item is the word typed by the user this time, which may be an empty string.
      */
     private fun shown(text: String): List<String> {
@@ -158,7 +158,7 @@ class ConversationSearch(
         return listOf(words) + listOfNotNull(page?.let { WebUrlPolicy.host(it.url) ?: it.url }, page?.selection, quoted.quote?.text) + files
     }
 
-    /** The paragraph with the most hit words; if there are the same number of words, the one with the highest hit position will be used. */
+    /** Select the paragraph with the most hit words; if there are the same number of words, the one with the highest hit position will be selected. */
     private data class Best(val text: String, val target: ChatTarget, val index: Int, val length: Int)
 
     private fun bestSegment(segments: List<Segment>, terms: List<String>): Best? {
@@ -186,7 +186,7 @@ class ConversationSearch(
         return best
     }
 
-    /** Leave a paragraph before and after the hit, wrap the line into a space; add an ellipsis at the truncation point. */
+    /** Leave a paragraph before and after the hit, wrap the line into a space, and add an ellipsis at the truncation point. */
     private fun window(best: Best): String {
         val text = best.text
         val start = (best.index - SNIPPET_BEFORE).coerceAtLeast(0)
@@ -197,7 +197,7 @@ class ConversationSearch(
         return head + piece + tail
     }
 
-    /** Don’t cut the emoji proxy pair in half: when the starting point falls on the lower proxy, move it forward one position. */
+    /** Don't cut the emoji proxy pair in half: when the starting point falls on the lower proxy, move it forward one position. */
     private fun safeStart(text: String, index: Int): Int {
         var i = index.coerceIn(0, text.length)
         if (i in 1 until text.length && Character.isLowSurrogate(text[i]) && Character.isHighSurrogate(text[i - 1])) i--
@@ -219,7 +219,7 @@ class ConversationSearch(
 
     private fun prefix(title: String, term: String): Boolean = title.startsWith(term, ignoreCase = true)
 
-    /** The one with the highest score is in front; the one with the same time score that is on top is in front, and then the most recently modified ranking is ranked. */
+    /** The one with the highest score goes first; the one with the same time score that is at the top is first, and then the one with the most recent change is ranked. */
     private fun ranked(hits: List<ConversationHit>, candidates: List<ConversationSummary>): List<ConversationHit> {
         val byId = candidates.associateBy { it.id }
         return hits.sortedWith(
@@ -237,10 +237,10 @@ class ConversationSearch(
         private const val MAX_TERMS = 8
         private const val SNIPPET_BEFORE = 24
         private const val SNIPPET_AFTER = 48
-        // Java It's... \s Only admit it. ASCII Space,Full-angle spaces and paste from the Chinese input method NBSP And it's a separation.
+        // Java's \s only recognizes ASCII spaces. The full-width spaces in the Chinese input method and the pasted NBSP are also counted as separators.
         private val SPACE = Regex("[\\s\\u3000\\u00A0]+")
 
-        /** Query is divided into keywords: separated by white space, empty and repeated ones are not counted, up to 8. */
+        /** The query is divided into keywords: separated by white space, empty and repeated ones are not counted, up to 8. */
         fun termsOf(query: String): List<String> =
             query.trim().split(SPACE).filter(String::isNotEmpty).distinct().take(MAX_TERMS)
     }

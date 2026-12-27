@@ -8,11 +8,11 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** The step between the staging directory and the final package: manifest, checksum, zip. */
+/** The step between staging directories and final packages: checksum, checksum, zip. */
 object ExportPackage {
     const val MANIFEST = "manifest.json"
 
-    /** Entries in the temporary directory other than the list are sorted by path; links are not followed. */
+    /** Items in the temporary directory except the list are sorted by path; Links don't follow. */
     fun contentEntries(root: File): List<ManifestEntry> = files(root)
         .filter { it.relativeTo(root).invariantSeparatorsPath != MANIFEST }
         .map { file ->
@@ -25,7 +25,7 @@ object ExportPackage {
         File(root, MANIFEST).writeText(ExportManifestJson.encode(manifest))
     }
 
-    /** The entire temporary storage directory is zipped; the list must have been written. */
+    /** Put the entire temporary directory into a zip; The list must already be written. */
     fun zip(root: File, out: File) {
         out.parentFile?.mkdirs()
         ZipOutputStream(BufferedOutputStream(FileOutputStream(out))).use { zip ->
@@ -38,7 +38,7 @@ object ExportPackage {
         }
     }
 
-    /** Single file output: When there is only one file in the temporary storage except the list, copy it. */
+    /** Single file output: Copy only one file in the staging besides the manifest. */
     fun copySingle(root: File, out: File): Boolean {
         val single = files(root).filter { it.relativeTo(root).invariantSeparatorsPath != MANIFEST }
         if (single.size != 1) return false
@@ -60,7 +60,7 @@ object ExportPackage {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Only ordinary files are collected; symbolic links are not followed, and directories are not recursively entered and then looped back. */
+    /** Only accepting ordinary documents; Symbolic links don't follow, directories don't recursively enter and loop back. */
     private fun files(root: File): List<File> {
         if (!root.isDirectory) return emptyList()
         return root.walkTopDown()

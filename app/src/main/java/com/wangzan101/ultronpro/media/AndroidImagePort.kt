@@ -24,9 +24,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Mobile phone implementation of image capability: Model call directly uses [model]; the product is written into `out/images/` through the workspace file gate;
- * Save the photo album using [ImageExporter] (MediaStore Pictures/ULTRON-PRO, no storage permission required).
- * [onGenerated]/[onSaved] Give the results to the mission.,The blog also shows the photos of the people who have been arrested and are being held in the same place as the others.
+ * Mobile implementation of image capabilities: model calls directly using [model]]; The product is written to `out/images/` through the work area document gate;
+ * Save to album Go [ImageExporter](MediaStore Pictures/ULTRON-PRO, no storage permission required).
+ * [onGenerated]/[[onSaved] Submit the results to the task, and the chat will display photo slots and a "Saved to Album" card.
  */
 class AndroidImagePort(
     private val context: Context,
@@ -90,7 +90,7 @@ class AndroidImagePort(
         }
     }
 
-    /** `/workspace/...` → Relative path in the workspace; out-of-bounds, empty segments, `.`, `..` are not accepted. */
+    /** `/workspace/...` → Relative paths in the workspace; Boundary-crossing, empty sections, [`.`, and [`..` are all not accepted. */
     private fun relative(path: String): String? {
         val prefix = SandboxPaths.WORKSPACE + "/"
         val p = path.trim()
@@ -101,7 +101,7 @@ class AndroidImagePort(
         return rel
     }
 
-    /** File name tip: Remove dangerous characters such as path separators, and add them according to the image type if there is no extension. */
+    /** File name prompt: Remove dangerous characters such as path separators; if no extensions exist, replace them by image type. */
     private fun baseName(hint: String?, prompt: String, mime: String): String {
         val raw = hint?.takeIf { it.isNotBlank() } ?: prompt.lineSequence().firstOrNull().orEmpty().take(24)
         val safe = Attachments.safeName(raw).ifBlank { "image" }

@@ -65,17 +65,17 @@ data class SlackMessage(
     val files: List<SlackFile> = emptyList(),
 )
 
-/** The event type of @robot in the channel; the converted [SlackMessage.channelType] is also recorded as it, separate from the private message ("im"). */
+/** Event types of @Robots in the channel; The converted [SlackMessage.channelType] is also written as it, separated from the private message ("im"). */
 const val SLACK_MENTION = "app_mention"
 
 /**
- * A message in a private message (Socket event or an item in conversations.history) is converted into [SlackMessage]:
- * Only ordinary messages and messages with files are recognized. Subtypes such as those sent by robots and edited and deleted are not accepted. Both sources have the same set of rules.
+ * A message in a private message (a Socket event or a conversations.history) is converted to [SlackMessage]:
+ * Only accepts regular messages and messages with files; bot-sent or edited deletion subtypes are not accepted. Two ways of origin, same set of rules.
  */
 internal fun slackImMessageOf(json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String): SlackMessage? =
     slackMessageOf(json, event, channelId, eventId, teamId)
 
-/** The rules of [slackImMessageOf], the event type and the recorded conversation type are interchangeable (see [SLACK_MENTION] for @robot events in the channel). */
+/** [slackImMessageOf] rules, event types, and recorded session types can be swapped (events for @Robots in channels can be found in [[[SLACK_MENTION]). */
 internal fun slackMessageOf(
     json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String,
     type: String = "message", channelType: String = "im",
@@ -102,7 +102,7 @@ internal fun slackMessageOf(
     )
 }
 
-/** Slack is in numerical order of ts ("seconds. microseconds". */
+/** Slack's ts("seconds. microseconds" are ranked in numerical order. */
 fun slackTsAfter(ts: String, other: String): Boolean =
     (ts.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) > (other.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
 
@@ -118,7 +118,7 @@ class SlackAuthException(
 
 class SlackSocketDisabledException(message: String) : IOException(message)
 
-/** Slack Web API. [http] is constructed by the caller according to the proxy settings (see SlackRuntime), and the client is not built here. */
+/** Slack Web API。 [http] is constructed by the caller according to proxy settings (see SlackRuntime), but does not build the client yourself. */
 class SlackApi(
     private val http: OkHttpClient,
     private val baseUrl: String = DEFAULT_BASE_URL,
@@ -155,7 +155,7 @@ class SlackApi(
             val payload = buildJsonObject {
                 put("channel", channelId)
                 put("text", chunk)
-                // When you cut them, each one of them is attached to the same message line, so that the next few do not fall to the top of the channel
+                // When splitting into several threads, each thread is placed in the same message column, preventing the next few from falling to the top of the channel
                 if (!threadTs.isNullOrBlank()) {
                     put("thread_ts", threadTs)
                 }
@@ -172,9 +172,9 @@ class SlackApi(
     }
 
     /**
-     * The messages after [oldestTs] in the private message [channelId] (excluding it) are sorted by time from oldest to newest. Rely on it to make up for missed messages while offline.
-     * The interface can provide at most [limit] items at a time, from new to old; when there are more (`has_more`), the ts of the oldest item on this page will be regarded as `latest` and then scroll forward
-     * (The time boundary does not include the self), turn until there is no more. Take it first and then hand it over to the caller from oldest to newest. Tasks are sent in the order sent by the user.
+     * Private messages after [[oldestTs] in [channelId] (excluding them), arranged in order of time from oldest to newest. Messages missed during offline periods rely on it to fill in.
+     * Interfaces can be given at most [limit] at a time, from newest to oldest; When there are more (`has_more`) on this page, treat the oldest 'ts' on this page as `latest` and continue scrolling forward
+     * (Time boundaries do not include that one), scroll until there are no more. After retrieving the tasks first, they are handed over to the caller in order of old, and tasks start in the order the user sends them.
      */
     suspend fun historyAfter(rawBotToken: String, channelId: String, oldestTs: String, limit: Int = 100): List<SlackMessage> =
         withContext(Dispatchers.IO) {
@@ -198,13 +198,13 @@ class SlackApi(
                 if (messages != null) {
                     collected += messages.mapNotNull { (it as? JsonObject)?.let { e -> slackImMessageOf(json, e, channelId, eventId = null, teamId = "") } }
                 }
-                // No more, no more, no more ts on this page, that's all
+                // If there are no more or no TS on this page that can serve as boundaries, that's it
                 val oldest = messages?.mapNotNull { (it as? JsonObject)?.get("ts")?.jsonPrimitive?.contentOrNull }
                     ?.minWithOrNull(compareBy<String> { it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO })
                 if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true || oldest == null) break
                 val previous = latest
                 latest = oldest
-                // The border has to go forward; stop without moving forward. Don't let the cycle stop
+                // The boundary must move forward; If you don't move forward, stop and don't let the cycle stop
                 if (previous != null && !slackTsAfter(previous, oldest)) break
             }
             collected.filter { slackTsAfter(it.ts, oldestTs) }.sortedBy { it.ts.toBigDecimalOrNull() }
@@ -225,7 +225,7 @@ class SlackApi(
         bytes: ByteArray,
         fileName: String,
         caption: String = "",
-        /** Send to this message column when there is a value (the same value as the text thread_ts). */
+        /** If there is a value, it is sent to this message column (the same value as the text thread_ts). */
         threadTs: String? = null,
     ) = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawBotToken)
@@ -342,7 +342,7 @@ class SlackApi(
         const val APPS_PORTAL_URL = "https://api.slack.com/apps"
         const val MAX_MESSAGE_CHARS = 3900
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
-        /** The token is rejected, revoked, expired, or the account/workspace is deactivated: retrying will not work and requires rebinding. */
+        /** If the token is rejected, revoked, expired, or the account/workspace is deactivated: retrying won't work, so you need to rebind it. */
         val AUTH_ERRORS = setOf(
             "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive",
             "team_disabled",

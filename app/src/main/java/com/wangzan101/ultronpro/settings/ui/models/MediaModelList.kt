@@ -36,21 +36,21 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
 /**
- * List shared by picture and video model pages: Those who can do this among the received service providers are grouped together, and the models in the group can be selected directly.
- * Model name outside the last line of manual fill list;The selected line on the right is "Try the painting." / "Try to create.",It's written on this button.,The reason for failure is written down in that line.
+ * Shared list on the image and video model pages: For those with accepted service providers who can do this, each person forms a group, and models within the group are directly selected.
+ * The last line is filled in with the model name outside the list; The selected line to the right is "Trial Drawing / Trial Generation," and the result is written on this button, with the reason for failure written below that line.
  */
 internal class MediaGroup(
     val id: String,
     val name: String,
-    /** Models listed directly; if the selected model is not in it, it will be filled in by the caller. */
+    /** Directly listed models; If the selected model is not inside, the caller will add it. */
     val models: List<String>,
-    /** Example of hand-filling a line. */
+    /** Example of hand-filled one-line. */
     val example: String,
-    /** The service previously added separately on the picture/video page: leave a line under the group and delete it. */
+    /** Services previously added separately on picture/video pages: Leave a line under the group for deletion. */
     val onDelete: (() -> Unit)? = null,
 )
 
-/** The words on the button: when not trying, when trying. */
+/** Words on the button: not during the test, during the test. */
 internal class MediaTryCopy(val idle: String, val running: String, val deleteService: String)
 
 @Composable
@@ -62,7 +62,7 @@ internal fun MediaModelGroups(
     test: MediaTest,
     onTest: () -> Unit,
     copy: MediaTryCopy,
-    /** If you haven’t tried it yet, write a sentence below the selected line (Video: Accounting fees, how many minutes it will take). */
+    /** If you haven't tried it, write a sentence below the selected line (Video: Accounting fees, how many minutes does it take). */
     idleNote: String? = null,
 ) {
     groups.forEach { g ->
@@ -101,7 +101,7 @@ internal fun MediaModelGroups(
     }
 }
 
-/** Select the "tried" on the right of the row: The result is written on the button. [stoppable] is still lit (stopping) when trying. */
+/** Select the "Try" button to the right of that line: the result will be written on the button. [stoppable] When trying it, you can still tap (stop). */
 @Composable
 internal fun MediaTryPill(test: MediaTest, idle: String, running: String, onTest: () -> Unit, stoppable: Boolean = false, tag: String = "media-try") {
     val c = UltronProTheme.colors
@@ -130,7 +130,7 @@ internal fun MediaTryPill(test: MediaTest, idle: String, running: String, onTest
 }
 
 /**
- * At the bottom of the page: a family that does nothing without a "can do it, not answer it" starts with a line "add service provider" (opens the directory, sifts the matter).
+ * At the bottom of the page: when a company that can do something but hasn't taken a contract, first list the few "can do it, haven't taken yet" first, and always end with a line saying "Add service provider" (open the directory and filter by this item).
  */
 @Composable
 internal fun MediaAddProvider(

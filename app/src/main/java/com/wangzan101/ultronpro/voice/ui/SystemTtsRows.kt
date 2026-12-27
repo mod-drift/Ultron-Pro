@@ -30,29 +30,29 @@ import java.util.Locale
 
 /**
  * Change the engine used for system reading: first write the engine into the directory, and then clear the timbre back to the default (the timbre name is only valid in one engine);
- * Rechecks the current engine to keep the same engine and sound color when writing fails.
+ * The engine and sounds remain intact when writing fails. Re-selects the current engine's sound.
  */
 internal fun chooseSystemTtsEngine(tts: TtsSelectionController, settings: VoiceSettings, engine: String): Boolean {
     val changed = try {
         tts.setSystemEngine(engine)
     } catch (e: Exception) {
-        // Directory cannot read, cannot write (VoiceCatalogStore.commit check) or system not read: nothing changed
+        // The catalog cannot be read or written (check VoiceCatalogStore.commit) or the system reading is not registered: nothing is changed.
         return false
     }
     if (changed) settings.setVoice("")
     return changed
 }
 
-/** The text of each item in the engine panel: the engine with the same name is followed by the package name, so you can tell which one it is. */
+/** The text of each item in the engine panel: the engine with the same name is followed by the package name to distinguish which one it is. */
 internal fun engineLabels(engines: List<SystemTtsEngineInfo>): Map<String, String> {
     val duplicated = engines.groupBy { it.label }.filterValues { it.size > 1 }.keys
     return engines.associate { it.packageName to if (it.label in duplicated) "${it.label} (${it.packageName})" else it.label }
 }
 
 /**
- * The "engine" "sonic" lines are read in the built-in system
- * The lines and panels only identify the names given by the public interface and do not treat any manufacturer's engine specifically.
- * When [onAudition] is given, each item in the tone panel has an audition button; playback calls the caller, and when the panel is turned off, adjust [onVoicesClosed] to stop it.
+ * There are two lines of "Engine" and "Tone" read by the built-in system. The engine column is the speech synthesis engine registered on the mobile phone, and the tone column is the installed tone of the selected engine.
+ * All are checked in the background, and only "default" is given when not found. Rows and panels only recognize the names given by the public interface, and do not treat any manufacturer's engine in any special way.
+ * When [onAudition] is given, each item in the tone panel has a listening button; playback calls the caller, and when the panel is turned off, adjust [onVoicesClosed] to stop it.
  */
 @Composable
 internal fun SystemTtsRows(

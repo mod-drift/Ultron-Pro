@@ -4,7 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** Isolate floating layer touches during self-injected gestures; counting and [isolate] callbacks are only used in the main thread. */
+/** Isolate floating layer touch during self-injection gestures; Counts and [isolate] callbacks are only used on the main thread. */
 internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
     private var depth = 0
     val isolated: Boolean get() = depth > 0
@@ -15,7 +15,7 @@ internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
         try {
             withContext(Dispatchers.Main.immediate) {
                 depth++
-                // Returns the callable thread may be cancelled immediately because of error; the finally must be restored in pairs from the time of the modification.
+                // When returning a calling thread, errors may be immediately thrown due to cancellation; From the start of the count modification, it must be restored in pairs by finally .
                 entered = true
                 if (depth == 1) isolate(true)
             }
@@ -24,14 +24,14 @@ internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
             failure = t
             throw t
         } finally {
-            // The unincorporated line that was cancelled when the main line was lined up cannot be reduced by the count of other gestures.
+            // If the queue is canceled while waiting for the main thread, it does not enter quarantine and cannot be counted by other gestures.
             if (entered) try {
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
                     depth = (depth - 1).coerceAtLeast(0)
                     if (depth == 0) isolate(false)
                 }
             } catch (restoration: Throwable) {
-                // The clean-up failure cannot cover the cancellation or the opening of the window to isolate the original error.
+                // Cleanup failures cannot override cancel or gesture or window isolation errors.
                 val original = failure
                 if (original == null) throw restoration
                 if (original !== restoration) original.addSuppressed(restoration)
@@ -40,7 +40,7 @@ internal class InjectedGestures(private val isolate: (Boolean) -> Unit) {
     }
 }
 
-/** Try to update each window; throw the first error after all is completed, and other errors are appended to avoid a bad window blocking subsequent recovery. */
+/** Each window attempts to update; After finishing everything, throw the first error and append the remaining errors to avoid a bad window blocking subsequent recovery. */
 internal fun <T> forEachGestureWindow(windows: List<T>, update: (T) -> Unit) {
     var failure: Throwable? = null
     for (window in windows) {

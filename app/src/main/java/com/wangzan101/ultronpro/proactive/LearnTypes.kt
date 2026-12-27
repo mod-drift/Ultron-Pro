@@ -13,25 +13,25 @@ import com.wangzan101.ultronpro.core.proactive.TopicPoolData
 
 enum class LearnStatus {
     Off,
-    /** Induction is on, but the active ability is not guarding. */
+    /** Summary is open, but the initiative is not guarded. */
     Paused,
     NoModel,
     NeedsConsent,
     Locked,
-    /** There is a task running, wait for it to end. */
+    /** There are tasks running, waiting for them to end. */
     Busy,
     BudgetUsedUp,
-    /** The topic pool cannot be read (the keystore is temporarily unavailable, etc.): Do not send, wait until something happens next time and try again. */
+    /** If the topic pool can't be read (like the key database being temporarily unavailable), don't send it, try again next time something happens. */
     StoreUnavailable,
-    /** To be summarized, but no App has expired yet; or the previous batch has not been summarized and is parked (see [LearnTuning.FAILURE_HOLD_MS]). */
+    /** Some need to be summarized, but no app has expired yet; Or the previous batch was not summarized and is currently at a standstill (see [LearnTuning.FAILURE_HOLD_MS]). */
     Waiting,
     Sending,
     Idle,
 }
 
 /**
- * The count of an App (only in memory, without any content): how many items were accepted, how many items were summarized, how many batches were sent, how many batches failed, how many items were recognized, and how many items were lost based on reasons;
- * How many contacts are recognized and how many are lost according to reasons (calculated separately from topics).
+ * The count of an app (only in memory, containing no content): how many items were accepted, how many were summarized, how many batches were issued, how many failed batches, how many were admitted, and how many were lost based on reason;
+ * Contacts categorized and recognized a few, and lost a few according to reason (counting separately from the topic).
  */
 data class LearnFeed(
     val captured: Int = 0,
@@ -47,7 +47,7 @@ data class LearnFeed(
     val contactDroppedTotal: Int get() = contactDropped.values.sum()
 }
 
-/** Contacts give the page the image: who is there, and there are several (only a few) in the "No more" page. */
+/** The contact page looks like: who they are, and how many are in the "No longer recorded" section (only the number of contacts). */
 data class ContactsView(val contacts: List<ObservedContact> = emptyList(), val blocked: Int = 0)
 
 data class LearnState(
@@ -56,95 +56,95 @@ data class LearnState(
     val pending: Int = 0,
     val lastDistilledAtMs: Long? = null,
     val feed: Map<String, LearnFeed> = emptyMap(),
-    /** The notification log now contains several paragraphs of the notification (0 when "the message is summarized" closed). */
+    /** The notification log now retains several original text paragraphs ('Summary of Daily News' is 0 when closed). */
     val journal: Int = 0,
-    /** The original text of the notice is from App (only the name of the package): the App that has not yet been summed up must be removed by itself, see "Embrace from it". */
+    /** The original text of the saved notifications is from which apps (only the package name): Apps that haven't been summarized yet should also be able to be cleared individually, see "Clear from it." */
     val journalApps: Set<String> = emptySet(),
 )
 
-/** Click on a segmented summary on the page to see which instructions it is written according to ([LearnRunner.rawFor]). */
+/** On the page, click on a sentence to summarize the sentences in sections and see which notices are written according to ([LearnRunner.rawFor]). */
 sealed interface RawNotices {
-    /** The few paragraphs that still exist (maybe there is no paragraph at all: the retention period has passed, or it has been cleared). */
+    /** The remaining sections (maybe none at all: either past the retention period or erased). */
     data class Found(val entries: List<NoticeEntry>) : RawNotices
-    /** The switch or "message of the day" is closed: the original notice was deleted. */
+    /** Main switch or "Daily News Summary" turned off: the original notification text will be deleted at that time. */
     data object Off : RawNotices
-    /** The blogger says that the government is not going to read it at this time (storage, application access). */
+    /** At this point, it can't be read (storage, 'app access' can't be read). */
     data object Unavailable : RawNotices
 }
 
 /**
- * Where to place the topic pool and how to read and write it: officially use [TopicPoolFile] and test it in memory. Reading, writing, and deletion errors are all thrown and caught by [LearnRunner].
+ * Where to place the topic pool and how to read and write: Officially use [TopicPoolFile], tested in memory. Errors in read, write, and delete are all thrown and caught by [LearnRunner].
  */
 interface TopicPoolStore {
     fun load(): TopicPoolData
     fun save(data: TopicPoolData)
-    /** Delete old files that were saved when they cannot be read: if the user deletes something, there may still be copies in the invisible copies. */
+    /** Delete old files saved when unreadable: If the user deletes something, the invisible copies may still exist. */
     fun dropBroken()
-    /** The whole text was deleted (document, temporary, old files that were saved) and could not be read when it was empty. */
+    /** Delete entire files (documents, temporary files, old files saved separately): Even if you can't read "Clear All," you can still clear them. */
     fun wipe()
 }
 
 /**
- * Where to put contacts and how to read and write them: Officially use [ContactPoolFile]. Separate from the topic pool: if the contact cannot be read, it will not delay the summary of topics.
- * There is no need to wait for the topic pool to operate on contacts on the page. The converse is not true: this batch will not be sent when the topic pool cannot be read (the contacts are based on the same request).
+ * Where to place contacts and how to read and write: Formally use [ContactPoolFile]. Separate from topic pools: contacts can't read it without delaying topic summarization,
+ * Actions on contacts on the page don't have to wait for the topic pool. Conversely, if not true: if the topic pool cannot be read, the batch will not be published (the contact is linked to the same request).
  */
 interface ContactPoolStore {
     fun load(): ContactPoolData
     fun save(data: ContactPoolData)
-    /** Same as [TopicPoolStore.dropBroken]. */
+    /** and [TopicPoolStore.dropBroken]. */
     fun dropBroken()
-    /** Same as [TopicPoolStore.wipe]. */
+    /** and [TopicPoolStore.wipe]. */
     fun wipe()
 }
 
 /**
- * Where to put the notification log (original text of the notification, see [NoticeJournal]): Officially use [NoticeJournalFile]. If it is read out, it is not null; errors in reading, writing, and deletion are all thrown and caught by [LearnRunner].
+ * Where to place the notification log (original text of the notice, see [NoticeJournal]): Formally use [NoticeJournalFile]. Reads as null; Errors in read, write, and delete are all thrown and caught by [LearnRunner].
  */
 interface NoticeJournalStore {
     fun load(): NoticeJournalData?
     fun save(data: NoticeJournalData)
-    /** Delete the entire copy; it can also be deleted even if it cannot be read. */
+    /** Delete the entire one; If you can't read it, you can also delete it. */
     fun wipe()
 }
 
-/** Where to put the sentences collected by summarizing the news of the day: officially use [DigestFile]. None of them are empty when read; errors in reading, writing, and deletion are all thrown and caught by [LearnRunner]. */
+/** Where to put the sentences accumulated in the day's news summary: formally use [DigestFile]. Reading it is not empty; Errors in read, write, and delete are all thrown and caught by [LearnRunner]. */
 interface DigestStore {
     fun load(): DigestData
     fun save(data: DigestData)
-    /** Delete the entire copy; it can also be deleted even if it cannot be read. */
+    /** Delete the entire one; If you can't read it, you can also delete it. */
     fun wipe()
 }
 
 /**
- * The deletions that have not yet been set down: the user will delete them (closure the "sensitive inference" and delete them, remove a single subject or contact person from a App, one sentence, a summary of a particular week or another)
- * At that time, the copy could not be read, or it was deleted but not saved. Write it down: when you can read it, do it again when you start it next time, and then cross it out after saving it.
- * If you do not remember, you're missing the file, you're missing the process, you're still old in the document, and you're coming back with the deleted thing next time.
+ * Deletion of unfinished entries: Users want to delete (disable "Sensitive Inference" and delete, clear out a specific app, delete a single topic or contact, a sentence, or a summary of a certain day, week, or month),
+ * At that time, I couldn't read that copy, or I deleted it but didn't save it. Write it down: when you can read it, redo it the next time you start it, and only cross it out after saving it.
+ * If you don't remember it, you delete it but don't save it, the process disappears again, the files are still old, and the deleted items will come back the next time you start up.
  *
- * Officially use [ProactivePrefs] (the process is still remembered even if the process is gone). Inside is the package name (to clear this App), and a symbol starting with a colon (there will be no colon in the package name):
- * [LearnRunner.PURGE_SENSITIVE], and those that are simply deleted (only numbers, days, no content; the numbers of topics and sentences are random,
- *Contacts are hashes calculated from app and session names - the preference file is not encrypted and this item will sit there for a while before being saved). Remember this as your best effort:
- * If the save disk cannot be written, it is probably because the storage is full, and then the preferences may not be written.
+ * Formally use [ProactivePrefs] (remember even if the process is gone). Inside are the package name (which removes this app) and a colon starting with a symbol (the package name does not contain a colon):
+ * [LearnRunner.PURGE_SENSITIVE], as well as those that were simply deleted (only number, date, no content; The numbering of topics and sentences is random,
+ * Contacts are hashes calculated from the app and session name—preferred files are not encrypted and will stay in there for a while before being saved). Writing this is doing your best:
+ * If you can't write to the storage disk, it's probably full, and at that time, preferences probably won't be able to write as well.
  *
- * The two copies of topics and contacts are arranged in the order they are written down (the order of traversing the collection is the order). When making up, do it in this order: with the same topic name,
- * The goal of the merger must be to be achieved before the step of the merger exists. This is to be achieved by saving it together.
+ * The topic and contact files are arranged in the order they were recorded (the order of the set's traversal is the order). When re-editing, follow this order: under the same topic name,
+ * "Delete" and "merge with another" are later calculations, and the merge target must exist before the merge step. Implementation should store both sequences together.
  */
 interface LearnPurges {
-    /** For topics that have not yet been placed in the topic pool, please follow the order noted. */
+    /** If you haven't settled on the topic pool yet, note the order of your entries. */
     var topicPurges: Set<String>
-    /** For contacts that have not yet been placed, follow the order noted down. */
+    /** If the contact hasn't placed a deal yet, click the order of the entries. */
     var contactPurges: Set<String>
 
     /**
-     * The same mark is recorded at the end of both the topic and the contact (both copies must be changed once merged). Formal implementation ([ProactivePrefs]) once placed:
-     * If you write it in two parts, only half of it will be recorded if there is no progress in the middle. When you make up for it, the topics will be merged and the links in the contacts will not be kept up.
-     * The default writing method here is divided into two times (contact the person first), and is only used for avatars in tests.
+     * The same mark should be marked at the end of both the topic and contact (both copies must be changed when merging at once). Official implementation ([ProactivePrefs]) One-time order:
+     * If you write in two separate sessions, the intermediate process is missing and only half is recorded; when reworking, the topic merges and the contact link doesn't keep up.
+     * The default usage here is divided into two sets (contact the person first), only for substitutes in testing.
      */
     fun addToTopicsAndContacts(mark: String) {
         contactPurges = contactPurges - mark + mark
         topicPurges = topicPurges - mark + mark
     }
-    /** Sentences for segmented summarization and summarization at all levels that have not yet been finalized. */
+    /** Sentences with segmented summaries and those not yet settled in various levels of summarization. */
     var digestPurges: Set<String>
-    /** The notification is not yet available: the App package name, and the symbol "the number of segments of a certain notice key" (Hashi and time only). */
+    /** For notifications not yet in the original text: remove the entire original app package name and the "segments of a certain notification key or sequence" (only the key's hash and time). */
     var journalPurges: Set<String>
 }

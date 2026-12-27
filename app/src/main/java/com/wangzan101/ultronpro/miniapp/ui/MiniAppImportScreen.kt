@@ -40,8 +40,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Import page (design draft §12.2): The small application given by others is first shown here - name, description, what data is recorded, what it can do (networking, AI, hand over to ULTRON-PRO,
- * Scripts, read notices, data sources (all first closed), original text given to ULTRON-PRO, data and bar numbers, size of package - user point "add" only.
+ * Import page (design draft §12.2): The small application given by others is first shown here - name, description, what data is recorded, and what it can do (networking, AI, hand over to ULTRON-PRO,
+ * Scripts, read notifications), data sources (always turn them off first), the original text of the target sent to ULTRON-PRO, whether it contains data and the number of items, and the size of the package - the user clicks "Add" to install it.
  * Reading packages and checking data are all in the background; the list check does not list problems out of time and cannot be added.
  */
 @Composable
@@ -61,7 +61,7 @@ internal fun MiniAppImportScreen(
         } catch (e: Exception) {
             Result.failure(e)
         }
-        // The interface only says the broad categories of reasons, and the English details are in the log
+        // The interface only shows the broad categories of reasons, and the English details are left in the log.
         value?.exceptionOrNull()?.let { UltronProLog.w(TAG, "package not readable", it) }
     }
     var busy by remember { mutableStateOf(false) }
@@ -155,7 +155,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
         GroupLabel(stringResource(R.string.miniapp_import_section_feeds))
         GroupCard {
             m.feeds.forEachIndexed { i, f ->
-                // Destination is posted in the original text without rewriting: The user will give it to ULTRON-PRO
+                // The text of the target is as published without any rewriting: what the user sees is what will be given to ULTRON-PRO
                 ListRow(null, f.title, describe(f, emptyList()), first = i == 0, detail = f.goal ?: f.on.notification?.match)
             }
         }
@@ -178,7 +178,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
             is DataCheck.Unusable -> stringResource(R.string.miniapp_import_data_unusable, stringResource(dataReason(d.problem)))
         }
         ListRow(null, data, titleColor = if (p.data is DataCheck.Unusable) c.bad else Color.Unspecified)
-        // The old values that are not right (mostly from the structural changes) are clear: a few empty, a few skips
+        // Let’s first explain the old values that don’t match (mostly left behind by changing the structure): leave a few blank and skip a few.
         (p.data as? DataCheck.Usable)?.let { d ->
             if (d.nulled > 0) ListRow(null, stringResource(R.string.miniapp_import_data_nulled, d.nulled), titleColor = c.warn)
             if (d.skipped > 0) ListRow(null, stringResource(R.string.miniapp_import_data_skipped, d.skipped), titleColor = c.warn)
@@ -188,7 +188,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
 
 private const val TAG = "MiniAppImport"
 
-/** A sentence that people will see when the package cannot be read: According to the broad categories of reasons, it means that it cannot be read when there is an error in reading the file itself (not a problem with the package). */
+/** A sentence that people will read when the package cannot be read: According to the broad categories of reasons, it means that the file cannot be read when there is an error in reading the file itself (not a problem with the package). */
 @Composable
 private fun unreadable(e: Throwable?): String {
     val p = (e as? PackageException)?.problem
@@ -203,7 +203,7 @@ private fun unreadable(e: Throwable?): String {
     return stringResource(R.string.miniapp_import_unreadable, stringResource(why))
 }
 
-/** The reason why the data cannot be used is expressed in the local language. */
+/** The reason why the data is unavailable is expressed in the local language. */
 private fun dataReason(p: DataProblem): Int = when (p) {
     DataProblem.Unreadable -> R.string.miniapp_import_data_why_unreadable
     DataProblem.Damaged -> R.string.miniapp_import_data_why_damaged

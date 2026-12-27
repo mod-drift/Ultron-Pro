@@ -27,10 +27,10 @@ import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.web.WebTakeoverActivity
 
 /**
- * Webtakeover Interface:Main Screen Full Screen,Top one.UltronPro Waiting for you.:<Reason>& And Buttons,Here we go.**Same.** WebView(Move from the backstage host.)。
- * The mission took over: "I'm done with it" "I'm done with it" "cancelled"; the system returned key = put it on first (the task is still waiting for the takeover, the notification is still in place).
- * Set page login: Only " finished " returns the key to be switched off.
- * When the takeover ends ([WebHandover.end]), the interface closes itself and the view is returned to the background host.
+ * Web control interface: main screen full screen, top with a "ULTRON-PRO waiting for you:" button and **<Reason>same** WebView (moved from the backend host).
+ * Task takeover: "Handled," "I finished it myself," "Cancel task"; System return key = Leave it alone (task still waiting to take over, notification still exists).
+ * Settings page login: only "Done"; turn off the back button directly.
+ * When takeover ends ([WebHandover.end]), the interface closes automatically, and the view returns to the background host.
  */
 open class WebTakeoverPage : Activity() {
     private var session: WebHandover.Session? = null
@@ -46,7 +46,7 @@ open class WebTakeoverPage : Activity() {
         }
     }
 
-    // Anjo 12 and previously used to include the language selected in App; 13 up system self-set
+    // For Android 12 and before, the language selected in the App is applied; from Android 13 onwards, the system can apply it by itself.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -67,13 +67,13 @@ open class WebTakeoverPage : Activity() {
             addView(header(s), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(container, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         })
-        // The same WebView: is removed from the backstage host and placed in this interface
+        // Same WebView: Removed from the backend host and placed in the main interface
         val view = s.tab.view
         (view.parent as? ViewGroup)?.removeView(view)
         container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         view.requestFocus()
         ticker.post(recordPage)
-        // Takeover ended elsewhere (notification button, timeout, cancellation): turn off this interface, view is released by WebHandover
+        // Takeover ends elsewhere (notification button, timeout, cancel): Close this interface, and the view is returned by WebHandover
         scope.launch {
             WebHandover.session.collect { now -> if (now !== s) leave() }
         }
@@ -123,7 +123,7 @@ open class WebTakeoverPage : Activity() {
         s.onAction(action)
     }
 
-    // Each touch (press) and key per user on the page is recorded once; dot-top button does not count
+    // Users record every touch (press) and key press on the page once each; Tapping the top button does not count
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         val s = session
         if (s != null && ev.actionMasked == MotionEvent.ACTION_DOWN && ::container.isInitialized) {
@@ -139,7 +139,7 @@ open class WebTakeoverPage : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** System return key: task takeover = leave first; setting page login = turn off. */
+    /** System return key: Task takeover = set aside for now; Settings page login = Close. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         val s = session ?: return super.onBackPressed()
@@ -162,9 +162,9 @@ open class WebTakeoverPage : Activity() {
     override fun onDestroy() {
         ticker.removeCallbacks(recordPage)
         scope.cancel()
-        // View cannot be destroyed with this interface: remove it first and put back by WebHandover
+        // Views cannot be destroyed with this interface: remove them first, then WebHandover returns them to the background host
         if (::container.isInitialized) container.removeAllViews()
-        // Interface was cut off and taken over not yet finished: task takeover was done "first " , setting page login ended directly
+        // The interface was crossed out but the takeover was not yet finished: task takeover was handled as "set aside," and logging into the settings page ended immediately
         session?.let { s ->
             if (WebHandover.session.value === s && isFinishing && !isChangingConfigurations) {
                 if (s.loginMode) WebHandover.end() else s.onAction(WebHandover.Action.PutAside)

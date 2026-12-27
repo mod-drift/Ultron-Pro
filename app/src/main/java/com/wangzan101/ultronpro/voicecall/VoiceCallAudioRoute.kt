@@ -8,17 +8,17 @@ import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Voice call voice devices. Speaker outside; Earpiece/Wired/Bluetooth is a "secret audio device" (sound is not playing). */
+/** The sound-producing device for voice calls. Speaker; Earpiece/Wired/Bluetooth are all "private listening devices" (the sound is not played externally). */
 enum class RouteDevice { Speaker, Earpiece, Wired, Bluetooth }
 
 /**
- * Hands-free routing decision-making, pure functions, all combinations testable.
+ * Hands-free routing decisions, pure functions, fully testable.
  *
- * Strategy, three-state [speakerRequested]:
- * - `true` (the user wants to be hands-free): Use the speaker when you are present, and return it to privacy when not present.
+ * Strategy, three states [speakerRequested]:
+ * - `true` (User needs to be hands-free): Use the speaker when present, and return to private mode when not present.
  * - `false` (User turns off hands-free): Optimal privacy - wired > Bluetooth > earpiece, only leave speaker (tablet form) if no private device is available.
  * - `null` (not yet expressed, automatic): Wired > Bluetooth > Speaker - the plugged-in headset is almost always the one that the user has just connected and takes over directly;
- * No one is listening to the assistant, so the earpiece is automatically skipped.
+ * No one is listening to the assistant, so it automatically skips the earpiece.
  * The decision itself has nothing to do with the SDK: [sdkInt] is only shunted at the landing layer (API 31+ setCommunicationDevice, following speakerphone switch),
  * Parameters are retained in the signature so that the call site does not have to write a separate branch.
  */
@@ -38,17 +38,17 @@ fun chooseRoute(available: List<RouteDevice>, sdkInt: Int, speakerRequested: Boo
 }
 
 /**
- * Hands-free routing for calls: Put the [chooseRoute] decision on the system audio.
+ * Call hands-free routing: Put [chooseRoute] decisions down to system audio.
  *
  * - API 31+: Only select targets from system communication devices ([AudioManager.availableCommunicationDevices]), setCommunicationDevice selects accurately;
- * USB accessories, etc. in the media output are not legal communication devices and will be rejected by the system if selected. Hang up clearCommunicationDevice to restore default.
+ * USB accessories in the media output are not legal communication devices and will be rejected by the system if selected. Hang up clearCommunicationDevice to restore default.
  * - API 29–30: speakerphone switch (the selection of private device is automatically completed by the system according to the connection status); hang up and restore the switch state before the call.
  * - The selected state always reads the actual communication device of the system ([route] only reflects the system reading and does not record its own intention).
- * - AudioDeviceCallback hot swap: re-determined and applied when devices are added or removed; API 31+ also has communication device change monitoring and synchronization system reselection.
- * Monitor with session generation, and the callbacks left by the old session after reopening will be ignored directly.
+ * - AudioDeviceCallback hot-swappable: re-determined and applied when devices are added or removed; API 31+ also has communication device change monitoring and synchronization system reselection.
+ * Monitoring has session generation, and callbacks left over from old sessions after reopening are ignored.
  *
- * Assembly sequence: first let the call audio implementation enter MODE_IN_COMMUNICATION([VoiceCallAudio.requestCallAudio]), and then [begin];
- * Hangs up the [end] route and then abandonCallAudio exit mode. This class does not touch audio mode and focus (this is the VoiceCallAudio domain).
+ * Assembly sequence: First let the call audio implementation enter MODE_IN_COMMUNICATION([VoiceCallAudio.requestCallAudio]), then [begin];
+ * After hanging up, [end] first restore the route, and then abandonCallAudio to exit the mode. This class doesn't touch audio mode and focus (that's the domain of VoiceCallAudio).
  */
 // isSpeakerphoneOn/isWiredHeadsetOn/isBluetoothScoOn has been deprecated, but they are the only implementation path for API 29–30, 31+ do not go here
 @Suppress("DEPRECATION")
@@ -57,12 +57,12 @@ class VoiceCallAudioRoute(context: Context) {
     private val manager = appContext.getSystemService(AudioManager::class.java)
 
     private val _route = MutableStateFlow(RouteDevice.Speaker)
-    /** The sound-producing device currently in force, the actual state of the reading system, is not "the state we want". */
+    /** The currently effective sound device reads the actual status of the system, which is not "the status we want". */
     val route: StateFlow<RouteDevice> = _route
 
     private val lock = Any()
     private var active = false
-    private var speakerRequested: Boolean? = null // No statement: Auto-plugged headphones to take over or out (see chooseRoute)
+    private var speakerRequested: Boolean? = null // No statement: Automatic - the plugged-in headset takes over, otherwise it is played (see chooseRoute)
     private var legacySpeakerBefore = false
 
     /** API 31+: Whether explicit communication device coverage has been successfully set for this call; if the rejection fails, the old coverage will be cleared accordingly. */
@@ -74,7 +74,7 @@ class VoiceCallAudioRoute(context: Context) {
     /** Whether the hot-swap callback is successfully registered; if it fails, end will not pick up an unmounted listener. */
     private var hotPlugRegistered = false
 
-    /** API 31+ communication device change monitoring; the handle will be recorded only after successful registration. */
+    /** API 31+ communication device change monitoring; the handle is recorded only after successful registration. */
     private var commListener: AudioManager.OnCommunicationDeviceChangedListener? = null
 
     private val hotPlug = object : AudioDeviceCallback() {
@@ -82,7 +82,7 @@ class VoiceCallAudioRoute(context: Context) {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
     }
 
-    /** Call start: take over routing and register hot plug and communication device change monitoring. Can be called repeatedly (idempotent); [speaker] is only given by the hands-free switch on the interface. */
+    /** Call start: Take over routing and register hot plug and communication device change monitoring. Repeatable call (idempotent); [speaker] is only given by the hands-free switch on the interface. */
     fun begin(speaker: Boolean? = null) {
         synchronized(lock) {
             if (!active) {
@@ -90,12 +90,12 @@ class VoiceCallAudioRoute(context: Context) {
                 val gen = ++sessionGen
                 explicitOverride = false
                 legacySpeakerBefore = manager.isSpeakerphoneOn
-                // System listening registrations may be out of order, so don't break through the main thread's status collector; registration failures are only less retraces, and routers are routinely down
+                // The system monitoring registration may throw an exception, so do not break through the status collector of the main thread; registration failure only means that there is no callback, and the routing is implemented as usual
                 hotPlugRegistered = runCatching {
                     manager.registerAudioDeviceCallback(hotPlug, null)
                 }.isSuccess
                 if (Build.VERSION.SDK_INT >= 31) {
-                    // Only read back and publish when the system selects its communications equipment, without re-decisions, to avoid fighting with the user /; old-generation calls are ignored
+                    // When the system changes the selection of communication equipment, it only reads back the release and does not make new decisions to avoid fighting with the user/system's choice; the callbacks of the old generation are directly ignored.
                     val listener = AudioManager.OnCommunicationDeviceChangedListener { device ->
                         synchronized(lock) {
                             if (!active || gen != sessionGen) return@synchronized
@@ -123,7 +123,7 @@ class VoiceCallAudioRoute(context: Context) {
     fun end() {
         synchronized(lock) {
             if (!active) return
-            // Thermal plug-in to / communications equipment that is late after the first false:end is returned immediately and never selected again
+            // After setting false:end first, the late hot-plug/communication device callback will return immediately and the device will never be selected again.
             active = false
             sessionGen++
             explicitOverride = false
@@ -147,7 +147,7 @@ class VoiceCallAudioRoute(context: Context) {
         }
     }
 
-    /** After hot plugging or external routing change: Re-decision, application, and flush the actual selected status of the system into [route]. */
+    /** After hot plugging or external routing change: Re-decision, application, and flash the actual selected state of the system into [route]. */
     private fun refresh() {
         val decision = synchronized(lock) {
             if (!active) return
@@ -160,15 +160,15 @@ class VoiceCallAudioRoute(context: Context) {
     private fun applyLocked(desired: RouteDevice, available: List<RouteDevice>) {
         if (Build.VERSION.SDK_INT >= 31) {
             if (routeOf(manager.communicationDevice) != desired) {
-                // Targeting only from system communication equipment: USB attachments, etc., which are not legitimate in media output, are denied to setCommunicationDevice
+                // Only find targets from system communication devices: USB accessories in the media output are not legal communication devices and will be rejected if they are handed over to setCommunicationDevice.
                 val target = manager.availableCommunicationDevices.firstOrNull { routeOf(it) == desired }
-                // The device may be removed or the system rejected: throw IllegalArgumentException and not fall
+                // The device may be unplugged between enumeration and setting, or the system may reject the selection: even if an IllegalArgumentException is thrown, it will not crash.
                 val selected = target != null && runCatching { manager.setCommunicationDevice(target) }.getOrDefault(false)
                 synchronized(lock) {
                     if (selected) {
                         explicitOverride = true
                     } else if (explicitOverride) {
-                        // Previous visible coverage, this rejection: clear old cover to the system default, not to leave it on the wrong device
+                        // I have set explicit override before, but refused this time: clear the old overlay and leave it to the system default, don't leave it on the wrong device
                         if (runCatching { manager.clearCommunicationDevice() }.isSuccess) explicitOverride = false
                     }
                 }
@@ -198,7 +198,7 @@ class VoiceCallAudioRoute(context: Context) {
         }
     }
 
-    /** Devices that can participate in decision-making: API 31+ only recognizes system communication devices; API 29–30 uses all media output (the behavior remains unchanged). */
+    /** Devices that can participate in decision-making: API 31+ only recognizes system communication devices; API 29–30 uses all media output (behavior unchanged). */
     private fun availableDevices(): List<RouteDevice> =
         if (Build.VERSION.SDK_INT >= 31) {
             manager.availableCommunicationDevices.mapNotNull { routeOf(it) }.distinct()

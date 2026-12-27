@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Assembly of the conversation page [ChatViewModel]: connect the task center, conversation records, voice, attachments, front desk (including its brain and title), etc.
+ * Assembly of the dialogue page [ChatViewModel]: Connect the task center, dialogue records, voice, attachments, front desk (including its brain and title), etc.
  * Create a copy from [UltronProApp.chat] and follow the process.
  */
 internal fun chatViewModel(app: UltronProApp): ChatViewModel = with(app) {
@@ -45,7 +45,7 @@ internal fun chatViewModel(app: UltronProApp): ChatViewModel = with(app) {
                 override fun withdrawSteer(conversationId: String, messageId: String) = taskState.run(conversationId)?.withdrawSteer(messageId) ?: false
                 override fun show(conversationId: String) = taskState.show(conversationId)
 
-                // The next moment, the dialogue was changed to the number of the mission: then the conversation was cut, or the mission was changed, and the action was not on another mission
+                // The moment you press it, it changes to the number of the dialogue task: if you switch to the dialogue or change the task, the action will not fall on other tasks.
                 private fun key(conversationId: String) = taskState.run(conversationId)?.key
                 override fun cancelIn(conversationId: String) { key(conversationId)?.let { TaskService.cancel(app, it) } }
                 override fun resumeIn(conversationId: String) { key(conversationId)?.let { TaskService.resume(app, it) } }
@@ -61,24 +61,24 @@ internal fun chatViewModel(app: UltronProApp): ChatViewModel = with(app) {
             },
             conversations,
             mainModels = com.wangzan101.ultronpro.chat.ui.ProviderMainModelCatalog(providers),
-            // The next line in this conversation is an answer, when the master returns
+            // When you are waiting for the host to reply during a call, the next sentence in the conversation is the reply.
             ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
             followUps = followUpQueue.changes,
             appLabel = { ConfirmationNotifier.appLabel(app, it) },
-            // Opens on virtual screens or with an in-house browser: drawings are visible (no screens are available only)
+            // Only if an app has been opened on the virtual screen or the built-in browser is being used: picture-in-picture can be viewed (those with only a blank screen are not counted)
             screenOpen = tasks.previewOpen
                 .stateIn(appScope, SharingStarted.Eagerly, tasks.agentAppShown.value || tasks.webScreenOpen.value),
             endedRunId = taskState.endedRunId,
-            // Take its own mission in dialogue, not the one that's going to serve the outside world
+            // Take its own task according to the conversation, and do not need to serve the external one (that is another task displayed in parallel)
             liveRunId = { taskState.run(it)?.runId?.value },
             endedRunIds = taskState.endedRunIds,
             shownTask = taskState.shownTask,
             activeConversations = taskState.activeConversations,
-            // The one that you see (see TaskRun.shownGoal): The Run of the data source shows its name, the condition check shows the conditions in the original text, and the other shows goal
+            // The sentence for people to see (see TaskRun.shownGoal): the Run of the data source displays its name, the condition check displays the original text of the condition, and the other displays the goal
             runGoal = { taskState.run(it)?.shownGoal },
             runState = { taskState.run(it)?.state },
             runStage = { taskState.run(it)?.takeoverStage },
-            // The source of the mission-by-mission memory at the time of the run (only once in a few steps of the running record); the completed reading of the running record
+            // The source of the task you remember during the run (the summary of the running record is only written every few steps); the completed reading running record
             runOrigin = { id ->
                 taskState.runs.value.firstOrNull { it.runId.value == id }?.provenance?.origin
                     ?.takeIf { it != com.wangzan101.ultronpro.core.run.RunOrigin.Ui }?.name?.lowercase()
@@ -87,7 +87,7 @@ internal fun chatViewModel(app: UltronProApp): ChatViewModel = with(app) {
             runNotes = memory.notes,
             learning = AppLearningActions(app, memory),
             memoryItems = memory.items(),
-            // Attachment to dialogue working area without operational environment ready: attachment button if equipment supports
+            // Attachments enter the workspace of the conversation, and the running environment does not need to be prepared: if the device supports it, just give the attachment button
             sandboxReady = SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
                 .stateIn(appScope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
             sharedFiles = taskState.sharedFiles,
@@ -114,7 +114,7 @@ internal fun chatViewModel(app: UltronProApp): ChatViewModel = with(app) {
             keptPage = pageKeeper.page,
             closeKept = { pageKeeper.close(com.wangzan101.ultronpro.core.cap.web.KeptPageClose.User) },
             branchWorkspace = AndroidBranchWorkspace(app),
-            // After the title, insert the "segment" after the current interface language; short the source title too long, and keep the suffix
+            // Add the "branch" suffix of the current interface language after the title; if the source title is too long, truncate it first and leave the suffix
             branchTitle = { base -> ChatCopy.branchTitle(base, tr(R.string.chat_branch_title_suffix)) },
             sharedDrafts = sharedDrafts,
             sharedDraftUri = { attachment ->
@@ -143,13 +143,13 @@ internal fun chatViewModel(app: UltronProApp): ChatViewModel = with(app) {
                 projectDeleter.delete(pid)
             },
             workspaceResolver = workspaceResolver,
-            // Chat to the front desk: share this session with the front desk and the account book; and when you don't have a thinker model, null, send it to guide you to setting
+            // Chat in the front desk: share the front desk and ledger of this conversation with the call; when there is no thinking model, it is null, and it will guide you to set it up when sending it.
             desk = com.wangzan101.ultronpro.chat.ui.DeskChatDeps(
                 desk = { id -> desks.desk(id) },
                 executor = { id, words -> desks.executor(id, words) },
                 brain = { id, mainOverride -> com.wangzan101.ultronpro.frontdesk.textDeskBrain(app, id, mainOverride) },
                 title = { id, first -> com.wangzan101.ultronpro.frontdesk.titleDeskConversation(app, id, first) },
-                // Share with external portals: one line of conversations in the same session
+                // Shared with external entrance: same conversation and one reply queue
                 turns = deskTurns,
             ),
         )

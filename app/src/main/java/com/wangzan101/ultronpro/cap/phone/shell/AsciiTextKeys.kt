@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.cap.phone.shell
 
-/** Synchronizes the results of keyboard injection with the ASCII range; control characters may trigger other actions in the editor and are not entered as text. */
+/** Synchronize keyboard injection results and ASCII range; Control characters may trigger other actions in the editor and are not input as text. */
 internal object AsciiTextKeys {
     const val NOT_SENT = 0
     const val DISPATCHED = 1

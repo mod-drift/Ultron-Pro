@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.learn.replay
 import com.wangzan101.ultronpro.core.miniapp.PageValues
 
 /**
- * Take parameters from between the fixed literal fragments of the template and keep the complete original text (including the blanks at the beginning and end of the parameters). Only accept the only way to divide it.
- * No semantic rewriting is performed; complex/ambiguous templates are restored to the model, and both paths are verified by RouteMatcher.validated.
+ * Retrieve parameters from fixed literal fragments of the template, preserving the full original text (including spaces at the beginning and end of the parameter). Only the unique division is accepted.
+ * No semantic rewriting; Complex/ambiguity templates are submitted to restore the model, and both paths have been validated by RouteMatcher.validated.
  */
 internal object RouteSlots {
     private val SLOT = Regex("\\{(\\d+)\\}")
@@ -13,20 +13,20 @@ internal object RouteSlots {
     private const val MAX_SEARCH = 128
 
     fun extract(route: Route, said: String): List<String>? {
-        // Word and template by original word ratio (deleting tags for small application page values, see PageValues)
+        // Both the original language and template are based on the original character ratio (remove the tags for the small app page value, see PageValues)
         val goal = PageValues.plain(said)
         val template = PageValues.plain(route.template)
         if (goal.length > MAX_CHARS || template.length > MAX_CHARS || route.slots !in 0..MAX_SLOTS) return null
         val holes = SLOT.findAll(template).toList()
         val ids = holes.map { it.groupValues[1].toIntOrNull() ?: return null }
-        // The recorder is numbered in order of operation, not necessarily in order of original language; the template that repeats or lacks the numbering is not guessed.
+        // Recorders are numbered in order of operation, not necessarily in the original voice order; Duplicate or missing templates do not guess.
         if (ids.sorted() != (1..route.slots).toList()) return null
         val parts = SLOT.split(template)
         if (holes.isEmpty()) return emptyList<String>().takeIf {
             goal.filterNot(Char::isWhitespace) == parts.single().filterNot(Char::isWhitespace)
         }
-        // Parameter boundaries match the original fixed text and cannot be deleted before indentation or end-line replacement is lost.
-        // The blanks of the fixed segment are different and return models without any guess as to which blanks are parameters.
+        // Parameter boundaries match the original fixed text; you cannot delete the space first and then discard indentation or trailing line breaks.
+        // If the whitespace of a fixed fragment is written differently, submit it to the restore model; do not guess which blanks belong to the parameters.
         if (!goal.startsWith(parts.first())) return null
         if (parts.drop(1).dropLast(1).any(String::isBlank)) return null
         val slots = MutableList(route.slots) { "" }

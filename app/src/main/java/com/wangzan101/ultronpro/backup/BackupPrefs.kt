@@ -32,11 +32,11 @@ import javax.xml.transform.stream.StreamResult
  * Values are base64 of [KeyCipher] output (12-byte IV + ciphertext + GCM tag), written with
  * either java.util.Base64 or android.util.Base64.NO_WRAP, which share the same alphabet.
  *
- * This is the only registration table of ciphertext keys in shared_prefs: the real secret is written in [SECRET_KEYS], and the items changed to plaintext are derived from [PlainData.PREFS].
- * If you add a new storage that uses cipher to write prefs but it is not registered, BackupAliasRegistryTest will fail.
+ * This is the unique registration table for ciphertext keys in shared_prefs: the real secret is written in [SECRET_KEYS], and the plaintext entries are derived from [PlainData.PREFS].
+ * If you add a storage with cipher to write prefs but it doesn't register, BackupAliasRegistryTest will fail.
  */
 object BackupPrefs {
-    /** Value shape: The whole value is a secret or a JSON object, each of which is a secret (e.g. "service id → Key"). */
+    /** Value shape: The entire value is a piece of ciphertext or a JSON object, where each value is a piece of ciphertext (e.g., "service id → Key"). */
     enum class Shape { WHOLE, JSON_MAP }
 
     sealed interface EncryptedPrefKey {
@@ -53,7 +53,7 @@ object BackupPrefs {
         }
     }
 
-    /** Secret encrypted with keystore key: prefs filename -> ciphertext key within. */
+    /** Secret encrypted with a keystore key: prefs filename -> where the ciphertext key. */
     private val SECRET_KEYS: Map<String, List<EncryptedPrefKey>> = mapOf(
         "${FeatureFlags.PREFS}.xml" to listOf(
             EncryptedPrefKey.Exact("speech_doubao_credentials_encrypted", "ultronpro-speech-keys"),
@@ -90,7 +90,7 @@ object BackupPrefs {
 
     private val mapJson = Json
 
-    /** The value of [Shape.JSON_MAP]: converted item by item; items that cannot be converted (old ciphertext that cannot be decoded) are removed and recorded as [dropped]. null if the entire segment is not a JSON object. */
+    /** Value of [Shape.JSON_MAP]: Item-by-item conversion; Remove the unconvertible items (old ciphertexts that cannot be solved) and record them as [dropped]. Null if the entire segment is not a JSON object. */
     private fun mapValues(value: String, dropped: MutableList<String>, convert: (String) -> String?): String? {
         val obj = runCatching { mapJson.parseToJsonElement(value).jsonObject }.getOrNull() ?: return null
         val out = buildMap {

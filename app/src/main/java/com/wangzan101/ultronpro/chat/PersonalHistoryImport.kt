@@ -6,9 +6,9 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * After the personal assistant is retired, its long-term main dialogue (`files/personal/main-v1.json`) is moved to a normal dialogue in the sidebar, with the original text still there.
- * Take a look at it every time you start it: move the old files as soon as they are there (the same goes for restoring the old backup), clean up the old master dialogue and playback after the move, and keep the recovery copy.
- * The conversation number follows [CONVERSATION_ID]. It was this conversation that was previously opened as a notification and memory source for the personal assistant.
+ * After the personal assistant was retired, its long-term main dialogue (`files/personal/main-v1.json`) was moved to a normal dialogue in the side column, with the original text still there.
+ * Take a look at it every time you start it: move the old files as soon as they are there (the same goes for restoring the old backup), clean up the old master session and playback after the move, and keep the recovery copy.
+ * The conversation number continues to be [CONVERSATION_ID], and it was this conversation that was previously opened as a notification or memory source for the personal assistant.
  */
 object PersonalHistoryImport {
     const val CONVERSATION_ID = "personal-main"
@@ -18,7 +18,7 @@ object PersonalHistoryImport {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Returns true if moved. Old files that cannot be read are kept as they are and are not deleted. */
+    /** Moved returns true. Old files that cannot be read are kept as they are and are not deleted. */
     fun run(filesDir: File, store: ConversationStore, title: String): Boolean {
         val dir = File(filesDir, "personal")
         val file = File(dir, "main-v1.json").takeIf { it.isFile } ?: File(dir, "main-v1.json.bak").takeIf { it.isFile }
@@ -37,10 +37,10 @@ object PersonalHistoryImport {
 
     private fun cleanReplays(dir: File) {
         File(dir, "replays").deleteRecursively()
-        dir.delete() // Only remove empty directories and keep files such as main-v1.json.unreadable-*, which are stored in the old version.
+        dir.delete() // Only delete empty directories and keep main-v1.json.unreadable-* and other files saved in the old version.
     }
 
-    /** Each sentence of the user opens, followed by the assistant ' s reply (including the task result) to the answer in the round; no user ' s response is in the front row and goes into the first round. */
+    /** Each sentence of the user starts a round, and the assistant's reply (including task results) that follows is continued in this round of answers; the first reply without the user's words enters the first round. */
     internal fun turns(messages: List<Message>): List<Turn> {
         val out = mutableListOf<Turn>()
         val lead = mutableListOf<String>()

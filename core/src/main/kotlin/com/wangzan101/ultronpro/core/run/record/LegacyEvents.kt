@@ -12,9 +12,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The renamed events in the old running records should be changed to the current writing before reading (only changed during reading, the file will not be moved):
- * - screen_text (element text given to the model by screen reading) → observed: an observation read, the place is the site or App at that time, numbered 0;
- * - screen_saved (save the next frame of screen reading) → media.
+ * For events renamed in the old runtime record, replace them with the current format before reading (only change during read, the file remains unchanged):
+ * - screen_text (the element text handed over to the model by reading the screen) → observed: an observation read at the site or app at that time, numbered 0;
+ * - screen_saved (save one frame of screen reading) → media.
  */
 internal object LegacyEvents {
     fun upgrade(e: JsonElement): JsonElement {
@@ -27,7 +27,7 @@ internal object LegacyEvents {
                 put("kind", ObsKind.Read.wire)
                 val site = o.scalar("site")
                 val app = o.scalar("app")
-                // Back then, the website called the station, the phone called the App
+                // Back then, websites reported sites, and mobile phones reported apps
                 (site?.let { PlaceKind.Site to it } ?: app?.let { PlaceKind.App to it })?.let { (k, n) ->
                     put("place", buildJsonObject { put("kind", k.wire); put("name", n) })
                     put("source", if (k == PlaceKind.Site) "web" else "phone")

@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.STANDARD_PROFILE_ID
 
-// Telephones run: voice files, voice selection and auditions
+// Phone runtime: voice files, call voice selection and audition
 fun CallRuntime.activeVoiceProfile(): CallVoiceProfile {
     val config = settings.state.value
     if (standardCalls) {
@@ -38,9 +38,9 @@ fun CallRuntime.activeVoiceProfile(): CallVoiceProfile {
 }
 
 /**
- * Voice-to-mouth (AI telephones, microphones on the mission page) is a proof of real-time voice. Voice-to-voice file from [CallRuntime.activeVoiceProfile] after moving to directory
- * The number is the model number in the directory, which is not found in the old archive (there is only the [CallVoiceProfile.DEFAULT_ID] before migration), and there will always be no credentials according to the old path.
- * After migrating, fetch it according to the model actually selected by the phone, which is the same path as the main call (the section where the credentials are fetched in `CallWorkRun.kt`); if not migrating, still read the [profile] in the old archive.
+ * "Voice Handover Task" (AI Phone › Microphone on the task page) connects the credentials for real-time voice. After the voice is moved to the directory, the file given by [CallRuntime.activeVoiceProfile]
+ * The number is the model number in the directory, which is not found in the old archives (there is only the [CallVoiceProfile.DEFAULT_ID] category before migration), and there will always be no credentials according to the old path.
+ * If it is moved, it will be retrieved according to the model actually selected by the phone, which is the same path as the main call (the section where the credentials are obtained in `CallWorkRun.kt`); if it is not moved, the [profile] in the old archive will still be read.
  */
 internal fun briefingCredentials(
     migrated: Boolean,
@@ -49,7 +49,7 @@ internal fun briefingCredentials(
     catalog: () -> VolcRealtimeCredentials?,
 ): VolcRealtimeCredentials? {
     if (!migrated) return legacy(profile.id)
-    // Throw VoiceModelError: harvest when the model is not selected in the directory
+    // When no model is selected in the directory, a VoiceModelError: null result is thrown, and the interface still prompts to configure it first.
     return try { catalog() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 }
 
@@ -116,8 +116,8 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
 }
 
 /**
- * Real-time voice for migration-based phone selection:[ref] Yes null Follow voice call.,Or the phone will be used alone. [ref](It's a phone-specific sound. [speaker])。
- * Credential mirroring is synchronized by directory; changing models does not affect automatic answering.
+ * After migration, select the real-time voice for the phone: [ref] is null and follows "Voice Call", otherwise the phone is used alone [ref] (can have phone-specific tone [speaker]).
+ * Credential mirroring is synchronized by the directory; changing the model does not affect automatic answering.
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {
     if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
@@ -194,7 +194,7 @@ suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain 
         realtimeController.markConnectionTested(ref, false)
         publish()
         val result = try {
-            val session = provider.connect(CallVoiceProfile(), VolcRealtimeCredentials(), "Connection test. Do not generate voice.")
+            val session = provider.connect(CallVoiceProfile(), VolcRealtimeCredentials(), "Connection test. Don't generate speech.")
             session.close()
             realtimeController.markConnectionTested(ref, true)
             if (realtimeController.callCurrent() == ref) publish()
@@ -216,7 +216,7 @@ suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain 
     voiceProfiles.markConnectionTested(id, false)
     publish()
     try {
-        val session = realtimeProvider().connect(profile, credentials, "Connection test. Do not generate voice.")
+        val session = realtimeProvider().connect(profile, credentials, "Connection test. Don't generate speech.")
         session.close()
         voiceProfiles.markConnectionTested(id, true)
         if (settings.state.value.activeVoiceProfileId == id) publish()

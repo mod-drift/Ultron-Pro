@@ -3,9 +3,9 @@ package com.wangzan101.ultronpro.core.device.adb
 import java.math.BigInteger
 
 /**
- * Point operations on edwards25519 (extended homogeneous coordinates X:Y:Z:T, x=X/Z, y=Y/Z, xy=T/Z), the formula and encoding are according to RFC 8032 §5.1.
- * Only used for SPAKE2 during pairing: only a few scalar multiplications are performed for each pairing, BigInteger is fast enough; constant time is not pursued,
- * Because the private key is one-time use, the pairing code is already visible in the LAN dialog box.
+ * Point operations on the edwards25519 (extended homogeneous coordinates X:Y:Z:T, x=X/Z, y=Y/Z, xy=T/Z), formulas and encodings according to RFC 8032 §5.1.
+ * Only for pairing SPAKE2: only a few scalar multiplications per pairing, BigInteger is fast enough; Do not pursue constant time,
+ * Because the private key is one-time, the pairing code is already visible in the LAN dialog box.
  */
 internal class EdPoint private constructor(
     private val x: BigInteger,
@@ -40,13 +40,13 @@ internal class EdPoint private constructor(
         return acc
     }
 
-    /** Affine coordinates (x, y), all within [0, p). */
+    /** affine coordinates (x, y), all within [0, p). */
     fun affine(): Pair<BigInteger, BigInteger> {
         val zi = z.mod(P).modInverse(P)
         return (x * zi).mod(P) to (y * zi).mod(P)
     }
 
-    /** 32 bytes: y is little endian, and the highest bit is the parity of x. */
+    /** 32 bytes: y endian, with the highest bit placing the odd and even of x. */
     fun encode(): ByteArray {
         val zi = z.mod(P).modInverse(P)
         val ax = x * zi % P
@@ -62,10 +62,10 @@ internal class EdPoint private constructor(
     override fun hashCode(): Int = encode().contentHashCode()
 
     companion object {
-        // No need for BigInteger.TWO: Android 13 only has this field. Android 12 throws NoSuchFieldError as soon as the class is loaded, and the entire process crashes during pairing.
+        // No need for BigInteger.TWO: This field only exists on Android 13; on Android 12, classes throw NoSuchFieldError as soon as they load, causing the entire process to crash during pairing
         private val TWO = BigInteger.valueOf(2)
         val P: BigInteger = TWO.pow(255) - BigInteger.valueOf(19)
-        /** The order of the prime order subgroup. */
+        /** The order of subgroups of prime order. */
         val L: BigInteger = TWO.pow(252) + BigInteger("27742317777372353535851937790883648493")
         private val D: BigInteger = (BigInteger.valueOf(-121665) * BigInteger.valueOf(121666).modInverse(P)).mod(P)
         private val D2 = D * TWO % P
@@ -77,7 +77,7 @@ internal class EdPoint private constructor(
             decode(hex("5866666666666666666666666666666666666666666666666666666666666666")),
         )
 
-        /** RFC 8032 §5.1.3; returns null when not on the curve or the encoding is not standardized. */
+        /** RFC 8032 §5.1.3; Returns null when not on a curve or when encoding is improper. */
         fun decode(bytes: ByteArray): EdPoint? {
             if (bytes.size != 32) return null
             val raw = bytes.copyOf()

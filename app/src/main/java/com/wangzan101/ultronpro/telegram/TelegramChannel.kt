@@ -117,7 +117,7 @@ class TelegramChannel(
         store.pending().forEach { pending ->
             if (!current(account, input)) return@withLock null
             if (!store.accepts(pending.peer, account)) {
-                // The switch is off, and this side is not taking it: just like Discord, Slack. Keep it, every time you're in the room, you don't get a personal letter
+                // Group chat switch is off, this side no longer accepts: just like Discord or Slack, confirm discard. Keep it, and every roundup will lead to early leave here, and you won't even get private messages
                 store.acknowledge(pending.messageId, account)
                 return@forEach
             }
@@ -127,7 +127,7 @@ class TelegramChannel(
         val updates = receiveUpdates(account, input, buffered.isNotEmpty(), timeoutSeconds) ?: return@withLock null
         if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
 
-        // The photo album message behind the page is blocked by a page break. The normal message on the same page is handled as usual, and the album section is left on the next page.
+        // When the page is full, the following album messages may be blocked by pagination. Normal messages on the same page are handled as usual, while the album section is left for the next page.
         val pageFull = updates.size >= TelegramApi.MAX_UPDATE_PAGE_SIZE
         val ready = if (pageFull) updates.filterNot { isAlbumUpdate(it) }
             else (buffered + updates).distinctBy { it.updateId }
@@ -146,7 +146,7 @@ class TelegramChannel(
             val parts = if (groupId == null) {
                 listOf(message)
             } else {
-                // Several pictures in a photo album are several messages, and they are processed together as one
+                // A few photos in a single album are several messages, and when combined, they are treated as one piece
                 val key = message.chat.id to groupId
                 if (!processedAlbums.add(key)) continue
                 albums.getValue(key).sortedBy { it.messageId }
@@ -159,8 +159,8 @@ class TelegramChannel(
     }
 
     /**
-     * When you have an album, give subsequent pictures a little time to arrive, general messages may be interspersed between them.
-     * After the page is full, the caller saves the progress first and then pulls it from the next offset.
+     * When there is an album, leave a little arrival time for subsequent images; ordinary messages may be interspersed between them.
+     * After the page is full, the caller saves the progress first, then pulls it from the next offset.
      */
     private suspend fun receiveUpdates(
         account: TelegramAccount,
@@ -177,7 +177,7 @@ class TelegramChannel(
         repeat(ALBUM_SETTLE_ROUNDS) {
             delay(ALBUM_SETTLE_MS)
             if (!current(account, input)) return null
-            // Retrieve with the same offset: not pre-identify those updates that have not been given the task, re-transmitting update_id to re-load
+            // Retake with the same offset: don't pre-confirm updates that haven't been assigned to the task; resend them back with update_id to remove duplicates
             val more = api.getUpdatesCancellable(account.botToken, offset, timeout)
             if (!current(account, input)) return null
             val known = updates.mapTo(mutableSetOf()) { it.updateId }
@@ -189,13 +189,13 @@ class TelegramChannel(
         return updates
     }
 
-    /** Only look at whether it is a photo album; whether to accept it or not is determined by [processIncoming]. There is no need to write another set of access rules here. */
+    /** Just check if it's an album; Whether to accept is determined uniformly by [processIncoming]; no separate set of admission rules is written here. */
     private fun isAlbumUpdate(update: TelegramUpdate): Boolean = update.message?.mediaGroupId != null
 
     /**
-     * One message, or one photo album ([parts] is several messages in the same photo album): The entire group only registers one message and starts one task.
- * When there are items in the group that cannot be collected (videos and files), only one reminder will be registered for each of those items, and the photos will still work as usual.
-     * Returning false indicates that the receiving status has changed and this round will no longer be processed (incoming updates are not confirmed and will be reserved for next time).
+     * A single message, or a single album ([parts] refers to several entries in the same album): the entire group only registers one item, assigns only one task.
+ * When the group mixes in unavailable (videos, files), each of those few only registers one prompt, and the photo continues as usual.
+     * Returning false means the reception status has changed, and this round will not be processed further (incoming updates are not confirmed and reserved for next update).
      */
     private suspend fun processIncoming(
         parts: List<TelegramMessage>,
@@ -219,7 +219,7 @@ class TelegramChannel(
                 body = userText
             }
             "group", "supergroup" -> {
-                // Only @ULTRON-PRO or ULTRON-PRO messages are recognized in the group; no other messages are left behind or answered
+                // Only recognize @ULTRON-PRO or reply to ULTRON-PRO messages in the group; No other news is placed on the plate or replied
                 body = ChannelGroupMentions.extractTelegramGroupText(userText, account.botUsername,
                     isReplyToBot = parts.any { it.replyToMessage?.from?.id == account.botId }) ?: return true
                 if (ChannelGroupMentions.isBareMention(body,
@@ -233,8 +233,8 @@ class TelegramChannel(
         val rawText = composePromptText(body, quotedText)
         val askId = inbox.inputAskId(peer.threadId)
         val directImages = parts.mapNotNull { directImageOf(it) }
-        // The same album can be mixed with photographs and videos
-        // (Otherwise, one video will cause the entire group of photos to be judged as unsupported), and they will each reply with a prompt; the photo and the entire group of captions (written on each item) will be combined into one task as usual.
+        // The same album can be mixed with photos and videos. When there are photos in the group, those without pictures and with other attachments are not involved in judging whether they can be accepted
+        // (Otherwise, a single video would make the entire photo set unsupported), and each would reply with a prompt; Combine the photo and the entire set of captions (written on any line) as usual to create a task
         val unsupportedParts = if (directImages.isEmpty()) emptyList() else
             parts.filter { directImageOf(it) == null && it.hasNonImageAttachment() }
         val kept = if (unsupportedParts.isEmpty()) parts else
@@ -305,7 +305,7 @@ class TelegramChannel(
         return true
     }
 
-    /** [body] is the section after removing @ULTRON-PRO in the group; when quoting other people’s news, add that section after it. */
+    /** [body] is the section after removing @ULTRON-PRO from the group; When quoting someone else's news, the segment follows after. */
     private fun composePromptText(body: String, quoted: String?): String =
         if (quoted.isNullOrBlank()) body else if (body.isBlank()) quoted else "$body\n\n[Quoted: $quoted]"
 
@@ -332,7 +332,7 @@ class TelegramChannel(
         return DownloadTelegramImage(doc.fileId, if (ext == "jpeg") "jpg" else ext)
     }
 
-    /** The round back in the crowd, the conversation back to the master's. */
+    /** That round in the group returned to the group, and the private chat returned to the owner's private chat. */
     private fun chatOf(peer: ChannelPeer, account: TelegramAccount): Long = peer.group?.toLong() ?: account.ownerChatId
 
     private fun current(account: TelegramAccount, input: ChannelInputSink) =
@@ -346,9 +346,9 @@ class TelegramChannel(
     companion object {
         const val ID = "telegram"
         private const val TAG = "UltronProTelegram"
-        /** Several items in the photo album arrived almost at the same time. Please wait and see if there are any remaining photos. */
+        /** Several photos from the album arrived almost simultaneously; wait a bit later to see if there are any left. */
         private const val ALBUM_SETTLE_MS = 500L
-        /** Maximum number of re-views: Don’t put off this round for too long if the remaining pictures don’t come. */
+        /** At most, review a few more times: if the remaining cards don't come back, don't drag this round out too long. */
         private const val ALBUM_SETTLE_ROUNDS = 3
     }
 }

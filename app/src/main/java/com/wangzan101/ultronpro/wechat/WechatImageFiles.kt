@@ -47,7 +47,7 @@ internal fun androidWechatImages(context: Context, api: WechatApi, maxBytes: () 
     return StoredWechatImages(
         File(context.cacheDir, "wechat-images"), api::downloadImage, ::prepareWechatImage,
         { thread -> dirs.workspace(WorkspaceResolver.resolveFor(context, thread)) }, dirs.gate, dirs.tree,
-        // Single files remain protocol layers WechatImages.MAX_BYTES (10 MB); workspace spares and individual workspace ceilings in settings
+        // Single file is still protocol layer WechatImages.MAX_BYTES (10 MB); Workspace margin and the individual workspace limit in the settings
         { thread -> sandbox.hasRoom(WorkspaceResolver.resolveFor(context, thread)) },
         { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
         maxBytes,
@@ -65,9 +65,9 @@ internal class StoredWechatImages(
     private val tree: SandboxTree,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** The upper limit of single attachment in the settings, whichever is smaller than the 10 MiB of the protocol ([ChannelImagePolicy]). */
+    /** The limit for single attachments in the settings is smaller than the protocol's 10 MiB ([ChannelImagePolicy]). */
     private val maxBytes: () -> Long = { WechatImages.MAX_BYTES.toLong() },
-    /** The task is given to the user, the address prefix of the document in the dialogue (see KeptFiles); only " downloads " are recognized when not given. */
+    /** The address prefix of the file assigned to the user and placed in the conversation (see KeptFiles); If not provided, it only recognizes saving to "Downloads." */
     private val keptAuthority: String? = null,
 ) : WechatImageFiles {
     override suspend fun receive(peer: ChannelPeer, images: List<WechatImageSource>,

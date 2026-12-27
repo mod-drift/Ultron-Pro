@@ -34,7 +34,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `Question, answer, time`() {
+    fun `Question answer time`() {
         val h = Harness()
         h.transcript.onUser("How's the weather tomorrow?")
         h.now = 2_000L
@@ -64,7 +64,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `The words of the assistant before the user started talking to the empty question wheel.`() {
+    fun `The words of the assistant before the user started talking to the empty question wheel`() {
         val h = Harness()
         h.transcript.onAssistant("Hello, I'm listening")
         assertEquals(listOf(VoiceCallTranscript.Turn("", "Hello, I'm listening", 1_000L)), h.transcript.turns())
@@ -102,7 +102,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `The last round is empty. outcome`() = runTest {
+    fun `The last round is empty outcome`() = runTest {
         val h = Harness()
         h.transcript.onUser("Take the cat to the vaccine")
         h.transcript.onAssistant("Okay, I got it")
@@ -117,7 +117,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `I've been asked all along, and I've been unable to write a word.`() = runTest {
+    fun `I've been asked all along and I've been unable to write a word`() = runTest {
         val h = Harness()
         h.transcript.onUser("Hello? Can you hear me?")
         h.transcript.close()
@@ -125,7 +125,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `The air-challeng doesn't write back.`() = runTest {
+    fun `The air-challeng doesn't write back`() = runTest {
         val h = Harness()
         h.transcript.onAssistant("Hello, I'm listening")
         h.transcript.close()
@@ -175,7 +175,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `I sent the mission to take the task number back on the rotation.,I'll write it without waiting for an answer.`() = runTest {
+    fun `I sent the mission to take the task number back on the rotation I'll write it without waiting for an answer`() = runTest {
         val h = Harness()
         h.transcript.onTask("t0") // Not yet round: Ignore
         h.transcript.onUser("Make me a reservation for tomorrow night")
@@ -189,7 +189,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `I'll write it every time I finish.,Not until it's hung up.,Hang up only last round`() = runTest {
+    fun `I'll write it every time I finish Not until it's hung up Hang up only last round`() = runTest {
         val appended = mutableListOf<String>()
         val transcript = VoiceCallTranscript(
             conversationId = { "conv-9" },
@@ -215,7 +215,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `Every round of the session is marked with this.`() = runTest {
+    fun `Every round of the session is marked with this`() = runTest {
         val h = Harness()
         h.transcript.onUser("What time is it?")
         h.transcript.onAssistant("Nine o'clock")
@@ -224,7 +224,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `Get a call that's not over.,Hanging up the end, cause and no talking.`() = runTest {
+    fun `Get a call that's not over Hanging up the end cause and no talking`() = runTest {
         val recorded = mutableListOf<ConversationCall>()
         var now = 5_000L
         val transcript = VoiceCallTranscript(
@@ -248,7 +248,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `I remember the phone calls without saying a word.,It's marked as silent.`() = runTest {
+    fun `I remember the phone calls without saying a word It's marked as silent`() = runTest {
         val h = Harness()
         h.transcript.onConnected(500L)
         h.transcript.onUser("Hello?") // No, no, no, no, no
@@ -261,7 +261,7 @@ class VoiceCallTranscriptTest {
     }
 
     @Test
-    fun `I don't remember any calls that didn't get through.`() = runTest {
+    fun `I don't remember any calls that didn't get through`() = runTest {
         val h = Harness()
         h.transcript.close()
         assertTrue(h.recorded.isEmpty())

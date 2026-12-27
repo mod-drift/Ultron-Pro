@@ -28,9 +28,9 @@ import java.time.ZoneId
 const val VIEW_USER_SCREEN = "view_user_screen"
 
 /**
- * Look at the screen sent by the user (by number, any in this conversation will work): App, time, words on the screen; if the main model can see the picture, attach a screenshot.
- * When you can't see the picture but you have the model, you can see the screenshot of the model with questions (and the screen is the same image model, but the one that's stored, not the screen at the moment).
- * This is available only for this or previous rounds with user screens.
+ * Then look at the screen sent by the user (by number, any part of this conversation works): App, Moments, text on the screen; When the main model can see the diagram, attach a screenshot,
+ * If you can't see the image but have a model, ask the screenshot of the model (the same model used for screen reading, but only the saved one, not the current screen).
+ * Only available this time or when the user is on screen during previous rounds.
  */
 internal object ViewUserScreen : AgentTool {
     override val verb = Verb.ViewUserScreen
@@ -86,7 +86,7 @@ internal object ViewUserScreen : AgentTool {
         return ToolExecution(content, images = if (sees) listOf(png!!) else emptyList(), observations = listOf(seen))
     }
 
-    /** The characters on the screen are one per line, with the center point in front. */
+    /** The text on the screen is one line per line, with the center point in front. */
     fun textOf(screen: UserScreen): String = screen.lines.joinToString("\n") { "(${it.x},${it.y}) ${it.text}" }
 
     private inline fun <T> read(block: () -> T?): T? =

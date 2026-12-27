@@ -57,10 +57,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Unified input box in the app: light gray background, rounded corners, no stroke; label is above the box, description and error message are below the box.
- * The parameters and order are as follows: OutlinedTextField of Material, the caller can just change the name.
- * When [secret] is true, it is the key/password box: it is displayed as a dot by default, and a small eye ([SecretToggle]) at the end switches to plain text.
- * Use the password keyboard when the keyboard type is not specified (the input method does not remember words).
+ * Unified input boxes within the app: light gray background, rounded corners, no outlining; Labels are above the box, and descriptions and error prompts are below the box.
+ * The parameters and order are as in the Material's OutlinedTextField, and the caller can simply change the name.
+ * [secret] is the key/password box when true: by default displayed as a dot, with a small eye at the end ([SecretToggle]) toggles the plaintext,
+ * If no keyboard type is specified, use a password keypad (input method does not memorize words).
  */
 @Composable
 fun UltronProTextField(
@@ -185,9 +185,9 @@ fun UltronProTextField(
 }
 
 /**
- * The modifiers read by the parent layout (weight, align of Row/Column, align, layoutId of Box...) are only valid for the layer directly measured by the parent layout.
- * Hang to the outer Column; the rest (testTag, focus, height...) are still hung in the input box itself.
- * Otherwise, `Modifier.weight(1f)` will be read as a vertical weight by the inner Column, eating up all the remaining height of the column.
+ * Modifiers read by the parent layout (weight, align for Row/Column, aligns for Box, layoutId...) Only valid for the layer directly measured by the parent layout,
+ * Hang to the outer Column; Others (testTag, focus, height...) As usual, hang it on the input box itself.
+ * Otherwise, `Modifier.weight(1f)` will be read as vertical weights by the inner column, which will consume all remaining heights in the column.
  */
 private fun Modifier.splitParentData(): Pair<Modifier, Modifier> =
     foldIn(Modifier as Modifier to Modifier as Modifier) { (outer, field), e ->
@@ -196,8 +196,8 @@ private fun Modifier.splitParentData(): Pair<Modifier, Modifier> =
     }
 
 /**
- * Key / password input box end-eye: click between the dot and the express. [UltronProTextField] takes it with it
- * Put this button directly in the input box of your own typesetting (underline style, input line in the card), and the status will be recorded by the caller.
+ * Small eyes at the end of key/password input boxes: Tap to toggle between dots and plaintext. [[UltronProTextField] of `secret` comes with it,
+ * The input box you typeset yourself (underline style, input lines on the card) is directly placed on this button, and the status is recorded by the caller.
  */
 @Composable
 fun SecretToggle(revealed: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {

@@ -26,11 +26,11 @@ import com.wangzan101.ultronpro.core.screen.uistate.described
 import com.wangzan101.ultronpro.core.screen.uistate.locatedInfo
 import com.wangzan101.ultronpro.core.screen.uistate.locator
 
-/** Picture viewing tools: only provided if there is a picture viewing model (visual role) in the settings, and it has nothing to do with whether the main model can view pictures. */
+/** Image-viewing tools: only provided if there is a visual-reading model (visual role) in the settings; it has nothing to do with whether the main model can view images. */
 internal class Describe(f: ScreenFamily) : ScreenTool(f, "describe") {
     override val verb = Verb.Describe
     override val risk = Risk.Read
-    // Just look at the diagram model, no-motion interface: take it off when you interject. Read the sentence first
+    // Only ask about the image model, fixed interface: withdraw when the user interrupts, read that sentence first
     override val yieldsToSteer = true
     override val def by lazy { ToolDef(name,
         describe(),

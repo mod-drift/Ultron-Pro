@@ -79,17 +79,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Web port: realize the same set of screen reading and actions as the mobile phone on the current label.
- * Clicks, swipes, typing, and keystrokes are all authentic inputs, and will be verified honestly afterwards. When a tag has a DevTools session, click, press keys, and insert text using its mouse and keyboard (desktop web pages must have real mouse semantics),
- * Native touch and keystrokes of [WebInput] are not available or call fails; scrolling ([scroll]) uses the wheel when the desktop version and the label is displayed, otherwise uses native sliding. Verify:
- * "No change" compares address, page change count and elemental tree fingerprint, so the page is quiet (continuous 500 ms and the main document is not loaded), up to 3 seconds;
- * When the tag has a DevTools session, wait for the requests sent by this action while they are still in progress, for a total of up to 5 seconds ([settle]). If not, settled=false will be recorded in the result;
- * The changed host name is recorded in appSwitched; read back after typing, compare the entire paragraph after folding the blanks, and the password box does not read the value (UNKNOWN).
- * Numbering:snapshotId Like w<Tab>-<n>,Keep page scripts numbered by scrutinizing;The element is the only one in the new tree when it is no longer in place by character, name, location.
- * The label is provided by [currentTab] (the label pool is the current label of the current task after taking over).
- * When the current tag is borrowed (the one the user is looking at on the browser page, see [WebTabPool.attachExternal]): it is not on the web page display, take a screenshot and draw this view directly;
- * Rewind the user ' s double finger to the entire page (numbered coordinates by page); do not roll while you are staying; open the web site and open a new tab and do not replace the user ' s page.
- * Read scripts (web_evaluate_js, site commands) run read-only in the reading world of the current tag, one [ReadScriptRunner] for each tag.
+ * Web port: Enables the same screen reading and actions on the current tab as on the phone.
+ * Clicking, swiping, typing, and keystrokes are all done with real input, with honest verification afterward. Tags include DevTools during sessions, clicking, keypressing, inserting text, and using mouse and keyboard (desktop web pages require real mouse semantics).
+ * Native touch and keys to move [WebInput] when no or if call fails; Scroll ([scroll]) uses the scroll wheel when labels are displayed on the desktop version; otherwise, use native sliding. Verification:
+ * "Has it changed" compare addresses, page change counts, and element tree fingerprints; wait until the page is quiet (500 milliseconds without change and the main document is not loading), up to 3 seconds;
+ * When the tag has DevTools sessions, if the request sent by this action is still in progress, wait for them for a maximum of 5 seconds ([[settle]), and if you can't wait, record settled=false in the results;
+ * Change the hostname and record it in appSwitched; Read back after typing, fold blanks and compare entire paragraphs; do not read values in the password box (UNKNOWN).
+ * Number: snapshotId is shaped like w<Label>-<n>, page scripts retain the numbering table according to the snapshot number; When the element is no longer present, find a unique corresponding person in the new tree by character, name, and position.
+ * Tags are provided by [currentTab] (after the tag pool takes over, it becomes the current tag for the current task).
+ * If the current tag is borrowed (the one the user is viewing on the browser page, see [WebTabPool.attachExternal]): it is not displayed on the webpage; screenshots directly illustrate this view;
+ * Before reading the screen, the user's two fingers can zoom in and out to the entire page (the coordinates of the numbering count as the entire page); Do not roll lightly while pausing while staying; Open the website and create a new tag, but don't replace the user's page.
+ * Read scripts (web_evaluate_js, site commands) run read-only in the current tag reading world, with one [ReadScriptRunner] per tag.
  */
 class WebScreen(
     internal val currentTab: () -> WebTab?,
@@ -97,16 +97,16 @@ class WebScreen(
     internal val clock: () -> Long,
     internal val pool: WebTabPool? = null,
     internal val taskId: String? = null,
-    /** The workspace for downloading and uploading; when empty, the download report is unavailable and the upload report is unavailable. */
+    /** Download and upload workspaces; When empty, download reports are unavailable, and upload reports are unavailable. */
     internal val files: WebFiles? = null,
-    /** The page left in the background at this moment (see [PageKeeper]); the page cannot be left when it is empty, and web_keep_open reports that it is unavailable. */
+    /** The page left in the background at this moment (see [PageKeeper]); If empty, pages cannot be retained; web_keep_open report is unavailable. */
     internal val keptNow: (() -> KeptPage?)? = null,
 ) : WebPort {
-    /** The web port of a task: the current label is taken from the current label of this task in the label pool. */
+    /** Web port of a task: The current tag is taken from the current tag of this task in the tag pool. */
     constructor(pool: WebTabPool, taskId: String, host: WebHost, clock: () -> Long, files: WebFiles? = null, keptNow: (() -> KeptPage?)? = null) :
         this({ pool.current(taskId) }, host, clock, pool, taskId, files, keptNow)
 
-    /** The page that the model should leave after the task ends (web_keep_open): which tag [tabId] is; it is taken by [WebStack.close] when the task ends. */
+    /** The page (web_keep_open) the model should leave after the task ends: [tabId] which label it is; Retrieved by [WebStack.close] at the end of the task. */
     data class KeepMark(val tabId: String, val reason: String)
 
     @Volatile var keepMark: KeepMark? = null
@@ -115,18 +115,18 @@ class WebScreen(
     internal val scripts = WeakHashMap<WebTab, PageScript>()
     internal val readers = WeakHashMap<WebTab, ReadScriptRunner>()
     internal val inputs = WeakHashMap<WebTab, WebInput>()
-    /** Input call timed out session: Input on the background page may be stuck as a whole, and the same session is no longer used for input, so as to avoid waiting for timeout for each action. */
+    /** Input calls timed out sessions: The Input on the backend page may be completely stuck, and the same session is no longer used for input, preventing every action from waiting for a timeout. */
     internal val inputStuck = WeakHashMap<WebTab, CdpSession>()
-    /** DevTools mouse and keyboard rhythm: trajectory, hold duration, key interval, scroll wheel division (see [InputPacing]). */
+    /** DevTools mouse and keyboard rhythm: trajectory, hold duration, key spacing, scroll wheel breaks (see [InputPacing]). */
     internal val pacing = InputPacing.human()
     internal val history = ArrayDeque<Snap>()
     internal var counter = 0
     internal var internalReads = 0
 
     /**
-     * One-time screen reading: elements handed to the model, features used to identify elements, multiples from CSS pixels to view pixels. [key] is the name of the number table in the page.
-     * Numbering is rearranged after element fusion: [pageRefs] is the snapshot number → the number in the page script number table (null means the two are the same),
-     * Only the elements in the accessibility tree are not in it. Use [anchors] to find it through DevTools instead; [backendIds] is the DOM node number that can be matched.
+     * One-time screen read: elements handed to the model, features used for element recognition, CSS pixels multiplied from view pixels. [key] is the name of the numbering table on the page.
+     * Renumbering during element fusion: [pageRefs] is the snapshot number → the number in the page script number table (null means both are the same),
+     * If only accessible trees have elements that are not inside, use [anchors] to find them via DevTools; [backendIds] is the DOM node number that can be matched.
      */
     internal class Snap(
         val id: String,
@@ -144,9 +144,9 @@ class WebScreen(
     }
 
     /**
-     * The result of number parsing: the number table [key] and number [ref] in the page; after relocation, [relocatedTo] is the current name of the retrieved element.
-     * [devtools] is true if the element is known only to the accessibility tree (such as in the cross-origin framework), and [ref] is not in the table of the page script,
-     * The position of the point is [point] (view pixel, null if not in the viewport). If [covered] is true, it means that the hit detection falls on other elements.
+     * Result of numbering parsing: numbering table [key] and numbering [ref]] on the page; After relocation, [relocatedTo] is the current name of the recovered element.
+     * [devtools] means that only the barrier-free tree knows the true element (such as in cross-source frameworks), [ref] is not in the page script table,
+     * The point position is [point] (view pixel, null if not in the viewport), and [covered] is true indicating the hit detection landed on another element.
      */
     internal class Target(
         val key: String,
@@ -174,7 +174,7 @@ class WebScreen(
     @Synchronized
     internal fun input(tab: WebTab) = inputs.getOrPut(tab) { WebInput(tab) }
 
-    /** The page script stops when the page pop-up box hangs: all calls to read the page will report dialog_open immediately, without waiting for timeout. */
+    /** When the page popup is hanging, the page script stops: every call to read the page is immediately dialog_open, no timeout. */
     internal fun dialogGuard(tab: WebTab) {
         if (tab.dialogs.current != null) throw WebDialogOpen(tab.id)
     }
@@ -192,13 +192,13 @@ class WebScreen(
         return snap.snapshot
     }
 
-    /** Read a screen without registering the number: the number in the model ' s hand is not affected. */
+    /** Read one screen without registering the number: The number in the model's hand is not affected. */
     override suspend fun peek(): ScreenSnapshot {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return emptySnapshot(currentTab())
         return read(tab, null, "w${tab.id}-peek", fuse = true).snapshot
     }
 
-    /** The DOM node number (backendNodeId) corresponding to [ref] in this screen; it is null when it is not registered, cannot be matched, or DevTools is not used. */
+    /** The DOM node number (backendNodeId) corresponding to [ref] on this screen; If not registered, mismatched, or not accessed via DevTools, it is null. */
     internal fun backendNodeId(ref: String, snapshotId: String): Int? =
         synchronized(history) { history.firstOrNull { it.id == snapshotId } }?.backendIds?.get(ref)
 
@@ -206,7 +206,7 @@ class WebScreen(
         val tab = currentTab()?.takeIf { !it.crashed && borrowed(it) } ?: return withContext(Dispatchers.IO) { host.latestFramePng() }
         val bmp = viewFrame(tab) ?: return null
         return withContext(Dispatchers.IO) {
-            // You also have to recycle the bitmap when you're out of control
+            // Bitmaps should also be recovered when compression throws exceptions
             try {
                 java.io.ByteArrayOutputStream().use { out ->
                     bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
@@ -230,7 +230,7 @@ class WebScreen(
         )
         val quiet = awaitQuiet(tab, QUIET_MS, CAP_MS)
         val snap = read(tab, null, "w${tab.id}-check").snapshot
-        // Page scripts are not read when the frame is mounted: read screen only (inline with a frame)
+        // If the page script can't be read while the pop-up is hanging, just press the screen read button (which contains the pop-up box) to check
         val facts = if (tab.dialogs.current != null) PageFacts(false, emptyList()) else script(tab).facts()
         val site = snap.packageName
         return WebBarrier.classify(
@@ -256,9 +256,9 @@ class WebScreen(
         awaitQuiet(tab, QUIET_MS, timeoutMs)
     }
 
-    /** The next change of the page (document change count, address, loading, pop-up box), and wait for the same set of signals; when there is no tag, wait for the full time limit. */
+    /** The next page change (document change count, address, loading, pop-up box), and the same set of signals as quiet; Wait time limit without labels. */
     override suspend fun awaitChange(timeoutMs: Long): Boolean {
-        // The page stops when the frame is up. It won't change. The script won't work
+        // When the page pop-up is hanging, the page stops and doesn't change, and the script can't be read
         val tab = currentTab()?.takeIf { !it.crashed && it.dialogs.current == null } ?: run { delay(timeoutMs.coerceAtLeast(0)); return false }
         val s = script(tab)
         val deadline = clock() + timeoutMs
@@ -373,14 +373,14 @@ class WebScreen(
             distance = h * 4 / 10
         }
         val before = s.scrollState(target?.ref, target?.key ?: PageScript.DEFAULT_KEY)
-        // Desktop version and tabs are being shown: roll with mouse wheel in one cell (desktop identity is not touched); otherwise, or slide with original slide when the wheel does not reach
+        // Desktop version with labels displayed: use the mouse wheel to scroll one by one (desktop identity does not reveal touch); Otherwise, or if the scroll wheel cannot be sent, use native sliding
         val wheeled = wheelable(tab) && try {
             cdp(tab, "wheel") {
                 val k = cssScale(tab)
                 mouseWheel(CdpGeometry.toCss(cx, k), CdpGeometry.toCss(cy, k), (if (down) distance else -distance) / k)
             }
         } catch (e: InputUncertain) {
-            // Rolling is not irreversible: do not redo it, keep comparing it
+            // Rolling is not an irreversible action: do not redo it, compare before and after as usual
             true
         }
         if (!wheeled) {
@@ -397,15 +397,15 @@ class WebScreen(
     }
 
     /**
-     * When staying, gently scroll the entire page: there is a page pop-up box, the input method is on, the input box has the focus, and the label is not displayed, it will not scroll.
-     * Use the scroll wheel on the desktop version (the pointer does not move), otherwise use a slow native slide without moving the mouse or clicking.
+     * When paused, gently scroll the entire page: when there is a page pop-up, input method is on, the input box holds focus, and when labels are not displayed, do not scroll.
+     * On desktop, use the scroll wheel (the pointer doesn't move); otherwise, use a slow native slide; No mouse movement, no clicking.
      */
     override suspend fun idleScroll(fraction: Double): Boolean {
-        // The page the user looks at doesn't roll for him
+        // The page the user is looking at doesn't roll for them
         val tab = (ready() as? Ready.Tab)?.tab?.takeIf { !borrowed(it) } ?: return false
         val shown = withContext(Dispatchers.Main) {
             val v = tab.view
-            // WindowInsets.Type is only available since Android 11; earlier systems do not determine the input method, and the other conditions remain the same.
+            // WindowInsets.Type is only available starting from Android 11; Earlier systems did not check the input method; all other conditions remained unchanged.
             val ime = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 v.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
             v.isAttachedToWindow && v.isShown && v.windowVisibility == android.view.View.VISIBLE && !ime
@@ -462,7 +462,7 @@ class WebScreen(
         return verified(tab, p.relocatedTo, DEVTOOLS_UNAVAILABLE) { cdp(tab, "hover") { mouseMove(p.x, p.y) } }
     }
 
-    /** First parse the end point (it will roll it into the viewport), then parse the starting point, and finally measure the end point again; when both ends cannot be in the viewport at the same time (too far apart), report offscreen truthfully. */
+    /** Analyze the endpoint first (it will roll it into the viewport), then analyze the start point, and finally measure the endpoint again; If both ends cannot be in the viewport at the same time (too far apart), truthfully report offscreen. */
     override suspend fun drag(from: WebPoint, to: WebPoint, steps: Int): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
         devtools(tab) ?: return ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
@@ -507,7 +507,7 @@ class WebScreen(
         }
     }
 
-    /** Key combination: When DevTools is available, use its keyboard (the modifier keys are pressed and raised respectively), otherwise the native keys are in modified state. */
+    /** Key combination: When DevTools is present, use its keyboard (modifier keys are pressed and lifted); otherwise, native keys have modifier status. */
     override suspend fun answerDialog(accept: Boolean, text: String?): ActionResult {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return ActionResult.Failed(if (crashedTab() != null) TAB_CRASHED else NO_TAB)
         if (pool?.isLocked(tab.id) == true) return ActionResult.Failed(HANDED_OVER)
@@ -548,7 +548,7 @@ class WebScreen(
 
     override suspend fun listApps(): List<Pair<String, String>> = throw UnsupportedOperationException("the web surface has no apps")
 
-    // ---------- Exclusive to web page ----------
+    // ---------- Web-exclusive ----------
 
     override suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean): PageText {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
@@ -577,7 +577,7 @@ class WebScreen(
         )
     }
 
-    /** web_read_page: The current tab is read according to [digestTab]; when the URL is given, it is read in the temporary background tab and the current tab is not moved. */
+    /** web_read_page: The current tag is read with [digestTab]; When the URL is given, it reads in the temporary backend tab without changing the current tag. */
     override suspend fun read(req: PageRead): PageText {
         if (req.url != null) return readInBackground(req, req.url!!)
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
@@ -588,7 +588,7 @@ class WebScreen(
         return digestTab(tab, req)
     }
 
-    /** Read script: Run read-only in the world of reading on the current real page of the label (see [ReadScriptRunner]); leave one in each label, state, to be called across the line. There is no DevTools session Times devtools_unavailable. */
+    /** Read script: run read-only in the read world of the current tag's real page (see [ReadScriptRunner]); One is reserved for each label, and state is reserved across calls. No DevTools session time devtools_unavailable. */
     override suspend fun evaluate(script: String, timeoutMs: Long, args: JsonObject?): EvalJs {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
         val tab = currentTab() ?: return EvalJs.Failed(NO_TAB, "No web page is open.")
@@ -606,7 +606,7 @@ class WebScreen(
         }
     }
 
-    /** web_script: Run in the isolated world of the real page of the current tag; the action returns to the action path of ULTRON-PRO via [bridge]. No DevTools session times devtools_unavailable. */
+    /** web_script: Run in the isolated world of the current tag's real page; The action returns to the ULTRON-PRO action path via [bridge]. No DevTools session time devtools_unavailable. */
     override suspend fun runScript(code: String, timeoutMs: Long, bridge: ScriptBridge): ScriptRun {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
         val tab = currentTab() ?: return ScriptRun.Failed(NO_TAB, "No web page is open.")
@@ -616,7 +616,7 @@ class WebScreen(
         val session = tab.devtools.session(tab)
             ?: return ScriptRun.Failed(DEVTOOLS_UNAVAILABLE, "This page has no DevTools connection, so page scripts cannot run here.")
         return try {
-            // Check every ultronpro action before it goes: the script may have been sent to the user or crashed
+            // Check again before each ultronpro action: the page might have been handed over to the user or crashed while the script was running
             PageScriptRunner(session, preflight = {
                 when {
                     tab.crashed -> ScriptRun.Failed("tab_crashed", "The page's tab crashed.")
@@ -632,18 +632,18 @@ class WebScreen(
     }
 
     /**
-     * Open URL: If there is no tag or a new tag is required, open one in the pool, otherwise use the current tag. Wait for the main document to finish loading (maximum 20 seconds) and then wait for the page to become quiet.
-     * (Script jumps also follow), returning the actual address, title, main document HTTP status after the jump (when available) and the blocked App link.
+     * Open URL: If there are no tags or you want a new tag, open one in the pool; otherwise, use the current tag. Wait until the main document loads (up to 20 seconds) before the page quiets
+     * (Script redirects follow), returning the actual address, title, HTTP status of the main document (if available), and the blocked app link.
      */
     override suspend fun navigate(url: String, newTab: Boolean): NavResult {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         val task = taskId!!
         var opened = false
-        // Users are processing the current page without opening another address on it
+        // The user is working on the current page without opening another URL on it
         pool.current(task)?.takeIf { !newTab && !borrowed(it) && pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
-        // The current page frame is on: respond first, without opening another address on the parked page
+        // The current page pop-up says: reply first, don't open other URLs on the paused page
         pool.current(task)?.takeIf { !newTab && !it.crashed && !borrowed(it) }?.let(::dialogGuard)
-        // The page that the user looks at is not changed: a new label is added to the other site
+        // If the user doesn't replace the page (borrowed), create a new tab for another URL
         val tab = withContext(Dispatchers.Main) {
             pool.current(task)?.takeIf { !newTab && !it.crashed && !borrowed(it) } ?: pool.open(task, null).also { opened = true }
         }
@@ -651,18 +651,18 @@ class WebScreen(
         val downloadsBefore = files?.downloads?.count() ?: 0
         tab.load(url, NAVIGATE_TIMEOUT_MS)
         if (tab.crashed) throw WebTabCrashed(tab.id)
-        // Express http rejected: replace https with another try. The network security configuration of App is already allowed to be specified, but only backtracked (when equipment policy or WebView still refuses)
+        // Plaintext HTTP rejected: Try switching to https again. The app's network security configuration allows plaintext, which is just a fallback (if device policies or WebView still refuse)
         var upgraded: String? = null
         if (tab.mainFrameError?.contains(CLEARTEXT) == true && url.startsWith("http://", ignoreCase = true)) {
             upgraded = url
             tab.load("https://" + url.substring("http://".length), NAVIGATE_TIMEOUT_MS)
             if (tab.crashed) throw WebTabCrashed(tab.id)
         }
-        // It's actually a file: downloads are only registered after asking for a name on the page
+        // What you open is actually a file: to download, you need to ask the page for your name before registering, and wait until it registers before counting
         files?.downloads?.awaitNamed(DOWNLOAD_NAMING_CAP_MS)
         val download = files?.downloads?.since(downloadsBefore)?.lastOrNull()
         val error = tab.mainFrameError.takeIf { download == null && !tab.loadBecameDownload }
-        // Loaded pageshot box: Loaded waiting to stop, page stopped, no longer waiting or reading
+        // A pop-up message appears while loading: Loading waiting has stopped, page is frozen, no longer waiting or reading
         val dialog = tab.dialogs.current
         val settled = if (tab.lastLoadFinished && error == null && dialog == null) settle(tab, net) else null
         if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -682,16 +682,16 @@ class WebScreen(
     }
 
     /**
-     * This tag has not yet been connected to DevTools (the window that pops up on the page, is reloaded after memory recovery, is borrowed or accepted from the browser page): connect it first, wait for the page to be quiet, then read and operate again.
-     * If the page has been loaded by the escape route before connecting, it will be reloaded once when it is switched to the desktop version (or the selected language) for the first time; if it is not finished first,
-     * The number read and the click issued fall on the page being reloaded (the click fails). If unable to connect (this phone does not have DevTools), return immediately.
+     * This tab hasn't been connected to DevTools (pop-up window, memory reclaimed and reloaded, borrowed or taken from browser pages): connect first, wait for the page to quiet, then read and operate again.
+     * If the page has already been loaded via a fallback before connecting, the first connection will reload to switch to the desktop version (or the selected language); If one does not wait for it to be completed first,
+     * The numbers read and clicks sent fall on the page that is reloading (clicks missed). Cannot connect (this phone does not have DevTools) and immediately returns.
      */
     internal suspend fun attachFirst(tab: WebTab) {
         if (tab.devtools.targetId(tab) != null) return
         if (tab.devtools.awaitSession(tab) != null && !tab.crashed && !tab.destroyed) settle(tab)
     }
 
-    /** tab for this task at this time; not the task ' s web portal (no label pool) is null. */
+    /** The tag of this task at this moment; The web port for non-tasks (without tag pool) is null. */
     internal suspend fun tabsNow(): List<TabInfo>? {
         val p = pool ?: return null
         val t = taskId ?: return null
@@ -703,17 +703,17 @@ class WebScreen(
         return withContext(Dispatchers.Main) { pool.list(taskId!!) }
     }
 
-    /** Only the labels of this task can be cut; those of other tasks that do not exist are null. */
+    /** Only the tag of the task can be cut; Other tasks that do not exist are null. */
     override suspend fun switchTab(tabId: String): TabInfo? {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
-        // The current page is in the user ' s hand: do not cut it (which will be replaced by the takeover interface)
+        // Current page in user hands: Do not switch (switching will remove it from the takeover interface)
         pool.current(taskId!!)?.takeIf { pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
         val tab = withContext(Dispatchers.Main) { pool.switchTo(taskId!!, tabId) } ?: return null
         attachFirst(tab)
         return withContext(Dispatchers.Main) { pool.list(taskId!!).firstOrNull { it.tabId == tabId } }
     }
 
-    /** Only the label of this task can be closed. */
+    /** Only the tags of this task can be closed. */
     override suspend fun closeTab(tabId: String): Boolean {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         return withContext(Dispatchers.Main) {
@@ -722,8 +722,8 @@ class WebScreen(
     }
 
     /**
-     * Write down the current page after the mission is over (only write down, nothing is moving at this point); [keep] is cancelled when false is. The borrowed page does not follow the task
-     * No need to stay. Remember only one page: replace it with other tags.
+     * Record the current page after completing the task (just note it, don't move anything at this moment); Undo when [keep] is false. The borrowed (user's) page is never assigned to the task level,
+     * and there is no need to keep him. Just remember one page: then replace any other tags with them.
      */
     override suspend fun keepOpen(keep: Boolean, reason: String): KeepOpenResult? {
         val now = keptNow ?: throw UnsupportedOperationException("no page keeper")
@@ -745,7 +745,7 @@ class WebScreen(
     override suspend fun siteMode(): String? =
         currentTab()?.takeIf { !it.crashed }?.let { if (it.devtools.isMobile(it)) "mobile" else "desktop" }
 
-    /** Note which version is used for the current site, reopen the current page according to the new version and wait for it to be quiet. */
+    /** Note which version the current site is using, reopen the current page with the new version, and wait for it to quiet. */
     override suspend fun setSiteMode(mobile: Boolean): SiteModeResult? {
         val tab = currentTab() ?: return crashedTab()?.let { throw WebTabCrashed(it) }
         if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -759,7 +759,7 @@ class WebScreen(
         return SiteModeResult(site, tab.devtools.isMobile(tab), tab.lastLoadFinished)
     }
 
-    // ---------- Network recording and waiting ----------
+    // ---------- Network logging and waiting ----------
 
     override suspend fun captures(urlContains: String?, method: String?, sinceLastAction: Boolean): List<CapturedResponse> {
         val tab = netTab() ?: return emptyList()
@@ -773,7 +773,7 @@ class WebScreen(
         return n.get(id)
     }
 
-    /** Text conditions read the entire page of text (no scrolling, no moving the page); if the network is idle, DevTools is required. */
+    /** Text conditions read the entire page of the main text (no scrolling, no page movement); Network idle requires DevTools. */
     override suspend fun waitFor(kind: WaitKind, value: String?, timeoutMs: Long): WaitOutcome {
         val start = clock()
         val tab = netTab() ?: return WaitOutcome(kind == WaitKind.TEXT_ABSENT, 0, null)
@@ -797,20 +797,20 @@ class WebScreen(
         }
     }
 
-    /** Let the page script of [tab] read out a blob: URL (for downloading). */
+    /** Have the page script of [tab] read out a blob: URL (for download). */
     internal suspend fun readBlob(tab: WebTab, url: String, maxBytes: Long): PageScript.Blob = script(tab).readBlob(url, maxBytes)
 
-    /** The download name (`<a download>`) given by the page on the link pointing to [url]; it is null if there is none or the page cannot be read. */
+    /** The download name given by the page on the link to [[url]]; None or null if the page is unreadable. */
     internal suspend fun downloadName(tab: WebTab, url: String): String? = script(tab).downloadName(url)
 
-    /** Download of this task (sandbox path, size, type, status); it is not available when there is no workspace. */
+    /** Download of this task (sandbox path, size, type, status); Reports are unavailable when there is no workspace. */
     override suspend fun downloads(): List<DownloadInfo> =
         files?.downloads?.list() ?: throw UnsupportedOperationException(DOWNLOADS_UNAVAILABLE)
 
     /**
-     * Upload: Register the workspace files as "to be delivered" and then click the file controls; hand them over when the page pops up the selection box.
-     * If the path is not in the workspace or does not exist (the tool layer has been checked, check it again before handing it over) and report path_outside_workspace / file_not_found respectively.
-     * Clicked but no selection box popped up: To tell the truth, the documents to be submitted are invalid.
+     * Upload: First, register the workspace file as "Pending," then click the file control in person; Submit these files when the page pops up the checkbox.
+     * The path is not in the workspace, does not exist (tool layer checked, checked again before submitting here), reported as path_outside_workspace / file_not_found respectively.
+     * I clicked but no selection box popped up: Honestly, the pending documents are void.
      */
     override suspend fun upload(ref: String, snapshotId: String, paths: List<String>): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
@@ -820,7 +820,7 @@ class WebScreen(
             is WebFiles.Upload.Refused -> return ActionResult.Failed(u.error)
             is WebFiles.Upload.Ok -> u
         }
-        // What is given to the page is the copy in the staging area: if the selection box is removed, it will be kept for a while (the page will be read only when it is submitted), and if it is not removed, it will be deleted immediately.
+        // The copy handed to the page is from the transit area: if the checkbox is removed, it is left for a while (only read when the page is submitted); if not, it is deleted immediately
         var handed = false
         try {
             val p = when (val hit = reachable(tab, t)) {
@@ -839,14 +839,14 @@ class WebScreen(
         }
     }
 
-    /** [x], [y] are view pixels (for native touch), [cssX], [cssY] are CSS pixels of the page viewport (for DevTools). */
+    /** [x], [[y] are view pixels (for native touch), [cssX], [cssY] are CSS pixels for the page viewport (for DevTools). */
     internal sealed interface Reach {
         class Point(val x: Int, val y: Int, val cssX: Int, val cssY: Int) : Reach
         class Blocked(val result: ActionResult) : Reach
     }
 
     internal sealed interface Focus {
-        /** [target] is null, which means no number is given, and the current focus is used. */
+        /** [target] is null means no numbering is assigned, using the current focus. */
         class Ok(val target: Target?) : Focus {
             val relocatedTo: String? get() = target?.relocatedTo
         }
@@ -854,8 +854,8 @@ class WebScreen(
     }
 
     /**
-     * Waiting after action. The page is still waiting (upper limit [CAP_MS]); when DevTools is available, wait until the request sent by this action is still in progress.
-     * Total up to [SETTLE_CAP_MS] (see [SettlePolicy]), returns whether the network is quiet; returns null if there is no DevTools.
+     * Waiting after the action. Page quiet as usual, etc. (upper limit [CAP_MS]); When DevTools is present, the request sent for this action is still pending and only needs to be delayed.
+     * The total can be up to [SETTLE_CAP_MS] (see [SettlePolicy]), and returns whether the network has gone quiet; Returns null when DevTools is not available.
      */
     internal suspend fun settle(tab: WebTab, net: NetworkTracker? = null): Boolean? {
         val n = net ?: NetworkTracker.of(tab, clock)
@@ -866,12 +866,12 @@ class WebScreen(
         return SettlePolicy.settle(clock, { cap -> awaitQuiet(tab, QUIET_MS, cap) }, n::actionBusy, CAP_MS, SETTLE_CAP_MS, POLL_MS)
     }
 
-    /** Failed after sending DevTools input event: The page may have been received, and this action cannot be done again with native input. */
+    /** Failed after sending a DevTools input event: the page may have received it, and this action cannot be done again with native input. */
     internal class InputUncertain : Exception()
 
     /**
-     * How many view pixels each CSS pixel occupies: according to the viewport width given by the browser (in the desktop version, it is the simulated width, not the view width).
-     * Do not read the innerWidth in the page script: the page can rewrite it and direct the click elsewhere.
+     * How many view pixels each CSS pixel occupies: according to the viewport width provided by the browser (on desktop, this is the simulated width, not the view width).
+     * Do not read innerWidth in the page script: The page can override it and direct clicks elsewhere.
      */
     internal suspend fun InputTrack.cssScale(tab: WebTab): Double = CdpGeometry.scale(viewSize(tab).first, viewportCssWidth())
 
@@ -887,7 +887,7 @@ class WebScreen(
 
     internal companion object {
         const val TAG = "UltronProWebScreen"
-        /** The upper limit for each DevTools input call; when the background page is stuck, the drag action will not be held for it. */
+        /** The maximum number of DevTools input calls per time; Do not drag actions when the background page freezes. */
         const val INPUT_TIMEOUT_MS = 3_000L
         const val MAX_LISTED_OPTIONS = 30
         val SELECT_ALL = CdpKeys.parseCombo("Control+A")!!
@@ -901,22 +901,22 @@ class WebScreen(
         const val KEEP_SNAPSHOTS = 4
         const val QUIET_MS = 500L
         const val CAP_MS = 3_000L
-        /** There is a total limit for "net free + page quiet" after the DevTools action. */
+        /** When DevTools is present, the total limit for 'network idle + page quiet' after action. */
         const val SETTLE_CAP_MS = 5_000L
         const val WAIT_POLL_MS = 250L
-        /** Wait for the text to be stable before reading the page: take a sample every [CONTENT_POLL_MS], and it will not be considered stable if it is not stable for so many consecutive times; it will take longer when there is not a word. */
+        /** Stabilize the main text before reading: take samples every [CONTENT_POLL_MS], and if it remains unchanged for this many consecutive times, it is considered stable; Not a single word is missing, but it takes even longer. */
         const val CONTENT_POLL_MS = 250L
         const val CONTENT_STABLE_POLLS = 2
         const val CONTENT_EMPTY_POLLS = 6
         const val CONTENT_CAP_MS = 4_000L
         const val CONTENT_AFTER_SCROLL_CAP_MS = 2_500L
-        /** There are at most a few page reading background tags that are open in the whole process at the same time; more are queued. */
+        /** Up to a few page-reading backend tabs can be open simultaneously across the entire process; Many people queued. */
         const val BACKGROUND_READS = 3
         val backgroundReads = Semaphore(BACKGROUND_READS)
         const val BACKGROUND_CRASHED = "the page crashed while loading"
         const val BACKGROUND_DOWNLOAD = "the address is a file download, not a page"
         const val BACKGROUND_DIALOG = "the page opened a JavaScript dialog while loading"
-        /** Asking the page to download the name is a script round trip, usually tens of milliseconds; when the page is stuck, it does not hold the action result. */
+        /** Asking for a download name on the page is a single round trip with a script, usually taking tens of milliseconds; Do not drag the action result when the page is stuck. */
         const val DOWNLOAD_NAMING_CAP_MS = 1_500L
         const val POLL_MS = 100L
         const val FOCUS_QUIET_MS = 150L
@@ -924,7 +924,7 @@ class WebScreen(
         const val READBACK_QUIET_MS = 200L
         const val READBACK_CAP_MS = 1_500L
         const val SCROLL_SWIPE_MS = 300L
-        /** When staying, the sliding slide will be slower and will not bring out inertia. */
+        /** When pausing, swipe down casually to avoid inertia. */
         const val IDLE_SWIPE_MS = 450L
         const val SCROLL_QUIET_MS = 300L
         const val SCROLL_CAP_MS = 2_000L
@@ -946,20 +946,20 @@ class WebScreen(
         const val OBSCURED = "obscured"
         const val OFFSCREEN = "offscreen"
         const val NO_POOL = "this web port has no tab pool"
-        /** Retract two fingers to zoom in: retract at most a few times, and wait for the page to change after each click. */
+        /** Retract with two fingers to zoom in: zoom out a few times at most, and after each click, wait until the page is updated. */
         const val UNZOOM_STEPS = 12
         const val UNZOOM_SETTLE_MS = 120L
-        /** "1" when the visual viewport is narrower than the layout viewport or moved away (the user has zoomed in). */
+        /** The visual viewport is "1" when narrower or shifted (after user zooming) than the layout viewport. */
         const val PINCH_PROBE = "(function(){var v=window.visualViewport;if(!v)return '0';" +
             "return (v.width<window.innerWidth*0.98||v.offsetLeft>1||v.offsetTop>1)?'1':'0';})()"
         const val NAVIGATE_TIMEOUT_MS = 20_000L
-        /** The error code given by the browser when the system rejects plaintext http. */
+        /** Error code given by the browser when the system rejects plaintext HTTP. */
         internal const val CLEARTEXT = "ERR_CLEARTEXT_NOT_PERMITTED"
-        /** Only the prefix of the element in [Target.ref] known by the accessibility tree; the page script does not recognize it, and it will assume that the element is not there if it is checked by number. */
+        /** Prefixes in [Target.ref] for elements known only to accessibility trees; The page script does not recognize it; searching by number treats the element as missing. */
         const val DEVTOOLS_REF = "devtools:"
         val STALE = ActionResult.Failed("ref_expired")
 
-        /** Only carriage return, backspace, delete, tab, direction keys, and page turning keys are accepted on the web page. */
+        /** Only press Enter, Backspace, Delete, Tab, arrow keys, and page-turn keys are accepted on the webpage. */
         val ALLOWED_KEYS = setOf(
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL,
             KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,

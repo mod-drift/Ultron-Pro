@@ -23,14 +23,14 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** Draw [marks] as several lines in the list; [highlightKey] is the line that should be highlighted when jumping from the call record. */
+/** Draw [marks] as several rows in the list; [highlightKey] is the line that should be lit when jumping from the call log. */
 internal fun LazyListScope.callMarkRows(marks: List<CallMark>, highlightKey: String?, reduceMotion: Boolean) {
     marks.forEach { mark ->
         item(mark.key) { CallMarkLine(mark, highlightKey == mark.key, reduceMotion) }
     }
 }
 
-/** A line of light, small words, centered: listen + "Speaker Phone 9:41" / "Closed 3:12" / "Speaker 0:05 No Speech" */
+/** A line of light-colored small text, centered: Handset + 'Voice Call · 9:41" / "End of call · 3:12"/"Voice Call · 0:05 · No words." */
 @Composable
 private fun CallMarkLine(mark: CallMark, highlighted: Boolean, reduceMotion: Boolean) {
     val c = UltronProTheme.colors
@@ -56,7 +56,7 @@ private fun CallMarkLine(mark: CallMark, highlighted: Boolean, reduceMotion: Boo
     }
 }
 
-/** The time when the call was connected: only the time is given for today, and the date is given for earlier ones. */
+/** The time when the call is connected: only the time is given for today, and the date is given for earlier ones. */
 internal fun callTime(context: Context, ms: Long): String {
     val flags = DateUtils.FORMAT_SHOW_TIME or
         if (DateUtils.isToday(ms)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH

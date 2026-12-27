@@ -26,20 +26,20 @@ import androidx.compose.ui.unit.IntOffset
 import com.wangzan101.ultronpro.ui.theme.UltronProMotion
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-/** Page in App. The dialog is the root page, everything else goes in from it (or from settings), and when you return, you go back to the page you came in from. */
+/** Pages within the app. The conversation is the root page; the rest enters from it (or from settings) and returns to the page it came from. */
 enum class Route { Chat, Settings, Memory, Skills, Plans, Browser, Files, Run, Source, PhoneSetup, Models, Usage, SpeechModel, VoiceModel, ImageModel, Welcome, ModelSetup, About, License, UpdateMirrors, Teach, Calls, Report, Playback, Persona, VoiceCatalog, RealtimeVoice, VoiceServices, CallMode, CallThink, VoiceCall, VideoModel, VoicePacks, MiniApps }
 
-/** The overall style of the page. */
+/** Overall style of the page. */
 enum class PageStyle {
-    /** Simple list: light gray page, pure white grouping (settings and list pages entered from settings and sidebar). */
+    /** Minimalist lists: light gray pages, pure white grouping (settings and list pages accessible from settings and sidebar). */
     PlainList,
-    /** Customize the page style: dialogue pages, calls, getting started processes, running records and other pages that are not grouped lists. */
+    /** Pages should be styled accordingly: chat pages, calls, getting started with workflows, and runlogs are not grouped list pages. */
     Own,
 }
 
 /**
- * Which style to use for each page can only be determined here. `UltronProRoot` will be applied uniformly according to it. The page and the call site will no longer have their own layers.
- *Written as exhaustive when: When adding a new page, the compiler will ask you to choose one here, so it will not be missed.
+ * Which style to use for each page is determined only here; `UltronProRoot` is uniformly applied, so the page and call points are no longer wrapped separately.
+ * When: When adding a new page, the compilation's request to choose one will be made here, so nothing will be missed.
  */
 val Route.style: PageStyle
     get() = when (this) {
@@ -53,7 +53,7 @@ val Route.style: PageStyle
         -> PageStyle.Own
     }
 
-/** Press [style] to apply the corresponding color matching and component style to the page. */
+/** Press [style] to apply the corresponding color scheme and component styles to the page. */
 @Composable
 fun RouteStyle(style: PageStyle, content: @Composable () -> Unit) {
     when (style) {
@@ -63,35 +63,35 @@ fun RouteStyle(style: PageStyle, content: @Composable () -> Unit) {
 }
 
 /**
- * Page stack: The bottom is always the conversation page. [push] goes to the next page, [back] goes back to the previous page (returns false when the dialog page is already in, and leaves it to the system to exit).
- * The return key and the return button on the page use the same [back], so they are always consistent.
+ * Page stack: Always the talk page at the bottom. [push] moves up one page, [back] returns to the previous page (returns false when already on the dialog page, handing over to the system to exit).
+ * The back key and the back button on the page follow the same [back], so they always match.
  */
 @Stable
 class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = false) {
     var stack: List<Route> by mutableStateOf(normalize(initial))
         private set
 
-    /** This list of pages is entered from the sidebar: when returning to the conversation page, you must return to the open sidebar. */
+    /** This string of pages is accessed from the sidebar: when returning to the dialog page, you must return to the open sidebar. */
     private var fromDrawer = fromDrawer && stack.size > 1
 
-    /** The page just entered from the sidebar has returned to the conversation page. The sidebar should be reopened; after opening, call [drawerReopened]. */
+    /** The page you just entered from the sidebar has returned to the talk page, so the sidebar should be reopened; Turn on the backkey [drawerReopened]. */
     var reopenDrawer: Boolean by mutableStateOf(false)
         private set
 
-    /** Incremented every time external jump or system sharing returns to the conversation page, so that the expanded sidebar will be collapsed together. */
+    /** Increment each time you jump outside or when the system shares back to the chat page, folding the expanded sidebar as well. */
     var resetSerial: Int by mutableStateOf(0)
         private set
 
     val current: Route get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
 
-    /** Advance one page; do not push the stack again when already on this page. */
+    /** One page in; Do not push the stack again while on this page. */
     fun push(route: Route) {
         if (route == Route.Chat) return reset()
         if (current != route) stack = stack + route
     }
 
-    /** Enter one page from the sidebar: When you return all the way to the conversation page, the sidebar is open. */
+    /** Entering a page from the sidebar: After that, when you return all the way to the dialog page, the sidebar is open. */
     fun pushFromDrawer(route: Route) {
         fromDrawer = true
         push(route)
@@ -107,14 +107,14 @@ class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = 
         return true
     }
 
-    /** Put [route] on the top: if it is already on the stack, return it (the page above is closed), if it is not there, push it in. */
+    /** Put [route] at the top: if it's already on the stack, roll it back (close the top page); if not, push it in. */
     fun bringToTop(route: Route) {
         if (route == Route.Chat) return reset()
         val at = stack.indexOf(route)
         stack = if (at < 0) stack + route else stack.take(at + 1)
     }
 
-    /** [route] Leave the page stack: when it is at the top, it is to go back one page; when it is at the bottom, it is removed; it does not stay in the stack. */
+    /** [route] Leaving the page stack: At the top, it moves back one page; when pressed down, it is removed; Not moving inside the stack. */
     fun leave(route: Route) {
         if (route == Route.Chat || route !in stack) return
         if (current == route) back() else stack = stack - route
@@ -124,13 +124,13 @@ class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = 
         reopenDrawer = false
     }
 
-    /** Only the dialogue page and [route] are left (used for every step of getting started for the first time). */
+    /** Only the dialogue page and [route] layers are left (for every step of beginners). */
     fun show(route: Route) {
         fromDrawer = false
         stack = normalize(listOf(route))
     }
 
-    /** Return to the conversation page (when a conversation is opened). */
+    /** Return to the conversation page (when opening a conversation). */
     fun reset() {
         fromDrawer = false
         reopenDrawer = false
@@ -158,11 +158,11 @@ fun rememberNavStack(first: Route = Route.Chat): NavStack =
     rememberSaveable(saver = NavStack.Saver) { NavStack(listOf(first)) }
 
 /**
- * The interface status of each page when changing pages (scroll position, input box, expanded subpages...). The rules are the same as the return stack:
- * Keep the page when it is still pressed on the stack (shallower than the current page), press return to restore it; exit the stack (return to a shallower page, change the same layer to another page) and discard it.
- * The next time you come back from the entrance is a new page. Pages where [keep] is true are always retained (root pages such as conversation pages and personal assistants can be switched back and forth).
+ * The interface state of each page during page changes (scroll position, input box, expanded subpages, ......). The rules are consistent with the return stack:
+ * If the page is still on the stack (lighter than the current page), leave it and press back to restore it to its original state; Exit the stack (return to a shallower page, switch to another page in the same layer) and then discard it,
+ * The next time you come back through the entrance is a new page. [keep] The real page is kept (back and forth between talk pages, personal assistants, and other root pages).
  *
- * Remember by the caller outside the page change animation: [NavSlide] will be reorganized when the page frame (sidebar resident/drawer) changes form, and the state cannot be lost.
+ * When the caller remembers outside the page change animation: when the page frame (sidebar resident / drawer) changes form, [NavSlide] will be recombined, and the state cannot be lost accordingly.
  */
 @Stable
 class PageStates internal constructor(
@@ -170,7 +170,7 @@ class PageStates internal constructor(
     private val depths: HashMap<String, Int>,
     private val keep: (String) -> Boolean,
 ) {
-    /** Enter [key] this page (level [depth]): other pages at the same level and deeper have been popped out of the stack, discarding their stored status. */
+    /** Entering the [key] page (hierarchy [depth]): Other pages on the same level and deeper have been unpacked, discarding their stored state. */
     internal fun enter(key: String, depth: Int) {
         for (gone in stalePages(depths, key, depth, keep)) {
             depths -= gone
@@ -180,7 +180,7 @@ class PageStates internal constructor(
     }
 
     internal companion object {
-        /** The page that should be discarded when entering [key]/[depth]: the level is not shallower than it, it is not itself, and it is not a resident page. */
+        /** Pages to be discarded when entering [key]/[depth]: hierarchy is not lower than it, not itself, and not a resident page. */
         fun stalePages(known: Map<String, Int>, key: String, depth: Int, keep: (String) -> Boolean): List<String> =
             known.filter { (k, d) -> k != key && d >= depth && !keep(k) }.keys.toList()
 
@@ -199,12 +199,12 @@ fun rememberPageStates(keep: (String) -> Boolean = { false }): PageStates {
 }
 
 /**
- * Sliding push transition for page switching: [depth] The new page slides in from the right when it becomes darker, and the old page moves slightly to the left (parallax), and the opposite direction occurs when it becomes lighter.
- *Same-level replacement is handled by push; when the system turns off animation ([UltronProTheme.reduceMotion]), it is replaced directly.
- * Use the value of [targetState] in the content (the old page is still there during the animation), do not read the real-time status of the navigation.
+ * Sliding slide transition for page transitions: [depth] When darkening, new pages slide in from the right, old pages shift slightly to the left (parallax), and when shallow, they reverse.
+ * Same-level substitutions are treated as push-in; When the system turns off animations ([UltronProTheme.reduceMotion]), they are replaced directly.
+ * Use the value [targetState] in the content (the old page remains during the animation), and do not read the real-time navigation status.
  *
- * When [states] is given, the interface state of each page is stored according to [pageKey] (see [PageStates] for rules), and the same [pageKey] is regarded as the same page:
- * Only if the page data changes, the page change effect will not be repeated, and two pages with the same name will not be in the combination tree at the same time.
+ * When [states] is given, the interface state on each page is stored as [pageKey] (see rules in [PageStates]), and [pageKey] is considered the same page:
+ * However, page data changes won't replay page change animations, nor will two pages with the same name appear simultaneously in the composition tree.
  */
 @Composable
 fun <T> NavSlide(

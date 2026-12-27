@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 import java.io.FilterInputStream
 import java.io.InputStream
 
-/** Connect session files, run records and workspace assets to the pure core export builder. */
+/** Connect session files, run logs, and workspace assets to the pure core export builder. */
 class ConversationExportSource(
     context: Context,
     private val conversationId: String,
@@ -63,7 +63,7 @@ class ConversationExportSource(
         val workspace = dirs.workspace(WorkspaceResolver.resolveFor(app, conversationId))
         when (request) {
             is AssetRequest.Workspace -> {
-                // Relative path in the read-only workspace; gate rejects links, directories and non-conventional files
+                // Relative paths in read-only workspaces; gate will reject links, directories, and non-trivial files
                 val rel = request.path.removePrefix("/workspace/")
                 if (!request.path.startsWith("/workspace/") || rel.isEmpty()) return@withContext null
                 val file = runCatching { dirs.gate.openRead(workspace, rel) }.getOrNull() ?: return@withContext null
@@ -90,7 +90,7 @@ class ConversationExportSource(
                         }
                     }
                 }
-                // Open one to confirm that you can read; real bytes read on demand while rendering
+                // Open it once and confirm that it can still be read; the real bytes are read on demand during rendering.
                 val readable = runCatching { app.contentResolver.openInputStream(uri)?.use { true } ?: false }.getOrDefault(false)
                 if (!readable) null else asset(request, name, size)
             }

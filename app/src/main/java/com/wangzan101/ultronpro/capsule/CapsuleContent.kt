@@ -83,29 +83,29 @@ private val CapsuleHeight = 40.dp
 private val BarHeight = 48.dp
 private val LogoSize = 30.dp
 private const val FADE_MS = 400
-/** The one flashing on the screen when the screen is captured: how bright it is and how long it takes to fade away. */
+/** When you capture the screen, one flashes on the screen: how bright it is and how long it takes to fade away. */
 private const val FLASH_ALPHA = 0.8f
 private const val FLASH_MS = 320
-/** The time it takes for a capsule to expand and retract. */
+/** The time it takes for one to expand into a capsule and retract one. */
 private const val MORPH_MS = 260
-/** How much to zoom in, how thick the outer circle is, and how long it takes to zoom in when you press and hold to speak. */
+/** How much it will zoom in when you press and hold to speak, how thick the outer ring will be, and how long it will last. */
 private const val HOLD_SCALE = 0.06f
 private val HoldRing = 3.dp
 private const val HOLD_MS = 180
-/** The length of time for one rotation of the working circle. */
+/** The length of time a work circle lasts. */
 private const val SPIN_MS = 1_200
 private val CapsuleText = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
 private val BarDetail = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp)
 private val CountText = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
 
-/** Fixed statement on the capsule. */
+/** The fixed saying on the capsule. */
 object CapsuleCopy {
     val STOP: String get() = tr(R.string.capsule_stop)
     val EXPAND: String get() = tr(R.string.capsule_expand)
     val SWAP_SIDE: String get() = tr(R.string.capsule_swap_side)
     const val IDLE = "ULTRON-PRO"
 
-    /** The description of an icon when reading the screen: what it is doing, whether you want it to be processed, and the result; the number of items for several times is already in [CapsuleView.Shown.text]. */
+    /** What an icon says when reading the screen: what I am doing, whether I want you to handle it, and the result; for several times, the number of items is already in [CapsuleView.Shown.text]. */
     fun describe(view: CapsuleView.Shown): String = when {
         view.kind == CapsuleKind.Idle -> IDLE
         view.kind == CapsuleKind.Notice -> tr(R.string.notice_hint_capsule_desc, view.count)
@@ -117,16 +117,16 @@ object CapsuleCopy {
 }
 
 /**
- * Suspension capsule, without status: It is usually an ULTRON-PRO icon, and the status is drawn on the outer circle and corner mark (the blue arc rotates around during work, the gray circle waits for conditions, and the whole capsule turns orange when you process it,
- * The outer ring exhales and inhales; when there are several pieces, the number of pieces is written on the corner; if completed, there is a green mark, if it is not completed, there is a gray corner mark; when it is idle, there is nothing);
- * When [CapsuleView.Shown.pill] is expanded into a line of capsules (you need to process it, it has just been completed), the width slowly changes, and the icon does not move against the docked side ([side]);
- * App was the top one when it was handed over to you, "You handle it, you don't do it, you're done."
- * The capsule has only one line of text, and the maximum width is 60% of the screen, which exceeds truncation; in the same [CapsuleView.Shown.widthEpoch], it only becomes wider but not narrower.
- * Click one or the capsule and hand it to [onTap] (expand the fan or card). When reading the screen, this is called [tapLabel]; hand the two buttons on that bar to [onStop] and [onHandBack].
- * [onSwapSide] gives the time-reading screen software an "to the other side of the screen" instead of drag. [alpha] is only light and icons, and the outer circle and corner sign remain coloured.
- * [onSendScreen] There is also a screenshot operation for the screen reading software; just put the screen into the card preview, and press send explicitly before entering the conversation.
- * [flash] Each time one is added, one will flash up (screen shot).
- * When [holding] is long pressed and talking: the capsule is slightly enlarged and has a blue border around the outside. [onTalk] gives the screen reading software one more speaking operation ([talkLabel]), instead of long pressing:
+ * Suspension capsule, without status: usually it is an ULTRON-PRO icon, and the status is drawn on the outer circle and corner mark (the blue arc rotates around during work, the gray circle is waiting for conditions, and the whole capsule turns orange when you process it,
+ * The outer ring exhales and inhales; when there are several pieces, the number of pieces is written on the corner; if completed, there is a green mark, if it is not completed, it has been stopped; there is nothing when it is idle);
+ * [CapsuleView.Shown.pill] expands into a line of capsules (you need to process it, just finished it), the width slowly changes, and the icon does not move against the docked side ([side]);
+ * When the app is handed over to you, there is a line at the top that says "You handle it, don't do it, and it's done."
+ * The capsule has only one line of text, and the maximum width is 60% of the screen, beyond truncation; the same [CapsuleView.Shown.widthEpoch] only becomes wider but not narrower.
+ * Click one or the capsule and give it to [onTap] (expand the fan or card). When reading the screen, this is said to be [tapLabel]; give the two buttons on that bar to [onStop] and [onHandBack].
+ * [onSwapSide] Added a "move to the other side of the screen" function to screen reading software instead of dragging. [alpha] Only the background and icons are lightened, and the outer ring and corner markers remain solid colors.
+ * [onSendScreen] There is also a screenshot operation in the screen reading software; just put the screen into the card preview, and press send to enter the conversation.
+ * [flash] Every time one is added, one will flash up (screen shot).
+ * [holding] When long pressing to talk: the capsule is slightly enlarged and has a blue border around the outside. [onTalk] gives the screen reading software one more speaking operation ([talkLabel]), instead of long pressing:
  * Click to start, click again to send.
  */
 @Composable
@@ -146,7 +146,7 @@ fun CapsuleContent(
     onTalk: (() -> Unit)? = null,
     talkLabel: String = "",
 ) {
-    // It's cool, it's recovery, it's easy; change when you turn off the animation
+    // Fade and restore slowly; when the animation is turned off, change directly
     val shown = if (UltronProTheme.reduceMotion) alpha else animateFloatAsState(alpha, tween(FADE_MS), label = "fade").value
     val a11y = Modifier.semantics {
         customActions = listOfNotNull(
@@ -161,15 +161,15 @@ fun CapsuleContent(
     }
 }
 
-/** A or unfolded capsule: the same glass bottom, the visible width slowly changes between the two (only changes when drawing, see [Morph]); [end] is attached to the right (the icon is on the right). */
+/** A capsule or unfolded capsule: with the same glass bottom, the visible width slowly changes between the two (only changes when drawing, see [Morph]); when [end] is attached to the right (the icon is on the right). */
 @Composable
 private fun Capsule(view: CapsuleView.Shown, end: Boolean, onTap: () -> Unit, tapLabel: String, a11y: Modifier, alpha: Float, flash: Int, holding: Boolean) {
     val c = UltronProTheme.colors
-    // Long press in the speech: a little zoom in, a circle of blue edges outside (draw in the shadow, window sizes are constant)
+    // Long press while talking: Zoom in a little, and there is a blue border around the outside (drawn in the shadow border, the window size remains unchanged)
     val press = if (UltronProTheme.reduceMotion) (if (holding) 1f else 0f)
         else animateFloatAsState(if (holding) 1f else 0f, tween(HOLD_MS), label = "hold").value
     val need = view.kind.needsYou || view.needCount > 0
-    // Screen: White light from light to nothing, and flashing the screen when screenshots are drawn; and not flashing while animations are turned off
+    // Screen capture: The white light goes from bright to non-existent, which means the screen flashes when taking a screenshot; it does not flash when the animation is turned off.
     val glow = remember { Animatable(0f) }
     val still = UltronProTheme.reduceMotion
     val morph = rememberMorph(animate = !still)
@@ -204,7 +204,7 @@ private fun Capsule(view: CapsuleView.Shown, end: Boolean, onTap: () -> Unit, ta
             else Box(Modifier.size(CapsuleHeight), contentAlignment = Alignment.Center) { CapsuleLogo() }
             if (glow.value > 0f) Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color.White.copy(alpha = glow.value)))
         }
-        // The outer circle and the corner sign do not fade down; the side of the dent is on the side of the icon, and the width is not followed by the confiscation
+        // The outer ring and corner mark do not fade with the bottom; when retracted, they stick to the side of the icon and do not follow the unfinished width.
         if (!view.pill) Box(Modifier.align(if (end) Alignment.CenterEnd else Alignment.CenterStart).size(CapsuleHeight)) {
             Ring(view.kind, need, Modifier.matchParentSize())
             Badge(view, need, Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp))
@@ -212,12 +212,12 @@ private fun Capsule(view: CapsuleView.Shown, end: Boolean, onTap: () -> Unit, ta
     }
 }
 
-/** The row in the expanded capsule: icon, status mark, word; when pasted to the right, the icon is at the far right, the same position as when it is a capsule. */
+/** The row in the expanded capsule: icon, status mark, word; when pasted on the right, the icon is at the far right, the same position as when it is a capsule. */
 @Composable
 private fun PillRow(view: CapsuleView.Shown, end: Boolean, need: Boolean) {
     val c = UltronProTheme.colors
     val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.6f).dp
-    // The same thing, the same state, the change in the sentence only becomes wide: remember the widest time in this paragraph
+    // In the same thing and in the same situation, changing sentences only becomes wider: write down the widest moment in this paragraph
     var widest by remember(view.widthEpoch) { mutableIntStateOf(0) }
     val minWidth = with(LocalDensity.current) { widest.toDp() }
     Row(
@@ -238,7 +238,7 @@ private fun PillRow(view: CapsuleView.Shown, end: Boolean, need: Boolean) {
     }
 }
 
-/** The status mark in front of the text: if you want to process it, it means a breathing point, if it is done, it will be a tick, if it is not completed, it will be an exclamation point, if it is stopped, it will be stopped, and if the background web page is running, it will be a green dot. */
+/** The status marks in front of the text: if you want to process it, it is a breathing point, if it is done, it is a check mark, if it is not done, it is an exclamation mark, if it is stopped, it is a stop, and if the background web page is running, it is a green dot. */
 @Composable
 private fun Leading(kind: CapsuleKind) {
     val c = UltronProTheme.colors
@@ -252,7 +252,7 @@ private fun Leading(kind: CapsuleKind) {
     }
 }
 
-/** The background web page is running: green dots, and a light green circle outside. */
+/** The background web page is running: green dots with a light green circle outside. */
 @Composable
 private fun LiveDot(c: UltronProColors) {
     Box(Modifier.size(14.dp).testTag("capsule-live-dot"), contentAlignment = Alignment.Center) {
@@ -261,7 +261,7 @@ private fun LiveDot(c: UltronProColors) {
     }
 }
 
-/** Need you: orange dots, a light orange circle outside, exhale and inhale; it does not move when the animation is turned off. */
+/** Need you: Orange dots, a light orange circle outside, exhale and inhale; do not move when the animation is turned off. */
 @Composable
 private fun BreathingDot(c: UltronProColors) {
     val halo = breathe(still = 0f)
@@ -271,13 +271,13 @@ private fun BreathingDot(c: UltronProColors) {
     }
 }
 
-/** One breath and one breath (0..1 round trip); stops at [still] when the animation is turned off. */
+/** One breath and one breath (0..1 round trip); when the animation is turned off, it stops at [still]. */
 @Composable
 private fun breathe(still: Float): Float = if (UltronProTheme.reduceMotion) still else rememberInfiniteTransition(label = "breathe").animateFloat(
     0f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "breathe",
 ).value
 
-/** The outer circle of an icon: a blue arc rotates around during work (it stays still in a full circle when the animation is turned off), a gray arc completes the condition, and you are required to process an orange arc and exhale and breathe; the rest is not. */
+/** The outer circle of an icon: a blue arc rotates around during work (it stays still in a full circle when the animation is turned off), a gray circle when waiting for conditions, and you are required to deal with an orange circle and exhale; the rest is empty. */
 @Composable
 private fun Ring(kind: CapsuleKind, need: Boolean, modifier: Modifier) {
     val c = UltronProTheme.colors
@@ -306,8 +306,8 @@ private fun Ring(kind: CapsuleKind, need: Boolean, modifier: Modifier) {
 }
 
 /**
- * The mark on the corner of the icon: Write the number of pieces when there are several pieces (orange if you need to handle, gray for other conditions, blue for others); green tick when only one piece is completed, gray if it is not completed, and stopped.
- * When it is worth reminding ([CapsuleKind.Notice]), write the number of items that have not been read yet, and write even one item.
+ * The mark on the corner of the icon: write the number of pieces when there are several pieces (orange if you need to do it, gray for other conditions, blue for others); green check mark when only one piece is done, grey, if it is not done, it is stopped.
+ * When it’s worth reminding ([CapsuleKind.Notice]), write down the number of items you haven’t read yet, and write down even one item.
  */
 @Composable
 private fun Badge(view: CapsuleView.Shown, need: Boolean, modifier: Modifier) {
@@ -343,9 +343,9 @@ private fun Badge(view: CapsuleView.Shown, need: Boolean, modifier: Modifier) {
 }
 
 /**
- * The width between the capsule and the capsule slowly changes, only the painted piece of glass changes, and the layout does not change frame by frame: the floating layer window follows the size of the content, and once the layout changes, the window must be rearranged and the canvas changed.
- * Change frame by frame to one card after another. [target] is the width of the content at the moment, [width] is the visible width (animation), [hold] is the width occupied by the layout during animation - the width between the starting point and the end point,
- * Therefore, when widening, the window reaches its widest position at once, and when narrowing, it will not shrink until the painting is completed. The window will change at most once during a deformation. When it first appears and when the animation is turned off, it is directly the width of the content.
+ * The width between the capsule and the capsule slowly changes, only the painted piece of glass changes, and the layout does not change frame by frame: the floating layer window follows the size of the content, and when the layout changes, the window must be rearranged and the canvas changed.
+ * Frame by frame changes to one lag and one lag. [target] is the width of the content at the moment, [width] is the visible width (animation), [hold] is the width occupied by the layout during the animation - the width between the starting point and the end point,
+ * Therefore, when widening, the window reaches its widest position at once, and when narrowing, it does not shrink until the painting is completed. The window will change at most once during a deformation. When it first appears and when the animation is turned off, it is directly the width of the content.
  */
 private class Morph {
     val width = Animatable(0f)
@@ -369,7 +369,7 @@ private fun rememberMorph(animate: Boolean): Morph {
     return m
 }
 
-/** The layout occupies the width of [Morph.hold] and the width of the content. The content is placed against the side where it is docked (when [end] is attached to the right side): it grows inward and shrinks to the side, and the icon does not move. */
+/** The layout occupies the width of [Morph.hold] and the width of the content. The content is placed against the side where it is docked (when [end], it is attached to the right): it grows inward and shrinks to the side, and the icon does not move. */
 private fun Modifier.morphLayout(m: Morph, end: Boolean): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(constraints.copy(minWidth = 0))
     if (p.width != m.target) m.target = p.width
@@ -378,7 +378,7 @@ private fun Modifier.morphLayout(m: Morph, end: Boolean): Modifier = layout { me
 }
 
 /**
- * Glass bottom (same as [glass]), only draw the visible width and the side where it is docked: click it for shadow, cropping, background color and stroke. When the width changes, only the layer will be redrawn.
+ * Glass bottom (same as [glass]), only draw the visible width and the side where it is docked: click it for shadow, crop, background and stroke, and only redraw the layer when the width changes.
  * [alpha] Light background and icons inside.
  */
 private fun Modifier.morphGlass(m: Morph, end: Boolean, c: UltronProColors, need: Boolean, alpha: Float): Modifier =
@@ -400,7 +400,7 @@ private fun Modifier.morphGlass(m: Morph, end: Boolean, c: UltronProColors, need
             if (need) c.warnSolid.copy(alpha = 0.5f) else c.glassEdge, style = Stroke(stroke))
     }
 
-/** Capsule shape with width [width] (0 or beyond), close to one side ([end] is the logical end); [inset] inward (used for drawing strokes). */
+/** A capsule shape that is wide [width] (0 or exceeds the whole block) and close to one side ([end] is the logical end); [inset] is drawn inward (used for drawing strokes). */
 private class EdgePill(private val width: Float, private val end: Boolean, private val inset: Float = 0f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val w = if (width > 0f) width.coerceAtMost(size.width) else size.width
@@ -411,7 +411,7 @@ private class EdgePill(private val width: Float, private val end: Boolean, priva
     }
 }
 
-/** App, the top one, "You handle" and the next line, "No" on the right, "Cooked." */
+/** When the App is in your hand, there is a line at the top: "You handle it" and a line of small words below, and on the right side, "No more" and "It's done." */
 @Composable
 private fun TakeoverBar(view: CapsuleView.Shown, onStop: () -> Unit, onHandBack: () -> Unit) {
     val c = UltronProTheme.colors
@@ -441,15 +441,15 @@ private fun TakeoverBar(view: CapsuleView.Shown, onStop: () -> Unit, onHandBack:
     }
 }
 
-/** The ULTRON-PRO icon (circle) on the capsule. */
+/** ULTRON-PRO icon (circle) on capsule. */
 @Composable
 private fun CapsuleLogo() {
     UltronProLogo(LogoSize, corner = LogoSize / 2)
 }
 
 /**
- * The glass bottom floating on other apps: the screen of the underlying app cannot be blurred in the floating layer window, and a nearly opaque card bottom, thin strokes and floating shadows are used;
- * When you need it, add a layer of light orange and make the stroke orange.
+ * Glass bottom floating on other apps: The screen of the underlying app cannot be seen in the floating layer window to blur, use a nearly opaque card bottom, thin strokes and floating shadows;
+ * When you need it, layer a layer of light orange and make the stroke orange.
  */
 internal fun Modifier.glass(c: UltronProColors, shape: Shape, need: Boolean): Modifier =
     shadow(8.dp, shape, clip = false, ambientColor = c.floatShadow.copy(alpha = 0.25f), spotColor = c.floatShadow.copy(alpha = 0.3f))

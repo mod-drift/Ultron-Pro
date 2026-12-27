@@ -14,11 +14,11 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-// Learning: summary and model calls for notes
+// Learning: Model calls for summary summaries and note summaries
 /**
- * Summarize shared requests for the day, week, and month: approval, model building, and pause after failure are all the same as other batches. [begin] Note which one you are working on before sending the request;
- * [request] adjust the model; [apply] record the understood results into [pool] and return the sentence written into the log; [tried] add one to the number of failures for this copy
- * (The model will only be counted if the reply is wrong and the reply cannot be read; it will not be counted if the reply is not connected at all).
+ * Requests for day, week, and monthly summaries and commons: agree, build models, pause after failure, all the same as other batches. [begin] Before sending a request, note which one you are doing;
+ * [request] Adjusting the model; [apply] Record the results of what you have read in [pool], and return to the line written in the log; [tried] Increase the number of failures for this copy by one
+ * (Only if the model replies wrong or the reply is not understood counts; Never connected at all).
  */
 internal fun LearnRunner.sendRollup(
     scope: CoroutineScope, what: String, call: ProactiveCall, pool: DigestPool, begin: () -> Unit,
@@ -57,7 +57,7 @@ internal fun LearnRunner.sendRollup(
         dayInFlight = null
         spanInFlight = null
         try {
-            // The result was not written back
+            // Items that were cleared along the way (replaced with a new one) are not written back this time
             val stillOk = digestPool === pool &&
                 runCatching { on() && digest() && consent() == consented && consented.covers(hooks.target()) }.getOrDefault(false)
             if (!stillOk) {
@@ -85,7 +85,7 @@ internal fun LearnRunner.sendRollup(
             failed(clock())
             tried()
         }
-        // Call the waiting judgment first (judgment first), and then see if you have anything else to send.
+        // First, call the waiting judgment (judgment first), then see if you have anything else to post
         slot.wakeOthers(this@sendRollup)
         evaluate()
     }
@@ -95,9 +95,9 @@ internal fun LearnRunner.sendRollup(
 }
 
 /**
- * 1 level summarized in the current message: This App is the original notification (old pre-emerging, a maximum of [LearnTuning.NOTES_BATCH_MAX] segments) that has not been summarized.
- * Agreeing, building a model, and pausing after failure are all the same as the group that summarized the topic. After this batch comes back: those who understand it will write down the sentences; if the model replies wrongly, those who don’t understand it will still be considered done.
- * (The same batch will not be sent again); those that are not connected at all or canceled (lock screen, switch changed) will not be counted and will be saved for next time.
+ * Level 1 of the day's message summary: The original text of the notification that the app has not yet summarized (the oldest one is released first, with the most [LearnTuning.NOTES_BATCH_MAX] paragraphs per batch) to the model to deliver a few sentences.
+ * Agree, build models, pause after failure—all just like those summarizing topics. After this batch returns: those who understand it write down sentences; If the model responds incorrectly or the replies are unreadable, it counts as being done
+ * (No more distribution in the same batch); Things that weren't connected at all or were canceled (like the lock screen or switch changed) don't count—save for next time.
  */
 internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
     val j = journal ?: return publish(LearnStatus.Waiting)
@@ -136,7 +136,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
         slot.release(this@sendNotes)
         notesApp = null
         try {
-            // The result of the journey, which was emptied (logbook, sentence changed to new), cannot be written back: it will bring back the cleared items
+            // If the log or sentences were cleared along the way (replaced with a new one), this time the result cannot be written back: it will bring back what was cleared
             val stillOk = journal === j && digestPool === pool &&
                 runCatching { on() && digest() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                     .getOrDefault(false)
@@ -147,7 +147,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
                     val before = pool.data()
                     val added = pool.add(packageName, batch, result.notes, z, clock())
                     pool.expire(dayOf(clock()))
-                    // The sentence was saved, and the original was marked as "had done": the middle-way process was gone, and the worst was the same one was recapitulated, not lost
+                    // After saving the sentence, I marked the original text as "done" alongside it: the intermediate process disappeared, and at worst, the same batch was summarized again without losing it
                     if (saveDigest(pool)) {
                         j.markNoted(batch)
                         saveJournal()
@@ -156,8 +156,8 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
                         val drops = result.dropped.entries.joinToString(",") { "${it.key}=${it.value}" }
                         log("notes batch: ${batch.size} entries, $added notes" + if (drops.isEmpty()) "" else ", dropped $drops")
                     } else {
-                        // The sentence is not on: this batch is not a done one. If the original is "doed" and kept, then the sentence is not in line and the original is not queued
-                        // This batch is lost forever. And the memos are returned -- if they are, it's heavy next time
+                        // Sentence not saved: This batch is not considered done. If the original text is still marked as "done it" and remains, after rebooting the sentence will disappear and the original text will no longer be queued,
+                        // This batch is lost forever. The sentences in memory were also reverted—if they were kept, the next time they summarized this batch, it would be heavier
                         restoreDigest(before)
                         failed(clock())
                         log("notes batch not kept: ${batch.size} entries, digest save failed")
@@ -179,7 +179,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
             log("notes apply failed: ${e.javaClass.simpleName}")
             failed(clock())
         }
-        // Call the waiting judgment first (judgment first), and then see if you have anything else to send.
+        // First, call the waiting judgment (judgment first), then see if you have anything else to post
         slot.wakeOthers(this@sendNotes)
         evaluate()
     }

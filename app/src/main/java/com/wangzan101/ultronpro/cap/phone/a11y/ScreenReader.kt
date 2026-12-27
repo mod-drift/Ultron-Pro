@@ -14,8 +14,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.ambiguousFieldReadback
 import com.wangzan101.ultronpro.core.screen.uistate.normalize
 
 /**
- * Read the result of a screen. [hash] Covers the text, type, location, check, and
- * Input focus and cursor/selection are used to determine whether the interface has changed: clicking on the input box and only changing the focus counts as a change.
+ * Read the result of the screen once. [hash] Covers all visible nodes (including those marked as "Not Important to Accessibility") of text, type, position, checkmark,
+ * Input focus and cursor/selection to check if the interface has changed: clicking the input box only changes focus counts as a change.
  */
 internal class ScreenRead(
     val entries: List<NodeEntry>,
@@ -25,17 +25,17 @@ internal class ScreenRead(
     val hasAppWindow: Boolean,
     val topPackage: String?,
     val windows: List<UiWindowTree> = emptyList(),
-    /** There is an application window (regardless of whether the root node is readable or not). */
+    /** There is an application window (regardless of whether the root node can read or not). */
     val anyAppWindow: Boolean = hasAppWindow,
 )
 
-/** Read the element list, interface fingerprint and diagnostic text from the window of a certain screen. */
+/** Read the list of elements, interface fingerprints, and diagnostic text from a window on a certain screen. */
 internal object ScreenReader {
     private const val MIN_SIZE = 5
     private const val MAX_DEPTH = 80
     private const val AGGREGATE_MAX = 60
 
-    // Input method and barrier-free floats are not operated App
+    // Input methods and accessible floating layers are not considered the apps being manipulated
     private val SKIPPED_TYPES = setOf(
         AccessibilityWindowInfo.TYPE_INPUT_METHOD,
         AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY,
@@ -43,11 +43,11 @@ internal object ScreenReader {
         AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER,
     )
 
-    /** The windows that belong to the interface content are arranged from top to bottom. */
+    /** Windows arranged from top to bottom that belong to interface content. */
     fun contentWindows(windows: List<AccessibilityWindowInfo>): List<AccessibilityWindowInfo> =
         windows.filter { it.type !in SKIPPED_TYPES }.sortedByDescending { it.layer }
 
-    // The top application windows may be the floats where content is not read (eject menu, selected word floats in input frames, etc.), skipping them
+    // The topmost application window may be a floating layer that cannot read content (such as pop-up menus or input box selection floats); skip them
     fun topPackage(windows: List<AccessibilityWindowInfo>): String? =
         contentWindows(windows).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             .firstNotNullOfOrNull { it.root?.packageName?.toString() }
@@ -78,8 +78,8 @@ internal object ScreenReader {
                 clippedBounds = listOf(normalize(rect.left, width), normalize(rect.top, height),
                     normalize(rect.right, width), normalize(rect.bottom, height))
                 val usable = rect.width() >= MIN_SIZE && rect.height() >= MIN_SIZE
-                // Only long (a line of menus is held in the list) is given a number, otherwise the line without words cannot be numbered and the long is pressed without a place;
-                // It has no name and no name. The list of elements is based on longClickable
+                // Lines that can only be long-pressed (in the list where the menu is only opened after holding down) are also numbered; otherwise, rows without text won't get numbered or long-pressed will have nowhere to start;
+                // It has no name and cannot be clicked; the element list is left by longClickable (ScreenJson), and it is also marked on nodes in the window tree
                 val interactive = n.isClickable || n.isLongClickable || editable || n.isScrollable
                 if (usable && (own != null || interactive)) {
                     val label = labelOf(n, own)
@@ -95,7 +95,7 @@ internal object ScreenReader {
                                 normalize(rect.left, width), normalize(rect.top, height),
                                 normalize(rect.right, width), normalize(rect.bottom, height),
                             ),
-                            // The input frame always brings resources to ID: to identify the search box before returning to the car
+                            // The input box always includes the resource ID: before pressing Enter, it recognizes the search box (names are often just recommendations).
                             resourceId = if (label.isEmpty() || editable) readableResourceId(rid) else null,
                             clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
                             longClickable = n.isLongClickable,
@@ -103,7 +103,7 @@ internal object ScreenReader {
                             focused = n.isFocused,
                             secret = n.isPassword,
                             placeholder = if (editable) n.hintText?.toString()?.trim()?.ifEmpty { null } else null,
-                            // Anzor's search box control (entry box in SearchView) is recognized by class name
+                            // On Android, the search box control (the input box in SearchView) is identified by class name
                             searchField = editable && n.className?.toString()?.contains("Search", ignoreCase = true) == true,
                             states = uiStates(n),
                         )
@@ -159,7 +159,7 @@ internal object ScreenReader {
         )
     }
 
-    /** The current characteristics of a single node (without context); null if the node is not visible or is too small. */
+    /** Current characteristics of a single node (without context); Node is null if not visible or too small. */
     fun locatorOf(n: AccessibilityNodeInfo, width: Int, height: Int): ElementLocator? {
         if (!n.isVisibleToUser) return null
         val rect = Rect().also { n.getBoundsInScreen(it) }
@@ -173,8 +173,8 @@ internal object ScreenReader {
     }
 
     /**
-     * Looks like a scroll wheel selector: The original digital scroll wheel control, or it can scroll, and there are several short values equidistantly spaced vertically in the center (for rules, see [WheelMath.looksLikeWheel],
-     * I'd rather not. One can't read.
+     * Looks like a scroll wheel selector: the original digital scroll wheel control, or rollable, containing several short values arranged vertically in the center at equal intervals (see [WheelMath.looksLikeWheel] for the rules,
+     * Better to let it slip away). If one item cannot be read, it doesn't count.
      */
     fun isWheel(n: AccessibilityNodeInfo): Boolean {
         if (n.className?.toString()?.endsWith("NumberPicker") == true) return true
@@ -192,7 +192,7 @@ internal object ScreenReader {
         return WheelMath.looksLikeWheel(items.sortedBy { it.centerY }, box.left, box.right)
     }
 
-    /** List container: sub-items will be reused, and the same position may be replaced by other items. */
+    /** List container: Children can be reused; the same position may be replaced with another entry. */
     private fun isList(n: AccessibilityNodeInfo): Boolean {
         if (n.collectionInfo != null) return true
         val cls = n.className?.toString() ?: return false
@@ -209,7 +209,7 @@ internal object ScreenReader {
 
     fun labelOf(n: AccessibilityNodeInfo, own: String? = ownLabel(n)) = own ?: if (n.isClickable) descendantLabel(n) else ""
 
-    /** Only interface fingerprints are calculated, no element table is built (used for comparison before and after actions). */
+    /** Only interface fingerprints are counted, no element list is created (for before-and-after comparison of actions). */
     fun hash(windows: List<AccessibilityWindowInfo>): Long {
         var hash = FNV_OFFSET
         val rect = Rect()
@@ -225,7 +225,7 @@ internal object ScreenReader {
         return hash
     }
 
-    /** The control status used to determine the action effect (the same batch as [hash]). */
+    /** The state of controls used to judge action effects (same batch as [hash]. */
     @Suppress("DEPRECATION")
     private fun uiStates(n: AccessibilityNodeInfo): Set<String> = buildSet {
         if (n.isChecked) add(UiStates.CHECKED)
@@ -234,8 +234,8 @@ internal object ScreenReader {
     }
 
     /**
-     * Incorporate a visible node into the interface fingerprint: class name, text, description, screen position ([rect], just read by the caller) and control status.
-     * The position and status are directly mixed in according to the numerical value, no strings are spelled out; the fingerprints are only compared before and after in the same process, and changes in the algorithm will not affect other places.
+     * Integrate a visible node into the interface fingerprint: class name, text, description, on-screen position ([rect], just read when called), and control status.
+     * Position and state are mixed directly by numerical value, without spelling strings; Fingerprints only compare before and after within the same process; if the algorithm changes, it doesn't affect other locations.
      */
     // isChecked has been replaced by the tri-state checked since API 36; minSdk 29 still needs to use it
     @Suppress("DEPRECATION")
@@ -255,7 +255,7 @@ internal object ScreenReader {
         return mixInt(h, n.textSelectionEnd)
     }
 
-    /** Node is its own name: text (the text is also counted, the input box is used to describe the use), and content is not used. */
+    /** The node's own name: text (the prompt counts, and the input box explains its purpose); if not, use the content description. */
     fun ownLabel(n: AccessibilityNodeInfo): String? {
         val text = n.text?.toString()?.trim()
         if (!text.isNullOrEmpty()) return text
@@ -265,8 +265,8 @@ internal object ScreenReader {
     }
 
     /**
-     * The prompt is displayed on the node: the system is marked showingHintText, or there is no actual text or the name comes from the prompt.
-     * Or the text reported is the prompt itself (some input boxes do not have that mark).
+     * The node displays a prompt: the system marks showingHintText, or there is no actual text or name from the prompt,
+     * Or the displayed text is the prompt itself (some input boxes do not have that mark).
      */
     private fun showingHint(n: AccessibilityNodeInfo): Boolean {
         if (n.isShowingHintText) return true
@@ -276,7 +276,7 @@ internal object ScreenReader {
         return if (text.isNullOrEmpty()) n.contentDescription.isNullOrBlank() else text == hint
     }
 
-    /** The prompt that the input box is displaying; it is null when the prompt is not displayed. */
+    /** Prompt currently displayed in the input box; Not null when displaying the prompt. */
     fun placeholderOf(n: AccessibilityNodeInfo): String? =
         if (showingHint(n)) n.text?.toString()?.trim()?.ifEmpty { null } ?: n.hintText?.toString()?.trim() else null
 
@@ -285,10 +285,10 @@ internal object ScreenReader {
         n.isEditable || n.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
 
     /**
-     * The actual text visible to the user in the input box; it is an empty string when the prompt is displayed, and it is null when the password box cannot be read.
-     * [placeholder] is the hint you see before you enter it: some typed the input box instead of "Show the hint" but still report it as text, which is empty.
-     * But when [typing] is itself a hint, the same text that is not marked " Show a hint" is considered as entered.
-     * Reading back the "Show + Empty + Destination Text" does not separate the label from the user body, returns null, without deleting the prefix or triggers rewrite.
+     * The actual text visible to the user in the input box; When displaying a prompt, it is an empty string; when the password box cannot be read, it is null.
+     * [placeholder] is the prompt you see before typing: some input boxes no longer display "Show prompt" after typing, but still report it as text, which is considered empty.
+     * However, if the [typing] you want to enter is itself a prompt, the same text without the "Show Prompt" label is considered entered.
+     * When reading back as "prompt + blank + target text," it is impossible to distinguish between tags and user body; if it returns null, no prefix is deleted, and rewriting is not triggered.
      */
     fun fieldText(n: AccessibilityNodeInfo, placeholder: String? = null, typing: String? = null): String? {
         if (n.isPassword) return null
@@ -301,7 +301,7 @@ internal object ScreenReader {
         return text
     }
 
-    /** The pointable container without a name uses the text of the child node as the name. */
+    /** Unnamed clickable containers use the child node's text as their name. */
     private fun descendantLabel(n: AccessibilityNodeInfo): String {
         val parts = mutableListOf<String>()
         fun walk(c: AccessibilityNodeInfo, depth: Int) {
@@ -310,8 +310,8 @@ internal object ScreenReader {
                 val child = c.getChild(i) ?: continue
                 if (!child.isVisibleToUser) continue
                 ownLabel(child)?.let { if (it !in parts) parts += it }
-                // Interacting children become elements themselves (with their own names) and do not descend: otherwise the outer layer can be a little bit more than the whole text
-                // The same line becomes FrameLayout/ViewGroup/TextView with three same names
+                // Interacting descendants will become elements themselves (with their own names) without recursion: otherwise, the outer tapable container will recapture the entire text segment,
+                // The same line becomes three elements with the same name: FrameLayout/ViewGroup/TextView
                 if (!child.isClickable && !child.isLongClickable && !child.isEditable && !child.isScrollable) {
                     walk(child, depth + 1)
                 }
@@ -322,11 +322,11 @@ internal object ScreenReader {
         return if (joined.length > AGGREGATE_MAX) joined.takeWhole(AGGREGATE_MAX) + "…" else joined
     }
 
-    // Every node is judged once, and only once is compiled
+    // Each node must be judged once, and the regular rules are compiled only once
     private val ID_WORD = Regex("^[A-Za-z0-9_]{4,}$")
     private val ID_LETTERS = Regex("[A-Za-z]{3}")
 
-    /** `com.x:id/cart_icon` → `cart_icon`; The obfuscated short name cannot recognize its purpose and will not be given. */
+    /** `com.x:id/cart_icon` → `cart_icon`; Confused short names cannot be recognized for their purpose and are not given. */
     private fun readableResourceId(id: String?): String? {
         val short = id?.substringAfterLast('/') ?: return null
         return short.takeIf { ID_WORD.matches(it) && ID_LETTERS.containsMatchIn(it) }
@@ -335,18 +335,18 @@ internal object ScreenReader {
     private const val FNV_OFFSET = -0x340d631b7bdddcdbL
     private const val FNV_PRIME = 0x100000001b3L
 
-    // A partition value after each segment is mixed, so that the same result is not calculated by moving the adjacent sections to a place
+    // After each paragraph, mix a separator value to prevent the content of adjacent paragraphs from being shifted to a different position and resulting in the same result
     private fun end(h: Long) = (h xor 0x1f) * FNV_PRIME
 
-    /** Text is mixed character by character; null and empty string are distinguished. */
+    /** Text is mixed character by character; Null is distinguished from an empty string. */
     private fun mix(h0: Long, s: CharSequence?): Long {
-        if (s == null) return end(h0 * FNV_PRIME) // Equal to blend a 0 character
+        if (s == null) return end(h0 * FNV_PRIME) // Equivalent to mixing in a 0 character
         var h = h0
         for (i in 0 until s.length) h = (h xor s[i].code.toLong()) * FNV_PRIME
         return end(h)
     }
 
-    /** Integers are mixed in by 4 bytes. */
+    /** Mix integers in 4 bytes. */
     private fun mixInt(h0: Long, v: Int): Long {
         var h = h0
         for (shift in 0 until 32 step 8) h = (h xor ((v ushr shift) and 0xff).toLong()) * FNV_PRIME

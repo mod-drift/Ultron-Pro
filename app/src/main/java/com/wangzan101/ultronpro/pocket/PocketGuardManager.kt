@@ -33,7 +33,7 @@ import com.wangzan101.ultronpro.i18n.tr
 
 /**
  * One instance per TaskService; all sensors and windows are managed on the main thread.
- * Pocket mode is always on (no switch): the distance and light sensor are read only when there is a task, the screen is black when put in the pocket to prevent accidental touch, and the screen is locked when the task is completed or stopped waiting for you.
+ * Pocket mode always on (without switching): only reads distance and light sensors when there is a task, puts it in the pocket to prevent accidental touches on a black screen, and locks the screen when completing tasks or stopping to wait for you.
  */
 class PocketGuardManager(private val context: Context) : SensorEventListener, GuardLifecycle.Port {
     private val main = Handler(Looper.getMainLooper())

@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import com.wangzan101.ultronpro.UltronProApp
 
-/** Please indicate the drop point for the "response" in the host's notification: register in the list, not export; text of the reply to [OwnerAskNotifier.deliver]. */
+/** The location of the "reply" in the owner's notification: Register in the list and not export; the original reply text is given to [OwnerAskNotifier.deliver]. */
 class OwnerReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != OwnerAskNotifier.ACTION_REPLY) return

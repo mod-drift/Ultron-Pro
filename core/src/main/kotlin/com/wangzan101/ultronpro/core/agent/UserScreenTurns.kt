@@ -9,29 +9,29 @@ import kotlinx.coroutines.CancellationException
 import java.time.ZoneId
 
 /**
- * The screen sent by the user in a task: read out the description and screenshot, and replace the sentence with the screen to the model (see [UserScreenPrompt]).
- * The screen in this sentence (original words at the beginning, interjection) is full: that sentence, screenshot (at the time of [seesImages]), and details; from the previous rounds, only one line is left.
- * If there is no [source] (there is no user screen for this entry), leave that line as is.
+ * In a task, the screen sent by the user: read out the description and screenshot, and replace the sentence with the screen with the model (see [UserScreenPrompt]).
+ * The screen in this sentence (original opening remarks or inserts) is fully displayed: that sentence, screenshot (when [seesImages]), details; In the previous rounds, only one line remained.
+ * When there is no [source] (this entry has no user screen), that line remains as is.
  */
 internal class UserScreenTurns(
     private val source: UserScreenSource?,
     private val zone: ZoneId,
     private val seesImages: Boolean,
-    /** If you can ask about the picture model (there is view_user_screen and there is a picture model, the main model cannot see the picture), please tell me the details. */
+    /** If you can ask about the model (which has view_user_screen, or the main model but not the image), please mention in the details. */
     private val canAskVision: Boolean,
     private val image: (ByteArray) -> Part,
     /** This sentence gives Quan a screen (recorded in the evidence ledger). */
     private val seen: (UserScreen) -> Unit = {},
 ) {
     /**
-     * In other words: [said] is the user's sentence, [images] is attached to it, and [details] is the details that follow (source text);
-     * [words] is the words typed by the user (only look at it for memory quotations, intention judgment, language prompts and language checks of answers).
+     * The replaced sentence: [said] is the user's sentence (the exact words given to the model), [images] is followed by it, and [details] is the following detail (source → main text);
+     * [words] is the handwriting typed by the user themselves (only look at the language check for memorizing quotes, intent judgments, language cues, and responses).
      */
     class Rendered(val said: String, val images: List<Part>, val details: List<Pair<String, String>>, val words: String)
 
     private val cache = HashMap<String, UserScreen?>()
 
-    /** When this sentence is accompanied by the screen, it is replaced with the appearance given to the model; when it is not provided, it is null. */
+    /** This sentence is changed to the model when wearing the screen; Null when not included. */
     suspend fun render(raw: String): Rendered? {
         val p = UserScreenMessage.parse(raw)
         if (!p.hasScreen) return null
@@ -48,7 +48,7 @@ internal class UserScreenTurns(
         return Rendered(said, images, details, p.words)
     }
 
-    /** What the user said in previous rounds (original words and interjections): The line on the screen receives a line of explanation. */
+    /** In previous rounds, users said (both original and interjected): each line on the screen was explained by line. */
     suspend fun collapse(turns: List<Turn>): List<Turn> {
         if (turns.none { t -> UserScreenMessage.has(t.userText) || t.steers.any(UserScreenMessage::has) }) return turns
         turns.flatMap { listOf(it.userText) + it.steers }.flatMap { UserScreenMessage.parse(it).screens }.distinct().forEach { load(it) }
@@ -56,7 +56,7 @@ internal class UserScreenTurns(
         return turns.map { t -> t.copy(userText = one(t.userText), steers = t.steers.map(::one)) }
     }
 
-    /** When answering with the screen (double-clicked the capsule when ULTRON-PRO asked you): Change to a paragraph of text, and use the review tool to view the screenshot. */
+    /** When the answer includes a screen (ULTRON-PRO double-tapped the capsule when asking): Convert it into a piece of text, and to take a screenshot, use the replay tool. */
     suspend fun asText(raw: String): String {
         val r = render(raw) ?: return raw
         return (listOf(r.said) + r.details.map { it.second }).joinToString("\n\n")

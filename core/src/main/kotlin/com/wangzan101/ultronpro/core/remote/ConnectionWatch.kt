@@ -4,8 +4,8 @@ import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Whether the connection requested is still there: [awaitGone] returns when the other party (or Tailscale or adb forwarded for it) gives up the call and closes the connection.
- * Only long-awaited calls are watched ([awaitGone] starts watching when it is called for the first time). Ordinary requests do not cost one more thread. The request forwarded through the gateway has no connection to track, so it is null.
+ * Connection for a request is still in use: When the other party (or Tailscale, adb forwarding it) abandons the call or closes the connection, [awaitGone] returns.
+ * Only call that requires a long wait ([awaitGone] starts watching only the first time it is called), and regular requests don't require an extra thread. Requests forwarded through the gateway have no connections to tag and are null.
  */
 class ConnectionWatch(private val begin: (ConnectionWatch) -> Unit) {
     private val gone = CompletableDeferred<Unit>()

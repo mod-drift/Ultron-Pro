@@ -12,10 +12,10 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Account books for each version and stage of App knowledge supplement; those to be confirmed (drafts) will not be read by the knowledge base. Each App has at most one to be confirmed and only one is injected.
+ * The ledger of each version and stage of App knowledge supplement; those to be confirmed (drafts) will not be read by the knowledge base. Each App has at most one to be confirmed and only one is injected.
  * ([AppKnowledgeTrial.inUse]): The accepted revision will replace the old one during the trial period. The old one will be archived when it becomes official. Once it is archived, it will be replaced with the old one.
  * (The files before changes are left in the archive).
- * Now you can directly accept the draft and enter the trial. There is no place to accept it on the interface; the draft left by the previous version will be accepted when it is opened (see [init]).
+ * Now that you have drafted, you can directly accept it and enter the trial. There is no place to accept it on the interface; the drafts left by the previous version will be accepted when they are opened (see [init]).
  */
 class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
     private val root = File(dir, "knowledge/app-drafts")
@@ -25,8 +25,8 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
 
     init {
         // The previous version left the draft waiting for the user to accept it on the skills page, but that page is gone now. The items left before the upgrade will be accepted according to the new rules:
-        // If the knowledge of App is kept, it will not be injected or drafted for it (see RunLearning.draftApps).
-        // The outdated revision is archived by approve and is not effective.
+        // If retained, the App's knowledge is neither injected nor drafted for it (see RunLearning.draftApps).
+        // Outdated revisions are archived by approve and are not effective.
         all().filter { it.stage == AppKnowledgeStage.Draft }.forEach { approve(it.id) }
     }
 
@@ -67,7 +67,7 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
         return true
     }
 
-    /** The trial version is the one that was injected; the old version it replaced will be archived when it is converted to official, and the old version will be naturally replaced when archiving. */
+    /** The trial version is the one that was injected; the old version that it replaced will be archived together when it is converted to official, and the old version will be naturally replaced when archiving. */
     @Synchronized override fun recordTrial(appName: String, good: Boolean): AppKnowledgeDraft? {
         val rows = all()
         val old = AppKnowledgeTrial.inUse(rows, appName)?.takeIf { it.stage == AppKnowledgeStage.Trial } ?: return null
@@ -80,20 +80,20 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
         return next
     }
 
-    /** The copy injected into each App; the old version drafted the entire APP.md with the header, and only took the text. */
+    /** The copy injected into each App; the old version drafted the entire APP.md with the header and only the text. */
     @Synchronized override fun notes(): Map<String, LearnedNote> {
         val rows = all()
         return rows.map { it.appName }.distinct().mapNotNull { app -> AppKnowledgeTrial.inUse(rows, app) }
             .associate { row -> row.appName to LearnedNote(FrontMatter.parse(row.markdown).second.trim(), trial = row.stage == AppKnowledgeStage.Trial) }
     }
 
-    /** The copy against which the revision was drafted is no longer the current one (another revision was accepted first): accepting it will discard that copy. */
+    /** The copy against which the revision was drafted is no longer the one that is now injected (another revision was accepted first): accepting it will throw away that copy. */
     private fun stale(draft: AppKnowledgeDraft, rows: List<AppKnowledgeDraft>) =
         draft.revises != AppKnowledgeTrial.inUse(rows, draft.appName)?.id
 
     /**
      * After the copy being used has changed (accepted, archived, and the trial stage has changed), the revisions to be confirmed that were drafted in the other copy can no longer be accepted: archived,
-     * It's not like it's always in the "up to one App to be confirmed" to block this App draft.
+     * Lest it always occupy "at most one copy of each app to be confirmed" and block future drafts of this app.
      */
     private fun archiveStale(appName: String) {
         val rows = all()

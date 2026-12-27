@@ -19,7 +19,7 @@ import java.time.format.TextStyle as DateTextStyle
 import java.time.temporal.TemporalAdjusters
 import com.wangzan101.ultronpro.i18n.uiLocale
 
-/** A conversation in the sidebar. [id] is null, which means the current conversation has not been saved in the conversation list. */
+/** A conversation in the sidebar. [id] means null means the current conversation has not yet been saved to the conversation list. */
 data class DrawerConversation(
     val id: String?,
     val title: String,
@@ -27,44 +27,44 @@ data class DrawerConversation(
     val running: Boolean,
     val current: Boolean,
     val enabled: Boolean,
-    /** The time of the last change (written to the right of the title); if it has not been saved in the conversation list, it will be empty. */
+    /** The last time of the change (written to the right of the title); Items not yet saved to the conversation list are empty. */
     val time: String = "",
-    /** Top: The little nail in the front title, the long-click menu is "Untop." */
+    /** Pinned: The small pin before the title, long-press the menu to "Unpin" button. */
     val pinned: Boolean = false,
-    /** The dialogue started on the browser page with a page: the website (host name), a small "page" label behind the title; not for null. */
+    /** A conversation starting on a browser page to a page: the website (hostname), with a "Webpage" sub-tab after the title; Not null. */
     val site: String? = null,
-    /** Branched from another conversation: a small branch icon before the title. */
+    /** Branch from another conversation: a small branch icon before the title. */
     val branch: Boolean = false,
-    /** Archived: The previous small box icon with the long press menu is "Unfiled". */
+    /** Archived: The small box icon before the title, long-press the menu to select "Unarchive." */
     val archived: Boolean = false,
-    /** Already saved in the conversation list (with conversation files); drafts that have not yet been spoken are false and cannot be archived. */
+    /** Already saved to the conversation list (contains conversation files); Drafts that haven't spoken yet are false and cannot be archived. */
     val saved: Boolean = true,
-    /** Time for archiving; grouping it in the archive view, counting "archived a few days ago". */
+    /** Archiving time; In the archive view, groups by file and counts as "archived days ago." */
     val archivedAt: Long? = null,
-    /** The search result hits the text: jump to this message after opening the conversation; it is null when only the title is hit. */
+    /** The search results hit the main text: open the conversation and jump to this message; Only the title is null when hit. */
     val target: ChatTarget? = null,
-    /** The id of the project group it belongs to; it is null when it does not belong to a project. */
+    /** Affiliated project group ID; Null when unaffiliated. */
     val projectId: String? = null,
-    /** The name of the project group to which it belongs (used to directly indicate ownership in the archived, search and ongoing lists). */
+    /** The name of the belonging project group (used to directly indicate the ownership in the Archived, Searched, and In Progress lists). */
     val projectName: String? = null,
 )
 
-/** Result of batch archiving: several archived, several because they were running tasks or the current conversation was not active. */
+/** The result of a batch archive: a few were archived, some were archived because they were running a quest or the current conversation was untouched. */
 data class ArchiveBatch(val archived: Int, val skipped: Int)
 
-/** The one that was just filed: "Undo" at the bottom for a few seconds. */
+/** The one I just archived: the bottom gives a few seconds of 'Undo'. */
 data class ArchiveUndo(val id: String, val title: String)
 
-/** The time period in the archive view: archived this week, earlier this month, and earlier. */
+/** Time periods in the archive view: archived this week, earlier this month, and earlier. */
 enum class ArchivePeriod { ThisWeek, ThisMonth, Earlier }
 
-/** A group in the archive view. [rows] Keep the order passed in (in reverse order of archive time). */
+/** A group in the archive view. [rows] Maintain the incoming order (in reverse order of archive time). */
 data class ArchiveGroup(val period: ArchivePeriod, val rows: List<DrawerConversation>)
 
-/** A project group and its member conversations in the sidebar. */
+/** A project group in the sidebar and its member dialogues. */
 data class DrawerProjectGroup(val project: Project, val rows: List<DrawerConversation>)
 
-/** Conversation segments in the sidebar: ongoing, project grouping, pinned, and recent. */
+/** Dialog sections in the sidebar: Ongoing, Project Group, Top, Recent. */
 data class DrawerSections(
     val running: List<DrawerConversation>,
     val recent: List<DrawerConversation>,
@@ -72,7 +72,7 @@ data class DrawerSections(
     val projects: List<DrawerProjectGroup> = emptyList(),
 )
 
-/** Multiple selection range following list: search hits, independent archive list, or normal sidebar. Unnumbered rows cannot be checked. */
+/** Multi-select range follow list: search hits, independent archive lists, or regular sidebars. Unnumbered lines cannot be checked. */
 fun drawerSelectableIds(
     sections: DrawerSections,
     archived: List<DrawerConversation>,
@@ -87,7 +87,7 @@ fun drawerSelectableIds(
     return rows.mapNotNull { it.id }.toSet()
 }
 
-/** When selecting a mix of archived and unarchived hits, only provide a delete action that applies to all selections. */
+/** When mixing archived and unarchived hits, only delete operations applicable to all selected items are provided. */
 internal fun DrawerSearch.selectedArchiveState(selected: Set<String>, filter: SearchArchiveFilter): Boolean? {
     val states = hits.filter { it.id in selected }.map { it.archived }.toSet()
     return if (states.isEmpty()) filter == SearchArchiveFilter.Archived else states.singleOrNull()
@@ -95,7 +95,7 @@ internal fun DrawerSearch.selectedArchiveState(selected: Set<String>, filter: Se
 
 internal const val DRAWER_END_KEY = "end"
 
-/** The key of the top item in the ordinary sidebar list; when there is no content, only the end placeholder is left. */
+/** The top item in the normal sidebar list; When there is no content, only the end occupies the space. */
 internal fun drawerNormalFirstKey(
     sections: DrawerSections,
     showProjectsSection: Boolean,
@@ -110,9 +110,9 @@ internal fun drawerNormalFirstKey(
 }
 
 /**
- * Whether to return to the top when the key of the top section of the ordinary list changes:
- * Do not force back to the top when entering or recovering from the state for the first time; you must go back to the top when loading content from an empty list for the first time, and avoid pressing the end placeholder key to jump to the bottom;
- * It originally stopped at the top of the old first item and when the new paragraph is inserted in front of it, it also moves back to expose the new paragraph. If it has been turned down, it maintains the current position.
+ * Normal Whether to return to top when the top section key changes:
+ * Do not force a rebound when entering or recovering from a state for the first time; When loading content from an empty list for the first time, you must return to the top to avoid pressing the last placeholder key to jump to the bottom;
+ * Originally stopping at the top of the old first segment, when the new segment is inserted in front of it, it also reverts back to the top to reveal the new segment; if it has flipped downward, it remains in the current position.
  */
 internal fun shouldResetDrawerScrollToTop(
     previousFirstKey: String?,
@@ -125,7 +125,7 @@ internal fun shouldResetDrawerScrollToTop(
     return firstVisibleKey == previousFirstKey && firstVisibleScrollOffset == 0
 }
 
-/** Search candidates: deleted ones are not searched on the spot; filter by archive status, and archived ones are also searched when they are all (result rows are marked with archive marks). */
+/** Search candidates: deleted items are not searched on the spot; Then filter by archive status; search all archived items (result rows marked with archive marks). */
 internal fun drawerSearchCandidates(
     all: List<ConversationSummary>,
     deleted: Set<String>,
@@ -143,7 +143,7 @@ internal fun drawerSearchCandidates(
         .map { it.copy(title = ChatCopy.plainTitle(it.title)) }
         .toList()
 
-/** Search for the original hit; before displaying, click the top, run, and time at this moment to change to the row in the side column. */
+/** Search for the original hits you get; Before displaying, switch the current pin, run, and time buttons to the rows in the sidebar. */
 internal data class SearchOutcome(
     val query: String,
     val hits: List<ConversationHit>,
@@ -151,10 +151,10 @@ internal data class SearchOutcome(
     val truncated: Boolean = false,
 )
 
-/** How the current conversation looks in the sidebar: whether there are tasks running, title, subtitle (what is being done). */
+/** Current conversation in the sidebar: whether there are any tasks running, title, subtitle (what they are doing). */
 /**
- * The front desk sent a run for this chat [id], the line below the sidebar: one says what it is doing, several says "n is working" ; none is for null.
- * [byShown] See [ChatViewModel.runningByShown], [goal] gives what a task dialog is doing.
+ * For tasks sent out by the front desk under the [id] name in this chat, the line below the sidebar says: one item says what it is doing, several say "n items in progress"; Not null.
+ * [byShown] See [[ChatViewModel.runningByShown],[[goal] Provides what a task dialogue is currently doing.
  */
 fun deskWorkLine(id: String?, byShown: Map<String, List<String>>, goal: (String) -> String?): String? {
     val kids = id?.let(byShown::get)?.filter { it != id }.orEmpty()
@@ -168,9 +168,9 @@ fun deskWorkLine(id: String?, byShown: Map<String, List<String>>, goal: (String)
 data class CurrentConversation(val id: String?, val running: Boolean, val title: String, val subtitle: String)
 
 /**
- * The "work in progress" is the running conversation and the first one that has not yet been set; the "top" is the rest of the top dialogue, which has recently been ahead of it;
- * "Recently" is the rest of the conversation, which has recently been changed. Each conversation only occurs in one period: the top dialogue is tasked to run in the middle (with nails) and then to go back to the top.
- * Archived conversations are not included in the pinned and recent ones, but they are still listed as in progress when running tasks; the one you are currently watching will be kept even if it is archived, so you can easily know where you are.
+ * "In Progress" refers to dialogues with ongoing tasks and dialogues where the first text has not yet been completed; "Pinned" refers to other pinned conversations, with the most recently pinned ones coming first;
+ * "Recent" refers to the remaining conversations, with the most recent changes coming first. Each dialogue only appears in a segment: pinned dialogues have tasks listed as ongoing while running (with pins), and return to the pin after finishing.
+ * Archived conversations are not pinned or recent, but are still listed as 'In Progress' while running quests; Even if the one you're currently looking at, keep it even if it's archived, so you can easily know where you are.
  */
 fun drawerSections(
     all: List<ConversationSummary>,
@@ -208,7 +208,7 @@ fun drawerSections(
     fun entry(s: ConversationSummary): DrawerConversation =
         drawerEntry(s, current.id, running = s.id in runningIds, time = timeOf(s.id), subtitle = originLabel(s.origin).orEmpty(),
             projectName = s.projectId?.let(projectNames::get))
-    // The archived conversation is not in the main list; the exception is currently being looked at, otherwise you don't know where you are when you open the archive conversation
+    // Archived conversations are not in the main list; The exception you're currently watching is the one; otherwise, after opening the archived conversation, you wouldn't know where you are
     val rest = all.filter { it.id !in runningIds && (it.archivedAt == null || it.id == current.id) }
     val grouped = rest.filter { it.projectId != null && it.projectId in projectNames }.groupBy { it.projectId!! }
     val projectGroups = projects.map { project ->
@@ -223,8 +223,8 @@ fun drawerSections(
     return DrawerSections(running, recent, pinnedRows, projectGroups)
 }
 
-/** What a conversation looks like in the sidebar: The sidebar list and search results are shared to prevent the two rules from diverging. */
-/** The words from which the conversation came ( "by the computer" by Claude" ); the text in ULTRON-PRO is null. */
+/** A conversation in the sidebar looks like: the sidebar list and search results are shared to avoid two rules getting confused. */
+/** The words where the dialogue came from ("via Claude," "handed over by the computer"); In ULTRON-PRO, the one opened is null. */
 internal fun originLabel(origin: ConversationSummary.Origin?): String? = when (origin) {
     is ConversationSummary.Origin.Via -> tr(R.string.chat_source_via, origin.name)
     ConversationSummary.Origin.Computer -> tr(R.string.chat_source_mcp)
@@ -249,7 +249,7 @@ internal fun drawerEntry(
     )
 }
 
-/** Time for dialogue: Today, yesterday, "Yesterday", a few days a week, a few days this year, and earlier. */
+/** Conversation time: write the time today, yesterday "yesterday," the day of the week within the week, the month and day this year, and even earlier, add the year. */
 fun conversationTime(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val t = Instant.ofEpochMilli(at).atZone(zone)
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -264,7 +264,7 @@ fun conversationTime(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault())
     }
 }
 
-/** In which period the archiving time falls: this week (counting from Monday), earlier this month, or earlier. */
+/** Which sections are archived from: this week (counted from Monday), earlier this month, or earlier. */
 fun archivePeriod(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): ArchivePeriod {
     val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -276,7 +276,7 @@ fun archivePeriod(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): A
     }
 }
 
-/** Archive views are grouped by time periods; the unarchived return to " earlier " does not occur. Empty groups do not appear. */
+/** Archive views are grouped by time period; If you don't record the archive time, you can go to 'Earlier' and won't miss anything. Empty group does not appear. */
 fun archiveGroups(
     rows: List<DrawerConversation>,
     now: Long,
@@ -289,7 +289,7 @@ fun archiveGroups(
         if (group.isEmpty()) null else ArchiveGroup(period, group)
     }
 
-/** Group title: this week / this month / earlier. */
+/** Group titles: This Week / This Month / Earlier. */
 fun archivePeriodLabel(period: ArchivePeriod): String = tr(
     when (period) {
         ArchivePeriod.ThisWeek -> R.string.drawer_archive_this_week
@@ -298,7 +298,7 @@ fun archivePeriodLabel(period: ArchivePeriod): String = tr(
     }
 )
 
-/** "Archived in 3 day before"; the day in the archive said "Today's Archive". */
+/** "Archived 3 days ago"; Those who file on the day say "Archive today." */
 fun archivedAgo(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -307,7 +307,7 @@ fun archivedAgo(at: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): Str
     else trPlural(R.plurals.drawer_archived_days_ago, days, days)
 }
 
-/** The status line below the ULTRON-PRO name at the top of the sidebar, and whether it is good (green dot) or needs processing (orange dot). */
+/** The status of the line below the ULTRON-PRO name at the top of the sidebar shows whether it is good (green dot) or needs to be handled (orange dot). */
 fun readiness(check: Prerequisites.Check): Pair<String, Boolean> = when {
     !check.canStartTask -> tr(R.string.chat_cannot_start) to false
     !check.phoneReady -> tr(R.string.drawer_phone_not_ready) to false

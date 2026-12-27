@@ -14,14 +14,14 @@ import com.wangzan101.ultronpro.core.safety.guard.GuardCode
 import com.wangzan101.ultronpro.core.safety.guard.actionSignature
 import com.wangzan101.ultronpro.core.safety.guard.OffScreenGuard
 
-/** The sandbox command can run for up to this long in a task. */
+/** The maximum time a sandbox command can run in a single mission is this long. */
 const val SANDBOX_BUDGET_MS = 30 * 60_000L
 private val SANDBOX_COMMANDS = setOf(RunCommand.name, RunBundledScript.name)
 private const val SANDBOX_LOOP_WARN = 3
 private const val SANDBOX_LOOP_STOP = 5
 private const val SANDBOX_LOOP_HINT = "This exact command has failed several times in a row. Do not repeat it unchanged: read the error, then try a different approach."
 
-/** The guards of the sandbox order (one for each mission): the same order repeats and fails as it is and accumulates hours of operation. The screen guards do not look at the sandbox tool. */
+/** Sandbox Command Guards (one per task): The number of times the same command is repeated and failed, and the total execution time. Screen Guard does not look at sandbox tools. */
 class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGuard {
     private var usedMs = 0L
     private var lastSignature: String? = null
@@ -30,7 +30,7 @@ class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGu
     override var stop: GuardVerdict? = null
         private set
 
-    /** The result of the replacement execution when the time runs out; if not, it is null. The number of minutes follows the actual budget (default 30, adjustable in settings). */
+    /** When the duration runs out, it replaces the execution result; Unused as null. The minutes follow your actual budget (default is 30, with adjustable settings for the mode). */
     override fun exhausted(tool: String): JsonObject? {
         if (tool !in SANDBOX_COMMANDS || usedMs < budgetMs) return null
         return buildJsonObject {
@@ -40,7 +40,7 @@ class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGu
         }
     }
 
-    /** The time limit of the command does not exceed the remaining time. A command will not exceed the upper limit of the cumulative time. If the parameters are incorrect, leave them to the tool layer for rejection. */
+    /** The command time limit does not exceed the remaining duration; a single command will not exceed the cumulative duration limit. If the parameter is incorrect, the tool layer rejects it as-is. */
     override fun capTimeout(call: Part.ToolCall, args: JsonObject): Part.ToolCall {
         if (call.name !in SANDBOX_COMMANDS || args.isEmpty()) return call
         val leftSec = ((budgetMs - usedMs) / 1000).coerceAtLeast(1)

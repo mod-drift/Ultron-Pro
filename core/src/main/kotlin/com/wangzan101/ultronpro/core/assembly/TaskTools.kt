@@ -56,148 +56,148 @@ import com.wangzan101.ultronpro.core.screen.user.UserScreenSource
 import java.io.File
 
 /**
- * Tools for one task: equipped with three capabilities and core tools: mobile phone, web page, and sandbox. This is the only place where several abilities are recognized simultaneously.
- * Capabilities that are not provided with ports are still installed (no tools are provided), and their tools can also be found when searching for declarations by name. Exception for the root command: If the port is not given, it will not be installed at all.
+ * A task tool: Install three abilities and core tools: phone, web, sandbox. This is the only place where several abilities are recognized simultaneously.
+ * If you don't have the ability to install ports (no tools are provided), and when you search declarations by name, their tools can also find them. root command exception: if no port is given, the entire installation is left uninstalled.
  */
 fun toolDispatcher(
     screen: ScreenPort,
     visionEnabled: Boolean = false,
-    /** Read-only knowledge and skills directory; knowledge_search / knowledge_read / skill_search / skill_read is not provided when empty. */
+    /** Read-only knowledge and skills catalog; No knowledge_search / knowledge_read / skill_search / skill_read are provided for empty time. */
     skills: GuideCatalog? = null,
-    /** When reading the screen, capture another screen for running records (the screen will also be saved for models that cannot see the picture). */
+    /** When reading the screen, take a screenshot to record the operation (models that cannot be viewed are also saved). */
     recordFrames: Boolean = false,
-    /** Picture viewing model; when it is empty (there is no model that can view pictures in the settings), no visual tools are provided. */
+    /** Viewing the model; When empty (no model available for viewing in the settings), no visual tools are provided. */
     vision: VisionService? = null,
-    /** Built-in browser; when empty, no web tools are provided, only the mobile interface. */
+    /** Built-in browser; When empty, no web tools are provided, only a mobile interface. */
     web: WebPort? = null,
-    /** Check the workspace path for web page upload (normalization and symbolic link resolution are done by the app side). */
+    /** Workspace path inspection for webpage uploads (normalization and symbolic link resolution handled by the app). */
     workspacePath: ((String) -> WorkspacePathCheck)? = null,
-    /** The rhythm of reading the web page page by page (complement the pause before page change, see [PagePacing]); the default is not equal. */
+    /** The pace of reading the webpage page by page (make up for the rest before page break, see [PagePacing]); Default is not equal. */
     webPacing: () -> PagePacing = { PagePacing.Off },
-    /** Website browsing speed requirements (based on host name); default is based on the pace of site knowledge in [skills]. */
+    /** Website requirements for browsing speed (by hostname); By default, the pace of site knowledge in [skills] is used. */
     webPlacePace: (String) -> PlacePace = { host -> PlacePace.of(skills?.sitePace(host)) },
-    /** When the webpage stays, gently scroll the page a few times (see [IdleScroll]); the default is not to scroll. */
+    /** Scroll the page gently a few times while hovering (see [IdleScroll]); By default, it does not roll. */
     webIdleScroll: () -> IdleScroll? = { null },
-    /** The rhythm of step-by-step operations in the App (complementary pause before changing the screen action, see [AppPacing]); the default is not equal. */
+    /** The rhythm of step-by-step operations in the app (pause before changing screen actions, see [AppPacing]); Default is not equal. */
     appPacing: () -> AppPacing = { AppPacing.Off },
-    /** The actual operating rhythm of the App (by package name, see [AppTempo]); by default, it is based on the pace of App knowledge in [skills]. */
+    /** Actual app operation rhythm (by package name, see [AppTempo]); By default, the pace of App knowledge in [skills] is pressed. */
     appTempo: (String) -> AppTempo = { pkg -> AppTempo.of(skills?.appPace(pkg)) },
-    /** Which apps limit browsing speed (by package name, screen count, upper limit); the default is the same as [appTempo]. Take the App knowledge with the label careful. */
+    /** Which apps limit browsing speed (by package name, screen count, and limit); By default, the app knowledge is marked as careful as [appTempo]. */
     appCapped: (String) -> Boolean = { pkg -> PlacePace.of(skills?.appPace(pkg)) == PlacePace.CAREFUL },
-    /** When staying on a new screen in the App, gently scroll a few times (see [IdleScroll]); do not scroll by default. */
+    /** A few gentle scrolls when hovering on a new screen in the app (see [IdleScroll]); By default, it does not roll. */
     appIdleScroll: () -> IdleScroll? = { null },
-    /** Stable numbering across reading screens: reading the screen gives the model number and s<N>, and translates it back to the port number before action. */
+    /** Stable number for cross-screen reading: The screen reads the model numbers and s<N>, and before the action, it translates back to the port number. */
     stableRefs: Boolean = false,
-    /** After the write operation is successful, wait for the interface to stabilize before reading another screen, and put the difference with the previous screen into the screen field of the result; implicit [stableRefs]. */
+    /** After the write operation succeeds, wait for the interface to stabilize before reading another screen, and place the differences from the previous screen into the screen field of the result; implicitly [stableRefs]. */
     inlineScreen: Boolean = false,
-    /** Give the model element table first; only automatically attach pictures when the element information is obviously insufficient. Action still brings back elemental changes. */
+    /** First, provide a table of model elements; Automatically attaching drawings only when element information is clearly insufficient. The action still brings back elemental changes. */
     adaptiveVision: Boolean = false,
-    /** Speed-up switch deepLinks: Provides tools for opening links. */
+    /** Speed Boost Switch deepLinks: Provides tools to open links. */
     deepLinks: Boolean = false,
-    /** memory_search / memory_save / memory_edit are provided only when memory; and [utterances] are given. */
+    /** Memory; and [utterances] both provide memory_search / memory_save / memory_edit. */
     memory: MemoryStore? = null,
     profile: ProfileStore? = null,
-    /** What the user said this time, the quotations of memory_save / memory_edit are checked accordingly; AgentLoop adds them. */
+    /** The user's words this time are verified by the memory_save/memory_edit citations; AgentLoop to add it. */
     utterances: UserUtterances? = null,
-    /** The dialogue where this task is located; the source of recording it into memory. */
+    /** The dialogue where this mission is located; Record the source of your memory. */
     conversationId: String? = null,
-    /** Linux sandbox; sandbox tool is provided when the device supports it (the tool call will wait for it when it is not ready). */
+    /** Linux sandbox; Sandbox tools are provided when the device is supported (tool calls will wait when not ready). */
     sandbox: SandboxPort? = null,
-    /** The workspace (conversation ID) of this task. */
+    /** The workspace (dialogue ID) of this task. */
     workspace: () -> String = { "default" },
-    /** When the sandbox starts running a command or script (mission card shows "sandbox:..."). */
+    /** When the sandbox starts running a command or script (task card shows "Sandbox:..."). */
     onSandboxCommand: (String) -> Unit = {},
-    /** The progress reported by `ultronpro progress` in the sandbox. */
+    /** Progress reported by `ultronpro progress` in the sandbox. */
     onSandboxProgress: (String) -> Unit = {},
-    /** Sandbox tools are waiting for the operational environment to be ready (mission cards show "in preparation"). */
+    /** Sandbox tools are waiting for the runtime environment to be ready (task cards show "Preparing"). */
     onSandboxPreparing: () -> Unit = {},
-    /** When starting to run the skill script; press [onSandboxCommand] to report if not given. */
+    /** When starting to run skill scripts; If not, then report [onSandboxCommand]. */
     onSandboxScript: ((String) -> Unit)? = null,
-    /** The maximum cumulative running time of sandbox commands in this task; default [SANDBOX_BUDGET_MS]. */
+    /** In this task, what is the maximum cumulative duration of sandbox commands? Default [SANDBOX_BUDGET_MS]. */
     sandboxBudgetMs: Long = SANDBOX_BUDGET_MS,
-    /** The images sent to the main model are uniformly encoded; when empty, they are sent as they are. */
+    /** For unified encoding of drawings sent to the master model; Issue as is when empty. */
     imageOps: ImageOps? = vision?.ops,
-    /** The ability to limit the opening of the game is allowed; the old caller is still given the tools of today when he does not pass on. */
+    /** Opening constraints allow abilities; When the old caller is not passed on, they still get today's tools. */
     runSpec: RunSpec = RunSpec(RunId("legacy"), "legacy", "legacy"),
-    /** All external MCP endpoints connected to this task (regardless of source, the caller puts them together in one place); each becomes a capability, distinguished by serverId. */
+    /** All external MCP endpoints connected to this task (regardless of origin, the caller assembles them in one place); Each becomes a capability, distinguished by serverId. */
     mcpServers: List<McpConnection> = emptyList(),
     /** Save a scheduled task and indicate whether it can be on time (see [Scheduled]). */
     scheduleTrigger: ((TriggerDefinition) -> Scheduled)? = null,
     scheduleAdmin: ScheduleAdmin? = null,
     childHost: ChildRunHost? = null,
-    /** The screen sent by the user in this conversation; provided view_user_screen this time or when the screen was brought in previous rounds. */
+    /** The screen sent by the user in this conversation; This time, or in previous rounds, when wearing a screen, it provided view_user_screen. */
     userScreens: UserScreenSource? = null,
-    /** Personal skills of the user; and [skills], [utterances] have been given to provide a skill_save (writing or changing a personal skill when requested by the user). */
+    /** Users' personal skills; and [skills], [[utterances] are all provided, and only then can skill_save be provided (write down or modify a personal skill when requested by the user). */
     personalSkills: PersonalSkills? = null,
-    /** Change the whitelist entry set by ULTRON-PRO itself; settings_list and settings_set will not be provided when empty (see [SelfConfig]). */
+    /** Change the whitelist entry set by ULTRON-PRO itself; No settings_list or settings_set are provided when empty (see [SelfConfig]). */
     selfConfig: com.wangzan101.ultronpro.core.self.SelfConfig? = null,
-    /** Saved running records; provide history_read (check what was read in previous rounds) when this conversation has previously recorded running rounds. */
+    /** Saved operation records; Provided, and when this conversation previously recorded the run of the round, history_read was provided (check what was read in previous rounds). */
     runRecords: RunRecords? = null,
-    /** Sound generation/save; when empty, the audio capability is not installed (the sound model is not configured or the user does not open it). */
+    /** Sound generation/storage; Audio capability is not installed when disabled (if no sound model is configured or the user is not enabled). */
     audio: com.wangzan101.ultronpro.core.cap.audio.AudioPort? = null,
-    /** User is allowed to save audio into the music library; default is off. */
+    /** Users are allowed to save audio to the music library; Default off. */
     audioSaveEnabled: Boolean = false,
-    /** Whether to ask the user before each save; asked by default. */
+    /** Whether to ask the user before each save; Default question. */
     audioAskBeforeSave: Boolean = true,
-    /** The user allows the model to actively speak; the default is off. */
+    /** Users allow the model to speak proactively; Default off. */
     audioSpeakTool: Boolean = false,
-    /** Video viewing/save; does not install video capabilities when empty. */
+    /** Video viewing/saving; Video capability is not installed when empty. */
     video: com.wangzan101.ultronpro.core.cap.video.VideoPort? = null,
-    /** Video generation; video_generate is not provided when empty. */
+    /** Video generation; No video_generate is provided for empty time. */
     videoGeneration: com.wangzan101.ultronpro.core.cap.video.VideoGenerationPort? = null,
     /** Generate up to a few videos per task. */
     videoMaxPerTask: Int = 1,
-    /** Default duration/frame/definition when video generation is not specified (from user settings). */
+    /** Default duration/frame/clarity when video generation is not specified (set by user). */
     videoDurationSec: Int = 5,
     videoAspect: String = "16:9",
     videoResolution: String = "720p",
-    /** Fixed audio transcription port; when it is empty and [transcribeProvider] is not given, the transcription capability will not be installed. */
+    /** Fixed audio transcription port; No transcription capability is installed when empty and [transcribeProvider] is provided. */
     transcribe: com.wangzan101.ultronpro.core.cap.transcribe.TranscribePort? = null,
-    /** Dynamically parses the transliteration port with the current STT selection; both directory and execution are rechecked, and other states within the task are not reconstructed. */
+    /** Select dynamic parsing and transcription ports according to the current STT; Both the directory and execution are rechecked, without rebuilding other states within the task. */
     transcribeProvider: (() -> com.wangzan101.ultronpro.core.cap.transcribe.TranscribePort?)? = null,
-    /** Picture generation/modification/save in album; when empty, the picture capability is not installed (the picture model is not configured or the user does not open it). */
+    /** Image generation/editing/album storage; No image installation capability when empty (image model not configured or user not enabled). */
     image: com.wangzan101.ultronpro.core.cap.image.ImagePort? = null,
-    /** User is allowed to save pictures to the album; default is off. */
+    /** Users can save images to albums; Default off. */
     imageSaveEnabled: Boolean = false,
-    /** Whether to ask the user before each save; asked by default. */
+    /** Whether to ask the user before each save; Default question. */
     imageAskBeforeSave: Boolean = true,
-    /** Each task can generate a maximum number of pictures; after exceeding the number, the tool will reject it and will not spend the service provider’s money. */
+    /** Each task can generate up to a few cards; After exceeding that, the tool refuses to spend money on the service provider. */
     imageMaxPerTask: Int = 8,
-    /** Give it to root running command (the root phone user has opened "Apperable ULTRON-PRO to execute root command"); the root tool is not registered for free time. */
+    /** Run commands as root (on rooted phones, users only receive "Allow ULTRON-PRO to execute root commands" enabled); The root tool does not register when empty. */
     root: RootPort? = null,
-    /** Universal web search configured and enabled by the user; when empty, the original browser search path is maintained. */
+    /** User-configured and enabled universal web search; Retain the original browser search path when empty. */
     webSearch: com.wangzan101.ultronpro.core.search.WebSearch? = null,
-    /** Do not open the browser to read the web page (fetch directly, go through Ollama first when Ollama is selected for web search); when it is empty, web_fetch is not provided, and the page can only be read with the browser. */
+    /** Reads web pages without opening the browser (direct download; when selecting Ollama for web search, first go through Ollama); No web_fetch is provided when empty; pages can only be read through the browser. */
     webFetch: com.wangzan101.ultronpro.core.search.WebFetch? = null,
-    /** Reads the status of ULTRON-PRO; only the main mission of a user UI on a mobile phone. */
+    /** Read the ULTRON-PRO itself; Only for main tasks on the phone where users have UI. */
     self: com.wangzan101.ultronpro.core.self.SelfPort? = null,
-    /** Operate ULTRON-PRO's own interface / file / to notify / clipboard; like [self], only a user-owned UI main job is given to a mobile phone. */
+    /** Operate ULTRON-PRO's own interface/files/notifications/clipboard; Like [self], it only applies to UI main tasks on the phone that have users. */
     selfOperate: com.wangzan101.ultronpro.core.self.SelfPort? = null,
     phoneCalls: com.wangzan101.ultronpro.core.calls.PhoneCallPort? = null,
-    /** Directly read and write mobile phone data (text messages, call history, contacts, calendar, health, settings...); do not register when empty. */
+    /** Directly read and write mobile data (SMS, call logs, contacts, calendar, health, settings, ......); Do not register when available. */
     phoneData: com.wangzan101.ultronpro.core.cap.phonedata.PhoneDataPort? = null,
-    /** Copy the files found in the album into the workspace; copy_media_to_workspace is not provided when empty. */
+    /** Copy files found in the album into the workspace; No copy_media_to_workspace is provided when empty. */
     mediaImporter: com.wangzan101.ultronpro.core.cap.phonedata.MediaImporter? = null,
-    /** Cross-session task summary; task_memory_search / task_memory_timeline / task_memory_step is provided only if given. */
+    /** Cross-session task summary; Provided with task_memory_search / task_memory_timeline / task_memory_step. */
     taskMemory: com.wangzan101.ultronpro.core.learn.memory.TaskMemoryStore? = null,
-    /** The original text of the notices of these two days and the stored summary of each day, week, and month (those saved by active ability and qualified to be brought into the task); notices_read will be provided only after it is given. */
+    /** The original text of the notice from these two days and summaries of each day, week, and month (those accumulated proactively and qualified to carry into the task); Only after giving can notices_read be provided. */
     notices: com.wangzan101.ultronpro.core.proactive.NoticeSource? = null,
-    /** Mobile phone folders accessible by the host task. */
+    /** Mobile folders accessible to the main task. */
     deviceFiles: com.wangzan101.ultronpro.core.cap.devicefiles.DeviceFilesPort? = null,
-    /** Deliver the task results to the outlet of the channel bound to the owner; when it is empty (the task is not explicitly sent to the channel), channel_send_owner is not provided. When not bound, the exit is still available, and sending true reports is unavailable. */
+    /** Deliver the task results to the exit of the host binding channel; No channel_send_owner is provided when the task is empty (the task is not clearly intended to be sent to the channel). If not bound, the exit will still be there, but sending the actual report will not be available. */
     channelOwner: com.wangzan101.ultronpro.core.cap.channel.ChannelOwnerPort? = null,
-    /** The enabled plug-in tool (the name has been spelled plugin_<id>_<name>); it is put into the task after being given to [pluginScriptRunner]. */
+    /** Enabled plugin tools (named plugin_<id>_<name>); Put [pluginScriptRunner] into the task. */
     pluginTools: List<PluginToolSpec> = emptyList(),
-    /** The entry point for running plug-in scripts in the App process; when it is empty, the plug-in tool will not be registered. */
+    /** Entry point to run plugin scripts within the App process; Do not register for the empty plugin tool. */
     pluginScriptRunner: ScriptRunner? = null,
-    /** Where to put the temporary files of plug-in script parameters; App uses cacheDir, JVM test uses java.io.tmpdir. */
+    /** Where to store the temporary file for plugin script parameters; Use cacheDir for the app and java.io.tmpdir for JVM testing. */
     pluginArgsDir: File = File(System.getProperty("java.io.tmpdir"), "ultronpro-plugin-args"),
-    /** Mini app; when it is empty (Run condition check, port cannot be obtained), the miniapp capability is not installed. */
+    /** Small applications; Do not install miniapp capability when empty (Run for conditional check, port not found). */
     miniapps: com.wangzan101.ultronpro.core.miniapp.MiniAppPort? = null,
-    /** Download skills shared by others; skill_import is provided only after giving. */
+    /** Download skills shared by others; Only after giving can skill_import be provided. */
     skillFetch: com.wangzan101.ultronpro.core.learn.skills.SkillFetch? = null,
 ): ToolDispatcher {
-    // Device file, authorized folder: the owner can use his own mission (on his cell phone, private chat channels, time)
+    // Device files and authorized folders: all of the user's own tasks (on the phone, private chat channels, scheduled) can be used
     val phoneFiles = deviceFiles?.takeIf {
         runSpec.provenance.ownerTask && runSpec.provenance.origin != com.wangzan101.ultronpro.core.run.RunOrigin.Child &&
             !runSpec.readOnly && (runSpec.capabilities == null || DEVICE_FILES in runSpec.capabilities)
@@ -226,7 +226,7 @@ fun toolDispatcher(
                 folderAccess = phoneFiles != null,
                 budgetMs = sandboxBudgetMs)
         },
-        // Port is empty and full capacity is not assembled (missions are not explicitly sent to channels)
+        // If the port is empty, the entire capability will not be assembled (tasks are not clearly required to be sent to the channel).
         object : CapabilityProvider {
             override val id = com.wangzan101.ultronpro.core.cap.channel.ChannelOwnerCapability.CHANNEL_OWNER
             override fun open(spec: RunSpec) =
@@ -289,21 +289,21 @@ fun toolDispatcher(
     return RunAssembler(providers).assemble(runSpec, config, stableRefs, FORMER_PREFIX, RENAMED, RETIRED, MOVED)
 }
 
-/** The prefix of each capability tool name before renaming: there is no prefix for mobile phones, and it is browser_ for web pages. */
+/** Prefixes for each ability tool before redesign: Mobile phones have no prefixes, web versions have browser_. */
 private val FORMER_PREFIX = mapOf(PHONE to "", WEB to "browser_")
-/** The change in the verb part when the screen tool is renamed for the second time (previous → now) is the same for mobile phones and web pages. */
+/** The second renaming of screen tools changed the verb part (formerly → present), and both mobile and web versions were the same. */
 private val SCREEN_VERBS_MOVED = mapOf(
     "dump_elements" to "list_elements", "locate_on_screen" to "find_visually",
     "screen_description" to "describe", "check_screen" to "diagnose",
 )
 
-/** In addition to the prefix, the rest has also been changed (current name → earliest name; the screen tool that was renamed for the second time was the first name shared by several screens). */
+/** Except for the prefix, the rest have also been changed (current name → the earliest name; The second renamed screen tool was originally the one shared by several screens). */
 private val RENAMED = mapOf("web_wait_for" to "browser_wait") +
     SCREEN_VERBS_MOVED.flatMap { (old, now) -> listOf(PHONE, WEB).map { "${it}_$now" to old } }
 
 /**
- * The entire name has been changed (previous name → current name). One column is divided into two columns: knowledge and skills: when the model adjusts the old name, select it according to the parameters (see [LegacyNames.replacements]),
- * Write both the old names in the text.
+ * The entire company has changed its name (former name → current name). One is split into two columns: knowledge and skills: when renaming the model, select parameters (see [LegacyNames.replacements]),
+ * Both of the old names in the text were written down.
  */
 private val MOVED: Map<String, List<String>> = mapOf(
     "find_skills" to listOf("knowledge_search", "skill_search"),
@@ -319,29 +319,29 @@ private val MOVED: Map<String, List<String>> = mapOf(
     "list_device_directory_hints" to listOf("list_device_files"),
 ) + SCREEN_VERBS_MOVED.flatMap { (old, now) -> listOf(PHONE, WEB).map { "${it}_$old" to listOf("${it}_$now") } }
 
-/** Removed and no replacement tool (previous name → how to do it now): In the past, the tool was used to deliver the results, but now the reply without the call is the answer. */
+/** Removed and without alternative tools (previous name → now how to do it): Previously, I used to submit results using tools; now replies without calling are answers. */
 private val RETIRED = mapOf(
     "finish" to "reply to the user with your answer as text, without calling any tool",
     "phone_ask_app_ai" to "read the app's own screens yourself (asking an app's built-in AI assistant is no longer available)",
 )
 
-/** The tool name before the name change → the current name (used when reading old routes, running records, and personal skills). */
+/** Tool name before rename→ Current name (used when reading old routes, run records, or personal skills). */
 fun legacyNames(): LegacyNames =
     LegacyNames(knownTools(), FORMER_PREFIX, RENAMED, retired = RETIRED, moved = MOVED)
 
-/** Statement of the tool used to read the running record: the old name written down before the name change is also recognized as the current tool (the actions and abilities are the same), and the old record and the new score are the same. */
+/** Tool for reading run logs: The old name recorded before the change is also recognized as the current tool (actions and abilities are the same). The old record matches the new rating. */
 fun recordedTools(): ToolIndex = legacyNames().let { legacy -> ToolIndex(allTools()) { legacy.resolve(it) } }
 
-/** All possible tools provided by ULTRON-PRO, in the order shipped to the model. */
+/** All tools ULTRON-PRO can provide, in the order they are sent to the model. */
 internal fun allTools(): List<AgentTool> =
     GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.ultronpro.core.cap.audio.AudioGroup.tools + com.wangzan101.ultronpro.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.ultronpro.core.cap.image.ImageGroup.tools + com.wangzan101.ultronpro.core.cap.video.VideoGroup.tools + com.wangzan101.ultronpro.core.miniapp.MiniAppGroup.tools + RootGroup.tools + com.wangzan101.ultronpro.core.calls.callAgentTools + com.wangzan101.ultronpro.core.cap.phonedata.PhoneDataGroup.tools + CopyMediaToWorkspace + DeviceFilesGroup.tools + com.wangzan101.ultronpro.core.cap.channel.channelOwnerAgentTools
 
-/** Declaration of all tools that may be provided by ULTRON-PRO. */
+/** A statement of all tools ULTRON-PRO may offer. */
 fun knownTools(): ToolIndex = ToolIndex(allTools())
 
-/** All possible tool names provided by ULTRON-PRO (the tool names mentioned in the skill document are verified against this). */
+/** All possible tool names for ULTRON-PRO (validated based on the tool names mentioned in the skill documentation). */
 fun knownToolNames(): Set<String> = knownTools().names + DO_STEPS_TOOL
 
-/** Page one page of the page is used to watch the stop: the operation is "fast" in the whole rhythm (only waiting for the page to be loaded); slower slots are used to make up the stop. The site is not covered by the application. */
+/** Pausing to browse page by page: when the operation rhythm is global "fast," do not pause (just wait for the page to load); The slower gear still makes up for the stops as usual. The website is not covered by app. */
 fun com.wangzan101.ultronpro.core.cap.phone.AppPacePlan.pagePacing(random: kotlin.random.Random = kotlin.random.Random.Default): PagePacing =
     if (global == com.wangzan101.ultronpro.core.cap.phone.OperatingPace.FAST) PagePacing.Off else PagePacing.human(random)

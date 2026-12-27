@@ -44,10 +44,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import kotlin.math.roundToInt
 
-/** Settings › Text for the suspended capsule. */
+/** Settings › Suspended capsule text. */
 object CapsuleSettingsCopy {
     val TITLE: String get() = tr(R.string.capsule_settings_title)
-    /** The system may close the background app and the capsule disappears: please allow the user to allow it in the system settings. */
+    /** The system may close the background app and the capsule disappears: please allow the user to disable it in the system settings. */
     val BACKGROUND: String get() = tr(R.string.capsule_settings_background)
     val IDLE_OPACITY: String get() = tr(R.string.capsule_idle_opacity)
     val CARD_SIZE: String get() = tr(R.string.capsule_card_size)
@@ -72,7 +72,7 @@ object CapsuleSettingsCopy {
     }
 }
 
-/** Settings › Suspension Capsule: Close / Show when there is a task (default) / Always show, selected to take effect on the spot; static opacity and size of expanded card; click the entrance after opening the capsule ([onOpenEntries] to enter that page). */
+/** Settings › Suspended Capsule: Off / Show when there is a task (default) / Always show, selected to take effect on the spot; static opacity and size of expanded card; click the entrance after opening the capsule ([onOpenEntries] to enter that page). */
 @Composable
 fun CapsuleScreen(
     mode: CapsuleMode,
@@ -102,7 +102,7 @@ fun CapsuleScreen(
                 )
             }
         }
-        // When the capsule is closed, the styles and behaviors are put away, and only "ULTRON-PRO without capsules" are left
+        // When the capsule is closed, the style and behavior settings are put away, leaving only "Call ULTRON-PRO without a capsule"
         if (mode != CapsuleMode.Off) {
             GroupCard {
                 ListRow(UltronProIcons.More, stringResource(R.string.capsule_entries_title), first = true, onClick = onOpenEntries,
@@ -148,7 +148,7 @@ fun CapsuleScreen(
     }
 }
 
-/** Four-position slider: the name and current value are on the same line, and the slider is below. */
+/** Four-position slider: The name and current value are on the same line, and the slider is below. */
 @Composable
 private fun StepSlider(title: String, value: String, index: Int, onStep: (Int) -> Unit, modifier: Modifier, tag: String) {
     val c = UltronProTheme.colors

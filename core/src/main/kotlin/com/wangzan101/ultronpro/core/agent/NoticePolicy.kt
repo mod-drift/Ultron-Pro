@@ -6,38 +6,38 @@ import com.wangzan101.ultronpro.core.screen.observation.PlaceKind
 import com.wangzan101.ultronpro.core.prompt.Feedback
 import com.wangzan101.ultronpro.core.tool.Verb
 
-/** The reference material to look for after a tool results. */
+/** After a tool result, you need to search for references according to it. */
 internal sealed interface KnowledgeLookup {
-    /** Data of the front-end App. */
+    /** Information about the frontend app. */
     data class App(val pkg: String) : KnowledgeLookup
-    /** Website information; [host] has been lowercase and www. has been removed. Each site is only found when entering for the first time. */
+    /** Website materials; [host] lowercased, remove www., each site is only found on the first entry. */
     data class Site(val host: String) : KnowledgeLookup
 }
 
 /**
- * What follows a tool result: which description to accompany the attached picture, and which reference material to look for wherever you go. Pure function.
+ * What to follow after a tool's result: which caption to accompany the image, and which reference to look for when you arrive. Pure function.
  */
 internal object NoticePolicy {
-    /** Look at the interface on the web page, read the page, open the web page: you have reached that site. */
+    /** On a webpage, browse the interface, read the page, open the webpage: which site you have arrived. */
     private val SITE_RESULT_VERBS = setOf(Verb.Observe, Verb.ListElements, Verb.Navigate, Verb.ReadPage)
 
-    /** Description of the picture attached to the result; [offScreen] is true, which means that it is an image file read by a tool that does not move the screen, not a screen image. */
+    /** Explanation of the illustrations attached to the results; [offScreen] If set to true, it means the image file is read by a tool that does not move the screen, not the screen image. */
     fun imageNote(verb: Verb?, offScreen: Boolean): String = when {
-        // Look back at the supplementary distribution here. It's new for the cropping
+        // Looking back at the reposted image here, for cropping it is a new image
         verb == Verb.ViewPastScreens -> Feedback["recalled_note"]
         offScreen -> Feedback["file_image_note"]
         verb in DIAGNOSTIC_VERBS -> Feedback["screenshot_note"]
-        // Auto-add to the action; only it's the latest, earlier images will be replaced by reversible positions
+        // Automatically attached screen after a successful action; Only the latest ones will be replaced with replayable placeholders for earlier footage
         else -> Feedback["action_frame_note"]
     }
 
     /**
-     * Reference materials to look for after arriving at [place]: after looking at the interface of an App, look for this App; after looking at the interface, reading pages, and opening the web page, look for this site by domain name.
-     * Whether the same site has been found before is recorded by the caller. [ok] is whether the call was successful or not.
+     * After reaching [place], look for references: look for an app interface and then find that app's interface; When viewing the webpage, reading pages, or opening a webpage, you can search for the site by domain name.
+     * Whether the same site has been found by the caller. [ok] This time the call failed.
      */
     fun knowledgeAfter(verb: Verb?, place: Place?, ok: Boolean): List<KnowledgeLookup> = when {
         place == null -> emptyList()
-        // See the interface, the column elements, or open a App: to the App, and find its data. The opening is not in the top 3, and it is filled in here (the same one does not re-injecate).
+        // Look at the interface, column elements, or open an app: when you arrive at that app, find its information. If you opened it and wasn't in the top 3 at the start, add it here (the same batch won't be reinjected).
         place.kind == PlaceKind.App && (verb == Verb.Observe || verb == Verb.ListElements || verb == Verb.LaunchApp) -> listOf(KnowledgeLookup.App(place.name))
         place.kind == PlaceKind.Site && verb in SITE_RESULT_VERBS && ok -> listOf(KnowledgeLookup.Site(place.name.lowercase().removePrefix("www.")))
         else -> emptyList()

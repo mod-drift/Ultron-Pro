@@ -1,10 +1,10 @@
 package com.wangzan101.ultronpro.core.run.record
 
-/** The receiver of the run record. The implementation swallows the disk write error by itself: recording failure cannot affect the task. */
+/** Recipient of the running record. The implementer swallows the disk error itself: recording failures cannot affect the task. */
 interface RunSink {
     fun event(e: RunEvent)
 
-    /** [png] is the saved picture of [mediaId]. */
+    /** [png] is the image saved on [mediaId]. */
     fun media(mediaId: Int, png: ByteArray) {}
 
     companion object {

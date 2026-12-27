@@ -29,9 +29,9 @@ import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 import com.wangzan101.ultronpro.ui.theme.UltronProSpace
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-// ---- The skeleton of the page: a long list is rendered on demand, one line at a time ----
+// ---- Page skeleton: long list rendered on demand by line ----
 
-/** Brings an on-demand rendering list below the returned top bar (the same as [PageScaffold], except that all rows are not drawn at once). */
+/** Below the top bar with returns is a list rendered on demand (the same blank space as [PageScaffold], except not all rows are drawn at once). */
 @Composable
 internal fun LazyPage(title: String, onBack: () -> Unit, state: LazyListState, content: LazyListScope.() -> Unit) {
     PageBackground {
@@ -47,13 +47,13 @@ internal fun LazyPage(title: String, onBack: () -> Unit, state: LazyListState, c
     }
 }
 
-/** The items in a card: rows ([row], with separators) and notes ([note], without). */
+/** Items in a card: row ([row], with separator) and description ([note], none). */
 internal class CardRows {
     class Entry(val key: String?, val isRow: Boolean, val content: @Composable (first: Boolean) -> Unit)
 
     val entries = ArrayList<Entry>()
 
-    /** [key]: This row refers to something (the id of the sentence, etc.). Even if the list changes, it can recognize it as the same row; if not, just press the position. [first]: There are no other rows in the card before it. */
+    /** [key]: This line refers to something (like sentence ID). Even if the list changes, it still recognizes the same line; If not, just click by position. [first]: The card before it has no other rows. */
     fun row(key: String? = null, content: @Composable (first: Boolean) -> Unit) {
         entries += Entry(key, true, content)
     }
@@ -63,7 +63,7 @@ internal class CardRows {
     }
 }
 
-/** When a card is split into lazy-loaded rows, the rounded corners of each row: the first row is rounded at the top, and the last row is rounded at the bottom. */
+/** When a card is split into rows for lazy loading, the rounded corners of each row are: first row top rounded, last row bottom rounded. */
 private fun cardRowShape(i: Int, n: Int): RoundedCornerShape {
     val r = UltronProRadius.Card
     return RoundedCornerShape(
@@ -73,8 +73,8 @@ private fun cardRowShape(i: Int, n: Int): RoundedCornerShape {
 }
 
 /**
- * Lazy loading of a group card in the list (looks like [GroupCard], split into one line and one item). [id] cannot be repeated on this page.
- * The key in the list will collapse if it is too heavy, so if the key you bring becomes too heavy (there are two identical IDs in the stored data), it will return to the corresponding position.
+ * A group card in the lazy loading list (like [GroupCard], broken down into a row of items). [id] cannot be repeated on this page.
+ * If the keys in the list are duplicated, they will crash, so if the keys you brought yourself get duplicated (there are two identical IDs in the saved data), you can revert to the position.
  */
 internal fun LazyListScope.card(id: String, build: CardRows.() -> Unit) {
     val entries = CardRows().apply(build).entries

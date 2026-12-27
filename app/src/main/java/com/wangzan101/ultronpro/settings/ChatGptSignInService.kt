@@ -21,9 +21,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service during login with ChatGPT: ULTRON-PRO retreats to the background, and the user supports the process when logging in in the browser, and the system does not freeze it.
- * The change of tokens is made in the back of the plane.
- * Don’t do things by yourself: The login is run in [ChatGptSignIns], here you can watch its running, and it will stop as soon as the login is completed (success, failure, cancellation, timeout).
+ * Frontend services during ChatGPT login: ULTRON-PRO retreats to the background, supports the process while the user logs in the browser, and the system does not freeze it.
+ * Local callbacks ensure that people receive and exchange tokens without delays. There was only a quiet notification that could "cancel" this login.
+ * Don't do things yourself: Login runs in [ChatGptSignIns], here watch its running, and stops once login ends (success, failure, cancellation, timeout).
  */
 class ChatGptSignInService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -34,7 +34,7 @@ class ChatGptSignInService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         TaskService.ensureChannels(this)
-        // After startForegroundService, you must enter the foreground as soon as possible, even if you have to stop immediately; if you cannot enter the foreground, you will stop and log in as usual (just without this layer of protection)
+        // After startForegroundService, you must enter the foreground as soon as possible, even if it needs to stop immediately; If you can't enter the front desk, stop there; log in as usual (just without this layer of protection).
         val foreground = enterForeground(
             NOTIFICATION_ID,
             onFailure = { UltronProLog.w(TAG, "sign-in service could not enter the foreground", it) },
@@ -50,7 +50,7 @@ class ChatGptSignInService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
-        // The process is gone without login
+        // Once a process loses login, it disappears and no need to rebuild
         return START_NOT_STICKY
     }
 
@@ -76,10 +76,10 @@ class ChatGptSignInService : Service() {
     companion object {
         private const val TAG = "UltronProChatGpt"
         private const val ACTION_CANCEL = "com.wangzan101.ultronpro.chatgpt.CANCEL_SIGN_IN"
-        /** Staggered notifications for tasks and computer connections. */
+        /** Notifications for tasks and computer connections are staggered. */
         internal const val NOTIFICATION_ID = 30_002
 
-        /** Called when login starts (the user has just clicked on login, ULTRON-PRO is in the foreground, and can open the front-end service); if it cannot be opened, it will be thrown, and the caller will record it. */
+        /** Dial at login start (user just clicks login, ULTRON-PRO is in the foreend, can enable frontend service); If you can't open and throw, the caller will record it. */
         fun start(context: Context) {
             context.startForegroundService(Intent(context, ChatGptSignInService::class.java))
         }

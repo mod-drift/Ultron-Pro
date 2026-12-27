@@ -11,9 +11,9 @@ import com.wangzan101.ultronpro.core.tool.ToolIndex
 import com.wangzan101.ultronpro.core.tool.Verb
 
 /**
- * How to identify elements in the route: The number is only valid within one screen reading, and is replaced by the character, name, resource ID, position (0-999) and the serial number of the same type.
- * [name] is empty to indicate that the name is not recognized; a format such as `{1}` indicates that the name is taken from the slot of this original sentence.
- * [uniqueAtRecord]: When recording, press these characteristics to find only one of them on that screen.
+ * Method for recognizing elements in the route: Numbering is only valid for one screen read, replaced with character, name, resource ID, location (0–999), and serial number from the same category.
+ * [name] Empty means not recognizing by name; Forms like `{1}` indicate that the name is taken from the original slot of this episode.
+ * [uniqueAtRecord]: When recording, you can find only one of these features on that screen.
  */
 @Serializable
 data class Selector(
@@ -25,15 +25,15 @@ data class Selector(
     val uniqueAtRecord: Boolean = false,
 )
 
-/** Anchor point of one screen: frontend package name + up to [RouteAnchors.MAX] stable text. */
+/** Anchor point on one screen: front-end package name + up to [RouteAnchors.MAX] stable text. */
 @Serializable
 data class Anchors(val packageName: String?, val texts: List<String>)
 
-/** [argsJson] The number has been removed, and the slot in the input text is written as `{1}`. */
+/** [argsJson] The numbering has been removed, and the slot in the input text is written as `{1}`. */
 @Serializable
 data class RouteStep(val tool: String, val argsJson: String, val target: Selector?, val before: Anchors, val after: Anchors)
 
-/** A proven practice. [template] is the sentence after replacing the slot value in the original sentence with `{n}`. */
+/** A method that has been accomplished. [template] is the sentence after replacing the slot value in the original sentence with `{n}`. */
 @Serializable
 data class Route(
     val id: String,
@@ -45,22 +45,22 @@ data class Route(
     val successes: Int = 0,
     val consecutiveMisses: Int = 0,
     val missStep: Int? = null,
-    /** The number of times the same step cannot be executed or judged ([ReplayOutcome.Diverged.blocked]) continuously due to environmental reasons and which step; too many times will be disabled (the route that has been stuck for a long time will no longer run in vain every time). */
+    /** The number of times the same step was repeatedly failed to perform or judged ([[ReplayOutcome.Diverged.blocked]) due to environmental reasons, and that step; Too many routes are also disabled (routes stuck for a long time are no longer a wasted trip). */
     val consecutiveBlocked: Int = 0,
     val blockedStep: Int? = null,
     val disabled: Boolean = false,
     val lastUsedMs: Long,
-    /** Name for others to see: when importing, take the title in the share (with number when saving a copy); if you have not learned it yourself, the interface will display the original word of the template. Fingerprints are not taken. */
+    /** Name for others: When importing, take the title from the share (if saving a copy, add a number); If you haven't learned it yourself, the interface will display the original template characters. No fingerprints are taken. */
     val title: String? = null,
 )
 
-/** The maximum size of the route: number of steps and number of bytes placed on disk. */
+/** Route size limits: steps and the number of bytes of the plate. */
 const val MAX_ROUTE_STEPS = 60
 const val MAX_ROUTE_BYTES = 64 * 1024
 
 /**
- * The route that was written down before the name was changed: the old tool name in the steps is replaced by the tool that can be recorded in the route now (for verbs that are available on several screens, take the set that can be played back).
- * The name is not moved; the unrecognized remains, and when you play back, stop by "not replayable action".
+ * Route memorized before removal: replace the old tool name in the step with the one that can now be recorded as the route (verbs found on several screens, choose the set that can be played back).
+ * The current name remains unchanged; Keep the unrecognizable ones, and stop during replay by pressing "Not a replayable action."
  */
 fun Route.withCurrentToolNames(legacy: LegacyNames, tools: ToolIndex): Route {
     if (steps.all { tools[it.tool] != null }) return this
@@ -75,12 +75,12 @@ object RouteCodec {
     fun decode(s: String): Route = json.decodeFromString(Route.serializer(), s)
 }
 
-/** Get the selector and anchor point from the reading screen. */
+/** Retrieve selectors and anchor points from the screen reader. */
 object RouteAnchors {
     const val MAX = 3
     private const val MAX_LEN = 12
-    /** Numbers, time, and amounts may change every time and should not be used as anchor points. */
-    private val VOLATILE = Regex("[0-9０-９¥￥$€£%]")
+    /** Numbers, times, amounts, and so on can change every time, so anchoring points are improper. */
+    private val VOLATILE = Regex("[0-9\uff10-\uff19\u00a5\uffe5$\u20ac\u00a3%]")
     private val LIST_ROLES = setOf("list", "grid", "recycler", "scroll")
 
     fun stable(text: String): Boolean {
@@ -94,8 +94,8 @@ object RouteAnchors {
         e.bounds[0] >= c.bounds[0] && e.bounds[1] >= c.bounds[1] && e.bounds[2] <= c.bounds[2] && e.bounds[3] <= c.bounds[3]
 
     /**
-     * The text that can be used as anchor points will be deduplicated in the order on the screen, and the text with the resource ID will be ranked first. The items in the list and scrollable area are content (contacts, messages, products),
-     * The words in the input box are not counted if they are written by the user - only the fixed frame of the page (title bar, label, button) is taken.
+     * Text that can be used as anchor points should be removed in the order displayed on the screen, with resource IDs placed first. Entries in the list and scrollable areas are content (contacts, messages, products),
+     * If the text in the input box is written by the user, it doesn't count—only the fixed frame of the page (title bar, labels, buttons) is taken.
      */
     fun texts(s: ScreenSnapshot): List<String> {
         val boxes = s.elements.filter(::container)
@@ -111,15 +111,15 @@ object RouteAnchors {
         return Anchors(s.packageName, texts(s).filter { it != self }.take(MAX))
     }
 
-    /** New text that appears after the action (which is not available on the screen before the action). */
+    /** Text that appears after the action (not present on the screen before the action). */
     fun after(before: ScreenSnapshot?, after: ScreenSnapshot): Anchors {
         val old = before?.let(::texts)?.toSet().orEmpty()
         return Anchors(after.packageName, texts(after).filter { it !in old }.take(MAX))
     }
 
     /**
-     * Name in the selector: The input box only leaves a prompt (if not, it is empty), which means the interface does not write the words written by the user;
-     * The names of the remaining elements must be as stable as the anchor points (short, without numbers), otherwise the names will not be saved and will only be identified by the role, resource ID and serial number.
+     * Name in the selector: Input box only leaves a prompt (if not empty), that is the interface, not the user's handwriting;
+     * The names of other elements must be as stable as anchors (short, no numbers); otherwise, no names are retained, only by roles, resource IDs, and serial numbers.
      */
     fun storedName(e: UiElement): String = when {
         e.editable -> if (e.hint && stable(e.name)) e.name.trim() else ""
@@ -129,24 +129,24 @@ object RouteAnchors {
 
     fun selector(s: ScreenSnapshot, e: UiElement): Selector {
         val name = storedName(e)
-        // Press the memory character: without a name, it's just a role and a resource
+        // Identify by saved features: if the name is not saved, just compare the character and resource ID
         fun same(x: UiElement) = x.role == e.role && x.resourceId == e.resourceId && (name.isEmpty() || x.name.trim() == e.name.trim())
         val ordinal = s.elements.takeWhile { it !== e }.count(::same)
         return Selector(e.role, name, e.resourceId, e.bounds, ordinal, uniqueAtRecord = s.elements.count(::same) == 1)
     }
 
-    /** The smallest element containing the point (0–999); the energy point is taken first for the same hour. */
+    /** The smallest element containing the point (0–999); Similarly, take the first time every hour. */
     fun elementAt(s: ScreenSnapshot, x: Int, y: Int): UiElement? = s.elements
         .filter { it.bounds.size == 4 && x in it.bounds[0]..it.bounds[2] && y in it.bounds[1]..it.bounds[3] }
         .minWithOrNull(compareBy<UiElement> { (it.bounds[2] - it.bounds[0]).toLong() * (it.bounds[3] - it.bounds[1]) }.thenBy { !it.clickable })
 }
 
-/** Effective write operation: ok and the interface has changed, or the input readback is consistent; starting the App and opening the link will be considered successful (the port has waited until the target is in the foreground). */
+/** Effective write operation: OK and the interface changes, or input readback is consistent; Launch the app and open the link as soon as success (port has waited until the target is in the foreground). */
 fun effectiveWrite(verb: Verb?, result: JsonObject): Boolean {
     if (result["ok"] != JsonPrimitive(true)) return false
     return result["changed"] == JsonPrimitive(true) || result["verification"] == JsonPrimitive("match") ||
         (verb in OPENS && result["changed"] != JsonPrimitive(false))
 }
 
-/** Open the App and open the link: success means reaching the target. */
+/** Open the app, open the link: success means reaching the target. */
 internal val OPENS = setOf(Verb.LaunchApp, Verb.OpenLink)

@@ -6,16 +6,16 @@ import kotlin.math.hypot
 import kotlin.math.pow
 
 /**
- * The gesture physics of the picture-in-picture small window, the unit is pixels and seconds, has nothing to do with the interface for testing.
- * When you let go, project the landing point according to the speed (like the inertial scrolling of the list that slows down to a stop), and then find the nearest corner;
- * Critical damping spring for return (damping ratio 1, response 0.4 seconds): no rebound, and can continue walking from the current speed, and can be interrupted at any time.
+ * The gesture physics of picture-in-picture small windows, measured in pixels and seconds, is unrelated to the interface for testing.
+ * When releasing, project the landing point by speed (like inertia roll to stop), then find the nearest angle;
+ * Critical damping spring for homing (damping ratio 1, response 0.4 seconds): does not rebound, can continue moving from current speed, can be interrupted at any time.
  */
 object PipPhysics {
     enum class Corner { TopStart, TopEnd, BottomStart, BottomEnd }
 
     /**
-     * The area where the small window can be parked: [width]×[height] is the entire screen, [pipWidth]×[pipHeight] is the current size of the small window;
-     * [top]/[bottom] is the height of the top bar and input box to be moved away, and [margin] is the distance from the edge.
+     * The area where the window can stop: [width]×[[height] is the entire frame, [pipWidth]×[pipHeight] is the current size of the window;
+     * [top]/[[bottom] is the height of the top bar and input box to be cleared, and [margin] is the distance from the edge.
      */
     data class Bounds(
         val width: Float,
@@ -26,7 +26,7 @@ object PipPhysics {
         val top: Float,
         val bottom: Float,
     ) {
-        /** When there is not enough space (the window is too narrow or too short, such as the keyboard popping up), it is better to rely on the upper left than to drill under the top bar. */
+        /** When space is insufficient (windows too narrow or too low, such as a keyboard popping up), it's better to stick to the upper left rather than crawl under the top bar. */
         fun position(c: Corner): Pair<Float, Float> {
             val left = margin
             val right = maxOf(left, width - pipWidth - margin)
@@ -44,9 +44,9 @@ object PipPhysics {
     private const val DECELERATION = 0.998f
 
     /**
-     * How far should the small window be from the top and bottom of the screen. [collapsedShare] is 1 to collapse the small window: let go of the top bar and input field ([collapsedTop]/[collapsedBottom]);
-     * 0 is an expanded large window: only the system bar ([safeTop]/[safeBottom]) is opened - at this time the entire background has been darkened, and the top bar and input field cannot be clicked.
-     * The small window can be placed on the entire screen, and can no longer be moved in a small area in the middle. Interpolate proportionally between them, and move slowly when unfolding and collapsing.
+     * How far should the small window be from the bottom of the screen? [collapsedShare] is 1 for the closed window: allow the top bar and input bar ([collapsedTop]/[[collapsedBottom]);
+     * Set to 0 is the expanded large window: only open the system bar ([safeTop]/[[safeBottom]) — at this point, the entire background is already darkened, and the top bar and input bar are inaccessible from the start,
+     * The small window can be placed across the entire screen, no longer limited to a small central area. Interpolate proportionally between them, and when unfolding or storing, move slowly along with them.
      */
     fun restingInsets(
         collapsedTop: Float, collapsedBottom: Float,
@@ -57,10 +57,10 @@ object PipPhysics {
         return at(safeTop, collapsedTop) to at(safeBottom, collapsedBottom)
     }
 
-    /** After throwing out at [velocity] (pixels/second), the deceleration will be attenuated to 0.998 times per millisecond to determine how far it can slide in the end. */
+    /** After throwing it out at [velocity] (pixels per second), it decays to 0.998 times the speed per millisecond, and how far can you slide in the end? */
     fun project(velocity: Float): Float = (velocity / 1000f) * DECELERATION / (1f - DECELERATION)
 
-    /** The corner that should snap after letting go from ([x],[y]) at speed ([vx],[vy]). */
+    /** The angle to be attached after releasing the hand at speed ([[x],[[y]) at speed ([vx],[vy]). */
     fun snapCorner(x: Float, y: Float, vx: Float, vy: Float, bounds: Bounds): Corner {
         val px = x + project(vx)
         val py = y + project(vy)
@@ -70,14 +70,14 @@ object PipPhysics {
         }
     }
 
-    /** The state of the one-dimensional spring: position and velocity. */
+    /** The state of a one-dimensional spring: position and velocity. */
     data class Motion(val position: Float, val velocity: Float)
 
     class Spring(response: Float = 0.4f, dampingRatio: Float = 1f) {
         private val stiffness = (2 * PI / response).pow(2).toFloat()
         private val damping = (4 * PI * dampingRatio / response).toFloat()
 
-        /** Forward [dt] seconds (semi-implicit Euler; the longest single frame is calculated as 32 milliseconds, and it will not diverge when frames are dropped). */
+        /** Advance [dt] seconds (semi-implicit Euler; The maximum duration per frame is 32 milliseconds, so frame drops won't cause divergence). */
         fun step(m: Motion, target: Float, dt: Float): Motion {
             val t = dt.coerceIn(0f, MAX_DT)
             val v = m.velocity + (-stiffness * (m.position - target) - damping * m.velocity) * t

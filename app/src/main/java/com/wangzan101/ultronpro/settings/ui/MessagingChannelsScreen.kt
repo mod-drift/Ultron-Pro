@@ -114,7 +114,7 @@ internal fun RowScope.MessagingChannelsSummary(
         discordConnected = discordState is ChannelConnectionState.Connected,
         slackConnected = slackState is ChannelConnectionState.Connected,
     )
-    // Follow the end of the line with RowValue: fonts, colours, and omitted from the front page, as with other lines
+    // Just like setting other rows on the homepage, use RowValue: font size, color, and omission when you can't place the line—all follow the unified rules at the end of the line
     RowValue(
         if (connectedCount > 0) stringResource(R.string.messaging_channels_connected_count, connectedCount)
         else stringResource(R.string.messaging_channels_none_connected),

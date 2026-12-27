@@ -26,15 +26,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Recording operation in call records (#820); taken from [com.wangzan101.ultronpro.calls.CallRecordings] on the settings page. */
+/** Recording operation in call history (#820); taken from [com.wangzan101.ultronpro.calls.CallRecordings] on the settings page. */
 internal class CallRecordingAccess(
     val exists: (String) -> Boolean,
-    /** Decrypt into a temporary WAV in the cache directory; delete it after playing. */
+    /** Decrypt it into a temporary WAV in the cache directory; delete it after playing. */
     val open: (String, File) -> File?,
     val delete: suspend (String) -> Unit,
 )
 
-/** Play/stop, delete recording. When playing, decrypt to the cache directory first, and delete the temporary files when you stop or leave the page. */
+/** Play/stop, delete recording. When playing, decrypt it to the cache directory first, and delete the temporary file when you stop or leave the page. */
 @Composable
 internal fun CallRecordingPlayer(id: String, access: CallRecordingAccess) {
     val context = LocalContext.current

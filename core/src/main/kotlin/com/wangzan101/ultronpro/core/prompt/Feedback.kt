@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.core.prompt
 
 /**
- * The tool results and the feedback text given to the model in the main loop (prompts, error descriptions, reminders, titles of reference materials) are all in the .md file under prompts/feedback/:
- * Each entry starts with a line '# ', and the text is the original before the next entry (which can be multiple lines, with the first line not counting); {name} is filled out by the caller.
+ * The tool's results and the feedback text to the model in the main loop (prompts, error descriptions, reminders, reference titles) are all in the .md file under prompts/feedback/:
+ * Each entry starts with a single line of "## keys"; the original text is from below to the next (multiple lines allowed; blank lines at the beginning and end do not count); {{name}} Filled in by the caller.
  */
 object Feedback {
-    /** Feedback file; key is unique among all files. */
+    /** Feedback documents; The key is unique across all files. */
     val FILES = listOf("tools", "loop")
     private val HEADING = Regex("^## ([a-z0-9_.]+)$")
 
@@ -15,7 +15,7 @@ object Feedback {
         out
     }
 
-    /** The items in a feedback file (key → original text) are in order of appearance; instructions before the first item are not counted. */
+    /** Each item in a feedback file (key → original text) is arranged in the order they appear; Explanations prior to Article 1 do not count. */
     fun parse(text: String): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         var key: String? = null
@@ -35,7 +35,7 @@ object Feedback {
 
     fun has(key: String): Boolean = key in entries
 
-    /** For each item starting with [prefix], remove the prefix (for example, follow the instructions given by the error code). */
+    /** Keys starting with [prefix], with prefixes removed (for example, explanations given by error codes). */
     fun section(prefix: String): Map<String, String> =
         entries.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }
 

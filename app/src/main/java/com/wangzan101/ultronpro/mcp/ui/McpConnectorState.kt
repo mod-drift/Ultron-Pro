@@ -12,12 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** The connection phase of guided access. The state machine of directory browsing and connection orchestration, the UI only reads this state and does not assemble URL/header/argv by itself. */
+/** Connection phase of bootstrap access. The state machine for directory browsing and connection arrangement is read only by the UI, without assembling the URL/header/argv itself. */
 sealed interface McpConnectStage {
-    /** Browsing directory (or no presets open). */
+    /** Navigating the directory (or no presets open). */
     data object Browsing : McpConnectStage
 
-    /** A preset has been opened: fill in fields / authorize / confirm stdio package / wait for connection. */
+    /** A preset is enabled: fill fields / authorize / confirm stdio package / wait for connection. */
     data class Form(
         val preset: McpPreset,
         val values: Map<String, String>,
@@ -27,13 +27,13 @@ sealed interface McpConnectStage {
         val error: String?,
     ) : McpConnectStage
 
-    /** Connection successful and enabled; tools comes from the real tools directory. */
+    /** Connection successful and enabled; Tools comes from the real tool directory. */
     data class Connected(val config: McpServerConfig, val tools: List<String>) : McpConnectStage
 }
 
 /**
- * Arrange directory defaults to the connection path of an existing [McpServerStore]: fill in the fields → (authorize/confirm the package if necessary) → connect and read the tool.
- * Secrets are only stored encrypted in the store and are not entered in any logs or general configuration outside of this state.
+ * Arrange directory presets into existing [McpServerStore] connection paths: fill in fields → (authorize/acknowledge packages if necessary) → connect and read tools.
+ * Secrets are only stored encrypted in the store and do not enter any logs or normal configurations outside this state.
  */
 class McpConnectorState(
     private val store: McpServerStore,
@@ -43,11 +43,11 @@ class McpConnectorState(
     private val _stage = MutableStateFlow<McpConnectStage>(McpConnectStage.Browsing)
     val stage: StateFlow<McpConnectStage> = _stage.asStateFlow()
 
-    /** In-progress connection/authorization task; test using join to wait for finalization, UI to use [cancel] to abort. */
+    /** Ongoing connection/authorization tasks; Testing with join to wait for settlement, UI aborted with [cancel]. */
     internal var inFlight: Job? = null
         private set
 
-    /** Open the preset and only display the fields declared by the preset; stdio contains the package and enters pending confirmation if it has not yet been confirmed. Reopening the same preset retains uncommitted non-secret drafts and discards secret drafts. */
+    /** Open a preset and only render the fields declared by that preset; stdio includes packages and is not yet confirmed when entering pending confirmation. Reopen the same preset to retain unsubmitted non-secret drafts, and discard secret drafts. */
     fun openPreset(id: String) {
         cancel()
         val preset = catalog.presets.find { it.id == id } ?: return
@@ -68,7 +68,7 @@ class McpConnectorState(
         }
     }
 
-    /** Update fields: Secret fields are stored separately from ordinary fields, and secrets never enter the ordinary configuration. */
+    /** Update fields: secret fields are stored separately from regular fields, and secrets never enter the normal configuration. */
     fun updateField(id: String, value: String) {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val isSecret = form.preset.fields.any { it.id == id && it.secret }
@@ -79,7 +79,7 @@ class McpConnectorState(
         }
     }
 
-    /** Confirm the stdio package (name + exact version + source) and continue connecting. */
+    /** After confirming the stdio package (name + exact version + source), continue connecting. */
     fun confirmPackage() {
         val form = _stage.value as? McpConnectStage.Form ?: return
         form.preset.packageSpec?.let { store.acceptPackage(it) }
@@ -87,7 +87,7 @@ class McpConnectorState(
         connect()
     }
 
-    /** No authentication / API Key / connection entry for stdio (confirmed package). OAuth uses [authorize]. */
+    /** No authentication / API Key / stdio (confirmed package) connection entry. OAuth uses [authorize]. */
     fun connect() {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val preset = form.preset
@@ -114,7 +114,7 @@ class McpConnectorState(
         }
     }
 
-    /** OAuth: After saving the configuration, go through the existing discovery/registration/PKCE process; the callback automatically reads the tool directory after getting the token. Retry/reauthorization reuses the same config id and does not generate duplicate entries. */
+    /** OAuth: After saving the configuration, proceed to the current discovery/registration/PKCE process; Callbacks automatically read the tool directory after obtaining the token. Retrying/reauthorizing reuse of the same config ID without creating duplicate entries. */
     fun authorize(openBrowser: (String) -> Unit) {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val preset = form.preset
@@ -139,12 +139,12 @@ class McpConnectorState(
         }
     }
 
-    /** Retry after failure: Use the original default current field and confirmed status. */
+    /** Retry after failure: Proceed with the original preset current field and confirmed status. */
     fun retry() = connect()
 
     /**
-     * Only replace secrets in non-null fields in [secrets]; null values retain the original secret. Only write encrypted storage, no normal configuration.
-     * Fields not declared in the default snapshot are ignored to prevent any key from being written as a secret.
+     * Only replace secrets of non-empty fields in [secrets]; Null values retain the original secret. Only write encrypted storage, do not enter standard configuration.
+     * Fields not declared in the preset snapshot are ignored to prevent arbitrary keys from being written as secrets.
      */
     fun replaceSecrets(config: McpServerConfig, secrets: Map<String, String>) {
         val declared = config.presetSnapshot?.fields?.filter { it.secret }?.map { it.id }?.toSet()
@@ -155,7 +155,7 @@ class McpConnectorState(
         }
     }
 
-    /** Cancels a connection/download in progress; drafts (non-secret input) remain in the Form. */
+    /** cancel ongoing connections/downloads; Drafts (non-secret input) are kept in the form. */
     fun cancel() {
         inFlight?.cancel()
         inFlight = null
@@ -178,11 +178,11 @@ class McpConnectorState(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Pre-checking errors such as missing mandatory fields are also presented as failures and do not flaunt.
+                // Preflight errors such as missing required fields also appear as failures, without bubbles or crashes.
                 form.copy(connecting = false, error = e.message ?: e.javaClass.simpleName)
             }
             _stage.value = if (result is McpConnectStage.Form) {
-                // Fields can still be edited while connected; the current draft (non-secret value + secret value + package confirmed) is returned when set, so that the editor is not overwritten by clicking on the current snapshot.
+                // Fields remain editable during connection; When finalizing, bring back the current draft (non-secret value + secret value + package acknowledgment) and don't overwrite the edit with an old snapshot in the moment you click.
                 val current = _stage.value as? McpConnectStage.Form
                 result.copy(
                     values = current?.values ?: result.values,

@@ -44,10 +44,10 @@ import com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment
 import com.wangzan101.ultronpro.voice.ondevice.VoicePackStatus
 
 /**
- * Settings › Model › Voice Input (after voice directory migration): The same as the picture and video model page.
- * The top one is "no"; the "phone" group is a system that identifies and downloads the sound pack, and the last line, "speaker packs" is downloaded and deleted
- * Models that can be transliterated in the service provider group; "Say a word" on the right of the selected line, and the results are written on the button and the hearing is written under the line;
- * At the bottom of the Add Service opens a sift-sifted directory. Switching to (support chain) in Model Advanced Settings Backup Model when an error occurs.
+ * Settings › Model › Voice Input (after voice directory migration): It looks the same as the picture and video model page.
+ * The top "No need"; "This phone" group is the voice package recognized and downloaded by the system. The last line "Voice package" is entered to download and delete;
+ * We have received a group of models from the service provider that can convert text; "Say a word and try" on the right side of the selected line, the result is written on the button, and what you heard is written below the line;
+ * At the bottom, "Add Service Provider" opens the directory filtered by voice. Switch to (backup chain) in case of error in Model › Advanced Settings › Backup Model.
  */
 @Composable
 internal fun SpeechInputPage(
@@ -60,7 +60,7 @@ internal fun SpeechInputPage(
     val voiceVm = rememberVoiceCatalogViewModel(environment)
     val packsVm = remember { VoicePacksViewModel.forApp(context, scope) }
     val packCards by packsVm.cards.collectAsState()
-    // The voice bag may have just been dropped and deleted: look back on this page
+    // The voice package may be deleted or deleted just after downloading on the voice package page: reread it when you return to this page.
     val resumed = rememberResumeCount()
     LaunchedEffect(resumed) { packsVm.refresh() }
     val catalog = requireNotNull(ui.sttCatalog)
@@ -72,7 +72,7 @@ internal fun SpeechInputPage(
     val all = voiceOptions(VoiceCapability.STT, catalog, ui.providers)
     val systemOption = all.firstOrNull { it.source == VoiceSource.Device }
     val badge = voicePackBadge(environment, catalog, resumed)
-    // Only downloaded voice packages; the selected file was left with the tag "need to download"
+    // Only the downloaded voice packs are listed; if the selected file is gone (restored from backup, deleted), it will remain and marked "Requires download"
     val packs = all.filter { it.source == VoiceSource.OnDevice && (badge(it) == null || it.ref == selectedRef) }
     val online = all.filter { it.source is VoiceSource.ChatAccount || it.source is VoiceSource.Service }
         .groupBy { (it.source as? VoiceSource.ChatAccount)?.name ?: (it.source as VoiceSource.Service).name }
@@ -147,7 +147,7 @@ internal fun SpeechInputPage(
     }
 }
 
-/** The words in the subtitle of the service provider model: words are spoken while speaking / words are produced after speaking (additional charges are based on usage). */
+/** Those words in the subtitle of the service provider model: words are produced while speaking / words are produced after speaking (additional charges are based on usage). */
 @Composable
 private fun traitText(trait: VoiceTrait): String? = when (trait) {
     VoiceTrait.Live -> tr(R.string.voice_trait_live)
@@ -156,8 +156,8 @@ private fun traitText(trait: VoiceTrait): String? = when (trait) {
 }
 
 /**
- * The first line of identification is the name, how to turn it (subtitle), and the right "speak for it" when it is selected.
- * The wave shape and the words that you hear are below, and the "complete" tape is "completed" after the word is finished; the words "able" are "able" after the button is passed, and the words that you hear below are not written.
+ * The recognitions that can be selected in one line: name, how to turn (subtitle), and "Try saying something" on the right side when selected.
+ * During the test, the waveform and the words you heard are at the bottom. If you finish speaking and then the words appear, the word "complete" will be written. After passing, the button will write "can be used". The words you heard will be written below, and the reason for failure will be written.
  */
 @Composable
 private fun SttRow(

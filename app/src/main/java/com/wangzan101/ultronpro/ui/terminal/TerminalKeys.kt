@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The hold status of modifier keys (Ctrl/Alt): off, single-time effect, long press lock. */
+/** Modifier key (Ctrl / Alt) hold states: off, single activation, long press lock. */
 internal enum class ModifierState {
     Off,
     OneShot,
@@ -40,12 +40,12 @@ internal data class TerminalModifiers(
     fun consumeOneShot(): TerminalModifiers = copy(ctrl = ctrl.consumeOneShot(), alt = alt.consumeOneShot())
 }
 
-/** Function keys and navigation keys in the shortcut bar and expansion panel. */
+/** Function keys and navigation keys in the shortcut bar and extension panel. */
 internal enum class TerminalKey {
     Esc, Tab, Home, End, Up, Down, Left, Right, PgUp, PgDn, Ins, Del, Backspace, Enter
 }
 
-/** One key combination in the " More " panel. */
+/** One-key combination in the "More" panel. */
 internal enum class TerminalCombo(val badge: String, val byte: Byte, val tag: String) {
     CtrlC("^C", 0x03, "ctrl-c"),
     CtrlD("^D", 0x04, "ctrl-d"),
@@ -60,7 +60,7 @@ internal enum class TerminalCombo(val badge: String, val byte: Byte, val tag: St
 
 internal data class TerminalSymbol(val text: String, val tag: String)
 
-/** Common Shell symbols (3×8 arrangement, covering common characters such as pipes, redirections, quotes, brackets, etc.). */
+/** Common Shell symbols (arranged 3×8, covering pipelines, redirects, quotes, parentheses, and other common characters). */
 internal val TerminalShellSymbols: List<TerminalSymbol> = listOf(
     TerminalSymbol("~", "tilde"),
     TerminalSymbol("`", "backtick"),
@@ -112,14 +112,14 @@ internal object TerminalKeyMapper {
     private val ESC_HOME = byteArrayOf(ESC, '['.code.toByte(), 'H'.code.toByte())
     private val ESC_END = byteArrayOf(ESC, '['.code.toByte(), 'F'.code.toByte())
 
-    /** If the input happens to be a single printable ASCII character, return that character, otherwise return null (multi-character phrases, Chinese characters, control characters, etc. all return null). */
+    /** If the input happens to be a single printable ASCII character, it returns that character; otherwise, it returns null (multi-character phrases, Chinese characters, control characters, etc. all return null). */
     fun singlePrintableAsciiOrNull(text: CharSequence?): Char? {
         if (text == null || text.length != 1) return null
         val ch = text[0]
         return if (ch.code in 0x20..0x7E) ch else null
     }
 
-    /** The control byte of the character under Ctrl; returns null if there is no standard mapping. */
+    /** Control bytes for characters under Ctrl; Returns null when no standard mapping is present. */
     fun ctrlByteFor(ch: Char): Byte? = when (ch) {
         in 'a'..'z' -> (ch.code - 'a'.code + 1).toByte()
         in 'A'..'Z' -> (ch.code - 'A'.code + 1).toByte()
@@ -133,7 +133,7 @@ internal object TerminalKeyMapper {
         else -> null
     }
 
-    /** CSI modification parameters (xterm specification: Alt=3, Ctrl=5, Ctrl+Alt=7, no modification is 0). */
+    /** CSI modifier parameter (xterm specification: Alt=3, Ctrl=5, Ctrl+Alt=7, 0 without modification). */
     private fun csiModifierParam(ctrl: Boolean, alt: Boolean): Int {
         val bits = (if (alt) 2 else 0) or (if (ctrl) 4 else 0)
         return if (bits == 0) 0 else bits + 1
@@ -151,7 +151,7 @@ internal object TerminalKeyMapper {
         return seq.toByteArray(Charsets.US_ASCII)
     }
 
-    /** Encodes the function/navigation key by the current modifier key and consumes a single modifier state after being emitted. */
+    /** Encode the function/navigation key by pressing the current modifier key and consume a single modifier state after issuance. */
     fun encodeKey(key: TerminalKey, modifiers: TerminalModifiers = TerminalModifiers()): TerminalKeyResult {
         val ctrl = modifiers.ctrlActive
         val alt = modifiers.altActive
@@ -177,7 +177,7 @@ internal object TerminalKeyMapper {
         return TerminalKeyResult(bytes, modifiers.consumeOneShot())
     }
 
-    /** Encodes single characters emitted by shortcut/symbol keys (such as /, -, ~, etc.); ASCII characters are combined with the current Ctrl/Alt and consume a single state. */
+    /** Single characters issued by encoding shortcut/symbol keys (such as /、-、~, etc.); ASCII characters combine with the current Ctrl/Alt and consume a single state. */
     fun encodeChar(ch: Char, modifiers: TerminalModifiers = TerminalModifiers()): TerminalKeyResult {
         if (!modifiers.anyActive || ch.code !in 0x20..0x7E) {
             return TerminalKeyResult(ch.toString().toByteArray(Charsets.UTF_8), modifiers)
@@ -191,14 +191,14 @@ internal object TerminalKeyMapper {
         return TerminalKeyResult(bytes, modifiers.consumeOneShot())
     }
 
-    /** One-click key combination directly sends fixed control bytes, and clears the remaining single modification status at the same time. */
+    /** A one-key combination directly sends a fixed control byte while clearing any remaining single-instance modification status. */
     fun encodeCombo(combo: TerminalCombo, modifiers: TerminalModifiers = TerminalModifiers()): TerminalKeyResult =
         TerminalKeyResult(byteArrayOf(combo.byte), modifiers.consumeOneShot())
 
     /**
-     * Handle input bytes from WebView/System Input Method.
-     * Only single ASCII keystrokes or standard control sequences that are not pasted, not grouped, or replaced will be combined with Ctrl/Alt;
-     * Chinese, Pinyin combinations, associated words and pasted text are transparently transmitted as they are without being mistakenly converted into control characters.
+     * Processes input bytes from WebView / system input method.
+     * Only single ASCII keys or standard control sequences that are not pasted, non-combined, or non-substitution-worded will be combined with Ctrl/Alt;
+     * Chinese, pinyin characters, associative words, and pasted text are transmitted as they are, without being mistakenly converted into control characters.
      */
     fun applyWebInput(
         bytes: ByteArray,
@@ -234,8 +234,8 @@ internal object TerminalKeyMapper {
 }
 
 /**
- * Manage the Ctrl/Alt state of a single terminal session for use by the Compose shortcut bar and the WebView input bridge.
- * WebView is back-to-back on the bridge line, all status reading and writing are kept in the same order.
+ * Manage the Ctrl/Alt state of a single terminal session, shared by the Compose shortcut bar and WebView input bridge.
+ * The @JavascriptInterface callback of WebView is executed on the backend bridge thread, and all state reads and writes are synchronized with the lock in a consistent order.
  */
 internal class TerminalModifierController {
     private val lock = Any()
@@ -272,7 +272,7 @@ internal class TerminalModifierController {
         result.bytes
     }
 
-    /** If there is currently an active Ctrl/Alt, atomically encode a single printable ASCII character and consume a single shot of state; otherwise return null. */
+    /** If an active Ctrl/Alt is present, atomically encode a single printable ASCII character and consume a single state; Otherwise, return null. */
     fun applyDirectAsciiIfActive(ch: Char): TerminalKeyResult? = synchronized(lock) {
         val current = _state.value
         if (!current.anyActive || ch.code !in 0x20..0x7E) return null
@@ -282,15 +282,15 @@ internal class TerminalModifierController {
     }
 }
 
-/** Interception decisions for Android InputConnection text callbacks during modifier key activation. */
+/** Interception decision on Android InputConnection text callback during modifier key activation. */
 internal sealed interface TerminalImeInterceptDecision {
-    /** Leave it to the underlying WebView InputConnection for normal processing (Chinese, phrase, paste, modifier keys not activated, etc.). */
+    /** Assign the underlying WebView InputConnection to handle as usual (Chinese, phrases, paste, modifier keys not activated, etc.). */
     data object PassThrough : TerminalImeInterceptDecision
 
     /**
-     * Directly press the modifier key to encode and write to the terminal.
-     * [resetImeComposition] is true, indicating that the input method ignores TYPE_NULL and still sends single characters through setComposingText.
-     * And the modifier keys are still activated (locked), you need to restart the input connection to clear the word grouping buffer inside the input method to avoid spelling multiple characters with the next key.
+     * Encode directly by modifier keys and write to the terminal.
+     * [resetImeComposition] is set to true to mean the input method ignored TYPE_NULL and still sent single characters via setComposingText,
+     * The modifier key remains active (locked), so you need to restart the input connection to clear the internal character composition buffer in the input method to avoid concatenating multiple characters with the next key.
      */
     data class SendDirect(
         val bytes: ByteArray,
@@ -306,9 +306,9 @@ internal sealed interface TerminalImeInterceptDecision {
 }
 
 /**
- * IME interception state machine during modifier key activation (pure logic, called by ModifierInputConnection).
- * When the input method ignores TYPE_NULL and still uses setComposingText / commitText, combine the single-pressed ASCII character directly with Ctrl/Alt;
- * Simultaneously release non-ASCII, multi-character phrases, and subsequent updates and submissions that have entered multi-character transparent transmission groups, without accidentally damaging Chinese and associated words.
+ * IME intercepts the state machine during modifier key activation (pure logic, for ModifierInputConnection calls).
+ * When the input method ignores TYPE_NULL and still uses setComposingText / commitText, the ASCII character pressed once directly combines with Ctrl/Alt;
+ * At the same time, non-ASCII, multi-character phrases, and subsequent updates and submissions for multi-character transformative phrases are allowed, ensuring that Chinese and associative words are not harmed.
  */
 internal class TerminalImeModifierInterceptor(
     private val modifiers: TerminalModifierController,

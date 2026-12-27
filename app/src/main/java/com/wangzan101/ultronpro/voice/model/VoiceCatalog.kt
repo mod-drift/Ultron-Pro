@@ -60,7 +60,7 @@ enum class SttProtocol {
      * the whole clip as a base64 data URI to `multimodal-generation/generation`. `endpoint` is that URL (or its host).
      */
     BailianQwenAsr,
-    /** Offline recognition of this machine (installed voice package, `endpoint` is the package id); the entire recording is transcribed, not connected to the Internet. */
+    /** This machine recognizes offline (installed voice package, `endpoint` is the package id); the entire recording is transcribed without being connected to the Internet. */
     OnDevice,
 }
 
@@ -89,7 +89,7 @@ enum class TtsProtocol {
      */
     ChatCompletionsAudio,
     /**
-     * OpenAI Realtime Speech (from gpt-realtime-2.1-mini): text in, 24 kHz PCM out, see `OpenAiRealtimeSpeechModel`.
+     * OpenAI Realtime reading (from gpt-realtime-2.1-mini): text in, 24 kHz PCM out, see `OpenAiRealtimeSpeechModel`.
      * `endpoint` is the wss address, use the official OpenAI one.
      */
     OpenAiRealtimeSpeech,
@@ -205,11 +205,11 @@ data class VoiceSelections(
     val tts: VoiceModelRef? = null,
     val realtime: VoiceModelRef? = null,
     /**
-     * Voice input backup chain: [stt] The selected model is wrong and [VoiceFailover.canTryNext] says to take over in sequence when changing. Only upload the entire recognized model
-     * (see [VoiceFallbacks.eligible]), at most [VoiceFallbacks.MAX], excluding [stt] itself. The old directory does not have this item, and it reads out as an empty list.
+     * Voice input backup chain: [stt] takes over in sequence when the selected model is wrong and [VoiceFailover.canTryNext] says to change. Only upload the entire recognized model
+     * (See [VoiceFallbacks.eligible]), at most [VoiceFallbacks.MAX], excluding [stt] itself. The old directory does not have this item, and it reads out as an empty list.
      */
     val sttFallbacks: List<VoiceModelRef> = emptyList(),
-    /** Fallback chain for reading: Same as [sttFallbacks], followed by [tts]; use your own default tone for fallback. */
+    /** The backup chain for speaking: Same as [sttFallbacks], followed by [tts]; backup uses its own default timbre. */
     val ttsFallbacks: List<VoiceModelRef> = emptyList(),
     /** AI phone calls' own Realtime model; null follows [realtime]. */
     val callRealtime: VoiceModelRef? = null,

@@ -7,9 +7,9 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
- * Depends on which time period. [Last24Hours] is the rolling last 24 hours (including the current hour), divided into hours;
- * [LastDays] is the last few local calendar days including today, [Custom] is the local date [from]..[to] (both ends included), both are based on days,
- * Hours exceeding [UsageQuery.MAX_DAILY_BARS] days are divided into weeks.
+ * It depends on the period. [Last24Hours] is the most recent 24 hours (including the hour at this moment), in hours;
+ * [LastDays] is the most recent local calendar day including today, [Custom] is the local date [from].. [to] (including both heads), all according to their natural talent,
+ * Days exceeding [UsageQuery.MAX_DAILY_BARS] are divided into weeks.
  */
 sealed interface UsageRange {
     data object Last24Hours : UsageRange
@@ -17,10 +17,10 @@ sealed interface UsageRange {
     data class Custom(val from: LocalDate, val to: LocalDate) : UsageRange
 }
 
-/** How long is a bar in the trend chart. */
+/** How long is a single column in a trend chart? */
 enum class UsageStep { Hour, Day, Week }
 
-/** Total over a period of time. [tokens] is input plus output (cache hits are counted in the input, not added). */
+/** A total of a period of time. [tokens] is input plus output (cache hits count in the input, no additional addition). */
 data class UsageTotals(
     val input: Long = 0,
     val output: Long = 0,
@@ -35,9 +35,9 @@ data class UsageTotals(
 }
 
 /**
- * One of the trends is that [start] is the local time of the beginning of this cell (hourly, hourly, day by day, week by day, day by week, zero)
- * [lastDay] is the last day of this cell in a weekly basis (inclusive; the last cell may be less than 7 days), and the rest are null.
- * [byProvider] is the token of each service provider in this box (those without usage are not listed).
+ * One bar in the trend chart: [start] is the local time starting from this cell (hourly is hourly time, day or week is midnight on the first day),
+ * [lastDay] is the last day of the weekly hour cell (including; The last slot may be less than 7 days), and the rest are null.
+ * [byProvider] is the token in this slot of each service provider (not listed if not used).
  */
 data class UsageBucket(
     val start: LocalDateTime,
@@ -46,16 +46,16 @@ data class UsageBucket(
     val lastDay: LocalDate? = null,
 )
 
-/** The usage of a certain purpose in a model; [share] is the proportion of this model (0..1). It is only used for one dimension of statistics and is not differentiated on the interface. */
+/** The amount used for a specific purpose in a model; [share] is the proportion of this model (0:1). Its purpose is only one statistical dimension, and the interface does not distinguish between them. */
 data class PurposeUsage(val purpose: UsagePurpose, val totals: UsageTotals, val share: Double)
 
-/** The usage of the next model of a service provider; [share] is the proportion of this service provider. */
+/** The usage of one service provider for the next model; [share] is the proportion of this service provider. */
 data class ModelUsage(val model: String, val totals: UsageTotals, val share: Double, val purposes: List<PurposeUsage>)
 
 /**
- * The usage of a service provider; [share] is the proportion of the total. [name] is the current name. When the service provider has deleted it ([deleted]), it is the name left during accounting.
- * [order] is the fixed order of this service provider (connected ones are in the order of connection, deleted ones are in the back, according to the earliest accounting time), and the color matching is determined according to it.
- * The time range does not change.
+ * The usage of a service provider; [share] is the proportion of the total. [name] is the current name; when the service provider deleted ([deleted]), it is the name left behind during bookkeeping.
+ * [order] is the fixed order set by the service provider (connected ones follow the order of connection, deleted ones come later, based on earliest accounting date), and the color scheme is determined accordingly.
+ * The time range remains unchanged.
  */
 data class ProviderUsage(
     val id: String,
@@ -67,7 +67,7 @@ data class ProviderUsage(
     val order: Int = 0,
 )
 
-/** Statistics for a period of time: total, trend chart ([step] is as long as one grid), breakdown by service provider › model › purpose, each layer is ordered from most to least by token. */
+/** Statistics over a period include: totals, trend charts ([step] how long is one cell), subcategories by service provider › model › usage, with each layer arranged by token in order of quantity to decrease. */
 data class UsageReport(
     val range: UsageRange,
     val step: UsageStep,
@@ -81,24 +81,24 @@ data class UsageReport(
 }
 
 /**
- * Calculate statistics from the contents of the ledger. The ledger is saved on the hour in UTC. Change to local time and do this here: a bucket on the hour falls on the local day based on the time it starts.
- * (The date boundary uses the rules of [LocalDate.atStartOfDay], and the 23rd or 25th hour of daylight saving time is also correct);
- * Where the time zone differs from UTC by half an hour, the hour across local zero is counted to the day it starts.
+ * Statistics are calculated from the ledger contents. The ledger is stored on the hour UTC, and the local time is done here: a bucket is placed locally at the time it begins
+ * (Date boundaries are defined by the [LocalDate.atStartOfDay] rule, and daylight saving time is still set at 23 or 25 hours);
+ * Where the time zone differs by half an hour from UTC, the entire hour across the local zero point counts to the day it begins.
  */
 object UsageQuery {
     private const val HOUR_MS = UsageLedger.HOUR_MS
 
-    /** The maximum number of sticks can be divided by day; then the long press can be divided by week (one stick every 7 days from the first day). */
+    /** Maximum number per hour per day; Then press the weekly interval (one stick every 7 days starting from the first day). */
     const val MAX_DAILY_BARS = 45
 
     /**
-     * [live] is the service provider that is still connected (id → name), arranged in order of connection (the iteration order is the order);
-     * Those that are not included have been deleted, and the names are left in the ledger.
+     * [live] is the service provider (id → name) still connected, arranged in order of connection (iteration order is the order);
+     * If it's not inside, it's considered deleted, and the name is left in the ledger.
      */
     fun report(snapshot: UsageSnapshot, range: UsageRange, now: Instant, zone: ZoneId, live: Map<String, String>): UsageReport {
         val nowHour = Math.floorDiv(now.toEpochMilli(), HOUR_MS)
         val today = now.atZone(zone).toLocalDate()
-        // Rows to the first columns; not in range null
+        // Which column does each row fall on; Not in range is null
         val slot: (Long) -> Int?
         val starts: List<LocalDateTime>
         val lastDays: List<LocalDate?>
@@ -141,7 +141,7 @@ object UsageQuery {
             total += row.counts
         }
 
-        // Fixed order: consecutive sequences of connections, deleted lines of rear, as early as possible
+        // Fixed order: Connected items are listed in order of connection, deleted ones are listed later and recorded earliest
         val liveOrder = live.keys.withIndex().associate { (i, id) -> id to i }
         val goneOrder = firstSeen.keys.filter { it !in live }.sortedWith(compareBy<String> { firstSeen.getValue(it) }.thenBy { it })
             .withIndex().associate { (i, id) -> id to live.size + i }
@@ -173,7 +173,7 @@ object UsageQuery {
         )
     }
 
-    /** The number of days in the daily range (including both ends); if the custom ends are written backwards, they will be reversed. */
+    /** By the number of days (including both ends) within the range of days; If you write the two ends of a custom one backwards, swap them. */
     fun days(range: UsageRange, today: LocalDate): Pair<LocalDate, LocalDate> = when (range) {
         is UsageRange.LastDays -> today.minusDays(range.days.coerceAtLeast(1) - 1L) to today
         is UsageRange.Custom -> if (range.from <= range.to) range.from to range.to else range.to to range.from

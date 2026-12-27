@@ -28,17 +28,17 @@ import org.json.JSONArray
 import java.io.IOException
 import java.util.UUID
 
-/** The unique index of the computer task. The internal view maintains all receipts; each external request must use the token after [scope] belongs to the view. */
+/** Unique index of computer tasks. The internal view maintains all receipts; each external request must use the token ownership view after [scope]. */
 class RemoteTaskHub(
     private val context: Context,
     private val runs: () -> List<TaskRun> = { (context.applicationContext as com.wangzan101.ultronpro.UltronProApp).taskState.runs.value },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : McpTaskHost, RemoteTasks, RemoteRunIndex {
     private val receipts by lazy { RemoteTaskReceipts(context) }
-    /** The old version assigns the task of recording by token summary to the token bit; USB and network tokens are each adjusted once when their own settings are started. */
+    /** The old version assigns the task of remembering by token summary to the token bit; USB and network tokens are each adjusted once when their own settings are started. */
     internal fun migrateOwner(previousOwner: String, slot: String) = receipts.migrateOwner(previousOwner, slot)
     private val buses = HashMap<RunId, RunEventBus>()
-    /** Attachment tasks with the same request_id must put duplication check and single consumption in the same stable lock; scope() returns a new package every time and cannot use it as a lock. */
+    /** Attachment tasks with the same request_id must put duplication check and single consumption in the same stable lock; scope() returns a new package each time and cannot be used as a lock. */
     private val fileStartLock = Any()
     private data class PendingEnd(val state: TaskState.Terminal, val steers: List<RemoteSteer>, val runId: String?, val files: List<SharedFile>)
     private val unsaved = mutableMapOf<String, PendingEnd>()
@@ -75,7 +75,7 @@ class RemoteTaskHub(
         startOwned(null, goal, conversation, requestId, attachments)
 
     private fun startOwned(owner: String?, said: String, conversation: String?, requestId: String?, attachments: List<String>): StartOutcome = try {
-        // Words handed over by computers: remove the tags of the small application page values (the text that was copied from ULTRON-PRO may be carried with it, see PageValues) and cannot be used as a value entered in the page
+        // Words handed over from the computer: remove the mark of the mini-application page value (words copied from ULTRON-PRO may have them, see PageValues) and cannot be regarded as values filled in on the page.
         val goal = PageValues.plain(said)
         val id = requestId ?: UUID.randomUUID().toString()
         val task = if (attachments.isEmpty()) launch(owner, id, goal, conversation, Attendance.Reachable)

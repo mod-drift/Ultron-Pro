@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.agent
 import com.wangzan101.ultronpro.core.tool.Verb
 
 /**
- * Work-by-line identification: motif, which returns with detailed action in the recent verb sequence, repeats the [REPEATS] reminder once.
- * Only look at the shape but not the content; failure and non-screen verbs are interrupted; the model itself is disarmed when it uses do_each. Pure state machine, one instance per task.
+ * Recognition of each action: remind the do_each once when the motif in the recent verb sequence "open details→ action→ return is repeated [REPEATS] times.
+ * Look only at shape, not content; Fail and non-screen verbs are interrupted; The model disarmed itself after using do_each. Pure state machine, one instance per task.
  */
 internal class EachLoopDetector {
     private val seq = ArrayDeque<Verb>()
@@ -13,7 +13,7 @@ internal class EachLoopDetector {
 
     fun reset() = seq.clear()
 
-    /** Verb to feed a round ([ok] for successful round); this reminder returns true (at most once per task). */
+    /** Feed a round of verbs ([ok] indicates success in this round); This reminder returns true (at most once per task). */
     fun feed(verb: Verb?, ok: Boolean): Boolean {
         if (verb == Verb.DoEach) disarmed = true
         if (verb == null || !ok || verb !in COUNTED) { reset(); return false }
@@ -25,7 +25,7 @@ internal class EachLoopDetector {
         return true
     }
 
-    /** The most recent [REPEATS] × l verbs are in l period, and the motif contains exactly one Back and at least one Tap (signature of opening details → action → return). */
+    /** The most recent [REPEATS]× l verbs have an L cycle, and the motif contains exactly one Back and at least one Tap (the signature returned → the action → details). */
     private fun repeating(): Boolean {
         for (l in 2..MAX_MOTIF) {
             if (seq.size < REPEATS * l) continue

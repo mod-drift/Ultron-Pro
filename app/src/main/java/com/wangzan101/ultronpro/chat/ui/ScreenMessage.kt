@@ -53,7 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-/** How the screen sent by the user appears on the interface (shared by conversation pages, cards, and screenshot buttons). */
+/** The user-sent screen description on the interface (shared with chat pages, cards, and screenshot buttons). */
 object ScreenCopy {
     val TAG: String get() = tr(R.string.screen_tag)
     val BLOCKED: String get() = tr(R.string.screen_blocked)
@@ -63,15 +63,15 @@ object ScreenCopy {
 
     fun clock(at: Long, zone: ZoneId = ZoneId.systemDefault()): String = ClockFormat.clock(at, zone)
 
-    /** The line below the screenshot: "Your screen at this moment set up a 19:42." */
+    /** The line below the screenshot: "Your screen at this moment · Settings · 19:42」。 */
     fun tag(screen: UserScreen): String = "$TAG · ${screen.app} · ${clock(screen.takenAt)}"
 
-    /** The second line of the annex reads: "Setting KK0KT". */
+    /** The second line on the attachment section: "Settings · 19:42」。 */
     fun detail(screen: UserScreen): String = "${screen.app} · ${clock(screen.takenAt)}"
 
     /**
-     * This is the phrase used to describe the conversation, and to write it in the list: by-words; only "your current screen" when you send it. The lines quoted ([QuoteMessage]) and the web description ([AttachedPage]) do not count.
-     * Return as is without screen.
+     * Use this phrase to refer to the conversation and write it in the list: postscript; When only the screen is posted, it is "your screen at this moment." The quoted lines ([QuoteMessage]) and webpage notes ([[AttachedPage]) do not count.
+     * Return as is without the screen.
      */
     fun plain(raw: String): String {
         val text = QuoteMessage.words(AttachedPage.words(PageValues.plain(raw)))
@@ -80,18 +80,18 @@ object ScreenCopy {
     }
 }
 
-/** A screen to be drawn on the interface: description and thumbnail (null if the picture cannot be read). */
+/** The screen to draw on the interface: description and thumbnail (null if the image is unreadable). */
 class ShownScreen(val screen: UserScreen, val thumb: ImageBitmap?)
 
-/** Read one screen according to the conversation and number; if not read, it is null. The interface test is replaced with a fake one. */
+/** Read one screen by dialogue and number; Cannot read as null. Interface tests are replaced with fake ones. */
 fun interface ScreenShots {
     suspend fun load(conversationId: String, id: String): ShownScreen?
 }
 
-/** If given, use it to read the screen (test); if not given, read the copy saved in the App. */
+/** If given, use it to read the screen (test); I didn't give the copy saved in the Shidu app. */
 val LocalScreenShots = staticCompositionLocalOf<ScreenShots?> { null }
 
-/** The screen saved in the App: the description is read from the conversation workspace, the thumbnail is reduced to the required width and decoded, and the decoded records are recorded. */
+/** Screens saved in the app: Explanations read from the conversation workspace, thumbnails are decoded after shrinking the desired width, and memorizing the decoded ones. */
 private class StoredScreenShots(private val context: Context) : ScreenShots {
     override suspend fun load(conversationId: String, id: String): ShownScreen? = withContext(Dispatchers.IO) {
         val key = "$conversationId/$id"
@@ -107,10 +107,10 @@ private class StoredScreenShots(private val context: Context) : ScreenShots {
     }
 }
 
-/** Thumbnails should be as wide as this (pixels): the maximum width in the conversation page is 110dp. */
+/** Thumbnails are only as wide as this (pixels): the widest in the dialog page is 110dp. */
 private const val THUMB_PX = 360
 
-/** Extract the screenshot into a thumbnail (press [THUMB_PX] to zoom out, not the entire image); if not, it will be null. Adjusted in background thread. */
+/** Screenshots are converted into thumbnails (use [THUMB_PX] to reduce and solve without decoding the entire image); Cannot be unlocked and is null. Tune in the background thread. */
 fun screenThumbnail(bytes: ByteArray): ImageBitmap? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -119,7 +119,7 @@ fun screenThumbnail(bytes: ByteArray): ImageBitmap? = runCatching {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }.getOrNull()
 
-/** Read one screen (in the background); it is null when it has not been read or cannot be read. */
+/** Reading a screen (in the background); If not yet read or cannot be read, it is null. */
 @Composable
 fun rememberShownScreen(conversationId: String?, id: String): ShownScreen? {
     val context = LocalContext.current
@@ -131,13 +131,13 @@ fun rememberShownScreen(conversationId: String?, id: String): ShownScreen? {
 }
 
 /**
- * A user's sentence.:It's a thumbnail with a screen.([thumbWidth] Kwang)And the line below, "Your screen at this moment." · App · "The moment.",The attachments create another bubble below.([bubble]);
- * The page that does not allow the screenshot is a line "unreached"; the screenshot is only a line that is left without screen.
+ * A message from the user: When using the screen, it shows a screenshot thumbnail ([thumbWidth] width) and the following line "Your current screen · App · Time", with a new bubble below ([bubble]);
+ * Pages that do not allow screenshots are marked with a single line saying "Screenshot not captured"; When the screenshot was gone, only that line of text remained. When not displayed, it is [bubble].
  */
 @Composable
 fun UserMessage(conversationId: String?, raw: String, thumbWidth: Dp, modifier: Modifier = Modifier, bubble: @Composable (String) -> Unit) {
-    // Asked one page on the browser page: Page indicates that the lines are not shown (discussion page is a separate "web site"); displays the selected word only
-    // Small application page-saping activities: the invisible tags that are entered on the page are removed and copied as original (see [PageValues])
+    // Asking a question on a browser page facing a page: Which lines of the page description are not displayed (on the talk page, add "Web page · Website"); Display only the selected text when it is included
+    // The mini app page's activity: remove the invisible tags before and after the value entered on the page, and copy it out as the original text (see [PageValues])
     val text = AttachedPage.parse(PageValues.plain(raw)).let { pg -> pg.words.ifEmpty { pg.page?.selection?.let { "“$it”" }.orEmpty() } }
     val p = UserScreenMessage.parse(text)
     if (!p.hasScreen) {
@@ -153,7 +153,7 @@ fun UserMessage(conversationId: String?, raw: String, thumbWidth: Dp, modifier: 
 private val ThumbShape = UltronProShapes.Tile
 private val TagText = UltronProType.Micro
 
-/** One screen: thumbnail and the line below; occupy the position before reading. */
+/** One screen: thumbnail and the row below; Before you can read it, you take up a spot first. */
 @Composable
 private fun ScreenItem(shown: ShownScreen?, width: Dp) {
     val c = UltronProTheme.colors
@@ -179,7 +179,7 @@ private fun ScreenItem(shown: ShownScreen?, width: Dp) {
     }
 }
 
-/** Screenshot thumbnail: According to the aspect ratio of the image, rounded corners and thin edges; when there is no image, it is a piece of light gray of the same size. */
+/** Screenshot thumbnail: according to the width-to-height ratio of the image, fillet corners with fine edges; When there is no picture, it is a light gray block of the same size. */
 @Composable
 fun ScreenThumb(thumb: ImageBitmap?, width: Dp, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -189,5 +189,5 @@ fun ScreenThumb(thumb: ImageBitmap?, width: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Before reading the picture, occupy the area according to the aspect ratio of common mobile phone screens. */
+/** Before reading the image, use the typical smartphone screen aspect ratio to occupy space. */
 private const val DEFAULT_RATIO = 0.46f

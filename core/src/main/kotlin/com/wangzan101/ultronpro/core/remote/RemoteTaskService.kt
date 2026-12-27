@@ -3,10 +3,10 @@ package com.wangzan101.ultronpro.core.remote
 import kotlinx.coroutines.delay
 import java.util.UUID
 
-/** Business errors shared by remote portals; HTTP status and MCP isError are determined by the respective adapters. */
+/** Business errors shared by remote entrances; HTTP status and MCP isError are determined by their respective adapters. */
 sealed class RemoteTaskError(val code: Code, message: String) : Exception(message) {
     enum class Code { INVALID_ARGUMENT, NOT_FOUND, GONE, CONFLICT, UNAVAILABLE }
-    /** [apiCode]: A more specific code in the HTTP error (if not given, use the lowercase name of [code]); MCP only uses messages. */
+    /** [apiCode]: a more specific code in HTTP errors (if not provided, use lowercase [code]); MCP uses messages only. */
     class General(code: Code, message: String, val apiCode: String? = null) : RemoteTaskError(code, message)
     class NoSuchTask(val id: String) : RemoteTaskError(Code.NOT_FOUND, "No remote task with id $id")
     class NoSuchRecord(val id: String) : RemoteTaskError(Code.NOT_FOUND, "No remote task or run record with id $id")
@@ -19,15 +19,15 @@ sealed class RemoteTaskError(val code: Code, message: String) : Exception(messag
 data class RemoteWait(val task: RemoteTask, val changed: Boolean)
 data class RemoteCancellation(val taskId: String, val accepted: Boolean, val status: String? = null)
 data class RemoteSteerReceipt(val taskId: String, val messageId: String)
-/** A piece of the result file: [bytes] starting from [offset]; [size] is the number of bytes of the entire file, and [nextOffset] is null when reading is completed. */
+/** A section of the result file: [offset] starting from [bytes]]; [size] is the total number of bytes in the file, and [nextOffset] is null upon read. */
 data class RemoteFileChunk(val offset: Long, val bytes: ByteArray, val size: Long) {
     val nextOffset: Long? get() = (offset + bytes.size).takeIf { it < size }
 }
 
-/** A piece of running record export (UTF-8 bytes); [sha256] is a summary of the entire export. Inconsistencies between the previous and later blocks indicate that the record has changed and needs to be pulled from the beginning. */
+/** A block of output from the running record (UTF-8 bytes); [sha256] is the entire exported summary. If the blocks are inconsistent, it means the record has changed and you need to start over. */
 data class RemoteExportChunk(val chunk: RemoteFileChunk, val sha256: String)
 
-/** Task use cases shared by CLI API and MCP. Attribution is guaranteed by the passed scoped [tasks] and [records] together. */
+/** Task use cases shared by the CLI API and MCP. Attribution is jointly guaranteed by the incoming scoped [tasks] and [[records]. */
 class RemoteTaskService(
     private val tasks: RemoteTasks,
     private val pollMs: Long = 250,
@@ -51,15 +51,15 @@ class RemoteTaskService(
         }
     }
 
-    /** The first step in uploading attachments: Register the file name and number of bytes, and get a one-time upload number. HTTP POST /uploads is shared with MCP ultronpro_upload_file. */
+    /** Attachment upload Step 1: Register the file name and byte count, and get a one-time upload number. HTTP POST /uploads is shared with MCP ultronpro_upload_file. */
     fun createUpload(name: String, size: Long): String = fileIO { files().uploads.create(name, size) }
 
-    /** Append a block in sequence (original data at most [PendingUploads.CHUNK_BYTES]) and return the offset of the next block. */
+    /** Append a block in order (original data up to [PendingUploads.CHUNK_BYTES]), returning the offset of the next block. */
     fun appendUpload(id: String, offset: Long, bytes: ByteArray): Long = fileIO { files().uploads.append(id, offset, bytes) }
 
     fun discardUpload(id: String) = files().uploads.discard(id)
 
-    /** A block of the result file exported by the task starting from [offset]. HTTP GET /tasks/ID/files/FILE is shared with MCP ultronpro_download_file. */
+    /** The output file of the task is a section starting from [offset]. HTTP GET /tasks/ID/files/FILE is shared with MCP ultronpro_download_file. */
     fun readFile(taskId: String, fileId: String, offset: Long): RemoteFileChunk {
         val access = files()
         val task = get(taskId)
@@ -104,8 +104,8 @@ class RemoteTaskService(
     }
 
     /**
-     * Chunked export: The upper limit of a single relay reply is 1 MiB, and the entire export may be larger. Maximum [EXPORT_CHUNK_BYTES] bytes per block, still within the upper limit after Base64;
-     * LAN, USB, and relay connections follow the same path. When [jsonl] is false, it is the text of the entire JSON object.
+     * Chunk export: The maximum relay per reply is 1 MiB, and the entire export can be even larger. Each block can be up to [EXPORT_CHUNK_BYTES] bytes, and after Base64, it remains within the upper limit;
+     * Local area network, USB, and trunk connections follow the same path. [jsonl] is the text of the entire JSON object.
      */
     fun exportChunk(id: String, jsonl: Boolean, offset: Long): RemoteExportChunk {
         val payload = export(id)
@@ -173,7 +173,7 @@ class RemoteTaskService(
     private fun conflict(message: String): Nothing = throw RemoteTaskError.General(RemoteTaskError.Code.CONFLICT, message)
 
     companion object {
-        /** How long to wait when timeout_s is not passed: it is shorter than the common 30-second request timeout (plus one or two seconds for public network transfer), otherwise the other party will give up when the wait is full, and the wait will be in vain. */
+        /** How long to wait when not sending timeout_s: This is shorter than the common 30-second request timeout (plus one or two seconds for public network relays). Otherwise, by the time the wait is full, the other party has already given up, resulting in a wasted wait. */
         const val DEFAULT_WAIT_S = 20
         const val MAX_WAIT_S = 50
         const val DEFAULT_LIST = 10

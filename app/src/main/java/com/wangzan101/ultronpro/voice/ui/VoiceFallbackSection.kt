@@ -20,8 +20,8 @@ import com.wangzan101.ultronpro.voice.model.VoiceFallbacks
 import com.wangzan101.ultronpro.voice.model.VoiceModelRef
 
 /**
- * The fallback chain on the voice input/reading page: the same card ([FallbackChainCard]) as the fallback chain of the dialogue model.
- * If the link head is not selected, or the link head is spoken and words are spoken, it will not be displayed (the model cannot be changed in the middle of the recognition). The backup only lists the models that can be added to the chain, not the link head itself;
+ * The fallback chain on the speech input/speech page: the same card as the fallback chain of the dialogue model ([FallbackChainCard]).
+ * If the link head is not selected, or the link head is spoken and words are spoken at the same time, it will not be displayed (the model cannot be changed in the middle of the recognition). The backup only lists the models that can be added to the chain, not the link head itself;
  * The voice model that comes with the dialogue account that has not yet been entered into the directory will be written into the directory first when selected.
  */
 @Composable

@@ -24,15 +24,15 @@ import kotlinx.serialization.json.putJsonObject
 import java.util.Base64
 
 /**
- * JSON-RPC processing (Streamable HTTP transfer, only return to a single JSON, no SSE stream). Both generations recognize:
- * The new generation of requests for a self-contained version and client capabilities (`io.modelcontextprotocol/…` in `_meta`, repeats in the head of HTTP, both sides being consistent)
- * No handshake or session; old generation `initialize` handshake first. The server does not send requests, notifications, or session numbers, so the old generation is also stateless.
- * The request entering here has passed [RemoteAccess] (token, source, current limit, path).
+ * MCP's JSON-RPC handling (Streamable HTTP transmission, only returns a single JSON, no SSE stream). Both generations of agreements recognize:
+ * In the new generation, each request comes with its own version and client capability (`_meta` in `io.modelcontextprotocol/…`, and repeats this in the HTTP header, making sure both sides are consistent).
+ * No handshakes or conversations; The older generation shook hands first `initialize`. The server does not send requests, notifications, or session numbers, so the older generation is also stateless.
+ * The request entering here has passed [RemoteAccess] (token, source, throttling, path).
  */
 class McpRpc(
     private val tools: McpTools,
     private val serverVersion: String,
-    /** Every request that has passed the door and can be read out: which client the other party said it is (empty if not). */
+    /** Every request that can be read after passing the door: the other party says which client they are (if not mentioned, it is empty). */
     private val onRequest: (remote: java.net.InetAddress, clientName: String?) -> Unit = { _, _ -> },
 ) {
     fun handle(req: HttpRequest): HttpResponse {
@@ -50,7 +50,7 @@ class McpRpc(
         if (msg !is JsonObject || (msg["jsonrpc"] as? JsonPrimitive)?.contentOrNull != "2.0") return error(400, null, INVALID_REQUEST, "Not a JSON-RPC 2.0 message")
         val method = (msg["method"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val id = msg["id"]
-        // Client response (we do not send a request, we do not) and notification: receive, not return
+        // Responses from the client (we don't send requests, so there won't be any) and notifications: Accept, no reply
         if (method == null) return if ("result" in msg || "error" in msg) HttpResponse.empty(202) else error(400, null, INVALID_REQUEST, "Missing method")
         if (id == null) {
             onRequest(req.remote, null)
@@ -70,7 +70,7 @@ class McpRpc(
         else legacy(req, id, method, params)
     }
 
-    /** New generation: Write the version, method, and tool name each in the header. If it does not match the text, reject it; list the recognized versions if they are not recognized. */
+    /** New generation: Write the version, method, and tool name in your head; reject if it doesn't match the main text; The non-recognized version lists the recognized version. */
     private fun modern(req: HttpRequest, id: JsonElement, method: String, params: JsonObject, meta: JsonObject, version: String): HttpResponse {
         val headerVersion = req.header("mcp-protocol-version")
         if (headerVersion == null) return error(400, id, HEADER_MISMATCH, "Missing MCP-Protocol-Version header")
@@ -113,11 +113,11 @@ class McpRpc(
         return ok(id, complete)
     }
 
-    /** Old generation: shake hands first (choose a version recognized by both parties), then call as usual; no session number is sent. */
+    /** Older generation: first shake hands (choose the version recognized by both sides), then call as usual; No session number is issued. */
     private fun legacy(req: HttpRequest, id: JsonElement, method: String, params: JsonObject): HttpResponse {
         val headerVersion = req.header("mcp-protocol-version")
         if (headerVersion != null && method != "initialize" && headerVersion !in LEGACY_VERSIONS) {
-            // It's a new generation version, but the text is not a new generation
+            // The headline says the new generation version, but the main text doesn't include the essential _meta of the new generation
             return if (headerVersion in MODERN_VERSIONS) error(400, id, INVALID_PARAMS, "Missing _meta.$META_VERSION")
             else unsupported(id, headerVersion)
         }
@@ -151,7 +151,7 @@ class McpRpc(
         data class Bad(val message: String) : Call
     }
 
-    /** The tool name is not recognized, the parameter is not an object: protocol error. The parameter content is incorrect and the task cannot be found: tool execution error (isError). Leave it to the opposite model for correction. */
+    /** Tool name not recognized, parameter not object: protocol error. If the parameter content is incorrect or the task cannot be found: the tool execution error (isError) is handled by the opposing model to review and adjust. */
     private fun callTool(params: JsonObject, client: String?): Call {
         val name = (params["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return Call.Bad("params.name must be a string")
         if (!tools.has(name)) return Call.Bad("Unknown tool: $name")
@@ -205,12 +205,12 @@ class McpRpc(
         const val PATH = "/mcp"
         const val MODERN = "2026-07-28"
         val MODERN_VERSIONS = listOf(MODERN)
-        /** The new one comes first; if the other party refuses to acknowledge the handshake, give it to the first one. */
+        /** New ones come first; When shaking hands, if the other party refuses to acknowledge what they want, they give it first. */
         val LEGACY_VERSIONS = listOf("2025-11-25", "2025-06-18", "2025-03-26")
 
         /**
-         * The new generation requires that the complete results of these methods have cache hints (`ttlMs`, `cacheScope`), without which the client will reject the entire result.
-         * The list of tools is based on the unconnected device of the cell phone, which is not everyone's own, so only the same token is allowed to be used (private), fresh 5 minutes.
+         * The new generation requires the full results of these methods to be cached (`ttlMs`, [`cacheScope`]), and without them, the client will reject the entire result.
+         * The tool list depends on whether the phone can connect to devices; not everyone is the same, so only the same token is allowed to be reused (private). Fresh for 5 minutes.
          */
         val CACHEABLE = setOf("server/discover", "tools/list")
         const val LIST_TTL_MS = 300_000L
@@ -235,14 +235,14 @@ class McpRpc(
             putJsonObject("error") { put("code", code); put("message", message) }
         }.toString())
 
-        /** Request blocked by the door: The HTTP status code is clear, and the text is a JSON-RPC error without an id. */
+        /** Request blocked at the door: HTTP status code explanation, body text is a JSON-RPC error without an ID. */
         fun transportError(status: Int, message: String, headers: Map<String, String> = emptyMap()): HttpResponse =
             HttpResponse.json(status, buildJsonObject {
                 put("jsonrpc", "2.0")
                 putJsonObject("error") { put("code", INVALID_REQUEST); put("message", message) }
             }.toString(), headers)
 
-        /** Values that cannot fit in the header are written as `=?base64?…?=`, and must be unpacked before comparison. */
+        /** Values that cannot be placed in the head are written as `=?base64?…?=`, and unlocked before comparison. */
         fun decodeHeader(v: String): String? =
             if (v.startsWith("=?base64?") && v.endsWith("?=") && v.length >= 11) {
                 runCatching { String(Base64.getDecoder().decode(v.substring(9, v.length - 2)), Charsets.UTF_8) }.getOrNull()
@@ -251,7 +251,7 @@ class McpRpc(
 }
 
 /**
- * A set of tools for MCP: description, definition and invocation. The client of [call] is the client name reported by the other party this time (included in every request of the new generation; null in the old generation).
+ * A set of MCP tools: explanation, definition, and invocation. [call] is the client name reported by the other party this time (each new generation request will include The older generation is null).
  */
 interface McpTools {
     val instructions: String
@@ -260,13 +260,13 @@ interface McpTools {
     suspend fun call(name: String, args: JsonObject, client: String?): McpToolOutput
 }
 
-/** Results of a tool call: [text] reads the model to each other, [structured] is the same structured version, and [image] is (mime, base64) with a separate chart. */
+/** The result of a single tool call: [text] reads to the other model, [structured] is the same structured version, and [image] is (mime, base64) with a separate diagram. */
 class McpToolOutput(val structured: JsonObject?, val text: String = structured.toString(), val image: Pair<String, String>? = null)
 
 /**
- * Hang MCP behind the computer connection door ([com.wangzan101.ultronpro.core.remote.RemoteEndpoints]): each request now has a [McpRpc].
- * There are only three external tools ([McpDeskTools]), and the conversation is handed over to the front desk of the dialogue; when the mobile phone is not connected to the front desk ([desk] is null), there is not a single tool, please make it clear in the description.
- * The old generation protocol only reports the client name during the handshake. Press [HttpRequest.connection] to write it down here, and use it for subsequent calls.
+ * Attach the MCP to the door connected to the computer ([com.wangzan101.ultronpro.core.remote.RemoteEndpoints]): Attach one [McpRpc] for each request.
+ * Externally, he only has three tools ([McpDeskTools]), and hands the conversation to the front desk of the conversation; When the phone is not connected to the foreend ([desk] is null), there is no tool at all, as clearly stated in the instructions.
+ * The older protocol only announced the client name during handshakes, which were recorded here by pressing [HttpRequest.connection], and subsequent calls were used.
  */
 object McpEndpoint : ProtocolEndpoint {
     override val path = McpRpc.PATH
@@ -290,7 +290,7 @@ object McpEndpoint : ProtocolEndpoint {
     }
 }
 
-/** When the mobile phone does not answer the front desk: the protocol responds as usual, without tools. */
+/** When the phone is not connected to the front end: the protocol responds as usual, no tools. */
 private object NoTools : McpTools {
     override val instructions = "ULTRON-PRO on this phone cannot take messages right now. Ask the user to open ULTRON-PRO on the phone."
     override fun definitions() = JsonArray(emptyList())

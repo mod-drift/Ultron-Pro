@@ -6,7 +6,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** HKDF-SHA256 (RFC 5869). When salt is empty, 32 zero bytes are used per RFC. */
+/** HKDF-SHA256(RFC 5869)。 When salt is null, use 32 zero bytes according to RFC. */
 object Hkdf {
     fun sha256(ikm: ByteArray, salt: ByteArray?, info: ByteArray, length: Int): ByteArray {
         require(length in 1..255 * 32)
@@ -33,8 +33,8 @@ object Hkdf {
 }
 
 /**
- * AES-128-GCM on pairing channel: key = HKDF(SPAKE2 key, no salt, "adb pairing_auth aes-128-gcm key", 16);
- * The first 8 bytes of the 12-byte nonce contain the sequence number in each direction (little endian, plus one for each message starting from 0), and the rest are zero; there is no additional data, and the 16-byte label is attached to the ciphertext.
+ * AES-128-GCM on paired channel: key = HKDF(SPAKE2 key, no salt, "adb pairing_auth aes-128-gcm key", 16);
+ * The first 8 bytes of a 12-byte nonce are numbered in their respective directions (little endian, incremented by one for each message starting from 0), and the rest are zeros; No additional data; 16-byte tags are attached after the ciphertext.
  */
 class PairingCipher(keyMaterial: ByteArray) {
     private val key = SecretKeySpec(Hkdf.sha256(keyMaterial, null, INFO, 16), "AES")
@@ -43,7 +43,7 @@ class PairingCipher(keyMaterial: ByteArray) {
 
     fun encrypt(plain: ByteArray): ByteArray = run(Cipher.ENCRYPT_MODE, encSeq++, plain)
 
-    /** Authentication failure throws [javax.crypto.AEADBadTagException]. */
+    /** Authentication failed thrown [javax.crypto.AEADBadTagException]. */
     fun decrypt(sealed: ByteArray): ByteArray = run(Cipher.DECRYPT_MODE, decSeq, sealed).also { decSeq++ }
 
     private fun run(mode: Int, seq: Long, data: ByteArray): ByteArray {
@@ -59,7 +59,7 @@ class PairingCipher(keyMaterial: ByteArray) {
     }
 }
 
-/** Pairing authentication: SPAKE2 exchanges messages and builds [PairingCipher] after obtaining the key. The name contains NUL at the end, which is consistent with the device side. */
+/** Paired authentication: SPAKE2 exchanges messages, and after obtaining the key, it builds [PairingCipher]. The name includes a suffix NUL, consistent with the device side. */
 class PairingAuth private constructor(role: Spake2.Role, password: ByteArray, seed: ByteArray?) {
     private val spake = if (role == Spake2.Role.ALICE) Spake2(role, CLIENT_NAME, SERVER_NAME) else Spake2(role, SERVER_NAME, CLIENT_NAME)
     val message: ByteArray = if (seed == null) spake.generateMessage(password, SecureRandom()) else spake.generateMessage(password, seed)

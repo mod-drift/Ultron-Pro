@@ -61,24 +61,24 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlin.math.roundToInt
 
-/** A function in the sidebar: [key], icon, name, test label and what was clicked to save the sequence. */
+/** A feature in the sidebar: [key] for saving order, icons, names, test tags, and what to do when clicked. */
 internal data class DrawerEntry(val key: String, val icon: ImageVector, val label: String, val tag: String, val onClick: () -> Unit)
 
-/** The line in the sequence (the line "more"): it shows the function above the sidebar, and the bottom is in the "more". */
+/** The dividing line in the order (the "More" line): the functions above are displayed in the sidebar, and the ones below are in "More." */
 internal const val NAV_DIVIDER = "|"
 
 /**
- * When it first opened: AI to line up with ULTRON-PRO, the channel of information, the browser (seeing the two most different things and the most common tools outside the phone)
- * The usual, timed tasks follow; the documents and the rest are "more" in the list.
+ * When opening for the first time: let AI use ULTRON-PRO, messaging channels, and browser at the top (look for ULTRON-PRO, ULTRON-PRO's two most distinct things, and most commonly used tools outside the phone).
+ * Frequently used tasks and scheduled tasks follow; Documents and the rest are stored under "More."
  */
 internal val DefaultNavOrder = listOf("connect", "channels", "browser", "saved", "plans", NAV_DIVIDER, "files", "mini", "calls", "teach")
 
-/** The first few in the side column were added later: the person who had saved the order before was moved to the top when he saw it for the first time, and then dragged by him as usual. */
+/** The first few in the sidebar were added later: those who had saved the order before moved to the top the first time they saw it, and then dragged it as usual. */
 private val RaisedNav = listOf("connect", "channels", "browser")
 
 /**
- * The sequence of storage is aligned with the functions that are present: the missing ones are thrown away; the new ones are added to the last, which is to be placed in "more" .
- * There is no "AI" in the order of storage (and then it was not in the sidebar) to move [RaisedNav] to the top; drag it down once and bring it along, and it won't move again.
+ * The order of storage aligns with the functions available at the moment: discard what you don't recognize; The newly added features are added at the end, which is under "More."
+ * The save order didn't yet include "Let AI use ULTRON-PRO" (at that time, it wasn't in the sidebar yet), so move [RaisedNav] to the top; After dragging it once, I saved it and brought it on; it won't be moved again.
  */
 internal fun normalizeNavOrder(saved: List<String>?, keys: List<String>): List<String> {
     val base = saved?.takeIf { NAV_DIVIDER in it }?.let { s -> if ("connect" in s) s else RaisedNav + (s - RaisedNav.toSet()) } ?: DefaultNavOrder
@@ -86,19 +86,19 @@ internal fun normalizeNavOrder(saved: List<String>?, keys: List<String>): List<S
     return kept + keys.filter { it !in kept }
 }
 
-/** Move [key] to position [to]; crossing the dividing line means putting or taking out the sidebar. */
+/** Move [key] to the [to] position; Crossing the boundary line means putting in or removing the sidebar. */
 internal fun moveNav(order: List<String>, key: String, to: Int): List<String> {
     val rest = order - key
     return rest.toMutableList().apply { add(to.coerceIn(0, rest.size), key) }
 }
 
-/** Put it in the side column: Move it directly above the dividing line (the last one in the side column). */
+/** Place on the sidebar: move it directly above the dividing line (the last one in the sidebar). */
 internal fun pinNav(order: List<String>, key: String): List<String> = moveNav(order, key, (order - key).indexOf(NAV_DIVIDER))
 
-/** Move from the sidebar: Move to the top of the line (the first of the " More " ). */
+/** Move from the sidebar: move directly below the dividing line (the first in "More"). */
 internal fun unpinNav(order: List<String>, key: String): List<String> = moveNav(order, key, (order - key).indexOf(NAV_DIVIDER) + 1)
 
-/** Whether the sequence of sidebar functions and "more" are being expanded and there is an in-house machine. */
+/** The order of sidebar functions and whether "More" is expanded exists locally. */
 internal object DrawerNavPrefs {
     private const val PREFS = "drawer_nav"
     private const val ORDER = "order"
@@ -118,10 +118,10 @@ private const val CANCEL = 2
 private const val LONG = 3
 
 /**
- * The list of functions of the sidebar: a line with a function, the "more " line is a line of dividing lines, with the above shown in the sidebar, the bottom sidebar, and the point where it is spread or closed.
- * The "more" is a light bottom with several cushions, like a drawer that is pulled open; the "more" line says to the right, can be dragged long.
- * Press and hold a line for about 0.4 seconds (vibrate it) and it will float, drag it to sort; drag the dividing line to put it in or take out the side column, and when dragging the dividing line, write clearly what is above and below.
- * If you press and hold it when it is closed, it will expand first, and it will return to its original appearance after you put it down. In accessibility, each row can be moved up, moved down, placed in the sidebar/removed from the sidebar.
+ * Sidebar function list: one function per line. The "More" row is the dividing line. The top one is shown in the sidebar, the bottom one collapses, then click to expand or collapse in place.
+ * When unfolded, "More" and the items stored are placed on a pale base, like an open drawer; To the right of the "More" line is written that you can long-press and drag.
+ * Press and hold a row for about 0.4 seconds (vibrate once) to float it up, drag to sort; Drag past the divider line, then insert or remove the sidebar. When dragging, clearly indicate what the top and bottom are.
+ * Holding the time to hold will unfold first, and after lowering, it returns to its original state. In Accessibility, each row can be moved up, down, placed to sidebar, or removed from sidebar.
  */
 @Composable
 internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modifier) {
@@ -140,7 +140,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
     val height by animateDpAsState(NavRowHeight * (if (expanded) order.size else divider + 1), tween(280, easing = FastOutSlowInEasing), label = "nav-height")
     val rowPx = with(LocalDensity.current) { NavRowHeight.toPx() }
     val byKey = entries.associateBy { it.key }
-    // Only once. The order and the return are the latest
+    // Gestures should only be installed once, and the reading order and callback inside must be up to date
     val latestOrder by rememberUpdatedState(order)
     val latestEntries by rememberUpdatedState(byKey)
     fun setOrder(o: List<String>) {
@@ -163,7 +163,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                     val start = (down.position.y / rowPx).toInt()
                     val k = latestOrder.getOrNull(start) ?: return@awaitEachGesture
                     pressed = k
-                    // If you let go within 0.4 seconds, it will be a click; if you slide out first (list scrolling), it will not count; if you press it all, it will be a long press.
+                    // Release within 0.4 seconds means tapping; Swipe out first (scroll through the list) and it doesn't count; Press and hold to the fullest
                     val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         var r = 0
                         while (r == 0) {
@@ -186,7 +186,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                             dragY = start * rowPx
                             dragKey = k
                             drag(down.id) { ch ->
-                                // Read the displacement first and then mark the consumption: the consumed displacement is read as zero
+                                // Read displacement first, then mark consumption: the consumed displacement reads as zero
                                 val dy = ch.positionChange().y
                                 ch.consume()
                                 val o = latestOrder
@@ -200,7 +200,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                 }
             },
     ) {
-        // Light bottom: spread from line to end of line, height follows animation; drops when closing
+        // Light Base: Spread from the line at the boundary line to the end, with the height following the unfolding animation; Fade out when stored
         val blockAlpha by animateFloatAsState(if (expanded) 1f else 0f, tween(220), label = "nav-block")
         if (blockAlpha > 0f) {
             val top = NavRowHeight * divider
@@ -265,17 +265,17 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                         Text(entry.label, Modifier.weight(1f), style = NavText, color = c.ink, maxLines = 1)
                         if (dragKey != null) Icon(UltronProIcons.Grip, null, Modifier.size(20.dp), tint = c.ink3)
                     } else if (dragKey == null) {
-                        // Arrow closely follows text (like the grouping): spread in place, not "point in and one page."
+                        // Arrows follow the text (same as item grouping): Expand in place, not "Click and there's still a page"
                         val turn by animateFloatAsState(if (open) 90f else 0f, tween(250), label = "nav-chevron")
                         Icon(UltronProIcons.Apps, null, Modifier.size(DrawerIconColumn), tint = c.ink)
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.drawer_all_features), style = NavText, color = c.ink, maxLines = 1)
                             DirectionalIcon(UltronProIcons.Chevron, null, Modifier.size(12.dp).rotate(turn), tint = c.ink3)
                         }
-                        // Write on the line of division when expanding: Drag through this line is put in / and take out the sidebar
+                        // When expanding, write on the dividing line: drag this line to insert/remove the sidebar
                         if (open) Text(stringResource(R.string.drawer_nav_drag_hint), style = UltronProType.Hint, color = c.ink3, maxLines = 1)
                     } else {
-                        // What's the line of separation on the drag?
+                        // When dragging, the dividing line clearly indicates what the top and bottom are
                         Text("↑ " + stringResource(R.string.drawer_nav_pinned_hint), style = UltronProType.Hint, color = c.ink3, maxLines = 1)
                         Box(Modifier.weight(1f).height(1.dp).background(c.hair))
                         Text(stringResource(R.string.drawer_nav_more_hint) + " ↓", style = UltronProType.Hint, color = c.ink3, maxLines = 1)
@@ -286,5 +286,5 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
     }
 }
 
-// Navigation and Dialogue Same-System, by Icon
+// Navigation and conversation share the same font, distinguished by icons
 private val NavText = ConversationTitle

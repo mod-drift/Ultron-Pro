@@ -59,7 +59,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.delay
 
-/** Menu in the upper right corner of the starting page: tabs, history, clear browsing data. */
+/** Menu at the top right corner of the Start page: Tabs, History, Clear Browsing Data. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserMenuSheet(tabsCount: Int, onDismiss: () -> Unit, onTabs: () -> Unit, onHistory: () -> Unit, onClearData: () -> Unit) {
@@ -79,7 +79,7 @@ fun BrowserMenuSheet(tabsCount: Int, onDismiss: () -> Unit, onTabs: () -> Unit, 
     }
 }
 
-/** Tag page panel: For an open tag, click to change it, × to close it; create a new one in the upper right corner. */
+/** Tab Page Panel: Open tabs, click to switch to them, × close them; Newly built in the upper right corner. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabsSheet(
@@ -132,7 +132,7 @@ fun TabsSheet(
     }
 }
 
-/** Complete history: all records, delete one at the time of sorting ×; clear all at the bottom. */
+/** Full history: record all, edit × delete a single entry; Bottom cleared all. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorySheet(
@@ -208,7 +208,7 @@ fun HistorySheet(
     }
 }
 
-/** Clear browsing data: Check history, website data, cache, and clear them together. Website data exits all websites. */
+/** Clear browsing data: check History, Website Data, and Cache to clear them together. Site data will be exited from all sites. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClearDataSheet(onDismiss: () -> Unit, onClear: (history: Boolean, siteData: Boolean, cache: Boolean) -> Unit) {
@@ -242,7 +242,7 @@ fun ClearDataSheet(onDismiss: () -> Unit, onClear: (history: Boolean, siteData: 
     }
 }
 
-/** In-page search bar: automatically search after input, display the number/total number, previous, next, close. */
+/** In-page search bar: Automatically searches after input, showing the number of locations, previous, next, and closed. */
 @Composable
 fun BrowserFindBar(find: FindState, onQuery: (String) -> Unit, onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
     val c = UltronProTheme.colors

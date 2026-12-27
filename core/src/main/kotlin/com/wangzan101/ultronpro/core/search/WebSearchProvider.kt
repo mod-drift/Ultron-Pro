@@ -1,36 +1,36 @@
 package com.wangzan101.ultronpro.core.search
 
 /**
- * The search is done by the service provider
- * To connect to other searches, you can build your own SearXNG (which itself can aggregate dozens of search engines), or connect to an MCP server that provides search tools.
- * Several hosting services have fixed addresses, and only fill in the key; SearXNG fills in the instance address, without the key. [wire] Save settings, you can only add them later and cannot rename or delete them.
+ * Which service provides web search? Each vendor has different request methods and return formats, and there is no universal convention, so implementation is done separately by service provider, without setting "custom endpoints":
+ * To connect to other search engines, you can build your own SearXNG (which can aggregate dozens of search engines by itself) or connect to an MCP server that provides search tools.
+ * Several managed services have fixed addresses and only enter the key; SearXNG Fill in the instance address, no key. [wire] Save to settings; you can only add later, rename or delete files.
  */
 enum class WebSearchProvider(val wire: String) {
     /** Google Search grounding via Gemini API (`tools: [{googleSearch: {}}]`). */
     Google("google"),
-    /** You.com: If you don’t fill in the key, you can use the free interface (100 times a day), if you fill in the key, you can use the paid interface. */
+    /** You.com: Entered free access without a key (100 times per day), entered paid access only. */
     You("you"),
-    /** Jina Search (s.jina.ai): Must have a key. */
+    /** Jina Search (s.jina.ai): A key is required. */
     Jina("jina"),
-    /** Exa Search (api.exa.ai): Must have a key. */
+    /** Exa Search (api.exa.ai): A key is required. */
     Exa("exa"),
-    /** DeepSeek search (api.deepseek.com/v1/tools/search): There must be a key, which is the same DeepSeek API Key used in the conversation. */
+    /** DeepSeek Search (api.deepseek.com/v1/tools/search): A key is required, and the same DeepSeek API Key used for the conversation is used. */
     DeepSeek("deepseek"),
-    /** Self-built SearXNG instance: fill in the instance address, no key; the instance must turn on JSON output. */
+    /** Custom SearXNG instance: enter the instance address, no key; The instance needs to enable JSON output. */
     SearXNG("searxng"),
-    /** Ollama web search (ollama.com/api/web_search): A key is required; when it is selected, web_fetch also reads the page through Ollama first. */
+    /** Ollama Web Search (ollama.com/api/web_search): Keys required; When selected, web_fetch also reads the page through Ollama first. */
     Ollama("ollama");
 
-    /** The user is required to fill in the address: the instance address of SearXNG. */
+    /** Address for users: instance address of SearXNG. */
     val needsEndpoint: Boolean get() = this == SearXNG
 
-    /** Has key box. */
+    /** There is a keybox. */
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
-    /** If the key is not filled in, it cannot be used, and it is not allowed to be saved. */
+    /** If you don't enter a key, you can't use it or save it. */
     val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek || this == Ollama
 
-    /** According to [endpoint], [apiKey], [groundingAvailable], whether this one can be used; can be used as null. */
+    /** Can [endpoint], [apiKey], [[groundingAvailable] be used; Can be used as null. */
     fun problem(endpoint: String, apiKey: String, groundingAvailable: Boolean = true): Problem? = when {
         this == Google && !groundingAvailable -> Problem.UnsupportedProvider
         needsEndpoint && WebSearch.parseEndpoint(endpoint) == null -> Problem.Endpoint
@@ -41,7 +41,7 @@ enum class WebSearchProvider(val wire: String) {
     enum class Problem { Endpoint, Key, UnsupportedProvider }
 
     companion object {
-        /** The value stored in the setting; it is null if it is not recognized. */
+        /** Set the stored values; Null when unrecognized. */
         fun of(wire: String?): WebSearchProvider? = entries.firstOrNull { it.wire == wire }
     }
 }

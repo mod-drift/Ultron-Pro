@@ -19,7 +19,7 @@ class VoiceFallbacksTest {
     private val c = ref("c")
     private val d = ref("d")
 
-    @Test fun `set appends, replaces, moves an existing entry and removes`() {
+    @Test fun `set appends replaces moves an existing entry and removes`() {
         assertEquals(listOf(a), VoiceFallbacks.set(emptyList(), 0, a))
         assertEquals(listOf(a, b), VoiceFallbacks.set(listOf(a), 1, b))
         assertEquals("We'll replace the target position", listOf(c, b), VoiceFallbacks.set(listOf(a, b), 0, c))
@@ -43,14 +43,14 @@ class VoiceFallbacksTest {
         assertNull(VoiceFallbacks.moved(listOf(a, b), -1, 0))
     }
 
-    @Test fun `normalized drops duplicates, the primary, wrong capability, unusable and overflow`() {
+    @Test fun `normalized drops duplicates the primary wrong capability unusable and overflow`() {
         val tts = VoiceModelRef("svc", "t", VoiceCapability.TTS)
         val chain = listOf(a, a, b, tts, c, d, ref("e"))
         val result = VoiceFallbacks.normalized(chain, primary = b, VoiceCapability.STT) { it != c }
         assertEquals(listOf(a, d, ref("e")), result)
     }
 
-    @Test fun `only after-speech recognition can join or head an STT chain, any TTS can, realtime never`() {
+    @Test fun `only after-speech recognition can join or head an STT chain any TTS can realtime never`() {
         fun stt(protocol: SttProtocol) = VoiceModel("svc", "m", "M", stt = SttBinding(protocol))
         assertTrue(VoiceFallbacks.eligible(stt(SttProtocol.AudioTranscriptions), VoiceCapability.STT))
         assertTrue(VoiceFallbacks.eligible(stt(SttProtocol.DeepgramUpload), VoiceCapability.STT))
@@ -64,7 +64,7 @@ class VoiceFallbacksTest {
         assertFalse(VoiceFallbacks.eligible(rt, VoiceCapability.REALTIME))
     }
 
-    @Test fun `next model on rate limit, overload, network, timeout and auth, not on bad requests or cancel`() {
+    @Test fun `next model on rate limit overload network timeout and auth not on bad requests or cancel`() {
         assertTrue(VoiceFailover.canTryNext(ModelError.RateLimited(null)))
         assertTrue(VoiceFailover.canTryNext(ModelError.Server(503)))
         assertTrue(VoiceFailover.canTryNext(ModelError.Server(500)))
@@ -81,7 +81,7 @@ class VoiceFallbacksTest {
         assertFalse(VoiceFailover.canTryNext(CancellationException()))
     }
 
-    @Test fun `run tries in order, skips unconfigured backups and stops on a non retryable error`() = runBlocking {
+    @Test fun `run tries in order skips unconfigured backups and stops on a non retryable error`() = runBlocking {
         val tried = mutableListOf<String>()
         val result = VoiceFailover.run(listOf("a", "broken", "c"), resolve = { if (it == "broken") error("not set up") else it }) { m, _ ->
             tried += m
@@ -97,7 +97,7 @@ class VoiceFallbacksTest {
         assertSame(bad, thrown)
     }
 
-    @Test fun `run reports the last real failure, a broken primary throws, mayContinue stops the chain`() = runBlocking {
+    @Test fun `run reports the last real failure a broken primary throws mayContinue stops the chain`() = runBlocking {
         val last = ModelError.Server(502)
         val thrown = assertThrows(ModelError.Server::class.java) {
             runBlocking {

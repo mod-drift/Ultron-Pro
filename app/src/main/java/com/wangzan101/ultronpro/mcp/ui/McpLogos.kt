@@ -12,8 +12,8 @@ import kotlinx.serialization.json.Json
 import com.wangzan101.ultronpro.settings.ui.models.use
 
 /**
- * A brand logo: several paths in the 24×24 viewport (`d` is the old version of single path writing), graphic colors, and filling rules.
- * [tile] is a brand color that is too bright: at this time, it is used as the background color and the graphics use a dark color; if it is empty, the default light color background is used.
+ * A brand logo: several paths in the 24×24 viewport (`d` is the old version single path notation), graphic colors, and fill rules.
+ * [tile] is a brand color that is too bright: at this point, it serves as the base color and the graphic color is dark; If empty, use the default light background.
  */
 @Serializable
 data class McpLogoData(
@@ -30,13 +30,13 @@ data class McpLogoData(
 private data class McpLogosDto(val formatVersion: Int, val logos: Map<String, McpLogoData>)
 
 /**
- * logo Assets: Parsing `assets/mcp/mcp-logos.json`, loading each brand of path+ official brand as a slug
- * Self-colored [ImageVector] (does not reference the image loading library). `logo(id)` returns null if not hit, and the caller returns the category icon.
+ * Brand logo assets: parse `assets/mcp/mcp-logos.json`, load each brand's path + official brand color laziness
+ * Self-coloring [ImageVector] (without citing the image loading library). `logo(id)` Missed returns null, and the caller returns the category icon.
  */
 class McpLogos private constructor(private val logos: Map<String, McpLogoData>) {
     private val cache = mutableMapOf<String, ImageVector?>()
 
-    /** Its background color when there is a brand mark (the bright color background that comes with the brand, otherwise it defaults to a light color background); if there is no brand mark, null is returned. */
+    /** When branded, its base color (the brand's built-in bright background, otherwise default to a light background); No branding returned null. */
     fun tile(id: String): Color? {
         val data = logos[id] ?: return null
         return data.tile?.let(::parseColor) ?: DefaultTile
@@ -64,10 +64,10 @@ class McpLogos private constructor(private val logos: Map<String, McpLogoData>) 
         private val json = Json { ignoreUnknownKeys = true }
         private val hex = Regex("^#?[0-9A-Fa-f]{6}$")
 
-        /** The default background of the brand logo: a fixed light color is used in both modes, and the dark brand logo is also readable in dark mode (the generator calculates the contrast according to this). */
+        /** Default base for brand logos: both modes use fixed light colors; dark brand logos are also readable in dark mode (the generator calculates contrast accordingly). */
         val DefaultTile = Color(0xFFF4F4F5)
 
-        /** Relaxed parsing: Return empty if the whole is damaged; if a single item has no path or color, it will be skipped if it is illegal. */
+        /** Loose interpretation: Overall damage returns empty; If a single entry has no path or color, it is invalid. */
         fun parse(text: String): McpLogos = try {
             val dto = json.decodeFromString<McpLogosDto>(text)
             McpLogos(dto.logos.filterValues { it.allPaths.isNotEmpty() && hex.matches(it.color) && (it.tile == null || hex.matches(it.tile)) })

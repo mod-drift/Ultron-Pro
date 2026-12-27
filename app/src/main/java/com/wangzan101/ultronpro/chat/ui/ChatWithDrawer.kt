@@ -76,8 +76,8 @@ import com.wangzan101.ultronpro.browser.ui.findActivity
 import com.wangzan101.ultronpro.ui.LocalAdaptiveLayout
 
 /**
- * The conversation page and its sidebar: The menu in the upper left corner slides out of the sidebar from the left, with a layer of mask outside; click on the mask, slide to the left, and press return to close it.
- * The dialogue list is preheated and refreshed in the back. You can return from another page and press [reopen] to restore the sidebar on the spot. [content] gets the Open Sidebar and puts it on the menu button.
+ * Dialog page and its sidebar: the menu in the upper left corner slides out from the left sidebar, with an outer mask layer outside; Tap Mask, swipe left, and press Back to close it.
+ * The conversation list is warmed up and refreshed in the background. After entering another page and coming back, press [reopen] to restore the sidebar on the spot. [content] Bring it to "Open Sidebar" and place it on the menu button.
  */
 @Composable
 fun ChatWithDrawer(
@@ -85,13 +85,13 @@ fun ChatWithDrawer(
     check: Prerequisites.Check,
     reduceMotion: Boolean,
     conversations: () -> List<ConversationSummary>,
-    /** Changed conversations in the store (see `ConversationStore.changes`); conversations saved elsewhere when the sidebar is open are also listed on the spot. */
+    /** Conversations edited in storage (see `ConversationStore.changes`); Conversations saved elsewhere when the sidebar is open are also listed on the spot. */
     conversationChanges: Flow<String> = emptyFlow(),
-    /** Give a good title to the conversation; the name can also be called when the current conversation has not been saved in the list (the task has just started). */
+    /** Dialogue with a good headline; You can also call out the name before the current dialogue is saved to the list (at the start of the quest). */
     conversationTitle: (String) -> String? = { null },
-    /** The index used for sidebar search; if there is no index, the search box will not be displayed in the sidebar. */
+    /** Sidebar search index; If not, the sidebar will not display the search box. */
     search: ConversationSearch? = null,
-    /** What each function in the sidebar function list does when clicked. */
+    /** What to do when you click on each function in the sidebar function list. */
     onPlans: () -> Unit = {},
     onMiniApps: () -> Unit = {},
     onFiles: () -> Unit = {},
@@ -103,20 +103,20 @@ fun ChatWithDrawer(
     onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
-    /** There are new versions: The top sidebar sets the left-hand "update " button. */
+    /** There is a new version: the top of the sidebar has an "Update" button on the left. */
     onUpdate: (() -> Unit)? = null,
-    /** The page entered from the sidebar has just returned: open the sidebar on the spot and return to the way it was before entering. */
+    /** Just returned to the page entered from the sidebar: open the sidebar on the spot and return to the state before entering. */
     reopen: Boolean = false,
     onReopened: () -> Unit = {},
     frames: StateFlow<Bitmap?>? = null,
     operationRun: (String) -> com.wangzan101.ultronpro.task.TaskRun? = { null },
     chatActive: Boolean = true,
     onRegularChat: () -> Unit = {},
-    /** Changes when externally jumping back to the dialog page: If the return key was left in the expanded sidebar before, the sidebar will be closed on the spot. */
+    /** Changes when returning to the dialog page from outside: If previously left in the expanded sidebar due to the back key, the sidebar will be closed immediately. */
     resetKey: Int = 0,
     content: @Composable (openDrawer: () -> Unit) -> Unit,
 ) {
-    // Chat pages with white bottoms, ULTRON-PRO answers with white bubbles that float from shadows
+    // The chat page uses a pure white background, and ULTRON-PRO's responses are white bubbles floating in shadows
     val chatColors = UltronProTheme.colors.let { base -> androidx.compose.runtime.remember(base) { base.forChat() } }
     androidx.compose.runtime.CompositionLocalProvider(
         com.wangzan101.ultronpro.ui.theme.LocalUltronProColors provides chatColors,
@@ -129,7 +129,7 @@ fun ChatWithDrawer(
     var preferConversations by rememberSaveable(ui.conversationId, runId) { mutableStateOf(false) }
     val screenAvailable = chatActive && permanent && frames != null && ui.pip.visible
     val screenDocked = screenAvailable && !ui.pip.closed && !preferConversations
-    // Create directly in the expanded state when returning from the sidebar page, retaining the first frame behavior fixed by upstream.
+    // Created directly in expanded state when returning from the sidebar page, preserving the first-frame behavior of upstream repairs.
     val drawer = rememberChatDrawerState(if (reopen && !permanent) DrawerValue.Open else DrawerValue.Closed)
     val backProgress = remember { Animatable(0f) }
     var drawerWidthPx by remember { mutableIntStateOf(0) }
@@ -149,12 +149,12 @@ fun ChatWithDrawer(
         }
         then()
     }
-    /** Go to another page: close the sidebar on the spot first, and it will be closed when you come back. */
+    /** Go to another page: close the sidebar on the spot; when you come back, it's still closed. */
     fun leave(go: () -> Unit) {
         scope.launch { drawer.snapTo(DrawerValue.Closed) }
         go()
     }
-    // Prepare the list as soon as the finger is pulled, instead of jumping from blank to history after half the process; and then clearing the search and other states after completely withdrawing it.
+    // Start preparing the list as soon as your finger pulls, instead of only halfway through the process to jump from blank to history; Clean up searches and other states only after fully retracting.
     val open by remember(drawer, permanent) {
         derivedStateOf {
             permanent || drawer.targetValue == DrawerValue.Open || drawer.isOpen ||
@@ -169,27 +169,27 @@ fun ChatWithDrawer(
             keyboard?.hide()
         }
     }
-    /** The words in the search box and the results that have been obtained; the sidebar will be cleared when it is closed. */
+    /** Words in the search box and results already obtained; Turn off the sidebar and clear it. */
     var query by remember { mutableStateOf("") }
     var searchOutcome by remember { mutableStateOf<SearchOutcome?>(null) }
-    /** Search results filed for filtering; sidebar closed back to "all". */
+    /** Archiving and filtering of search results; Turn off the sidebar and return to "All." */
     var searchFilter by remember { mutableStateOf(SearchArchiveFilter.All) }
-    /** Multi-select mode: After entering, each row can be checked, and the bottom is replaced by an operation bar for batch deletion; exit when the side bar is closed. */
+    /** Multi-selection mode: After entering, each line can be checked, and the bottom is replaced with a batch delete action bar; Close the sidebar and exit. */
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // Keeps the hits that you see on time and long during multiple selections, and avoids rear-text searches or re-showing or replacing the selected rows.
+    // During multi-selection, keep the hits seen when long-pressed, avoiding background text search rearranging or replacing selected rows.
     var selectionSearch by remember { mutableStateOf<SearchOutcome?>(null) }
     fun exitSelection() {
         selecting = false
         selected = emptySet()
         selectionSearch = null
     }
-    /** Archive view: The list is replaced by the collapsed conversations; exit when the sidebar is closed. */
+    /** Archive view: lists replaced with folded conversations; Close the sidebar and exit. */
     var archivedView by remember { mutableStateOf(false) }
-    /** Batch deletion (conversation number) waiting for user confirmation. */
+    /** Batch deletion (conversation number) confirmed by the user. */
     var confirmingMany by remember { mutableStateOf<List<String>?>(null) }
     val deleteBatch by vm.deleteBatch.collectAsState()
-    /** Results of batch archiving; stay at the bottom for a few seconds. */
+    /** Results of batch archiving; Stay at the bottom for a few seconds. */
     var archiveBatch by remember { mutableStateOf<ArchiveBatch?>(null) }
     LaunchedEffect(archiveBatch) {
         if (archiveBatch != null) {
@@ -197,7 +197,7 @@ fun ChatWithDrawer(
             archiveBatch = null
         }
     }
-    /** The one that was just filed; the "undo" at the bottom for a few seconds. */
+    /** The one just archived; At the bottom, give a few seconds of "Undo." */
     var archiveUndo by remember { mutableStateOf<ArchiveUndo?>(null) }
     LaunchedEffect(archiveUndo) {
         if (archiveUndo != null) {
@@ -205,11 +205,11 @@ fun ChatWithDrawer(
             archiveUndo = null
         }
     }
-    /** The project is being published in the Ministry of Information and Communications, which is currently being published in the Ministry of Information and Communications, and is being "unrecovered" once; without filing success (on a mission to run), it is not a hint. */
+    /** Archive one item and grant one "undo"; If the archive is not successful (there are tasks running), no notification will be given. */
     fun archiveWithUndo(id: String, title: String) {
         if (vm.archiveConversation(id)) archiveUndo = ArchiveUndo(id, title)
     }
-    // Delete result for seconds at the bottom; do not move it before the next batch starts
+    // Delete the result at the bottom for a few seconds; Don't touch it until the next batch starts
     LaunchedEffect(deleteBatch) {
         val batch = deleteBatch ?: return@LaunchedEffect
         if (batch.finished) {
@@ -226,12 +226,12 @@ fun ChatWithDrawer(
             archivedView = false
             archiveBatch = null
             archiveUndo = null
-            // The text index is only useful when the sidebar is open, and it's off, and it won't always be in the body of all the conversations for long
+            // The main text index is only useful when the sidebar is open; when closed, it is released. Long-term use does not occupy the entire main text of the conversation
             search?.clear()
         }
     }
-    // Returns to exit the / archive / search first, then close the sidebar. Turn back the system when you close, and do not treat return as an open menu.
-    // The dialogue pages contain boards, drawings, etc., and return to the inner layer before they are processed here.
+    // Return: First exit multi-selection/archive/search, then close the sidebar. When closed, return to the system without treating return as an open menu.
+    // Panels, picture-in-pictures, and other internal return items are in the inner layer and are handled here first.
     val activity = LocalContext.current.findActivity()
     val context = LocalContext.current
     val nestedDrawerView = selecting || archivedView || query.isNotEmpty()
@@ -243,8 +243,8 @@ fun ChatWithDrawer(
             else -> close()
         }
     }
-    // When swiping left from the chat page exposed on the right, the system may take over and return first. Directly follow the return progress,
-    // Instead of releasing your fingers, you suddenly start another set of animations; cancel the return and smooth back to the expansion.
+    // When swiping left from the chat page on the right side, the system may take over and return first. Directly follow back progress,
+    // instead of waiting for the release of your finger to suddenly start another retract animation; Canceling return will smoothly return to the expanded position.
     PredictiveBackHandler(enabled = !permanent && open && !nestedDrawerView) { progress ->
         try {
             progress.collect { backProgress.snapTo(it.progress) }
@@ -261,14 +261,14 @@ fun ChatWithDrawer(
     var revision by remember { mutableIntStateOf(0) }
     LaunchedEffect(conversationChanges) { conversationChanges.collect { revision++ } }
     val deleted by vm.deleted.collectAsState()
-    /** The long-pressed item and its position in the window; the menu is open (the folding animation will not be cleared until the closing animation is played). */
+    /** The one you long-press and its position in the window; The menu is open (only clears after the closed animations are played). */
     var acting by remember { mutableStateOf<DrawerConversationAction?>(null) }
     var actingProject by remember { mutableStateOf<Pair<Project, Rect>?>(null) }
     var creatingProject by remember { mutableStateOf(false) }
     var renamingProject by remember { mutableStateOf<Project?>(null) }
     var envProject by remember { mutableStateOf<Project?>(null) }
     var confirmingProject by remember { mutableStateOf<Pair<Project, ProjectDeleteImpact>?>(null) }
-    /** The progress of the menu appearing: 0 means no, 1 means it is completely out; it will be in place when the animation is turned off. */
+    /** Menu progress: 0 means none, 1 means fully out; When the animation is off, it goes straight into place. */
     val lift = remember { Animatable(0f) }
     LaunchedEffect(adaptive) {
         acting = null
@@ -280,7 +280,7 @@ fun ChatWithDrawer(
             if (reduceMotion) lift.snapTo(1f) else lift.animateTo(1f, tween(MENU_IN_MS, easing = UltronProMotion.Decelerate))
         }
     }
-    /** Collapse the menu: play the animation that appears backwards, and then clear it after playing; [then] do it on the spot (you don’t have to wait for the menu to be closed to change the name or delete the pop-up window). */
+    /** Hide menu: Play the animation that appears in reverse once, then clear it after playing; [then] Do it on the spot (no need to wait for menu closures for renaming or deleting pop-ups). */
     fun closeMenu(then: () -> Unit = {}) {
         then()
         scope.launch {
@@ -289,10 +289,10 @@ fun ChatWithDrawer(
             actingProject = null
         }
     }
-    /** The one being renamed. */
+    /** The one currently being renamed. */
     var renaming by remember { mutableStateOf<DrawerConversation?>(null) }
     var exporting by remember { mutableStateOf<DrawerConversation?>(null) }
-    /** The article to be deleted and what will happen if it is deleted; the confirmation pop-up window is open. */
+    /** What will happen with deleting the article and deleting it? Confirm that the popup is open. */
     var confirming by remember { mutableStateOf<Pair<DrawerConversation, DeleteImpact>?>(null) }
     var lastReset by remember { mutableIntStateOf(resetKey) }
     LaunchedEffect(resetKey) {
@@ -321,11 +321,11 @@ fun ChatWithDrawer(
     val collapsedProjects by vm.collapsedProjects.collectAsState()
     val drawerColors = UltronProTheme.colors
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(UltronProTheme.colors.bg)) {
-        // Consistent with the reference, it occupies 85% of the width of the mobile phone; narrow windows also leave at least 48dp for click/left swipe to retract.
+        // Consistent with the reference, occupying 85% of the phone's width; Narrow windows also leave at least 48dp for clicking/left swiping to retract.
         val drawerWidth = minOf(DrawerWidth, maxWidth * 0.85f, (maxWidth - 48.dp).coerceAtLeast(0.dp))
         AdaptiveChatNavigation(
             layout = adaptive,
-            // The whole screen (dialogue page and sidebar) is blurry when the menu is open (Andrey 12 up; only darker earlier) and accessible to the menu only
+            // When the menu is open, the entire screen behind it (chat page and sidebar) is blurry (from Android 12 onwards; Earlier ones only darkened), and accessible menus were also read-only
             modifier = if (!menuOpen) Modifier else Modifier
                 .then(
                     if (GlassBlurSupported) Modifier.graphicsLayer {
@@ -335,14 +335,14 @@ fun ChatWithDrawer(
                 )
                 .clearAndSetSemantics {},
             drawerContent = {
-                // Preheat list of the IO threads in advance, followed by the most recent snapshot; no syncs are made for the session file without dragging the initial frame from the start.
+                // Preheat the list on IO threads in advance, then keep the most recent snapshots; Dragging the start of the first frame will no longer synchronize the traversal of the session file.
                 val readHistory by rememberUpdatedState(conversations)
                 val history by produceState(emptyList<ConversationSummary>(), open, revision) {
                     value = withContext(Dispatchers.IO) { readHistory() }
                 }
                 val drafts by vm.draftConversations.collectAsState()
                 val cached by produceState(emptyList<ConversationSummary>(), history, drafts, revision) {
-                    // Draft metadata are also merged backstage; only snapshots are combined when drafts are entered, and the session directory is not re-routed for each word.
+                    // Draft metadata is also merged in the background; When entering drafts, only the snapshots are merged; the session directory is not re-traversed for each word.
                     value = withContext(Dispatchers.IO) { vm.withDrafts(history) }
                 }
                 val all = remember(open, cached) { if (open) cached else emptyList() }
@@ -353,7 +353,7 @@ fun ChatWithDrawer(
                 }
                 val last = ui.exchanges.lastOrNull()
                 val busy = vm.busy()
-                // The company's sending is in the middle of a chat: the chat itself is busy, the dispatch is still on the way
+                // Tasks sent out by the front desk count under this chat name: the chat itself is idle, the dispatched tasks are still being handled, and it is also "in progress"
                 val deskLine = deskWorkLine(ui.conversationId, runningByShown, vm::runningGoal)
                 val running = busy || deskLine != null
                 val current = CurrentConversation(
@@ -361,7 +361,7 @@ fun ChatWithDrawer(
                     stored ?: ChatCopy.title(ui.exchanges),
                     if (busy) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else deskLine.orEmpty(),
                 )
-                // Search candidates: The title is changed to the face shown in the sidebar (delegate the attachment line, web description) and is consistent with what is seen on the line; then you are screened for archiving status.
+                // Search candidates: Change the title to the way it appears in the sidebar (remove attachment rows and webpage descriptions), matching what you see on the rows; Then sift according to the archive status.
                 val candidates = remember(all, deleted, searchFilter) { drawerSearchCandidates(all, deleted, searchFilter) }
                 val engine = search
                 LaunchedEffect(open, query, revision, candidates, engine) {
@@ -370,12 +370,12 @@ fun ChatWithDrawer(
                         searchOutcome = null
                         return@LaunchedEffect
                     }
-                    // There is no searchable conversation under this filter: give the result directly to empty, so that the interface does not stop in search
+                    // There are no searchable dialogues under this filter: just give empty results, don't let the interface stay stuck in "Searching"
                     if (candidates.isEmpty()) {
                         searchOutcome = SearchOutcome(q, emptyList(), searching = false)
                         return@LaunchedEffect
                     }
-                    // No matter what the title is, you should list it first; you can change it after you've cleaned it up
+                    // If the title hits, don't wait for the main text—just list it first. After scanning the main text, replace the entire text
                     searchOutcome = SearchOutcome(q, engine.titleMatches(q, candidates), searching = true)
                     delay(180)
                     val result = withContext(Dispatchers.IO) { engine.search(q, candidates) }
@@ -404,14 +404,14 @@ fun ChatWithDrawer(
                         outcome.truncated,
                     )
                 }
-                // The deleted conversation is off the scene, not until the backstage is finished
+                // Deleted conversations are not listed on the spot and are deleted in the backend before they are finished
                 val pendingReplyTitles by vm.pendingReplyTitles.collectAsState()
                 val sections = remember(all, current, others, runningByShown, deleted, projects, pendingReplyTitles) {
                     drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects,
                         pendingReplyTitles = pendingReplyTitles.filterKeys { it !in deleted },
                         otherSubtitle = { id -> deskWorkLine(id, runningByShown, vm::runningGoal) })
                 }
-                // Lines in the archive view: in reverse order of filing time, most recently collected in front; how long did the subtitles cover the items and the archive?
+                // Rows in the archive view: in reverse order of archive time, the most recently closed comes first; The subtitle clearly states the project and how long it has been archived
                 val archivedRows = remember(all, current, deleted, runningIds, projectNames) {
                     val now = System.currentTimeMillis()
                     all.filter { it.id !in deleted && it.archivedAt != null }
@@ -425,12 +425,12 @@ fun ChatWithDrawer(
                             )
                         }
                 }
-                // The dialogue that was deleted elsewhere would be removed from the list and the check.
+                // Conversations deleted elsewhere will be removed from the list and checkboxes together.
                 val selectableIds = remember(sections, archivedRows, archivedView, searchView) {
                     drawerSelectableIds(sections, archivedRows, archivedView, searchView)
                 }
                 LaunchedEffect(selectableIds) { selected = selected intersect selectableIds }
-                // Switch between normal sidebars and archive view, tick not to pass
+                // Switch between the normal sidebar and archive view, check 'Do not carry over'
                 LaunchedEffect(archivedView) {
                     exitSelection()
                 }
@@ -441,7 +441,7 @@ fun ChatWithDrawer(
                         val reveal = if (offset.isFinite()) (drawerWidthPx + offset).coerceIn(0f, drawerWidthPx.toFloat()) else 0f
                         IntOffset(-(reveal * backProgress.value).roundToInt(), 0)
                     },
-                    // Share the background with the outer layer so that the outer shadows of the upper and lower corners of the chat card are fully displayed.
+                    // Share the background with the outer layer so that the outer shadows at the top and bottom corners of the chat card are fully displayed.
                     containerColor = Color.Transparent,
                     permanent = permanent,
                     open = open,
@@ -554,14 +554,14 @@ fun ChatWithDrawer(
                         reveal * (1f - backProgress.value)
                     },
                     onDismiss = { close() },
-                    // Draws the sidebar (with a tailing) from the dialogue page to the right; and rolls the contents (blank tables, code blocks, etc.) that can roll around.
-                    // Saves the edge of the screen for the system to return; the sidebar is left open and the sidebar is closed and returned to the system.
+                    // On the chat page, swipe from left to right to pull the sidebar (drag the follower); Scroll left-right content (wide tables, code blocks, etc.) first.
+                    // Screen edges are reserved for system return; When the sidebar is open, return to retract it; when closed, return it to the system.
                     gesturesEnabled = !menuOpen,
                 ) { detail() }
             },
         ) {
-            // Use the same real-time displacement of the drawer, the width of the chat page remains unchanged, and it moves with the hand along with the sidebar; the animation cannot only be played after letting go.
-            // The offset will automatically mirror the RTL and be consistent with the starting edge of the Material drawer.
+            // Use the same drawer for real-time displacement, keeping the chat page width unchanged and panning together with the sidebar; You can't just let go and play the animation.
+            // offset will automatically mirror the RTL and match the starting edge of the Material drawer.
             Box(
                 (if (permanent) Modifier else Modifier.offset {
                     val offset = drawer.currentOffset
@@ -571,12 +571,12 @@ fun ChatWithDrawer(
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())
                         ((drawerWidthPx + offset) / drawerWidthPx).coerceIn(0f, 1f) * (1f - backProgress.value) else 0f
-                    // The chat page of the current Kimi is turned back into a floating card: only a slight reduction vertically, and the text is not narrowed horizontally.
+                    // The current version of Kimi's chat page has been reduced to a floating card: only slightly shortened vertically, with text not compressed horizontally.
                     scaleY = 1f - 0.04f * progress
                     shape = DrawerCardShape(progress)
                     clip = progress > 0f
                     shadowElevation = 16.dp.toPx() * progress
-                    // The reference diagram is a soft shadow around the perimeter, which reduces the heavy shadow projected down by the Android default.
+                    // The reference image shows soft surrounding shadows, reducing the heavy shadows cast downward by default on Android.
                     ambientShadowColor = drawerColors.floatShadow
                     spotShadowColor = drawerColors.floatShadow.copy(alpha = 0.18f)
                 }.background(UltronProTheme.colors.bg).drawWithContent {
@@ -584,7 +584,7 @@ fun ChatWithDrawer(
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())
                         ((drawerWidthPx + offset) / drawerWidthPx).coerceIn(0f, 1f) * (1f - backProgress.value) else 0f
-                    // The dark theme is not visible and the edge of the theme is kept in the card boundary.
+                    // In dark themes, shadows are not obvious; use the theme's fine outlines to preserve the card borders.
                     if (drawerColors.isDark && progress > 0f) drawRoundRect(
                         color = drawerColors.edge.copy(alpha = drawerColors.edge.alpha * progress),
                         cornerRadius = CornerRadius(32.dp.toPx() * progress, 32.dp.toPx() * progress / (1f - 0.04f * progress)),
@@ -600,7 +600,7 @@ fun ChatWithDrawer(
                         if (!permanent) scope.launch { if (reduceMotion) drawer.snapTo(DrawerValue.Open) else drawer.open() }
                     }
                 }
-                // Wax the chat with your hands and keep your visual focus in the sidebar; read-out slots at the drawing stage, without allowing the entire page to be restructured.
+                // Followers downplay chat content, keeping the visual focus on the sidebar; During the drawing phase, read the displacement to prevent reassembly of the entire page and every frame.
                 if (!permanent) Box(Modifier.fillMaxSize().drawBehind {
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())
@@ -718,7 +718,7 @@ fun ChatWithDrawer(
         )
     }
     confirmingMany?.let { ids ->
-        // You have to write in the window how many jobs you want to stop, how many timed jobs you want to keep; you can count once when you open it
+        // In the pop-up window, write how many tasks will stop and how many scheduled tasks will be retained; One count is enough when opening
         val impacts = remember(ids) { ids.map(vm::deleteImpact) }
         DeleteManyConversationsDialog(
             count = ids.size,

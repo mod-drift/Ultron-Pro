@@ -30,13 +30,13 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
     private val describeAttachments = vm.describeAttachments
     private val sharedDrafts = vm.sharedDrafts
 
-    /** Files obtained from the camera, photo album, and file selector: collected when attachments can be added (see [ChatSession.canAttach]) and when the sandbox is ready; hang them above the input box after reading the name and size, and send them out with the next sentence. */
+    /** Files obtained from the camera, photo album, and file selector: are collected when attachments can be added (see [ChatSession.canAttach]) and when the sandbox is ready; after the name and size are read out, they are hung above the input box and sent out with the next sentence. */
     fun attach(uris: List<String>, conversationId: String? = _ui.value.conversationId) {
         if (uris.isEmpty() || conversationId != _ui.value.conversationId || !session.canAttach(_ui.value)) return
         val id = session.draftConversation()
         val sharedBefore = _ui.value.sharedDraft
         val serialBefore = sharedDraftSerial
-        // When not going to the front desk (no dialogue with the front desk or subtasks), the attachment will be opened directly with the new task: the task will not be closed when the session starts during the file reading; when the front desk is opened, it will be closed regardless of whether there are tasks running.
+        // When you do not go to the front desk (no dialogue with the front desk or subtasks), the attachment will be opened directly with the new task: the task will not be closed when the session starts during file reading; when you go to the front desk, it will be closed regardless of whether there are tasks running.
         val wasIdle = vm.deskFor(id) == null && _ui.value.composer == ComposerMode.Idle
         scope.launch {
             val items = try { describeAttachments(uris) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
@@ -96,7 +96,7 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
     /** Assigns a draft number to the current new session; called by the caller on the main thread. */
     fun libraryTargetConversation(): String = session.draftConversation()
 
-    /** Whether the target draft can collect files from the file library at this moment; if not, return null. The caller calls on the main thread. */
+    /** Whether the target draft can collect files from the file library at this time; if not, return null. The caller calls on the main thread. */
     private fun libraryDraft(conversationId: String): ComposerDraft? {
         if (conversationId.isBlank() || conversationId in _deleted.value || conversationId in deleting || !sandboxReady.value)
             return null
@@ -108,7 +108,7 @@ internal class ChatAttachmentOps(private val vm: ChatViewModel, private val sess
     }
 
     /**
-     * Planning before batch addition: remove the existing sources in the target draft in the order of incoming, and then cut to the remaining slots.
+     * Planning before batch addition: Remove the existing sources in the target draft in the order of incoming, and then cut off the remaining slots.
      * Files are not copied; when merging, they will be verified again according to the current target state. The caller calls on the main thread.
      */
     fun planLibraryAttachments(conversationId: String, sources: List<LibraryFileHandle>): LibraryAddPlan? {

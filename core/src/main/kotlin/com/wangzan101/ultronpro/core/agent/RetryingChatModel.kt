@@ -11,15 +11,15 @@ import com.wangzan101.ultronpro.core.model.ToolSpec
 import kotlinx.coroutines.CancellationException
 
 /**
- * A series of models arranged in order (the main one is in front, followed by backup; only one is OK), for the front desk (chat and call): they do not go through [ModelCaller],
- * Nor does it have model groups and health records like [GroupPool] does. Failures are handled in the same way as the task main loop: temporary failures (current limiting, 5xx, network, flow interruption, bad frames in the flow)
- * First press [retry] on the same model to try again (wait for as long as you want, and use [ModelRetry] for current limit cooling, which is the same as [ModelCaller]),
- * After giving up, the error can be transferred to the next one ([FailoverPolicy.canFailover], even if no one in the group is available). Each call starts from the main model,
- * The main model is still cooling under current limit and has to wait beyond the threshold for model change. If there is a model later that does not need to wait so long, ask the latter first ([ModelRetry.skipCooling]);
- * I haven’t answered the rest of the questions yet, so I’ll go back and wait until the skipped model has cooled down and ask it.
- * [RetryPolicy.taskWaitBudgetMs] manages the total time spent waiting for retries in a call.
+ * A sequence of models arranged in order (main ones first, backups after; Only one is fine), for the front desk (chat and calls): they do not go through [ModelCaller],
+ * Nor does it have model groups and health records like [GroupPool]. Handle failures like the main task loop: temporary faults (rate limiting, 5xx, network, stream disconnection, bad frames in the stream)
+ * First, retry on the same model by pressing [retry] (how long to wait, current limiting and cooling all go to [ModelRetry], and the same set as [[ModelCaller]),
+ * After abandonment, if the error is transferable, replace it with the next one ([FailoverPolicy.canFailover], if no one in the group is available, you can still switch). Each call starts from the main model,
+ * The main model is still undergoing current limiting and cooling, and the waiting time has exceeded the threshold for model replacement. If there are models that don't require such a long wait, first ask the later ones ([ModelRetry.skipCooling]);
+ * I didn't answer the rest of the answers, so I went back and waited for the skipped model to cool down.
+ * [RetryPolicy.taskWaitBudgetMs] refers to the total time spent on waiting for retries in a single call.
  *
- * When changing models, remove the thinking content and tool call private fields of other models ([stripForeignPrivate]); words have been spoken in the stream, use onText("") to clear them before retrying or changing models.
+ * When switching models, remove the thinking content and tool calls from other models and call private fields ([stripForeignPrivate]); The stream has already been spat out; before retrying or changing models, clear it with onText("").
  */
 class RetryingChatModel(
     private val models: List<ChatModel>,
@@ -47,10 +47,10 @@ class RetryingChatModel(
 
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
         var waited = 0L
-        // Press [ModelRetry] to retry on a index model; discard its last error
+        // Retry [ModelRetry] on the index model; Throw it out when giving up, and throw it out at the end
         suspend fun ask(index: Int): ModelReply {
             val model = models[index]
-            // The main model looks at the above; when it is available, it can't read the private fields of another home, and the original text is often directly rejected
+            // The main model is as described above; When switching to backup, it can't read other parties' private fields, so sending them as is often gets directly rejected
             val view = if (index == 0) messages else stripForeignPrivate(messages)
             val again = ModelRetry(retry, hasNext = index < models.lastIndex)
             while (true) {
@@ -70,7 +70,7 @@ class RetryingChatModel(
         var last: Throwable? = null
         val skipped = ArrayList<Int>()
         for (index in models.indices) {
-            // This model is still cold, waiting beyond the threshold of changing the model, and there's not much to wait for: ask the back
+            // This model is still throttling and cooling, and the wait has exceeded the threshold for model replacement. There are others who don't have to wait so long: ask the ones behind first
             if (ModelRetry.skipCooling(models[index].name, models.drop(index + 1).map { it.name })) {
                 skipped += index
                 continue
@@ -84,7 +84,7 @@ class RetryingChatModel(
                 if (index == models.lastIndex || !canFailover(e)) break
             }
         }
-        // And then the rest of the story didn't come out: when the jumper cooled, every one of the jumpers asked
+        // The rest of the questions were not answered: I would ask again after the models I skipped cooled down, just like when I hadn't skipped, every model would be asked
         for (index in skipped) {
             try {
                 return ask(index)

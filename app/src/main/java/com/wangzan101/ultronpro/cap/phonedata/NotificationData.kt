@@ -9,8 +9,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Existing notifications in the notification bar. When the notification access permission is connected, it is obtained directly from the listening service (it has nothing to do with whether the active ability is turned on or not); when it is not connected, it is run by the built-in assistant.
- * `dumpsys notification --noredact` takes the original text. None of them is to blame.
+ * Notifications existing in the notification bar. When notification access permission is connected, it is taken directly from the listening service (regardless of whether active capabilities are enabled); If not connected, the built-in assistant will run the device
+ * `dumpsys notification --noredact` Take the original text. None of them were available, so the error was reported. notices_read (the records and summaries accumulated over the past two days of active ability) remain as before.
  */
 internal class NotificationData(private val context: Context, private val shell: ShellBroker) {
     suspend fun read(args: JsonObject): JsonObject {
@@ -39,7 +39,7 @@ internal class NotificationData(private val context: Context, private val shell:
         val out = shell.run("dumpsys notification --noredact")?.takeIf { it.first == 0 }?.second
             ?: return failResult("notifications_unavailable",
                 "ULTRON-PRO has no notification access and the built-in helper is not running. Pull down the notification shade on screen instead.")
-        // The format of dumpsys varies from company to company: cut into segments according to NotificationRecord, and only select the package name, title, and text lines.
+        // dumpsys formats vary: you can cut by NotificationRecord, selecting only the package name, title, and a few lines in the body
         val items = out.split("NotificationRecord(").drop(1).mapNotNull { block ->
             val p = Regex("pkg=(\\S+)").find(block)?.groupValues?.get(1) ?: return@mapNotNull null
             val title = Regex("android\\.title=\\S+ \\((.*)\\)").find(block)?.groupValues?.get(1)

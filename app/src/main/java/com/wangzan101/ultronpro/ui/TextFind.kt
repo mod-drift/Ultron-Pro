@@ -1,12 +1,12 @@
 package com.wangzan101.ultronpro.ui
 
-/** The maximum number of searches within a page is this many, and only so many are marked when displayed: no matter how many, there is no way to view them one by one. */
+/** Each page can only count as many places as you search, and when displayed, only that many are marked: no matter how many, you can't see them all. */
 internal const val FIND_LIMIT = 1000
 
 /**
- * In-page search: Find every occurrence of [query] in [text], up to [limit], case-insensitively.
- * The returned positions are arranged in order of appearance, and the two immediately adjacent positions are not merged (for example, searching for "aa" in "aaaa" will result in two positions).
- * Do not search for empty words - otherwise, each word will be counted as a place, meaningless.
+ * In-page search: searches every location of [query] in [[text] case-insensitive, up to [[limit].
+ * The return positions are arranged in chronological order; the two immediately adjacent locations do not merge (for example, finding "aa" in "aaaa" to get two locations).
+ * Don't look for empty words—otherwise, every word is preceded by a single place, which is meaningless.
  */
 internal fun findRanges(text: CharSequence, query: String, limit: Int = Int.MAX_VALUE): List<IntRange> {
     if (query.isEmpty() || limit <= 0) return emptyList()

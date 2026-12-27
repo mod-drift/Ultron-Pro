@@ -22,8 +22,8 @@ object DecisionPolicy {
 
 /** Fixed messages only: provider replies and transport exceptions can contain request content or keys. */
 sealed class DecisionError(message: String) : Exception(message) {
-    class InvalidRequest : DecisionError("Decision request configuration invalid")
-    class InvalidResponse : DecisionError("Decision model returns the invalid choice or probability")
-    class Network : DecisionError("Decision Model Network Connection failed or requested timeout")
-    class Http(val status: Int) : DecisionError("Decision Model Request Failed (HTTP $status)")
+    class InvalidRequest : DecisionError("Invalid decision request configuration")
+    class InvalidResponse : DecisionError("The decision model returns invalid choices or probabilities")
+    class Network : DecisionError("Decision model network connection failed or request timed out")
+    class Http(val status: Int) : DecisionError("Decision model request failed (HTTP $status)")
 }

@@ -23,12 +23,12 @@ import kotlinx.serialization.json.put
 import com.wangzan101.ultronpro.core.screen.uistate.screen
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
-/** Reposition the target based on the current accessibility tree read at each step, and then return the action to the unified execution entrance. */
+/** Relocate the target based on the current accessibility tree read at each step, then return the action to the unified execution entry. */
 internal object PhoneRun : PhoneTool {
     override val verb = Verb.PhoneRun
     override val risk = Risk.Write
     override val composite = true
-    override val label = "Continuous operation of mobile phones"
+    override val label = "Operate the phone continuously"
     override val def = ToolDef("phone_run", Prompts.tool("phone_run"), mapOf(
         "commands" to buildJsonObject {
             put("type", "array"); put("minItems", 1); put("maxItems", 30)
@@ -123,7 +123,7 @@ internal object PhoneRun : PhoneTool {
                     val present = command.boolean("present") ?: true
                     val timeout = if (op == "assert") 0 else command.integer("timeoutMs") ?: 5_000
                     if (timeout !in 0..10_000) throw ArgError("commands[$index].timeoutMs", "must be 0-10000")
-                    // The user has inserted the words: no more, this one and the rest, read the sentence first
+                    // While waiting, the user interrupted: 'No more waiting, no more for this or the rest, read that sentence first.'
                     val found = awaitText(ctx, text, present, timeout)
                     if (found == null) failCode(SKIPPED_FOR_NEW_MESSAGE)
                     else ToolExecution(buildJsonObject { put("ok", found); if (!found) put("error", "condition_unmet") })
@@ -159,7 +159,7 @@ internal object PhoneRun : PhoneTool {
     private data class Target(val ref: String? = null, val snapshotId: String? = null, val error: String? = null)
 
     private suspend fun select(sub: SubActions, ctx: ToolContext, index: Int, command: JsonObject, editable: Boolean): Target {
-        // A composite tool (@item for do_each) skips the word search for ref + snapshotId:, in its original form.
+        // The composite tool (@item of do_each) directly sets ref + snapshotId: to skip and re-find, clicking as is.
         val directRef = command.string("ref")
         val directSid = command.string("snapshotId")
         if (directRef != null && directSid != null) return Target(ref = directRef, snapshotId = directSid)
@@ -192,7 +192,7 @@ internal object PhoneRun : PhoneTool {
     private suspend fun run(sub: SubActions, ctx: ToolContext, index: Int, name: String, args: JsonObject): ToolExecution =
         sub.run(Part.ToolCall("${ctx.callId}.${index + 1}.$name", name, args.toString()))
 
-    /** Wait until the text appears (or disappears); it is null when the user interrupts and cancels this wait. */
+    /** Wait until the text appears (or disappears); User interrupted and withdrew this wait when it was null. */
     private suspend fun awaitText(ctx: ToolContext, text: String, present: Boolean, timeoutMs: Int): Boolean? {
         if (hasText(ctx, text) == present) return true
         if (timeoutMs == 0) return false

@@ -9,9 +9,9 @@ import android.os.IBinder
 import android.os.Parcel
 
 /**
- * Only monitor task direction and window size changes when there is a virtual screen; do not read application content and do not change task focus.
- * When the task monitoring cannot be registered, it will return to scanning once every [POLL_MS], and only scan when [active] (and the screen of ULTRON-PRO) is true;
- * After the screen is displayed, it is stopped by [close]. When [active] becomes false, polling also stops by itself.
+ * Only monitors task direction and window size changes when the virtual screen is present; Do not read the application content or change the task focus.
+ * If task monitoring cannot be registered, it returns to scanning once every [POLL_MS], only when scanning is true on [active] (and on the ULTRON-PRO screen);
+ * After the screen is played, [close] stops it, and when [active] becomes fake, polling also stops automatically.
  */
 @SuppressLint("PrivateApi")
 internal class DisplayOrientationWatch(

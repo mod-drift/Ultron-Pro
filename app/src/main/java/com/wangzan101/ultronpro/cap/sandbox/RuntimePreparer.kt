@@ -14,20 +14,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Prepare the running environment in the background: when the App starts, after ULTRON-PRO is upgraded, after reset, when the task is to be used but is not ready yet, packages that were not installed during the upgrade will also be reinstalled.
- * Invisible to the user, only has a low priority neutral notification during preparation ([SandboxForeground]).
+ * Prepare the runtime environment in the background: when the app starts, after ULTRON-PRO upgrade, after reset, when tasks are needed but not ready, and also reinstall packages left uninstalled during the upgrade.
+ * Invisible to users, only one low-priority neutral notification ([SandboxForeground]) during preparation).
  */
 object RuntimePreparer {
     private const val TAG = "RuntimePreparer"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var job: Job? = null
-    /** Preparation has failed in this process: App will no longer automatically retry when it starts, and the task will take time (retryFailed of [ensure]) before trying again. */
+    /** This process has failed before: the app no longer retries automatically when it starts, and the task only retries when it takes ([ensure] retryed). */
     @Volatile private var failed = false
 
-    /** Preparation in progress; not null. */
+    /** Ongoing preparations; Not null. */
     val current: Job? get() = job?.takeIf { it.isActive }
 
-    /** Start when preparation is needed and return this preparation (return the one if it is already being prepared); there is no need to return null. */
+    /** Start as soon as preparation is needed, return to the current preparation (if you are already preparing, return to the same item); No need to return null. */
     @Synchronized
     fun ensure(context: Context, retryFailed: Boolean = false): Job? {
         current?.let { return it }
@@ -50,7 +50,7 @@ object RuntimePreparer {
             }
         }
         job = j
-        // The front desk service allows the process not to be recovered during preparation and display neutral notification; the back desk service is prepared only in process when the system does not allow the front desk service to start
+        // Foreground services ensure processes are not recycled during preparation and display neutral notifications; In the background, the system does not allow the startup of front-end services, so it only prepares within the process
         try {
             SandboxForeground.start(app)
         } catch (e: Exception) {
@@ -59,7 +59,7 @@ object RuntimePreparer {
         return j
     }
 
-    /** When closing ULTRON-PRO after importing the backup: cancel the unpacking and remove the preparation notification; the progress file is still retained by the installer according to atomic writing rules, and can be prepared again next time it is opened. */
+    /** When closing ULTRON-PRO after importing backups, call: cancel unpacking and remove the preparation notification; The progress file is still retained by the installer according to atomic write rules and can be prepared again the next time it is opened. */
     @Synchronized
     fun stop(context: Context) {
         job?.cancel()
@@ -67,7 +67,7 @@ object RuntimePreparer {
         context.applicationContext.stopService(Intent(context.applicationContext, SandboxService::class.java))
     }
 
-    /** Do you need to prepare: it is not installed, the version is out of date, there is an error, or you need to reinstall the software package after connecting to the Internet. */
+    /** Should you prepare: uninstalled, outdated, buggy, or need to reinstall the package after connecting to the internet. */
     internal fun needsWork(
         status: SandboxStatus, installed: String?, bundled: String, skipBroken: Boolean, pendingPackages: Boolean = false,
     ): Boolean = when (status) {

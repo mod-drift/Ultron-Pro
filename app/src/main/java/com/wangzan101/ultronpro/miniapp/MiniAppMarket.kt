@@ -12,7 +12,7 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
-/** A small application in the directory: [bytes] and [sha256] are the size and summary of the package. If they are downloaded, they will not be accepted. */
+/** A small application in the directory: [bytes] and [sha256] are the size and summary of the package. If the download does not match, it will not be accepted. */
 @Serializable
 data class MarketApp(val name: String, val title: String, val description: String, val bytes: Long, val sha256: String)
 
@@ -20,9 +20,9 @@ data class MarketApp(val name: String, val title: String, val description: Strin
 private data class MarketIndex(val version: Int, val apps: List<MarketApp>)
 
 /**
- * A small application catalogue (design §12.3), based on the skills market: a publicly available GitHub repository, `miniapps/index.json` and
+ * Small application directory (design draft §12.3), according to the skills market: `miniapps/index.json` and `miniapps/index.json` under the main branch of a public GitHub warehouse
  * `miniapps/<name>.ultronproapp`. The warehouse name and entry name are checked against the whitelist, and no other address can be spelled out; no redirection is followed;
- * The package is first read according to the registered size limit, and then the size and SHA-256 are checked. If they do not match, [IllegalArgumentException] is thrown.
+ * The packet is first read according to the registered size limit, and then the size and SHA-256 are checked. If not, [IllegalArgumentException] is thrown.
  * The downloaded package is only given to the import page for people to see, and the directory is never installed directly. They are all blocking calls and are raised on the IO thread.
  */
 class MiniAppMarket(private val http: OkHttpClient = client, private val base: HttpUrl = RAW) {
@@ -39,7 +39,7 @@ class MiniAppMarket(private val http: OkHttpClient = client, private val base: H
         private val hash = Regex("[0-9a-f]{64}")
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** `owner/repository`; warehouse names such as `.` and `..` are also not accepted. */
+        /** Warehouse names such as `owner/repository`; `.` and `..` are also not accepted. */
         fun validRepo(value: String) = repoPattern.matches(value) && value.substringAfter('/').trim('.').isNotEmpty()
 
         fun validName(value: String) = value.length <= 64 && namePattern.matches(value)
@@ -47,7 +47,7 @@ class MiniAppMarket(private val http: OkHttpClient = client, private val base: H
         private const val PREFS = "miniapp_market"
         private const val KEY_REPO = "repo"
 
-        /** Directory warehouse filled in settings, empty by default (no official directory). */
+        /** The directory warehouse filled in the settings is empty by default (no official directory). */
         fun repo(context: Context): String =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_REPO, "").orEmpty()
 
@@ -56,7 +56,7 @@ class MiniAppMarket(private val http: OkHttpClient = client, private val base: H
         }
     }
 
-    /** Read the directory index; if the format, number of entries, names, sizes, and abstracts are incorrect, [IllegalArgumentException] will be thrown. */
+    /** Read the directory index; if the format, number of entries, names, sizes, and abstracts are incorrect, throw [IllegalArgumentException]. */
     fun list(repo: String): List<MarketApp> {
         require(validRepo(repo)) { "bad repository" }
         val bytes = fetch(repo, "miniapps/index.json", MAX_INDEX_BYTES)
@@ -69,7 +69,7 @@ class MiniAppMarket(private val http: OkHttpClient = client, private val base: H
         return doc.apps
     }
 
-    /** Download [app] package: the size of the maximum read registration, the size and summary must match. */
+    /** Download the package of [app]: the size of the maximum read registration, the size and summary must match. */
     fun download(repo: String, app: MarketApp): ByteArray {
         require(validRepo(repo)) { "bad repository" }
         require(validName(app.name) && app.bytes in 1..MAX_PACKAGE_BYTES && hash.matches(app.sha256)) { "bad entry" }
@@ -79,7 +79,7 @@ class MiniAppMarket(private val http: OkHttpClient = client, private val base: H
         return bytes
     }
 
-    /** Read [path], throw [IllegalArgumentException] if [limit] bytes are exceeded. */
+    /** Read [path], throw [IllegalArgumentException] more than [limit] bytes. */
     private fun fetch(repo: String, path: String, limit: Long): ByteArray {
         val (owner, name) = repo.split('/')
         val url = base.newBuilder().addPathSegment(owner).addPathSegment(name).addPathSegment("main")

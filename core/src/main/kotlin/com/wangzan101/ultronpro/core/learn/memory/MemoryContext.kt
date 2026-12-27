@@ -2,29 +2,29 @@ package com.wangzan101.ultronpro.core.learn.memory
 
 import com.wangzan101.ultronpro.core.model.TokenEstimate
 
-/** [message] is null, which means there is no memory to bring this time; [usedIds] is the items actually listed in the block, and the order is the same as the list. */
+/** [message] means null means there are no memories to carry this time; [usedIds] is the actual entry listed in the block, in the same order as the list. */
 data class MemoryBlock(val message: String?, val usedIds: List<String>)
 
 /**
- * Memory block for each task: placed as a user message after the conversation above and before the original task text.
+ * Memory block for each task: a user message placed after the conversation and before the original task text.
  *
- *Two ways to give:
- * - [Mode.Relevant]: Top + search results that exceed the threshold (approved practices are listed separately and have an upper limit), the total length is subject to [MAX_TOKENS]. An old practice with many memories.
- * - [Mode.Full]: Not all of them are given (the method is still subject to [MAX_PROCEDURES]), and the total length is subject to [FULL_MAX_TOKENS].
+ * Two feeding methods:
+ * - [Mode.Relevant]: Pinned + over-threshold search results (approved practices are listed separately and capped), total length constrained by [MAX_TOKENS]. The old practice with many memories.
+ * - [[Mode.Full]: One no-o-o-all (method still subject to [MAX_PROCEDURES]), total length is subject to [FULL_MAX_TOKENS].
  *
- * The default of the product is [Mode.Auto]: if the total memory does not exceed [FULL_MAX_TOKENS], the full amount will be injected (the method will also be given), and it will be returned for retrieval if it exceeds.
- * There is not much memory (dozens of items, thousands of words), but the current model context often costs hundreds of thousands; full injection will not leak,
- * The prefix is also fixed, and it is cheaper to hit the context cache than "retrieving it differently every time".
- * But when the memory grows to tens of thousands of words, the context will be eaten up when the memory is full, so retrieval is retained as a retreat.
+ * The default product is [Mode.Auto]: if the total memory does not exceed [FULL_MAX_TOKENS], all are injected (the method is given as well), and only after exceeding the limit is the search is returned.
+ * Memories are already limited (dozens of entries, thousands of words), and current model contexts often reach hundreds of thousands; Full injection ensures no leakage,
+ * The prefix is fixed, and hitting the context cache is cheaper than "the results are different each time."
+ * But once memory grows to tens of thousands of words, cramming everything will consume all the context, so I keep searching as a fallback option.
  */
 object MemoryContext {
     const val MAX_TOKENS = 800
-    /** The total upper limit of full injection; if it is exceeded, it means it is time to return to the search (see [Mode.Auto]). */
+    /** Total maximum amount of full injection; If exceeded, it means the search should be returned (see [Mode.Auto]). */
     const val FULL_MAX_TOKENS = 4_000
-    /** When the context window is large, full injection can put more; at least [FULL_MAX_TOKENS], at most [FULL_CAP_TOKENS]. */
+    /** When the context window is large, full injection can allow for more; The minimum is still [FULL_MAX_TOKENS], and the maximum is [FULL_CAP_TOKENS]. */
     const val FULL_CAP_TOKENS = 32_000
 
-    /** The upper limit of full injection follows the main model window: 1/16 of the window, sandwiched between [FULL_MAX_TOKENS] and [FULL_CAP_TOKENS]; if the window is unknown (≤0), the minimum value is used. */
+    /** The upper limit of full injection follows the main model window: 1/16 of the window, sandwiched between [FULL_MAX_TOKENS] and [[FULL_CAP_TOKENS]; Window unknown (≤0) is the minimum value. */
     fun fullBudget(contextTokens: Int?): Int =
         ((contextTokens ?: 0) / 16).coerceIn(FULL_MAX_TOKENS, FULL_CAP_TOKENS)
     const val MAX_PINNED = 5
@@ -32,7 +32,7 @@ object MemoryContext {
     const val MAX_PROCEDURES = 3
     const val MIN_SCORE = 0.5
 
-    /** [Relevant]: Only bring the pinned and retrieved items; [Full]: Full amount (throw away the oldest item when it exceeds the budget); [Auto]: Use the full amount if possible, otherwise return to [Relevant]. */
+    /** [Relevant]: Only pinned and searched; [Full]: Full amount (discard the oldest item when budget is exceeded); [Auto]: Fully measure if possible; otherwise, return [Relevant]. */
     enum class Mode { Relevant, Full, Auto }
 
     private const val FACTS_HEADER = "Memories about the user (things the user told you; may be out of date; when they conflict with what the user says now, follow what they say now):"
@@ -41,8 +41,8 @@ object MemoryContext {
     private const val PROCEDURES_HEADER = "Ways of doing things the user approved (when they conflict with what the user says now, follow what they say now):"
 
     /**
-     * [rewrite]: Replace the old tool name mentioned in the method with the current one (see LegacyNames.rewrite); the default is as is.
-     * [mode] maintains the old retrieval behavior by default; the product path (AgentLoop) explicitly passes [Mode.Auto].
+     * [rewrite]: The old tool name mentioned in the method is replaced with the current one (see LegacyNames.rewrite); Default as is.
+     * [mode] By default, the old search behavior is maintained; Explicitly pass the product path (AgentLoop) [Mode.Auto].
      */
     fun build(
         items: List<MemoryItem>,
@@ -50,21 +50,21 @@ object MemoryContext {
         lastUserTurn: String?,
         rewrite: (String) -> String = { it },
         mode: Mode = Mode.Relevant,
-        /** Main model context window (token); determines the upper limit of full injection, see [fullBudget]. */
+        /** Main model context window (token); The upper limit for full injection is determined by [fullBudget]. */
         contextTokens: Int? = null,
     ): MemoryBlock {
         val fullMax = fullBudget(contextTokens)
         val active = items.filter { it.status == MemoryStatus.active }
         if (active.isEmpty()) return MemoryBlock(null, emptyList())
         if (mode == Mode.Full) full(active, rewrite, fullMax)?.let { return it }
-        // Auto: If you can fit it, just give it all; if you can’t fit it (you already have a lot of memory), return to search, and don’t cram tens of thousands of words into the context.
+        // Auto: If it can fit, give it everything without missing a single item; If it can't fit (I already have a lot of memories), I revert it to the search, without forcing tens of thousands of words into the context
         if (mode == Mode.Auto) fullIfFits(active, rewrite, fullMax)?.let { return it }
 
         val query = listOfNotNull(goal, lastUserTurn).joinToString("\n")
         val ranked = MemoryIndex(active).search(query, limit = active.size)
         val score = ranked.associate { it.first.id to it.second }
 
-        // The upper limit of the method includes the top one.
+        // The upper limit of the method also includes pinned items
         var procedures = 0
         fun procedureFits(m: MemoryItem) = m.kind != MemoryKind.procedure || procedures < MAX_PROCEDURES
 
@@ -84,7 +84,7 @@ object MemoryContext {
             relevant += item
         }
 
-        // Keep the priority from high to low: top (by score) first, relevant (by score) last; super long ones are removed from the end
+        // Retention priority from highest to lowest: top (by score) first, relevance (by score) last; Excess length is removed from the end
         val keep = (pinned + relevant).toMutableList()
         while (keep.isNotEmpty()) {
             val (message, ids) = render(keep, rewrite)
@@ -95,8 +95,8 @@ object MemoryContext {
     }
 
     /**
-     * Full quantity: The top one is first, the rest are in descending order of update time; the maximum number of methods is [MAX_PROCEDURES].
-     * When [FULL_MAX_TOKENS] is exceeded, the oldest common entry is discarded first, and then the method is discarded; if all are lost, null is returned (leaved to retrieval).
+     * Full volume: pinned items come first, others are listed in reverse order of update time; Maximum [MAX_PROCEDURES] methods.
+     * When exceeding [FULL_MAX_TOKENS], first discard the oldest regular entry, then add the method; If all are lost, it returns null (handed over to retrieval).
      */
     private fun full(active: List<MemoryItem>, rewrite: (String) -> String, max: Int): MemoryBlock? {
         val (allFacts, allProcedures) = ordered(active)
@@ -111,8 +111,8 @@ object MemoryContext {
     }
 
     /**
-     * Only the full amount can be loaded; if it cannot be loaded, null will be returned, and the caller will return to retrieval.
-     * The method is consistent: cutting off the first few items based on the update time will discard the ones related to this task (truncation is only done based on relevance in the search).
+     * Only when it can fit can it be fully loaded; Cannot load returns null, retrieved by the caller.
+     * The method is also thorough: if you cut the first few items based on update time, the one related to this quest will be lost (truncation is only done in search based on relevance).
      */
     private fun fullIfFits(active: List<MemoryItem>, rewrite: (String) -> String, max: Int): MemoryBlock? {
         val (facts, procedures) = ordered(active, maxProcedures = Int.MAX_VALUE)
@@ -132,7 +132,7 @@ object MemoryContext {
         val message = sections.joinToString("\n\n") { (header, list) ->
             header + "\n" + list.withIndex().joinToString("\n") { (i, m) ->
                 "${i + 1}. ${if (m.kind == MemoryKind.procedure) rewrite(m.content) else m.content}" +
-                    // The ULTRON-PROs that you've compiled are not user-made: the title of this paragraph is "The User told you" and it's article by article
+                    // The few points ULTRON-PRO summarized themselves weren't just from the user: the title of this section says 'User told you,' and each item is marked one by one
                     if (m.source.type == INFERRED) INFERRED_MARK else ""
             }
         }

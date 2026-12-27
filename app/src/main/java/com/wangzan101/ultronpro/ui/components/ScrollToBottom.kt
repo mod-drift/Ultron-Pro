@@ -32,7 +32,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import dev.chrisbanes.haze.HazeState
 
 /**
- * List of the round sand-brush glass "back to the bottom" buttons that emerge after slipping out of the end.
+ * After slipping off the end of the list, the round frosted glass "Back to Bottom" button appears.
  */
 @Composable
 fun ScrollToBottomButton(
@@ -76,8 +76,8 @@ private const val APPROACH_RATE = 8.5f
 private const val RAMP_SECONDS = 0.07f
 
 /**
- * Continuous smooth scrolling back to the real end of the list:
- * Without going through the "first stop at the top of the last, then double-rolling the bottom" segment, the whole journey will accelerate and slow down the bottom edge in the same frame cycle.
+ * Continuously smoothly roll back to the true end of the list:
+ * Instead of the segmented jump of "first stopping at the top of the last item, then rolling back to the bottom," it smoothly accelerates and decelerates in the same frame loop to the bottom edge.
  */
 internal suspend fun scrollListToBottom(listState: LazyListState, density: Density, reduceMotion: Boolean) {
     val initialLayout = listState.layoutInfo
@@ -88,7 +88,7 @@ internal suspend fun scrollListToBottom(listState: LazyListState, density: Densi
         return
     }
     val lastVisibleIndex = initialLayout.visibleItemsInfo.lastOrNull()?.index ?: 0
-    // Only one-time jumps to a close place when the distance is particularly remote (over 25 bars) to avoid a long history rolling for several seconds; normal flip-through slides the entire journey.
+    // Only when the distance is especially far (over 25 lines) does it jump to a nearby area at once, avoiding the long history scrolling for several seconds; Scroll continuously throughout normal scrolling.
     if (initialEnd - lastVisibleIndex > PRE_JUMP_ITEM_GAP) {
         listState.scrollToItem((initialEnd - PRE_JUMP_KEEP_ITEMS).coerceAtLeast(0))
     }

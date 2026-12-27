@@ -8,12 +8,12 @@ import com.wangzan101.ultronpro.i18n.tr
 import com.wangzan101.ultronpro.i18n.uiLocale
 import com.wangzan101.ultronpro.i18n.trPlural
 
-/** The text calculated based on the status on the dialogue page; do not touch the interface, and measure directly by single test. */
+/** Text calculated by status on the chat page; No interface touching, single test directly. */
 object ChatCopy {
     /** Which wording of a greeting this app launch shows, when a language gives several. */
     private val turn = (System.currentTimeMillis() % 9973).toInt()
 
-    /** Empty conversation greetings, by time period. The translation can use `|` to separate several versions, and only one of them will be displayed at each startup; see [greetingVariant]. */
+    /** Empty conversations with greetings, scheduled for the period. The translation can be separated by `|`, showing only one at each startup; See [greetingVariant]. */
     fun greeting(hour: Int, turn: Int = this.turn): String = greetingVariant(
         when (hour) {
             in 5..10 -> tr(R.string.chat_greeting_morning)
@@ -37,17 +37,17 @@ object ChatCopy {
 
     val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
 
-    /** The type of built-in example, which determines which icon is used in front of the example. */
+    /** Built-in example type, deciding which icon to use before the example. */
     enum class ExampleKind { Web, Follow, GroupChat, Share, Alarm, Schedule }
     data class Example(val kind: ExampleKind, val title: String, val prompt: String)
 
-    /** Whether the interface is in Chinese. Promotional cards with Chinese interfaces use domestic apps (Xiaohongshu, WeChat), and other languages ​​use overseas apps. */
+    /** Is the interface in Chinese? Promotional cards with Chinese interfaces use domestic apps (Xiaohongshu, WeChat), while other languages use overseas ones. */
     private fun chineseUi(): Boolean = uiLocale().language == "zh"
 
     /**
-     * The promotion ranked first under the empty dialogue greeting is written down here. Each time it is taken according to the current interface language, the current language will be filled in when you click it.
-     * Chinese: GitHub star, follow Xiaohongshu, WeChat group summary; other languages: GitHub star, follow X, share ULTRON-PRO with friends.
-     * The tasks added by the user are not here, they are in the input box plus panel.
+     * Empty dialogue greetings are listed at the top of the list of promotions, written here as a fixed point. Each time, select the current interface language, and if you click it, the input will also be in the current language.
+     * Chinese: GitHub star, Xiaohongshu follow, WeChat group summaries; Other languages: GitHub star, follow on X, share ULTRON-PRO with friends.
+     * Tasks added by users themselves are not here; they are in the input box plus panel.
      */
     val promos get() = listOf(
         Example(ExampleKind.Web, tr(R.string.chat_example_github_star_title), tr(R.string.chat_example_github_star)),
@@ -57,8 +57,8 @@ object ChatCopy {
     )
 
     /**
-     * Recommended content for the first initialization of the task (the one in the plus panel). Only used once when the local machine has not been saved.
-     * Then it is the user's own list, which is not added back for changing language or upgrading.
+     * Recommended tasks (the one in the plus panel) for the first initialization. If only the device hasn't saved it yet, it can be used once,
+     * After that, the user will have their own list, which will not be added back to the list due to language change or upgrade.
      */
     val examples get() = listOf(
         Example(ExampleKind.Alarm, tr(R.string.chat_example_alarms_title), tr(R.string.chat_example_alarms)),
@@ -68,9 +68,9 @@ object ChatCopy {
     fun recommendationSeeds(): List<Pair<String, String>> = examples.map { it.title to it.prompt }
 
     /**
-     * Examples of recommended tasks that were once included but are no longer included: PDF summary, and the three items that were moved to the top promotion card and written down.
-     * The upgrade removes the user from the recommended list; the change is kept — it is already the user's own task.
-     * It was originally saved according to the interface language at that time, so the original text in each language is compared.
+     * Examples that were once included in recommendation tasks but are no longer included: PDF summaries, and the three items that were moved to the top promotion card and written in a dead end.
+     * During upgrades, remove untouched users from the recommendation list; Keep the corrected ones—that's already the user's own responsibility.
+     * Originally, it was saved according to the interface language of that time, so the original text in each language was replayed once.
      */
     fun retiredRecommendationSeeds(context: android.content.Context): List<Pair<String, String>> {
         val ids = listOf(
@@ -87,23 +87,23 @@ object ChatCopy {
         }.distinct()
     }
 
-    /** The title of the top bar of the conversation page: is always the App name; the subtitle says what is being done at the moment. */
+    /** Title of the top bar of the conversation page: fixed is the app name; The subtitle says what is happening at this moment. */
     const val APP_TITLE = "ULTRON-PRO"
 
-    /** The first sentence: "The first line, the first line, the rows in the annex do not count; the only thing that is posted is "the screen of your moment" ; the empty dialogue is empty. The sidebar uses it to call it "the conversation." */
+    /** Dialogue name: First sentence (only the first line counts; the few lines in the attachments do not count; When only the screen is posted, it is "your screen at this moment"); Empty dialogue is empty. Use it in the sidebar to refer to the conversation. */
     fun title(exchanges: List<Exchange>): String =
         exchanges.firstOrNull { it.goal.isNotBlank() }?.goal?.let(::plainTitle).orEmpty()
 
     /**
-     * The user's words are written in the following lines: remove the web description ([AttachedPage]), quote ([QuoteMessage]), attachments (the only ones that are "photograms" or "pdf" or something) and screens (the only ones that are "yoursat the moment" when they are posted)
-     * Take only the first row.
+     * How to write a user's quote as a title: remove the webpage description ([AttachedPage]), citations ([QuoteMessage]), the attachment lines (if only attachments are sent, they are "photos" or "contract .pdf", etc.), and the screen line (when only the screen is posted, it is "your current screen"),
+     * Only the first line is taken.
      */
     fun plainTitle(text: String): String =
         ScreenCopy.plain(AttachmentMessage.plain(QuoteMessage.words(AttachedPage.words(PageValues.plain(text))))).lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
 
     /**
-     * The title of the branch: Add the localization suffix after the source title (or the first sentence), and the total length shall not exceed [max] words.
-     * The source title is cut, and the suffix is retained; it is cut according to the code point, and the emoji will not be cut into half.
+     * Branch title: Add a localized suffix after the source title (or first sentence), with a total length not exceeding [max].
+     * The screenshot is the source title, with the suffix retained; Cut by code point, so emojis won't be cut in half.
      */
     fun branchTitle(base: String, suffix: String, max: Int = 24): String {
         val room = (max - suffix.length).coerceAtLeast(0)
@@ -118,10 +118,10 @@ object ChatCopy {
 
     enum class Tone { Accent, Warn, Ok }
 
-    /** Top column subtitle: This conversation leaves one page running in the background (no tasks are running). */
+    /** Top bar subtitle: This conversation is left running in the background on one page (when no task is running). */
     val KEPT_PAGE: String get() = tr(R.string.kept_chat_sub)
 
-    /** Top bar subtitle: What are you doing (accent color) or waiting for you (orange); null when there is no task running. [place] is the app or website you are working on. */
+    /** Top bar subtitle: What I'm doing (accent color) or waiting for you (orange); No tasks are null while running. [place] is the app or website currently in operation. */
     fun subtitle(ex: Exchange?, place: String?): Pair<String, Tone>? = when (ex?.status) {
         null -> null
         ExchangeStatus.Working -> (if (place.isNullOrBlank()) tr(R.string.chat_working) else tr(R.string.chat_working_on, place)) to Tone.Accent
@@ -132,7 +132,7 @@ object ChatCopy {
         else -> null
     }
 
-    /** The next step is to be taken by the government, which is to provide the necessary information to the government and the government to ensure that the government is able to provide the necessary information to the public. */
+    /** Time usage on the right side of the progress line: "0:24", "12:05", "1:02:03". */
     fun clock(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)
         val h = s / 3600
@@ -142,8 +142,8 @@ object ChatCopy {
     }
 
     /**
-     * The result of an action (the effect code in the record → a sentence for people to see). Error codes are only meaningful for development,
-     * The same statement is used on the run-off page.
+     * The result of an action (a sentence shown by the effect code → in the record). Error codes are only meaningful for development,
+     * If you show it, you always say 'it didn't work'; Except for those confiscated according to regulations ([declinedLabel]). The procedure page uses the same terminology.
      */
     fun effectLabel(effect: String?): String = when (effect) {
         "changed", "done", "place_changed" -> tr(R.string.result_effective)
@@ -155,8 +155,8 @@ object ChatCopy {
     }
 
     /**
-     * When writing memories, saving skills, or modifying data, it will be confiscated according to the rules (this is not what the user said personally, it is sensitive, and it is not clear that it needs to be modified or deleted): This is not a malfunction,
-     * The "failure" is considered to be bad. Tell me why and why; the other wrong code returns to null.
+     * When writing memories, storing skills, or editing data, they are confiscated according to the rules (not directly from the user, sensitive, or unclear about whether to modify or delete): this is not a malfunction,
+     * Writing "unsuccessful" makes people think it's bad. Clearly state the confiscation and the reasons; Other error codes return null.
      */
     fun declinedLabel(code: String?): String? = when (code) {
         "quote_not_from_user", "content_not_from_user" -> tr(R.string.step_declined_not_said)
@@ -172,7 +172,7 @@ object ChatCopy {
         ComposerMode.Idle -> if (hasHistory) tr(R.string.chat_placeholder_more) else EMPTY_PROMPT
     }
 
-    /** The center gray text when you can press and hold to speak: tells the person that you can press and hold to speak and click to type; what you say when the task is running is supplementary information. */
+    /** Able to hold down the centered gray text while speaking: telling someone to hold down and speak, or tapping to type; When the mission runs, it says to supplement the message. */
     fun voicePlaceholder(mode: ComposerMode): String = when (mode) {
         ComposerMode.Busy -> tr(R.string.voice_placeholder_busy)
         ComposerMode.Answer -> tr(R.string.voice_placeholder_answer)

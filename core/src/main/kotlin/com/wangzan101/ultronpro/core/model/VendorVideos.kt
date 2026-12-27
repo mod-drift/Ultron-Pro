@@ -13,13 +13,13 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 
 /*
- * The "Current Query" video interface is available in the official document (2026-12 check). The process and billing is secure at [AsyncVideoModel].
- * Only official addresses are recognized: the default chat address (compatibility mode path) or the host specified in the document; transfer and custom addresses are not recognized.
+ * Each company's "Submit → Poll" video interface is written according to the official documentation (verified December 2026). Process and billing security is at [AsyncVideoModel].
+ * Only official addresses are recognized: the chat default address (compatible mode path) or the host specified in the documentation; Transit and custom addresses are not recognized.
  */
 
 private fun hostOf(baseUrl: String) = baseUrl.trim().toHttpUrlOrNull()?.takeIf { it.isHttps && it.port == 443 }
 
-/** Scale → "wider x height" and select sizes by clarity. */
+/** Scale → "Width x Height", select size according to clarity. */
 private fun sizeOf(aspect: String, resolution: String, sep: String = "x"): String {
     val hd = resolution == "1080p"
     val (w, h) = when (aspect) {
@@ -30,12 +30,12 @@ private fun sizeOf(aspect: String, resolution: String, sep: String = "x"): Strin
     return "$w$sep$h"
 }
 
-// ───────────── Alibaba Cloud Bailian · Tongyi Wanxiang ──────────────
+// ───────────── Alibaba Cloud Refined · Tongyi Wanxiang ─────────────
 
 /**
- * Bailianwanxiang:POST `/api/v1/services/aigc/video-generation/video-synthesis` (must bring `X-DashScope-Async: enable`),
- * GET `/api/v1/tasks/{id}`, status PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / UNKNOWN, `output.video_url` after success (valid for 24 hours).
- * Wensheng Video (t2v) sends `input.prompt` and `parameters.ratio`; Tusheng Video (i2v) uses the ratio of the first frame image, 2.7 uses `input.media`, and earlier uses `input.img_url`.
+ * Hundred Refinements and Countless Forms: POST `/api/v1/services/aigc/video-generation/video-synthesis` (must include `X-DashScope-Async: enable`),
+ * GET `/api/v1/tasks/{id}`, status PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / UNKNOWN, after success `output.video_url` (valid for 24 hours).
+ * Text-to-video (T2V) sends `input.prompt` and `parameters.ratio`; For image-to-video (I2V) scale and first frame images, use `input.media` for 2.7, and `input.img_url` for earlier versions.
  */
 object DashScopeWan : VideoBackend {
     override val id = "dashscope-wan"
@@ -94,9 +94,9 @@ object DashScopeWan : VideoBackend {
 // ───────────── MiniMax · Conch ─────────────
 
 /**
- * MiniMax Conch:POST `/v1/video_generation` → `task_id`;GET `/v1/query/video_generation?task_id=`,
- * Status Preparing / Queueing / Processing / Success / Fail, if successful, give `file_id`; then GET `/v1/files/retrieve?file_id=` to get `file.download_url`.
- * The duration is only 6 seconds and 10 seconds (10 seconds is only 768P); Vincent videos cannot select the ratio (according to the service provider’s default 16:9), Tusheng videos follow the first frame. The error is in `base_resp`.
+ * MiniMax Conch: POST `/v1/video_generation` → `task_id`; GET `/v1/query/video_generation?task_id=`,
+ * Status: Preparing / Queueing / Processing / Success / Fail, success given `file_id`; Then GET `/v1/files/retrieve?file_id=` to get `file.download_url`.
+ * Durations are only 6 seconds and 10 seconds (10 seconds is only 768P); Text-to-video cannot be selected in aspect ratio (default to service provider 16:9); image-to-video is based on the first frame. The error is in `base_resp`.
  */
 object MiniMaxHailuo : VideoBackend {
     override val id = "minimax-hailuo"
@@ -154,11 +154,11 @@ object MiniMaxHailuo : VideoBackend {
     }
 }
 
-// ───────────── Wisdom spectrum · CogVideoX ─────────────
+// ───────────── Zhipu · CogVideoX ─────────────
 
 /**
- * Zhipu:POST `/api/paas/v4/videos/generations` → `id`;GET `/api/paas/v4/async-result/{id}`,
- * Status PROCESSING / SUCCESS / FAIL, `video_result[0].url` after success. cogvideox-3 can choose 5 or 10 seconds; flash and earlier do not collect the duration.
+ * Zhipu: POST `/api/paas/v4/videos/generations` → `id`; GET `/api/paas/v4/async-result/{id}`,
+ * Status: PROCESSING / SUCCESS / FAIL, after success `video_result[0].url`. CogVideoX-3 can be selected for 5 or 10 seconds; Flash and earlier models do not charge for extended time.
  */
 object ZhipuCogVideo : VideoBackend {
     override val id = "zhipu-cogvideo"
@@ -206,12 +206,12 @@ object ZhipuCogVideo : VideoBackend {
     }
 }
 
-// ───────────── Silicon based flow ──────────────
+// ───────────── Silicon-based flow ─────────────
 
 /**
- * Silicon-based flow:POST `/v1/video/submit` → `requestId`;POST `/v1/video/status`(body with requestId),
- * Status InQueue / InProgress / Succeed / Failed, after success `results.videos[0].url` (valid within 1 hour, the caller downloads immediately).
- * Only output 720P (1280x720, 720x1280, 960x960), one section is about 5 seconds; the first frame of Tusheng video only contains base64.
+ * Silicon-based flow: POST `/v1/video/submit` → `requestId`; POST `/v1/video/status`(body with requestId),
+ * Status: InQueue / InProgress / Succeed / Failed, after success [`results.videos[0].url` (valid for 1 hour, caller downloads immediately).
+ * Only 720P (1280x720, 720x1280, 960x960), one segment about 5 seconds; The first frame of the image generation video only accepts base64.
  */
 object SiliconFlowVideo : VideoBackend {
     override val id = "siliconflow-video"
@@ -252,12 +252,12 @@ object SiliconFlowVideo : VideoBackend {
     }
 }
 
-// ──────────── Ke Ling ─────────────
+// ───────────── Ke Ling ─────────────
 
 /**
- * New version of the Clink interface(API Key Directly. Bearer):POST `/text-to-video/{Model}` or `/image-to-video/{Model}`,
- * GET `/tasks?task_ids=`, status submitted / processing / succeeded / failed, `outputs[0].url` after success.
- * The document only writes an address of `api-singapore.klingai.com`; Keling does not have a chat interface. Click it on the directory or video page to enter its own Key page.
+ * Keling's new interface (API Key directly as Bearer) :P OST '/text-to-video/{model}' or ['/image-to-video/{model}'],
+ * GET `/tasks?task_ids=`, status submitted / processing / succeeded / failed, after success `outputs[0].url`.
+ * The document only writes the address `api-singapore.klingai.com`; Keling doesn't have a chat interface; click it on the directory or video page to go to its own Key page.
  */
 object KlingVideo : VideoBackend {
     override val id = "kling"

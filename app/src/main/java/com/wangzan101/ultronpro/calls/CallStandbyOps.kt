@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.STANDBY_START_MS
 
-// Telephone operations: backstage standby front desk service and automatic listening pause
+// When the phone is running: background standby, front desk service and automatic answering pause
 /** Initial authorization comes only from this explicit action in the unlocked phone UI. */
 suspend fun CallRuntime.startBackgroundStandby(): CallActionResult = onMain {
     val config = settings.state.value

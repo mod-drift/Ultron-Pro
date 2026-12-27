@@ -58,23 +58,23 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Real implementation of built-in helpers: pairing, starting helper via local adbd or su, watchdog. Create a copy by [com.wangzan101.ultronpro.cap.phone.PhoneServices],
- * App starts with a [start] watcher; [hub] is the drop point for an assistant to deliver to Binder; [consent] is the user's choice for those capabilities ("Auto-Open Wireless Debug" to look at it).
+ * True implementation of built-in assistants: pairing, on-site ADBD or SU assistants, watchdogs. Create a copy from [com.wangzan101.ultronpro.cap.phone.PhoneServices],
+ * When the app starts, [start] starts looking at the assistant; [hub] is the landing point where the assistant handed over the binder; [consent] refers to the user's selection of certain capabilities ("Automatically enable wireless debugging" as a reference).
  */
 class BuiltinShellManager(context: Context, private val hub: HelperHub, private val consent: () -> RecoveryConsent) {
     private val app = context.applicationContext
     private var started = false
 
     private val _scanningPorts = MutableStateFlow(false)
-    /** Searching for wireless debug ports (the guide page shows "in-house search..."). */
+    /** Scanning local machine to find wireless debug ports (the boot page shows "Searching locally..."). */
     val scanningPorts: StateFlow<Boolean> = _scanningPorts.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** The two switches on the already KK0KT phone "Start mobile phone assistant with root" "permit ULTRON-PRO to execute the root command" are two; if you change, the doordog will try again as it has been. */
+    /** On a rooted phone, toggle "Start Mobile Assistant with root" and "Allow ULTRON-PRO to execute root commands"; If it changes, let the watchdog try again according to the new situation. */
     val root = RootControl(app, scope) { engine.rootChanged() }
 
-    /** Shizuku official API channel: check installation/operation/authorization and bind UserService. */
+    /** Shizuku Official API Channel: Check installation/operation/authorization and bind UserService. */
     val shizuku = ShizukuController(app, hub) { engine.shizukuChanged() }
 
     private val platform: AndroidPlatform by lazy {
@@ -86,15 +86,15 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         )
     }
 
-    /** The last time I looked for a connection port, each source gave me several candidates (for diagnostic information); this time the process has not connected yet, which is null. */
+    /** When searching for the connection port most recently, each source gave several candidates (for diagnostic information); This process has not been connected to null yet. */
     @Volatile var lastConnectCandidates: ConnectCandidates? = null
         private set
 
-    /** The final stage reached during the last start of the assistant; does not include password, address, command line or exception text. */
+    /** The most recent startup assistant has reached the definitive stage; Does not include passwords, addresses, command lines, or exception texts. */
     @Volatile var lastHelperLaunchStage: String? = null
         private set
 
-    /** Turn on wireless debugging for the user when you want to start the assistant: only the app itself writes the system settings (no other connections are available when you want to start the assistant). */
+    /** Enable wireless debugging for users when starting the assistant: only the app writes system settings itself (no other connections are available when launching the assistant). */
     val wirelessAutoOn: WirelessDebuggingAutoOn by lazy {
         WirelessDebuggingAutoOn(
             wants = { consent().wants(RecoveryCapability.AutoWirelessDebugging) },
@@ -105,7 +105,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         )
     }
 
-    /** Pairing client + watchdog. */
+    /** Pair client + watchdog. */
     val engine: BuiltinShellEngine by lazy {
         BuiltinShellEngine(
             platform, hub.shell, scope, Dispatchers.IO, autoOn = wirelessAutoOn,
@@ -113,8 +113,8 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     }
 
     /**
-     * Recovery and authorization switches are used: the assistant can be run through it (the assistant can be used on the computer via USB without a paired connection);
-     * Instead of connecting to the paired adbd separately for each command, it will be disconnected after running.
+     * For recovery and authorization switches: the assistant runs through it (the assistant connected via USB can also be used);
+     * No, just connect each command to the paired ADBD once and disconnect after running.
      */
     val commandRunner = ShellCommandRunner { command ->
         withContext(Dispatchers.IO) {
@@ -131,16 +131,16 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         }
     }
 
-    /** The script "Start with Computer": Is the assistant rewriting it? */
+    /** "Start on computer" script: follow the assistant to rewrite it. */
     val usbScript = UsbStartScript(app, hub)
 
-    /** Someone wants to use an assistant but doesn’t have one: a watchdog needs to be paired (it must be paired), and the script is also ready for the computer. */
+    /** Some people want to use an assistant but don't: a watchdog (only after pairing), and scripts ready for the computer. */
     fun need() {
         engine.need()
         usbScript.refresh()
     }
 
-    /** Refresh Shizuku status; notify the engine immediately if there are changes. */
+    /** Refresh Shizuku status; Notify the engine immediately if there are any changes. */
     fun refreshShizuku(): ShizukuPlatformState {
         val before = shizuku.state.value
         val after = shizuku.refresh()
@@ -148,12 +148,12 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         return after
     }
 
-    /** Refresh Shizuku status in the background thread; notify the engine immediately if there are changes. */
+    /** Refresh Shizuku's status in the background thread; Notify the engine immediately if there are any changes. */
     fun refreshShizukuAsync() {
         scope.launch(Dispatchers.IO) { refreshShizuku() }
     }
 
-    /** The user fills in the wireless debugging port on the boot page: bring it with you the next time you connect (only use this once, it will be cached when connected), and then try again. */
+    /** The user entered the wireless debugging port on the boot page: bring it on the next connection (only this time, and once connected, it is recorded as cached), then retry. */
     suspend fun connectWithPort(port: Int) {
         platform.manualPort.set(port)
         engine.retry()
@@ -167,14 +167,14 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         root.refresh()
         refreshShizukuAsync()
         val e = engine
-        // Try connecting back as soon as the wireless debugging is open; turn the state off into "wire debugging is off"
+        // Wireless debugging is activated and immediately tries to reconnect; When turned off, the status immediately changes to "Wireless Debugging Off"
         app.contentResolver.registerContentObserver(
             DeveloperSettings.wirelessDebuggingUri, false,
             object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) = e.wirelessDebuggingChanged()
             },
         )
-        // If you're stuck without Wi-Fi or without a wire debugging, try it again
+        // If stuck on "No Wi-Fi" or wireless debugging is turned off, connect to any Wi-Fi (no need to access the internet) and try again
         runCatching {
             app.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
                 NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -198,7 +198,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private val scanning: (Boolean) -> Unit,
         private val launchStage: (String) -> Unit,
     ) : BuiltinShellPlatform {
-        /** The port filled in by the user will be taken away from the next connection. */
+        /** The port entered by the user will be removed on the next connection. */
         val manualPort = AtomicReference<Int?>(null)
         private val scan = LocalPortScan(NioPortScanner(), ::localHosts, { LocalPortScan.parseRange(portRangeText()) })
         private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -232,15 +232,15 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         }
 
         /**
-         * UserService is uid 0 in Shizuku mode and cannot build virtual screens (see [HelperHandoff.mustDropRoot]).
-         * Ask it to create a built-in assistant: This assistant is the same as when adbd is root. It first drops to the shell and then starts again, and is handed over by the provider (the password, APK, and signature are still checked).
-         * If it is transferred, let go of the Shizuku one; if it is not completed or transferred, just use the root one.
+         * In Shizuku's root mode, UserService is uid 0 and cannot create virtual screens (see [HelperHandoff.mustDropRoot]).
+         * Ask it to create a built-in assistant: that assistant and adbd are just like when rooted, first downgrade to shell before rebooting, then switch to the provider (verify password, APK, and signature as before).
+         * When the handover is complete, let go of Shizuku's one; If you haven't started or transferred anything, just use the root one as usual.
          */
         private suspend fun dropRootShizukuHelper() {
             val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
             val uid = runCatching { bound.identity()[0] }.getOrNull() ?: return
             if (!HelperHandoff.mustDropRoot(uid)) return
-            // One of the built-in assistants (which itself was reduced to shell); the hand-overs were made before it was ready -- the first time it might have been too late to hand over Binder.
+            // Built-in assistant (which then downgrades itself to shell); The handover didn't even happen and started again—the first time might have been because Binder wasn't handed over in time.
             repeat(HANDOFF_ATTEMPTS) { attempt ->
                 val started = runCatching {
                     bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
@@ -258,15 +258,15 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 }
                 UltronProLog.w(TAG, "shell helper from shizuku root did not hand off (attempt ${attempt + 1})")
             }
-            // Both times, the diagnosis shows whether it's not coming up or going over time, and the phone page can be used to suggest that it is debugging
+            // Neither time: diagnostics can tell if the device won't wake up or if the handover time is over, and the call message page can prompt switching to wireless debugging
             launchStage("shizuku_root_shell_handoff_timeout")
             UltronProLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
         }
 
         /**
-         * The long run. su Here. shell I'm the same assistant.:`su 2000 -c '<id -u; Same command as wireless debugging.>'`. Read it first 2000(su I promised. I cut it. shell)
-         * Only then write the password into the standard input; the handover check is exactly the same as the wireless debugging (shell identity, APK, password, signature fingerprint).
-         * After the handover reaches (or times out) and then closes the standard input, sh will exit after reading to the end; the assistant will not be affected in the session started by setsid.
+         * Su creates the same assistant as a shell: 'su 2000 -c '<id -u; same command as wireless debugging>''. Read up to 2000 first (su agreed, also switched to shell)
+         * Only then did he write the password into standard input; Handover verification and wireless debugging are exactly the same (shell identity, APK, password, signature fingerprint).
+         * When the handover reaches (or times out), turn off standard input, and exit sh after reading until the end; Assistants are unaffected in new sessions started by setsid.
          */
         override suspend fun launchHelperAsRoot(): SuAnswer? {
             val su = RootShell.su() ?: return null.also { root.suGone() }
@@ -325,7 +325,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             prefs.edit().putBoolean("usbStarted", on).apply()
         }
 
-        // This one doesn't read out of time
+        // If this item is not written, read null: if you can't see clearly, don't block it
         override fun wirelessDebugging(): Boolean? =
             Settings.Global.getString(app.contentResolver, DeveloperSettings.ADB_WIFI_ENABLED)?.let { it == "1" }
 
@@ -349,14 +349,14 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             launchOver { connect(tls) }
         }
 
-        /** After getting a connection to adbd, start the assistant: wireless debugging is shared with the local adb tcpip port. */
+        /** After obtaining a connection to adbd, the assistant begins: wireless debugging and sharing the local adb tcpip port. */
         private suspend fun launchOver(open: suspend () -> AdbConnection) {
-            // Check ULTRON-PRO signatures before each hand-over
+            // Assistants verify ULTRON-PRO's signature before each handover
             val command = HelperHandoff.command(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app))
             launchStage("adb_connecting")
             val connection = open()
             launchStage("adb_connected")
-            // The flow of sh is always waiting; the delivery is then turned off (or overtime), and the transfer results are still judged by the engine from HelperHub
+            // Stream with sh on, just keep waiting; Handover is closed only after the time out is reached, and the handover result is still determined by the engine from HelperHub
             val before = hub.shell.value
             connection.use {
                 val stream = it.exec(command)
@@ -373,7 +373,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 ::tlsPort, finder, portCache, report = candidates, scan = scan, manual = { manualPort.getAndSet(null) }, scanning = scanning,
             ).connect { host, port -> AdbConnection.open(host, port, tls) }
 
-        /** When scanning ports, only scan the machine itself: 127.0.0.1 and the IPv4 address on Wi-Fi. */
+        /** When scanning ports, only scan the local machine itself: 127.0.0.1 and IPv4 addresses on Wi-Fi. */
         private fun localHosts(): List<String> = listOf(LOCALHOST) + runCatching {
             val cm = app.getSystemService(ConnectivityManager::class.java)
             @Suppress("DEPRECATION")
@@ -382,7 +382,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 .mapNotNull { (it.address as? Inet4Address)?.hostAddress }
         }.getOrDefault(emptyList())
 
-        /** The range of temporary ports allocated by the system; some systems do not allow the app to read, and if it cannot be read, it scans the default section. */
+        /** The range of temporary ports allocated by the system; Some systems don't allow apps to read it; if it can't, it scans the default segment. */
         private fun portRangeText(): String? = runCatching { File(PORT_RANGE_FILE).readText() }.getOrNull()
 
         override fun stopHelper() {
@@ -392,7 +392,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             if (unbind || remaining != null) {
                 scope.launch(Dispatchers.IO) {
                     if (unbind) shizuku.unbindService()
-                    // destroy will cause the helper process to exit on the spot, and this call will most likely end with DeadObjectException
+                    // Destroy causes the assistant process to exit on the spot, and this call usually ends with a DeadObjectException
                     if (remaining != null) runCatching { remaining.destroy() }
                 }
             }
@@ -413,23 +413,23 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     }
 
     companion object {
-        /** Built-in helper enabled as of Android 12; older systems use compatibility path without newer screen flags. */
+        /** Built-in assistants are enabled starting from Android 12; The old system uses a compatible path without the newer screen logo. */
         const val MIN_SDK = Build.VERSION_CODES.S
         private const val PREFS = "builtin_shell"
         private const val SHIZUKU_COMMAND_WAIT_MS = 5_000L
-        /** Use the same one as the other parts of pairing (PairingCoordinator, PairingCodeReader). You can read the pairing process by pressing one command. */
+        /** Use the same one for pairing the other locations (PairingCoordinator, PairingCodeReader), and with one command, you can view the entire pairing process. */
         private const val PAIRING_TAG = "UltronProPairing"
         private const val TAG = "UltronProBuiltinShell"
-        /** Android original adbd writes the wireless debugging connection port in this system property; if it cannot be read, it relies on cache, mDNS, scanning the local port and the port filled in by the user. */
+        /** The original Android adbd writes the wireless debugging connection port in this system properties; If unreadable, rely on cache, mDNS, local ports, and user-filled ports. */
         private const val TLS_PORT_PROPERTY = "service.adb.tls.port"
         private const val LOCALHOST = AdbConnectPort.LOCALHOST
         private const val KEY_LOCAL_PORT = "localPortAuthorized"
         private const val LOCAL_PORT_TIMEOUT_MS = 3_000
         private const val PORT_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range"
         private const val HANDOFF_WAIT_MS = 15_000L
-        /** The root assistant can be started a few times at most when it is downgraded to the shell assistant; it can be started again before handover to avoid one-time slowdown. */
+        /** How many times can the root assistant be relegated to a shell assistant; Before the handover could be done again, avoiding the slow one-time process. */
         private const val HANDOFF_ATTEMPTS = 2
-        /** The watchdog waits for su to answer when su starts up as an assistant (as soon as authorized; give the user a moment to play the authorization box). */
+        /** When the watchdog is activated by the assistant, wait for the su to reply (if authorized, reply immediately; Give the user a moment when the authorization box pops up). */
         private const val ROOT_ASK_MS = 45_000L
     }
 }

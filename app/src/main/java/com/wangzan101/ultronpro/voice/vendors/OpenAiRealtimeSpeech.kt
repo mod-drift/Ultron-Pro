@@ -19,9 +19,9 @@ import okhttp3.OkHttpClient
 import java.io.ByteArrayOutputStream
 
 /**
- * OpenAI read aloud Realtime (text in, voice out): Open a Realtime connection, [OpenAiCallProtocol.speechSession] set the sound and speech speed,
- * Send [OpenAiCallProtocol.readAloud] once for each text, and collect the 24 kHz PCM of `response.output_audio.delta` for playback.
- * The frame format and call share [OpenAiCallProtocol]; [url] is the connection address assembled by [OpenAiCallProtocol.url].
+ * OpenAI reads realtime (text in, voice out): Open a Realtime connection, [OpenAiCallProtocol.speechSession] set the sound and speaking speed,
+ * Each text is sent once [OpenAiCallProtocol.readAloud], and the 24 kHz PCM of `response.output_audio.delta` is collected and played.
+ * The frame format and call share [OpenAiCallProtocol]; [url] is the connection address made up of [OpenAiCallProtocol.url].
  */
 internal class OpenAiRealtimeSpeechModel(
     override val name: String,
@@ -66,14 +66,14 @@ internal class OpenAiRealtimeSpeechModel(
     }
 
     private companion object {
-        /** The number of words to read in one reply; a reply that is too long will be truncated by the output limit and read several times according to the sentence. */
+        /** The number of words to read in one reply; replies that are too long will be truncated by the output limit and read several times according to the sentence. */
         const val PIECE_CHARS = 1000
-        /** The maximum length of time to wait between two frames. */
+        /** How long to wait between two frames. */
         const val IDLE_MS = 30_000L
     }
 }
 
-/** Realtime reads the received server-side events: only audio clips, reply end and error reports are recognized, and other (session, transcript) are skipped. */
+/** Realtime reads the received server events: only audio clips, reply end and error reports are recognized, and other (conversation, transcript) are skipped. */
 internal object OpenAiRealtimeSpeech {
     sealed interface Event {
         class Audio(val pcm: ByteArray) : Event
@@ -90,7 +90,7 @@ internal object OpenAiRealtimeSpeech {
             )
             "response.done" -> {
                 val response = frame["response"] as? JsonObject
-                //Incomplete: When the output limit is reached, the output limit is stopped and the received photos are broadcast.
+                // Incomplete: When the output limit is reached, the received photos will be broadcast.
                 if (response?.string("status") in setOf("completed", "incomplete")) Event.Done
                 else throw error((response?.get("status_details") as? JsonObject)?.get("error") as? JsonObject)
             }

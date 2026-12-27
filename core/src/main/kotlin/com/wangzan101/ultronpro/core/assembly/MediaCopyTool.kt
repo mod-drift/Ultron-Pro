@@ -9,12 +9,12 @@ import com.wangzan101.ultronpro.core.tool.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
-/** Photos, videos, and files in the album are copied directly into the workspace of this conversation without opening the gallery or file manager. */
+/** Photos, videos, and files from the album are directly copied into the workspace of this conversation, without needing to open the gallery or file manager. */
 internal object CopyMediaToWorkspace : AgentTool {
     override val capability get() = PHONE_DATA
     override val offScreen get() = true
     override val verb = Verb.CopyMediaToWorkspace
-    override val label = "Copy Album File"
+    override val label = "Copy album files"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true

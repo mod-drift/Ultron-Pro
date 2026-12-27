@@ -1,27 +1,27 @@
 package com.wangzan101.ultronpro.core.model
 
 /**
- * The maximum number of tokens given for one reply: the upper limit of replies for four dialogue adapters, and the reservation of context for output ([com.wangzan101.ultronpro.core.agent.ContextLimits])
- * The same number is taken from here. The main task and bypass calls (determination of intention, determination of ending, summary...) use the same batch of adapters, which is the same number.
+ * Maximum token for one reply: maximum reply limit for four dialogue adapters, reserved output for context ([com.wangzan101.ultronpro.core.agent.ContextLimits])
+ * All take the same number from here, and the main task and bypass call (judging intent, judging ending, summary, etc.) The same batch of adapters is used, meaning the same number is used.
  *
- * - If the model information states the upper limit ([Capabilities.maxOutputTokens]), use it; if you don’t know, use [DEFAULT].
- * - Neither exceeds [CAP], nor exceeds a quarter of the context window: the larger the reply upper limit, the smaller the window for input (most servers require input + the reply upper limit does not exceed the window),
- * [CAP] is enough to write the entire file and save a small application at once, and thinking also takes up this share when thinking is turned on.
+ * - Use it when the model data specifies the upper limit ([Capabilities.maxOutputTokens]); If you don't know, use [DEFAULT].
+ * - None exceed [CAP], and no more than a quarter of the context window: the larger the reply limit, the smaller the input window (most servers require input + reply limit not to exceed the window),
+ *   [CAP] is already enough to write an entire file at once, save a small app, and think while running it, thinking also accounts for this portion.
  *
- * The protocol must be given (`max_tokens` will be filled in by [of]; it can be given without (Chat Completions, generateContent, Responses)
- * Only use [known] when the upper limit is specified in the data. If it is not specified, the server defaults to avoid being rejected if it exceeds the upper limit of a certain model.
+ * For protocols that must be given numbers (Anthropic `max_tokens` is required), use [of]]; Optionally (Chat Completions, generateContent, Responses)
+ * Only send [known] when the data specifies the upper limit; if not, use the server's default to avoid rejecting the upper limit of a particular model.
  */
 object OutputLimit {
-    /** The upper limit of the reply when the upper limit of the model is not known: the upper limit of mainstream models is not lower than it (previously 4096 would truncate large parameter tool calls such as writing files). */
+    /** Response limit when the model is unknown: mainstream models have no lower limit than this (previously, 4096 truncated calls to large parameter tools like writing files). */
     const val DEFAULT = 32_000
 
-    /** The upper limit of the reply: no matter how large the upper limit of data writing is, it should not exceed it, so as not to reserve too many windows for output. */
+    /** Maximum recovery limit: No matter how large the data is written, it should not exceed it, so as not to leave too many windows for output. */
     const val CAP = 64_000
 
-    /** The data states the upper limit of the response time (limited to [CAP] and within a quarter of the window); if not known, it is null. */
+    /** The data specifies the maximum replies at the time of the cap (limited to [CAP] and within a quarter of the window); Not sure if it is null. */
     fun known(caps: Capabilities): Int? = known(caps.contextTokens, caps.maxOutputTokens)
 
-    /** Be sure to give a number of hours of reply upper limit: [known], if you don’t know, use [DEFAULT] (also limited to within a quarter of the window). */
+    /** You must set a maximum response limit for a number: [known]; if you don't know how to use [DEFAULT] (also limited to within a quarter of the window). */
     fun of(caps: Capabilities): Int = of(caps.contextTokens, caps.maxOutputTokens)
 
     fun known(window: Int, maxOutput: Int?): Int? = maxOutput?.takeIf { it > 0 }?.let { clamp(it, window) }

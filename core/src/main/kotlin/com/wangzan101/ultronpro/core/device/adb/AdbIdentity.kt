@@ -25,8 +25,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * ULTRON-PRO owns the adb identity: a RSA-2048 key + sign the certificate. Hand over the [adbPublicKey] to the device when paired
- * Present [certificate] for each subsequent TLS connection (the device only compares the public key in the certificate).
+ * ULTRON-PRO's own adb identity: one RSA-2048 key + self-signed certificate. During pairing, hand over [adbPublicKey] to the device,
+ * After that, each TLS connection will present [certificate] (the device only matches the public key in the certificate).
  */
 class AdbIdentity(val keyPair: KeyPair, val name: String) {
     val publicKey: RSAPublicKey get() = keyPair.public as RSAPublicKey
@@ -35,14 +35,14 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
 
     /**
      * A line in the device keystore: base64 (524-byte public key structure) + space + name.
-     * No blanks in the name: The system is set to split this line by space, and the name cannot be deleted from the "Systems Matched" when it is spaced.
+     * No spaces in names: System settings split this line by space; if the name contains spaces, it cannot be deleted from "Paired Devices."
      */
     val adbPublicKey: String by lazy {
         Base64.getEncoder().encodeToString(AdbPublicKey.encode(publicKey)) + " " + name.replace(Regex("\\s"), "_")
     }
 
     companion object {
-        /** The new key is open index: F4 (65537). Read the key back and press the index and verify that the index is correct. */
+        /** New Key Publicity Index: F4 (65537). When reading back the key, if you can't get the index, use it to fill in and verify that the replacement is correct. */
         val PUBLIC_EXPONENT: BigInteger = RSAKeyGenParameterSpec.F4
 
         fun generate(name: String): AdbIdentity {
@@ -52,8 +52,8 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
         }
 
         /**
-         * Read back the identity from the saved PKCS#8. The platform is not required to provide a private key with CRT parameters: as long as it is an RSA private key, just take the modulus.
-         * Press [publicExponent] to find the public index. Unable to read throws [AdbKeyUnreadableException].
+         * Read back the identity from the saved PKCS#8. The platform does not require the private key with CRT parameters: as long as it is an RSA private key, it takes the modulus,
+         * The public index is found by [publicExponent]. Cannot read the throw [AdbKeyUnreadableException].
          */
         fun fromPkcs8(pkcs8: ByteArray, name: String): AdbIdentity {
             val kf = KeyFactory.getInstance("RSA")
@@ -68,8 +68,8 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
         }
 
         /**
-         * The public index corresponding to the private key: use it directly if the platform provides the CRT format; otherwise, read it from the RSAPrivateKey structure in PKCS#8;
-         * Press [PUBLIC_EXPONENT] only if it is not in the structure (written as 0). Before filling, sign and verify the name once. If it does not match, throw it away. Do not use the wrong public key to connect.
+         * The public index corresponding to the private key: if the platform provides CRT format, it will be used directly; Otherwise, read from the RSAPrivateKey structure in PKCS#8;
+         * If the structure doesn't have it (it says 0), then use [PUBLIC_EXPONENT] to add it. Before adding it, sign and verify the name once. If it doesn't match, throw it away, and don't use the wrong public key to connect.
          */
         internal fun publicExponent(key: RSAPrivateKey, pkcs8: ByteArray): BigInteger {
             (key as? RSAPrivateCrtKey)?.publicExponent?.takeIf { it.signum() > 0 }?.let { return it }
@@ -87,25 +87,25 @@ class AdbIdentity(val keyPair: KeyPair, val name: String) {
     }
 }
 
-/** The saved key is there but cannot be read (cannot be unlocked or parsed). You cannot quietly replace it with a new one: the device only recognizes the one it was paired with. */
+/** The existing key exists, but cannot be read (cannot be unlocked or parsed). You can't quietly replace it: the device only recognizes the one used when paired. */
 class AdbKeyUnreadableException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** The current status of the key (for diagnostic information). */
+/** The current condition of the key (for diagnostic information). */
 enum class AdbKeyState {
-    /** The key has not been used in this process. */
+    /** This process has not used a key yet. */
     NotLoaded,
-    /** Read back the saved one. */
+    /** I reread the one I had left. */
     Loaded,
-    /** There was no one before (or the one that could not be read was replaced during pairing), create a new one and save it. */
+    /** If you didn't have one before (or swapped out the one that couldn't be read during pairing), you can create a new one and save it. */
     Created,
-    /** Saved a handful but could not read it out: need to re-pair. */
+    /** Holding a handful but unable to read it: it needs to be rematched. */
     Unreadable,
 }
 
 /**
- * There is only one adb identity in a process: pairing and connection must get the same key, and they will not use different keys because of a certain read failure.
- * Only pairing ([forPairing]) will replace the stored key with a new one when it cannot be read (pairing will originally give the new key to the device);
- * If the connection ([forConnect]) encounters a problem of being unable to read, it will throw [AdbKeyUnreadableException], and the interface will ask the user to re-pair accordingly.
+ * Each process has only one adb identity: pairing and connecting always receive the same key, and no read failure will result in separate uses.
+ * Only paired ([forPairing]) will switch to a new one when the stored key cannot be read (pairing will hand over the new key to the device);
+ * If the connection ([forConnect]) cannot be read, it will drop [AdbKeyUnreadableException], and the interface will ask the user to rematch accordingly.
  */
 class AdbIdentitySource(
     private val store: AdbKeyStore,
@@ -117,15 +117,15 @@ class AdbIdentitySource(
     @Volatile var state: AdbKeyState = AdbKeyState.NotLoaded
         private set
 
-    /** The reason why the latest read cannot be read (for diagnostic information); it is null when it can be read. */
+    /** The reason for the most recent unread (for diagnostic information); Reads as null. */
     @Volatile var problem: String? = null
         private set
 
-    /** Use for connection: the existing one; if there is no one, create a new one and save it; if it is saved but cannot be read, throw it away without overwriting. */
+    /** For connection: the one already saved; If you don't have a single one, just build a new one and coexist; If you keep it but can't read it, just throw it away and don't overwrite. */
     @Synchronized
     fun forConnect(): AdbIdentity = cached ?: load()
 
-    /** For pairing: the same as [forConnect]; only when the saved one cannot be read out, a new one is saved here (subsequent pairing will give it to the device). */
+    /** For pairing: same as [forConnect]; If only the stored files cannot be read, a new one is saved here (subsequent pairing will hand it over to the device). */
     @Synchronized
     fun forPairing(): AdbIdentity = cached ?: try {
         load()
@@ -135,7 +135,7 @@ class AdbIdentitySource(
         create()
     }
 
-    /** Unpairing: The key and cache are deleted together, and a new key is used for next pairing. */
+    /** Unpairing: Delete the key and cache together, and use a new key for next pairing. */
     @Synchronized
     fun forget() {
         cached = null
@@ -177,8 +177,8 @@ class AdbIdentitySource(
 }
 
 /**
- * Access to keys (PKCS#8). The app uses Android Keystore to wrap a layer of encrypted storage.
- * [read] Returns null if it has not been saved; throws [AdbKeyUnreadableException] if it is saved but cannot be read (the two must be separated, the latter cannot be treated as absent).
+ * Access to key (PKCS#8). The app uses the Android Keystore package to encrypt the store at a layer.
+ * [read] Never saved Returns null; Exist but cannot read the discarded [[AdbKeyUnreadableException] (the two must be separated; the latter cannot be presumed to be absent).
  */
 interface AdbKeyStore {
     fun read(): ByteArray?
@@ -188,7 +188,7 @@ interface AdbKeyStore {
 
 /**
  * Encrypt the key stored in the file: file content = 1 byte IV length + IV + AES-GCM ciphertext.
- * IV is generated by Cipher itself (the key of Android Keystore does not allow the caller to specify IV).
+ * IVs are generated by Cipher himself (the Android Keystore key does not allow callers to specify IVs).
  */
 class WrappedKeyFile(private val file: File, private val wrappingKey: () -> SecretKey) : AdbKeyStore {
     override fun read(): ByteArray? {
@@ -221,8 +221,8 @@ class WrappedKeyFile(private val file: File, private val wrappingKey: () -> Secr
 }
 
 /**
- * Read RSA public index from PKCS#8:PrivateKeyInfo ::= SEQUENCE { version, algorithm, privateKey OCTET STRING },
- * PrivateKey is RSAPrivateKey ::= SEQUENCE { version, modulus, publicExponent, ... }. Returns null if the structure is not correct.
+ * Read RSA public index from PKCS#8: PrivateKeyInfo ::= SEQUENCE { version, algorithm, privateKey OCTET STRING },
+ * In privateKey, there is RSAPrivateKey ::= SEQUENCE { version, modulus, publicExponent, ... }. Structure mismatched, returns null.
  */
 internal object Pkcs8Rsa {
     fun publicExponent(pkcs8: ByteArray): BigInteger? = runCatching {
@@ -234,7 +234,7 @@ internal object Pkcs8Rsa {
         BigInteger(rsa.read(0x02))
     }.getOrNull()
 
-    /** Only enough to read the upper layers of DER: take the contents of the specified tags in order. */
+    /** Only enough to read the DER of the upper layers: retrieve the contents of the specified tags in order. */
     private class Der(private val b: ByteArray) {
         private var pos = 0
 
@@ -254,8 +254,8 @@ internal object Pkcs8Rsa {
 }
 
 /**
- * RSA public key binary format for adb (all small-ends, total of 524 bytes):
- * Modulo number (64), n0inv = −1/n mod 2^32, modulus n, rr = (2^2048)^2 mod n, public exponent.
+ * adb's RSA public key binary format (all endians, total 524 bytes):
+ * Modulus number (64), n0inv = −1/n mod 2^32, modulus n, rr = (2^2048)^2 mod n, open exponent.
  */
 object AdbPublicKey {
     private const val WORDS = 64
@@ -277,7 +277,7 @@ object AdbPublicKey {
     }
 }
 
-/** Minimal self-signed X.509 v3 certificate (no extensions): CN=ULTRON-PRO,1970-01-01 to 2099-12-31,SHA256withRSA. */
+/** Smallest self-signed X.509 v3 certificate (no extension): CN=ULTRON-PRO, from 1970-01-01 to 2099-12-31, SHA256 with RSA. */
 internal object SelfSignedCertificate {
     private val SHA256_WITH_RSA = byteArrayOf(0x2a, 0x86.toByte(), 0x48, 0x86.toByte(), 0xf7.toByte(), 0x0d, 0x01, 0x01, 0x0b)
     private val COMMON_NAME = byteArrayOf(0x55, 0x04, 0x03)

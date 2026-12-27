@@ -17,16 +17,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** A random value for an OpenRouter authorization: newly generated each time. [callbackUrl] is the callback address monitored by this machine. */
+/** Random value for a single OpenRouter authorization: each time a new value is generated. [callbackUrl] is the callback address for this local listen. */
 data class OpenRouterAttempt(val state: String, val verifier: String, val callbackUrl: String) {
     val challenge: String get() = Pkce.challenge(verifier)
 }
 
 /**
- * Log in with an OpenRouter account: OpenRouter’s official OAuth PKCE for third-party applications. Open the authorization page in the browser, and the user agrees with `code`
- * Return to the local callback, and then use `code` and the verification string to exchange an API Key belonging to this user. What was replaced is an ordinary OpenRouter Key,
- * Afterwards, use the same method as the OpenRouter service provider that fills in the Key (list model and call both through [API_BASE]).
- * Key is not entered into the log; the exception text only contains the category and error code.
+ * Log in with your OpenRouter account: OpenRouter's official OAuth PKCE for third-party applications. Open the authorization page in your browser, and after the user agrees, add `code`
+ * Return to the local callback, then use `code` and the validation string to swap the API key for that user. What you get is a regular OpenRouter Key,
+ * Afterwards, it is used the same as the OpenRouter service provider where keys are entered (column model and calls are both [API_BASE]).
+ * Key does not enter the log; The exception text contains only categories and error codes.
  */
 class OpenRouterAuth(
     private val http: OkHttpClient,
@@ -37,7 +37,7 @@ class OpenRouterAuth(
 
     fun newAttempt(callbackUrl: String) = OpenRouterAttempt(Pkce.state(), Pkce.verifier(), callbackUrl)
 
-    /** Authorization page address: callback address, S256 verification, Key name (pre-filled, user can change), state. */
+    /** Authorization page address: callback address, S256 validation, key name (pre-filled, user can modify), state. */
     fun authorizeUrl(attempt: OpenRouterAttempt): String = authUrl.toHttpUrl().newBuilder()
         .addQueryParameter("callback_url", attempt.callbackUrl)
         .addQueryParameter("code_challenge", attempt.challenge)
@@ -47,8 +47,8 @@ class OpenRouterAuth(
         .build().toString()
 
     /**
-     * Whether the local callback is collected this time: the state is collected; it is also collected without state, without code, and with `error` (OpenRouter does not contain state when the user rejects the authorization page).
-     * Treat as not agreeing. Others (with code but no or inconsistent state, or nothing) will not be accepted: it is not initiated this time, return 400 and wait.
+     * Whether to accept this callback on this machine: Collect if the state matches the callback; If you don't have state, no code, or `error` (if the user refuses on the authorization page, OpenRouter doesn't have state) will also be accepted.
+     * Pretend you didn't agree. Other (with code but no or matching state, or nothing) not accepted: not initiated this time, reply to 400 and then wait.
      */
     fun accepts(params: Map<String, String>, attempt: OpenRouterAttempt): Boolean {
         val state = params["state"]
@@ -56,7 +56,7 @@ class OpenRouterAuth(
         return params["code"].isNullOrEmpty() && !params["error"].isNullOrEmpty()
     }
 
-    /** Take out `code` from the callback; if not, the user did not agree (or the authorization page reported an error). */
+    /** Remove `code`from callback; If not, it means the user hasn't consented (or the authorization page reports an error). */
     fun readCallback(params: Map<String, String>, attempt: OpenRouterAttempt): String {
         val state = params["state"]
         if (state != null && state != attempt.state) throw AccountSignInException(AccountSignInFailure.Rejected, "state")
@@ -67,8 +67,8 @@ class OpenRouterAuth(
     }
 
     /**
-     * Replace Key with `code` and verification string(`POST /api/v1/auth/keys`). 400 means the verification method does not match, 403 means the code or verification string is incorrect, or the code has expired (10 minutes).
-     * When an error occurs, only the status code is returned, without the response text.
+     * Swap Key([`POST /api/v1/auth/keys`] with [`code` and checksum strings). 400 means the validation method does not match; 403 means the code or validation string is incorrect, or the code has expired (10 minutes).
+     * When an error occurs, only the status code is returned, without the response body.
      */
     suspend fun exchange(code: String, attempt: OpenRouterAttempt): String {
         val body = buildJsonObject {
@@ -96,22 +96,22 @@ class OpenRouterAuth(
     companion object {
         const val AUTH_URL = "https://openrouter.ai/auth"
         const val KEYS_URL = "https://openrouter.ai/api/v1/auth/keys"
-        /** The interface root called by the switched Key is the same as the OpenRouter default. */
+        /** The interface root for the Key call is the same as the OpenRouter preset. */
         const val API_BASE = "https://openrouter.ai/api/v1"
-        /** The page where users manage (delete) Keys on OpenRouter. */
+        /** The page where users manage (delete) keys on OpenRouter. */
         const val KEYS_PAGE = "https://openrouter.ai/settings/keys"
-        /** The pre-filled Key name on the authorization page, which the user can use to identify which key it is on the Keys page. */
+        /** The key name pre-filled on the authorization page allows users to recognize which one it is on the keys page. */
         const val KEY_LABEL = "ULTRON-PRO"
-        /** Use localhost as the callback address (OpenRouter indicates that any callback port on this machine can be used); the listening address is only tied to 127.0.0.1. */
+        /** The callback address is localhost (OpenRouter specifies that local callback can be any port); Listening is only bound to 127.0.0.1. */
         const val CALLBACK_HOST = "localhost"
         private val JSON_TYPE = "application/json".toMediaType()
     }
 }
 
 /**
- * Go through the OpenRouter login: open the local callback → [openBrowser] open the authorization page → wait for the callback → change the Key.
- * After this step of changing Key (at most [finishTimeoutMs]), the result web page is returned to the browser: [page] If null is received, it is a success, otherwise it is the reason for failure.
- * Throw [AccountSignInException] on failure; throw out as usual if cancelled. Returns the changed API Key.
+ * Go through OpenRouter login: open local callback → [openBrowser] Open the authorization page → wait for callback → change key.
+ * After completing the key change step (at most [finishTimeoutMs]]), the resulting webpage is returned to the browser: [page] Receiving a null is a success; otherwise, it is the reason for failure.
+ * Failure throw [AccountSignInException]; Cancel and throw it out as usual. Returns the API Key to which it was replaced.
  */
 suspend fun signInWithOpenRouter(
     auth: OpenRouterAuth,

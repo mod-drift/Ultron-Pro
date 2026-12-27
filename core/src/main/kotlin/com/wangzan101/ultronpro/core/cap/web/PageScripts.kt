@@ -10,58 +10,58 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 
 /**
- * The call of `ultronpro.*` in the page script (web_script) is handed over to the entrance of ULTRON-PRO. The port only transmits calls:
- * Each call is handed over to [call] as is, and the return value (`{ok, value}` or `{ok:false, error, message}`) is handed back to the script as is.
- * The page page call (query, queryAll, text) returns `{ok:true, read:{…}}`: Parameters have been verified, counted, read in the world by the port.
+ * The call to `ultronpro.*` in the page script (web_script) is handed over to the ULTRON-PRO entry point. Ports only handle sending messages:
+ * Each call is passed to [[call], and the return value (`{ok, value}` or [`{ok:false, error, message}`) is returned to the script.
+ * Page read calls (query, queryAll, text) return `{ok:true, read:{…}}`: parameters have been validated and counted, and the port reads it in the read world.
  */
 interface ScriptBridge {
-    /** Throw [ScriptAbort] to end the entire script (exceeded the upper limit, required confirmation, stopped by the guard, and the page was handed over to the user). */
+    /** Throw [ScriptAbort] to end the entire script (limit exceeded, need confirmation, stopped by guard, page handed over to user). */
     suspend fun call(op: String, args: JsonObject): JsonObject
-    /** `ultronpro.log`: No waiting for reply. */
+    /** `ultronpro.log`: No waiting for a reply. */
     fun log(text: String)
 }
 
 class ScriptAbort(val error: String, message: String) : Exception(message)
 
 sealed interface ScriptRun {
-    /** Finished running; [valueJson] is the JSON of the return value (no return value is null). */
+    /** Finished; [valueJson] is the JSON of the return value (no return value is null). */
     data class Done(val valueJson: String?) : ScriptRun
-    /** The whole page jumps away and the script stops here. */
+    /** Skip the entire page, and the script stops here. */
     data object Navigated : ScriptRun
-    /** [error]:script_error | timeout | devtools_unavailable | no_tab_open, or the error code of [ScriptAbort]. [line] is the line number in the script (starting from 1). */
+    /** [error]:script_error | timeout | devtools_unavailable | no_tab_open, or error code for [ScriptAbort]. [line] is the line number in the script (starting from 1). */
     data class Failed(val error: String, val message: String, val line: Int? = null) : ScriptRun
 }
 
-/** A call to `ultronpro.*` in the page script. [id] is 0 indicating unequal reply (log). */
+/** One call to `ultronpro.*` in the page script. [id] 0 indicates unequal replies (log). */
 data class ScriptCall(val id: Int, val op: String, val args: JsonObject)
 
 /**
- * How to use page scripts: The model code cannot get any page objects (by structure, not by disabling the list).
- * - Script world: a new world of isolation, with pre-scripts doing two things -- using the pre-deposited AsyncFunction to compile model codes to get the world to its global object
- * (Including prototype chain) All names are covered as parameters, passed as undefined, and only [ALLOWED_GLOBALS] is allowed (pure ECMAScript built-in, cannot touch DOM);
- * Then block the ways to run strings as code and get global objects (Function constructor family, eval, call stack API). The only model code that can be used is `ultronpro`,
- * Each call of `ultronpro` is a JSON message sent to ULTRON-PRO, and what is returned is only JSON.
- * - Read the world: another isolated world, only installed with a fixed [READER] (written by ULTRON-PRO itself), read the DOM according to the verified parameters, and return pure data (coded values such as passwords);
- * The model code is not in the same world as it and cannot get any objects in its hands.
+ * Page script approach: Model code cannot obtain any page objects (by construction, without relying on disable lists).
+ * - Script World: A new isolated world, where the pretext script does only two things—compile model code using pre-stored AsyncFunction to place the world's global object
+ *   (Including prototype chains) All names are masked as parameters and passed undefined, only allowing [ALLOWED_GLOBALS] (pure ECMAScript built-in, does not touch DOM);
+ *   Then block the path that can run strings like code and access global objects (Function constructor family, eval, call stack API). The model code can only be used with `ultronpro`,
+ *   Every call to `ultronpro` is a JSON message sent to ULTRON-PRO, and the return is just JSON.
+ * - Read world: Another isolated world, only installed fixed [READER] (written by ULTRON-PRO), read DOM according to validated parameters, return pure data (coded for passwords and similar values);
+ *   The model code and it are not in the same world, and you can't get any objects in its hands.
  */
 object PageScriptProtocol {
     const val SOURCE_URL = "ultronpro-script.js"
     const val PRELUDE_URL = "ultronpro-prelude.js"
-    /** The upper limit (milliseconds) of a single ultronpro.wait. */
+    /** Upper limit (milliseconds) for a single ultronpro.wait. */
     const val MAX_WAIT_MS = 10_000
     const val WORLD_PREFIX = "ultronpro-script-"
     const val READER_WORLD_PREFIX = "ultronpro-reader-"
-    /** What the script gets when it reads the value of an input box such as a password (the same as the coding of the running record). */
+    /** What the script gets when reading the value of a password input box (matching the coding of the runtime record). */
     const val SECRET_MASK = "***"
 
     /**
-     * Input box that does not read the value: the same rule as the page screen reading script (page.js) - password box, hidden field,
-     * and autocomplete marked password and bank card. The verification code box (one-time-code) reads as usual: the verification code is meant for ULTRON-PRO to see and fill in.
+     * Input box without reading values: same rules as the page screen reading script (page.js) — password box, hidden fields,
+     * and autocomplete labels labeled with passwords and bank cards. The one-time code box reads the value as usual: the verification code is meant to be seen and entered by ULTRON-PRO.
      */
     val SECRET_AUTOCOMPLETE = listOf("current-password", "new-password", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year")
     val SECRET_INPUT_TYPES = listOf("password", "hidden")
 
-    /** Global names that can be used in model code: only the values and functions of ECMAScript itself, none of which can pass to the DOM or global objects. */
+    /** Global names usable in model code: only the values and functions of ECMAScript itself; none can access the DOM or global objects. */
     val ALLOWED_GLOBALS = listOf(
         "undefined", "NaN", "Infinity", "Object", "Array", "Number", "Boolean", "String", "Symbol", "BigInt", "Date", "RegExp", "Promise",
         "Map", "Set", "WeakMap", "WeakSet", "WeakRef", "JSON", "Math", "Intl", "Reflect", "Proxy",
@@ -71,7 +71,7 @@ object PageScriptProtocol {
         "parseInt", "parseFloat", "isNaN", "isFinite", "encodeURI", "encodeURIComponent", "decodeURI", "decodeURIComponent", "Iterator",
     )
 
-    /** Cannot be used as a parameter name (a reserved word in strict mode); eval is additionally blocked. */
+    /** cannot be used as reserved words in the parameter name (strict mode); eval is also blocked. */
     internal val RESERVED = listOf(
         "eval", "arguments", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum",
         "export", "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return", "super",
@@ -79,7 +79,7 @@ object PageScriptProtocol {
         "interface", "package", "private", "protected", "public", "await", "async", "ultronpro",
     )
 
-    /** The model code is in front of the 1 line, and there are several lines of the code that are compiled (`(async function anonymous(…`, `) {`, `'use strict';`, `return (async () => {`). */
+    /** Before line 1 of the model code, there are a few more lines of the compiled source code (`(async function anonymous(…`, [`) {`, [`'use strict';`, [`return (async () => {`). */
     private const val LINE_OFFSET = 4
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -87,9 +87,9 @@ object PageScriptProtocol {
     private fun js(v: List<String>): String = v.joinToString(",", "[", "]") { JsonPrimitive(it).toString() }
 
     /**
-     * Install the pre-script into the script world: save the originals to be used, block the way to run strings as code, figure out the names to be masked, and define `__ultronproRun`.
-     * Each ultronpro call is put into the outbox with a number. Kotlin always hangs a [TAKE] (it will be handed back until the next one), and the result is returned with `__ultronproSettle(id, r)`;
-     * `__ultronproEnd()` causes subsequent calls to fail and the pending [TAKE] returns null. Binding without DevTools: Binding requires opening Runtime, and the debugger will be visible on the page when it is opened.
+     * Prerequisite scripts loaded into the script world: save the original files you need, block the path where strings are used as code, calculate the names to be obscured, and define `__ultronproRun`.
+     * Each ultronpro call is numbered and placed in the outbox, and Kotlin always holds a [TAKE] (which is returned at the next one), resulting in a return with `__ultronproSettle(id, r)`;
+     * `__ultronproEnd()` causes all subsequent calls to fail, and the pending [TAKE] returns to null. No need for DevTools binding: to bind to open the Runtime, open its page to see the debugger.
      */
     val PRELUDE: String = """
 (() => {
@@ -100,7 +100,7 @@ object PageScriptProtocol {
   const stringify = JSON.stringify, apply = Reflect.apply, timer = G.setTimeout, freeze = O.freeze;
   const fixed = (o, k, v) => { try { O.defineProperty(o, k, { value: v, writable: false, enumerable: false, configurable: false }); } catch (e) {} };
   const unavailable = function () { throw new TypeError('not available in web_script: the script has no access to the page; use ultronpro.*'); };
-  // Run string as code (run in the global sphere, get a global object), call the stack API (take a function and this)
+  // \u628a\u5b57\u7b26\u4e32\u5f53\u4ee3\u7801\u8dd1(\u4f1a\u5728\u5168\u5c40\u4f5c\u7528\u57df\u91cc\u8dd1,\u62ff\u5f97\u5230\u5168\u5c40\u5bf9\u8c61)\u3001\u8c03\u7528\u6808 API(\u62ff\u5f97\u5230\u51fd\u6570\u548c this)
   for (const f of [function () {}, async function () {}, function* () {}, async function* () {}]) fixed(O.getPrototypeOf(f), 'constructor', unavailable);
   fixed(G, 'eval', unavailable);
   fixed(G, 'Function', unavailable);
@@ -108,7 +108,7 @@ object PageScriptProtocol {
 
   const pending = new Map();
   let seq = 0, ended = false;
-  // Outbox: Kotlin hanged __ultronproTake Waiting in takers One to hand over
+  // \u53d1\u4ef6\u7bb1:Kotlin \u6302\u7740\u7684 __ultronproTake \u7b49\u5728 takers \u91cc,\u6765\u4e00\u6761\u4ea4\u4e00\u6761
   const outbox = [], takers = [];
   const post = (s) => { const t = takers.shift(); if (t) t(s); else outbox.push(s); };
   fixed(G, '__ultronproTake', () => new Promise((r) => {
@@ -156,7 +156,7 @@ object PageScriptProtocol {
     log: (...xs) => { if (!ended) post(stringify({ id: 0, op: 'log', args: { text: xs.map(str).join(' ') } })); },
   });
 
-  // Every name on the world's global object (with a prototype chain) is covered, only the pure ECMAScript is built in
+  // \u8fd9\u4e2a\u4e16\u754c\u5168\u5c40\u5bf9\u8c61\u4e0a(\u542b\u539f\u578b\u94fe)\u7684\u6bcf\u4e2a\u540d\u5b57\u90fd\u906e\u4f4f,\u53ea\u653e\u884c\u7eaf ECMAScript \u5185\u7f6e
   const ALLOWED = new Set(${js(ALLOWED_GLOBALS)});
   const RESERVED = new Set(${js(RESERVED)});
   const names = new Set(['globalThis', 'window', 'self', 'document', 'location', 'top', 'parent', 'frames', 'opener']);
@@ -167,7 +167,7 @@ object PageScriptProtocol {
   const shadow = [...names];
   const blanks = shadow.map(() => undefined);
   fixed(G, '__ultronproRun', (code) => {
-    // model code in the inner layer of arrow function: it says that the name (even the same name as the masked name) is in its own domain and does not conflict with parameters
+    // \u6a21\u578b\u4ee3\u7801\u653e\u5728\u91cc\u5c42\u7684\u7bad\u5934\u51fd\u6570\u91cc:\u5b83\u58f0\u660e\u7684\u540d\u5b57(\u54ea\u6015\u548c\u906e\u4f4f\u7684\u540c\u540d)\u5728\u81ea\u5df1\u7684\u4f5c\u7528\u57df\u91cc,\u4e0d\u548c\u53c2\u6570\u51b2\u7a81
     const fn = new AsyncFunction(...shadow, 'ultronpro', "'use strict';\nreturn (async () => {\n" + code + '\n})();\n//# sourceURL=$SOURCE_URL');
     return apply(fn, undefined, [...blanks, ultronpro]).then((r) => (r === undefined ? null : stringify(r)));
   });
@@ -175,20 +175,20 @@ object PageScriptProtocol {
 //# sourceURL=$PRELUDE_URL
 """.trimStart()
 
-    /** Expressions for running model code (evaluated in the script world, etc. Promise). */
+    /** Run expressions in the model code (evaluate in the script world, such as Promises). */
     fun run(code: String): String = "globalThis.__ultronproRun(${JsonPrimitive(code)})"
 
     /**
-     * There is no import allowed in the model code (check lexically, block if it appears outside of strings, comments, and regular expressions): dynamic import runs the module in the global scope and gets the global object.
-     * Returns the problem description, if there is no problem, it will be null.
+     * No import is allowed in the model code (lexical checks, block anything outside strings, comments, and regexes): dynamic import runs modules within the global scope to obtain global objects.
+     * Returns the problem description, no problem is null.
      */
     fun codeProblem(code: String): String? =
         if (JsSource.usesImport(code)) "import is not available in page scripts (write the word only inside strings or comments)" else null
 
     /**
-     * Read the fixed reader in the world: press `{mode, selector, fields, limit, maxChars}` to read the DOM and only return pure data.
-     * mode: one (the first), all (list and total), count (number), text (the combined visible text), has (whether there is the word [selector] in the page text).
-     * Values such as passwords are coded with the value attribute, but the on* attribute is not given.
+     * Read a fixed reader in the world: Press `{mode, selector, fields, limit, maxChars}` to read the DOM, returning only pure data.
+     * mode: one (first), all (list and total), count (count), text (visible text combined), has (whether the page text contains the [selector] segment).
+     * Password-type values and value attributes are coded; on* attributes are not provided.
      */
     val READER: String = """
 (() => {
@@ -246,12 +246,12 @@ object PageScriptProtocol {
 })();
 """.trimStart()
 
-    /** An expression read according to [spec] in the reading world. */
+    /** Expressions read in the reading world according to [spec]. */
     fun read(spec: JsonObject): String = "globalThis.__ultronproRead($spec)"
 
     /**
-     * Bottom line: When the script still issues a request, there will be a model script or a pre-script in the call stack of `Network.requestWillBeSent`.
-     * View the entire stack (including the asynchronous parent chain).
+     * Catch: When a request is still made, the `Network.requestWillBeSent` initiation call stack will contain model scripts or preface scripts.
+     * View the entire stack (including asynchronous parent chains).
      */
     fun requestFromScript(params: JsonObject): Boolean {
         var stack = (params["initiator"] as? JsonObject)?.get("stack") as? JsonObject
@@ -264,16 +264,16 @@ object PageScriptProtocol {
         return false
     }
 
-    /** Bottom line: When the script is running and there is no ultronpro action in progress, the main frame will jump - if it is not caused by the ultronpro action, it will be blocked. */
+    /** Catch: When the script is running and there are no UltronPro actions, the main frame must jump—if not caused by UltronPro's actions, all must be blocked. */
     fun navigationOutsideAction(params: JsonObject, mainFrameId: String, inAction: Boolean): Boolean =
         !inAction && (params["frameId"] as? JsonPrimitive)?.contentOrNull == mainFrameId
 
     private val SCRIPT_URLS = setOf(SOURCE_URL, PRELUDE_URL)
 
-    /** Get the expression of the next message in the outbox (evaluate in the script world, wait for Promise; return null after closing). */
+    /** Retrieve the expression of the next message in the outbox (evaluate in the script world, waiting for Promise; After finishing, return null). */
     const val TAKE = "globalThis.__ultronproTake()"
 
-    /** A message in the outbox; null if not a valid call. */
+    /** A message in the outbox; Non-valid call is null. */
     fun parseCall(payload: String): ScriptCall? {
         val o = runCatching { json.parseToJsonElement(payload).jsonObject }.getOrNull() ?: return null
         val id = (o["id"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it >= 0 } ?: return null
@@ -282,7 +282,7 @@ object PageScriptProtocol {
         return ScriptCall(id, op, args)
     }
 
-    /** Returns the result of the [id]th call. The result is a JSON object literal, directly embedded in the expression. */
+    /** Returns the result of the [id] call. The result is a literal JSON object, directly embedded into the expression. */
     fun settle(id: Int, result: JsonObject): String = "globalThis.__ultronproSettle && globalThis.__ultronproSettle($id, $result)"
 
     const val END = "globalThis.__ultronproEnd && globalThis.__ultronproEnd()"
@@ -290,8 +290,8 @@ object PageScriptProtocol {
     private val STACK_LINE = Regex(Regex.escape(SOURCE_URL) + ":(\\d+):\\d+")
 
     /**
-     * exceptionDetails of `Runtime.evaluate` → (description, line number in script). The line number takes the position of the model script in the call stack and converts it to the line number written by the model (starting from 1);
-     * Syntax error: There is no such stack, and the line number is not reported.
+     * `Runtime.evaluate` exceptionDetails → (description, line number in the script). Line numbers are taken from the position of the model script in the stack, converted to the line written by the model (starting from 1);
+     * Syntax errors do not include such stacks, do not report line numbers.
      */
     fun error(details: JsonObject): Pair<String, Int?> {
         val exception = details["exception"] as? JsonObject

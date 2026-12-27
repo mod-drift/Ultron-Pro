@@ -28,8 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The icon of a small application (shared by cards in sidebars, list pages, and conversations): If the current version has icon.png, use it. If not, it will be the first word of the name on a black background (white background in dark mode).
- * The icon is read in the background; [version] changes (a new version is saved) and re-read.
+ * The icon of a small application (shared by cards in sidebars, list pages, and conversations): If the current version has icon.png, use it. If not, it will be the first letter of the name on a black background (white background in dark mode).
+ * The icon is read in the background; [version] has changed (a new version has been saved) and is read again.
  */
 @Composable
 fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modifier = Modifier) {
@@ -46,5 +46,5 @@ fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modi
     }
 }
 
-/** The default size of the icons in the list page and sidebar. */
+/** The default size of icons in list pages and sidebars. */
 val MiniAppIconSize = 44.dp

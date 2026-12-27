@@ -15,9 +15,9 @@ import com.wangzan101.ultronpro.settings.ModelChoice
 import kotlinx.coroutines.withContext
 
 /**
- * Create a new text frontend for conversation [conversationId] based on the model in the current settings (the same one is used for the chat page and external entrance); it is null when there is no model.
- * A new one is created for each round (reply, report), so if the model is changed in the settings, the new one will be used in the next sentence.
- * [via] is which other AI the user is speaking through at the moment (external entry); it is null when speaking in ULTRON-PRO.
+ * Create a new text forefront for the conversation [conversationId] in the current settings (use the same chat page and external entrance); Null when no model is assigned.
+ * Each round (reply, report) is created anew, so the model is changed in the settings, and the next sentence uses the new one.
+ * [via] is which other AI the user is speaking through at this moment (external entrance); In ULTRON-PRO, it is null.
  */
 fun textDeskBrain(app: UltronProApp, conversationId: String, mainOverride: ModelChoice?, via: String? = null): DeskBrain? {
     val session = ModelSession.of(conversationId)
@@ -28,12 +28,12 @@ fun textDeskBrain(app: UltronProApp, conversationId: String, mainOverride: Model
         DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec),
         background = app.desks.background(conversationId),
         log = { UltronProLog.w("UltronProDesk", it) },
-        // "Speech promised, but no work" check with light-weight models, and no time for the front desk
+        // For inspections where you promised but didn't start working, use a lightweight model; if not available, use the front desk's own
         judge = app.tasks.modelSnapshot(app, session, mainOverride).oneShotLight ?: model,
     )
 }
 
-/** The new dialogue received at the front desk will not be titled through the task, just press the first sentence to start it once; the lightweight model is first, the main model is the bottom, and the usage is recorded on this dialogue. */
+/** New dialogues accepted at the front desk are titled without going through the quest side; start once by the first sentence; Lightweight models come first, main models come as backup, and usage is recorded in this conversation. */
 suspend fun titleDeskConversation(app: UltronProApp, conversationId: String, first: String) {
     val conversations = app.conversations
     withContext(conversations.meter(conversationId)) {

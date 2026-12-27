@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /**
- * Read aloud backup chain and key pool rotation: use the chain head first for each synthesis, if it fails, [VoiceFailover] will decide whether to change to the next one; each model uses its own account
- * Key pool ([VoiceAccountResolver.withPooledKey]). Use your own default timbre for backup (the timbre in the request is selected for the chain head, and most others will not recognize it),
- *Use according to the speed of speaking. Streaming reading only changes before the voice is handed over. Once the broadcast has started, an error will be reported as usual. It will not change the voice and continue reading after a sentence.
+ * Read aloud backup chain and key pool rotation: use the chain head first for each synthesis. If it fails, [VoiceFailover] will decide whether to change to the next one; each model uses its own account
+ * KeyPool([VoiceAccountResolver.withPooledKey]). Use your own default timbre for backup (the timbre in the request is chosen for the chain head, and most others will not recognize it),
+ * Use the speed of speaking. Streaming reading only changes before the voice is handed over. Once the broadcast has started, an error will be reported as usual. It will not change the voice and continue reading after a sentence.
  */
 internal class FallbackTtsModel(
     private val chain: List<VoiceModelRef>,
@@ -25,7 +25,7 @@ internal class FallbackTtsModel(
     override val name: String get() = head.name
     override val capabilities: TtsCapabilities get() = head.capabilities
 
-    /** The model is being built and the key is being kept: the system engine, the HTTP client, does not have to be rebuilt in every sentence. */
+    /** The built model is kept according to "number + which key": the system engine and HTTP client do not need to be rebuilt every sentence. */
     private val built = mutableMapOf<Pair<Int, String>, TtsModel>()
 
     @Synchronized
@@ -44,7 +44,7 @@ internal class FallbackTtsModel(
             accounts.withPooledKey(resolved) { keyed -> modelFor(index, keyed).synthesize(request.forIndex(index)) }
         }
 
-    /** It is [StreamingTtsModel] only when the chain head can be synthesized and played at the same time; if the backup cannot be streamed, the entire segment can be synthesized and handed over as a complete audio. */
+    /** It is [StreamingTtsModel] only when the chain head can be synthesized and played at the same time; if the backup cannot be streamed, the entire segment should be synthesized and handed over as a complete audio. */
     fun streamAudio(request: TtsRequest): Flow<TtsAudioPart> = flow {
         var started = false
         VoiceFailover.run(chain, ::resolveAt, mayContinue = { !started }) { resolved, index ->
@@ -67,7 +67,7 @@ internal class FallbackTtsModel(
     }
 
     companion object {
-        /** If the chain head can be streamed, it will be given a streamed shell, otherwise it will be ordinary. */
+        /** If the chain head can be flow-type, it will have a flow-type shell, otherwise it will be ordinary. */
         fun of(
             chain: List<VoiceModelRef>,
             first: ResolvedVoiceModel,

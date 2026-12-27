@@ -11,8 +11,8 @@ import java.util.Base64
 
 /**
  * An AI connected with a token.
- * [name] is the name reported by itself (clientInfo of MCP handshake, X-ULTRON-PRO-Client of command line, removing the version number), if not reported, it will be empty;
- * [kind] says what kind of token it is using, and determines whether it can be removed individually; [source] is where the token sent to it was copied from (connection instructions, request headers, configuration, command line).
+ * [name] is the name it reports itself (clientInfo for MCP handshake, X-ULTRON-PRO-CLIENT for the command line, version number removed), and if not reported, it is empty;
+ * [kind] Specify which token it uses to decide whether it can be removed individually; [source] is where the token sent to it was copied from at the time (connection description, request header, configuration, command line).
  */
 data class TokenClientInfo(
     val id: String, val name: String, val via: RemoteTransport, val firstAt: Long, val lastAt: Long,
@@ -20,20 +20,20 @@ data class TokenClientInfo(
 )
 
 enum class TokenKind {
-    /** Your own token: Copy the connection description, request header, and configuration sent, one for each AI. If you remove it, it will become invalid. */
+    /** Your own token: copy the connection description, request header, and configuration issue, one AI per token; remove it and it becomes void. */
     Own,
-    /** The access token that was shared by everyone before; if you remove it, replace it and disconnect it with it. */
+    /** The access token everyone used to share; Remove it and replace it; disconnect it together with it. */
     Shared,
-    /** Via USB (token loopbacked by the local machine), it will be disconnected when unplugging the cable and will not be removed here. */
+    /** For USB (the local loopback token), unplugging the cable will cause disconnection, not removed here. */
     Usb,
 }
 
 /**
- * The AI that comes in with a token (not authorized by the web version of AI) "Lets AI follow the ULTRON-PRO page and remove each one separately."
- * Each time you copy the connection description, request header value, MCP configuration, and command line token, [issue] a new token (only the summary is saved): the one connected with it is an AI,
- * When you use it for the first time, write down the name it reports and which route it takes. Removing it will invalidate the token. After copying the unused token [UNUSED_MS], it will become invalid, so that the invisible token will not remain valid.
- * Previously shared access tokens and tokens connected via USB are listed one by name.
- * The name is reported by the other party. It is only used to identify who it is and does not participate in authentication. It takes ten minutes to write to the disk, and the list on the interface is updated every time.
+ * AIs connected with tokens (not authorization from the web version of AI) are listed on the "Let AI use ULTRON-PRO" page, and each can be removed individually.
+ * Each time I copy the connection description, request header values, MCP configuration, and command line token, [issue] a new token (only the summary is stored): the one who connects with it is an AI,
+ * The first time you use it, note its name and the route it takes; removing it invalidates the token. After copying an unused token [UNUSED_MS], it becomes invalid, preventing invisible tokens from remaining valid.
+ * Previously, shared access tokens and USB tokens connected to each link were listed by name.
+ * The names were given by the other party themselves, only to help people recognize who they were, and did not participate in the authenticity of the certificate. Write the disk every ten minutes after use, and the list on the interface updates each time.
  */
 class TokenClients(
     private val load: () -> String? = { null },
@@ -50,12 +50,12 @@ class TokenClients(
     private val map = LinkedHashMap<String, Entry>()
     private var lastSaved = 0L
     private val mutable = MutableStateFlow<List<TokenClientInfo>>(emptyList())
-    /** Those that have been in the past (tokens that have been sent out and have not been used are not listed), the most recently used ones are listed first. */
+    /** Tokens that have been inbound (tokens issued but unused are not listed), and those recently used are listed first. */
     val clients: StateFlow<List<TokenClientInfo>> = mutable.asStateFlow()
 
     init {
         runCatching { load()?.let { json.decodeFromString<Stored>(it) } }.getOrNull()?.clients?.forEach { e ->
-            // The previous version only recorded the shared token and USB by name, please add the number and type.
+            // In the previous version, only shared tokens and USB were recorded by name, with the numbers and types added
             val kind = e.kind.ifEmpty { if (e.via == RemoteTransport.Usb.name) TokenKind.Usb.name else TokenKind.Shared.name }
             val id = e.id.ifEmpty { keyOf(kind, e.name) }
             map[id] = e.copy(id = id, kind = kind)
@@ -63,10 +63,10 @@ class TokenClients(
         publish()
     }
 
-    /** A new token, not counting yet: [issue] when copied out. */
+    /** A new token, which doesn't count: copy it out and then [issue]. */
     fun newToken(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
 
-    /** Write down the copied token, it will be usable from now on; where [source] was copied from. */
+    /** Record the copied token; from now on, it will be usable; [source] is copied from. */
     @Synchronized fun issue(token: String, source: String) {
         val now = clock()
         prune(now)
@@ -75,17 +75,17 @@ class TokenClients(
         persist(now)
     }
 
-    /** Which AI does this token belong to (its number)? It is null if it is not an issued token, or it has been removed and no one has used it. */
+    /** Which AI is this token (its number); If the token is not issued, or has been removed, unused, or expired, it is null. */
     @Synchronized fun grantFor(token: String): String? {
         val now = clock()
         val h = hash(token)
-        // One by one, not just one by one
+        // Compare each one one without losing the chance to match first
         var found: String? = null
         for (e in map.values) if (e.hash != null && RemoteAccess.same(e.hash, h) && !expired(e, now)) found = e.id
         return found
     }
 
-    /** Remember one thing: If you come with your own token, press [grant] to remember it (even if you don’t know the name yet); if you use a shared token or USB, you must have a name. */
+    /** Record a note: Use your own token to press [grant] to record (even if you don't know the name yet); Shared tokens and USB devices must be remembered only if they have a name. */
     @Synchronized fun seen(rawName: String?, via: RemoteTransport, grant: String? = null, usb: Boolean = false) {
         val name = normalize(rawName)
         val now = clock()
@@ -97,17 +97,17 @@ class TokenClients(
             it.copy(name = name.ifEmpty { it.name }, via = via.name, firstAt = it.firstAt ?: now, lastAt = now)
         }
         map[id] = next
-        // First time, change of name or route; just another 10 minutes
+        // First-time visitors, those who have changed names or routes, and store immediately; I just saved it every ten minutes after another use
         if (old?.lastAt == null || old.via != via.name || old.name != next.name || now - lastSaved > SAVE_EVERY_MS) persist(now) else publish()
     }
 
-    /** Single removal: Its token is invalidated on the spot. For shared tokens, the caller replaces the token and then [clearShared]. */
+    /** Single removal: its token is invalidated on the spot. For shared tokens, the caller must replace the token and then [clearShared]. */
     @Synchronized fun remove(id: String): Boolean {
         if (map.remove(id) == null) return false
         persist(clock()); return true
     }
 
-    /** The shared access token has been replaced: all connections using it are disconnected and no longer listed. */
+    /** Replaced the shared access token: all connections with it were disconnected and no longer listed. */
     @Synchronized fun clearShared() {
         if (map.entries.removeAll { it.value.kind == TokenKind.Shared.name }) persist(clock())
     }
@@ -116,7 +116,7 @@ class TokenClients(
 
     private fun prune(now: Long) {
         map.entries.removeAll { expired(it.value, now) }
-        // I've done it many times, but it's not used. I've only left the latest
+        // I have copied many times but no one uses them, so I only keep the most recent ones
         val unused = map.values.filter { it.hash != null && it.lastAt == null }.sortedBy { it.createdAt }
         unused.take((unused.size - MAX_UNUSED + 1).coerceAtLeast(0)).forEach { map.remove(it.id) }
     }
@@ -137,11 +137,11 @@ class TokenClients(
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
         private const val SAVE_EVERY_MS = 10 * 60_000L
-        /** The copied token will become invalid after a period of time when no one uses it. */
+        /** How long after a copied token is unused becomes invalid. */
         const val UNUSED_MS = 7 * 24 * 60 * 60_000L
         private const val MAX_UNUSED = 50
 
-        /** Copied from: connection description, request header value, MCP configuration, command line. */
+        /** Where it was copied from: connection description, request header values, MCP configuration, command line. */
         const val FROM_MESSAGE = "message"
         const val FROM_HEADER = "header"
         const val FROM_CONFIG = "config"
@@ -152,7 +152,7 @@ class TokenClients(
         private fun hash(token: String): String =
             Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8)))
 
-        /** The term "claude-code/2.1" "ultronpro-cli/0.1.62" removes the version number; the name is up to the limit and is not reported as empty. */
+        /** Versions like "claude-code/2.1" and "ultronpro-cli/0.1.62" are omitted; There is a limit to the length of a name; if not reported, it is empty. */
         fun normalize(raw: String?): String = raw?.trim()?.substringBefore('/')?.trim()?.take(64).orEmpty()
     }
 }

@@ -6,11 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The mission was conducted by mobile phone, a built-in assistant, but did not raise his hand while running: the dialogue page was set at the end of the question and answer cycle with a line "Go set."
- * Web page and file tasks will not encounter this. Created by [com.wangzan101.ultronpro.cap.phone.PhoneServices], the task is shared with the conversation page.
+ * Tasks are required on a phone, but the built-in assistant doesn't raise a hand while running: the chat page has a line saying "Go to settings" below that Q&A.
+ * Webpage and file-type tasks won't be encountered here. Create one by [com.wangzan101.ultronpro.cap.phone.PhoneServices], and the task is shared with the dialog page.
  */
 class PhoneSetupPrompt(context: Context) {
-    /** The run where the phone is found to be not ready: the conversation it is in, and (when the running record can be opened) its number; the conversation page will hang the prompt under that wheel accordingly. */
+    /** The last run when the phone was not ready: the conversation it was in and its number (when the run record was open); The conversation page then hangs the prompt below that round. */
     data class Need(val conversationId: String?, val runId: String?)
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -26,7 +26,7 @@ class PhoneSetupPrompt(context: Context) {
         _needed.value = null
     }
 
-    /** Auto-induction when first opened; no automatic entry after reading (completed or "later" ordered). */
+    /** Boot automatically enters the first time it is opened; After viewing (or clicking "Later"), it will no longer enter automatically. */
     fun guideSeen(): Boolean = prefs.getBoolean(SEEN, false)
 
     fun markGuideSeen() {

@@ -18,19 +18,19 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * The model is changed to the only entrance set by ULTRON-PRO (App implementation, the core only recognizes these keys).
+ * The model modifies ULTRON-PRO as the only entry point set by itself (implemented by the app, with the core only recognizing these keys).
  *
- * What can be changed by App: ** model and Key, and delete data without giving ** -- the former is the same as changing models into their own heads, spending user money, and then making them more expensive
- *The latter is irreversible. All given are reversible preference items.
+ * What can be changed is up to the app: **model and key, no data deletion** — the former means the model loses its own brain and spends the user's money,
+ * The latter cannot be reversed. All given are reversible preference terms.
  */
 interface SelfConfig {
-    /** Which items can be changed now and what are their respective values. */
+    /** Which items can be changed now, and what values each can be changed. */
     fun options(): List<Option>
 
-    /** Change one item; [value] must be in [Option.choices]. Returns null if successful, otherwise a reason. */
+    /** Change one item; [value] must be in [Option.choices]. Successfully returned null; otherwise, it is a reason. */
     fun set(key: String, value: String): String?
 
-    /** A setting; [label] is the name that people can see, [value] is the current value, [choices] is several optional values (empty means free text). */
+    /** One setup; [label] is the name for viewing, [value] is the current value, and [choices] are optional values (empty ones represent free text). */
     data class Option(val key: String, val label: String, val value: String, val choices: List<String> = emptyList())
 }
 
@@ -40,10 +40,10 @@ const val SETTINGS_SET = "settings_set"
 private fun port(ctx: ToolContext): SelfConfig =
     ctx.config.selfConfig ?: error("settings tools are not offered in this run")
 
-/** Lists the settings of ULTRON-PRO that you can change: keys, visible names, current values, and optional values. Read only. */
+/** List the settings ULTRON-PRO can change yourself: key, name for reference, current value, optional values. Read-only. */
 internal object SettingsList : AgentTool {
     override val verb = Verb.SettingsList
-    override val label = "View Settings"
+    override val label = "View settings"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
 
@@ -63,12 +63,12 @@ internal object SettingsList : AgentTool {
     }
 }
 
-/** Change one of the settings of the ULTRON-PRO; both keys and values must be from [SettingsList]. */
+/** Change one of ULTRON-PRO's own settings; Keys and values must both come from [SettingsList]. */
 internal object SettingsSet : AgentTool {
     override val verb = Verb.SettingsSet
-    override val label = "Change Settings"
+    override val label = "and reset"
     override val risk = Risk.Write
-    /** Don’t move the screen: What is changed is ULTRON-PRO’s own settings, which has nothing to do with the screen of the current task. */
+    /** Fixed screen: This is ULTRON-PRO's own settings, unrelated to the current task's screen. */
     override val offScreen = true
 
     override fun available(ctx: ToolContext) = ctx.config.selfConfig != null

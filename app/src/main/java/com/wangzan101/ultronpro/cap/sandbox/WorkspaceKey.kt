@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.cap.sandbox
 
 /**
- * Sandbox workspace identification: either belongs to a single conversation ([Conversation]) or to the entire project ([Project]).
+ * Sandbox workspace identifier: either belongs to a single dialog ([Conversation]) or to the entire project ([Project]).
  *
- * Dialogs and built-in fixed workspaces (`self-check`, `mcp-settings`) continue to use the original ID as the transmission identifier ([wire]),
- * The host directory is `c-<id>` (or `h-<hash>`); the project workspace uses `p:<id>` as the transfer identifier, and the host directory is `p-<id>`.
- * The legal conversation number does not contain `:`, and the two will not conflict in the disk directory and serialization key.
+ * Conversations and built-in fixed workspaces ([`self-check`, [`mcp-settings`) use the original ID as the transfer identifier ([wire]),
+ * The host directory is `c-<id>` (or `h-<hash>`); The project workspace uses `p:<id>` as the transport identifier, and the host directory is `p-<id>`.
+ * Valid conversation numbers do not include `:`, and the two do not conflict names on disk directories or serialization keys.
  */
 sealed interface WorkspaceKey {
     val wire: String
@@ -26,7 +26,7 @@ sealed interface WorkspaceKey {
         private const val PROJECT_PREFIX = "p:"
         private val PROJECT_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
-        /** The way to write the project number: only use letters, numbers, `-`, `_`, no more than 64 characters; it is also the directory name of the project workspace, without `:` and path separators. */
+        /** Item number usage: use only letters, numbers, `-`, [`_`], no more than 64 characters; Also the directory name of the project workspace, without `:` and path separators. */
         fun isValidProjectId(id: String?): Boolean = id != null && PROJECT_ID.matches(id)
 
         fun parse(wire: String): WorkspaceKey =

@@ -79,7 +79,7 @@ class GoogleDecisionModel(
     http: OkHttpClient = NetProxy.shared.client(),
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
     private val keySupplier: (() -> String?)? = null,
-    /** The result of each key is handed over to the key pool for accounting: if it is rejected (429/401/403), it will bring the HTTP status code, and if it is used successfully, it will be reported (see [KeyLedger]). */
+    /** Each key result is submitted to the key pool for accounting: rejected (429/401/403) with HTTP status code, and a successful notification (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint)
@@ -173,16 +173,16 @@ class GoogleDecisionModel(
         }
     }
 
-    /** Get one from the key pool for each request; if there is no access to the pool, use the one given during the construction. */
+    /** Each request is to take one key pool from the spot; If you don't have a pool, use the one given during construction. */
     private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: key
 
     /**
-     * HTTP failed according to Gemini: Invalid Key (Gemini responded to it by 400 + API_KEY_INVALID) and
-     * 401/403 also means authentication failure; 402 means quota; 429 means current limit. These three categories use a common [ModelError], and the key pool will be cooled down or exhausted accordingly, and replaced with the next one;
-     * The remaining 5xx etc. are still recorded as HTTP failures.
-     * 403 may also be saying that "this account is not working, it is not being used": it's not a question of Key, it's not working as a model as a conversation, as a search site
-     * [com.wangzan101.ultronpro.core.model.keyRejectionOf] Only exchange this one for it and do not keep accounts in the pool - the borrowed Gemini service provider key pool,
-     * Accounting will mark keys that can still be used for conversations and drawings as exhausted.
+     * HTTP failures are classified according to Gemini: invalid keys (Gemini responded to it with 400+ API_KEY_INVALID) and
+     * 401/403 also fails to verify the rights; 402 is the credit limit; 429 is the rate limit. These three types use the generic [ModelError], and the key pool cools down or exhausts one and swaps for another;
+     * The remaining 5xx and so on are still recorded as HTTP failures.
+     * 403 might also mean "this account can't use this model" (not activated, no permissions): that's not a key issue; just like with conversation or search grounding, you think the model can't be used.
+     * [com.wangzan101.ultronpro.core.model.keyRejectionOf] For this one, which is not recorded in the pool—borrowed Gemini service provider key pool,
+     * Accounting marks conversations and unused keys as exhausted.
      */
     private fun httpFailure(reply: ModelHttp.Reply): Exception = when {
         reply.status == 403 -> (ModelAccessErrors.of(reply.status, reply.body, modelName) as? ModelError.ModelNotAvailable) ?: ModelError.Auth()

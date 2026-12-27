@@ -44,8 +44,8 @@ class KeyPoolManager(
 
     private val _rejected = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
     /**
-     * Keys in each service provider pool that have been rejected by the upstream (401/403, marked [KeyStatus.Exhausted]) and no longer participate in rotation (service provider id → key),
-     * The interface will mark which one it is; the key in the current limit cooldown will come back by itself, not here.
+     * Keys in each provider's pool that have been rejected by upstream (401/403, marked with [KeyStatus.Exhausted]), no longer participate in rotation (provider ID → key),
+     * The interface will mark which weapon it is; The key in the cooldown will return on its own; it's not here.
      */
     val rejected: StateFlow<Map<String, Set<String>>> = _rejected.asStateFlow()
 
@@ -100,7 +100,7 @@ class KeyPoolManager(
             return
         }
         val previous = providerPools[providerId]
-        // The request is repeated and the same configuration is registered, and the pool cannot be rebuilt and the round of inquiries counted to zero.
+        // The same configuration is repeatedly registered upon request, and the pool cannot be rebuilt or the polling count reset to zero.
         if (previous?.keys?.map { it.key } == keys) return
         val existing = previous?.keys?.associateBy { it.key }.orEmpty()
         val entries = keys.map { k ->
@@ -170,8 +170,8 @@ class KeyPoolManager(
     }
 
     /**
-     * Pool-side processing after the upstream rejects the key (429/401/403): 429 is a temporary current limit, press [retryAfterMs] (or default) to cool down;
-     * 401/403 means that the key is invalid or blocked, marked [KeyStatus.Exhausted] and will not be resurrected, so that the bad key will not be polled again after each round of cooling period expires.
+     * Pool-side processing after upstream rejection keys (429/401/403): 429 is a temporary rate limit, cooled by [retryAfterMs] (or default);
+     * 401/403 means the key is invalid or blocked, marked [KeyStatus.Exhausted] and will not be revived, to prevent bad keys from being polled again after each cooldown period.
      */
     @Synchronized
     fun markRejected(providerId: String, key: String, status: Int, retryAfterMs: Long? = null) {
@@ -180,8 +180,8 @@ class KeyPoolManager(
     }
 
     /**
-     * This key has just been used successfully: the upstream recognized it. It was previously marked as rejected (401/403) or still cooling down. It will be restored to [KeyStatus.Active] to participate in the rotation again.
-     * When there is no key available in the pool, the request is dropped back to the marked one, and the "rejected" should not have been hung if it had been used.
+     * This key was just successfully used: upstream recognized it, previously marked as rejected (401/403) or still on cooldown, restored to [KeyStatus.Active] to rejoin the rotation.
+     * If there is no usable key in the pool, the request will return to the one that was marked; if successful, it should not still show "Rejected."
      */
     @Synchronized
     fun recordSuccess(providerId: String, key: String) {
@@ -195,7 +195,7 @@ class KeyPoolManager(
         if (wasRejected) publish()
     }
 
-    /** The key result of this pool is accounted for: if it is rejected, it will be cooled down or exhausted, and if it is used successfully, it will be restored to usable. All requests to the key pool are accounted for through it. */
+    /** The key result of this pool is recorded: if rejected, it is cooled or exhausted; if successful, it is restored as available. All requests through the key pool are recorded through it. */
     fun ledger(providerId: String): KeyLedger = object : KeyLedger {
         override fun rejected(key: String, retryAfterMs: Long?, status: Int) = markRejected(providerId, key, status, retryAfterMs)
         override fun accepted(key: String) = recordSuccess(providerId, key)
@@ -230,7 +230,7 @@ class KeyPoolManager(
         publish()
     }
 
-    /** Let the key under [providerId] that has been rejected by the upstream re-join the rotation: try again when it is its turn, and mark it back if it is rejected again. */
+    /** Allow the key that was rejected upstream in [providerId] to re-enter the rotation: try again when it's its turn, and if rejected, mark it back. */
     @Synchronized
     fun reactivate(providerId: String) {
         val pool = providerPools[providerId] ?: return
@@ -241,7 +241,7 @@ class KeyPoolManager(
         publish()
     }
 
-    /** Give the rejected keys in each pool to [rejected] subscribers; if they are the same as last time, they are not counted as an update. */
+    /** Give the rejected keys in each pool to subscribers of [rejected]; If it's the same as last time, it doesn't count as an update. */
     private fun publish() {
         _rejected.value = buildMap {
             providerPools.forEach { (id, pool) ->

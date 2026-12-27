@@ -14,19 +14,19 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Use xAI / Grok Subscriptions to login,And then we'll just go straight. xAI Your own. Responses Interface(`https://api.x.ai/v1/responses`)。
+ * Log in with xAI / Grok subscription, then directly call xAI's own Responses interface ('https://api.x.ai/v1/responses`).
  *
- * Client identity reuse the public login entrance of xAI official command line tool (public client_id, not the application registered by xAI for ULTRON-PRO). xAI may not support this usage,
- * There is a risk that the account will be restricted; the interface will indicate this before logging in, and it will not happen if you don’t click on it. It is found that the address in the document must be https and the host is [HOST],
- * If you don’t agree, just reject it and don’t try to connect. Refresh tokens go through the same token endpoint.
+ * Client identity reuses the public login portal for xAI's official command-line tool (public client_id, not the application xAI registered for ULTRON-PRO). xAI may not support this usage,
+ * Risk of account restrictions; The interface clearly states before login: if you don't click, it won't happen. The address in the discovery document must be https and the host is [HOST],
+ * If it doesn't match, then refuse; don't go to the connection. Refresh tokens to the same token's endpoint.
  */
 class XaiAuth(
     private val http: OkHttpClient,
     private val issuer: String = ISSUER,
     private val clientId: String = CLIENT_ID,
-    /** Allowed hosts for token, discovery, and device code endpoints. By default there is only auth.x.ai. During the test, switch to the local machine. */
+    /** Tokens and discovery, device code endpoints allowed hosts. By default, only auth.x.ai. Swapped to this machine during testing. */
     private val issuerHosts: Set<String> = setOf(HOST),
-    /** Allowed hosts for the verification page opened by the user. */
+    /** Hosts allowed on the authentication page opened to the user. */
     private val verifyHosts: Set<String> = setOf(HOST, "accounts.x.ai"),
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -82,7 +82,7 @@ class XaiAuth(
         )
     }
 
-    /** Exchange the refresh token for a new set. The address is the issuer noted when logging in, and the host must still be in the allowed list. */
+    /** Exchange a refresh token for a new set. The address should be the issuer recorded at login, and the host must remain on the allowed list. */
     suspend fun refresh(session: AccountSession): OauthTokenResult {
         if (session.refreshToken.isEmpty()) return OauthTokenResult.Rejected("no_refresh_token", terminal = true)
         val issuer = session.issuer.ifBlank { this.issuer }.trimEnd('/')
@@ -131,7 +131,7 @@ class XaiAuth(
         return copy(verificationUri = verify, verificationUriComplete = complete)
     }
 
-    /** The identity shown to others: use userinfo first; if it fails, read it from the declaration of the ID token (only used for display, not used for authorization). Leave it blank if it cannot be read. */
+    /** Identity for others: prioritize userinfo; If it fails, read from the ID token's declaration (only for display, not for authorization). If you can't read it, leave it blank. */
     private suspend fun identity(userinfoUrl: String?, tokens: OauthTokens): Pair<String, String> {
         if (userinfoUrl != null) {
             val raw = try {
@@ -169,16 +169,16 @@ class XaiAuth(
         const val PROVIDER = "xai"
         const val HOST = "auth.x.ai"
         const val ISSUER = "https://auth.x.ai"
-        /** Public client of xAI official command line tool. It is not registered for ULTRON-PRO and there are risks in reusing it. Please see the instructions on the interface. */
+        /** The public client for xAI's official command-line tool. Not registered for ULTRON-PRO; reuse carries risks; see the instructions on the interface. */
         const val CLIENT_ID = "b1a00492-073a-47ea-816f-4c329264a828"
         const val SCOPE_CLI = "grok-cli:access"
         const val SCOPE_API = "api:access"
         const val SCOPES = "openid profile email offline_access $SCOPE_CLI $SCOPE_API"
-        /** Interface root for subscription login calls: xAI’s own Responses, not converted to other protocols. */
+        /** The root of the interface for subscription login calls: xAI's own Responses, not converted to other protocols. */
         const val API_BASE = "https://api.x.ai/v1"
         private const val FALLBACK_VERIFY = "https://accounts.x.ai/oauth2/device"
 
-        /** The declaration of the middle section of the ID token, it will be empty if it cannot be decoded. No signature verification: only used to display the email address. */
+        /** The statement in the middle of the ID token is left blank if it cannot be unsolvable. No signature verification: only to display mailboxes. */
         fun idClaims(idToken: String?): Pair<String, String> {
             val payload = idToken?.split('.')?.getOrNull(1) ?: return "" to ""
             val bytes = runCatching {

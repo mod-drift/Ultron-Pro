@@ -20,11 +20,11 @@ import com.wangzan101.ultronpro.ui.theme.animationsOff
 import com.wangzan101.ultronpro.ui.theme.systemBarsFor
 
 /**
- * File viewing page in the App: Web pages, Markdown, PDF, images and text files can be viewed directly here without having to find another App.
- * It is a self-contained Activity. In addition to the file card in the conversation, other places (suspended capsules, notifications) can also be opened with [FileViewer.open].
+ * File viewing page in the app: web pages, Markdown, PDFs, images, and text files can be viewed directly here, no need to look for another app.
+ * It forms its own Activity; besides the file card in the conversation, other places (such as hover capsules and notifications) can also be opened using [FileViewer.open].
  */
 class FileViewerActivity : ComponentActivity() {
-    // Anjo 12 and previously used to include the language selected in App; 13 up system self-set
+    // For Android 12 and before, the language selected in the App is applied; from Android 13 onwards, the system can apply it by itself.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -52,7 +52,7 @@ class FileViewerActivity : ComponentActivity() {
     }
 }
 
-/** The entrance to open a file: you can view it in the App by entering [FileViewerActivity], and leave the rest to the App in the system that can open it. */
+/** Entry to open files: Accessible in the app [FileViewerActivity]], the rest is left to the system app that can open it. */
 object FileViewer {
     fun kindOf(context: Context, uri: Uri, name: String): ViewerKind? =
         ViewerKinds.of(runCatching { context.contentResolver.getType(uri) }.getOrNull(), name)
@@ -65,14 +65,14 @@ object FileViewer {
         context.startActivity(intent)
     }
 
-    /** Open with other applications: System selection panel, prompts when there is no app that can be opened. */
+    /** Open with other apps: The system selection panel will prompt a message when no app can be opened. */
     fun openElsewhere(context: Context, uri: Uri, name: String) {
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeOf(context, uri))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         start(context, Intent.createChooser(intent, name), tr(R.string.viewer_no_open_app))
     }
 
-    /** Share: Send files to other Apps (with read authorization). [exclude] refers to targets that are not listed in the sharing panel (such as entries that ULTRON-PRO cannot close by itself). */
+    /** Sharing: Sending files to other apps (with read permission). [exclude] is a target not listed in the sharing panel (for example, an entry that ULTRON-PRO cannot collect on its own). */
     fun share(context: Context, uri: Uri, name: String, exclude: List<ComponentName> = emptyList()) {
         val intent = Intent(Intent.ACTION_SEND).setType(mimeOf(context, uri)).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -81,7 +81,7 @@ object FileViewer {
         start(context, chooser, tr(R.string.viewer_no_share_app))
     }
 
-    /** Saved to mobile phone: Copy a copy of "Download /ULTRON-PRO", other App can open; end of tip. */
+    /** Save to your phone: Copy one copy into "Download/ULTRON-PRO"; other apps can also be opened; Finally, a hint. */
     fun saveToPhone(context: Context, uri: Uri, name: String) {
         val app = context.applicationContext
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main).launch {

@@ -11,26 +11,26 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Some models spit out tool call markers that should go through the `tool_calls` channel directly into the text:
- * DeepSeek V3.2 / V4 It's... DSML(`<｜DSML｜invoke name="…">…`),and Qwen One of a kind. `<tool_call>{…}</tool_call>`。
- * If the interface is handed over as it is, there will be a bunch of `<｜｜DSML｜｜ calls>` garbled characters, and it will be recorded in history as text.
+ * Some models directly emit tool call tags that should go through the `tool_calls` channel into the main text:
+ * DSML for DeepSeek V3.2 / V4 (`<｜DSML｜invoke name="…">…`]), as well as Qwen-like `<tool_call>{…}</tool_call>`.
+ * Given to the interface as is, it will be filled with `<｜｜DSML｜｜ calls>` garbled text and will be recorded as the main text in history.
  *
- * Two things are done here, the order is to restore first and then strip:
- * 1. If it can be restored to the tool call, restore it (the parameters are converted into strings or JSON values according to the `string` flag), and hand them over to the tool engine for execution as usual;
- * DSML will only remove the tag and leave the text outside the tag; the `<tool_call>` block will remain intact
- * The missed call check (LeakedToolCall) of AgentLoop is returned once and is not handed over as an answer.
+ * Here are two things: first restore it, then peel it off:
+ * 1. Restore what can be converted into a tool call (convert parameters to strings or JSON values with the `string` flag), then let the tool engine execute as usual;
+ * 2. For DSML that cannot be restored, only the marker is removed, leaving the body text outside the marker; The unrestoreable `<tool_call>` blocks are left as they are,
+ *    Returned once by AgentLoop's LeakedToolCall check, it is not considered a response and handed over.
  *
- * Only move when the mark actually appears in the text. Normal answers will not change a single character (see the changed judgment of [repair]).
- * The `<tool_call>` blocks written in pairs in the answer and containing legal JSON calls will be treated as calls. This is an intentional trade-off:
- * The cost of displaying garbled characters to users is greater; when adjusting a tool that does not exist, the tool engine will still report an error.
+ * Only action is made when a mark really appears in the main text; normally, answer without changing a single character (see [repair] changed judgment).
+ * The `<tool_call>` block written in pairs and legally calling JSON inside is treated as a call, which is a deliberate trade-off:
+ * Displaying garbled text to users comes at a higher cost; When a non-existent tool is called, the tool engine reports errors as usual.
  */
 object LeakedToolMarkup {
     data class Invocation(val name: String, val argsJson: String)
 
-    /** [text] is the text remaining after stripping off the markup; [calls] is the tool calls restored from the markup (may be empty). */
+    /** [text] is the body text left after removing the marks; [calls] is a tool call restored from the markup (possibly empty). */
     data class Scan(val text: String, val calls: List<Invocation>)
 
-    /** The vertical line is written in two ways: full-angle `｜` and half-angle `|`, and one or two at leak. */
+    /** There are two ways to write vertical lines: full-width `｜` and half-width [`|`; when leaking, they may be written as one or two lines. */
     private const val B = "[｜|]"
 
     private fun bars(prefix: String) = prefix + B + "{1,2}\\s*DSML\\s*" + B + "{1,2}"
@@ -45,10 +45,10 @@ object LeakedToolMarkup {
         RegexOption.DOT_MATCHES_ALL,
     )
 
-    /** The remaining paired/single markers (outer `calls`, `function_calls`, etc.) will be removed. */
+    /** All remaining pair/isolated markers (outer layers `calls`, `function_calls`, etc.) should be removed. */
     private val TAG = Regex("</?" + B + "{1,2}\\s*DSML\\s*" + B + "{1,2}[^>]*>")
 
-    /** Qwen Class 1: `<tool_call>{"name":…,"arguments":…}</tool_call>`. */
+    /** Qwen type: `<tool_call>{"name":…,"arguments":…}</tool_call>`. */
     private val TOOL_CALL_BLOCK = Regex(
         "<tool_call>\\s*(.*?)\\s*</tool_call>",
         RegexOption.DOT_MATCHES_ALL,
@@ -61,21 +61,21 @@ object LeakedToolMarkup {
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * Common in flow patterns: Marks are starting to start (`<｜`, `<｜｜DSML`, `<｜｜DSML｜｜ invoke name="pho`).
-     * Only the vertical line begins and continues. DSML Half a mark of the first few letters.,Unmatch Normal Text(`a<b This is the part where DSML` Not really.)。
+     * Common in flow formulas: markers just started (`<｜`, [`<｜｜DSML`, [`<｜｜DSML｜｜ invoke name="pho`).
+     * Only the half-marker starting with the vertical line followed by the first few letters in the DSML is recognized and does not match normal text ('a<b This section discusses DSML' does not count).
      */
     private val PARTIAL_TAIL = Regex("^/?" + B + "{1,2}\\s*(?:D(?:S(?:M(?:L.*)?)?)?)?$", RegexOption.DOT_MATCHES_ALL)
 
-    /** For streaming preview: Peel off the part of the mark that has been received every time a frame comes, so as not to let the user watch the garbled code flash past. */
+    /** For streaming preview: for each frame, remove the marks already received, so users don't see the garbled text flashing by. */
     fun stripMarkup(text: String): String = scan(text).text
 
-    /** Scan a piece of text: strip the mark and restore the call. If there is no mark, it will be returned as is and the call will be empty. */
+    /** Scan a section of the main text: strip the tag and undo the call. Returns as is without a mark, calling empty. */
     fun scan(text: String): Scan {
         if (text.isEmpty()) return Scan(text, emptyList())
         var rest = text
         val calls = mutableListOf<Invocation>()
 
-        // 1. DSML: First press invoke to extract the whole block, and press parameter to extract the parameters.
+        // 1. DSML: First, press invoke to extract the entire block, then select parameters by parameter
         if (rest.contains("DSML", ignoreCase = true)) {
             for (m in INVOKE.findAll(rest)) {
                 val name = m.groupValues[1].trim()
@@ -86,11 +86,11 @@ object LeakedToolMarkup {
             rest = TAG.replace(rest, " ")
         }
 
-        // 2. <tool_call>{…}</tool_call> (it is JSON, which may be an object or a group)
+        // 2. <tool_call>{…}</tool_call>(Inside is JSON, which could be an object or a group)
         rest = extractJsonBlocks(rest, TOOL_CALL_BLOCK, calls)
         rest = extractJsonBlocks(rest, PIPE_TOOL_CALL_BLOCK, calls)
 
-        // Fluid preview: Half the tags are confiscated at the end (<TDSML|,<|) and do not show them
+        // Stream preview: half of the marker not fully collected at the end (<||DSML|, <|...) And don't show it out
         val lt = rest.lastIndexOf('<')
         if (lt >= 0) {
             val tail = rest.substring(lt + 1)
@@ -99,12 +99,12 @@ object LeakedToolMarkup {
             }
         }
         if (calls.isEmpty() && rest == text) return Scan(text, emptyList())
-        // Clean up the blank lines after the tags are removed; the internal shifts are not moving
+        // Clean up the blank lines left after removing the marks; Line breaks within the main text remain unchanged
         rest = rest.lines().joinToString("\n") { it.trimEnd() }.replace(Regex("\n{3,}"), "\n\n").trim()
         return Scan(rest, calls)
     }
 
-    /** Clean the text in a reply; add [Part.ToolCall] when restoring the call, and mark it as ToolUse when it ends. */
+    /** Clean out the main text of a reply; Add [Part.ToolCall] when undoing calls, and mark as ToolUse at end. */
     fun repair(reply: ModelReply): ModelReply {
         if (reply.parts.none { it is Part.Text || it is Part.Thinking }) return reply
         val out = mutableListOf<Part>()
@@ -112,7 +112,7 @@ object LeakedToolMarkup {
         var changed = false
         for (p in reply.parts) {
             if (p is Part.Thinking) {
-                // The mark that's missing from the thought is only removed, not called: call is only recognized in the text
+                // Any marks that slip out in the thinking should be removed and not treated as calls: calls can only be recognized from the main text
                 val cleaned = stripMarkup(p.text)
                 if (cleaned != p.text) changed = true
                 if (cleaned.isNotEmpty()) out += Part.Thinking(cleaned)
@@ -132,7 +132,7 @@ object LeakedToolMarkup {
         return ModelReply(out, if (calls.isEmpty()) reply.stopReason else StopReason.ToolUse, reply.usage)
     }
 
-    /** Parameter block → tool parameters JSON. Those with `string="false"` are collected as JSON values, and the rest are collected as strings. */
+    /** Parameter block → tool parameter JSON. `string="false"` is accepted as a JSON value; the rest are as strings. */
     private fun paramsJson(block: String): String {
         if (PARAM.find(block) == null) return "{}"
         return buildJsonObject {
@@ -152,13 +152,13 @@ object LeakedToolMarkup {
         JsonPrimitive(raw)
     }
 
-    /** The name + parameters are used to create a stable call number (distinguished by serial number in the same message), without random numbers, which is convenient for single testing. */
+    /** Name + parameter is used as a stable call number (within the same message, further distinguished by serial number), without citing random numbers, making it easier to test individually. */
     private fun callId(c: Invocation, index: Int): String =
         "leaked_" + Integer.toHexString((c.name + "\u0000" + c.argsJson).hashCode()) + "_" + index
 
     private fun extractJsonBlocks(text: String, block: Regex, calls: MutableList<Invocation>): String {
-        // Only the blocks that can be restored to the caller; the original text that cannot be restored is returned to the AgentLoop's leak check (LeakedToolCall)
-        // I'll just have to check and be given as the final answer
+        // Only peel the chunks that can be restored; Leave the unrestored version intact, and hand it over to AgentLoop's leakedToolCall check to revert and redo it.
+        // Otherwise, after peeling it off, only the first sentence "Let me check" remains, which would be handed over as the final answer
         return block.replace(text) { m ->
             val found = invocationsOf(m.groupValues[1])
             if (found.isEmpty()) m.value else " ".also { calls += found }

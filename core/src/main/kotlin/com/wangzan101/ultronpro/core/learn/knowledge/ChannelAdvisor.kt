@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.learn.knowledge
 import com.wangzan101.ultronpro.core.net.UrlHost
 
 /**
- * Facts to use when selecting a channel: installed package name, site host name logged in ULTRON-PRO, whether the built-in browser can be used,
- * Recently I encountered a site hostname that was subject to human-computer authentication or access blocking in ULTRON-PRO.
+ * Facts about choosing a channel: the package name installed, the hostname of the site logged into ULTRON-PRO, whether the built-in browser works,
+ * Recently, I encountered site hostnames with human-machine authentication or access interception in ULTRON-PRO.
  */
 data class ChannelFacts(
     val installed: Set<String>,
@@ -13,15 +13,15 @@ data class ChannelFacts(
     val challengedSites: Set<String> = emptySet(),
 )
 
-/** The line "available channels" at the beginning of the task: the code is only for facts, and the choice is made by the model by the web rules. */
+/** Assign the starting line of the task "Available Channels": Code only provides facts, which one is chosen by the model according to web rules. */
 object ChannelAdvisor {
     private const val HEADER = "Available channels: "
-    /** Only the top few are listed, which is equivalent to the maximum number of reference copies injected into each task. */
+    /** Only list the first few in the row, equivalent to the maximum number of references injected per task. */
     private const val MAX_CHANNELS = 3
 
     /**
-     * Example: "Accessible: Small Red Book - App: installed (com.xingin.xhs) with a App practice; Web page: xiaohongshu.com with a web-based practice, login in ULTRON-PRO (m.xiaohongshu.com)"
-     * [entries] In order of matching, only the first [MAX_CHANNELS] channels are taken. Nothing to say is null.
+     * Example: "Available channel: Xiaohongshu — App: Installed (com.xingin.xhs), app method available; Web: xiaohongshu.com, there is a web-based approach, logged in in ULTRON-PRO (m.xiaohongshu.com)."
+     * [entries] Only the first [MAX_CHANNELS] channels are selected in matching order. Nothing can be said to be null.
      */
     fun line(entries: List<KnowledgeEntry>, skills: GuideCatalog?, facts: ChannelFacts): String? {
         val parts = entries.groupBy { it.service }.mapNotNull { (name, same) -> channel(name, same, skills, facts) }.take(MAX_CHANNELS)
@@ -31,7 +31,7 @@ object ChannelAdvisor {
 
     private fun channel(name: String, same: List<KnowledgeEntry>, skills: GuideCatalog?, facts: ChannelFacts): String? {
         val packages = same.flatMap { it.packages }.distinct()
-        //The site name associated with the App entry is the main domain name of the site
+        // The site name associated with the App entry is the site's primary domain
         val domains = same.flatMap { it.domains + if (it.surface == Surface.Android) it.related else emptyList() }.map { it.trim().lowercase().removePrefix("www.") }.filter { it.isNotEmpty() }.distinct()
         val app = if (packages.isEmpty()) null else {
             val state = packages.firstOrNull { it in facts.installed }?.let { "app: installed ($it)" } ?: "app: not installed"

@@ -24,12 +24,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-/** The own icon of an App on the phone (shared by the list of selected Apps); read in the background, leaving a light gray placeholder before reading it out. What has been read in the same process will no longer be read. */
+/** The app icon on your phone (select the app list sharing); Backend reading, leaving a light gray patch before reading to save space. Reads in the same process are not read. */
 @Composable
 fun AppIcon(pkg: String, size: Dp = 30.dp) {
     val pm = LocalContext.current.packageManager
     val px = with(LocalDensity.current) { size.roundToPx() }
-    // Reset the entire block by package name when the same location is replaced by a different App (list reorder, search filter): produceState for key will keep a chart of App and cannot be followed
+    // When the same location is changed to another app (list reorder, search filter), the entire block is renamed by package name: produceState retains the previous app's image when changing the key, and cannot be reused
     key(pkg, px) {
         val bitmap by produceState(AppIcons.cached(pkg, px)) {
             if (value == null) value = withContext(Dispatchers.IO) { AppIcons.load(pm, pkg, px) }

@@ -75,29 +75,29 @@ import com.wangzan101.ultronpro.voice.ui.VoiceHubSection
 import com.wangzan101.ultronpro.voice.ui.voiceState
 
 /**
- * Configuration model: two parts: purpose (main model, graph viewing model, lightweight model) and service provider. [onboarding] is true when first boarding
- * (Service provider ahead.,There's a page break and "Next.");Settings › Model([ModelsScreen])It's the same page.,Title and guide,No bottom button.
- * The selection, service provider details, and the complete service provider model are the subpages in this page
- * "Show it later" always works, same tune, [onDone], and it's not a model to get into App.
+ * Configuration model: two parts: purpose (main model, image model, lightweight model) and service provider. When first started, [onboarding] is true
+ * (Service provider first, with a tab tab and "Next" at the bottom); Settings › Models ([ModelsScreen]) is also on this page, with different titles and introductory words, and no bottom button.
+ * Purpose selection, service provider details, and all service provider models are subpages within this page. When getting started, select the main model in "Next" before clicking, then click [onDone];
+ * "Talk later" keeps clicking, also set [onDone], and you can access the app even without a model.
  */
 @Composable
 fun ModelSetupScreen(
     store: ProviderStore, onboarding: Boolean, onBack: () -> Unit, onDone: () -> Unit,
-    /** Sets the "speak text" card to select the page; the handing down does not pass and the card does not appear. */
+    /** In Settings, click the "Speech-to-Text" card to select the page; If you don't share the step, the card won't appear. */
     onOpenSpeech: (() -> Unit)? = null,
-    /** Sets the sound model card in the middle to set the page; the handing down does not pass and the card does not appear. */
+    /** In Settings, click the "Sound Model" card to go to the settings page; If you don't share the step, the card won't appear. */
     onOpenVoice: (() -> Unit)? = null,
-    /** Sets the "photogram model" card to set the page; the handing down does not pass and the card does not appear. */
+    /** In Settings, click the "Image Model" card to go to the settings page; If you don't share the step, the card won't appear. */
     onOpenImage: (() -> Unit)? = null,
-    /** Sets the "Video Model" card to set the page; the handing-in process does not pass and the card does not appear. */
+    /** In Settings, click the "Video Model" card to go to the settings page; If you don't share the step, the card won't appear. */
     onOpenVideo: (() -> Unit)? = null,
-    /** Check the Token usage in settings; the getting started process is not uploaded. */
+    /** View token usage in settings; No step-by-step instructions provided. */
     onOpenUsage: (() -> Unit)? = null,
-    /** Open the unified voice model directory in settings; the getting started process is not uploaded. */
+    /** Open the Unified Speech Model directory in Settings; No step-by-step instructions provided. */
     onOpenVoiceCatalog: (() -> Unit)? = null,
-    /** Sets to open the VoiceCell selection page; no hand-held flow. */
+    /** Open the "Voice Call" selection page in Settings; No step-by-step instructions provided. */
     onOpenCallMode: (() -> Unit)? = null,
-    /** Opens the "Web Search" page; this line is not shown on the model page for null (Purpose Process). */
+    /** Open "Web Search"; When null, this line is not displayed on the model page (getting started with the process). */
     onOpenWebSearch: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
@@ -122,7 +122,7 @@ fun ModelSetupScreen(
     val voiceSettings = if (onOpenVoice != null) (context.applicationContext as? VoiceSettings.Owner)?.voiceSettings else null
     val voiceState = voiceSettings?.state?.collectAsState()?.value
     val voiceChoice = voiceState?.choice
-    // The subpage changed the choice of speaking /, so go straight to the directory, and not to sync next time
+    // On the subpage, I changed the choice for reading aloud/calling. When you return to this page, you should see it immediately, so just follow the directory directly without waiting for the next VM synchronization
     val liveVoiceCatalog = if (onOpenCallMode != null) {
         remember { com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment.get(context) }.catalog.state.collectAsState().value
     } else null
@@ -130,25 +130,25 @@ fun ModelSetupScreen(
     var pickingFallbackRole by rememberSaveable { mutableStateOf<ModelRole?>(null) }
     var pickingFallbackSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     var groupsOpen by rememberSaveable { mutableStateOf(false) }
-    // "" means create a new one, null means not in the editing group
+    // "" means new, null means not in the editing group
     var groupEditing by rememberSaveable { mutableStateOf<String?>(null) }
     var openProvider by rememberSaveable { mutableStateOf<String?>(null) }
     var allModels by rememberSaveable { mutableStateOf(false) }
     var openDecision by rememberSaveable { mutableStateOf(false) }
     var fallbacksOpen by rememberSaveable { mutableStateOf(false) }
     var showProviders by rememberSaveable { mutableStateOf(false) }
-    // The "Additional Servicer" catalogue on the "Supplor" page is sifted as well; used when entering from another page with a purpose
+    // Which of the best filters are the "Add Service Provider" menu in the "Service Provider" page spread out? Use it when you come in with a different page or a purpose
     var providersFilter by rememberSaveable { mutableStateOf<VendorFilter?>(null) }
     var formOnly by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    // Open the fill Key pages and give them only presets (a few addresses for a family; two local models; a custom one), first selecting [preset]
+    // Open the Key page, and only provide these presets (a few addresses for a company; Two local models; Customize one), first select [preset]
     fun openKeyForm(presets: List<String>, preset: String) {
         formOnly = presets
         vm.selectPreset(preset)
         vm.openForm()
     }
-    // "Into account": small panel at bottom of the directory, three rows
+    // "Log in with Account": Click the small panel at the bottom of the directory to list three companies
     var accountsSheet by rememberSaveable { mutableStateOf(false) }
-    // Other pages (photograms, videos) require opening and sifting directories: direct to the server page
+    // Other pages (images, videos) require opening the directory and filtering it clearly: go directly to the service provider's page directory
     val requested by VendorDirectoryRequest.pending.collectAsState()
     LaunchedEffect(requested) {
         val ask = requested ?: return@LaunchedEffect
@@ -163,11 +163,11 @@ fun ModelSetupScreen(
             providersFilter = VendorFilter.of(ask.ability)
         }
     }
-    // Successfully added from the directory on the service provider page (one more service provider is added): Close the service provider page opened in the selection page/getting started process and return to the original page;
-    // Enter from the settings and stay on the service provider page to see the newly added one.
+    // Successfully added from the service provider page directory (with an additional provider): Fold the service provider page opened on the selection page/Get Started process and return to the original page;
+    // Go to the settings and stay on the service provider's page to see the newly added store
     var providerCount by remember { mutableStateOf(ui.providers.size) }
     LaunchedEffect(ui.providers.size, ui.formOpen) {
-        // Fill in the Key page and keep the results, and then don't take it
+        // After filling out the Key page and saving it, keep it to see the results. At that time, don't accept (click "Done" after reading before accepting).
         if (!ui.formOpen) {
             if (ui.providers.size > providerCount && showProviders &&
                 (onboarding || picking != null || pickingFallbackSlot != null)
@@ -178,16 +178,16 @@ fun ModelSetupScreen(
             providerCount = ui.providers.size
         }
     }
-    // Forget "only for this family" when you close the form (retain or return)
+    // When closing (saving or returning) the form, forget to "Only for this family"
     var formWasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(ui.formOpen) { if (formWasOpen && !ui.formOpen) formOnly = null; formWasOpen = ui.formOpen }
     val searchSettings = remember { if (onOpenWebSearch != null) com.wangzan101.ultronpro.settings.WebSearchSettings.get(context) else null }
-    // When the Advanced Settings are open, return to it from the pages it goes in
+    // When "Advanced Settings" is enabled, you can return from the pages it entered on
     var advancedOpen by rememberSaveable { mutableStateOf(false) }
-    // Account login panel: open in addition to form and service provider details, and login is closed without interruption
+    // Account login panel: Open in the Add Form and Service Provider Details; closing during login does not interrupt login
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
 
-    // Login successfully: close the panel and open the details of the family (see account number and model, main model)
+    // Login successfully with account: Close the panel and open the details of this company (view account and model, set main model)
     LaunchedEffect(ui.signedInProvider) {
         val id = ui.signedInProvider ?: return@LaunchedEffect
         signInSheet = null
@@ -202,15 +202,15 @@ fun ModelSetupScreen(
         }
         vm.signedInShown()
     }
-    // After ChatGPT login is successful, you will still stay on this page (the current package amount will be explained for the first time), and the panel will be closed.
+    // ChatGPT login successfully remains on this page (the first time it will indicate the plan limit in use), and the panel is closed
     LaunchedEffect(ui.chatGptAccount?.signedIn, ui.chatGptSignIn) {
         if (signInSheet == SignInKind.ChatGpt && ui.chatGptAccount?.signedIn == true && ui.chatGptSignIn == ListState.Idle) signInSheet = null
     }
 
     val provider = openProvider?.let { id -> ui.providers.firstOrNull { it.id == id } }
     val role = picking
-    // Where does the catalog include a number of entries: the opening details already received; the chat pre-set to fill the Key page (the directory is kept, back to the directory);
-    // Only voice accounts, only search pages, only video pages
+    // In the directory, I clicked on Qunwhere to go: the one I already picked up opened the details; If you have chat presets, fill in the Key page (keep the directory, return to the directory);
+    // If you only have voice, go to your voice account; if you only want to search, go to the webpage; if you only make videos, go to the video page (Keling).
     val directoryActions = VendorDirectoryActions(
         pick = { v ->
             val connected = ui.providers.firstOrNull { com.wangzan101.ultronpro.settings.Vendors.of(it) == v }
@@ -232,7 +232,7 @@ fun ModelSetupScreen(
         testAndSave = vm::testAndSave,
         saveUntested = vm::saveWithoutTest,
         openForm = vm::openForm, closeForm = vm::closeForm,
-        //Retain when entering details from the service provider page showProviders: Return to the service provider page, not the model page
+        // When entering details from the service provider page, leave showProviders: to return to the service provider page, not the model page
         openProvider = {
             if (ui.formOpen) vm.closeForm()
             openProvider = it
@@ -254,8 +254,8 @@ fun ModelSetupScreen(
         openAdvanced = { advancedOpen = true }, openWebSearch = onOpenWebSearch,
         setReasoningEffort = vm::setReasoningEffort, setModelContext = vm::setModelContext,
     )
-    // Internal subpage: Mark stability (replace data without animation), with hierarchy (decisions on direction to slide)
-    // The server page, the details, is stacked on the page that opened it, and deep down
+    // Internal subpages: Stable labels (data changes without animation replay), hierarchy (determines swipe direction)
+    // The service provider page and details are stacked on top of the page you opened, with a deeper layer
     val base: ModelSubPage = when {
         pickingFallbackSlot != null -> ModelSubPage.FallbackPick(pickingFallbackRole ?: ModelRole.Main, pickingFallbackSlot!!, fallbacksOpen)
         fallbacksOpen -> ModelSubPage.Fallbacks
@@ -272,21 +272,21 @@ fun ModelSetupScreen(
         provider != null -> ModelSubPage.Detail(provider.id, under.depth + 1)
         else -> under
     }
-    // "Only a few presets" follow the page: the table will be cleared and the slide page will be finished
+    // "Only a few presets" follow the page: the form will be cleared when closed, and the page that slides out will be drawn according to your own
     val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1, formOnly) else origin
-    // Old pages were replayed during page-relaying animation: the details page could also be removed from the cache when the server had just deleted the data
+    // During the page break animation, the old page is still rendering: when the service provider deletes it, the detail page can also retrieve data from the cache, finish drawing, and exit
     var heldProviders by remember { mutableStateOf(ui.providers) }
     if (ui.providers.isNotEmpty()) heldProviders = ui.providers
-    // Filling in the Key page: empty the forms immediately upon return, slide the frames to the last of the slides, and do not flash any other forms
+    // The same applies when filling in the Key page: when returning, the form is immediately cleared, and the sliding frames are shown as they were before closing, without any other forms appearing
     var heldUi by remember { mutableStateOf(ui) }
     if (ui.formOpen) heldUi = ui
-    // Scroll position of subpages, etc.: resume as it is when returned to the previous layer and drop the exit subpages (see PageStates for rules)
+    // Subpage scrolling position, etc.: Returning to the previous level restores everything as is; exited subpages are discarded (see PageStates for rules)
     val pageStates = rememberPageStates()
     NavSlide(subPage, depth = { it.depth }, states = pageStates) { page ->
     when (page) {
         is ModelSubPage.AddProvider -> {
             val shown = if (ui.formOpen) ui else heldUi
-            // Save the good results and turn it off: from the / selection page, the server page was also closed and returned to the original page
+            // Save and view the results, then close: enter from the selection page/getting started process, and also close the service provider page, returning to the original page
             val close = {
                 if (ui.saved != null && showProviders && (onboarding || picking != null || pickingFallbackSlot != null)) {
                     showProviders = false
@@ -295,7 +295,7 @@ fun ModelSetupScreen(
                 vm.closeForm()
             }
             BackHandler(onBack = close)
-            // Title this family; local models, the name of the line in the directory for the custom interface
+            // The title is about this family; Local models and custom interfaces use the names of the rows in the directory
             val presets = page.only ?: listOf(shown.form.preset)
             val vendor = com.wangzan101.ultronpro.settings.Vendors.byPreset(presets.first())
             val title = when {
@@ -334,7 +334,7 @@ fun ModelSetupScreen(
                     showAll = { allModels = true },
                     retestModel = { model -> vm.retestModel(p.id, model) },
                     voiceUsage = vm::providerVoiceUsage,
-                    // ChatGPT still goes directly to the browser to log in; for xAI and OpenRouter, open the description panel first
+                    // ChatGPT still logs in directly to the browser; xAI and OpenRouter first open the help panel
                     signIn = { if (accountKind != null) signInSheet = accountKind else vm.signInWithChatGpt() },
                     signOut = { if (accountKind != null) vm.signOutAccount(p.id) else vm.signOutChatGpt(p.id) },
                     manageUsage = {
@@ -367,7 +367,7 @@ fun ModelSetupScreen(
             BackHandler { fallbacksOpen = false }
             Page(stringResource(R.string.models_fallbacks), onBack = { fallbacksOpen = false }) {
                 for (r in ModelRole.entries) FallbackSection(ui, r, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
-                // The model used for voice input, speaking error, is also here
+                // The model you switch to when you make mistakes with voice input or reading is also listed here (you can choose whichever of the two usage pages you want)
                 (liveVoiceCatalog?.takeIf { it.legacyMigrationComplete } ?: ui.sttCatalog)?.let { voiceCatalog ->
                     val voiceVm = com.wangzan101.ultronpro.voice.ui.rememberVoiceCatalogViewModel(
                         remember { com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment.get(context) },
@@ -482,7 +482,7 @@ fun ModelSetupScreen(
             SignInSheetActions(
                 start = { k -> k.account?.let(vm::signInWithAccount) ?: vm.signInWithChatGpt() },
                 cancel = { k -> if (k.account != null) vm.cancelAccountSignIn() else vm.cancelChatGptSignIn() },
-                // Go to the API Key: to fill the Key page of this house
+                // Switch to API Key: go to this company's own Key page
                 useApiKey = { k ->
                     signInSheet = null
                     k.keyPreset?.let { preset ->
@@ -491,7 +491,7 @@ fun ModelSetupScreen(
                 },
                 dismiss = {
                     signInSheet = null
-                    // The reason for the failure is seen; the login is still open
+                    // The reasons for failure have been reviewed; If you're still logged in, don't interrupt
                     if (!ui.accountSignIn.running) vm.dismissAccountFailure()
                 },
             ),
@@ -499,30 +499,30 @@ fun ModelSetupScreen(
     }
 }
 
-/** Two presets for local models. */
+/** Two presets for the local model. */
 private val LOCAL_PRESETS = listOf("Ollama", "LM Studio")
 
 /**
- * Subpages inside the model page: Use stable values for identification (service provider id, purpose, slot), and the page change animation will not be repeated if the data changes;
- * [depth] determines the sliding direction - homepage 0, service provider list and each selection page 1, details 1 (directly from the homepage) or 2 (from the service provider list), and all models are one level deeper.
+ * Subpages inside model pages: Identification uses stable values (service provider ID, usage, slots), and does not replay page transition animations when data changes;
+ * [depth] Determines the swipe direction—Home 0, Service Provider List, and each selection page 1, Details 1 (direct to the homepage) or 2 (from the service provider list), with the entire model going deeper.
  */
 private sealed class ModelSubPage(val depth: Int) {
     data object Main : ModelSubPage(0)
-    /** "Advanced setup": lightweight model, thinking strength, context, backup model, model group, entry to decision model. */
+    /** "Advanced Settings": Entry points for lightweight models, thought intensity, context, standby models, model groups, and decision models. */
     data object Advanced : ModelSubPage(1)
     data object Decision : ModelSubPage(2)
-    /** The "servicer" page (which includes the "additional service provider" directory below): one step deeper than the one that opened it. */
+    /** "Service Provider" page (including the expanded "Add Service Provider" directory below): one layer deeper than the page where it was opened. */
     data class Providers(val level: Int) : ModelSubPage(level)
     data object Groups : ModelSubPage(2)
-    /** If the id is an empty string, it means creating a new group. */
+    /** An id with an empty string indicates a new group. */
     data class GroupEdit(val id: String) : ModelSubPage(3)
     data class AddProvider(val level: Int, val only: List<String>? = null) : ModelSubPage(level)
     data class Detail(val id: String, val level: Int) : ModelSubPage(level)
     data class AllModels(val id: String, val level: Int) : ModelSubPage(level)
-    /** "Alternative Models": Fault transfer chains for each use. */
+    /** "Standby Model": Failover chains for various purposes. */
     data object Fallbacks : ModelSubPage(2)
     data class FallbackPick(val role: ModelRole, val slot: Int, val fromFallbacks: Boolean = false) : ModelSubPage(if (fromFallbacks) 3 else 1)
-    /** The lightweight model is selected from the Advanced Settings, and goes one level deeper than the two applications that go straight from the home page. */
+    /** The lightweight model is selected from "Advanced Settings," which goes a step deeper than the two uses of direct homepage access. */
     data class RolePick(val role: ModelRole) : ModelSubPage(if (role == ModelRole.Light) 2 else 1)
 }
 
@@ -534,13 +534,13 @@ class ModelSetupActions(
     val setAccountId: (String) -> Unit = {},
     val setApiKey: (String) -> Unit = {},
     val setModel: (String) -> Unit = {},
-    /** The first is the opening and receipt of the manual model name. */
+    /** Manually enter the model name to open and retract. */
     val setManual: (Boolean) -> Unit = {},
     val setName: (String) -> Unit = {},
-    /** Account remarks filled in when adding (see [com.wangzan101.ultronpro.settings.Provider.nickname]). */
+    /** The account note entered when adding (see [com.wangzan101.ultronpro.settings.Provider.nickname]). */
     val setNickname: (String) -> Unit = {},
     val testAndSave: () -> Unit = {},
-    /** Do not test, save directly (see [ModelSetupViewModel.saveWithoutTest]). */
+    /** Save directly without testing (see [ModelSetupViewModel.saveWithoutTest]). */
     val saveUntested: () -> Unit = {},
     val openForm: () -> Unit = {},
     val closeForm: () -> Unit = {},
@@ -550,46 +550,46 @@ class ModelSetupActions(
     val pickRoleFallback: (ModelRole, Int) -> Unit = { _, _ -> },
     val clearFallback: (ModelRole, Int) -> Unit = { _, _ -> },
     val moveFallback: (ModelRole, Int, Int) -> Unit = { _, _, _ -> },
-    /** Open the "server" page (connected server + add form). */
+    /** Open the "Provider" page (Connected Service Provider + Add Form). */
     val openProviders: () -> Unit = {},
-    /** Open the "Add service provider" directory and sift it as well. */
+    /** Open the "Add Service Provider" menu and select the options as such. */
     val openDirectory: (VendorFilter) -> Unit = {},
-    /** There is no service provider when you get started: the catalog is directly displayed on the page, click on the direction of a company. Not used in settings. */
+    /** When you get started, there are no service providers yet: the directory is directly displayed on the page, and you can click on where a company is headed. Not used in the settings. */
     val directory: VendorDirectoryActions? = null,
-    /** Opens the "speak to text" selection page; this card is not shown (hand-on process) for null. */
+    /** Open the "Speech-to-Text" selection page; This card is not displayed when it is null (getting started process). */
     val openSpeech: (() -> Unit)? = null,
-    /** Opens the Sound Model settings page; this card is not shown for null (handing process). */
+    /** Open the "Sound Model" settings page; This card is not displayed when it is null (getting started process). */
     val openVoice: (() -> Unit)? = null,
-    /** Opens the Picture Model settings page; this card is not shown (hand-on process) for null. */
+    /** Open the "Image Model" settings page; This card is not displayed when it is null (getting started process). */
     val openImage: (() -> Unit)? = null,
-    /** Opens the Video Model settings page; this card is not shown for null (handing process). */
+    /** Open the "Video Model" settings page; This card is not displayed when it is null (getting started process). */
     val openVideo: (() -> Unit)? = null,
-    /** Opens the "back model" sub-page (failure transfer chain for each use). */
+    /** Open the "Alternate Models" subpage (failover chains for various uses). */
     val openFallbacks: () -> Unit = {},
-    /** Open Token usage; when it is null, the entrance will not be displayed (getting started). */
+    /** Open token usage; Do not display the entry when set to null (getting started with the process). */
     val openUsage: (() -> Unit)? = null,
-    /** Open the unified speech model directory; if it is null, the entrance will not be displayed (getting started). */
+    /** Open the unified speech model directory; Do not display the entry when set to null (getting started with the process). */
     val openVoiceCatalog: (() -> Unit)? = null,
-    /** Opens the VoiceCell selection page; does not show (hand-on) when it is null. */
+    /** Open the "Voice Call" selection page; Not displayed when null (getting started with the process). */
     val openCallMode: (() -> Unit)? = null,
     /** Independent opt-in decision service; the three model roles remain unchanged. */
     val openDecision: (() -> Unit)? = null,
     val next: () -> Unit = {},
-    /** Open the instruction panel for logging in to an account. */
+    /** Open the login help panel for an account. */
     val openSignIn: (SignInKind) -> Unit = {},
-    /** Open the model group management page; the entry will not be displayed in the getting started process. */
+    /** Open the model group management page; The onboarding process does not display the entry point. */
     val openGroups: () -> Unit = {},
-    /** Opens the "Advanced Settings" sub-page. */
+    /** Open the "Advanced Settings" subpage. */
     val openAdvanced: () -> Unit = {},
-    /** Opens the "Web Search"; does not show this line when it is a null (handheld). */
+    /** Open "Web Search"; This line is not displayed when it is null (getting started with the process). */
     val openWebSearch: (() -> Unit)? = null,
     val setReasoningEffort: (ModelRole, String?) -> Unit = { _, _ -> },
     val setModelContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 )
 
 /**
- * Main page without status for easy testing. The changes will take effect on the spot (save the service provider if you pass the test, and use it after selecting the purpose),
- * So the settings only go back; leave "next" at the bottom of the hand, and hide the keyboard when it pops up, and give it to the form.
+ * A stateless main page for easy testing. Changes take effect immediately (if testing passes, save the service provider; once the purpose is selected, use it).
+ * So in the settings, you only have to go back; When you get started, leave "Next" at the bottom; when the keyboard pops up, hide it and give up space for the form.
  */
 @Composable
 fun ModelSetupContent(
@@ -598,7 +598,7 @@ fun ModelSetupContent(
     liveVoiceCatalog: VoiceCatalogSnapshot? = null, onBack: () -> Unit,
 ) {
     val c = UltronProTheme.colors
-    // No typing areas on the page after form is closed (test is saved or cancelled) and the keyboard is closed
+    // After folding the form (saving it after passing the test, or canceling), there is no place on the page to type, so you can conveniently put away the keyboard
     val focus = LocalFocusManager.current
     LaunchedEffect(ui.showForm) { if (!ui.showForm) focus.clearFocus() }
     val onPick = actions.pickRole
@@ -612,21 +612,21 @@ fun ModelSetupContent(
                 if (onboarding) {
                     PageIntro(ModelSetupCopy.LEAD)
                 }
-                // When getting started, first connect to the service provider and then select the model; first look at the purpose in the settings
+                // When getting started, first connect with the service provider before selecting models; First, check the usage in the settings
                 if (onboarding) {
                     ProvidersSection(ui, actions)
-                    // The main model is not available until the server: instead of this card, the page is "select one" and the service is followed closely
+                    // Before the service provider exists, the main model cannot be selected: if you don't place this card, the page only says "Choose a store"; After connecting, I followed immediately below the service provider
                     if (ui.providers.isNotEmpty()) {
                         RolesSection(ui, onPick)
                         FooterNote(ModelSetupCopy.ONBOARDING_NOTE)
                     }
                 } else {
-                    // Subtitle for the server entrance: Write the number of service providers and take the number of Keys when there are more Keys in the pool
+                    // Subtitle of the service provider entry: Write the number of service providers; if there are multiple keys in the pool, add the number of keys
                     val providerSubtitle = KeyPoolCopy.providersSubtitle(
                         ui.providers.size,
                         ui.providers.sumOf { p -> ui.providerKeyMap[p.id]?.size ?: 0 },
                     )
-                    // Servicer and Token put a card in quantity; service numbers are written on the right
+                    // Service providers and token usage are set on a card; The number of service providers is written on the right
                     GroupCard {
                         ListRow(UltronProIcons.Key, ModelsCopy.PROVIDERS, first = true, onClick = actions.openProviders) {
                             RowValue(providerSubtitle)
@@ -636,10 +636,10 @@ fun ModelSetupContent(
                             ListRow(UltronProIcons.Chart, UsageCopy.TITLE, onClick = openUsage) { RowChevron() }
                         }
                     }
-                    // Store service providers, descriptions when recommended models are not passed and "select master models" (when first hand, under the service provider group)
+                    // Save the service provider, instructions for recommended models if they fail, and 'select main model' (when getting started, under the service provider group).
                     ProbeNote(ui, actions)
-                    // Once migrated to the voice catalogue, three uses and source account numbers yield a group of "speaks"; the old decentralized entry point remains before the migration
-                    // Sets the page with vm without a voice controller, and moves directly to the directory itself
+                    // After migrating to the voice directory, the three usage and source accounts are merged into a single "voice" group; Before the migration, it was still an old decentralized entrance
+                    // The VM on the settings page does not include a voice controller; whether to migrate depends directly on the directory itself
                     val voiceCatalog = liveVoiceCatalog?.takeIf { it.legacyMigrationComplete } ?: ui.sttCatalog
                     val hubOpen = voiceCatalog != null && actions.openSpeech != null && actions.openVoice != null &&
                         actions.openCallMode != null && actions.openVoiceCatalog != null
@@ -658,7 +658,7 @@ fun ModelSetupContent(
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
                     WebSearchSection(actions.openWebSearch)
-                    // The adjustment methods that can be used normally without setting up (lightweight model, thinking intensity, context, backup model, model group, decision model) are collected in one page
+                    // Fine-tuning methods that can be used without settings (lightweight models, thinking intensity, context, standby models, model groups, decision models) are all gathered on one page
                     GroupCard {
                         ListRow(UltronProIcons.Sliders, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),
                             first = true, onClick = actions.openAdvanced, modifier = Modifier.testTag("models-advanced")) { RowChevron() }
@@ -666,12 +666,12 @@ fun ModelSetupContent(
                 }
                 Spacer(Modifier.height(16.dp))
             }
-            // See the height of the keyboard actually occupied; isImeVisible defaulted to true before the first system report, and would have mistook the buttons
+            // Check the actual height occupied by the keyboard; isImeVisible defaults to true before the system first reports and will mishide the button
             if (onboarding && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
                     ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Model), Modifier.padding(bottom = 14.dp))
                     UltronProButton(ModelSetupCopy.NEXT, actions.next, Modifier.fillMaxWidth().testTag("setup-next"), enabled = ui.canNext)
-                    // No Key, no login, no go-in, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-back, no go-go
+                    // No key, no login required, but you can still enter the app: just like "Next," you can go backward, just like the "I'll see you later" step on your phone
                     UltronProButton(
                         stringResource(R.string.phone_later), actions.next, Modifier.fillMaxWidth().testTag("setup-later"),
                         kind = ButtonKind.Text, size = ButtonSize.Medium,
@@ -682,7 +682,7 @@ fun ModelSetupContent(
     }
 }
 
-/** Configure the model page (when getting started) and add the text of the service provider form (pure function, easy for testing). The usage statement is in [ModelsCopy]. */
+/** Configure the model page (for getting started) and add text for the service provider form (pure function, easy to test). The usage is described in [ModelsCopy]. */
 object ModelSetupCopy {
     val TITLE: String get() = tr(R.string.model_setup_title)
     val LEAD: String get() = tr(R.string.model_setup_lead)
@@ -694,7 +694,7 @@ object ModelSetupCopy {
     val NAME_HINT: String get() = tr(R.string.model_provider_name_hint)
     const val API_KEY = "API Key"
     val KEY_OPTIONAL: String get() = tr(R.string.model_key_optional)
-    /** Large input box for filling in Key: multiple keys can be posted at one time, separated by commas or newlines, and automatically rotated. */
+    /** Large input box for keys: can paste multiple keys at once, separated by commas or line breaks, with automatic rotation. */
     val KEY_POOL_HINT: String get() = tr(R.string.model_key_pool_hint)
     val KEY_INVISIBLE_REMOVED: String get() = tr(R.string.model_key_invisible_removed)
     val KEY_ILLEGAL: String get() = tr(R.string.model_key_illegal_chars)
@@ -711,7 +711,7 @@ object ModelSetupCopy {
     val SAVE_UNTESTED_BODY: String get() = tr(R.string.model_save_untested_body)
     val SAVE_UNTESTED_CONFIRM: String get() = tr(R.string.model_save_untested_confirm)
 
-    /** Examples of hand-filled model names, based on interface type (model names look different from manufacturer to manufacturer). */
+    /** Examples given when manually filling model names, by interface type (model names vary by brand). */
     fun modelExample(kind: ProviderConfig.Kind): String = tr(
         when (kind) {
             ProviderConfig.Kind.Gemini -> R.string.model_example_gemini
@@ -722,7 +722,7 @@ object ModelSetupCopy {
         },
     )
 
-    /** Recommendation when the custom address is the official address of a certain company; add a supplement if the interface type does not match that company. */
+    /** Custom addresses are suggested for an official address; If the interface type doesn't match that brand, add a note. */
     fun presetSuggestion(f: AddForm): String {
         val preset = f.suggestedPreset ?: return ""
         val match = tr(R.string.model_preset_match, preset.label)
@@ -735,7 +735,7 @@ object ModelSetupCopy {
 
     fun failed(reason: String) = tr(R.string.model_failed, reason)
 
-    /** Model capabilities label: (text, emphasis on colour). The interface is not given, nor does the user say, pre-set, " not confirmed " . Only references are used, and no selection is stopped. */
+    /** Model capability tags: (text, emphasis color). No interface provided, no user commented, and the preset inferred label "Not Confirmed." For reference only, no choice allowed. */
     fun tags(o: ModelOption, forVision: Boolean = false): List<Pair<String, Boolean>> = buildList {
         val caps = o.capabilities
         val visionKnown = o.visionKnown || o.visionByUser != null

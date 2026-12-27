@@ -61,11 +61,11 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun ConversationUsageSheet(
     id: String?, onDismiss: () -> Unit,
-    /** "See Token Usage": Jump to the Token Size Page in the Settings; this line shows the usual when not passed, and only the closed panel is lit. */
+    /** "View Token Usage": Jump to the Token usage page in settings; When not transmitting, this line will display as usual; tap to close the panel. */
     onOpenUsage: () -> Unit = {},
-    /** Dependency injection is reserved for device testing; do not use the one in the application. */
+    /** Dependency injection is left for device testing; Do not use the one in the app. */
     store: ProviderStore? = null,
-    /** Select the main model saved in this dialog (the main model entrance above the input box); if it is not passed, it will be calculated as the global main model. */
+    /** Select the main model saved in this dialog (main model entry above the input box); Calculations are not made using the global master model. */
     mainOverride: ModelChoice? = null,
 ) {
     val c = UltronProTheme.colors
@@ -75,7 +75,7 @@ internal fun ConversationUsageSheet(
     }
 }
 
-/** Panel text: The panel itself is just a thin shell of ModalBottomSheet. The text is a separate layer so that the device can be tested without entering the dialog box. */
+/** Panel body: The panel itself is just a thin shell of ModalBottomSheet; the body is a separate layer so that devices can be tested even if they don't enter the dialog. */
 @Composable
 internal fun ConversationUsageContent(
     id: String?, onDismiss: () -> Unit, onOpenUsage: () -> Unit, store: ProviderStore?, mainOverride: ModelChoice? = null,
@@ -106,7 +106,7 @@ internal fun ConversationUsageContent(
             result == null -> CircularProgressIndicator(Modifier.padding(top = 12.dp).size(24.dp))
             else -> Text(stringResource(R.string.usage_allowance_unavailable), color = c.ink2)
         }
-        // The details, history and household full volume are on the "Token usage" page, with only one nearest entry for the panel
+        // Details, history, and total quotas for each company are all stored on the "Token Usage" page, with the panel providing only one nearby entry point
         UsageDetailLink { onDismiss(); onOpenUsage() }
     }
 }
@@ -124,7 +124,7 @@ private fun ConversationTokens(usage: ConversationUsage) {
         UsageCopy.compactTokens(usage.cacheReportedInput)), style = UltronProType.Hint, color = c.ink2)
 }
 
-/** The balance of the main model of this dialogue and its service provider: check now when the panel is opened, old values are not cached; the entire area is not displayed when there is no available main model. */
+/** The balance of the main model and its service provider in this conversation: Panel opens and looks up now, without caching old values; The entire area is not displayed when no master model is available. */
 @Composable
 private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?) {
     val roles by store.roles.collectAsState()
@@ -132,7 +132,7 @@ private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?
     val groups by store.groups.collectAsState()
     val providers by store.providers.collectAsState()
     val revisions by store.providerKeyRevisions.collectAsState()
-    // Collect the four streams to be recalculated only when global selection, configuration, group, service provider changes; take values and resolve the snapshot of the moment that store is covered
+    // Collect these four flows only for recalculation when global selection, configuration, grouping, or service provider changes; Value capture and parsing override the snapshot at the same moment as the store
     val current = remember(roles, configs, groups, providers, mainOverride) { currentModelAllowance(store, mainOverride) }
         ?: return
     GroupLabel(stringResource(R.string.chat_current_model), Modifier.padding(top = 12.dp))

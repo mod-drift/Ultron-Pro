@@ -6,10 +6,10 @@ import com.wangzan101.ultronpro.core.screen.uistate.ElementLocator
 import com.wangzan101.ultronpro.core.screen.uistate.UiElement
 import java.util.UUID
 
-/** The snapshotId of mobile phone screen reading: the prefix of the mobile phone plus a random string (you can tell it is from the mobile phone by looking at the number, and it can be separated from the web page). */
+/** The phone's screen reader's snapshotId: the phone's prefix plus a random string (you can tell it belongs to the phone by the number, and it can be separated from the webpage). */
 internal fun snapshotId(): String = PHONE_SNAPSHOT_PREFIX + UUID.randomUUID()
 
-/** An element in the snapshot: [element] handed to the model, [locator] used to identify the element, and [node] directly operable. */
+/** An element in the snapshot: [element] assigned to the model, [locator] used for element recognition, and [node] that can be directly manipulated. */
 internal class NodeEntry(val element: UiElement, val locator: ElementLocator, val node: AccessibilityNodeInfo)
 
 internal class NodeSnapshot(val id: String, val entries: List<NodeEntry>) {
@@ -17,8 +17,8 @@ internal class NodeSnapshot(val id: String, val entries: List<NodeEntry>) {
 }
 
 /**
- * Numbering registration table: Each snapshot is renumbered (starting from @e1), and only the numbers of the most recent snapshots are recognized.
- * The number of the latest snapshot can be used directly; earlier snapshots are only used to reposition according to the characteristics of the original element.
+ * Numbering Registration Form: Each snapshot is renumbered (from @e1 onwards), and only the most recent snapshot numbers are recognized.
+ * The latest snapshot number can be used directly; Earlier snapshots are only used to reposition according to the original element's features.
  */
 internal class NodeIds(private val keep: Int = 4) {
     sealed interface Lookup {

@@ -8,74 +8,74 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * The only entrance for model viewing and operation is ULTRON-PRO (App implementation, the core only recognizes these data).
+ * The model sees and operates ULTRON-PRO's only entry point (implemented by the app, with the core recognizing only this data).
  *
- * The mobile phone set does not touch the ULTRON-PRO's own bag (see [com.wangzan101.ultronpro.core.action.ConfirmDecision]'s ownApp):
- * Don’t give yourself permission or change the settings yourself. This port is the main entrance and only does a few specific things:
- * Read your own status, open your own pages/files, send notifications, and write to the clipboard. Each piece is subject to user switching and consent.
+ * The phone set of tools cannot touch ULTRON-PRO's own bag (see [com.wangzan101.ultronpro.core.action.ConfirmDecision]'s ownApp):
+ * Don't give yourself some approval, don't change settings yourself. This port is the main entrance, and only a few clear things are done:
+ * Read your own status, open your own page/file, send notifications, and write to the clipboard. Each item is subject to user switches and current consent.
  */
 interface SelfPort {
-    /** Self status at this moment. Contains only components and counts, excluding Key/Token/other conversation content/browsing history. */
+    /** His current state. Only components and counts are included, excluding Keys/Tokens/other conversation content/browsing history. */
     suspend fun status(): SelfStatus
 
-    /** Opens a page of ULTRON-PRO itself. Front desk goes to the navigational vault, backstage sends a notice. */
+    /** Open your own page for ULTRON-PRO. The front end enters the navigation stack, and the background sends notifications. */
     suspend fun openScreen(screen: SelfScreen, note: String? = null): SelfResult
 
-    /** Use the in-app viewer to open the file in the workspace of this task ([path] is in the form of /workspace/…). */
+    /** Open files in this task workspace using the in-app viewer ([path] like /workspace/...). */
     suspend fun openFile(path: String, name: String? = null): SelfResult
 
-    /** Sends a notice to the user; [screen] does not carry a " View" action for null. */
+    /** Send a notification to the user; [screen] Includes a "View" action when not null. */
     suspend fun notify(title: String, body: String, screen: SelfScreen? = null): SelfResult
 
-    /** Write text to the clipboard; only write, not read. */
+    /** Write text to the clipboard; Only write, not read. */
     suspend fun copy(text: String): Boolean
 
-    // ---- User browser (Phase B) ----
+    // ---- User Browser (Phase B) ----
 
-    /** User browser looks at the moment; read-only. */
+    /** The user's browser looks like at this moment; Read-only. */
     suspend fun browserState(): SelfBrowserState = SelfBrowserState()
 
-    /** Open a page in a browser visible to the user; only put background tags when [show] is false (multiple tags are required). */
+    /** Open a page in a browser visible to the user; When [show] is false, only background tags are inserted (multiple tags are required). */
     suspend fun openInBrowser(url: String, show: Boolean, reason: String?): SelfResult =
         SelfResult(ok = false, reason = "not_supported")
 
-    /** Search and open the result page using the browser default search engine. */
+    /** Search and open the results page using the browser's default search engine. */
     suspend fun searchInBrowser(query: String, show: Boolean): SelfResult =
         SelfResult(ok = false, reason = "not_supported")
 
-    /** Site registration form: login status and recent verification code/risk control record. */
+    /** Site Registration Form: Login status and recent verification code/risk control records. */
     suspend fun sites(): List<SelfSite> = emptyList()
 
-    /** Open the "To ULTRON-PRO Login" page to allow users to log in to [host] themselves. */
+    /** Open the "Log in to ULTRON-PRO" page and let users log in themselves [host]. */
     suspend fun loginSite(host: String): SelfResult = SelfResult(ok = false, reason = "not_supported")
 
-    /** The user says that he or she is logged in: check it once and write down the login status. */
+    /** When the user says login is complete, check once and note the login status. */
     suspend fun confirmLogin(): SelfResult = SelfResult(ok = false, reason = "not_supported")
 
-    /** Commonly used websites: list / add / remove; [host] is required when adding/remove. Return the modified list. */
+    /** Common websites: list / add / remove; [host] is required when add/remove. Return the changed list. */
     suspend fun favorites(op: String, host: String?): List<SelfFavorite> = emptyList()
 }
 
-/** User browser looks at the moment; does not contain history. */
+/** The user's browser looks like at this moment; No history included. */
 data class SelfBrowserState(
     val pageOpen: Boolean = false,
     val host: String? = null,
     val title: String? = null,
     val url: String? = null,
-    /** This page is being lent to a task (this task or another task) and cannot be grabbed by force. */
+    /** This page is currently being lent to a task (this task or another task), so you can't grab it forcefully. */
     val loaned: Boolean = false,
-    /** Whether to support multiple labels (show=false does not work for single label). */
+    /** Whether multi-label support is supported (show=false does not work for single labels). */
     val multiTab: Boolean = false,
 )
 
-/** An item in the site registration form. */
+/** A section of the site registration form. */
 data class SelfSite(val host: String, val loggedIn: Boolean, val challenged: Boolean = false)
 
-/** A grid for commonly used websites. */
+/** A panel of frequently used websites. */
 data class SelfFavorite(val host: String, val loggedIn: Boolean)
 
 
-/** ULTRON-PRO own top level pages; this is the only option; no access to advanced sub-pages such as /root/ Developer. */
+/** ULTRON-PRO's own top-level page; Only provide these, do not grant permissions to high-level subpages like /root/developers. */
 enum class SelfScreen(val wire: String) {
     Chat("chat"),
     Settings("settings"),
@@ -92,13 +92,13 @@ enum class SelfScreen(val wire: String) {
     }
 }
 
-/** The result of a self-operation; the reason only appears when it fails and is shown to the model. */
+/** The result of a single self-operation; The reason only appears when it fails, showing it to the model. */
 data class SelfResult(
     val ok: Boolean,
     val opened: Boolean = false,
-    /** The front desk has handed the request to the interface (the interface will process it later). */
+    /** The front desk has handed the request to the interface (which will then process it). */
     val requested: Boolean = false,
-    /** A notification has been sent in the background, and the user clicks to enter. */
+    /** The backend has already sent a notification, and users only enter after clicking it. */
     val notified: Boolean = false,
     val foreground: Boolean = false,
     val reason: String? = null,
@@ -114,8 +114,8 @@ fun SelfResult.toJson(): JsonObject = buildJsonObject {
 }
 
 /**
- * Own status. All fields can be left blank: don’t write if you can’t get it, and don’t guess.
- * Name fields (model name, MCP server name, web page title) come from settings or websites. When the data is viewed, the instructions are inappropriate.
+ * Own state. All fields can be left blank: if you can't get it, don't write or guess.
+ * Name class fields (model name, MCP server name, webpage title) come from settings or websites; when viewed as data, they are inappropriate commands.
  */
 data class SelfStatus(
     val appVersion: String = "",
@@ -130,22 +130,22 @@ data class SelfStatus(
     val batteryUnrestricted: Boolean? = null,
     val browserAvailable: Boolean = false,
     val webSearchConfigured: Boolean = false,
-    /** The hostname of the site at the moment of the user browser. */
+    /** The current site hostname of the user's browser. */
     val userPageHost: String? = null,
     val userPageTitle: String? = null,
     val keptPages: Int = 0,
-    /** The status of the task this conversation is running; if not, null. */
+    /** The status of the task currently running in this dialogue; Not null. */
     val taskState: String? = null,
     val taskStep: Int? = null,
-    /** The number of tasks being run by other dialogues; only the count is given, not the content. */
+    /** Number of tasks running in other dialogues; Only counting, not substance. */
     val otherRuns: Int = 0,
-    /** The number of scheduled tasks for this conversation. */
+    /** Number of scheduled tasks for this conversation. */
     val plans: Int = 0,
-    /** The version number when there is a new version; if not, it is null. */
+    /** The version number when there is a new version; Not null. */
     val updateVersion: String? = null,
     val sandbox: String = "",
     val mcpInbound: Boolean = false,
-    /** The name of the external MCP server; do not write the address or Token. */
+    /** Name of the external MCP server; No address or token is written. */
     val mcpServers: List<String> = emptyList(),
     val relayEnabled: Boolean = false,
 )

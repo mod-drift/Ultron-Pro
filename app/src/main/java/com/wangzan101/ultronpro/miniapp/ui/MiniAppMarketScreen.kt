@@ -51,8 +51,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Small application pages in the main interface: List pages ([MiniAppsScreen]) plus "Into" (select a.ultronproapp file) and "Direct" ([MiniAppMarketScreen])
- * Both paths will first import the page for people to see.
+ * Small application page in the main interface: list page ([MiniAppsScreen]) plus "Import" (select a .ultronproapp file) and "Directory" ([MiniAppMarketScreen]),
+ * In both cases, the import page is first introduced for people to see.
  */
 @Composable
 fun MiniAppsPage(onBack: () -> Unit, onNew: () -> Unit) {
@@ -70,7 +70,7 @@ fun MiniAppsPage(onBack: () -> Unit, onNew: () -> Unit) {
         onBack = onBack,
         onNew = onNew,
         extraActions = listOf(
-            // File Manager gives the .ultronproapp type a variety of (zip, octet-stream, empty) so it is not sifted by type
+            // The file manager gives various types of .ultronproapp (zip, octet-stream, empty), so it is not filtered by type.
             MiniAppsAction(stringResource(R.string.miniapp_import), UltronProIcons.Download, "miniapps-import") { pick.launch("*/*") },
             MiniAppsAction(stringResource(R.string.miniapp_directory), UltronProIcons.Lines, "miniapps-directory") { market = true },
         ),
@@ -78,8 +78,8 @@ fun MiniAppsPage(onBack: () -> Unit, onNew: () -> Unit) {
 }
 
 /**
- * Mini application directory (Design Draft §12.3): The mini applications listed in miniapps/index.json under the public GitHub repository filled in the settings.
- * "Receive" only downloads and checks the size and summary, and then gives it to the import page, which is never loaded directly.
+ * Mini App Directory (Design Draft §12.3): The mini apps listed in miniapps/index.json in the public GitHub repository filled in the settings.
+ * "Get" only downloads and checks the size and summary, then hands it to the import page, never installs it directly. If the warehouse does not fill it up, ask someone to fill it in first.
  */
 @Composable
 internal fun MiniAppMarketScreen(onBack: () -> Unit) {
@@ -153,7 +153,7 @@ internal fun MiniAppMarketScreen(onBack: () -> Unit) {
     }
 }
 
-/** After downloading and checking, hand it to the import page; if it fails, it will return to the reason for viewing. */
+/** After downloading and checking, hand it over to the import page; if it fails, it will be returned to the reason for viewing. */
 private suspend fun get(context: android.content.Context, market: MiniAppMarket, repo: String, app: MarketApp): String? = try {
     val bytes = withContext(Dispatchers.IO) { market.download(repo, app) }
     MiniAppImportActivity.openHanded(context, MiniAppTransfer.handoff(bytes, AppOrigin.Directory))
@@ -173,7 +173,7 @@ private fun <T> load(fetch: () -> T): Load<T> = produceState(Load<T>()) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // It's possible that someone else's warehouse can give anything
+        // Other people's warehouses may give you anything (OkHttp, various exceptions thrown by decoding). They should always be treated as unread and cannot be allowed to crash out of produceState.
         Load(error = e)
     }
 }.value

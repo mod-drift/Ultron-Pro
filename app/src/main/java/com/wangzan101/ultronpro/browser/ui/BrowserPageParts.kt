@@ -101,8 +101,8 @@ internal val MiniShape = UltronProShapes.Tile
 internal val InitialSmall = UltronProType.Caption.copy(fontWeight = FontWeight.Bold)
 
 /**
- * Website square: If the website icon is saved, it is drawn on a white background; if not, it is sometimes the first letter of the name on a gray background.
- * Icon files are read in the background, and the read files are kept in a small cache in the process (according to file and saving time).
+ * Website blocks: If you have saved website icons, draw them on a white background; When not, it is the first character of the name on a gray background.
+ * Icon files are read in the background, and the ones read remain in a small cache in the process (by file and save time).
  */
 @Composable
 fun SiteTile(face: SiteFace, size: Dp, shape: Shape, initialStyle: TextStyle) {
@@ -113,7 +113,7 @@ fun SiteTile(face: SiteFace, size: Dp, shape: Shape, initialStyle: TextStyle) {
             Image(icon, null, Modifier.size(size * 0.62f))
         }
     } else {
-        // First words in grey word when no icon, not colour by host name
+        // If there is no icon, the first character is gray on a gray background, not colored according to the hostname
         Box(Modifier.size(size).background(c.fill, shape), contentAlignment = Alignment.Center) {
             Text(face.initial, style = initialStyle, color = c.ink2, maxLines = 1)
         }
@@ -137,8 +137,8 @@ private fun rememberSiteIcon(face: SiteFace): ImageBitmap? {
 }
 
 /**
- * The top bar of the web page: close (return to the start page), address bar, refresh (stop when loading), and a 2dp progress bar below.
- * The address bar is always shown only for locks and website names (search result pages are search words), and the computer version is accompanied by a small "computer version" label; it is opened to change the full site and is withdrawn on the right.
+ * Top bar of the webpage: close (return to the home page), address bar, refresh (stop when loading), followed by a 2dp progress bar.
+ * The address bar usually only shows the lock and website name (the search results page is the search keyword), and on the desktop version, it carries a small tab labeled "PC version"; Click to expand to the full website URL to change, then click "Cancel" on the right to retract it.
  */
 @Composable
 fun BrowserPageBar(
@@ -214,7 +214,7 @@ private fun AddressPill(page: BrowserPage, face: SiteFace?, engines: List<Search
 
 private val TagText = UltronProType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-/** The extended address bar: The complete address is selected, and the keyboard is "go." */
+/** Expanded address bar: Full website all selected, keyboard says "Go". */
 @Composable
 private fun AddressEditor(url: String, modifier: Modifier, onGo: (String) -> Unit) {
     val c = UltronProTheme.colors
@@ -239,7 +239,7 @@ private fun AddressEditor(url: String, modifier: Modifier, onGo: (String) -> Uni
     }
 }
 
-/** Toolbar under the web page: back, forward, start page, share, more. */
+/** Toolbar at the bottom of the webpage: Back, Forward, Home Page, Share, More. */
 @Composable
 fun BrowserToolbar(
     page: BrowserPage,
@@ -266,7 +266,7 @@ fun BrowserToolbar(
     }
 }
 
-/** The banner "To ULTRON-PRO Login": this time it's the version of the ULTRON-PRO operation, the "Logined" point. */
+/** "Log in to ULTRON-PRO" banner: This time you use the same version used for ULTRON-PRO operations. After logging in, click "Log in." */
 @Composable
 fun LoginBanner(desktop: Boolean, onDone: () -> Unit) {
     val c = UltronProTheme.colors
@@ -287,8 +287,8 @@ fun LoginBanner(desktop: Boolean, onDone: () -> Unit) {
 }
 
 /**
- * "More" panels: top of the site (an icon, name, host name), which is refreshed, links copied, opened in other browsers, and is used (removed from common use),
- * Switch to the computer version / Switch back to the mobile version (this website will do the same next time). Close the panel before clicking any item.
+ * "More" panel: At the top is this website (icon, name, hostname), below which you refresh, copy link, open in another browser, add frequently used websites (removed from frequently used when used),
+ * Switch to PC / Switch back to mobile (this website will do the same next time). Tap any item to close the panel before proceeding.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -362,7 +362,7 @@ fun BrowserMoreSheet(
 }
 
 /**
- * Bookmark Panel: All bookmarks, recently added, in front of the bookmark; "Corporate" to sort out, line by line, x remove, "Fixed" exit.
+ * Bookmarks panel: All bookmarks, most recently added first; "Organize" enters Organize, click one line to change the title, × Remove, and "Finish" exit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -437,7 +437,7 @@ fun BookmarksSheet(
     }
 }
 
-/** Change bookmark title: prefill the current title, and empty titles will not be saved. */
+/** Rebookmark title: Pre-fill the current title; do not save any empty title. */
 @Composable
 private fun RenameBookmarkDialog(bookmark: PageBookmark, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable(bookmark.url) { mutableStateOf(bookmark.title) }

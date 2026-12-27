@@ -48,7 +48,7 @@ class VoiceOptionsTest {
         ),
     )
 
-    @Test fun `stt lists the device first, names chat accounts by their provider name, and adds no duplicate offer`() {
+    @Test fun `stt lists the device first names chat accounts by their provider name and adds no duplicate offer`() {
         val choices = voiceOptions(VoiceCapability.STT, snapshot, listOf(openai))
         assertEquals(VoiceSource.Device, choices.first().source)
         val fromAccount = choices.single { it.ref.serviceId == "provider:p1" }

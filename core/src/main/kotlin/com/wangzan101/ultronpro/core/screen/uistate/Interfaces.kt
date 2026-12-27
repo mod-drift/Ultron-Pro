@@ -27,10 +27,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Where an action falls is given by one side of the interface. The irreversible judgment and approval of the execution entrance can only read it:
- * [args] is the parameters used for judgment (when you click on the @vN found in the picture, replace it with its registered coordinates and what you see), [aimed] is the view of the model (the screen reading found by snapshotId,
- * When no number is given, it is the screen used for coordinate conversion), [bySight] means the point is the position obtained by looking at the picture, [seen] is the text seen after reviewing the visual model and confirming it.
- * [readAgeMs] is how long ago it was when the screen was read (null if not known). [now] Take another look at this moment (read only when it is determined to be irreversible; do not register the number).
+ * Where an action is executed is provided by one side of the interface, and the irreversibility determination and approval of the execution entry point are read only by reading it:
+ * [args] is the parameter used for judgment (when clicking on the @vN diagram, replace it with the registered coordinates and what is seen), [aimed] is the look of the model (the screen read found by clicking snapshotId,
+ * When no number is assigned, it is the screen used for coordinate conversion), [bySight] indicates the position obtained from viewing the image, [seen] is the text confirmed by the visual model re-examination,
+ * [readAgeMs] is how long ago was the screen read (not sure if it's null). [now] Take another look at this moment (only read when ruling it is irreversible; No registration number).
  */
 class ActionTarget internal constructor(
     val args: JsonObject,
@@ -43,45 +43,45 @@ class ActionTarget internal constructor(
     suspend fun now(): ScreenSnapshot? = look()
 }
 
-/** Refers to the parameters of the target by description: the word, name or input box prompt displayed by the element; roles can be added. */
+/** Parameters of the target indicated by description: the element's displayed word, name, or input box prompt; Additional characters can be added. */
 const val DESCRIBED_ELEMENT = "element"
 const val DESCRIBED_ROLE = "role"
-/** and description are given at the same time, so I don’t know which one to click. */
+/** If you give it to the description at the same time, you won't know which to press. */
 private val DESCRIBED_CONFLICTS = listOf("ref", "snapshotId", "x", "y")
-/** The error code when the page pop-up box hangs (see DIALOG_OPEN in cap/web). */
+/** Error codes when page pop-ups hang (see cap/web DIALOG_OPEN). */
 private const val DIALOG_OPEN_CODE = "dialog_open"
 /** If more than one match, list at most a few. */
 private const val DESCRIBED_LISTED = 6
-/** Reasons for looking for the picture, not finding it, or not confirming it (the rest is that the picture cannot be obtained or viewed). */
+/** Reasons for searching by looking at the picture, not finding it, or not confirming (other reasons are not being able to get or view the screen). */
 private val SIGHT_MISSED = setOf("not_found", "name_mismatch", "not_confirmed", "unverified_grounding", "vision_unavailable")
 
-/** The result of finding the target according to the description: [Resolved] is the parameter changed to the number and the found element, [Failed] is the failure result given to the model. */
+/** The result of finding the target by description: [Resolved] is the numbered parameter and the found element, and [Failed] is the failure result for the model. */
 sealed interface Described {
     /**
-     * [note]: Press the beginning or include a description of the action result attached to the match (what is described, who actually matched); the same is null.
-     * [element] is null: there is no point in the tree, and it is found by looking at the picture (the parameter is changed to @vN).
+     * [note]: Explanation of the action result is attached when paired with the beginning or included (what is described, who is actually matched); Exactly the same is null.
+     * [element] means null: point found in the tree (parameter changed to @vN).
      */
     class Resolved(val args: JsonObject, val element: UiElement?, val note: JsonObject? = null) : Described
     class Failed(val result: ToolExecution) : Described
 }
 
 /**
- * Interface status shared by interface capabilities (mobile phones, web pages) in a task: one copy of the screen reading status for each screen, which screen is being operated, the action target for the execution entrance, the target and anchor point of the route.
- * The distributor uses it to finish the interface before and after each call (take a look before the action, compare the actual effect, attach the interface after the action, clear the points obtained from the picture);
- * The distribution and core loops do not know it, only using [SurfaceLayer]. The opening is put by [attach] in the context of the tool, and the interface tool is taken from the context.
+ * A task has an interface capability (mobile phone, webpage) shared interface states: one screen reads for each screen, which screen is being operated, the action target shown to the execution entrance, the target and anchor point for the route.
+ * The distributor performs interface finishing before and after each call (a glance before the action, showing the actual effect, attaching the interface after the action, clearing points obtained from the image);
+ * The distributor and core loops do not recognize it and only use it through [SurfaceLayer]. At the start, [attach] is placed into the tool context, and tools with interfaces are taken from the context.
  */
 internal class Interfaces(
     surfaces: List<Surface>,
     stableRefs: Boolean,
     private val config: ToolConfig,
     val shots: Shots,
-    /** The last interface text read (shared by several screens); if it is the same as it is read after the action, it will not be remembered again. */
+    /** The most recent interface text read (shared across multiple screens); If you read after the action, it's the same as it and won't be memorized again. */
     lastRead: () -> String?,
 ) : SurfaceLayer {
     companion object {
         /**
-         * The interface status of this task: [surfaces] is the screen connected to the port. When [stableRefs] is on, stable numbers are used for reading across screens (actions have their own screens and elements are always on when priority is given).
-         * Put in [ctx], and tools with interfaces can be taken from there.
+         * The interface status of this task: [surfaces] is the screen connected to the port; when [stableRefs] is on, the screen is stably numbered (when the action has its own screen or element priority is on, it is always on).
+         * Put [ctx], and tools with interfaces can be retrieved from there.
          */
         fun attach(ctx: ToolContext, surfaces: List<Surface>, stableRefs: Boolean): Interfaces =
             Interfaces(surfaces, stableRefs || ctx.config.inlineScreen || ctx.config.adaptiveVision, ctx.config, ctx.shots) {
@@ -100,7 +100,7 @@ internal class Interfaces(
         sessionFor(tool).checkAppAccess(current = after || tool.verb !in APP_TARGET_VERBS)
     }
 
-    /** The screen reading status of the screen being operated at the moment. */
+    /** At this moment, the screen is being operated on. */
     val session: ScreenSession get() = sessions.getValue(focus.current.id)
 
     override val current: String get() = focus.current.id
@@ -109,18 +109,18 @@ internal class Interfaces(
 
     override fun leave(succeeded: Boolean) = focus.leave(succeeded)
 
-    /** When it is on, the target element and anchor point are taken before the write operation is executed (set by the loop when the playback switch is on). */
+    /** When enabled, retrieve the target element and anchor point before executing the write operation (when the playback switch is on, set by loop). */
     override var captureTargets: Boolean = false
 
-    /** Tool [tool] The screen reading status of that screen; when it is not a screen tool, it is the most recently operated one. */
+    /** Tool [tool] The screen reading status of that screen; When it's not a screen tool, it's the most recently operated part. */
     private fun sessionFor(tool: AgentTool?): ScreenSession = tool?.capability?.let(sessions::get) ?: session
 
-    /** Which screen this tool acts on; if it is not a screen tool, it is null. */
+    /** Which screen does this tool work on? Screen tools are not null. */
     override fun surfaceOf(tool: AgentTool?): String? = tool?.capability?.takeIf { it in sessions }
 
     /**
-     * Use the number of another screen to operate the tool on this screen: the result is wrong_surface, indicating which screen the number belongs to and which tool should be used.
-     * If you cannot recognize which screen the number belongs to (it has expired too long or was spelled incorrectly), it will be null, and it will be handed over to the tool as usual (processed as expired).
+     * Tools for operating this screen using the number of the other screen: The result is wrong_surface, indicating which screen the number belongs to and which tool to use.
+     * If you can't identify which screen the number is (expired too long, misspelled), it is null and handed it over to the tool as usual (treated as expired).
      */
     override fun misaimed(tool: AgentTool, args: JsonObject, tools: ToolIndex): ToolExecution? {
         val own = tool.capability?.let(sessions::get) ?: return null
@@ -137,20 +137,20 @@ internal class Interfaces(
             "observe" to (tools.nameOf(Verb.Observe, own.surface.id) ?: tool.name)))
     }
 
-    /** Made on the interface before a call: take a look at the target of the route and the action before changing the interface. Ended with [finish]. */
+    /** Before a single call, you do things on the interface: the target for the route, a quick look before changing the action on the interface. End with [finish]. */
     private class Prep(
         val session: ScreenSession,
         val probe: ScreenSession.EffectProbe?,
         val aimed: Pair<UiElement?, List<Int>?>?,
         val playback: com.wangzan101.ultronpro.core.run.record.PlaybackCapture? = null,
     ) {
-        /** This call reports the actual effect from the interface side. */
+        /** This call is reported by the interface side as the actual effect. */
         val reportsEffect: Boolean get() = probe != null
     }
 
     override suspend fun around(tool: AgentTool, args: JsonObject, inlineScreen: Boolean, body: suspend (reportsEffect: Boolean) -> ToolExecution): ToolExecution {
         if (tool.offScreen || tool.verb == Verb.ListApps) return body(false)
-        // Starts with the target to leave the restricted application; no old pages are collected at this time, only to attach the allowed pages to the start.
+        // Boot from the target to exit the restricted application; At this time, no old pages are collected; only allowed pages are attached after startup.
         if (tool.verb in APP_TARGET_VERBS) {
             val raw = body(false)
             return finish(tool, args, Prep(session, null, null), raw, inlineScreen)
@@ -162,7 +162,7 @@ internal class Interfaces(
     private suspend fun prepare(tool: AgentTool, o: JsonObject): Prep {
         val session = this.session
         gateView.capture = if (captureTargets && tool.routable) gateView.captureTarget(session, tool.verb, o) else null
-        // Change interface action: Take a look at the action (element table + image) and compare the action to the actual effect
+        // Actions to change the interface: before the action, take a look (element table + screen), then compare the actual effect after the action
         val probe = if (tool.reportsEffect) session.probe(o.argStr("snapshotId")) else null
         val aimed = probe?.let { effectTarget(session, tool.verb, o, it.before) }
         val playback = if (config.recordFrames && tool.writesScreen) {
@@ -176,12 +176,12 @@ internal class Interfaces(
         return Prep(session, probe, aimed, playback)
     }
 
-    /** The call is not on the interface (or does not go to [prepare]): the route target is not retained. */
+    /** Calls not on the interface (or did not reach [prepare]): route targets are not left. */
     override fun skip() { gateView.capture = null }
 
     /**
-     * After one call: the successful action is attached to the interface difference by [inlineScreen]; the screen is attached according to the observation strategy, and the actual effect is reported;
-     * After moving this screen (failures are also counted, and incorrect parameters and failure to execute are not counted), the points on this screen that were obtained from the previous pictures are no longer credible.
+     * After one call: successful actions are marked by [inlineScreen] with interface differences; Images are attached according to observation strategies and reported on the actual effect;
+     * After tampering with this screen (failures count, incorrect parameters and unexecuted ones do not), the points previously obtained from the image on this screen are no longer trustworthy.
      */
     private suspend fun finish(tool: AgentTool, o: JsonObject, prep: Prep, raw: ToolExecution, inlineScreen: Boolean): ToolExecution {
         val session = prep.session
@@ -190,7 +190,7 @@ internal class Interfaces(
         var result = raw
         val ok = result.content["ok"] == JsonPrimitive(true)
         if (inlineScreen && tool.showsScreenAfter && ok) result = session.withScreen(result, tap = tool.verb == Verb.Tap)
-        // The old mode's visual master model looks directly at the action; the hierarchical mode is only used to fill out the drawings when interface differences or next observe is needed.
+        // In the old mode, the visual master model directly viewed the scene after the action; Hierarchical mode only fills in images when there are interface differences or when needed for the next observe session.
         if (tool.showsScreenAfter && ok && !config.adaptiveVision && result.images.isEmpty() && "screen" !in result.content) result = session.withFrame(result)
         val probe = prep.probe
         val aimed = prep.aimed
@@ -198,7 +198,7 @@ internal class Interfaces(
             val typed = if (tool.verb == Verb.TypeText) o.argStr("text") else null
             result = session.withEffect(result, probe, tool.verb, readsAtAction, aimed.first, aimed.second, typed)
         }
-        // The pre-action locations are used for attribution, and the applications and web pages are opened to read their respective destinations.
+        // The location before the action is used for attribution, and when you open an app or webpage, you read the destination they each returned to.
         if (ok && tool.verb != Verb.LaunchApp && tool.verb != Verb.Navigate) {
             probe?.before?.let { before ->
                 val location = if (before.web != null) UrlHost.of(before.web.url)?.let { "actionSite" to JsonPrimitive(it) }
@@ -208,7 +208,7 @@ internal class Interfaces(
         }
         if (tool.writesScreen && result.content["error"] != JsonPrimitive("invalid_arguments")) session.clearLocated()
         if (config.recordFrames && tool.writesScreen && result.content["error"] != JsonPrimitive("invalid_arguments")) {
-            // Rechecks the current page permissions and the screen status; only the screens on which the action is based are collected.
+            // Re-check the current page's permissions and anti-screenshot status; Only capture the screen where the action occurred.
             result = result.with(playback = com.wangzan101.ultronpro.core.run.record.PlaybackCapture(
                 prep.playback?.before, result.frame ?: result.image ?: session.playbackFrame(), if (ok) prep.playback?.mark else null))
         }
@@ -216,8 +216,8 @@ internal class Interfaces(
     }
 
     /**
-     * The target used to judge the effect: the action according to the number is the element in the screen of the model. When input and cleared without a number, it is the input box with focus before the action;
-     * The screen area is the range of the target, and the coordinate action (including the point found by looking at the picture) is a small area around the landing point. Neither is (null, null).
+     * Objectives for effect evaluation: Actions numbered are elements on the model screen; input or clearing without numbering is the input box with focus before the action;
+     * The screen area is the target area, and coordinate actions (including points found in the image) are a small area around the landing point. None of them are (null, null).
      */
     private fun effectTarget(session: ScreenSession, verb: Verb, o: JsonObject, before: ScreenSnapshot?): Pair<UiElement?, List<Int>?> {
         val ref = o.argStr("ref")?.takeIf { !LOCATED_REF.matches(it) }
@@ -236,10 +236,10 @@ internal class Interfaces(
     }
 
     /**
-     * Click and type the target according to the description ([DESCRIBED_ELEMENT] parameter, no number and coordinates): Now reread the screen (registration number) and find the only matching element.
-     * Replace the parameter with its ref + snapshotId, and the subsequent judgment, approval, execution, and verification will be the same as by number.
-     * When typing, if a piece of the tree is missing or cannot be used, and there is no matching input box in it, just look at the picture to find it (see [bySight]).
-     * If this type of call is not found, it will be null; if it cannot be found, there is more than one, or the parameters conflict, the failure result will be given to the model and will not be executed.
+     * Click or type the target as described ([DESCRIBED_ELEMENT] parameter, no number or coordinate): now reread a screen (register the number), find the unique matching element,
+     * Replace the parameter with its ref + snapshotId, and subsequent judgment, approval, execution, and verification will all be the same as by number.
+     * If a section of the tree is missing or unusable while typing, or there is no matching input box inside, look at the image to find it (see [bySight]).
+     * This type of call is not null; If not found, more than one, or if there is a parameter conflict, it is a failure result given to the model and not executed.
      */
     suspend fun described(tool: AgentTool?, args: JsonObject): Described? {
         val verb = tool?.verb
@@ -254,10 +254,10 @@ internal class Interfaces(
             return Described.Failed(fail("invalid_arguments", "$DESCRIBED_ELEMENT: give either $DESCRIBED_ELEMENT or $it, not both"))
         }
         val role = args.argStr(DESCRIBED_ROLE)?.trim()?.ifEmpty { null }
-        // Internal reading screen: The model is not visible, not counting it (unclearly "the screen in hand is out of date"); this screen is left to the following actions to be "before action"
+        // A screen read internally: if the model is not visible, it does not count as having read it (unless "the screen in hand is outdated"); This screen is reserved for the next action as "before the action."
         val snap = screenAttempt { session.snapshot(internal = true) }
             ?: return Described.Failed(fail("screen_unavailable", Feedback["screen_unavailable"]))
-        // Page frame hanging: Page stopped, nothing was lighted
+        // Page pop-up hanging: The page is paused, and nothing can be clicked
         if (snap.web?.dialog != null) {
             session.clearPrimed()
             return Described.Failed(failCode(DIALOG_OPEN_CODE))
@@ -271,7 +271,7 @@ internal class Interfaces(
                 JsonObject(args.filterKeys { it != DESCRIBED_ELEMENT && it != DESCRIBED_ROLE } +
                     mapOf("ref" to JsonPrimitive(m.element.ref), "snapshotId" to JsonPrimitive(snap.snapshotId))),
                 m.element,
-                // Not exactly the same name: tell the truth which one matches according to the description
+                // Not exactly the same name: Honestly state which one matches as described
                 if (m.exact) null else JsonObject(mapOf("resolvedFrom" to JsonPrimitive(shown), "matched" to JsonPrimitive(m.element.name.take(80)),
                     "matchedRef" to JsonPrimitive(m.element.ref), "snapshotId" to JsonPrimitive(snap.snapshotId))),
             )
@@ -283,7 +283,7 @@ internal class Interfaces(
                     "${e.ref} ${e.role} 「${e.name.take(40)}」 at ${e.bounds}$near$off"
                 })))
             DescribedMatch.None -> {
-                // Type the tree on this screen missing or unable to use it: it doesn't match the one on the screen. Look at the picture
+                // Typing and the tree on this screen is missing or unusable: If the tree doesn't match up, it doesn't mean there's no one on the screen. Look for this box instead of the image
                 val locator = session.locator
                 val named = DescribedTarget.match(snap.elements, ElementQuery(text, role)) as? DescribedMatch.Found
                 val unexposedField = named?.exact == true && !named.element.role.endsWith("Button", ignoreCase = true)
@@ -295,12 +295,12 @@ internal class Interfaces(
     }
 
     /**
-     * Look at the picture to find the input box pointed to by the description (the same set of checks as find_visually: re-read the red box and mark the unsubstantiated ones), and replace the parameters with the ones found @vN:
-     * After that, it is the same as uploading the model to @vN. First, check that the screen has not changed and that the click has been irreversibly judged. After pasting, press the text on the screen to check whether the point is clicked.
+     * Look at the image and find the input box indicated by the description (check the same set as find_visually: check again in the red box, mark any unsupported ones), and replace the parameters with the found @vN:
+     * Then, just like the model transfers @vN, first check that the screen hasn't changed. Then click 'Irreversible' to check, paste it, and check the text on the screen to check if the point isn't right.
      */
     private suspend fun bySight(session: ScreenSession, locator: Locator, args: JsonObject, shown: String): Described =
         when (val r = locator.locate(shown, null)) {
-            // See if found (or there is a mistake in this image): change the story or give a point; cannot get a picture, cannot see (protected, not open) find_visually
+            // Didn't find it (or made a mistake looking at the picture): Put it another way or give a point; The screen cannot be reached, cannot be viewed (protected, app not yet opened), and the instructions for find_visually
             is LocateResult.NotFound -> Described.Failed(fail("element_not_found", Feedback.format("described.not_seen",
                 "text" to shown, "reason" to r.reason,
                 "next" to if (r.reason in SIGHT_MISSED) Feedback["described.not_seen.retry"] else r.message)))
@@ -316,7 +316,7 @@ internal class Interfaces(
             }
         }
 
-    /** The target of this step when executing the entry (see [ActionTarget]); read-only, no action will be performed. */
+    /** Objectives of the entry point (see [ActionTarget]); Read-only, no action is performed. */
     fun actionTarget(tool: AgentTool?, args: JsonObject): ActionTarget {
         val session = sessionFor(tool)
         val verb = tool?.verb
@@ -325,37 +325,37 @@ internal class Interfaces(
             gateView.confirmedSeen(session, verb, args), snapshotAgeMs(args.argStr("snapshotId")), ::peek)
     }
 
-    /** The number of milliseconds since that screen reading; it is null if it is not the last few times on any screen. */
+    /** How many milliseconds ago was the screen read? Not null on any screen in the last few times. */
     private fun snapshotAgeMs(snapshotId: String?): Long? = sessions.values.firstNotNullOfOrNull { s ->
         s.recentSnapshots.firstOrNull { it.snapshotId == snapshotId }?.let { snap -> s.readAt[snap.snapshotId]?.let { System.currentTimeMillis() - it } }
     }
 
-    /** The screen reading time (find the screen in the tool [tool] and the snapshotId in the parameters); if it is not the last few times, it is null. */
+    /** That screen read (find the snapshotId in the tool [tool] screen and parameters); Not null in the most recent times. */
     fun snapshotFor(tool: AgentTool?, args: JsonObject): ScreenSnapshot? = gateView.snapshotFor(sessionFor(tool), args)
 
-    /** The running record uses: the port number corresponding to the model number at the moment; it is empty when the stable number is turned off, there is no @eN, or the number has expired. */
+    /** For runtime records: the model number corresponds to the port number corresponding to the current moment; Stable number is empty when on, without @eN, or when the number has expired. */
     override fun portRecord(tool: AgentTool?, args: JsonObject): JsonObject = gateView.portRecord(sessionFor(tool), args)
 
-    /** Its target element (no or recognized as null) and pre-action anchor were last called when it was written; otherwise, it was null. */
+    /** The last call was when writing an operation, and its target element (missing or not recognized as null) was connected to the pre-action anchor; Otherwise, it is null. */
     fun lastActionTarget(): Pair<Selector?, Anchors>? = gateView.capture?.let { it.target to it.before }
 
     /** The screen before the last write operation is protected by the system against screenshots. */
     fun lastActionProtected(): Boolean = gateView.capture?.snapshot?.protected == true
 
-    /** The text that appears after the last write operation is one screen after the action that the caller has read; if it is not a write operation, it is null. */
+    /** Newly generated text after the last written operation is displayed on the screen after the caller's already read action; Not write operation is null. */
     fun anchorsAfter(after: ScreenSnapshot): Anchors? = gateView.anchorsAfter(after)
 
-    /** Read the recently operated screen again without registration number or change the screen in the model; it cannot be read as null. */
+    /** At this moment, reread the most recent screen without registering the number or altering the screen in the model's hand; Cannot read as null. */
     suspend fun peek(): ScreenSnapshot? = session.peek()
 
-    /** Wait until the recently operated screen is stable, up to [timeoutMs]; if the status cannot be read, return as usual. */
+    /** Wait until the most recently operated screen stabilizes, at most [timeoutMs]; The unread status also returns as usual. */
     override suspend fun settle(timeoutMs: Long, stableRevision: Long?) {
         val screen = session.screen
         if (stableRevision != null && screenAttempt { screen.uiRevision() } == stableRevision) return
         screenAttempt { screen.waitStable(timeoutMs) }
     }
 
-    /** The frame (original image) of the recently operated screen and its frame number are registered for review; protected pages and payment pages are not cut off, and null is used if they are not cut off. */
+    /** The most recently operated screen now shows a frame (original image) and its frame number, and you can record and review it; Protected pages and payment pages are not captured; if not, they are null. */
     override suspend fun visibleText(): List<String> = peek()?.elements?.map { it.name }.orEmpty()
 
     override suspend fun waitUntil(until: Until, clock: () -> Long, interrupted: () -> Boolean): UntilOutcome =
@@ -363,13 +363,13 @@ internal class Interfaces(
 
     override suspend fun imageNow(): Pair<ByteArray, Int>? = session.currentFrame()
 
-    /** A screen sent after the action when the main model can view pictures: the screen and the element table are at the same time; it is null when there is no App on the screen. */
+    /** The main model can view the image and the screen after the action: the screen and element list are at the same time; Null when there are no apps on the screen. */
     override suspend fun viewNow(): ToolDispatcher.Glance? = session.currentView()
 
-    /** What screen readings can the model still see at this time (after cropping and compression); if the different bases are not among them, the full amount will be emitted. */
+    /** What other screen reads can the model see at this moment (after cropping and compression); Send the full amount when the base of the difference is not in it. */
     override fun setVisible(ids: Set<String>) { sessions.values.forEach { it.visible = ids } }
 
-    /** The current version of this screen written in the running status (mobile version, computer version of the web page); if not available or cannot be read, it is null. */
+    /** The current version of this screen written in the running status (mobile and desktop versions of the webpage); No or unreadable is null. */
     override suspend fun mode(): String? = focus.surfaces.firstNotNullOfOrNull { it.mode }?.invoke()
 }
 

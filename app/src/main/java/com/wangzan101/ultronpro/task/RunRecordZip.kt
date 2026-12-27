@@ -13,16 +13,16 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * The "Export this Record" in the "See Process": First, take a snapshot of the video with [RunRecordStore.copyTo] (the mission is still running and half of the catalogue is not read)
- * And then pull the running record ([RunRecordExport]) desensitization, and then click with ULTRON-PRO's own log, crash record (the dissensitization set for the diagnosis).
- *Without screenshots.
+ * "Export this record" in "View Process": First use [RunRecordStore.copyTo] to take a snapshot (the half-written directory is not read even while the task is running),
+ * Then click on the computer to pull the set of running records ([RunRecordExport]) desensitization, and make it into a zip together with ULTRON-PRO's own logs and crash records (the set of diagnostic information desensitized).
+ * Without screenshots.
  */
 object RunRecordZip {
     const val RECORD = "run.jsonl"
 
     /**
-     * Write into [out]. [staging] is a temporary directory, delete it after use; [logs] is a log file to be brought together, [crashes] is a crash record,
-     * Place them under logs/ and crash/ in the zip. The record no longer throws [IOException].
+     * Write [out]. [staging] is the temporary directory, delete it after use; [logs] is the log file to be brought together, [crashes] is the crash record,
+     * Place them under logs/ and crash/ in the zip. The record no longer exists and throws [IOException].
      */
     fun write(store: RunRecordStore, runId: String, staging: File, out: OutputStream, logs: List<File> = emptyList(), crashes: List<File> = emptyList()) {
         staging.deleteRecursively()

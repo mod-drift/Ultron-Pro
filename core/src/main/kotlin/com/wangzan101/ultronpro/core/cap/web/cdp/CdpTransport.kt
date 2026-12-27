@@ -17,15 +17,15 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** A bidirectional byte stream. After closing, both directions end, and the blocked read must be able to return or throw an error. */
+/** A bidirectional byte stream. After closure, both directions end, and the blocked read must be able to return or throw the wrong one. */
 interface CdpStream : Closeable {
     val input: InputStream
     val output: OutputStream
 }
 
 /**
- * Byte channel to the DevTools endpoint. Endpoints are opaque strings (local abstract socket names, addresses relayed by the shell, etc.),
- * Interpreted by the implementation; each [open] is a new connection. The caller calls on the IO thread and can block.
+ * Byte channel to the DevTools endpoint. The endpoint is an opaque string (local abstract socket name, address relayed via shell, etc.),
+ * Explained by realizing oneself; Each time [open] is a new connection. The caller invokes on the IO thread and can block.
  */
 fun interface CdpTransport {
     fun open(endpoint: String): CdpStream
@@ -37,7 +37,7 @@ data class CdpTargetInfo(
     val type: String,
     val url: String = "",
     val title: String = "",
-    /** DevTools does not provide this field when there are other clients connected to this target. */
+    /** When other clients are already connected to this target, DevTools does not assign this field. */
     val webSocketDebuggerUrl: String? = null,
 )
 
@@ -49,7 +49,7 @@ data class CdpBrowserVersion(
     val webSocketDebuggerUrl: String? = null,
 )
 
-/** DevTools’ HTTP discovery interface: `/json/version`, `/json/list`. A single connection is opened for each request. */
+/** DevTools HTTP discovery interface: `/json/version`, [`/json/list`. Request one connection per request. */
 object CdpDiscovery {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -70,7 +70,7 @@ object CdpDiscovery {
         return if (slash < 0) "/" else rest.substring(slash)
     }
 
-    /** The entire request is at most [timeoutMs]: the connection is closed at this point, and the blocked read and write will return and fail with [CdpTimeoutException]. */
+    /** The entire request is at most [timeoutMs]: At the point, the connection closes, and the read and write in the block are returned, failing as [CdpTimeoutException]. */
     suspend fun get(transport: CdpTransport, endpoint: String, path: String, host: String = DEFAULT_HOST, timeoutMs: Long = DEFAULT_TIMEOUT_MS): String =
         withStreamDeadline(timeoutMs, "GET $path", open = { transport.open(endpoint) }) { s ->
             s.use {
@@ -93,7 +93,7 @@ object CdpDiscovery {
             }
         }
 
-    /** DevTools only accepts requests with hostname localhost or IP (anti-DNS rebinding). */
+    /** DevTools only accepts requests with hostnames localhost or IP (to prevent DNS rebinding). */
     const val DEFAULT_HOST = "localhost"
     const val DEFAULT_TIMEOUT_MS = 5_000L
 }
@@ -101,15 +101,15 @@ object CdpDiscovery {
 private val deadlines = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 /**
- * Open the stream on the IO thread and do a blocking read and write, at most [timeoutMs]. When the point is reached (or the caller is canceled, see closeOnCancel), the stream is closed.
- * Blocked reading and writing will then throw an error and return, and the caller and the lock it holds will not be stuck. Timeout failed with [CdpTimeoutException].
- * The blocked section runs in an independent coroutine, and the caller can return without waiting for it to end.
+ * Open the stream on the IO thread and perform a blocking read or write session, up to [timeoutMs]. At the point (or when the caller is canceled, see closeOnCancel), close the stream,
+ * Blocked read/write errors are then thrown back without keeping the caller or the lock they hold. Timeout failed with [CdpTimeoutException].
+ * The blocked segment runs in independent coroutines, and the caller can return without waiting for it to finish.
  */
 internal suspend fun <S : Closeable, T> withStreamDeadline(
     timeoutMs: Long,
     what: String,
     open: () -> S,
-    /** Close the stream immediately when the caller is canceled; when false, let this read and write complete itself (still subject to [timeoutMs] restrictions). */
+    /** Immediately close the flow when the caller is canceled; When false, let this read and write process itself (still subject to [timeoutMs] restrictions). */
     closeOnCancel: Boolean = true,
     block: (S) -> T,
 ): T {
@@ -129,7 +129,7 @@ internal suspend fun <S : Closeable, T> withStreamDeadline(
         fired.set(true)
         opened.get()?.let { runCatching { it.close() } }
     }
-    // The doordog followed this reading and writing, and left the caller: the caller went first, and there was still a limit to reading and writing
+    // The watchdog follows this read/write segment but not the caller: the caller leaves first, and there is still a limit to read/write
     work.invokeOnCompletion { watchdog.cancel() }
     try {
         return work.await()
@@ -145,7 +145,7 @@ internal suspend fun <S : Closeable, T> withStreamDeadline(
 internal object Http {
     private const val MAX_LINE = 16 * 1024
 
-    /** Read a line (remove CRLF); return null when the stream ends at the beginning of the line. */
+    /** Read one line (remove CRLF); Stream ends at the beginning of the line and returns null. */
     fun readLine(input: InputStream): String? {
         val buf = ByteArrayOutputStream()
         while (true) {
@@ -162,7 +162,7 @@ internal object Http {
         return s.removeSuffix("\r")
     }
 
-    /** Header names are always converted to lowercase. */
+    /** All heading names should be lowercase. */
     fun readHeaders(input: InputStream): Map<String, String> {
         val headers = LinkedHashMap<String, String>()
         while (true) {
@@ -175,8 +175,8 @@ internal object Http {
     }
 
     /**
-     * After reading [n] bytes, the stream will end first and return the read part. No need for InputStream.readNBytes: only available in Android 13,
-     * Also, no ByteArrayOutputStream.toString.
+     * Read the full [n] bytes, and the stream ends first and returns the read portion. No need to use InputStream.readNBytes: only available on Android 13,
+     * Similarly, ByteArrayOutputStream.toString(Charset) is not used.
      */
     fun readUpTo(input: InputStream, n: Int): ByteArray {
         val out = ByteArray(n)

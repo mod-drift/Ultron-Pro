@@ -1,14 +1,14 @@
 package com.wangzan101.ultronpro.core.general
 
 /**
- * \u4e00\u79cd\u8bed\u8a00\u91cc\u8ba9\u8bb0\u3001\u8ba9\u6539\u5220\u7684\u51e0\u7ec4\u8bf4\u6cd5\u3002[prepare] \u5148\u628a\u8981\u5224\u7684\u8bdd\u5f52\u4e00(\u8f6c\u5c0f\u5199\u4e4b\u7c7b),\u518d\u9010\u4e2a\u5339\u914d\u3002
- * \u5224\u65ad\u7684\u89c4\u77e9\u548c\u4e2d\u82f1\u6587\u4e00\u6837:\u8ba9\u8bb0\u770b\u5206\u53e5,\u5148\u62b9\u6389\u300c\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97\u300d\u7684\u90e8\u5206,\u5206\u53e5\u91cc\u51fa\u73b0\u4e0d\u8ba9\u8bb0\u7684\u8bf4\u6cd5\u5c31\u4e0d\u7b97;
- * \u8ba9\u6539 / \u5220\u770b\u5f15\u6587,\u4e0d\u8ba9\u6539\u5220\u3001\u53ea\u662f\u95ee\u95ee\u770b\u5f15\u6587\u6240\u5728\u7684\u6574\u53e5(\u6a21\u578b\u53ef\u80fd\u628a\u524d\u9762\u7684\u300c\u522b\u300d\u6f0f\u5728\u5f15\u6587\u5916)\u3002
+ * Several sets of expressions in a language that require recording or correction or deletion. [prepare] First, unify the words to be judged (such as lowercase), then match each one individually.
+ * The rules for judging are the same as in Chinese and English: when asked to check clauses, first remove the part "ask if it remembers," and if the clause contains words that say "not to be remembered," it does not count;
+ * If you want to revise/delete, look at the citation; if not, just ask to see the entire sentence where the citation is (the model might omit the preceding "don't" outside the citation).
  */
 private class Phrases(
-    /** \u8fd9\u4e00\u5757\u7ba1\u7684\u754c\u9762\u8bed\u8a00(\u8bed\u8a00\u4ee3\u7801,\u540c values-<\u8bed\u8a00>,\u5370\u5c3c\u8bed\u5199 id)\u3002 */
+    /** This pipe uses the interface language (language code, same as values<Language>-, and ids written in Indonesian). */
     val languages: List<String>,
-    /** \u5426\u5b9a\u8bcd\u548c\u82f1\u6587\u540c\u5f62(\u897f\u8bed\u3001\u8461\u8bed\u7684 no):\u5b83\u7684\u5426\u5b9a\u4e0d\u62ff\u6765\u5426\u51b3\u4e2d\u82f1\u6587\u7684\u8bf7\u6c42\u3002 */
+    /** Negative words are homomorphic to English (Spanish and Portuguese no): their negation is not used to veto requests in both Chinese and English. */
     val negationLooksEnglish: Boolean = false,
     val prepare: (String) -> String = { it },
     val save: Regex,
@@ -21,7 +21,7 @@ private class Phrases(
     val hypothetical: Regex,
     val askingHow: Regex,
 ) {
-    /** \u8fd9\u534a\u53e5\u91cc\u6ca1\u6709\u672c\u8bed\u8a00\u8ba9\u8bb0\u7684\u8bf4\u6cd5\u65f6\u4e3a null;\u6709\u65f6\u4e3a\u8ba9\u6ca1\u8ba9\u5b83\u8bb0\u3002 */
+    /** If there is no verbal statement in this half, it is null; Sometimes I don't want to remember it. */
     fun asksToRemember(clause: String): Boolean? {
         val c = prepare(clause)
         if (!save.containsMatchIn(recallQuestion.replace(c, " "))) return null
@@ -30,7 +30,7 @@ private class Phrases(
     fun negatesRemember(clause: String): Boolean = saveNegation.containsMatchIn(prepare(clause))
     fun requests(op: String, quote: String): Boolean = request(op).containsMatchIn(prepare(quote))
     fun negates(op: String, message: String): Boolean = negation(op).containsMatchIn(prepare(message))
-    /** \u300c\u5982\u679c\u6211\u8bf4\u2026\u300d\u548c\u300c\u4f60\u4f1a\u600e\u4e48\u505a\u300d\u4e24\u6837\u90fd\u6709,\u53ea\u662f\u5728\u95ee\u5b83\u4f1a\u600e\u4e48\u505a\u3002 */
+    /** "If I say..." and "What would you do?" are both here, just asking what it would do. */
     fun onlyAsking(message: String): Boolean {
         val m = prepare(message)
         return hypothetical.containsMatchIn(m) && askingHow.containsMatchIn(m)
@@ -40,15 +40,15 @@ private class Phrases(
 }
 
 /**
- * \u300c\u8ba9\u5b83\u8bb0\u300d\u300c\u8ba9\u5b83\u6539 / \u5220\u300d\u5728\u5404\u8bed\u8a00\u91cc\u7684\u8bf4\u6cd5,\u7ed9 [MemorySave]\u3001[MemoryEdit] \u5224\u300c\u7528\u6237\u8fd9\u4e00\u8f6e\u660e\u786e\u8981\u6c42\u4e86\u6ca1\u6709\u300d\u3002
- * \u4e00\u79cd\u8bed\u8a00\u4e00\u5757([Phrases]),\u53ea\u6536\u6ca1\u6b67\u4e49\u7684\u52a8\u8bcd\u8bf4\u6cd5;\u4e2d\u82f1\u6587\u90a3\u4e00\u5757\u7684\u6b63\u5219\u539f\u6765\u5c31\u5728 [MemoryTools] \u91cc,\u539f\u6837\u642c\u6765\u3002
- * \u65b0\u52a0\u4e00\u79cd\u8bed\u8a00\u5c31\u662f\u518d\u52a0\u4e00\u5757,\u4e0d\u653e\u5fc3\u54ea\u5757\u6574\u5757\u5220\u6389\u5373\u53ef\u2014\u2014\u5220\u6389\u53ea\u662f\u90a3\u79cd\u8bed\u8a00\u53c8\u56de\u5230\u300c\u4e0d\u8ba4\u300d,\u522b\u7684\u4e0d\u53d7\u5f71\u54cd\u3002
+ * The terms "let it remember" and "let it change/delete" in various languages are judged by [MemorySave], [[MemoryEdit] as "did the user explicitly request this round?"
+ * A language is a block ([Phrases]), which only includes verb expressions without ambiguity; The regular terms for the Chinese and English sections were originally in [MemoryTools], copied as is.
+ * Adding a new language means adding another piece; if you're unsure, just delete the whole section—deleting it only reverts to 'not acknowledging' that language, and the rest remain unaffected.
  */
 internal object MemoryRequests {
     /**
-     * \u8fd9\u534a\u53e5\u8ba9\u5b83\u8bb0:\u8bb0\u4f4f\u3001\u8bb0\u4e0b\u3001\u5199\u5165\u8bb0\u5fc6\u3001\u5b58\u8d77\u6765\u3001\u4fdd\u5b58\u3001\u522b\u5fd8\u4e86\u3001remember\u3001save\u3001add \u2026 to memory\u3002\u53ea\u8ba4\u52a8\u8bcd\u7684\u660e\u786e\u8bf4\u6cd5
-     * (\u6539\u5220\u8bb0\u5fc6\u7684 [MemoryEdit] \u4e5f\u4e00\u6837),\u5149\u63d0\u5230\u300c\u8bb0\u5fc6\u300d\u300cmemory\u300d\u8fd9\u4e2a\u8bcd\u4e0d\u7b97\u2014\u2014\u8ba4\u9519\u4e86\u5c31\u662f\u628a\u7528\u6237\u6ca1\u540c\u610f\u7684\u4e1c\u897f\u5b58\u8fdb\u53bb,\u5b81\u53ef\u4e0d\u8ba4\u3002
-     * \u53ea\u5728\u6536\u300cULTRON-PRO \u81ea\u5df1\u5f52\u7eb3\u7684\u300d\u65f6\u7528:\u7528\u6237\u539f\u8bdd\u7167\u65e7\u4e0d\u9700\u8981\u8fd9\u4e9b\u5b57\u773c\u3002\u8fd9\u91cc\u53ea\u662f\u4e2d\u82f1\u6587\u7684\u8bf4\u6cd5,\u5176\u4f59\u8bed\u8a00\u5404\u6709\u81ea\u5df1\u7684\u4e00\u5757(\u89c1\u4e0b)\u3002
+     * This half sentence lets it remember: remember, record, write into memory, save, save, don't forget, remember, save, add... to memory。 Only recognize verbs as explicit statements
+     * (The same applies to the [MemoryEdit] that modifies and deletes memories), just mentioning the word "memory" doesn't count—if you make a mistake, you just store something the user didn't agree to, and you'd rather not acknowledge it.
+     * Only used when receiving "ULTRON-PRO self-summarized": users don't need these words as usual. Here, only the terms are used in Chinese and English; other languages each have their own parts (see below).
      */
     private val SAVE_REQUEST = Regex(
         "[\u8bb0\u8a18](?:\u4f4f|\u4e0b|\u4e00\u4e0b|\u4e00[\u6761\u689d]|\u4e00[\u7b14\u7b46]|[\u51e0\u5e7e][\u6761\u689d]|\u5230|[\u8fdb\u9032]|\u5165|[\u7740\u8457]|\u597d|\u4e0a|\u5427|[\u5f55\u9304](?:\u4e00\u4e0b|\u4e0b|\u5230|[\u8fdb\u9032]|\u5728))|" +
@@ -57,9 +57,9 @@ internal object MemoryRequests {
             "(?:add|write|put|commit)\\b[^,.;!?\\n]{0,40}?\\b(?:to|in|into)\\s+(?:your\\s+|the\\s+|my\\s+)?memor(?:y|ies))\\b",
         RegexOption.IGNORE_CASE,
     )
-    /** \u95ee\u5b83\u8fd8\u8bb0\u4e0d\u8bb0\u5f97,\u4e0d\u662f\u8ba9\u5b83\u8bb0\u3002 */
+    /** Ask if it remembers, not make it remember. */
     private val RECALL_QUESTION = Regex("\\b(?:do|did)\\s+you\\s+(?:still\\s+|even\\s+)?remember\\b|\\bwhat\\s+(?:do|did|can)\\s+you\\s+remember\\b", RegexOption.IGNORE_CASE)
-    /** \u8fd9\u534a\u53e5\u662f\u4e0d\u8ba9\u8bb0:\u300c\u522b\u8bb0\u300d\u300c\u4e0d\u8981\u628a\u8fd9\u4e9b\u5b58\u8fdb\u53bb\u300d\u300cdon't save\u300d\u3002\u300c\u522b\u5fd8\u4e86\u8bb0\u4e0b\u6765\u300d\u300c\u4e0d\u8bb0\u5f97\u300d\u4e0d\u662f\u3002 */
+    /** This half of the sentence forbids memorization: 'Don't remember,' 'Don't save these,' 'Don't save.' "Don't forget to write it down" "Don't remember" is not so. */
     private val SAVE_NEGATION = Regex(
         "(?<![\u80fd\u8981\u7528\u53ef])(?:\u4e0d|\u522b|\u5225|\u52ff|\u65e0\u9700|\u7121\u9700|\u65e0\u987b|\u7121\u9808|\u7981\u6b62)\\s*(?:\u8981|\u7528|\u518d|\u53bb|\u5fc5|\u8be5|\u8a72|\u5e94\u8be5|\u61c9\u8a72|\u8bb8|\u8a31|\u51c6|\u53ef\u4ee5|\u80fd)?\\s*(?:\u628a[^,\uff0c\u3002;\uff1b!\uff01?\uff1f\\n]{0,12}?)?(?:\u7ed9\u6211|\u7d66\u6211|\u5e2e\u6211|\u5e6b\u6211|\u66ff\u6211)?\\s*" +
             "(?:[\u8bb0\u8a18](?![\u5f97\u5fc6\u61b6\u6027])|[\u5199\u5beb][\u5165\u8fdb\u9032\u5230\u4e0b]|\u5b58(?![\u5728\u6b3e\u8d27\u8ca8\u91cf\u50a8\u5132])|\u4fdd\u5b58|\u5132\u5b58)|" +
@@ -67,13 +67,13 @@ internal object MemoryRequests {
             "(?:ever\\s+|actually\\s+|please\\s+|you\\s+)?(?:remember|memori[sz]e|sav(?:e|ing)|stor(?:e|ing)|not(?:e|ing)|keep(?:ing)?|add(?:ing)?|writ(?:e|ing)|put(?:ting)?|commit(?:ting)?)\\b",
         RegexOption.IGNORE_CASE,
     )
-    // \u8981\u6539:\u300c\u6539\u300d\u5b57\u7684\u5404\u79cd\u8bf4\u6cd5(\u6539\u6210\u3001\u6539\u5f97\u7b80\u6d01\u4e00\u70b9\u3001\u6539\u4e00\u4e0b;\u300c\u6539\u5929\u300d\u300c\u6539\u53d8\u300d\u8fd9\u7c7b\u4e0d\u7b97),\u548c\u7cbe\u7b80\u3001\u5408\u5e76\u3001\u6574\u7406\u3001\u6362\u6210\u8fd9\u4e9b\u8bf4\u7684\u5c31\u662f\u6539\u7684\u8bcd\u3002
-    // \u53ea\u8ba4\u8fd9\u51e0\u4e2a\u56fa\u5b9a\u8bf4\u6cd5\u7684\u8bdd,\u300c\u628a\u90a3\u51e0\u6761\u6539\u5f97\u7b80\u6d01\u4e00\u70b9\u300d\u4f1a\u88ab\u5f53\u6210\u6ca1\u8bf4\u8981\u6539
+    // To change: various expressions of the character 'change' (change to, make it simpler, change it a bit; "Change the sky" or "change" do not count), and simplify, merge, organize, or replace are all words for "change."
+    // If you only accept these fixed phrases, "making those few points more concise" will be treated as if no changes were needed
     private const val UPDATE_WORDS = "\u4fee\u6539|\u6539(?![\u5929\u65e5\u671f\u53d8\u8b8a\u9769\u5584\u89c2\u89c0\u53e3])|\u66f4\u65b0|\u66f4\u6b63|\u7f16\u8f91|\u7de8\u8f2f|\u7cbe\u7b80|\u7cbe\u7c21|\u7f29\u77ed|\u7e2e\u77ed|\u7b80\u5316|\u7c21\u5316|\u538b\u7f29|\u58d3\u7e2e|\u5408\u5e76|\u5408\u4f75|\u6574\u7406|\u91cd\u5199|\u91cd\u5beb|\u6362\u6210|\u63db\u6210|\u66ff\u6362|\u66ff\u63db|\u8c03\u6574|\u8abf\u6574|\u6da6\u8272|\u6f64\u8272"
     private const val UPDATE_WORDS_EN = "update|change|edit|correct|rewrite|reword|rephrase|shorten|simplify|merge|replace|trim|tidy"
     private const val DELETE_WORDS = "\u5220|\u522a|\u5fd8\u6389|\u5fd8\u8bb0|\u5fd8\u8a18|\u53bb\u6389|\u79fb\u9664|\u6e05\u6389|\u6e05\u9664"
     private const val DELETE_WORDS_EN = "delete|forget|remove|erase|drop"
-    // \u300c\u80fd\u4e0d\u80fd\u6539\u300d\u300c\u8981\u4e0d\u8981\u5220\u300d\u662f\u5728\u95ee\u3001\u5728\u8bf7\u5b83\u505a,\u4e0d\u662f\u4e0d\u8ba9:\u524d\u9762\u7d27\u6328\u7740\u540c\u4e00\u4e2a\u5b57\u7684\u300c\u4e0d\u300d\u4e0d\u7b97\u5426\u5b9a
+    // "Can it be changed?" "Should it be deleted" is a question or a request to do it, not a denial: the word "no" immediately following the same word before it does not count as a negation
     private const val NOT = "(?<![\u80fd\u8981\u7528\u53ef])(?:\u4e0d|\u522b|\u5225|\u65e0\u9700|\u7121\u9700|\u65e0\u987b|\u7121\u9808|\u4e0d\u7528|\u4e0d\u5fc5|\u4e0d\u8981|\u4e0d\u80fd|\u4e0d\u51c6|\u7981\u6b62)\\s*(?:\u8981|\u7528|\u518d|\u53bb)?\\s*"
     private const val NOT_EN = "\\b(?:do\\s+not|don't|dont|never|no\\s+need\\s+to)\\s+"
     private val UPDATE_REQUEST = Regex("$UPDATE_WORDS|\\b(?:$UPDATE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
@@ -82,9 +82,9 @@ internal object MemoryRequests {
     private val DELETE_NEGATION = Regex("$NOT(?:$DELETE_WORDS)|$NOT_EN(?:$DELETE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
 
     /**
-     * \u300c\u5982\u679c\u6211\u8bf4\u628a\u90a3\u6761\u5220\u6389,\u4f60\u4f1a\u600e\u4e48\u5904\u7406\u300d:\u5728\u95ee\u5b83\u4f1a\u600e\u4e48\u505a,\u4e0d\u662f\u8ba9\u5b83\u73b0\u5728\u505a\u3002\u6539\u5220\u8bb0\u5fc6\u4e0d\u8fc7\u300c\u8ba8\u8bba\u8fd8\u662f\u64cd\u4f5c\u300d\u90a3\u4e00\u5173
-     * (\u89c1 AgentLoop \u7684 MEMORY_WRITE_VERBS),\u8fd9\u79cd\u95ee\u6cd5\u5728\u8fd9\u91cc\u62d2\u3002\u4e24\u6837\u90fd\u6709\u624d\u7b97:\u5047\u8bbe\u7684\u8bf4\u6cd5,\u52a0\u4e0a\u95ee\u5b83\u4f1a\u600e\u4e48\u505a\u2014\u2014
-     * \u53ea\u6709\u5047\u8bbe\u7684\u6761\u4ef6\u53e5\u5e38\u5e38\u5c31\u662f\u8981\u8bb0\u7684\u5185\u5bb9(\u300c\u5982\u679c\u6211\u8bf4\u8001\u5730\u65b9,\u5c31\u662f\u516c\u53f8\u697c\u4e0b\u90a3\u5bb6\u300d)\u3002
+     * "If I said to delete that article, what would you do?": asking what it would do, not asking it to do it now. Correction and deletion are not the 'discussion or operation' stage
+     * (See the MEMORY_WRITE_VERBS of AgentLoop), this approach is rejected here. Both count: a hypothetical statement, plus a question about what it would do—
+     * Conditional sentences with only assumptions are often the content to be remembered ("If I say the usual place, it's the one downstairs from the company").
      */
     private val HYPOTHETICAL = Regex("(?:\u5982\u679c|\u5047\u5982|\u8981\u662f|\u5047\u8bbe|\u5047\u8a2d|\u5047\u4f7f)\u6211(?:\u8bf4|\u8aaa|\u8ba9|\u8b93|\u53eb|\u8981)|\\bif\\s+i\\s+(?:said|asked|told|were\\s+to)\\b", RegexOption.IGNORE_CASE)
     private val ASKING_HOW = Regex("\u4f60\u4f1a(?:\u600e\u4e48|\u600e\u6837|\u5982\u4f55)|\u4f60\u6703(?:\u600e\u9ebc|\u600e\u6a23|\u5982\u4f55)|\u4f1a(?:\u53d1\u751f\u4ec0\u4e48|\u600e\u4e48\u6837)|\u6703(?:\u767c\u751f\u4ec0\u9ebc|\u600e\u9ebc\u6a23)|\\b(?:what|how)\\s+would\\s+you\\b|\\bwhat\\s+would\\s+happen\\b", RegexOption.IGNORE_CASE)
@@ -103,7 +103,7 @@ internal object MemoryRequests {
         askingHow = ASKING_HOW,
     )
 
-    // \u65e5\u672c\u8a9e:\u899a\u3048\u3066\u304a\u3044\u3066\u3001\u899a\u3048\u3068\u3044\u3066\u3001\u899a\u3048\u3066\u3001\u8a18\u61b6\u3057\u3066\u3001\u4fdd\u5b58\u3057\u3066\u3001\u5fd8\u308c\u306a\u3044\u3067\u3002\u300c\u899a\u3048\u3066\u308b?\u300d\u300c\u899a\u3048\u3066\u306a\u3044\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97\u3001\u8bf4\u81ea\u5df1\u4e0d\u8bb0\u5f97
+    // Japanese: to remember, to remember, to remember, to remember, to save, not to forget. "Do you remember?" "Ji Ai nai" is a question about whether it remembers, or saying it doesn't remember
     private val ja = Phrases(
         languages = listOf("ja"),
         save = Regex(
@@ -144,7 +144,7 @@ internal object MemoryRequests {
                 "\u4f55(?:\u3092)?(?:\u3057\u307e\u3059\u304b|\u3092\u3059\u308b|\u3059\u308b\u3093\u3067\u3059\u304b|\u3059\u308b\u3064\u3082\u308a|\u3059\u308b\u4e88\u5b9a)|(?:\u3069\u3046\u3044\u3046|\u3069\u3093\u306a)(?:\u98a8|\u3075\u3046)\u306b(?:\u3059\u308b|\u3057\u307e\u3059|\u5bfe\u5fdc|\u53cd\u5fdc|\u7b54\u3048|\u8003\u3048)",
         ),
     )
-    // \ud55c\uad6d\uc5b4:\uae30\uc5b5\ud574 \uc918\u3001\uae30\uc5b5\ud574 \ub450\uc138\uc694\u3001\uae30\uc5b5\ud574\u3001\uc800\uc7a5\ud574 \uc918\u3001\uc78a\uc9c0 \ub9c8\uc138\uc694\u3002\u300c\uae30\uc5b5\ub098?\u300d\u300c\uae30\uc5b5\ud574\uc694?\u300d\u662f\u5728\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // 한국어:기억해 줘、기억해 두세요、기억해、저장해 줘、잊지 마세요。 「기억나?」「 기억해요?」 It was asking if it remembered
     private val ko = Phrases(
         languages = listOf("ko"),
         save = Regex(
@@ -184,7 +184,7 @@ internal object MemoryRequests {
                 "\uc5b4\ub5bb\uac8c\\s*\ub418|\uc5b4\ub5bb\uac8c\\s*\ub3fc|\uc5b4\ub5bb\uac8c\\s*\ub420\uae4c|\ubb34\uc5c7\uc774\\s*(?:\uc77c\uc5b4\ub098|\ubc8c\uc5b4\uc9c0|\ubc1c\uc0dd|\uc0dd\uae30)|\ubb50\uac00\\s*(?:\uc77c\uc5b4\ub098|\ubc8c\uc5b4\uc9c0|\ubc1c\uc0dd|\uc0dd\uae30)",
         ),
     )
-    // \u0420\u0443\u0441\u0441\u043a\u0438\u0439:\u0437\u0430\u043f\u043e\u043c\u043d\u0438\u3001\u0441\u043e\u0445\u0440\u0430\u043d\u0438\u3001\u043d\u0435 \u0437\u0430\u0431\u0443\u0434\u044c\u3001\u0432\u043e\u0437\u044c\u043c\u0438 \u043d\u0430 \u0437\u0430\u043c\u0435\u0442\u043a\u0443\u3002\u300c\u0442\u044b \u043f\u043e\u043c\u043d\u0438\u0448\u044c?\u300d\u300c\u0432\u044b \u043f\u043e\u043c\u043d\u0438\u0442\u0435?\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // Русский:запомни、сохрани、не забудь、возьми на заметку。 「ты помнишь?」「 вы помните?」 It's asking if it remembers
     private val ru = Phrases(
         languages = listOf("ru"),
         prepare = { it.lowercase() },
@@ -225,7 +225,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // Espa\u00f1ol:recuerda\u3001acu\u00e9rdate\u3001guarda\u3001apunta\u3001no olvides\u3002\u300c\u00bfte acuerdas?\u300d\u300c\u00bfrecuerdas?\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // Español:recuerda、acuérdate、guarda、apunta、no olvides。 「¿te acuerdas?」「 ¿recuerdas?」 It's asking if it remembers
     private val es = Phrases(
         languages = listOf("es"),
         negationLooksEnglish = true,
@@ -270,7 +270,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // Portugu\u00eas:lembra\u3001lembre-se\u3001guarda\u3001salva\u3001anota\u3001n\u00e3o esque\u00e7a\u3002\u300cvoc\u00ea lembra?\u300d\u300clembra disso?\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // Português:lembra、lembre-se、guarda、salva、anota、não esqueça。 「você lembra?」「 lembra disso?」 It's asking if it remembers
     private val pt = Phrases(
         languages = listOf("pt"),
         negationLooksEnglish = true,
@@ -311,7 +311,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // T\u00fcrk\u00e7e:hat\u0131rla\u3001akl\u0131nda tut\u3001haf\u0131zana al\u3001not al\u3001kaydet\u3001unutma\u3002\u300chat\u0131rl\u0131yor musun?\u300d\u300chat\u0131rlad\u0131n m\u0131?\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // Türkçe:hatırla、aklında tut、hafızana al、not al、kaydet、unutma。 「hatırlıyor musun?」「 hatırladın mı?」 It's asking if it remembers
     private val tr = Phrases(
         languages = listOf("tr"),
         prepare = { it.lowercase().replace("\u0307", "") },
@@ -362,7 +362,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // \u0627\u0644\u0639\u0631\u0628\u064a\u0629:\u0627\u062d\u0641\u0638\u3001\u062a\u0630\u0643\u0651\u0631\u3001\u0627\u062d\u062a\u0641\u0638 \u0628\u0647\u0630\u0627\u3001\u062e\u0632\u0651\u0646\u3001\u0633\u062c\u0651\u0644\u3001\u0644\u0627 \u062a\u0646\u0633\u064e\u3002\u300c\u0647\u0644 \u062a\u062a\u0630\u0643\u0631\u061f\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97\u3002\u4e00\u822c\u4e0d\u6807\u5143\u97f3,\u540c\u5f62\u8bcd\u591a(\u062a\u0630\u0643\u0631\u0629 \u7968\u3001\u062a\u0630\u0643\u064a\u0631 \u63d0\u9192),\u9010\u4e2a\u6392\u6389
+    // العربية:احفظ、تذكّر、احتفظ بهذا、خزّن、سجّل、لا تنسَ。 「هل تتذكر؟」 It's asking if it remembers. Generally, vowels are not marked; homographs are common (تذكرة votes, تذكير reminders), so they are arranged one by one
     private val ar = Phrases(
         languages = listOf("ar"),
         prepare = { AR_DIACRITICS.replace(it, "") },
@@ -404,7 +404,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // \u0641\u0627\u0631\u0633\u06cc:\u0628\u0647 \u062e\u0627\u0637\u0631 \u0628\u0633\u067e\u0627\u0631\u3001\u06cc\u0627\u062f\u062a \u0628\u0627\u0634\u0647\u3001\u06cc\u0627\u062f\u062a \u0646\u0631\u0647\u3001\u0641\u0631\u0627\u0645\u0648\u0634 \u0646\u06a9\u0646\u3001\u0630\u062e\u06cc\u0631\u0647 \u06a9\u0646\u3001\u06cc\u0627\u062f\u062f\u0627\u0634\u062a \u06a9\u0646\u3002\u300c\u06cc\u0627\u062f\u062a\u0647\u061f\u300d\u300c\u0628\u0647 \u06cc\u0627\u062f \u062f\u0627\u0631\u06cc\u061f\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // فارسی:به خاطر بسپار、یادت باشه、یادت نره、فراموش نکن、ذخیره کن、یادداشت کن。 「یادته؟」「 به یاد داری؟」 It's asking if it remembers
     private val fa = Phrases(
         languages = listOf("fa"),
         prepare = { it.replace('\u200C', ' ') },
@@ -447,7 +447,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // \u0626\u06c7\u064a\u063a\u06c7\u0631\u0686\u06d5(\u963f\u62c9\u4f2f\u5b57\u6bcd\u548c\u62c9\u4e01\u5b57\u6bcd ULY \u4e24\u79cd\u5199\u6cd5\u90fd\u8ba4):\u0626\u06d5\u0633\u062a\u06d5 \u062a\u06c7\u062a\u3001\u0626\u06d0\u0633\u0649\u06ad\u062f\u06d5 \u062a\u06c7\u062a\u3001\u062e\u0627\u062a\u0649\u0631\u0649\u0644\u06d5\u067e \u0642\u0648\u064a\u3001\u0633\u0627\u0642\u0644\u0627\u067e \u0642\u0648\u064a\u3001\u0626\u06c7\u0646\u062a\u06c7\u067e \u0642\u0627\u0644\u0645\u0627\u3002\u300c\u0626\u06d0\u0633\u0649\u06ad\u062f\u0649\u0645\u06c7\u061f\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // ئۇيغۇرچە (recognized in both Arabic and Latin letters ULY): ئەستە تۇت, ئېسىڭدە تۇت, خاتىرىلەپ قوي, ساقلاپ قوي, ئۇنتۇپ قالما. 「ئېسىڭدىمۇ؟」 It's asking if it remembers
     private val ug = Phrases(
         languages = listOf("ug"),
         prepare = { it.lowercase() },
@@ -492,7 +492,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // Ti\u1ebfng Vi\u1ec7t:h\u00e3y nh\u1edb\u3001nh\u1edb gi\u00fap\u3001ghi nh\u1edb\u3001l\u01b0u l\u1ea1i\u3001\u0111\u1eebng qu\u00ean\u3002\u300cc\u00f2n nh\u1edb kh\u00f4ng?\u300d\u300cb\u1ea1n c\u00f3 nh\u1edb\u2026?\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97\u3002\u5fc5\u987b\u5e26\u58f0\u8c03\u7b26\u53f7\u624d\u8ba4(\u53bb\u6389\u540e nh\u1edb/nh\u1edd/nh\u1ecf \u540c\u5f62)
+    // Tiếng Việt:hãy nhớ、nhớ giúp、ghi nhớ、lưu lại、đừng quên。 「còn nhớ không?」「 bạn có nhớ…?」 It's asking if it remembers. It must be recognized with tone marks (after removing it, nhớ/nhờ/nhỏ are homophones)
     private val vi = Phrases(
         languages = listOf("vi"),
         prepare = { it.lowercase() },
@@ -529,7 +529,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // Bahasa Indonesia:ingat\u3001catat\u3001simpan\u3001hafalkan\u3001jangan lupa\u3002\u300ckamu ingat nggak?\u300d\u300cmasih ingat?\u300d\u662f\u95ee\u5b83\u8bb0\u4e0d\u8bb0\u5f97
+    // Bahasa Indonesia:ingat、catat、simpan、hafalkan、jangan lupa。 「kamu ingat nggak?」「 masih ingat?」 It's asking if it remembers
     private val id = Phrases(
         languages = listOf("id"),
         prepare = { it.lowercase() },
@@ -570,16 +570,16 @@ internal object MemoryRequests {
         ),
     )
 
-    /** \u4e2d\u82f1\u6587\u4ee5\u5916\u7684\u5404\u5757\u3002\u65b0\u52a0\u4e00\u79cd\u8bed\u8a00:\u4e0a\u9762\u5199\u4e00\u5757,\u52a0\u8fdb\u8fd9\u91cc,\u518d\u5728 MemoryRequestsTest \u91cc\u7ed9\u5b83\u4e00\u7ec4\u53e5\u5b50\u3002 */
+    /** All sections except Chinese and English. Add a new language: write a section above, add it here, then assign a set of sentences in MemoryRequestsTest. */
     private val others = listOf(ja, ko, ru, es, pt, tr, ar, fa, ug, vi, id)
 
-    /** \u8ba4\u5f97\u54ea\u51e0\u79cd\u754c\u9762\u8bed\u8a00;MemoryRequestsTest \u62ff\u5b83\u5bf9\u7167 app \u7684 values-<\u8bed\u8a00> \u76ee\u5f55,\u4e24\u8fb9\u4e0d\u80fd\u8131\u8282\u3002 */
+    /** which interface languages are recognized; Compare MemoryRequestsTest with the app's values<Language> directory, ensuring the two sides are not disconnected. */
     internal val languages: List<String> get() = (listOf(zhEn) + others).flatMap { it.languages }
 
     /**
-     * \u8fd9\u534a\u53e5\u8bdd\u8ba9\u5b83\u8bb0\u4e86\u6ca1\u6709\u3002\u4e2d\u82f1\u6587\u6709\u8bf4\u6cd5\u65f6\u6309\u539f\u6765\u7684\u89c4\u77e9\u5b9a,\u53ea\u662f\u522b\u7684\u8bed\u8a00\u91cc\u5426\u5b9a\u8bcd\u4e0d\u4e0e\u4e2d\u82f1\u6587\u649e\u5f62\u7684(\u300c\u4fdd\u5b58\u3057\u306a\u3044\u3067\u300d\u300cjangan save\u300d)
-     * \u8bf4\u4e0d\u8ba9\u8bb0\u4e5f\u7b97\u4e0d\u8ba9;\u6ca1\u6709\u4e2d\u82f1\u6587\u8bf4\u6cd5\u65f6,\u5176\u4f59\u8bed\u8a00\u4efb\u4e00\u79cd\u6709\u8bf4\u6cd5\u5c31\u7b97,\u4f46\u4efb\u4e00\u79cd\u7684\u4e0d\u8ba9\u8bb0\u51fa\u73b0\u5728\u8fd9\u534a\u53e5\u91cc\u5c31\u4e0d\u7b97\u2014\u2014
-     * \u897f\u8bed\u3001\u8461\u8bed\u5171\u7528 guarda\u3001elimina \u8fd9\u4e9b\u52a8\u8bcd,\u5426\u5b9a\u8bcd\u5374\u4e0d\u540c\u3002
+     * Did it remember this half sentence? When there are terms in Chinese and English, they follow the original rules, but in other languages, negative words do not overlap with the Chinese and English (e.g., "sōdaide" or "jangan save").
+     * Saying you won't let me go is still not giving up; If there is no Chinese or English expression, any other language with a word counts, but if any one is not recorded in this half of the sentence, it does not—
+     * Spanish and Portuguese use verbs like guarda and elimina, but the negative words are different.
      */
     fun asksToRemember(clause: String): Boolean {
         val c = clause.replace('\u2019', '\'')
@@ -587,7 +587,7 @@ internal object MemoryRequests {
         return others.any { it.asksToRemember(c) == true } && others.none { it.negatesRemember(c) }
     }
 
-    /** \u672c\u8f6e\u539f\u8bdd\u662f\u5426\u660e\u786e\u8981\u6c42\u8fd9\u6b21\u6539\u6216\u5220\u3002[quote] \u662f\u5f15\u6587,[messages] \u662f\u542b\u7740\u5b83\u7684\u6574\u53e5;\u89c4\u77e9\u540c [asksToRemember]\u3002 */
+    /** Did the original words in this round explicitly require this revision or deletion? [quote] is the quotation, [messages] is the entire sentence containing it; Rules and regulations [asksToRemember]. */
     fun requested(op: String, quote: String, messages: List<String>): Boolean {
         if (zhEn.requests(op, quote)) {
             if (messages.any { zhEn.negates(op, it) || zhEn.onlyAsking(it) }) return false
@@ -602,23 +602,23 @@ internal object MemoryRequests {
     }
 }
 
-/** \u8bcd\u7684\u8d77\u70b9\u3002\u5426\u5b9a\u8bcd(\u043d\u0435\u3001no / n\u00e3o\u3001sin\u3001sem\u3001ga\u3001jangan)\u4e5f\u53ea\u8ba4\u8bcd\u9996:\u300c\u043c\u043d\u0435\u300d\u300ctel\u00e9fono\u300d\u300cWisconsin\u300d\u300cprecisem\u300d\u300cjuga\u300d\u300ctunjangan\u300d\u7684\u8bcd\u5c3e\u548c\u5b83\u4eec\u540c\u5f62,\u4e0d\u662f\u5426\u5b9a\u3002 */
+/** The starting point of the word. Negative words (не, no / não, sin, sem, ga, jangan) are also recognized only at the initials: "мне," "teléfono," "Wisconsin," "precisem," "juga," and "tunjangan" have the same form as their endings, not negation. */
 private const val W0 = "(?<!\\p{L})"
 
 private const val W1 = "(?!\\p{L})"
 
-/** \u540d\u8bcd\u540e\u9762\u76f4\u63a5\u63a5\u8fd9\u4e9b,\u662f\u5728\u95ee\u754c\u9762\u3001\u65b9\u6cd5\u6216\u8bcd\u4e49(\u300c\u7de8\u96c6\u753b\u9762\u306f\u3069\u3053\u300d\u300c\u524a\u9664\u3063\u3066\u4f55\u300d),\u4e0d\u662f\u8ba9\u5b83\u6539\u5220\u3002 */
+/** Directly following a noun with these is asking about interface, method, or meaning ("Where is edit screen?" or "What is deleted?"), not asking for it to be deleted or revised. */
 private const val JA_NOT_REQUEST = "(?!\u753b\u9762|\u65b9\u6cd5|\u3084\u308a\u65b9|\u4ed5\u65b9|\u624b\u9806|\u30dc\u30bf\u30f3|\u30a2\u30a4\u30b3\u30f3|\u30e1\u30cb\u30e5\u30fc|\u5c65\u6b74|\u5834\u6240|\u6a5f\u80fd|\u30da\u30fc\u30b8|\u9805\u76ee|\u4e00\u89a7|\u306f|\u304c|\u3063\u3066|\u3068\u306f|\u3068\u3044\u3046)"
 
-/** \u300c\u305d\u306e\u307e\u307e\u306b\u3057\u3066\u304a\u3044\u3066\u300d\u300c\u6b8b\u3057\u3066\u300d:\u4e0d\u8ba9\u6539\u3001\u4e0d\u8ba9\u5220\u7684\u901a\u7528\u8bf4\u6cd5\u3002 */
+/** "Leave it as is" or "to remain": common expressions for not allowing modification or deletion. */
 private const val JA_KEEP =
     "\u305d\u306e\u307e\u307e(?:\u306b\u3057|\u306b\u3057\u3066|\u306b\u3057\u3066\u304a|\u3067(?:\u304a|\u3044|\u7d50\u69cb|\u5927\u4e08\u592b|\u3044\u3044)|\u4fdd\u6301|\u6b8b\u3057|\u306b|\u3067)|\u3044\u3058\u3089(?:\u306a\u3044\u3067|\u305a|\u306a\u3044)|\u89e6\u3089(?:\u306a\u3044\u3067|\u305a|\u306a\u3044)|" +
         "\u6b8b\u3057(?:\u3066\u304a|\u3066\u304a\u3044|\u3066\u304f|\u3066\u304f\u3060|\u3066|\u3068\u3044\u3066)|\u7f6e\u3044(?:\u3066\u304a|\u3066\u304f|\u3066\u304f\u3060|\u3066\u304a\u3044|\u3066|\u3068\u3044\u3066)|\u5fd8\u308c\u306a\u3044|\u5fd8\u308c\u305a\u306b"
 
-/** \u300c\uae30\uc5b5\ud574 \uc918\u300d\u300c\uae30\uc5b5\ud574 \uc8fc\uc138\uc694\u300d\u300c\uae30\uc5b5\ud574 \ub46c\u300d\u662f\u8ba9\u5b83\u8bb0;\u300c\uae30\uc5b5\ud574\uc57c \ud574\u300d\u300c\uae30\uc5b5\ud574 \ubd10\u300d\u300c\uae30\uc5b5\ud574\uc694?\u300d\u4e0d\u7b97\u3002 */
+/** "Remember me," "Please remember me," and "remember to put it down" are to let it remember; 「기억해야 해」「기억해 봐」「기억해요?」 No, it doesn't count. */
 private fun koRequest(stem: String) = "${stem}\ud574(?!\\s*(?:\uc57c|\ubd10|\ubcf4|\uc694))"
 
-/** \u540d\u8bcd\u540e\u9762\u76f4\u63a5\u63a5\u8fd9\u4e9b,\u662f\u5728\u95ee\u754c\u9762\u3001\u4f4d\u7f6e\u6216\u8bcd\u4e49(\u300c\uc218\uc815 \ud654\uba74\uc740 \uc5b4\ub514\u300d\u300c\uc0ad\uc81c\ub294 \ubb50\uc57c\u300d),\u4e0d\u662f\u8ba9\u5b83\u6539\u5220\u3002 */
+/** Directly following a noun with these is asking about interface, location, or meaning ("Where is the modified screen?", "What is deleted for?"), not asking for deletion. */
 private const val KO_NOT_REQUEST =
     "(?!\\s*(?:\ud654\uba74|\ubc29\ubc95|\ubc84\ud2bc|\uc544\uc774\ucf58|\uba54\ub274|\uae30\ub85d|\ubaa9\ub85d|\uae30\ub2a5|\ud398\uc774\uc9c0|\uc124\uc815)|\uc740|\ub294|\uc774|\uac00|\uc774\ub77c|\ub780|\uc774\ub780|\ub77c\ub294|\uc774\ub77c\ub294|\uc774\ub77c\uace0|\ud558\uace0|\ud574\uc11c|\ud558\uba74|\ud558\ub2c8|\ud558\ub0d0)"
 
@@ -627,52 +627,52 @@ private const val KO_KEEP =
         "\ub0a8\uaca8\\s*(?:\uc918|\uc8fc\uc138\uc694|\ub46c|\ub450|\ub194|\ub193|\ub2ec|\uc8fc|\uc694|\ubd10)|\uc0b4\ub824\\s*(?:\uc918|\uc8fc\uc138\uc694|\ub46c|\ub450|\ub194|\ub193|\ub2ec)|\ub0b4\ubc84\ub824|\ub0b4\ubc84\ub9ac|\uadf8\ub300\ub85c\\s*\uc720\uc9c0|" +
         "\uac74\ub4dc\ub9ac\uc9c0\\s*(?:\ub9c8|\ub9d0)|\uc190\ub300\uc9c0\\s*(?:\ub9c8|\ub9d0)|\ub9cc\uc9c0\uc9c0\\s*(?:\ub9c8|\ub9d0)|\uc78a\uc9c0\\s*(?:\ub9c8|\ub9d0)|\uc78a\uc9c0\\s*\uc54a|\uc78a\uc5b4\ubc84\ub9ac\uc9c0\\s*(?:\ub9c8|\ub9d0)|\ubc84\ub824\\s*(?:\ub450|\ub46c|\ub194|\ub193)"
 
-private const val KO_UPDATE_WORDS = "\uc218\uc815|\ubcc0\uacbd|\ud3b8\uc9d1|\uc5c5\ub370\uc774\ud2b8|\uac31\uc2e0|\uace0\uce58|\uace0\uccd0|\ubc14\uafb8|\ubc14\uafd4|\uc815\ub9ac|\uc904\uc774|\uc904\uc5ec|\ud569\uce58|\ud569\uccd0|\ub300\uccb4|\uad50\uccb4"
+private const val KO_UPDATE_WORDS = "수정|변경|편집|업데이트|갱신|고치|고쳐|바꾸|바꿔|정리|줄이|줄여|합치|합쳐|대체|교체"
 
-private const val KO_DELETE_WORDS = "\uc0ad\uc81c|\uc81c\uac70|\uc9c0\uc6b0|\uc9c0\uc6cc|\uc5c6\uc560|\ubc84\ub9ac|\ubc84\ub824|\uae4c\uba39"
+private const val KO_DELETE_WORDS = "삭제|제거|지우|지워|없애|버리|버려|까먹"
 
-/** \u300c\uc548\u300d\u524d\u9762\u4e0d\u52a0\u8bcd\u9996\u9650\u5b9a:\u4e0d\u7a7a\u683c\u7684\u300c\uadf8\uac74\uc548\uc9c0\uc6cc\ub3c4 \ub3fc\u300d\u4e5f\u8981\u7b97\u5426\u5b9a\u3002 */
+/** No prefix restriction before '안': The non-spaced '그건안지워도 돼' is also considered negative. */
 private fun koNegated(verbs: String) =
     "(?:$verbs)(?:\ud558)?\\s*\uc9c0\\s*(?:\ub9c8|\ub9d0|\uc54a)|\uc548\\s*(?:$verbs)|" +
         "(?:$verbs)(?:\uc744|\ub97c|\uc740|\ub294|\ud560)?\\s*(?:\uc548|\ubabb)\\s*(?:\ud574|\ud558|\ud560|\ud558\uace0|\ud588\ub2e4|\ud560\uac8c|\ud560\ub798|\ud574\ub3c4|\ud55c\ub2e4|\ub41c)|" +
         "(?:$verbs)(?:\ud560|\ud558\ub294|\ud558\uace0)?\\s*\ud544\uc694\\s*(?:\ub294|\uc740)?\\s*\uc5c6"
 
 private const val RU_UPDATE_WORDS =
-    "\u043f\u0435\u0440\u0435\u043f\u0438\u0448|\u043f\u0435\u0440\u0435\u0444\u043e\u0440\u043c\u0443\u043b|\u0441\u043e\u043a\u0440\u0430\u0442|\u0443\u043f\u0440\u043e\u0441\u0442|\u043e\u0431\u044a\u0435\u0434\u0438\u043d|\u0437\u0430\u043c\u0435\u043d|\u043f\u043e\u043c\u0435\u043d\u044f\u0439|\u043f\u043e\u043f\u0440\u0430\u0432|\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u0438\u0440|\u043f\u0435\u0440\u0435\u0440\u0430\u0431\u043e\u0442|\u043f\u043e\u0434\u043f\u0440\u0430\u0432|\u043f\u0435\u0440\u0435\u043f\u0438\u0441|\u043e\u0442\u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440|\u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440"
+    "перепиш|переформул|сократ|упрост|объедин|замен|поменяй|поправ|корректир|переработ|подправ|перепис|отредактир|редактир"
 
 private const val RU_DELETE_WORDS =
     "\u0441\u043e\u0442\u0440(?:\u0438|\u0438\u0442\u0435)|\u0441\u0442\u0438\u0440\u0430\u0439(?:\u0442\u0435)?|\u0441\u0442\u0435\u0440\u0435\u0442\u044c|\u0443\u0431\u0435\u0440|\u0443\u0431\u0438\u0440|\u0437\u0430\u0431\u0443\u0434\u044c(?:\u0442\u0435)?|\u0437\u0430\u0431\u044b\u0442\u044c|\u0437\u0430\u0431\u044b\u0432\u0430\u0442\u044c|\u043e\u0447\u0438\u0441\u0442|\u0432\u044b\u0447\u0435\u0440\u043a\u043d|\u0432\u044b\u0431\u0440\u043e\u0441|\u0432\u044b\u043a\u0438\u043d"
 
 private const val RU_UPDATE_NEGATION_WORDS =
-    "\u043c\u0435\u043d\u044f\u0439|\u043c\u0435\u043d\u044f\u0442\u044c|\u0438\u0437\u043c\u0435\u043d|\u043f\u043e\u043c\u0435\u043d\u044f\u0439|\u043f\u043e\u043c\u0435\u043d|\u043e\u0431\u043d\u043e\u0432|\u0438\u0441\u043f\u0440\u0430\u0432|\u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440|\u043f\u0435\u0440\u0435\u043f\u0438\u0448|\u0441\u043e\u043a\u0440\u0430\u0442|\u0443\u043f\u0440\u043e\u0441\u0442|\u043e\u0431\u044a\u0435\u0434\u0438\u043d|\u0437\u0430\u043c\u0435\u043d|\u043f\u043e\u043f\u0440\u0430\u0432|\u043a\u043e\u0440\u0440\u0435\u043a\u0442\u0438\u0440|\u043f\u043e\u0434\u043f\u0440\u0430\u0432|\u0442\u0440\u043e\u0433\u0430\u0439"
+    "меняй|менять|измен|поменяй|помен|обнов|исправ|редактир|перепиш|сократ|упрост|объедин|замен|поправ|корректир|подправ|трогай"
 
-private const val RU_DELETE_NEGATION_WORDS = "\u0443\u0434\u0430\u043b|\u0441\u043e\u0442\u0440|\u0441\u0442\u0438\u0440|\u0443\u0431\u0435\u0440|\u0443\u0431\u0438\u0440|\u0437\u0430\u0431\u0443\u0434\u044c|\u0437\u0430\u0431\u044b\u0432\u0430|\u0437\u0430\u0431\u044b\u0442|\u043e\u0447\u0438\u0441\u0442|\u0432\u044b\u0447\u0435\u0440\u043a\u043d|\u0432\u044b\u0431\u0440\u043e\u0441|\u0432\u044b\u043a\u0438\u043d|\u0442\u0440\u043e\u0433\u0430\u0439"
+private const val RU_DELETE_NEGATION_WORDS = "удал|сотр|стир|убер|убир|забудь|забыва|забыт|очист|вычеркн|выброс|выкин|трогай"
 
-/** \u300c\u043d\u0435\u300d\u548c\u52a8\u8bcd\u4e4b\u95f4\u5e38\u5939\u7740\u5bbe\u8bed(\u300c\u043d\u0435 \u043d\u0430\u0434\u043e \u043d\u0438\u0447\u0435\u0433\u043e \u0443\u0434\u0430\u043b\u044f\u0442\u044c\u300d);\u53ea\u653e\u884c\u8fd9\u51e0\u4e2a\u4ee3\u8bcd,\u522b\u7684\u8bcd(\u300c\u043d\u0435 \u0437\u043d\u0430\u044e, \u0443\u0434\u0430\u043b\u0438\u2026\u300d)\u4e0d\u7b97\u5426\u5b9a\u3002 */
+/** "не" often contains an object between the verb ("не надо ничего удалять"); Only these few pronouns are allowed; other words ("не знаю, удали...") are not considered negatives. */
 private const val RU_GAP = "(?:(?:\u044d\u0442\u043e\u0442|\u044d\u0442\u0443|\u044d\u0442\u043e\u0433\u043e|\u044d\u0442\u043e\u0439|\u0442\u0443|\u0442\u043e|\u0442\u043e\u0442|\u0442\u043e\u0433\u043e|\u0435\u0433\u043e|\u0435[\u0435\u0451]|\u0438\u0445|\u043d\u0438\u0447\u0435\u0433\u043e|\u0432\u043e\u043e\u0431\u0449\u0435)\\s*){0,3}"
 
 private const val RU_KEEP =
     "\u043e\u0441\u0442\u0430\u0432\u044c(?:\u0442\u0435)?\\s+(?:\u043a\u0430\u043a\\s+\u0435\u0441\u0442\u044c|\u0442\u0430\u043a|\u044d\u0442\u043e|\u0432\u0441[\u0435\u0451]|\u0435\u0433\u043e|\u0435[\u0435\u0451]|\u0438\u0445|\u043d\u0430\\s+\u043c\u0435\u0441\u0442\u0435|\u0432\\s+\u043f\u043e\u043a\u043e\u0435|\u0432\\s+\u0441\u0442\u043e\u0440\u043e\u043d\u0435|\u043d\u0435\u0442\u0440\u043e\u043d\u0443\u0442\u044b\u043c|\u043d\u0435\u0442\u0440\u043e\u043d\u0443\u0442\u043e\u0439)|" +
         "\u043f\u0443\u0441\u0442\u044c\\s+(?:\u043e\u0441\u0442\u0430[\u0435\u0451]\u0442\u0441\u044f|\u0441\u0442\u043e\u0438\u0442|\u043e\u0441\u0442\u0430\u043d\u0435\u0442\u0441\u044f|\u0431\u0443\u0434\u0435\u0442|\u043e\u0441\u0442\u0430\u0451\u0442\u0441\u044f)|\u043d\u0435\\s+\u0442\u0440\u043e\u0433\u0430\u0439|\u043d\u0435\\s+\u0442\u0440\u043e\u0433\u0430\u0439\u0442\u0435|\u043d\u0435\\s+\u0442\u0440\u043e\u0433\u0430\u0442\u044c|\u043d\u0435\\s+\u043f\u0440\u0438\u043a\u0430\u0441\u0430\u0439\u0441\u044f|\u043d\u0435\\s+\u043f\u0440\u0438\u043a\u043e\u0441\u0430\u0439\u0441\u044f"
 
-/** \u4e0d\u8ba9\u6539 / \u4e0d\u8ba9\u5220:\u300c\u043d\u0435 \u043c\u0435\u043d\u044f\u0439\u300d\u300c\u043d\u0435 \u043d\u0430\u0434\u043e \u0443\u0434\u0430\u043b\u044f\u0442\u044c\u300d;\u300c\u043e\u0441\u0442\u0430\u0432\u044c \u043a\u0430\u043a \u0435\u0441\u0442\u044c\u300d\u300c\u043d\u0435 \u0442\u0440\u043e\u0433\u0430\u0439\u300d\u4e24\u79cd\u90fd\u4e0d\u8ba9\u3002 */
+/** No editing allowed / No deletion: "не меняй" and "не надо удалять"; "Оставь какесть" and "не трогай" are both unacceptable. */
 private fun ruNegated(verbs: String) =
     "${W0}\u043d\u0435\\s+(?:\u043d\u0430\u0434\u043e|\u043d\u0443\u0436\u043d\u043e|\u0441\u0442\u043e\u0438\u0442|\u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u043e|\u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f|\u043f\u043e\u043a\u0430)?\\s*" + RU_GAP + "(?:$verbs)|" +
         "${W0}\u043d\u0435\\s+(?:\u0445\u043e\u0447\u0443|\u0436\u0435\u043b\u0430\u044e|\u043d\u0430\u043c\u0435\u0440\u0435\u043d|\u0441\u043e\u0431\u0438\u0440\u0430\u044e\u0441\u044c),?\\s*(?:\u0447\u0442\u043e\u0431\u044b\\s+(?:\u0442\u044b|\u0432\u044b)\\s+\\p{L}*?)?\\s*" + RU_GAP + "(?:$verbs)|" +
         "(?:$verbs)\\p{L}*\\s+\u043d\u0435\\s+(?:\u043d\u0430\u0434\u043e|\u043d\u0443\u0436\u043d\u043e|\u0441\u0442\u043e\u0438\u0442|\u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u043e)|\u043c\u043e\u0436\u043d\u043e\\s+\u043d\u0435\\s+(?:$verbs)"
 
 /**
- * \u300cno / n\u00e3o\u300d\u548c\u52a8\u8bcd\u4e4b\u95f4\u5e38\u5939\u7740\u5bbe\u8bed\u3001quero\u3001que \u4e4b\u7c7b\u7684\u8bcd(\u300cno quiero que lo guardes\u300d\u300cn\u00e3o quero que voc\u00ea anote\u300d);
- * \u53ea\u653e\u884c\u8fd9\u51e0\u4e2a,\u522b\u7684\u8bcd(\u300cno s\u00e9, apunta\u2026\u300d\u300cn\u00e3o sei, anota\u2026\u300d)\u4e0d\u7b97\u5426\u5b9a\u3002\u897f\u8bed\u3001\u8461\u8bed\u5171\u7528\u52a8\u8bcd\u591a\u3001\u5426\u5b9a\u8bcd\u53ea\u5dee\u4e00\u4e2a\u5b57\u6bcd,\u4e24\u5757\u7528\u540c\u4e00\u4efd\u3002
+ * "no / não" often contains words like object, quero, que ("no quiero que lo guardes," "não quero que você anote");
+ * Only these words are allowed; other words ("no sé, apunta..." "não sei, anota...") are not considered negatives. Spanish and Portuguese share many verbs, with negations differing by only one letter; both are used in the same set.
  */
 private const val ES_GAP =
     "(?:(?:quiero|queres|quero|precisa|preciso|necesito|necesario|hace|falta|vayas|favor|voc\u00ea|voce|usted|senhor|senhora|isso|isto|esto|este|esta|esse|essa|ese|esa|eso|" +
     "aquele|aquela|aquell|meu|minha|nada|todo|tudo|tus|teus|tuas|los|las|les|lhe|que|por|como|assim|asi|de|em|en|mi|mis|lo|la|le|me|te|nos|se|tu|es|\u00e9|va|v\u00e1|a|e)\\s*){0,6}"
 
-/** \u52a8\u8bcd\u540e\u9762\u76f4\u63a5\u9ecf\u7740\u7684\u5bbe\u8bed\u4ee3\u8bcd(gu\u00e1rdalo\u3001c\u00e1mbiamelo);\u7528\u5728\u8981\u6c42\u8bcd\u5c3e\u5b8c\u6574\u7684\u90a3\u4e9b\u52a8\u8bcd\u4e0a,\u514d\u5f97 guarded\u3001editor \u8fd9\u7c7b\u82f1\u6587\u8bcd\u88ab\u5f53\u6210\u897f\u8bed\u3002 */
+/** Object pronouns directly attached to the verb (guárdalo, cámbiamelo); Used for verbs that require complete endings, so that English words like guarded and editor are mistaken for Spanish. */
 private const val ES_CL = "(?:me|te|se|nos|os|l[oa]s?|les?){0,2}"
 
-/** \u8461\u8bed\u52a8\u8bcd\u540e\u7528\u8fde\u5b57\u7b26\u63a5\u7684\u5bbe\u8bed\u4ee3\u8bcd(guarda-o\u3001tire-me)\u3002 */
+/** Portuguese verbs are followed by a hyphen for object pronouns (guarda-o, tire-me). */
 private const val PT_CL = "(?:-(?:o|a|os|as|lo|la|los|las|me|te|se|nos|lhe|lhes))?"
 
 private const val ES_UPDATE_WORDS = "actualiz|cambi|modifi|corri|correcci|edit|reescrib|reformul|acort|simplif|fusion|combin|reemplaz|sustitu|ajust|rectifiqu|rectific|toqu|tires"
@@ -684,7 +684,7 @@ private const val ES_KEEP =
 
 private fun esNegated(verbs: String) = "${W0}(?:no|n[a\u00e3]o)\\s+" + ES_GAP + "(?:$verbs)|${W0}sin\\s+(?:\\p{L}+\\s+){0,2}(?:$verbs)|" + ES_KEEP
 
-/** \u4e0d\u8ba9\u6539\u5220\u7684\u8bcd\u3002 */
+/** Words that are not allowed to be altered or deleted. */
 private const val PT_UPDATE_WORDS = "mud|alter|modif|atualiz|corr|edit|reescrev|reformul|encurt|simplif|fund|junt|combin|substitu|troc|toc"
 
 private const val PT_DELETE_WORDS = "apag|delet|elimin|esque|remov|tir|exclu|descart|limp|borr|toc"
@@ -694,22 +694,22 @@ private const val PT_KEEP =
 
 private fun ptNegated(verbs: String) = "${W0}(?:no|n[a\u00e3]o)\\s+" + ES_GAP + "(?:$verbs)|${W0}sem\\s+(?:\\p{L}+\\s+){0,2}(?:$verbs)|" + PT_KEEP
 
-/** \u300coldu\u011fu gibi b\u0131rak\u300d\u300caynen kals\u0131n\u300d:\u4e0d\u8ba9\u6539\u3001\u4e0d\u8ba9\u5220\u7684\u901a\u7528\u8bf4\u6cd5\u3002 */
+/** "olduğu gibi bırak" "aynen kalsın": a general term forbidding editing or deletion. */
 private const val TR_KEEP =
     "(?:oldu[\u011fg]u\\s*gibi|oldu[\u011fg]u\\s*haliyle|aynen|ayn[\u0131i]\\s*(?:\u015fekilde|haliyle)|[\u00f6o]yle|b[\u00f6o]yle)\\s*(?:b[\u0131i]rak|kals[\u0131i]n|dursun|kal|dur)|" +
         "dokunma|el\\s*atma|el\\s*s[u\u00fc]rme|de[\u011fg]i[\u015fs]mesin|de[\u011fg]i[\u015fs]memeli"
 
-/** \u963f\u62c9\u4f2f\u6587\u4e00\u822c\u4e0d\u6807\u5143\u97f3:\u53d1\u97f3\u7b26\u53f7\u548ctatweel \u5148\u53bb\u6389\u518d\u6bd4\u3002 */
+/** Arabic generally does not mark vowels: the diacritics and tatweel are removed before comparing. */
 private val AR_DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640\\u0653-\\u0655]")
 
-/** \u8bcd\u7684\u8d77\u70b9\u3002\u7d27\u8d34\u5728\u524d\u9762\u7684 \u0648\u3001\u0641 \u662f\u8fde\u8bcd(\u300c\u0648\u062a\u0630\u0643\u0631\u300d= \u5e76\u8bb0\u4f4f),\u4e0d\u7b97\u524d\u4e00\u4e2a\u8bcd\u7684\u4e00\u90e8\u5206\u3002 */
+/** The starting point of the word. The preceding و and ف are conjunctions ("وتذكر" = and remember), and are not part of the previous word. */
 private const val AR_W0 = "(?<![\\p{L}&&[^\u0648\u0641]])"
 
-/** \u300c\u0627\u062a\u0631\u0643\u0647 \u0643\u0645\u0627 \u0647\u0648\u300d(\u539f\u6837\u7559\u7740)\u3001\u300c\u0644\u0627 \u062a\u0644\u0645\u0633\u300d(\u522b\u78b0):\u4e0d\u8ba9\u6539\u3001\u4e0d\u8ba9\u5220\u7684\u901a\u7528\u8bf4\u6cd5\u3002 */
+/** "اتركه كما هو" (keep as is), "لا تلمس" (don't touch): general expressions forbidding editing or deletion. */
 private const val AR_KEEP =
     "\u0627\u062a\u0631\u0643(?:\u0647|\u0647\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645)?${W1}|\u0627\u062d\u062a\u0641\u0638\\s+\u0628|(?:\u0632\u064a|\u0643\u0645\u0627|\u0645\u062b\u0644)\\s+\u0645\u0627\\s+\u0647\u0648${W1}|\u0639\u0644\u0649\\s+\u0645\u0627\\s+\u0647\u0648|\u0644\u0627\\s+\u062a\u0644\u0645\u0633"
 
-/** \u00ab\u0647\u0645\u0648\u0646\u062c\u0648\u0631\u06cc \u0628\u0630\u0627\u0631\u00bb(\u539f\u6837\u653e\u7740)\u3001\u300c\u062f\u0633\u062a \u0646\u0632\u0646\u300d(\u522b\u78b0):\u4e0d\u8ba9\u6539\u3001\u4e0d\u8ba9\u5220\u7684\u901a\u7528\u8bf4\u6cd5\u3002 */
+/** «همونجوری بذار» (leave it as is), 'دست نزن' (don't touch): general expressions forbidding editing or deletion. */
 private const val UG_KEEP =
     "\u062a\u06d5\u06af\u0645\u06d5|\u0634\u06c7\\s*\u067e\u06d0\u062a\u0649\\s*(?:\u0642\u0627\u0644\u0633\u06c7\u0646|\u062a\u06c7\u0631\u0633\u06c7\u0646|\u0642\u0648\u064a\u06c7\u067e\\s*\u0642\u0648\u064a)|\u0633\u0627\u0642\u0644\u0627\u067e\\s*\u0642\u0627\u0644|tegme|shu\\s*p[\u00ebe]ti\\s*(?:qalsun|tursun|qoyup\\s*qoy)|saqlap\\s*qal"
 
@@ -717,16 +717,16 @@ private const val FA_KEEP =
     "\u0646\u06af\u0647\u0634\\s*\u062f\u0627\u0631|\u0647\u0645\u0648\u0646\u062c\u0648\u0631\u06cc\\s*(?:\u0628\u0630\u0627\u0631|\u0628\u0645\u0648\u0646\u0647|\u0646\u06af\u0647\u0634\\s*\u062f\u0627\u0631)|\u0647\u0645\u06cc\u0646\u062c\u0648\u0631\u06cc\\s*(?:\u0628\u0630\u0627\u0631|\u0628\u0645\u0648\u0646\u0647)|\u0647\u0645\u0648\u0646\\s*\u0637\u0648\u0631\u06cc\\s*(?:\u0628\u0630\u0627\u0631|\u0628\u0645\u0648\u0646\u0647)|\u0647\u0645\u06cc\u0646\\s*\u0637\u0648\u0631\u06cc\\s*(?:\u0628\u0630\u0627\u0631|\u0628\u0645\u0648\u0646\u0647)|" +
         "\u062f\u0633\u062a\\s*(?:\u0631\u0648\\s*)?\u0646\u0632\u0646|\u062f\u0633\u062a\u062a\\s*(?:\u0631\u0648\\s*)?\u0646\u0632\u0646|\u0628\u0630\u0627\u0631\\s*(?:\u0647\u0645\u0648\u0646\u062c\u0648\u0631\u06cc|\u0647\u0645\u06cc\u0646\u062c\u0648\u0631\u06cc|\u0647\u0645\u0648\u0646\\s*\u0637\u0648\u0631\u06cc)\\s*(?:\u0628\u0645\u0648\u0646\u0647|\u0628\u0630\u0627\u0631)"
 
-/** \u300cgi\u1eef nguy\u00ean\u300d(\u4fdd\u6301\u539f\u6837)\u3001\u300c\u0111\u1eebng \u0111\u1ed9ng v\u00e0o\u300d(\u522b\u52a8):\u4e0d\u8ba9\u6539\u3001\u4e0d\u8ba9\u5220\u7684\u901a\u7528\u8bf4\u6cd5\u3002 */
+/** "giữ nguyên" (keep as is), "đừng động vào" (do not move): general expressions that forbid alteration or deletion. */
 private const val VI_KEEP =
     "gi\u1eef\\s+(?:l\u1ea1i|nguy\u00ean|\u0111i|n\u00f3|cho)|c\u1ee9\\s+\u0111\u1ec3\\s+nguy\u00ean|\u0111\u1ec3\\s+nguy\u00ean|\u0111\u1eebng\\s+(?:\u0111\u1ed9ng|\u0111\u1ee5ng)\\s+v\u00e0o|\u0111\u1eebng\\s+l\u00e0m\\s+g\u00ec|c\u1ee9\\s+gi\u1eef|v\u1eabn\\s+gi\u1eef"
 
-/** \u300ctidak\u300d\u548c\u5b83\u53e3\u8bed\u91cc\u7684\u5404\u79cd\u5199\u6cd5,\u53ea\u8ba4\u8bcd\u9996\u3002enggak\u3001ngga\u3001ngak\u3001kagak \u8fd9\u4e9b\u539f\u5148\u9760\u8bcd\u5c3e\u7684 gak\u3001ga \u8ba4\u51fa,\u6240\u4ee5\u9010\u4e2a\u5217\u51fa\u3002 */
+/** "tidak" and its various colloquial spellings only recognize the initial form. Enggak, ngga, ngak, kagak were originally recognized by the endings gak and ga, so they are listed one by one. */
 private const val ID_NOT = "${W0}(?:tidak|enggak|engga|engak|enga|nggak|ngga|ngak|nga|kagak|kaga|gak|ga)"
 
-/** \u300cjangan\u300d\u548c\u52a8\u8bcd\u4e4b\u95f4\u53ea\u653e\u884c\u8fd9\u51e0\u4e2a\u5bbe\u8bed;\u300cjangan lupa\u300d(\u522b\u5fd8\u4e86)\u91cc\u7684 lupa \u4e0d\u5728\u5176\u4e2d,\u662f\u8ba9\u5b83\u8bb0\u3002 */
+/** Only these few objects are allowed between "jangan" and the verb; The lupa in "jangan lupa" (don't forget) is not among them; it's meant to be remembered. */
 private const val ID_GAP = "(?:(?:ini|itu|semua|semuanya|dia|mereka|nya|hal|yang|saja|aja|dulu)\\s+){0,3}"
 
-/** \u300cbiarkan saja\u300d(\u5c31\u8fd9\u6837\u5427)\u3001\u300cpertahankan\u300d(\u4fdd\u7559):\u4e0d\u8ba9\u6539\u3001\u4e0d\u8ba9\u5220\u7684\u901a\u7528\u8bf4\u6cd5\u3002 */
+/** "Biarkan saja" (just like that), "pertahankan" (keep): general expressions that prohibit editing or deletion. */
 private const val ID_KEEP =
     "biarkan\\s+saja|biar\\s+saja|tetap\\s+(?:disimpan|ada|seperti|sama|begitu|dipertahankan)|simpan\\s+saja|pertahankan|${W0}jangan\\s+di-?apa-?apa-?kan|${W0}jangan\\s+di-?ubah"

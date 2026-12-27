@@ -13,23 +13,23 @@ import kotlinx.serialization.json.contentOrNull
 import java.util.UUID
 
 /**
- * Record a completed run as a route. Only look at [RunEvent.ActionTarget] and events such as takeover, questioning, confirmation, obstacles, and ending;
- * If any item indicates that it should not be recorded this time (requires user action, payment, password box, anti-screenshot, browser tool or sandbox tool used), null will be returned.
+ * Record the routes of operations completed in one go. Only look at [RunEvent.ActionTarget] and events such as takeover, follow-up, confirmation, obstacles, and outcomes;
+ * Any indication that should not be remembered this time (requiring user intervention, payment, password box, screenshot protection, using browser tools or sandbox tools) returns null.
  */
 object RouteRecorder {
-    /** Having used it means that this method cannot be separated from the user or other channels, and it is not safe to play it back. */
+    /** Having used it means this approach is inseparable from users or other channels, and following the playback is unsafe. */
     private val NO_ROUTE_VERBS = setOf(Verb.AskUser, Verb.RequestConfirmation, Verb.HandToUser)
     private val WAITING_STATES = setOf("waiting_input", "waiting_takeover", "no_answer")
     private val PROTECTED = Regex("\"protected\"\\s*:\\s*true|\"state\"\\s*:\\s*\"protected\"")
     private val NOT_SECRET = Regex("\"secret\"\\s*:\\s*false")
 
-    /** The slot value is at least this long: words that are too short can easily appear by chance in the original sentence. */
+    /** The slot value is at least this long: words that are too short tend to appear by chance in the original sentence. */
     private const val MIN_SLOT = 2
 
     /**
-     * The words entered can only be fragments that appear exactly once in the original sentence (recorded as slots); if they are not (fixed words, follow-up words, copied from elsewhere), the entire sentence will not be recorded.
-     * Words that the user has not said in the original words will never be stored in the route. The name of the target element must also be tied into a slot when it appears in the original episode, and will be recognized as a new original episode during playback.
-     * Whether it is done or not is determined by the caller according to [com.wangzan101.ultronpro.core.agent.LearnGate]. It will be recorded only after the decision has been made. Here we only see whether the route itself can be remembered.
+     * The input words can only be excerpts that happen to appear once in the original episode (recorded as 'grooves'); Not (fixed words, questioned questions, copied from elsewhere) are not recorded entirely,
+     * Routes never contain words that users haven't said in their original language. The name of the target element must also be tied into a slot when appearing in the original dialogue, and the new original phrase must be recognized during playback.
+     * Whether it was completed or not was determined by the caller according to [com.wangzan101.ultronpro.core.agent.LearnGate] before recording it; here it only depends on whether the route itself can be remembered.
      */
     fun record(goal: String, events: List<RunEvent>, nowMs: Long, tools: ToolIndex): Route? {
         if (events.lastOrNull { it is RunEvent.TaskEnded }?.let { (it as RunEvent.TaskEnded).outcome } != "succeeded") return null
@@ -39,10 +39,10 @@ object RouteRecorder {
         val acts = events.filterIsInstance<RunEvent.ActionTarget>().filter { it.effective && tools[it.tool]?.routable == true }
         if (acts.isEmpty() || acts.size > MAX_ROUTE_STEPS || acts.any { it.protected }) return null
         val results = events.filterIsInstance<RunEvent.ToolResult>()
-        // Check the slots by original, compare: the values entered on the small application page are marked with an invisible pair (see PageValues), otherwise the same sentence typed is not correct
+        // Find slots and compare by original words: The value entered on the mini app page carries a pair of invisible markers (see PageValues), otherwise the same sentence will not match when typed
         val words = PageValues.plain(goal)
 
-        // Slot number by first-used
+        // Slot values are numbered in the order they are first used
         val slots = mutableListOf<String>()
         fun bind(v: String): Boolean {
             if (v in slots) return true
@@ -57,7 +57,7 @@ object RouteRecorder {
             var cleaned = o.filterKeys { it != "ref" && it != "snapshotId" && it != "target" }
             if (tools.verb(a.tool) == Verb.TypeText) {
                 val text = (o["text"] as? JsonPrimitive)?.contentOrNull ?: return null
-                // The port doesn't remember the input that says it's not a password box
+                // If the port is not clearly stated, input in the password box is completely forgotten
                 if (text == Redactor.MASK) return null
                 val r = a.callId?.let { id -> results.lastOrNull { it.callId == id } } ?: return null
                 if (!NOT_SECRET.containsMatchIn(r.resultJson)) return null
@@ -70,16 +70,16 @@ object RouteRecorder {
                 when {
                     n.isEmpty() -> t
                     n in words -> if (bind(n)) t.copy(name = "{${slots.indexOf(n) + 1}}") else return null
-                    // The name is bound by the parameters of this one (e.g. "Send to Three"):
+                    // The name contains the parameters for this event (e.g., "sent to Zhang San"): not recognized by name
                     slots.any { it in n } -> t.copy(name = "", uniqueAtRecord = false)
                     else -> t
                 }
             }
         }
-        // The slots cannot overlap in the original language
+        // The positions of the slots in the original text cannot overlap (if the short one is swallowed by the long one, it cannot be swapped separately).
         val ranges = slots.map { v -> words.indexOf(v).let { it until it + v.length } }
         if (ranges.indices.any { i -> ranges.indices.any { j -> i < j && ranges[i].first <= ranges[j].last && ranges[j].first <= ranges[i].last } }) return null
-        // The slot is changed to {n} by the original word; the page values that are not slotted in the template are marked as follows (models for which the template is to be given to the selected route), and are always used as original words when matching
+        // Groov (Groov) is replaced with {n} according to the original character's position; Page values that do not form slots in the template are still marked (the template must be handed over to the model selecting the route), and the comparison is done using the original characters
         val template = PageValues.replaceSpans(goal, ranges.mapIndexed { i, r -> r to "{${i + 1}}" }, ours = true)
 
         fun anchors(a: Anchors, target: Selector?) = Anchors(a.packageName, a.texts.map(String::trim).filter { s ->
@@ -109,7 +109,7 @@ object RouteRecorder {
         else -> false
     }
 
-    /** The route only remembers the methods on the interface that can be played back: if you have used tools with other capabilities (web pages, sandboxes), the playback will be incomplete. */
+    /** The route only remembers the interface that can be replayed: using tools with other abilities (webpage, sandbox), and replaying incompletely. */
     private fun barred(tool: String, tools: ToolIndex): Boolean {
         val t = tools[tool] ?: return false
         if (t.verb in NO_ROUTE_VERBS) return true

@@ -4,10 +4,10 @@ import com.wangzan101.ultronpro.core.miniapp.PageValues
 import java.text.Normalizer
 
 /**
- * Uniformization of numbers,Memory verification and skills dissensitization:Half an angle.,3 Word by word of more than one Chinese numeral
- * (Take away the 10 thousand.:Same conversion for both sides,It's all right to compare.),Space between numbers、Hyphenation、Points、Comma off.
- * (「138 0013 8000」「1,234」「One, eight, eight, one, three, eight, zero.」It's all a series of numbers.)。
- * The decimal number in all languages is equal to one. ASCII,Arabic、The numbers on the Persian interface are the same as Latin.。
+ * Unified number notation, shared by memory verification and skill desensitization: full-width to half-width, converting three or more consecutive Chinese numerals into Arabic numerals one by one
+ * (Remove tens, hundreds, thousands: use the same conversion on both sides, and match when comparing), remove spaces, hyphens, dots, and commas between numbers
+ * ("138 0013 8000", "1,234", "138001380000" all become a string of numbers).
+ * Decimal digits in various languages are first unified into ASCII; only the numbers on the Arabic and Persian interfaces and Latin numerals are considered the same value.
  */
 internal object NumberText {
     private val CN_DIGIT = mapOf('\u96f6' to '0', '\u3007' to '0', '\u4e00' to '1', '\u4e8c' to '2', '\u4e09' to '3', '\u56db' to '4',
@@ -17,8 +17,8 @@ internal object NumberText {
     private const val MIN_SEPARATED = 3
 
     /**
-     * Tags for small application page values（See [PageValues]）No more numbers.：- I'm looking for the original.、In the marked word.，The change of words is also to be given to the model, and the page values are also marked.
-     * （NFKC Do not move the two formatting characters）。
+     * The tags for page values in the mini app (see [PageValues]) do not block numbers: find by default, replace within the marked words, and when the replaced words are handed over to the model, the page value is still labeled
+     * (NFKC does not move these two format characters).
      */
     fun collapse(s: String): String {
         val t = PageValues.replace(asciiDigits(Normalizer.normalize(s, Normalizer.Form.NFKC)), CN_RUN) { m ->
@@ -30,7 +30,7 @@ internal object NumberText {
         }
     }
 
-    /** NFKC Just the whole angle.;Arab-India、Persia's waiting for another decimal number.(Nd)I'm going to fall. ASCII,Otherwise... [SEPARATED] It's... \d I don't recognize them.。 */
+    /** NFKC only handles full-width; Decimal digits (Nd) for Arab-Indian, Persia, etc., also fall into ASCII; otherwise, \d in [SEPARATED] will not recognize them. */
     private fun asciiDigits(s: String): String = buildString(s.length) {
         for (c in s) {
             append(if (Character.getType(c) == Character.DECIMAL_DIGIT_NUMBER.toInt()) '0' + Character.digit(c, 10) else c)

@@ -14,15 +14,15 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Which personal skills did I follow in this run? Reading with `skill_read` only means that you have read it, and the result should be recorded in the skill that was actually followed (#569):
+ * This run, I followed which personal skills I did. Using `skill_read` to read only means you saw it, and you have to remember the skill you actually followed (#569):
  *
- * 1. Successful actions after reading (click, enter, open App, open web page, run commands..., see [ACTION_VERBS]); those who answer or give up after reading will not be counted.
- * 2. When an app or website is written in the skill head, the result of the same successful action must be able to confirm that it is executed in one of those places.
+ * 1. After reading, successfully try (click, type, open app, web page, run commands...... see [ACTION_VERBS]); Answers or drops after reading do not count.
+ * 2. When the skill header writes an app or website, the result of the same successful action must confirm that it was executed in one of the locations.
  *
- * All calculations are based on what actually happened in the running records, and the model does not need to declare it by itself. It’s better to admit it less: I didn’t recognize it but I didn’t remember it this time. If you admit it wrong, good skills will be deactivated.
+ * All calculations are based on actual events recorded in the runtime; do not report the model yourself. Better to recognize less: If you don't recognize it, it's just forgetting this time. If you misunderstand, good skills will be disabled.
  */
 object SkillFollow {
-    /** [places] Give an App and website with a description of the skill; if the skill is not known, it will be null, and it will be counted as if it is not written. */
+    /** [places] Provide an app and website with a description of the skills; If you don't recognize this skill, it is null, so it counts as not being written. */
     fun followed(events: List<RunEvent>, used: List<RunEvent.SkillUsed>, tools: ToolIndex, places: (String) -> SkillPlaces?): Set<String> =
         used.groupBy { it.name }.filter { (name, reads) ->
             val readAt = reads.minOf { it.atMs }

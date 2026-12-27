@@ -11,16 +11,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Text aggregation of a voice call: each complete utterance of the user starts one round ([onUser]), and the assistant is between the two utterances of the user
- * All of this goes to the wheel's answer ([onAssistant]); go to the same storage entrance with the chat and write back the launch session.
- * Save while speaking when [writeScope] is given: The user starts to speak the next sentence, and the previous round is finished. It is written into the conversation on the spot. If the App is killed during the call, only the round that is being spoken will be lost;
- * When the session ends ([close]), write what has not been written yet. I didn’t write it until the end in one go.
+ * Text aggregation of a voice call: each complete utterance of the user starts one round ([onUser]), and the assistant starts between two utterances of the user
+ * Everything mentioned goes into the current turn's answer ([onAssistant]); use the same storage entry as the chat to write back to initiate the conversation.
+ * Save while speaking when given [writeScope]: The user starts to speak the next sentence, and the previous round is finished. It is written into the conversation on the spot. If the app is killed in the middle of the call, only the round being spoken will be lost;
+ * End of session ([close]) Write what you haven’t written yet. I didn’t write it until the end in one go.
  *
- * Assembly: The user/assistant transliteration callback (only final) of the session orchestration is fed in; [conversationId] is the one who initiated this call
+ * Assembly: The session orchestration user/assistant transcribe callback (as long as it is final) is fed in; [conversationId] initiates this call
  * session (null when opened directly from the capsule and no session is initiated, no writing back); [appendTurn] connects to the round-by-round writing of the conversation storage.
  *
- * Call record: When connected ([onConnected]), record a [ConversationCall] for the conversation, and when it ends ([close]), add the hang-up time, reason and whether there was any conversation;
- * Each round written into the conversation is accompanied by [callId], and the chat page draws the start and end lines of the call accordingly. Those that were not connected will not be recorded.
+ * Call record: When connected ([onConnected]), record [ConversationCall] for the conversation, and when it ends ([close]), add the hang-up time, reason and whether there was any conversation;
+ * Each round written into the conversation is marked with [callId], and the chat page draws the start and end lines of the call accordingly. Those that were not connected will not be recorded.
  */
 class VoiceCallTranscript(
     private val conversationId: () -> String?,
@@ -33,7 +33,7 @@ class VoiceCallTranscript(
     /** Write a call record (replace the old one with the same number). */
     private val recordCall: suspend (conversationId: String, call: ConversationCall) -> Unit = { _, _ -> },
 ) {
-    /** A round of Q&A: what the user asked, what the assistant answered (multiple paragraphs spelled out in rows), the time of the question (milliseconds), and the task number sent by the front desk in this round. */
+    /** A round of question and answer: what the user asked, what the assistant answered (multiple paragraphs spelled out in rows), the time of the question (milliseconds), and the task number sent by the front desk in this round. */
     data class Turn(val question: String, val answer: String, val at: Long, val tasks: List<String> = emptyList())
 
     private val lock = Any()
@@ -41,14 +41,14 @@ class VoiceCallTranscript(
     private var open: Turn? = null
     private var closed = false
 
-    /** The completed turn (subscript in [done]) handed over to the writing coroutine; the writing coroutine writes one by one in order. */
+    /** The completed round (the subscript in [done]) is handed over to the writing coroutine; the writing coroutine writes one by one in order. */
     private val queue = Channel<Pair<String, Int>>(Channel.UNLIMITED)
     private var writer: Job? = null
 
-    /** So many items in [done] have already been written (or are not worth writing, or have been skipped); writing coroutines and [close] are only pushed back. */
+    /** So many items in [done] have already been written (or are not worth writing, or have been skipped); writing to the coroutine and [close] are only pushed back. */
     @Volatile private var written = 0
 
-    /** The time of connection; if not connected, it is null. */
+    /** The time when it was connected; if not connected, it is null. */
     private var connectedAt: Long? = null
     private var startWrite: Job? = null
 
@@ -77,7 +77,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** The assistant said something: go into the same round of answers; the user has not spoken (such as a greeting) before they form an empty question round. Blanks are ignored. */
+    /** The assistant said something: the answers will be answered in parallel; before the user has spoken (such as a greeting), they will form an empty question wheel. Blanks are ignored. */
     fun onAssistant(text: String) {
         if (text.isBlank()) return
         synchronized(lock) {
@@ -88,7 +88,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** This round the front desk sent a task: write it down in the current round, and you can pick it up when the session is reopened after writing it back. Ignored when not on turn. */
+    /** This round the front desk sent a task: record it on the current round, and write it back so that it can be picked up when the session is reopened. Ignored when not on turn. */
     fun onTask(taskId: String) {
         synchronized(lock) {
             if (closed) return
@@ -113,14 +113,14 @@ class VoiceCallTranscript(
         queue.trySend(id to index)
     }
 
-    /** All rounds up to this moment, including the round that has not yet been answered. */
+    /** Of all the rounds up to this moment, Han has not yet waited for the round to answer. */
     fun turns(): List<Turn> = synchronized(lock) { done + listOfNotNull(open) }
 
     /**
-     * Write back at the end of the session: Write the rounds of questions and answers one by one into the initiating session, only write once——
+     * Write back after the session: Write the rounds of questions and answers one by one into the initiating session, only write once——
      * No more writing is done at the end of the repetition; the ending is written as usual when the call coroutine field is canceled (NonCancellable),
-     * The assembly formula can be adjusted directly in finally at the end of the call. The Sky Questioning Wheel (only the assistant spoke, such as a pure greeting) is not written;
-     * There is no answer to the question, and there is no task assignment round (it hangs up before answering) and is not written - the empty outcome chat bubble is meaningless;
+     * The assembly recipe can be adjusted directly in finally at the end of the call. The Sky Questioning Wheel (only the assistant spoke, such as a pure greeting) is not written;
+     * There was no answer to the question, and no task was assigned (it hung up without waiting for an answer), and the chat bubble with an empty outcome is meaningless;
      * Write down the round in which the task was assigned, and bring the task number.
      */
     suspend fun close(endReason: String = ConversationCall.END_HANGUP) {
@@ -132,11 +132,11 @@ class VoiceCallTranscript(
         }
         val endedAt = nowMillis()
         withContext(NonCancellable) {
-            // After writing the program and handing it over to it, it doesn't matter: write the rest of it
+            // First wait for the writing coroutine to finish writing what was given to it (it doesn't matter if it is withdrawn: it will continue to write what is not written), and then fill in the rest.
             writing?.join()
             if (id == null) return@withContext
             turns().drop(written).filter(::worthWriting).forEach { appendTurn(id, chatTurn(it)) }
-            // After passing, we'll finish the article and finish it
+            // Remember only those who have been connected: wait until the connected line is finished, and then add the end
             val start = connectedAt ?: return@withContext
             startWrite?.join()
             recordCall(id, ConversationCall(callId, start, endedAt, endReason, spoke = turns().any(::worthWriting)))

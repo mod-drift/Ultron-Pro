@@ -54,9 +54,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The top set of "lightscreens and locks" on the mobile phone operating page "Smoke and locks": a switch to all source tasks (groups and footnotes from ScreenOffGroup).
+ * The top group of "screen on and unlock" on the mobile phone operation page "when the screen is turned off and locked": a switch manages tasks from all sources (the group and footer are given by ScreenOffGroup).
  * When it is open, the credential status is written below this line. Click this line to save or change the credentials (when it is closed, click it to open).
- * New credentials will not enter the recoverable state and old credentials will not be displayed; screenshots are prohibited during editing.
+ * New credentials will not be entered into the recoverable state and old credentials will not be displayed; screenshots are prohibited during editing.
  */
 @Composable
 fun DeviceAccessSection(settings: DeviceAccessSettings) {
@@ -83,15 +83,15 @@ fun DeviceAccessSection(settings: DeviceAccessSettings) {
     fun closeEditor() { value = ""; repeat = ""; editing = false }
 
     val on = config.enabled
-    // A cell phone that is slipped or without a lock can be solved without a document; it is only warned when a security lock (PIN, password, pattern) is installed.
+    // Mobile phones that slide to unlock or have no lock screen can unlock without credentials; the reminder will only occur if a secure lock screen (PIN, password, pattern) is set. If you can't read it, just set it.
     val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
-    // Anzor 13 has the following lock password: no proof is lost at the lock screen, as is to be seen, no evidence is available (depositable still clear)
+    // A lock screen password is set for Android 13 and below: you cannot enter credentials when locking the screen, explain it truthfully, and do not allow you to save unused credentials (saved ones can still be cleared)
     val unsupported = deviceSecure && !CredentialUnlock.supported()
-    // Any one of them is "suspended": re-stored by two certificates
+    // When any placeholder is dropped, it says "Suspended": Re-save the credentials to cancel them both.
     val blocked = config.localBlocked || config.blocked
     val missingRequiredCredential = on && deviceSecure && config.kind == null && !blocked && !unsupported
     fun openEditor() { if (!busy) { kind = config.kind ?: CredentialKind.Pin; editing = true } }
-    // When it's on, it's written under the switch line, and it doesn't start another line; it's not a normal description to be handled
+    // When it is turned on, write the credential status under the switch line without starting a new line; write ordinary instructions if there is nothing to deal with.
     val sub = when {
         !on -> null
         unsupported -> R.string.device_access_unlock_unsupported
@@ -113,7 +113,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings) {
         },
         onClick = if (on) { if (unsupported) null else ({ openEditor() }) } else ({ if (!busy) change({ settings.setEnabled(true) }) }),
         modifier = Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_TASKS)
-            // And the search for the "lock-screen" has also been in this line
+            // Looking for "lock screen credentials" from the search also fell into this line
             .focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL),
     ) {
         UltronProSwitch(on, { v -> change({ settings.setEnabled(v) }) }, Modifier.testTag("device-access-enabled"), enabled = !busy)

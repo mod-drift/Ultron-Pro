@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The external appearance of the page that remains in the background and continues to run after the task is: from which conversation, which round ([conversationId], [runId]), and the original words of that round [goal],
- * The site, address, title of the page, the time to leave and the time to automatically shut down (wall clock, milliseconds).
+ * After the task ends, the page left running in the backend looks like it looks like it appears externally: from which round of dialogue ([[conversationId], [[runId]), and the original words of that round [[goal]].
+ * The page's site, address, title, the moment it is left and the moment it automatically closes (wall clock, milliseconds).
  */
 data class KeptPage(
     val id: Long,
@@ -22,13 +22,13 @@ data class KeptPage(
     val closesAt: Long,
 )
 
-/** Who is the task that left the page: dialogue, running record number, original words. */
+/** Who is the task of leaving pages: conversation, run record number, original quote. */
 data class KeptOrigin(val conversationId: String, val runId: String?, val goal: String)
 
 /**
- * Pure logic of keeping pages (without touching WebView): at most one page globally, keep the new one and close the old one first ([KeptPageClose.Replaced]); go to [closesAt][KeptPage.closesAt] and close it with [expireIfDue];
- * When closing, release the thing in your hand ([release]) and report to [onClosed] (written into the round of source dialogue). [H] is what really holds the page up (the label and its display).
- * Remember the page that was recently closed and the reason, and you can make it up even if the task round has not yet been written into the dialogue ([recordFor]). The time is given by the caller, and a fake clock is used in the test. Thread safe.
+ * Pure logic for leaving pages (without WebView): up to one page globally, keep new ones before closing old ones ([KeptPageClose.Replaced]); Turn off [[closesAt][KeptPage.closesAt] by [expireIfDue];
+ * When closing it, drop what you are holding ([release]) and report to [onClosed] (the round of the source dialogue). [H] is what truly supports the page (tags and their display).
+ * Remember the most recently closed page and the reason. If the quest round hasn't been written into the dialogue yet ([recordFor]), you can also add it. Time is given by the caller, and a fake clock is used in testing. Thread safety.
  */
 class KeptPageSlot<H>(
     private val clock: () -> Long,
@@ -37,14 +37,14 @@ class KeptPageSlot<H>(
     private val ttlMs: Long = KEEP_OPEN_HOURS * HOUR_MS,
 ) {
     private val _page = MutableStateFlow<KeptPage?>(null)
-    /** The page left at the moment; not null. */
+    /** The page left at this moment; Not null. */
     val page: StateFlow<KeptPage?> = _page.asStateFlow()
 
     private var held: H? = null
     private var counter = 0L
     private var lastClosed: Pair<KeptPage, KeptPageClose>? = null
 
-    /** Leave the page held by [handle]; if a page is already left, close it first. Return to the newly left page. */
+    /** Leaving pages that are [handle] supported; Close it when you have already left one page. Return to the newly left page. */
     fun keep(handle: H, origin: KeptOrigin, host: String, url: String?, title: String?): KeptPage {
         close(KeptPageClose.Replaced)
         val now = clock()
@@ -55,7 +55,7 @@ class KeptPageSlot<H>(
         return p
     }
 
-    /** Close the remaining page; return false if there is no remaining page. */
+    /** Close the page you retained; Returns false for non-retained items. */
     fun close(reason: KeptPageClose): Boolean {
         val (p, h) = synchronized(this) {
             val p = _page.value ?: return false
@@ -70,24 +70,24 @@ class KeptPageSlot<H>(
         return true
     }
 
-    /** Only close the [id] page while it is still there (the callbacks for crash and recycling will arrive late, so don’t close the wrong page that is left later). */
+    /** Only close the [id] page while it is still available (crashes or recalled callbacks are delayed, so don't accidentally close the later saved page). */
     fun closeIf(id: Long, reason: KeptPageClose): Boolean = if (_page.value?.id == id) close(reason) else false
 
-    /** Close it when the time is up ([KeptPageClose.Expired]); return true when it is closed. */
+    /** When the time comes, turn it off ([KeptPageClose.Expired]); Returns true when turned off. */
     fun expireIfDue(): Boolean {
         val p = _page.value ?: return false
         return if (clock() >= p.closesAt) closeIf(p.id, KeptPageClose.Expired) else false
     }
 
-    /** How long is left before automatic shutdown (milliseconds, not less than 0); if not left, it is null. */
+    /** How long is left to automatically shut down (milliseconds, not less than 0); Items not kept are null. */
     fun remainingMs(): Long? = _page.value?.let { (it.closesAt - clock()).coerceAtLeast(0) }
 
     @Synchronized
     fun handle(): H? = held
 
     /**
-     * The remaining pages to be recorded in that round of running [runId]: (site, reason for shutdown); the reason is null when it is still retained, and it is null when there is no remaining page in this round.
-     * The dialogue was only written in the round at the end of the mission. During this period, the page may have been closed (collapsed, pushed out by a new one), but it can still be found here.
+     * Pages to note during the run of [runId]: (site, reason for closing); When still retained, the reason is null; this round no page is null.
+     * The quest is only written in the dialogue at the end, during which the page may have already closed (crashed, replaced by a new leftover), but it can still be provided here.
      */
     @Synchronized
     fun recordFor(runId: String?): Pair<String, String?>? {

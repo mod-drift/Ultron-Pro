@@ -1,20 +1,20 @@
 package com.wangzan101.ultronpro.core.screen.map
 
-/** Screen recognition results: which screen was recognized [id], confidence [confidence], and which skeleton anchor points were hit [matched]. */
+/** Screen recognition results: which screen [id] was identified, confidence [confidence], and which skeleton anchors [[matched] were hit. */
 data class Recognition(val id: String, val confidence: Double, val matched: Set<String>)
 
 /**
- * Screen recognition: pure function, zero model call. Give the skeleton text collection [texts] of the current screen (reusing the caliber of `RouteAnchors.texts`,
- * Go to numbers, list content, input boxes, and words typed by the user), and find the most similar screen in [nodes].
+ * Screen recognition: pure function, zero model calls. Give the current screen's skeleton text set [texts] (reuse `RouteAnchors.texts` caliber,
+ * Remove numbers, list content, input boxes, and user typing), and find the screen that looks most similar in [nodes].
  *
- * Sort by `(Multiple, Coverage, Rareness)` One point to be broken:`confidence = Coverage × Rareness average`。
- * Coverage = |S ∩ anchors| / |anchors|; Rarity = Σ 1/max (1, how many screens this text has appeared on).
- * "Sure that / returns" is everywhere, and the rareness of confidence is pressed below the threshold.
+ * Sorting is based on a point folded by '(Overlap, Coverage, Rarity)': 'confidence = Coverage × Rarity Average'.
+ * Coverage = | S ∩ anchors| / |anchors|； Rarity = Σ 1 / max(1, how many screens has this text appeared on?).
+ * "Confirmation/Return" is everywhere; rarity lowers confidence below the threshold → If you don't know, return null, no guessing (design D2).
  */
 object ScreenRecognizer {
     fun identify(texts: Set<String>, nodes: List<ScreenNode>, confidenceMin: Double = 0.5): Recognition? {
         if (nodes.isEmpty() || texts.isEmpty()) return null
-        // Each skeleton text appears in anchors on how many screens (document frequency)
+        // How many screens of anchors has each skeleton text appeared in (document frequency)
         val df = nodes.flatMap { it.anchors.keys }.groupingBy { it }.eachCount()
 
         var best: ScreenNode? = null
@@ -29,7 +29,7 @@ object ScreenRecognizer {
             val coverage = matched.size.toDouble() / node.anchors.size
             val rarityMean = matched.sumOf { 1.0 / maxOf(1, df[it] ?: 1) } / matched.size
             val score = coverage * rarityMean
-            // More than equal points
+            // If scores are the same, the one with the most overlapping numbers is chosen
             if (score > bestScore || (score == bestScore && matched.size > bestOverlap)) {
                 best = node
                 bestScore = score

@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** The video is a video of the video that was posted on the phone, "/ULTRON-PRO" (MediaStore.Audio, does not need storage privileges). */
+/** Save a piece of audio to your phone's "Music/ULTRON-PRO" (MediaStore.Audio, no storage permission required). */
 class AudioExporter(private val context: Context) {
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedAudio = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -47,7 +47,7 @@ class AudioExporter(private val context: Context) {
         SavedAudio("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
     }
 
-    /** Delete the unfinished music library entries left by the last process; called at startup. */
+    /** Delete the unfinished music library entries left by the previous process; Called at startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

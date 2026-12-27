@@ -50,8 +50,8 @@ internal object SttSilencePolicy {
     const val HARD_TIMEOUT_MS = 15_000L
 
     /**
-     * How often to mute. The recording level is StateFlow. If the level remains unchanged, no event will occur (for example, the microphone is muted by the system and remains 0).
-     * The timeout will never arrive when judging by level events only, so it is judged at a fixed interval.
+     * How often to mute the sound. The recording level is StateFlow. If the level remains unchanged, no event will occur (for example, the microphone is muted by the system and remains 0).
+     * The timeout will never be reached when judging by level events only, so it is judged at a fixed interval.
      */
     const val TICK_MS = 200L
 
@@ -123,12 +123,12 @@ class VoiceCatalogViewModel(
     private val activeSttRuns = mutableMapOf<String, SttRun>()
 
     /**
-     * The identity of each test. When the same configuration is "tested" twice in a row, the old test is cancelled and the end is a walk
-     * The ending will only change the registration form and status when you are still registered, and will not delete the new test tasks and recordings.
+     * Identity for each test. When the same configuration is clicked "Test" twice, the old test is canceled and the end is run asynchronously.
+     * The registration form and status will only be changed when the person registering is yourself, and the new test tasks and recordings will not be deleted.
      */
     private val probeTokens = mutableMapOf<String, Any>()
 
-    /** Sound recordings of one recognition test; ending recordings (auto-mute end, dot "complete") only occur once. */
+    /** A recording session for a recognition test; ending the recording (automatic end of mute, click "Finish") occurs only once. */
     private class SttRun(val session: SpeechSession) {
         var released = false
             private set
@@ -181,7 +181,7 @@ class VoiceCatalogViewModel(
 
     /**
      * Test status key: configuration fingerprint; use this reference itself when the configuration cannot be parsed (the borrowed conversation account is no longer available, the directory cannot be read...).
-     * "Saving and testing" starts in sync at point, and cannot be dropped here: the solver failed to start the test, the reason is explained by the step in the back, the interface shows failure rather than a retreat.
+     * "Save and Test" starts the test synchronously in the click. It cannot be thrown here: if the parsing fails, the test will still be started. The reason will be reported in the background step, and the interface will display failure instead of crashing.
      */
     private fun probeKey(ref: VoiceModelRef): String =
         runCatching { probe.connection(ref) }.getOrElse { "unresolved:${ref.serviceId}|${ref.modelId}|${ref.capability}" }
@@ -301,8 +301,8 @@ class VoiceCatalogViewModel(
                     converting = run.released,
                 ),
             )
-            // The results of non-real-time recognition are only expected from release(): silent at fixed intervals, mistimed without talking, and automatically ending the recording after the pause.
-            // Time is used to accumulate space rather than wall clocks, and virtual time in the test can also advance.
+            // Non-real-time recognition has to wait for release() to produce results: silence will be determined at fixed intervals, an error will be reported after a timeout if no words are spoken, and the recording will automatically end after a pause.
+            // Timing uses accumulated intervals instead of wall clocks, and virtual time can also be advanced during testing.
             var heardSpeech = false
             var loud = false
             val silence = if (session.live) null else launch {

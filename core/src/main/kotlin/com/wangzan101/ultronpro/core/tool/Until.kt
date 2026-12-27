@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.core.tool
 
 /**
- * After completing a certain step in a batch of actions, you have to wait before doing the next step; several items must be established at the same time. The code only performs literal comparison and does not understand the meaning:
- * [appears] The name of an element on the screen contains this word; [gone] There is no element on the screen containing this word; [place] The front-end App package name (mobile phone) or page address, site (webpage) contains this word;
- * [stable] The interface stops and does not change. Wait at most [timeoutMs].
+ * After completing one step in a set of actions, the next step is performed as it must be before the next step; Several items were given to be established simultaneously. The code only makes literal comparisons and does not understand the meaning:
+ * [appears] The name of an element on the screen contains this character; [gone] There are no more elements on the screen containing this text; [place] The frontend App package name (mobile) or page address, site (webpage) includes this text;
+ * [stable] The interface stops and no longer changes. At most, wait [timeoutMs].
  */
 data class Until(
     val appears: String? = null,
@@ -19,9 +19,9 @@ data class Until(
 }
 
 /**
- * The ending of waiting: [met] When the condition is established; when it is not established, [stopped] explains why you don’t want to wait anymore - [TIMEOUT] The time limit is reached, or an accident is seen in advance:
- * [POPUP] The same App has an extra window (pop-up box) or the page has a pop-up box, [SYSTEM_DIALOG] The windows of other packages are covered (permissions, system dialog boxes),
- * [APP_SWITCHED] The front desk was changed to another App, and [NEW_MESSAGE] user interrupted. [waitedMs] is how long you have been waiting.
+ * and other endings: [met] conditions fulfilled; If not established, [stopped] indicates why no longer waiting—[TIMEOUT] when the deadline is reached, or an unexpected event anticipated in advance:
+ * [POPUP] The same app has an extra window (pop-up) or a page pop-up, [SYSTEM_DIALOG] another package's window is closed (permissions, system dialog),
+ * [APP_SWITCHED] The front end switched to another app, and [NEW_MESSAGE] the user interrupted. [waitedMs] How long have you been waiting?
  */
 data class UntilOutcome(val met: Boolean, val stopped: String?, val waitedMs: Long) {
     companion object {

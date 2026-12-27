@@ -10,8 +10,8 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * Agreement shared by both parties when the assistant process hands over Binder to ULTRON-PRO: provider method name and Bundle key, assistant process name, startup command,
- * and inspection before retracting one side of the ULTRON-PRO.
+ * The agreement shared by both parties when the assistant process hands over the binder to ULTRON-PRO: provider's method name and Bundle key, assistant's process name, and startup commands,
+ * And the ULTRON-PRO side accepts the checks that were previously required.
  */
 object HelperHandoff {
     const val SHELL_UID = 2000
@@ -21,18 +21,18 @@ object HelperHandoff {
     const val METHOD_ATTACH = "attach"
     const val HELPER_CLASS = "com.wangzan101.ultronpro.shell.HelperMain"
 
-    // Assistant, Zoom, ULTRON-PRO
+    // Assistant → ULTRON-PRO
     const val KEY_NONCE = "nonce"
     const val KEY_BINDER = "binder"
     const val KEY_UID = "uid"
     const val KEY_PID = "pid"
     const val KEY_APK = "apk"
-    /** The record of the assistant pulling up ULTRON-PRO (see [HelperRestoreReport]); it will not be included if it is not pulled up. */
+    /** Record of the assistant pulling up the ULTRON-PRO (see [HelperRestoreReport]); If you haven't pulled it, don't bring it. */
     const val KEY_RESTORED_AT = "restoredAt"
     const val KEY_RESTORES = "restores"
     const val KEY_GAVE_UP_AT = "restoreGaveUpAt"
 
-    // ULTRON-PRO → Assistant
+    // ULTRON-PRO → assistant
     const val KEY_ACCEPTED = "accepted"
     const val KEY_NEXT = "next"
     const val KEY_TOKEN = "token"
@@ -40,17 +40,17 @@ object HelperHandoff {
 
     fun authority(packageName: String) = "$packageName.helper"
 
-    /** The process name of the assistant (--nice-name of app_process); also used to identify old assistant instances. */
+    /** Assistant process name (app_process's --nice-name); Also used to recognize old assistant instances. */
     fun processName(packageName: String) = "$packageName:helper"
 
     /**
-     * The adbd has been ordered by the exec: service (adbd runs it with `sh -c`). The first turn, adbd kills all the sh processes
-     * So the assistant uses setsid to start a new session; sh and `read` wait until the App receives the handover and closes the stream.
-     * To prevent sh from exiting before setsid takes effect, and the assistant to be killed simultaneously.
+     * Command executed by adbd's exec: service (adbd runs it with [[[0]]). After one cycle, adbd kills all the processes in the sh process,
+     * So the assistant uses setsid to start a new session; sh then `read` and wait until the app receives the handover and closes the stream,
+     * This prevents the setsid from quitting before the 'sh' is even activated and the assistant gets killed along with it.
      *
-     * The password does not enter the command line (the same shell process can read /proc/<pid>/cmdline): App writes a line [stdinLine] after opening the stream,
-     * sh reads the variable, and then uses the built-in echo to pass it to the assistant through the pipe; the standard input of the assistant is this pipe, not the adb stream.
-     * [certPin] is the fingerprint of the ULTRON-PRO signature certificate. It is not a secret and is placed in the parameters.
+     * Passwords do not enter the command line (processes in the same shell can read /proc/<pid>/cmdline): After the app opens the stream, it writes a line [stdinLine],
+     * sh reads the variable, then uses the built-in echo to pipe it to the assistant; The standard input for the assistant is this pipeline, not the ADB stream.
+     * [certPin] is the fingerprint of the ULTRON-PRO signature certificate, not a secret, and is placed in the parameters.
      */
     fun command(apkPath: String, packageName: String, appUid: Int, certPin: String): String =
         "read n; (echo \"\$n\" | CLASSPATH=${quote(apkPath)} setsid app_process /system/bin " +
@@ -62,52 +62,52 @@ object HelperHandoff {
     const val ROOT_UID = 0
 
     /**
-     * The assistant, running on root (uid 0), is to be reduced to shell, and then: "Paper name belongs to the caller uid" with no root under it;
-     * ULTRON-PRO is only used for shell. adbd is the helper who debugged wirelessly during root, and root mode for Shizuku is followed by this.
+     * When the assistant runs as root (uid 0), it needs to be downgraded to shell and start from scratch: Android creates virtual screens and checks the interface "package name belongs to the caller uid"; there is no package under the root name;
+     * The ULTRON-PRO handover also only accepts shells. adbd is the assistant for wireless debugging during root mode, and the UserService for Shizuku in root mode both follow this path.
      */
     fun mustDropRoot(uid: Int): Boolean = uid == ROOT_UID
 
     /**
-     * Directly start the parameters of the assistant without going through sh (start a new session, the password is still passed through the standard input line, and the CLASSPATH is put into the environment by the caller).
-     * If the user is still root, the assistant entrance will drop to shell again (see [mustDropRoot]).
+     * Without going through sh, directly start the assistant's parameters (start a new session, pass the password via standard input as usual, and CLASSPATH is placed into the environment by the caller).
+     * If the output is still root, the assistant entry can be downgraded to shell again (see [mustDropRoot]).
      */
     fun helperArgs(packageName: String, appUid: Int, certPin: String): List<String> =
         listOf("setsid", "app_process", "/system/bin", "--nice-name=${processName(packageName)}", HELPER_CLASS, packageName, appUid.toString(), certPin)
 
     /**
-     * The command given to `su 2000 -c` when su starts the assistant: type a line `id -u` first, and the App will write the password after reading 2000 (su agrees and switches to the shell identity);
-     * After that, it is the same as [command] (the password goes to standard input, and the App shuts down the stream after receiving the transfer). When su does not agree, there is no line, and the password is not written.
+     * When su starts the assistant, the command given to `su 2000 -c` is: first type a line `id -u`, and the app will only write the password when it reaches 2000 (su agrees and switches to shell identity);
+     * Afterwards, it is the same as [command] (password input is standard, and the app closes the flow after receiving the handover). If su doesn't agree, not a single line is left, so the password is not written.
      */
     fun rootCommand(apkPath: String, packageName: String, appUid: Int, certPin: String): String =
         "id -u; " + command(apkPath, packageName, appUid, certPin)
 
-    /** The name of the script file "Putting it on a computer" is placed in the external file directory of App (computer debugging it as shell). */
+    /** The script file name for "Start with a computer" is placed in the app's external file directory (the computer reads it as a shell via USB debugging). */
     const val USB_SCRIPT = "usb-start.sh"
 
-    /** External storage of the main user shell Lee also called /sdcard;This short text is used for commands that are shown to users. Other users follow the actual path. */
+    /** The external storage of the main user in the shell is also called /sdcard; Commands shown to users use this shorthand form. Other users write according to the actual path. */
     private const val PRIMARY_STORAGE = "/storage/emulated/0/"
 
     /**
-     * The command to be run on the computer. [scriptPath] is the actual path of the script on the phone.
-     * First use `adb tcpip` to open the local adb port (it will remain open until the next restart. When adbd restarts, it will take away the running assistant), and then wait for adbd to come back and start the assistant again;
-     * After the assistant gets up, ULTRON-PRO lets this port recognize its own key. After that, if the assistant stops and ULTRON-PRO is updated, it can start again by itself.
-     * adbd is often not restarted when `adb tcpip` returns, and `wait-for-device` will be released and the next closed will be hit: stop 3 in seconds
-     * `adb tcpip` either.
+     * The command to run on the computer. [scriptPath] is the actual path of the script on the phone.
+     * First, open the local adb port `adb tcpip` (keep it open until the next reboot; when adbd reboots, it will remove the running assistant), wait for adbd to return and start the assistant;
+     * After the assistant starts, ULTRON-PRO lets this port recognize its key. Afterwards, when the assistant stops or ULTRON-PRO updates, it can restart itself.
+     * `adb tcpip` When returning, adbd often hasn't restarted yet, `wait-for-device` will immediately let pass, and the next line hits "closed": pause for 3 seconds
+     * (bash, zsh, and PowerShell all recognize `sleep 3`). `adb tcpip` If it doesn't work, don't stop me: use semicolons to connect, and as usual, start assistants.
      */
     fun usbCommand(scriptPath: String): String =
         "adb tcpip ${AdbConnectPort.TCPIP_PORT}; sleep 3; adb wait-for-device; " + usbScriptCommand(scriptPath)
 
-    /** The part that only helps, does not move the machine's port (and is used when sending a script to run again). */
+    /** Only start the assistant and don't touch the local port (use it when the script prompts "run again"). */
     fun usbScriptCommand(scriptPath: String): String =
         "adb shell sh " + (if (scriptPath.startsWith(PRIMARY_STORAGE)) "/sdcard/" + scriptPath.removePrefix(PRIMARY_STORAGE) else scriptPath)
 
     /**
-     * The startup script run by the computer through USB debugging: starts with the same assistant and the same parameters as [command], and the password is changed to [nonce] (written in the script, see [HandoffNonces.usbNonce]).
-     * As soon as the adb shell session ends (the command is run and the connection is unplugged), adbd kills its group of processes: the assistant uses nohup to ignore the hang-up signal, and then uses setsid to start a new session and put it in a sub-shell in the background.
-     * (After the sub-shell exits, it is managed by init), the standard output and error are lost, and are no longer connected to the adb stream; the script waits for a while for setsid to take effect,
-     * Seeing that the assistant process is still saying "starting" and not (mostly expired passwords or ULTRON-PRO is not) ask users to open ULTRON-PRO and run again.
-     * Most mobile phones can continue to use the assistant after unplugging it after starting the assistant in this way; some systems will stop the assistant when unplugging the cable. At this time, plug the data cable back and run this command again to restore it. The script does not guarantee that it will be able to be used after unplugging the cable.
-     * Only the commands in the Anjo original sh and toybox. Not when shell identity (not running through adb) is available: ULTRON-PRO only receives help from shell.
+     * Startup script run via USB debugging on the computer: it runs the same assistant with the same parameters as [command], and the password is changed to [nonce] (written in the script, see [HandoffNonces.usbNonce]).
+     * As soon as the adb shell session ends (commands run and disconnect), adbd kills that group of processes: the assistant uses nohup to ignore the hang-up signal, then sets up a new session in the backend subshell
+     * (After the subshell exits, it is managed by init), standard output and errors are discarded, and the stream is no longer connected to adb; The script waits a bit longer for the setsid to take effect,
+     * If the assistant process is still active, just say "starting"; if it's not (usually due to expired password or ULTRON-PRO not recognizing it), ask the user to open ULTRON-PRO and run it again.
+     * Most phones start this way and can continue using the assistant after unplugging the cable; Some systems will stop the assistant when unplugging the cable. In this case, reconnecting the data cable and running this command again will restore it. The script does not guarantee the service will work after unplugging.
+     * Only use the commands found in the original Android sh and toybox. If you are not a shell (without running adb): ULTRON-PRO only accepts assistants provided by the shell.
      */
     fun usbScript(apkPath: String, packageName: String, appUid: Int, certPin: String, nonce: String, scriptPath: String): String {
         val name = quote(processName(packageName))
@@ -137,14 +137,14 @@ object HelperHandoff {
     }
 
     /**
-     * When did the "Cutting with Computer" scripts be rewritten: when the assistant came or left, and when the password was invalidated ([HandoffNonces.resets], e.g., decorated)?
-     * The value is that the assistant is not present at this moment. The latter may not be present, but instead of rewriting it, the password is to be invalidated.
+     * When to rewrite the "Start from Computer" script: when the assistant arrives or leaves, and when the password is completely invalidated ([HandoffNonces.resets], such as unpairing);
+     * The value issued is whether the assistant is present at this moment. The latter type of assistant might never be present, and if you don't rewrite it, the script will just leave a void password.
      */
     fun usbScriptWrites(helper: Flow<Any?>, resets: Flow<Int>): Flow<Boolean> = combine(helper, resets) { h, _ -> h != null }
 
     /**
-     * The script to be written at this moment: If the assistant is connected ([connected]), write [usbStub] without a password, and do not ask for a password; otherwise, write [usbScript] with a new password.
-     * [certPin], [nonce] are only taken when writing a script with a password.
+     * The script to write at this moment: the assistant writes [1] without a password connected to ([connected]), and doesn't even ask for the password; Otherwise, write [usbScript] with the new password.
+     * [certPin], [[nonce] is only selected when writing scripts with passwords.
      */
     fun usbFile(
         connected: Boolean, apkPath: String, packageName: String, appUid: Int, certPin: () -> String, nonce: () -> String, scriptPath: String,
@@ -152,7 +152,7 @@ object HelperHandoff {
         if (connected) usbStub(packageName, scriptPath)
         else usbScript(apkPath, packageName, appUid, certPin(), nonce(), scriptPath)
 
-    /** The script to be replaced when the assistant is connected: no password, just say one sentence. If the process is no longer there (for example, the phone has been restarted and ULTRON-PRO has not been opened yet), please ask the user to open ULTRON-PRO first. */
+    /** The assistant had already switched to the script Shi had switched: no password, just say one sentence. If the process is missing (for example, if the phone has restarted or ULTRON-PRO hasn't started), please open ULTRON-PRO first. */
     fun usbStub(packageName: String, scriptPath: String): String {
         val name = quote(processName(packageName))
         return """
@@ -167,7 +167,7 @@ object HelperHandoff {
             |""".trimMargin()
     }
 
-    /** SHA-256 fingerprint of the signing certificate (DER); when there are multiple signers, sort them and connect them with commas. Returns null if there is no certificate. */
+    /** SHA-256 fingerprint for signature certificates (DER); When multiple signers are sorted, they are connected with commas. No certificate returned null. */
     fun certPin(certs: List<ByteArray>?): String? {
         if (certs.isNullOrEmpty()) return null
         return certs.map { c -> MessageDigest.getInstance("SHA-256").digest(c).joinToString("") { "%02x".format(it) } }
@@ -178,7 +178,7 @@ object HelperHandoff {
 
     enum class CallerClass { Root, Shell, ShellOtherUser, OrdinaryApp, Other }
 
-    /** Only retain the caller category required for troubleshooting handover, and do not write the specific UID into the diagnosis. */
+    /** Only the caller category required for troubleshooting handoffs is retained, without writing the specific UID into the diagnostics. */
     fun callerClass(uid: Int): CallerClass {
         val appId = uid % PER_USER_RANGE
         return when {
@@ -191,19 +191,19 @@ object HelperHandoff {
     }
 
     enum class Reject {
-        /** The caller is not a shell(uid 2000). */
+        /** The caller is not a shell (uid 2000). */
         NotShell,
-        /** The uid/pid reported by the assistant does not match the caller seen by Binder. */
+        /** The assistant's self-reported uid/pid does not match the caller seen by Binder. */
         IdMismatch,
-        /** The assistant is not running the currently installed APK (updated by ULTRON-PRO): let it exit and start a new one. */
+        /** The assistant is not running the currently installed APK (ULTRON-PRO updated): exit it and start over. */
         StaleApk,
         NoBinder,
         BadNonce,
-        /** The process in which Binder is located is not the one that is here to hand over. */
+        /** The process Binder is in is not the one to hand over. */
         BinderElsewhere,
     }
 
-    /** Check that can be done without touching the Binder; by returning null. Passwords are also checked by [HandoffNonces]. */
+    /** Inspections that can be done without touching Binder; By returning null. The password is also verified by [HandoffNonces]. */
     fun check(
         callingUid: Int, callingPid: Int, reportedUid: Int, reportedPid: Int,
         helperApk: String?, appApk: String, hasBinder: Boolean,
@@ -216,7 +216,7 @@ object HelperHandoff {
     }
 }
 
-/** Handover rejection for the current startup attempt; the last reason will no longer be displayed after a new startup, successful handover, or unpairing. */
+/** Handover refusal of the current initiation attempt; The reason why the previous one is no longer shown after a new start, successful handover, or unpairing. */
 class HandoffDiagnostics {
     @Volatile var lastRejection: String? = null
         private set
@@ -233,9 +233,9 @@ class HandoffDiagnostics {
 }
 
 /**
- * Several persistent passwords: [resume] is used for the next handover of the running assistant, [launch] is used for the new assistant who has just started from adbd,
- * [launchAt] is the time of issue for [launch] (ms since the start of the engine); [usb] is written in the "Cutting with a Computer" script, and the number of times the [launch] is issued is not the same as the time the [launch] is issued
- * [usbAt] is its issuance time (milliseconds on the wall clock: the script will still work across reboots).
+ * Several persistent passwords: [resume] for the next handover to the running assistant, [launch] for the new assistant who just started adbd,
+ * [launchAt] is the issuance time of [launch] (in milliseconds since startup); [usb] Written in the script for 'Boot from Computer',
+ * [usbAt] is its issuance time (milliseconds on the wall clock: scripts can still be used after reboot).
  */
 data class NonceSlots(
     val resume: String? = null, val launch: String? = null, val launchAt: Long = 0,
@@ -248,9 +248,9 @@ interface NonceStore {
 }
 
 /**
- * ULTRON-PRO generates, one-time valid handover commands. If any one is used, several will be invalidated and a new one [NonceSlots.resume] will be issued to the assistant who accepted it;
- * Saved so that after the ULTRON-PRO process is killed, the surviving assistant will recognize it when it is handed over again.
- * The time limit for [clock]-volume start-up password (since the start-up), and for [wallClock]-volume "computer start-up"-
+ * ULTRON-PRO generates a one-time valid interchange order. If any one is used, several are invalidated and replaced with a new [NonceSlots.resume] to the accepted assistant;
+ * It is saved so that after the ULTRON-PRO process is killed, the surviving assistant can recognize the new process when handing it over again.
+ * [clock] Measure the duration of the startup password (since startup), [wallClock] measure the validity of the "Start with Computer" password.
  */
 class HandoffNonces(
     private val store: NonceStore,
@@ -262,8 +262,8 @@ class HandoffNonces(
     fun issueLaunch(): String = random().also { store.save(store.load().copy(launch = it, launchAt = clock())) }
 
     /**
-     * The key to the computer-starter script is written. The new one (which is more than half the time limit) is used before the computer is replaced while running the script
-     * Otherwise, one will be exchanged. Like other passwords, they become invalid after being used once (see [accept]).
+     * Write the password for the "Start with Computer" script. Keep using the one you have (it's still more than half valid), so you don't get replaced while the computer is running scripts;
+     * Otherwise, get another one. Like other passwords, they are invalid after one use (see [accept]).
      */
     @Synchronized
     fun usbNonce(): String {
@@ -278,14 +278,14 @@ class HandoffNonces(
         if (nonce == null) return false
         val s = store.load()
         val age = clock() - s.launchAt
-        // The trigger password is valid only during the waiting period for handover; the unused expiry date is invalidated
+        // The activation password is only valid during the handover waiting period; Unused ones expire and become void
         val launch = s.launch?.takeIf { age in 0..LAUNCH_TTL_MS }
-        // The passwords in the script are the user plug-in commands, which are longer; expired or clocks are back down
+        // The password in the script is for users to plug in and run commands, which are longer; Expired or clock reversal is not accepted
         val usb = s.usb?.takeIf { wallClock() - s.usbAt in 0..USB_TTL_MS }
         return same(nonce, s.resume) or same(nonce, launch) or same(nonce, usb)
     }
 
-    /** If the password is correct, use it and return the new password, otherwise return null. */
+    /** If the password is paired, use it and return the new password; if not, return null. */
     @Synchronized
     fun accept(nonce: String?): String? {
         if (!matches(nonce)) return null
@@ -293,7 +293,7 @@ class HandoffNonces(
     }
 
     private val _resets = MutableStateFlow(0)
-    /** The number of times the password has been invalidated ([clear]): if it changes, it means that the written password (such as the one in the script) cannot be used. */
+    /** Number of times the password was completely invalidated ([clear]): If it changes, it means the password you wrote (like the one in the script) can no longer be used. */
     val resets: StateFlow<Int> = _resets.asStateFlow()
 
     @Synchronized
@@ -306,11 +306,11 @@ class HandoffNonces(
         b != null && MessageDigest.isEqual(a.toByteArray(Charsets.UTF_8), b.toByteArray(Charsets.UTF_8))
 
     companion object {
-        /** Covers the total time for the App to open the stream and wait for the handover, and the engine to wait for another round of handover. */
+        /** Covers the total time the app spent running streams for handover, and the engine waiting for another round of handover. */
         const val LAUNCH_TTL_MS = 30_000L
         /**
-         * The time limit for the "computer-starter" password: After scripting, the user may not have been able to plug in the line until after (or rerun once).
-         * ULTRON-PRO will rewrite the script every time it is opened, the assistant cannot be seen, and the boot page is opened, and it will be replaced with a new one after half use.
+         * Duration of the "Start with Computer" password: After the script is written, the user may wait a while before plugging in to run the command (or restart and then run it again).
+         * Every time ULTRON-PRO opens, the assistant is not visible, or the boot page opens, the script is rewritten, and the script is replaced halfway through.
          */
         const val USB_TTL_MS = 24 * 60 * 60_000L
         private val rng = SecureRandom()

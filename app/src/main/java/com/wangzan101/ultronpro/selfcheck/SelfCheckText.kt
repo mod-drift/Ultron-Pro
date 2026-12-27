@@ -3,16 +3,16 @@ package com.wangzan101.ultronpro.selfcheck
 import java.util.Locale
 
 /**
- * The comparison method used by the self-test to recognize the text on the self-test page. The text given by the screen reader may not be exactly the same as what is written on the page: the button will be displayed in all caps by the system theme by default.
- * Screen reading reads capital letters; there may be one more space, one less space, or continuous spaces. So first straighten both sides and then compare:
- * The leading and trailing blanks are removed, and the middle blanks are combined into an ordinary space, regardless of case.
+ * The comparison method used to recognize the text on the self-check page. The text displayed by the screen reader may not match exactly what is written on the page: buttons are displayed in all caps by default by the system theme,
+ * The screen reader reads uppercase; Spaces may be one more or one less, or replaced with continuous spaces. So first arrange both sides and compare again:
+ * Remove the front and back spaces, merge the middle spaces into a single regular space, case insensitive.
  */
 internal object SelfCheckText {
     private val SPACES = Regex("[\\s\\p{Z}]+")
 
     /**
-     * Unify any decimal number variants into ASCII numbers: Arabic-Indian numerals (٠-٩), extended Arabic-Indian numerals (۰-۹), full-width digits, etc.
-     * The text provided by the screen reader will report the numbers according to the local writing method in Arabic and other languages, while the page template and other codes will be calculated according to ASCII numbers. If they are not unified, they will not be recognized.
+     * Standardize any decimal numeral variant into ASCII numbers: Arabic-Indian numerals (٠-٩), extended Arab-Indian numerals (۰-۹), full-width numbers, etc.
+     * In languages like Arabic, the text provided by the screen will be reported locally according to the numbers, while page templates and other codes are counted as ASCII numbers. If they are not consistent, they won't be recognized.
      */
     fun digitsToAscii(s: String): String = buildString(s.length) {
         for (c in s) {
@@ -28,8 +28,8 @@ internal object SelfCheckText {
     fun contains(text: String, part: String): Boolean = normalize(text).contains(normalize(part))
 
     /**
-     * The text with a number ( "%d" timed "%d" line "%d" ). [template] is the whole sentence after [sentinel];
-     * When recognizing, compare the two sections before and after the numbers according to the comparison method above. There can only be numbers in the middle.
+     * Text with a number ("clicked %d times", "Timed %d", "Line [[[[2]]"). [template] is the whole sentence after replacing the number with [sentinel];
+     * When recognizing numbers, compare the two segments before and after using the method above, and only the numbers in the middle can be used.
      */
     class Numbered(template: String, sentinel: String) {
         private val parts = normalize(template).split(normalize(sentinel))

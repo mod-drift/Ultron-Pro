@@ -20,7 +20,7 @@ import com.wangzan101.ultronpro.task.TaskService.Companion.nextResultId
 import com.wangzan101.ultronpro.task.TaskService.Companion.notifyDelivery
 import com.wangzan101.ultronpro.task.TaskService.Companion.start
 
-//Task service: concurrent quota, inquiry queue and channel receipt
+// Task service: concurrent quota, inquiry queue and channel receipt
 internal fun TaskService.localDeliveryChannel() = LocalChannel { _, delivery ->
     if (delivery is Delivery.Ask) {
         center.byConversation(delivery.threadId)?.let(::refreshNotifications)
@@ -35,9 +35,9 @@ internal fun TaskService.localDeliveryChannel() = LocalChannel { _, delivery ->
 }
 
 /**
- * When the mission is finished, you will not send a "mission complete" notification: Run [runKey] by [end], have a desk following it and will say the end
- * ([deskReportsEnding]) is not sent, the one in the front desk is the only sound; it will be sent after the process is gone ([Delivery.Result.restored]),
- * No one can find the one that ran, and it's going to be the same as the rest.
+ * When a task is completed, do you want to send a "Task Completed" notification yourself? Run [runKey] and end it with [end]. The front desk will follow it at the moment and tell you the ending.
+ * ([deskReportsEnding]), the one in the front desk is the only sound; it will be sent after the process is gone ([Delivery.Result.restored]),
+ * I can't find which time it was run, so I send it myself just like other situations.
  */
 internal fun ownResultNotice(
     delivery: Delivery.Result,
@@ -47,20 +47,20 @@ internal fun ownResultNotice(
 ): Boolean = delivery.restored || runKey == null || !deskReportsEnding(runKey, end)
 
 /**
- * The upper limit of the total number of tasks: a wide constant (see [TaskCapacity]), the number of tasks operating the phone at the same time is managed by [seatLimit].
- * Every time it is decided whether to start or queue, it is published to [TaskCenterState.parallelLimit] (it is the same number as soon as it is built), and the front desk predicts based on the same number.
+ * The upper limit of the total number of tasks: wide constant (see [TaskCapacity]), the number of tasks operating the phone at the same time is managed by [seatLimit].
+ * Every time it is decided to start or queue, it is published to [TaskCenterState.parallelLimit] (it is the same number as soon as it is built), and the front desk predicts based on the same number.
  */
 internal fun TaskService.limit(): ParallelLimit =
     ParallelLimit(TaskCapacity.max(lowRam), null).also { taskState._parallelLimit.value = it }
 
 /**
- *Number of mobile seats. Called in the lock of the seat and registration area: the settings in the read-only memory and [TaskService.lowRam] recorded when opening the service,
- * No blocking reading or writing, no other locks.
+ * Number of mobile seats. Called in the lock of the seat and registration desk: the settings in the read-only memory and the [TaskService.lowRam] written down when opening the service,
+ * Do not block reading and writing, and do not take other locks.
  */
 internal fun TaskService.seatLimit(): ParallelLimit =
     ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, ParallelCapability.DEFAULT_MAX)
 
-/** The smallest slots in the registry are not used; they are only called within the registry lock. */
+/** The smallest slot in the registry that no one uses; only called within the registry's lock. */
 internal fun TaskService.freeSlot(): Int {
     val used = center.runs().map { it.slot }.toSet()
     return generateSequence(0) { it + 1 }.first { it !in used }
@@ -73,11 +73,11 @@ internal fun TaskService.deferMessage(threadId: String, text: String, messageId:
     else keepForeground()
 }
 
-/** Users clearly chose "queuing": this conversation and the mission were put in a permanent queue; it started right away when it was empty. */
+/** The user explicitly selected "queuing": if there are still tasks in this conversation, they will be written into the persistent queue; if they happen to be empty, they will be started on the spot. */
 internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId: String, source: QueuedSource) {
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), source)
     if (center.deferOrStart(threadId, text, messageId, source)) {
-        // This conversation is empty: no first in line, straight ahead, startNew; if this middle mission comes up, tryStart will put its atom back in line
+        // This dialog is just empty: do not join the queue first, go directly to startNew; if another task comes in the meantime, tryStart will put its atom back into the queue.
         startFollowUp(item)
     } else {
         keepForeground()
@@ -90,7 +90,7 @@ internal fun TaskService.drainReady(conversationId: String?) {
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
-/** Start a queued item; first confirm that it has been written to the disk. If it cannot be started, put it back in the queue. Do not stop in the claim state. */
+/** Start a queued item; first confirm that it has been written to the disk. If it cannot be started, put it back in the queue. Don't stop in the claim state. */
 internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
     if (!center.persistFollowUp(item)) return
     runCatching {
@@ -107,8 +107,8 @@ internal fun TaskService.channelFor(peer: ChannelPeer): Channel = when (peer.cha
 }
 
 /**
- * When the plan built in the channel is completed, it will bring the channel in which it was built; that channel still recognizes the owner and has dialogue before sending it back.
- * Otherwise (distie, change owner) back to today's practice: the result is to stay on the plane.
+ * When the plan built in the channel is completed, it will bring with it the channel in which it was built; that channel still recognizes the owner and has dialogue before sending it back.
+ * Otherwise (unbind, change the owner), return to today's practice: the result will remain on the local machine.
  */
 internal fun TaskService.triggerChannelPeer(intent: android.content.Intent): ChannelPeer? {
     val id = intent.getStringExtra(TaskService.EXTRA_CHANNEL_ID) ?: return null
@@ -123,12 +123,12 @@ internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: Strin
 }
 
 /**
- * Each newly registered task is only confirmed once and the running phase is not forwarded. Immediately enter the reliable delivery ledger and occupy the sending sequence,
- * Network sending is performed in the background; repeated messages will not create a task, so they will not be confirmed again.
+ * Each newly registered task is only confirmed once and does not forward the running phase. Immediately enter the reliable delivery ledger and occupy the sending sequence,
+ * Network sending occurs in the background; repeated messages will not create a task and therefore will not be confirmed again.
  */
 internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
-    // The time-bound call-backing mission is not just from the owner
+    // The task scheduled to be sent back to the channel at the scheduled time is not the message just sent by the owner, and "received" will not be returned.
     if (run.provenance.origin == com.wangzan101.ultronpro.core.run.RunOrigin.Trigger) return
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
         outbox.deliver(channelFor(peer), peer,
@@ -153,8 +153,8 @@ internal fun TaskService.cancelQueued(run: TaskRun) {
 }
 
 /**
- * The list of cancelled channels is supplemented by a "stopped": "thinking" is given to the registration, and is given a place by the mission, only to delete it when the results and questions are delivered
- * The paragraph where the queue is cancelled does not end, and remains. As much as the registration confirmation does, it is not; the channels are deleted and the cancellation is not blocked.
+ * Add a "stopped" line to the canceled channel task in the queue: a "thinking" placeholder was sent during registration, the placeholder is recorded as a task, and is only deleted when the results and questions are delivered.
+ * Those who are canceled in the queue will not go to the end of the queue, and will be kept until they are filled. Just like the registration confirmation, try your best to send it. If you can't send it, forget about it. If the channel has been deleted, you will not be blocked from canceling it.
  */
 internal fun TaskService.tellChannelCancelledWhileQueued(run: TaskRun) {
     val peer = run.channelPeer ?: return

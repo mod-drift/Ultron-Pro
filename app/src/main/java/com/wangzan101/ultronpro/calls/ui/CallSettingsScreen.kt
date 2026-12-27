@@ -60,7 +60,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     initialHistoryCallId: String? = null,
     updateAvailable: Boolean = false, focusRequest: Int = 0, onOpenVoiceCatalog: () -> Unit = {},
     openStandbyChecklist: Boolean = false, onStandbyChecklistOpened: () -> Unit = {},
-    /** Jump to the Settings › Permissions line (SettingsFocusKey) when system permissions such as phone calls, notifications, and batteries are missing. */
+    /** If system permissions such as phone calls, notifications, and batteries are missing, jump to the Settings › Permissions line (SettingsFocusKey). */
     onOpenPermission: ((String) -> Unit)? = null) {
     var instructionsOpen by rememberSaveable { mutableStateOf(false) }
     var templatesOpen by rememberSaveable { mutableStateOf(false) }
@@ -78,7 +78,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
             handledFocusRequest = focusRequest
         }
     }
-    // Stand-by Notification "Go to Process": First go back to the desk and open the existing standby check pages from the desk
+    // "Process" the standby notification: Return to the workbench first, and open the existing standby check page from the workbench
     LaunchedEffect(openStandbyChecklist) {
         if (openStandbyChecklist) {
             instructionsOpen = false
@@ -87,14 +87,14 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
             voiceProfilesOpen = false
         }
     }
-    // The sub-pages here are not the routers. The system returns the sub-pages first, and cannot exit the entire phone page
+    // The subpages here are not navigation routes. The system return key must first close the subpages. You cannot directly exit the entire phone page.
     BackHandler(enabled = voiceProfilesOpen || instructionsOpen || templatesOpen || personaOpen) {
         voiceProfilesOpen = false
         instructionsOpen = false
         templatesOpen = false
         personaOpen = false
     }
-    // A simple list of telephone pages: light grey pages, pure white groups, icons without bottoms
+    // Simple list for phone pages: light gray pages, pure white groups, icons without bottom blocks
     val subPage = when {
         voiceProfilesOpen && runtime.realtimeMigrated -> 1
         voiceProfilesOpen -> 2
@@ -106,7 +106,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     PlainListTheme {
         NavSlide(subPage, depth = { if (it == 0) 0 else 1 }) { page ->
             when (page) {
-                // The old configuration page is no longer used after migration: select real-time models for calls from the voice directory here and add / to the directory
+                // After migration, the old configuration page is no longer used: here select the real-time model for calls from the voice directory, add/edit and go to the directory
                 1 -> CallVoiceScreen(
                     runtime, onBack = { voiceProfilesOpen = false }, onOpenServices = onOpenVoiceCatalog,
                 )
@@ -181,9 +181,9 @@ private fun CallSettingsWorkspace(
             handledFocusRequest = focusRequest
         }
     }
-    // Stand-by obstruction notifications are only available on-call check pages (both for reasons and for the location); telephone or lock dial-up is conducted without interruption
-    // Stand-by obstruction notifications are only available on-call inspection pages (for both reasons and the location); telephone calls or lock-up dial-up are not interrupted.
-    // One-time request: Clear after processing, and the phone page will not be reopened afterward.
+    // The notification of blocked standby will only expand the existing standby check page (the reason and settings are all there); it will not interrupt the call or lock screen dialing in progress.
+    // Notifications of blocked standby will only expand the existing standby check page (the reason and settings are all there); calls or lock screen dialing will not be interrupted while in progress.
+    // One-time request: it will be cleared after processing, and the phone page will not be reopened later.
     LaunchedEffect(openStandbyChecklist) {
         if (!openStandbyChecklist) return@LaunchedEffect
         if (idle && pendingLockedDial == null) {
@@ -469,7 +469,7 @@ private enum class CallWorkspaceTab(val label: Int) {
 
 @Composable
 private fun CallWorkspaceTabs(selected: CallWorkspaceTab, onSelect: (CallWorkspaceTab) -> Unit) {
-    // The selected segment control is white-swinged; the bottom grouping of the telephone page is light ash, and here you can use the global colouring back
+    // The selected segment of the segmented control should be raised in white; the bottom of the group on the phone page is light gray, and the global color matching is used here.
     CompositionLocalProvider(LocalUltronProColors provides callTabColors()) {
         SegmentedControl(
             CallWorkspaceTab.entries.map { stringResource(it.label) }, selected.ordinal,
@@ -480,7 +480,7 @@ private fun CallWorkspaceTabs(selected: CallWorkspaceTab, onSelect: (CallWorkspa
     }
 }
 
-/** Global color matching (the set before changing to phone color matching). */
+/** Global color matching (the set before switching to phone color matching). */
 @Composable
 private fun callTabColors() = if (UltronProTheme.colors.isDark) com.wangzan101.ultronpro.ui.theme.DarkColors
     else com.wangzan101.ultronpro.ui.theme.LightColors
@@ -653,10 +653,10 @@ internal fun CallReceivePage(
     onResume: () -> Unit, onInstructions: () -> Unit, onStartStandby: () -> Unit,
     onPersona: (() -> Unit)? = null,
     personaSummary: String = "",
-    /** Several of the statements are in use (open, unexpired), at the end of the line "To AI," and 0 is not written. */
+    /** There are several instructions in use (open, not expired), and they are written at the end of the line "Account to AI"; 0 instructions are not written. */
     instructionsCount: Int = 0,
 ) {
-    // If you're ready, you don't have to take a card; you need something to tip on the top
+    // Once everything is ready, it will no longer occupy a card; if there is anything missing, it will be prompted at the top.
     if (missing.isNotEmpty()) CallReadyCard(missing, config, standby = false, onOpen = onSetup)
     if (state.aiActive || state.liveTranscript.isNotEmpty()) {
         GroupCard {
@@ -668,7 +668,7 @@ internal fun CallReceivePage(
     val autoLabel = stringResource(R.string.calls_auto_answer)
     val canTurnOn = ready && state.phase == CallPhase.IDLE && config.hasIncomingSelection
     val paused = state.autoAnswerStage == CallAutoAnswerStage.PAUSED
-    // Default to read a address book for a stranger: permission to open the switch without a "who will call"
+    // By default, you have to read the address book when answering a strange number: when you turn on the switch, you need permission without having to "receive which calls" first.
     val contacts = if (config.incomingScope == IncomingScope.STRANGERS) rememberCallContacts(loadRows = false) else null
     GroupCard(Modifier.testTag("call-incoming-rules"), note = stringResource(R.string.calls_audio_check_note)) {
         ListRow(
@@ -690,12 +690,12 @@ internal fun CallReceivePage(
         }
         if (paused) ListRow(null, stringResource(R.string.calls_auto_resume), titleColor = UltronProTheme.colors.ink,
             onClick = onResume.takeIf { controlsEnabled }, modifier = Modifier.testTag("call-resume-auto"))
-        // Backstage is not to be watched when it's normal; stop and get out when it's done
+        // There is no need to look at it when the background is on standby; it will come out only when it is stopped and needs to be processed.
         val standbyStopped = !state.backgroundStandbyRunning && !state.backgroundStandbyStarting
         if (config.autoAnswer && standbyStopped && (canStartStandby || standbyNeedsSetup)) {
             CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby, onSetup.takeIf { standbyNeedsSetup })
         }
-        // Which, wait a few seconds, in the same window
+        // Which ones to pick up, wait a few seconds and change them in the same pop-up window. Here they are combined into one line.
         ListRow(UltronProIcons.Person, stringResource(R.string.calls_rule_scope),
             stringResource(R.string.calls_rule_delay_summary, config.autoAnswerDelaySeconds), onClick = onRules,
             modifier = Modifier.testTag("call-rules-scope")) { RowValue(rulesSummary(config)); RowChevron() }
@@ -709,7 +709,7 @@ internal fun CallReceivePage(
 
     GroupLabel(stringResource(R.string.calls_how_to_talk))
     GroupCard(note = stringResource(R.string.calls_privacy_note)) {
-        // The opening statement is written below, and you don't need to light it; you leave it when you're free to say "Wait for the other."
+        // Write the opening statement directly below, so you don’t have to click to know what to say; if you leave it blank, write "Wait for the other person to speak first."
         ListRow(UltronProIcons.Message, stringResource(R.string.calls_greeting),
             greetingText(config).ifBlank { stringResource(R.string.calls_greeting_empty) }, first = true,
             onClick = onProfile, modifier = Modifier.testTag("call-settings-profile")) { RowChevron() }
@@ -725,7 +725,7 @@ internal fun CallReceivePage(
     }
 }
 
-/** 14: Not often: voice calls, default dial cards for double cards, logs, and the use of AI phones are suspended. The preparation list is "a few steps away" from the top and is not present here. */
+/** ⑭: Things that are not often changed: call voice, default dialing card when dual-SIM, recording, and disabling AI calls. Start the preparation list from "A few steps to go" at the top, so I won't stop here. */
 @Composable
 private fun CallPreferencesPage(
     config: CallConfig, state: CallRuntimeState, voiceNeedsChange: Boolean,
@@ -745,7 +745,7 @@ private fun CallPreferencesPage(
         }
     }
 
-    // There's no choice on a single card phone
+    // There is no choice for single-SIM mobile phones and they do not occupy a row.
     if (state.simOptions.size > 1) {
         Spacer(Modifier.height(12.dp))
         GroupCard {
@@ -792,7 +792,7 @@ private fun CallPreferencesPage(
         }
     }
 
-    // There is no longer a "enabled" switch: the pre-prepared list is active, and it's not used here to disable it
+    // There is no longer a big "enable" switch: just enable it after completing the preparation list, and disable it here if you don't want to use it.
     if (config.enabled) {
         Spacer(Modifier.height(16.dp))
         GroupCard(note = stringResource(R.string.calls_disable_sub)) {
@@ -805,12 +805,12 @@ private fun CallPreferencesPage(
     }
 }
 
-/** The call voice is only written at the end of the line, "Show the voice settings to / phone separately" and the specific model is then shown. */
+/** For the call voice, only "Follow voice settings/Phone independent settings" is written at the end of the line. Please go in and see the specific model. */
 internal fun callVoiceShort(summary: String): String = summary.substringBefore(" · ")
 
 @Composable
 private fun autoAnswerSummary(config: CallConfig, state: CallRuntimeState): String? = when (state.autoAnswerStage) {
-    // Just keep it on and tell me. Don't write it again
+    // It's just that the switch explains itself when it's off, so I won't write it down again.
     CallAutoAnswerStage.OFF -> when {
         !config.enabled -> stringResource(R.string.calls_system_default)
         !state.manualReady -> stringResource(R.string.calls_needs_setup)
@@ -880,7 +880,7 @@ private fun greetingText(config: CallConfig): String =
     if (CallPolicy.migrateDefaultGreeting(config.greeting) == CallPolicy.DEFAULT_GREETING) stringResource(R.string.calls_default_greeting)
     else config.greeting
 
-/** Opening: Only change the first sentence. */
+/** Opening: Only change the sentence that comes first. */
 @Composable
 private fun CallGreetingDialog(config: CallConfig, onDismiss: () -> Unit, onSave: suspend (String) -> Boolean) {
     val localizedDefaultGreeting = stringResource(R.string.calls_default_greeting)

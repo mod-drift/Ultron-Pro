@@ -9,8 +9,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * "Share" "Open" in small application pages data/files Other Organiser `cache/miniapp-share/<Random>/` The first one is the "Lands" ("Lands") and the second one is "Lands" ("Lands").
- * A small application of its own data directory never goes directly out. A copy is removed with the system's cache and a [copy] is deleted from the previous day.
+ * "Share" and "open" a file under data/files in the mini application page: first copy it to 'cache/miniapp-share/<Random>/' and then hand it over with a read-only address.
+ * The applet's own data directory is never directly exposed to the outside world. The copies will be cleared along with the system cache clearing, and the ones from one day ago will also be deleted when [copy].
  */
 class MiniAppFilesProvider : FileProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
@@ -29,15 +29,15 @@ class MiniAppFilesProvider : FileProvider() {
         private const val KEEP_MS = 24 * 60 * 60 * 1000L
 
         /**
-         * Make a copy of [file] and hand it over to the read-only address. The copy is called [name] (default original name; add .txt when viewing text);
-         * File no longer throws [java.io.FileNotFoundException].
+         * Make a copy of [file] and hand it over as a read-only address. The copy is called [name] (default original name; add .txt when viewing the text);
+         * Files no longer throw [java.io.FileNotFoundException].
          */
         fun copy(context: Context, file: File, name: String = file.name): Uri {
             if (!file.isFile) throw java.io.FileNotFoundException(file.name)
             return write(context, name) { file.copyTo(it) }
         }
 
-        /** Write a file called [name] by [fill] in a new random directory and return its read-only address (exported packages also go here). */
+        /** Write a file called [name] from [fill] in a new random directory and return its read-only address (exported packages also go here). */
         fun write(context: Context, name: String, fill: (File) -> Unit): Uri {
             val root = File(context.cacheDir, DIR)
             val cutoff = System.currentTimeMillis() - KEEP_MS

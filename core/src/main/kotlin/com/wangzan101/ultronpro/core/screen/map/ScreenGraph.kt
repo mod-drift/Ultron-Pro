@@ -4,15 +4,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * A screen image of an App: nodes = structure pages, edges = click navigation. Deterministic reconstruction from run records, `nodes` keys are screen ids.
+ * An app screen image: node = structure page, edge = tap navigation. Deterministic reconstruction by the runlog, the `nodes` key is the screen ID.
  */
 @Serializable
 data class ScreenGraph(val app: String, val nodes: Map<String, ScreenNode>) {
     fun nodes(): List<ScreenNode> = nodes.values.toList()
 
     /**
-     * The shortest navigation sequence from [from] screen to [to] screen (BFS, only take the NAVIGATED side of the screen change). Returns null if not reachable.
-     * Empty sequence returned at [to]. design D6: Relative navigation, even incomplete targets can be segmented.
+     * The shortest navigation sequence (BFS) from the [from] screen to the [to] screen, following only the NAVIGATED edge of the switch. Unreachable returns null.
+     * An empty sequence has been returned at [to]. Design D6: Relative navigation, you can segment targets you haven't fully explored.
      */
     fun path(from: String, to: String): List<Transition>? {
         if (from == to) return emptyList()
@@ -25,8 +25,8 @@ data class ScreenGraph(val app: String, val nodes: Map<String, ScreenNode>) {
             val cur = queue.removeFirst()
             val node = nodes[cur.node] ?: continue
             for (t in node.transitions.values) {
-                val next = t.to ?: continue // LEFT_APP is not on the screen
-                if (next == cur.node) continue // state_changed / none side stopped in place
+                val next = t.to ?: continue // LEFT_APP Not on which screen in this picture is reached
+                if (next == cur.node) continue // state_changed / none side stops in place
                 val path = cur.path + t
                 if (next == to) return path
                 if (visited.add(next)) queue.addLast(Step(next, path))
@@ -36,8 +36,8 @@ data class ScreenGraph(val app: String, val nodes: Map<String, ScreenNode>) {
     }
 
     /**
-     * Incorporate [fragment] screen id: the anchors/levels/visits/transitions count of the same id is accumulated, status provisional→confirmed;
-     * New id appended (preserving its status). Fragments of different apps are not merged (return to the original image to prevent returning to the wrong app).
+     * Merge [fragment] by screen ID into: anchors/levels/visits/transitions with the same id, count cumulative, status provisional→confirmed;
+     * New ID append (retains its status). Fragments from different apps are not merged (return to original image, prevent mis-attributed apps).
      */
     fun mergedWith(fragment: ScreenGraph): ScreenGraph {
         if (fragment.app != app) return this
@@ -49,7 +49,7 @@ data class ScreenGraph(val app: String, val nodes: Map<String, ScreenNode>) {
     }
 
     companion object {
-        /** The common prefix length of the two paths (compared by the transfer edge key one by one). For playback, the public parts that have been passed will be cut off (design D6). */
+        /** Common prefix length of both paths (measured by transition edge key). Allow for playback and trimming of the previously walked common areas (design D6). */
         fun commonPrefix(a: List<Transition>, b: List<Transition>): Int {
             var i = 0
             while (i < a.size && i < b.size && a[i].key() == b[i].key()) i++

@@ -106,7 +106,7 @@ fun PlanEditorDialog(
     use24Hour: Boolean = systemUses24Hour(),
 ) {
     val locale = uiLocale()
-    // The local index that the Time Zone Selector is required to use is slower to build, and the editor is preheated in the back and lists are available when the selection is opened.
+    // The localized index used by the time zone selector is slow to build. The editor is preheated in the background as soon as it is opened. When you click on the selector, there is a list directly.
     LaunchedEffect(locale) { withContext(Dispatchers.Default) { PlanZoneIndex.get(locale) } }
 
     val newId = remember(original?.id) { original?.id ?: UUID.randomUUID().toString() }
@@ -173,7 +173,7 @@ fun PlanEditorDialog(
             currentZoneId = pickerZone.id,
             onDismiss = { pickingZone = false },
             onPicked = { zoneId ->
-                // Customize runtimes with task 's own time zone
+                // Customize the runtime period to follow the task's own time zone
                 draft = draft.copy(zone = zoneId, executionZone = if (draft.executionWindow == PlanExecutionWindow.Custom) zoneId else draft.executionZone)
                 pickingZone = false
             },
@@ -391,7 +391,7 @@ fun PlanEditorDialog(
                                         }
                                     }
                                     ChipRow {
-                                        // "Workdays" "weeks" are counted Monday to Friday, Sunday, Saturday, Saturday, Saturday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Friday, Friday, Friday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Friday, Friday, Sunday, Friday, Friday, Friday, Sunday, Sunday, Sunday, Sunday, Sunday, Friday, Friday, Friday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Sunday, Friday, Friday, Friday, Friday, Friday, Friday, Friday, Sunday, Sunday, Sunday, Sunday, Friday, Sunday, Sunday, Friday, Friday, Friday, Friday, Friday, Friday, Saturday, March, November, 2013
+                                        // "Working days" and "weekends" are calculated from Monday to Friday, Saturday and Sunday (ISO week, consistent with storage)
                                         listOf(
                                             R.string.plans_every_day to setOf(1, 2, 3, 4, 5, 6, 7),
                                             R.string.plans_weekdays_workdays to setOf(1, 2, 3, 4, 5),
@@ -418,7 +418,7 @@ fun PlanEditorDialog(
                             }
                         }
 
-                        // Put "More" in the minimum. Conditions, running time, time zone, running again when you are free, allowing you to dial a number directly. Useful openings are then opened directly
+                        // The less used ones are included in "More": conditions, running period, time zone, running again when idle, and allowing direct dialing of a number. Expand the used ones directly when opening them
                         var callPreauthExpanded by remember(original) { mutableStateOf(draft.preauthorizedCallNumber.isNotBlank()) }
                         var moreOpen by remember(original?.id) {
                             mutableStateOf(conditionExpanded || callPreauthExpanded || draft.whenIdle ||
@@ -485,7 +485,7 @@ fun PlanEditorDialog(
                                         }
                                     }
                                 }
-                                // Runtime: Any time or custom; customise the task by its own time zone. Half-priced time is only left to previously created tasks
+                                // Running period: any time or customized; customize your own time zone according to this task. The half-price period only allows previously set tasks to be displayed.
                                 val legacyOffPeak = draft.executionWindow == PlanExecutionWindow.DeepSeekOffPeak
                                 val windows = listOfNotNull(
                                     PlanExecutionWindow.Anytime,

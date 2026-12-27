@@ -36,13 +36,13 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Create an isolated world and run the page script (web_script) in the main frame of a tag.
- * The sender box is only in this isolated world, and the pages are not visible in their own scripts; the model code is not available for any of the page objects (see [PageScriptProtocol])
- * Every one of the scripts. `ultronpro.*` Call in Outbox,Value requested from always hanging items([PageScriptProtocol.TAKE])Give it back.,One at a time. [ScriptBridge](UltronPro The action path),Results `Runtime.evaluate` In the same world.
- * Bottom line: The network request initiated by the script and the jump of the main frame when there is no ultronpro action in progress (the latter is preceded by `Page.stopLoading`) will cause the script to end with an error.
- * Skipping the entire page will destroy the isolated world and the script will stop there (return to [ScriptRun.Navigated]).
- * The time limit is only for scripts: ultronpro actions do not go through the table when they are made (with a single lock-up level); until the time limit is completed and finished, the action on hand.
- * [preflight] Check the tag before each ultronpro call (taking over, crashing), and end the script if it is not null.
+ * Create an isolated world page running script (web_script) within the main framework of a tag.
+ * The outbox is only in this isolated world; the page's own scripts cannot be seen; The model code cannot retrieve any page objects inside (see [PageScriptProtocol]),
+ * Each `ultronpro.*` call in the script is placed in the outbox and returned by the pending pickup evaluation ([[PageScriptProtocol.TAKE]), one at a time to [ScriptBridge] (ULTRON-PRO's action path), and the result is returned in the same world using `Runtime.evaluate`.
+ * Catch: Network requests initiated by the script, jumps to the main framework without ultronpro actions (the latter first `Page.stopLoading`), all cause the script to end with errors.
+ * Skipping the entire page will destroy the quarantine world, leaving the script there (return [ScriptRun.Navigated]).
+ * The time limit counts only the script's own time: UltronPro actions do not go out of schedule when performing (including locking screen levels); When the time limit is reached, wait until your hands finish before finishing.
+ * [preflight] Check the tag once before each ultronpro call (taking over, crashing); if not null, the script will end.
  */
 class PageScriptRunner(
     private val session: CdpSession,
@@ -54,7 +54,7 @@ class PageScriptRunner(
         val world = PageScriptProtocol.WORLD_PREFIX + UUID.randomUUID()
         val outcome = CompletableDeferred<ScriptRun>()
         val calls = Channel<ScriptCall>(Channel.UNLIMITED)
-        // There's a move to do when you hold it; it's done before the end, and it can't be cut in half
+        // There is a movement being made while holding it; Before finishing, wait until it finishes; the movement cannot be interrupted halfway
         val busy = Mutex()
         val context = AtomicInteger(-1)
         val gone = AtomicBoolean(false)
@@ -62,7 +62,7 @@ class PageScriptRunner(
         val mainFrame = AtomicReference<String?>(null)
         val reader = AtomicInteger(-1)
 
-        //Subscribe first and then build the world: the event stream does not replay
+        // Subscribe before rebuilding: event streams don't replay
         launch(start = CoroutineStart.UNDISPATCHED) {
             session.events.collect { e ->
                 if (e.sessionId != sessionId) return@collect
@@ -70,7 +70,7 @@ class PageScriptRunner(
                 when (e.method) {
                     "Runtime.executionContextDestroyed" -> if (p.int("executionContextId") == context.get()) gone.set(true)
                     "Runtime.executionContextsCleared" -> gone.set(true)
-                    // There is no context destruction event when the Runtime is not enabled: if the main frame changes the document, the world will be gone.
+                    // When the runtime is not enabled, there is no context destruction event: if the main framework changes documentation, the world disappears
                     "Page.frameNavigated" -> if (mainFrameNavigated(p, mainFrame.get())) gone.set(true)
                     "Network.requestWillBeSent" -> if (context.get() >= 0 && PageScriptProtocol.requestFromScript(p)) {
                         outcome.complete(ScriptRun.Failed(BLOCKED_NETWORK, "the script sent a network request (${p.requestUrl()}); scripts may only read the page"))
@@ -78,7 +78,7 @@ class PageScriptRunner(
                     "Page.frameRequestedNavigation" -> {
                         val frame = mainFrame.get() ?: return@collect
                         if (context.get() >= 0 && !outcome.isCompleted && PageScriptProtocol.navigationOutsideAction(p, frame, busy.isLocked)) {
-                            stopNavigation.set(true) // Send in the end: the other co-ordinated will be canceled by cancelChildren, probably not sent at all
+                            stopNavigation.set(true) // Send in the closing section: The new coroutine will be canceled by the cancelChildren at the end, so it might not be sent at all
                             outcome.complete(ScriptRun.Failed(BLOCKED_NAVIGATION, "the page tried to navigate to ${p.str("url").orEmpty()} while no ultronpro action was running; it was stopped. Use ultronpro.navigate or ultronpro.tap to move between pages"))
                         }
                     }
@@ -95,7 +95,7 @@ class PageScriptRunner(
                 return@coroutineScope ScriptRun.Failed(DEVTOOLS_UNAVAILABLE, "the page did not answer in time")
             }
 
-            // There is always a pickup: the ultronpro call of the script is returned one by one; the ending (__ultronproEnd) returns null, the world is gone, the evaluation fails, and everything stops here
+            // A pickup has been pending through: the ultronpro calls in the script are returned one by one; Finishing (__ultronproEnd) returns null; the world loses value and fails, and everything stops there
             launch {
                 while (!outcome.isCompleted) {
                     val r = try {
@@ -116,7 +116,7 @@ class PageScriptRunner(
 
             launch {
                 outcome.complete(try {
-                    // No upper limit: the time limit is managed by the watch below (the watch does not run while the action is being done)
+                    // No upper limit: the time limit is controlled by the meter below (the action does not follow the meter during execution)
                     val r = session.send("Runtime.evaluate", buildJsonObject {
                         put("expression", PageScriptProtocol.run(code)); put("contextId", contextId)
                         put("awaitPromise", true); put("returnByValue", true)
@@ -128,7 +128,7 @@ class PageScriptRunner(
                         else -> ScriptRun.Done((r["result"] as? JsonObject)?.get("value")?.let { it as? JsonPrimitive }?.takeIf { it.isString }?.content)
                     }
                 } catch (e: CdpException) {
-                    // The world will disappear when the whole page jumps, and the Promise of the script will also disappear.
+                    // The world skips the entire page, and the script's promise disappears as well
                     if (gone.get() || CONTEXT_GONE.containsMatchIn(e.errorMessage)) ScriptRun.Navigated else ScriptRun.Failed("script_error", e.errorMessage)
                 })
             }
@@ -162,7 +162,7 @@ class PageScriptRunner(
                 }
             }
 
-            // Only when there's no action to do it
+            // Only when no action is being performed is the clock is deviated
             launch {
                 var left = timeoutMs
                 while (left > 0) {
@@ -187,7 +187,7 @@ class PageScriptRunner(
                     } catch (e: Exception) {
                         true
                     }
-                    // No response is expected: scripts are running in sync with death cycles, and they are on pages
+                    // No response at all: the script is running a synchronized deadloop, hogging the page. Interrupt only at this time (interrupting while not running will accidentally damage the next script on the page)
                     if (!ended) runCatching { session.send("Runtime.terminateExecution", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS) }
                 }
             }
@@ -197,7 +197,7 @@ class PageScriptRunner(
 
     private class Worlds(val frameId: String, val script: Int, val reader: Int)
 
-    /** Read the DOM according to the verified parameters in the reading world, and only get back pure data. */
+    /** Read the DOM from the parameters checked in the read world, only retrieving pure data. */
     private suspend fun readPage(ctx: Int, spec: JsonObject): JsonObject {
         val r = session.send("Runtime.evaluate", buildJsonObject {
             put("expression", PageScriptProtocol.read(spec)); put("contextId", ctx); put("returnByValue", true)
@@ -211,11 +211,11 @@ class PageScriptRunner(
     }
 
     /**
-     * Build two isolated worlds: script world (outbox, `ultronpro`, run model code, cannot get page objects) and reading world (only ULTRON-PRO fixed reader).
+     * Two isolated worlds are created: the script world (outbox, `ultronpro`, running model code, unable to get page objects) and the read world (only the fixed reader for ULTRON-PRO).
      */
     private suspend fun setUp(world: String): Worlds {
-        // The page could detect debuggers when Runtime: was not on; it was not needed to isolate the world or to claim value
-        // Events to check out: jump requests, network requests (it doesn’t hurt to open them again if they are already open)
+        // Runtime off: When running, the page can detect the debugger (some websites keep reloading because of this); Isolating the world and evaluating it are not needed
+        // Events to watch as a backup: jump requests, network requests (if already enabled, reopening is fine)
         session.send("Page.enable", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)
         session.send("Network.enable", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)
         val frameId = session.send("Page.getFrameTree", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)["frameTree"]
@@ -223,7 +223,7 @@ class PageScriptRunner(
             ?: throw CdpException(0, "no main frame", "Page.getFrameTree")
         val ctx = session.send("Page.createIsolatedWorld", buildJsonObject {
             put("frameId", frameId); put("worldName", world)
-            // That's how the parameters in the protocol are defined
+            // That's how the parameter names in the protocol are spelled
             put("grantUniveralAccess", false)
         }, sessionId, STEP_TIMEOUT_MS)["executionContextId"]?.jsonPrimitive?.intOrNull
             ?: throw CdpException(0, "no execution context", "Page.createIsolatedWorld")
@@ -237,7 +237,7 @@ class PageScriptRunner(
         return Worlds(frameId, ctx, readerCtx)
     }
 
-    /** If it cannot be installed, the model code will not be run. */
+    /** If it can't be installed, don't run the model code. */
     private suspend fun install(ctx: Int, source: String) {
         val r = session.send("Runtime.evaluate", buildJsonObject {
             put("expression", source); put("contextId", ctx); put("returnByValue", true)

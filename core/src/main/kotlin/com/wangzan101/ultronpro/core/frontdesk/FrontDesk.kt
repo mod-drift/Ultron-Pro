@@ -17,22 +17,22 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The stage of a task in the eyes of the front desk. */
+/** The stage in which a task is considered by the receptionist. */
 enum class DeskTaskPhase { Running, Queued, NeedsYou, Done, Failed, Cancelled }
 
-/** The step taken by a task. The actual action taken is recorded in the current round [actionStep], and when it fails, there is a reason in [text]. */
+/** A step taken in a mission. Actions actually performed are carried in the current round [actionStep], and if they fail, there is a reason in [text]. */
 data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = false, val actionStep: Int? = null)
 
 /**
- * A task is waiting for the user to do something at the moment: [action] is asking a question when it is null ([prompt], [options] when it is not empty, it is several optional items);
- * Otherwise, the user is required to take action (confirm, take over, and satisfy the preconditions). [prompt] is the instructions given by the task (maybe none). [prompt] is the original text, neither stripped nor cut.
+ * A task is waiting for the user to do at this moment: [action] is asking a question when it is null ([[prompt], [[options] are optional when not null);
+ * Otherwise, the user must take action (confirm, take over, ensure prerequisites are met), and [prompt] is the explanation given by the task (which may not be available). [prompt] is the original text, neither stripped nor cut out.
  */
 data class DeskNeed(val prompt: String?, val options: List<String>? = null, val action: ActionKind? = null)
 
 /**
  * A task listed at the front desk: [line] is the current sentence, [position] is the position in the queue (starting from 1).
- * [goal] is the original words given to the backend; [startedAt] is the time when it started (null when queuing); [steps] is every step taken up to this moment
- * (Don’t lose a step, the latest one is at the end); [need] is what is waiting for you to do when you want to deal with it; [updatedAt] is the latest time when there was a change.
+ * [goal] is the original message passed to the backend; [startedAt] is the moment you start doing it (null when queuing); [steps] is every step taken up to this moment
+ * (Don't miss a single step, the latest is at the end); [need] is something waiting for you to do while you are handling it; [updatedAt] is the most recent moment of change.
  */
 data class DeskTaskView(
     val taskId: String,
@@ -45,19 +45,19 @@ data class DeskTaskView(
     val steps: List<DeskStep> = emptyList(),
     val need: DeskNeed? = null,
     val updatedAt: Long = 0L,
-    /** The conversation occupying the mobile phone while waiting for a seat: click this line to skip; it is null when not waiting for a seat. */
+    /** The conversation occupying the phone while waiting for the seat: tap this line to jump over; Null when not waiting for a seat. */
     val jumpTo: String? = null,
-    /** The card only lists what has actually been done; [steps] on the task board also includes the progress and questions reported by the task itself. */
+    /** The cards only list actual actions; The task board's [steps] also contains the progress reported by the task itself and the questions it has asked. */
     val actions: List<DeskStep> = emptyList(),
 )
 
 /**
- * A permanent desk for a session: subscribe to the missions it sends by task number, making a change worth telling (see [DeskEvents], [ReportPolicy])
- * Arrange them in a queue according to the order of occurrence, and hand them over to the next entrance [DeskSurface] one by one; when there is no entrance online, hand it over to [DeskSink].
- * The front desk does not speak or hold models: it is up to each entrance to decide.
+ * A session resident front end: subscribe to each task it sends by task number, and add changes worth mentioning (see [DeskEvents], [[ReportPolicy])
+ * Line up in order of occurrence, handing each item one by one to the next entrance at this moment [DeskSurface]]; If no entry is online, hand it over to [DeskSink].
+ * The front desk does not speak or hold models: how to say it is up to each entrance.
  *
- * Delivery rules: Only one delivery is sent at the same time, and the next one is not delivered until the previous one is delivered (the entry is finished); when the entry is interrupted in the middle of the entry, this delivery will be handed over to the next entry.
- * If there is no new entry, it will be handed over to the sink, and each entry will only be delivered once.
+ * Delivery rules: Only one item is sent at a time; only after the previous one is delivered (after the entrance has finished speaking) will the next one be delivered; When the entrance was interrupted halfway, this route was handed over to the entrance that was replaced later,
+ * If there are no new entrances, hand them over to the sink, delivering only once per bar.
  */
 class FrontDesk(
     private val conversationId: String,
@@ -66,7 +66,7 @@ class FrontDesk(
     private val ledger: DeskLedger,
     private val policy: ReportPolicy,
     private val sink: DeskSink,
-    /** The clock used to record the time of each step; replace it with a fake one for testing. */
+    /** Clocks used to record every step; Replace the test with a fake one. */
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val reports = Channel<DeskReport>(Channel.UNLIMITED)
@@ -76,42 +76,42 @@ class FrontDesk(
     private val current = MutableStateFlow<DeskSurface?>(null)
     private val surface: DeskSurface? get() = current.value
 
-    /** The entry that is connected at this moment; it will be null after the entry is disconnected. Other entrances can be connected accordingly when they become available, so as not to grab the ones that are in use (such as calls). */
+    /** The entrance that follows at this moment; The entry is null after disconnection. Other entry points can be connected when they become available without grabbing the ones currently in use (such as calls). */
     val attached: StateFlow<DeskSurface?> = current.asStateFlow()
 
-    /** The tasks assigned by the front desk of this dialogue and their respective stages are arranged in order of dispatch; the completed tasks are left in the list and marked as the corresponding final state. */
+    /** The tasks and stages assigned by the front desk in this dialogue are arranged in order of assignment; The ending remains in the list and marked as the corresponding final state. */
     val active: StateFlow<List<DeskTaskView>> = views.asStateFlow()
 
     init {
         scope.launch { for (report in reports) deliver(report) }
     }
 
-    /** Connect an entry (replace the one connected before); close the returned handle to disconnect, and subsequent reports will be handed over to the sink. */
+    /** Connect to the previous entry (replacing the previous one); Closing the return handle disconnects the device, and the subsequent report is handed over to sink. */
     fun attach(surface: DeskSurface): AutoCloseable {
         current.value = surface
         return AutoCloseable { current.compareAndSet(surface, null) }
     }
 
-    /** Start following a task that has just been dispatched (the account book has been recorded by the dispatching party when dispatching the order); only follow the same task once, and ignore numbers that are not recognized. */
+    /** Start following a newly assigned task (the ledger is already recorded by the dispatcher when assigning the order); The same item is only marked once; unfamiliar numbers are ignored. */
     fun track(taskId: String, title: String) {
         follow(taskId, title, report = true)
     }
 
-    /** This task is not in the follow-up of this front desk (it was handed over to it after being sent, or it was picked up when the session was reopened). */
+    /** This task is not in the follow-up at this frontline (it was handed over after dispatch or picked up when restarting the conversation). */
     fun tracks(taskId: String): Boolean = synchronized(tracked) { taskId in tracked }
 
     /**
-     * The user directly answers the question asked by this task on the interface (clicks an option on the question card); the task that is not returned to the front desk will not be recognized.
-     * Return to whether the task has been accepted.
+     * Users directly answer the question this task is asking on the interface (by clicking an option on the question card); The front desk doesn't recognize the mission.
+     * Have you accepted the return task?
      */
     fun answer(taskId: String, words: String): Boolean = tracks(taskId) && tasks.answer(taskId, words)
 
-    /** The user clicks to stop this task on the interface; the task does not return to the front desk and is not recognized. Did the return stop? */
+    /** The user clicked to stop this task on the interface; The front desk doesn't recognize the mission. Return and stop. */
     fun cancel(taskId: String): Boolean = tracks(taskId) && tasks.cancel(taskId)
 
     /**
-     * When the session is reopened, take back the previously assigned tasks: make up the ledger, re-subscribe if it is still running, and only report subsequent changes;
-     * For those that have been completed, only the final state will be marked and will not be reported again.
+     * When the session is reopened, it picks up previously assigned tasks: restoring the ledger, resubscribing to those still running, and only reporting subsequent changes;
+     * For those already closed, only the final state is marked and no longer reported.
      */
     fun restore(entries: List<DeskTaskEntry>) {
         for (entry in entries) {
@@ -120,26 +120,26 @@ class FrontDesk(
         }
     }
 
-    /** When [report] is false, the current status is only used to mark the stage and is not regarded as a change report (this has already been said when picking up). */
+    /** When [report] is false, the current state is only used to mark the stage and is not treated as a change report (this was already mentioned when retained). */
     private fun follow(taskId: String, title: String, report: Boolean) {
         val states = tasks.state(taskId) ?: return
         synchronized(tracked) { if (!tracked.add(taskId)) return }
         val current = states.value
         updateView(taskId, title, current)
-        // Only the final mark, which was closed at the time of the return, was reported as usual in the case of the last (which soon failed).
+        // When the end is closed upon return, only the final state is marked; Those who were just dispatched and finished (quickly failed) reported this as usual.
         if (!report && current is TaskState.Terminal) return
         scope.launch {
             var previous: TaskState? = if (report) null else current
-            // The line says "start": the pie starts on the spot, the results of the pie sheet already tell the user that it's working, and repeat it again.
+            // Only after queuing do they say "It's started": the order assignment starts immediately, and the result already tells the user it's processing. Repeating it again is redundant.
             var queued = phaseOf(taskId, current) == DeskTaskPhase.Queued
-            // When you register, you do not do anything. You stop running with two streams.
+            // Even when registering or not doing any work, the status is still collected as usual. Once the final state is received, the two streams running this time stop.
             val activity = tasks.actions(taskId).onStart { emit(emptyList()) }.distinctUntilChanged()
             val updates = states.combine(activity) { state, steps -> state to steps }
             updates.transformWhile { emit(it); it.first !is TaskState.Terminal }.collect { (next, actions) ->
                 val classified = DeskEvents.classify(taskId, previous, next)
                 updateView(taskId, title, next, previous, actions)
                 previous = next
-                // Stop, failed: wait for the task to be completed and bring it back to this chat (the final state on the card has been marked first)
+                // Stop, Didn't Complete: Wait until the task is completed and bring back this chat together (the final state on the card has already been marked)
                 val event = when (classified) {
                     is DeskEvent.Cancelled -> classified.copy(note = tasks.closingNote(taskId, TaskState.Cancelled)?.trim()?.ifBlank { null })
                     is DeskEvent.Failed -> classified.copy(progress = (next as? TaskState.Terminal)?.let { tasks.closingNote(taskId, it) }?.trim()?.ifBlank { null })
@@ -147,14 +147,14 @@ class FrontDesk(
                 }
                 val wasQueued = queued
                 if (phaseOf(taskId, next) == DeskTaskPhase.Queued) queued = true
-                // The "start" of the story goes through the reporting rules, and the quiet period of progress begins at the beginning and does not follow the first line.
+                // Even the unsaid "start" still goes through the reporting rules, and the quiet period starts from the start, so the progress is not immediately reported immediately.
                 val say = event != null && policy.shouldReport(event) && (event !is DeskEvent.Started || wasQueued)
                 if (say) reports.trySend(DeskReport(event!!, title))
             }
         }
     }
 
-    /** The first mission was not taken over by the Idle: it is not starting in the line of departure, but rather not as a line of departure (or the card is being "queued" and the front desk is still waiting). */
+    /** Newly dispatched and not yet taken over by task service (Idle): Not in the start queue means starting, not considered queue (otherwise, the card flashes "Queued," and the front desk will still queue). */
     private fun phaseOf(taskId: String, state: TaskState): DeskTaskPhase =
         if (state == TaskState.Idle && tasks.queuePosition(taskId) == null) DeskTaskPhase.Running else deskPhaseOf(state)
 
@@ -168,7 +168,7 @@ class FrontDesk(
             val phase = phaseOf(taskId, state)
             val old = list.firstOrNull { it.taskId == taskId }
             val moving = phase == DeskTaskPhase.Running || phase == DeskTaskPhase.NeedsYou
-            // The order of the two streams is uncertain: the execution result is more specific than the tool name in the same round, but cannot overshadow what is being done in the next round.
+            // The two streams are indeterminate: the execution result is more specific than the tool name of the same round, but it cannot overshadow what is being done in the next round.
             val added = actions.drop(old?.actions?.size ?: 0)
             val last = actions.lastOrNull()
             val line = when {
@@ -184,9 +184,9 @@ class FrontDesk(
             val report = history.lastOrNull()?.takeIf { it.actionStep == null }
             val recorded = when {
                 added.isEmpty() -> history
-                // The current progress that has been written is still final, and the late action is before it.
+                // The current progress already written is still in the end, and belated actions are made up for it before it.
                 report != null && report.text == line && line != last?.text -> history.dropLast(1) + added + report
-                // The reported actions are recorded only once when they are actually completed, and several of the same actions are kept in each case.
+                // Newly reported actions are recorded only once when actually completed, and several consecutive identical actions are retained separately.
                 report?.text == added.first().text -> history.dropLast(1) + added
                 else -> history + added
             }
@@ -202,12 +202,12 @@ class FrontDesk(
                 actions = actions,
             )
             val replaced = if (old != null) list.map { if (it.taskId == taskId) view else it } else list + view
-            // When a task starts, the queue behind it will be moved forward, and the queue position will be retaken as a whole every time.
+            // At the start of a task, the person behind you will move forward, and the entire queue will be reclaimed each time.
             replaced.map { it.copy(position = if (it.state == DeskTaskPhase.Queued) tasks.queuePosition(it.taskId) else null) }
         }
     }
 
-    /** What is waiting for you to do when you want to handle it; null when not waiting for you. The instructions are from the original text (read the entire question card, and leave all the options and names in quotation marks). */
+    /** The tasks waiting for you to handle when you need to handle them; Null when not waiting for you. The instructions are in the original text (read the entire question card; leave the options and names in quotation marks intact). */
     private fun needOf(state: TaskState): DeskNeed? = when (state) {
         is TaskState.WaitingInput -> DeskNeed(state.prompt.trim().ifBlank { null }, state.options?.takeIf { it.isNotEmpty() })
         is TaskState.WaitingConfirmation -> DeskNeed(deskLine(tasks.confirmationPrompt(state.request)), action = ActionKind.Confirm)
@@ -228,7 +228,7 @@ class FrontDesk(
                 if (!target.deliver(report)) record(report)
                 return
             } catch (e: CancellationException) {
-                // The front desk exits when it is taken away; otherwise the entrance is interrupted by the user and this is sent back to another location.
+                // The front desk exits as usual when it is taken away; Otherwise, the entry point is interrupted by the user, and this message will be sent elsewhere.
                 currentCoroutineContext().ensureActive()
                 interrupted = target
             } catch (e: Exception) {
@@ -244,7 +244,7 @@ class FrontDesk(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // If the write-down fails, only this one will be lost. The delivery coroutine cannot be stopped and all subsequent reports will be lost.
+            // Only the failure to write the bottom line is to lose this item; the submission process must not stop and all subsequent reports are lost.
         }
     }
 
@@ -259,7 +259,7 @@ class FrontDesk(
     }
 }
 
-/** What kind of task is the front desk seeing at the moment (doing, queued, asking you to handle, completed, not completed, canceled); the task board and the phone front desk share this set. */
+/** What kind of task does the front desk view at this moment (in progress, queued, requiring you to handle, finished, not completed, canceled); The taskboard and phone front desk share this set. */
 fun deskPhaseOf(state: TaskState): DeskTaskPhase = when (state) {
     TaskState.Idle -> DeskTaskPhase.Queued
     is TaskState.Running -> DeskTaskPhase.Running

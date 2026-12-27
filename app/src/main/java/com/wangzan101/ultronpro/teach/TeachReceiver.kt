@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.wangzan101.ultronpro.UltronProApp
 
-/** Pause, continue, end, give up on notifications. */
+/** Notice of pause, resume, end, or abandon. */
 class TeachReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as? UltronProApp ?: return

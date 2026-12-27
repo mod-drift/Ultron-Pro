@@ -6,50 +6,44 @@ import com.wangzan101.ultronpro.core.run.RunOrigin
 import com.wangzan101.ultronpro.core.run.RunProvenance
 
 /**
- * The risk level of an action (recorded in the approval record, and verified based on this to know that the task has done external things). [Read] Just look or move between interfaces; [Change] Change things on the interface (click, type);
- * [External] delivers things to others (send, submit); [Irreversible] does not get them back (payment, bill, delete); [Unknown] can't see what it is.
+ * A risk-level action (recorded in the approval record, verifying that the task has done external work). [Read] Move between interfaces only by looking or only; [Change] Modify things on the interface (click, type);
+ * [External] To hand something over to someone else (send, submit); [Irreversible] Unable to recover (payment, order, delete); [Unknown] What is unclear?
  */
 enum class ActionRisk { Read, Change, External, Irreversible, Unknown;
 
-    /** Will affect the world outside the screen (or not sure if it will). */
+    /** It will affect the world beyond the screen (or whether it will happen). */
     val outward: Boolean get() = this == External || this == Irreversible || this == Unknown
 }
 
 /**
- * When [payment] is true, this step really costs money (payment, ordering, or confirmation when there is an amount due on the screen): ask the user first when asking.
- * [ask] When it is not empty, it is not on the screen. The tool declares the step to ask (dial, reset and clear) according to the parameters this time. When asking, it also asks the user first.
- * This is what is shown to the user; agree to only release the verbatim step.
+ * When [payment] is true, this step really costs money (payment, order, or confirmation when the payable amount appears on the screen): ask the user first when asking.
+ * [[ask] When not null, it means it is not on the screen. The tool declares the steps to be asked according to the parameters this time (dialing, resetting, clearing). When asking, it first asks the user.
+ * It is what users are shown to; Agree to only allow this step, word for word.
  */
 data class Risk(val level: ActionRisk, val payment: Boolean = false, val ask: ConfirmationRequest? = null) {
     /**
-     * This type of confirmation is "permissible to all the same people in this mission": a tool statement ([ask]) can be asked, a non-cost step (e.g. dial-up) can be made
-     * Only those who spend money still ask every time. Releases are divided into categories (actions, apps, objects), and you still have to change objects.
+     * Whether this kind of confirmation can be "allowed for all similar tasks in this task": Tools can declare the required questions ([ask]) and all steps that cost no money (such as dialing);
+     * Only the money was asked, as usual. Release is categorized by category (action, app, object); if you change targets, ask as usual.
      */
     val taskWide: Boolean get() = ask != null && !payment
-
-    /**
-     * A type of action that must be explicitly agreed by the user: payment/order, phone call, external sending/submission, destructive deletion, risk of tool declaration
-     * (Uninstall, clear data, root command, etc.) and actions that cannot be seen clearly. Autonomous mode cannot skip these confirmations; read-only and normal interface changes can still be done autonomously.
-     */
-    val mandatory: Boolean get() = payment || ask != null || level == ActionRisk.External || level == ActionRisk.Irreversible || level == ActionRisk.Unknown
 }
 
 /**
- * Users ' choice to confirm cards: yes this time, all the same in this mission ([Task], no confirmation of money, see [Risk.taskWide]);
- * For similar information, see [com.wangzan101.ultronpro.core.safety.gate.ConfirmationGate.sameKind]), or disagree.
+ * User selection on the confirmation card: Agree this time, all peers in this task agree ([Task]; if you spend money, confirmation will not be given, see [Risk.taskWide];
+ * See [com.wangzan101.ultronpro.core.safety.gate.ConfirmationGate.sameKind]), or disagree.
  */
 enum class ConfirmChoice { Once, Task, Deny;
 
     val approved: Boolean get() = this != Deny
 }
 
-/** Query / Autonomous: Is it in autonomous mode at this moment (when it is switched to autonomous mode midway, the running task will follow it from the next step). Provided by the settings, it is changed to a fixed value in the test. */
+/** Inquiry / Autonomy: Is this the current autonomous mode? (If switching to autonomous mode, the task you are running will start from the next step). Provided by settings, replaced with fixed values in testing. */
 fun interface ApprovalSettings {
-    /** Autonomous mode: Don’t even ask for payment first. */
+    /** Autonomous model: No payment is asked first. */
     fun autonomous(): Boolean
 
     companion object {
-        /** Ask (default): Ask about the steps required for payment and tool declaration (dial, reset and clear, see [Risk.ask]) first. */
+        /** Inquiry (default): Payment and tools declare the steps to ask (dial-up, reset clear, see [Risk.ask]) first. */
         val ASK = ApprovalSettings { false }
     }
 }
@@ -57,36 +51,26 @@ fun interface ApprovalSettings {
 sealed interface Approval {
     /** No need to ask. */
     data object Allow : Approval
-    /** User consent is required this time (check and use it if there is a one-time agreement). */
+    /** Require the user's consent this time (if there is one-time consent, verify and use it). */
     data object Ask : Approval
-    /** This operation cannot ask the user for consent, and the action must be stopped. */
+    /** This operation cannot require user consent and must be stopped. */
     data object Deny : Approval
 }
 
 /**
- * Review decision: pure function. There are only three types of questions to ask: spending money (ask only on mobile phones), and tools stating that you want to ask (dial, reset and clear, see [Risk.ask]).
- * The owner of the aircraft does this in his own mission ([RunProvenance.ownerTask]: on the phone, the owner's private chat, fixed time) as an irreversible step (sMS, delete, hang up);
- * If you want to ask, ask on the mobile phone, ask on the channel in the private chat, and ask the channel bound to the owner for scheduled tasks (if you can’t ask, don’t do it).
- * Group chat, computer-delivered (MCP), and subtasks are still the same: spend money, ask questions, and do nothing that is irreversible.
+ * Examination and judgment determine: pure function. There are only three types of questions to ask: spending money (only on the phone), and tools declaring questions (dialing, resetting and clearing, see [Risk.ask]).
+ * The owner's own tasks ([RunProvenance.ownerTask]]: the irreversible steps (sending a text, deleting a message, hanging up) on the phone, private chat channels, or scheduled times;
+ * If you want to ask, ask on your phone; in the channel chat, ask in the private chat; for scheduled tasks, ask the channel the owner is bound to (if you can't get it, don't do it).
+ * Group chats, computer-delivered (MCP), and subtasks remain as usual: spending money, asking questions, and irreversible tasks are all avoided.
  */
 object ApprovalPolicy {
-    /**
-     * When [requireMandatory] is true (autonomous mode), in addition to the original rules, the action of [Risk.mandatory] must also be confirmed:
-     * Risks related to payment, phone calls, external sending/submission, destructive deletion, tool declaration (uninstallation, data clearing, root command, etc.) and actions where it is unclear what to do.
-     * These confirmations cannot be skipped in autonomous mode; read-only and normal interface changes can still be made autonomously.
-     */
-    fun decide(risk: Risk, run: RunProvenance = RunProvenance(), requireMandatory: Boolean = true): Approval = when {
-        // Payment is only made on mobile phone and when someone is around
+    fun decide(risk: Risk, run: RunProvenance = RunProvenance()): Approval = when {
+        // Payment is only made via phone, and someone asks when they're around
         risk.payment -> if (run.origin == RunOrigin.Ui && run.attendance != Attendance.Unattended) Approval.Ask else Approval.Deny
-        requireMandatory && risk.mandatory -> when {
-            !run.ownerTask -> Approval.Deny
-            run.origin == RunOrigin.Ui && run.attendance == Attendance.Unattended -> Approval.Deny
-            else -> Approval.Ask
-        }
-        // Group chats, computers, subtasks: ask, do nothing irreversible; read only, change interfaces, external but revokable
+        // Group chat, computer, sub-tasks: I don't do anything I need to ask or irreversible; Read-only, interface changes, external but reversible applications are followed
         !run.ownerTask -> if (risk.ask != null || risk.level == ActionRisk.Irreversible) Approval.Deny else Approval.Allow
         risk.ask == null -> Approval.Allow
-        // No one on the phone (unmanned cell phone mission) can ask; the timed task is to ask the side that was asked whether there was a binding channel
+        // No one on the phone (unattended mobile tasks) cannot be asked; Scheduled tasks ask whether you can get it depends on whether there is a bound channel on the asking side
         run.origin == RunOrigin.Ui && run.attendance == Attendance.Unattended -> Approval.Deny
         else -> Approval.Ask
     }

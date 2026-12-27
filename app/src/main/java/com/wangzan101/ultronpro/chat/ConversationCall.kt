@@ -3,13 +3,13 @@ package com.wangzan101.ultronpro.chat
 import kotlinx.serialization.Serializable
 
 /**
- * A voice call in the conversation: the time when the call was connected, the time and reason for hanging up, and whether the call was connected.
- * Each turn spoken in the call is saved into the conversation as usual ([com.wangzan101.ultronpro.core.agent.Turn.callId] refers back to [id] here),
- * This record is only for interfaces.:The chat pages were written around those rounds. · 9:41"Closed call. · 3:12」,
- * The "call logs" at the top right corner of the page are listed. A line is drawn from the chat page, which is not a word.
+ * A voice call in the conversation: the time when the call was connected, the time and reason for hanging up, and whether the conversation was completed.
+ * Each round of what is said in the call is saved into the conversation as usual ([com.wangzan101.ultronpro.core.agent.Turn.callId] refers back to [id] here),
+ * This record is only for interface use: the chat page draws "Voice call · 9:41" and "Call ended · 3:12" before and after those rounds.
+ * They are listed in "Call History" in the upper right corner of the call page. Calls that do not say a word are also recorded as one line, and the chat page is drawn as a line.
  *
  * [endMs] is null: still in the call, or the app was killed during the call and did not have time to record the hang up.
- * [endReason] is an online value like [END_IDLE]; if you don’t know it, just hang up normally.
+ * [endReason] is an online value like [END_IDLE]; if you don’t know it, just hang up.
  */
 @Serializable
 data class ConversationCall(
@@ -17,7 +17,7 @@ data class ConversationCall(
     val startMs: Long,
     val endMs: Long? = null,
     val endReason: String? = null,
-    /** There are no rounds of dialogue in this channel; no lines in the chat pages are only one line "no words". */
+    /** Is there any dialogue turn saved in this call? If not, just draw a line "no talking" on the chat page. */
     val spoke: Boolean = false,
 ) {
     val durationMs: Long? get() = endMs?.let { (it - startMs).coerceAtLeast(0) }

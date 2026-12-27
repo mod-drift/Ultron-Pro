@@ -24,7 +24,7 @@ class FileOutboxStore(
     private val file: File,
     /** The maximum number of records that have results (delivered, failed, unknown) to be retained; those that are pending and being sent are all retained. */
     private val maxEnded: Int = LEDGER_MAX_ENDED,
-    /** Records that are kept anyway during trimming: those that need to be checked during the aftermath of unfinished runs (see [RunRecovery.receiptsToKeep]). */
+    /** Records that are retained at all times during pruning: those that need to be checked during the aftermath of unfinished runs (see [RunRecovery.receiptsToKeep]). */
     private val kept: () -> Set<String> = { emptySet() },
 ) : OutboxStore {
     private val records = linkedMapOf<String, DeliveryRecord>()
@@ -68,7 +68,7 @@ class FileOutboxStore(
         if (records.isEmpty()) return
         val merged = LinkedHashMap(this.records)
         records.forEach { merged[it.delivery.id] = it }
-        // Not to be lost in the pipeline and in dispatch (recovering is dependent on them); account books that have the results are kept in the nearest place will not be subject to unlimited growth
+        // Those waiting to be sent and those being sent cannot be lost (recovery depends on them); only the most recent ones with results will be kept, so that the ledger will not grow infinitely with use.
         val next = retainRecent(merged, maxEnded, records.map { it.delivery.id } + kept()) {
             it.state != DeliveryState.Pending && it.state != DeliveryState.Attempting
         }

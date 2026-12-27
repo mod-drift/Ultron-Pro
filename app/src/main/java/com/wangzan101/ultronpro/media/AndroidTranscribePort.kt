@@ -26,8 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Mobile implementation of transcoding capabilities: read audio from the workspace through the file gate.
- * After migration, only the explicit protocol of the current batch STT in the directory is used; system recognition and streaming ASR still do not accept files.
+ * Transcription capability implemented on mobile phones: reading audio from the workspace through the file gate.
+ * After migration, only the explicit protocol for the current batch STT in the directory will be used; System identification and streaming ASR still do not receive files.
  */
 class AndroidTranscribePort(
     private val context: Context,
@@ -62,8 +62,8 @@ class AndroidTranscribePort(
         val headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers
             ?: ClientHeaders.of("ULTRON-PRO", spec.provider.sessionHeader, ModelSession.fresh())
         val transcriber = Transcriber(ProviderStore.modelHttp, headers)
-        // (a) The service provider key pool: the rejected 429/401/403 is recorded for the next one, up to one per one;
-        // Only one in the pool, not the whole series of comma /s that's being sent out as one
+        // For borrowing from the provider's key pool: if the pool rejects this one (429/401/403), record it and replace it with the next, each account at most once;
+        // Only the bundle from the pool is issued; the entire string connected by commas/line breaks is not sent as a bundle
         val text = stt.accounts.withPooledKey(model) { keyed ->
             transcriber.transcribe(
                 spec.provider,
@@ -89,8 +89,8 @@ class AndroidTranscribePort(
         val provider = store.provider(choice.providerId) ?: throw TranscribeError.Unsupported("the configured speech provider was removed")
         if (!Transcriber.supports(provider)) throw TranscribeError.Unsupported("this provider cannot transcribe files; choose a provider speech model in Settings › Model › Voice input")
         val transcriber = Transcriber(ProviderStore.modelHttp, ClientHeaders.of("ULTRON-PRO", provider.sessionHeader, ModelSession.fresh()))
-        // The service provider had a few more Keys in the pool and was denied entry for another;
-        // You cannot send the entire string connected by commas/line breaks as a handful.
+        // When the service provider has multiple keys in storage, it will only issue one in the pool. If it is rejected (429/401/403), it will be recorded and replaced with the next one;
+        // The entire string of commas/line breaks cannot be sent out as a handful.
         val pool = store.keyRotation(provider.id)
         val text = withKeyRotationOnFailure(pool?.nextKey ?: { store.providerKeys(provider.id).firstOrNull() }, pool?.keyLedger) { key ->
             transcriber.transcribe(

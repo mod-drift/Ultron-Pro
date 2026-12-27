@@ -14,24 +14,24 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * The script "Putting it on a computer": The computer debugged through USB, and started with the same assistant as the wireless debugging
- * The handover also goes through the same [HelperHub.offer] (also check the shell identity, password, and signature).
- * Write a script with a one-time password when the assistant is not available; replace it with instructions without a password when the assistant is connected, and no usable password will be left on the disk.
- * The external file directory cannot be written by the app itself without permission, and the shell can also read it; other apps cannot read it.
+ * The script for "Starting with a computer": The computer runs 'adb shell sh <External file directory>/usb-start.sh' via USB debugging, using the same assistant as wireless debugging.
+ * Handover also follows the same [HelperHub.offer] (also verifying shell identity, password, signature).
+ * Write a script with a one-time password when the assistant is not present; When the assistant is connected, switch to instructions without passwords, and leave no usable passwords on the disk.
+ * External file directories can be read by the app without permission; the shell can read it; Other apps cannot read it.
  */
 class UsbStartScript(context: Context, private val hub: HelperHub) {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
 
-    /** The location of the script on the phone; null if external storage is temporarily unavailable. */
+    /** The location of the script on the phone; External storage is null when temporarily unavailable. */
     private fun file(): File? = app.getExternalFilesDir(null)?.let { File(it, HelperHandoff.USB_SCRIPT) }
 
-    /** The command to be run on the computer (it is what is displayed and copied on the boot page). */
+    /** The command you want to run on your computer (the boot page shows and copies it). */
     fun command(): String =
         HelperHandoff.usbCommand(file()?.absolutePath ?: "/storage/emulated/0/Android/data/${app.packageName}/files/${HelperHandoff.USB_SCRIPT}")
 
-    /** Adjusted when the app starts: rewrite the script according to whether the assistant is present or not, and whether the password has been invalidated (unpaired). */
+    /** App startup mode: Follow whether the assistant is present, whether the password has been invalidated (unpaired), and rewrite scripts. */
     @Synchronized
     fun start() {
         if (started) return
@@ -39,7 +39,7 @@ class UsbStartScript(context: Context, private val hub: HelperHub) {
         scope.launch { HelperHandoff.usbScriptWrites(hub.shell, hub.nonceResets).collect { write(connected = it) } }
     }
 
-    /** Someone wants to use the assistant but does not have it. When opening the boot page, call: write it again (if the password is still new, keep it, see [HelperHub.usbNonce]). */
+    /** Some people want to use the assistant but don't have it; when opening the boot page, the tone is: write again (if the password is still new, keep it, see [HelperHub.usbNonce]). */
     fun refresh() {
         scope.launch { write(connected = hub.shell.value != null) }
     }
@@ -55,7 +55,7 @@ class UsbStartScript(context: Context, private val hub: HelperHub) {
             UltronProLog.w(TAG, "cannot build ${f.name}", it)
             return
         }
-        //Write the temporary file first and then rename it: when the computer is reading, it will not read half of it
+        // Write a temporary file first, then rename: When the computer is reading, it won't be halfway through
         runCatching {
             check(AtomicFiles.write(f, text, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.DeleteAndRetry)) { "rename failed" }
         }.onFailure { UltronProLog.w(TAG, "cannot write ${f.name}", it) }
@@ -66,7 +66,7 @@ class UsbStartScript(context: Context, private val hub: HelperHub) {
     }
 }
 
-/** The fingerprints of the ULTRON-PRO signature certificate: The assistant checks ULTRON-PRO (both start-up modes) with it before handing over, from this App installation information. */
+/** Fingerprint of the ULTRON-PRO signature certificate: Before each handover, the assistant uses it to verify ULTRON-PRO (shared by both boot methods), taken from the app's own installation information. */
 internal fun ownCertPin(context: Context): String {
     val signers = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         .signingInfo?.apkContentsSigners?.map { it.toByteArray() }

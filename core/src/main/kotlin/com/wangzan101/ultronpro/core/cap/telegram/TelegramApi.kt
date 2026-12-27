@@ -23,7 +23,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 private const val DEFAULT_BASE_URL = "https://api.telegram.org"
-/** The maximum length of time to wait after being restricted (429); press this number if the server does not specify how long to wait. */
+/** How long can you wait after being restricted by (429)? The server didn't specify how long to wait to set this number. */
 private const val RATE_LIMIT_MAX_SEC = 15
 private const val RATE_LIMIT_DEFAULT_SEC = 2
 private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -97,10 +97,10 @@ data class TelegramMessage(
     val caption: String? = null,
     val photo: List<TelegramPhotoSize>? = null,
     val document: TelegramDocument? = null,
-    /** It is shared by several messages in a photo album (multiple selected pictures are sent together); it is null when sending only one message. In the Bot API, it is a string. */
+    /** Several messages from a single album (multiple selected images sent together) are shared with it; Single single shot is null. In the Bot API, it's a string. */
     @SerialName("media_group_id") val mediaGroupId: String? = null,
     @SerialName("reply_to_message") val replyToMessage: TelegramMessage? = null,
-    // The following types of ULTRON-PRO cannot be collected. We only check whether there are any, and the content is not analyzed.
+    // The following ULTRON-PRO models can't be accepted; just check if they exist, content won't be parsed
     val voice: JsonElement? = null,
     val audio: JsonElement? = null,
     val video: JsonElement? = null,
@@ -110,7 +110,7 @@ data class TelegramMessage(
 ) {
     fun userText(): String = (text ?: caption).orEmpty().trim()
 
-    /** Attachments other than pictures are attached (voice, audio, video, animated pictures, stickers, files that are not pictures). */
+    /** Accessories other than images (voice, audio, video, GIFs, stickers, files that are not images). */
     fun hasNonImageAttachment(): Boolean =
         voice != null || audio != null || video != null || videoNote != null || animation != null || sticker != null ||
             (document != null && !document.mimeType.orEmpty().lowercase().startsWith("image/"))
@@ -135,7 +135,7 @@ private data class TelegramEnvelope<T>(
     val result: T? = null,
     @SerialName("error_code") val errorCode: Int? = null,
     val description: String? = null,
-    /** Only brought when current limit (429) is applied. */
+    /** Only bring it when you are throttled (429). */
     val parameters: TelegramErrorParameters? = null,
 )
 
@@ -172,18 +172,18 @@ private data class SendChatActionRequest(
     val action: String,
 )
 
-/** [retryAfterSec]: How many seconds the server has to wait when the current is limited (429); for other errors, it is null if it is not stated. */
+/** [retryAfterSec]: How many seconds the server allows to wait when throttled (429); Other errors are null when it doesn't say anything. */
 class TelegramApiException(val code: Int, message: String, val retryAfterSec: Int? = null) :
     IOException(message), com.wangzan101.ultronpro.core.run.ChannelRejection
 
-/** How long to wait after being throttled: The server said the number of seconds it will wait, which is limited to 1 to [RATE_LIMIT_MAX_SEC] seconds; it did not say [RATE_LIMIT_DEFAULT_SEC] seconds (the same value as Slack). */
+/** How long to wait after being throttled: The server says the specified number of seconds, limited to 1 to [RATE_LIMIT_MAX_SEC] seconds; It doesn't say press [RATE_LIMIT_DEFAULT_SEC] seconds (same value as Slack). */
 internal fun telegramRetryDelayMs(retryAfterSec: Int?): Long =
     (retryAfterSec ?: RATE_LIMIT_DEFAULT_SEC).coerceIn(1, RATE_LIMIT_MAX_SEC) * 1_000L
 class TelegramHttpException(val httpCode: Int) : IOException("Telegram HTTP $httpCode")
 
 /**
- * Bot API rejected this token (401 revoked, 404 invalid): retrying will not work and requires the user to rebind.
- * When the error body can be parsed, it is [TelegramApiException]. When it cannot be parsed, it is [TelegramHttpException]. Both are counted.
+ * Bot API rejected this token (401 revoke, 404 void): retry won't work, so the user needs to rebind.
+ * When analyzing incorrect physical abilities, it is [TelegramApiException]; if it cannot be parsed, it is [TelegramHttpException]; both count.
  */
 fun Throwable.isRevokedToken(): Boolean = when (this) {
     is TelegramApiException -> code == 401 || code == 404
@@ -343,9 +343,9 @@ class TelegramApi(
     }
 
     /**
-     * When the flow is limited (HTTP 429), wait for the number of seconds given by the server and resend the same request; for other errors, if the resend is rejected, it will be discarded as before.
-     * When long reply fragments are sent continuously, the same session will only be allowed to send approximately one message per second. If not, the entire reply from the second message onwards will be recorded as a failure to send.
-     * This is how Discord and Slack export is done. OkHttp cannot submit it twice. Try again to build it, so here's the [Request].
+     * When throttled (HTTP 429), the same request is resent once according to the seconds given by the server; Other errors and reposts were rejected and discarded as usual.
+     * When sending long replies in fragments, the same session is usually only allowed to pass one reply per second; otherwise, starting from the second reply, the entire reply is recorded as a failed send.
+     * The exit for Discord and Slack is done similarly. OkHttp calls cannot be submitted twice; retry requires creating a new one, so here we accept [Request].
      */
     private suspend fun executeCall(request: Request): String {
         var attempt = 0
@@ -438,7 +438,7 @@ class TelegramApi(
         const val MAX_CAPTION_CHARS = 1024
         const val MAX_DOWNLOAD_BYTES = 20L * 1024 * 1024
         const val DEFAULT_POLL_TIMEOUT_SEC = 30
-        /** Telegram getUpdates default and maximum paging size. */
+        /** Telegram getUpdates defaults and maximum page sizes. */
         const val MAX_UPDATE_PAGE_SIZE = 100
 
         fun sanitizeToken(raw: String): String {

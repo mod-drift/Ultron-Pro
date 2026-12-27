@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Settings › Plug-in: Install zip, start and stop, uninstall, only view details (skills/permissions), no tools and page entrances are provided. */
+/** Settings › Plug-ins: Install zip, start and stop, uninstall, only view details (skills/permissions), and do not provide tools and page entrances. */
 @Composable
 fun PluginsScreen(
     registry: PluginRegistry,
@@ -89,7 +89,7 @@ fun PluginsScreen(
         )
     } else {
         PageScaffold(stringResource(R.string.plugins_title), onBack) {
-            // Risks leave only one sentence; a plugin with script tools or a rewriting of the hint will pop up what it can do when it is loaded
+            // Only one sentence about risks; plug-ins with script tools or that can rewrite prompt words will pop up when installed. What can it do?
             GroupCard(note = stringResource(R.string.plugins_trust)) {
                 ListRow(
                     UltronProIcons.Plus,

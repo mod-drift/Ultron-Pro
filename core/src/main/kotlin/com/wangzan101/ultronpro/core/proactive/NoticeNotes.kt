@@ -17,38 +17,38 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The verified sentence is summarized in segments: [entries] is the paragraphs of notifications it is based on (at least one subscript in this batch), [text] is the cleaned sentence. */
+/** A checked sentence summarized by section: [entries] refers to the several notices it is based on (at least one subscript in this batch), [text] is the cleaned sentence. */
 data class NoteSignal(val entries: List<Int>, val text: String)
 
-/** The reason why a sentence was discarded (only counting, not content). */
+/** A reason for being discarded (counting only, not content). */
 enum class NoteDrop {
-    /** [LearnTuning.NOTES_MAX] more. */
+    /** Extra [LearnTuning.NOTES_MAX]. */
     OverLimit,
     /** Not an object, or no text. */
     Malformed,
-    /** The referenced notification id is not in this batch (if there is one in this sentence, it will be recorded once). */
+    /** The cited notification ID is not in this batch (if there is one in this sentence, it is recorded once). */
     UnknownId,
-    /** There is no valid notification id: don’t use it if you can’t tell the basis. */
+    /** There is no valid notification ID: if you can't provide a valid reason, don't. */
     NoIds,
-    /** Cannot pass sensitive information levels (passwords, verification codes, card numbers, etc.). */
+    /** Unable to pass sensitive information barriers (passwords, verification codes, card numbers, etc.). */
     Sensitive,
 }
 
 sealed interface NotesResult {
     data class Noted(val notes: List<NoteSignal>, val dropped: Map<NoteDrop, Int>) : NotesResult
-    /** [unreachable]: The model is not connected at all, so this batch will be kept; otherwise, this batch will be considered done (no longer distributed). The same meaning as [LearnResult.Failed]. */
+    /** [unreachable]: The model was never connected at all, this batch is kept in stock; Otherwise, this batch counts as completed (no further distribution). and [LearnResult.Failed] in the same sense. */
     data class Failed(val unreachable: Boolean = false) : NotesResult
     data object BudgetExhausted : NotesResult
 }
 
 /**
- * The 1 level summarized in the same day's message: the original text of the App (up to the [LearnTuning.NOTES_BATCH_MAX] paragraph) was a few words "what happened."
- * Each sentence must point to the paragraphs of notifications it is based on (the IDs in this batch), and do not point to the ones that cannot be pointed to: the upper levels (day, week) are only done on these sentences,
- * Only when you have evidence can you check back. Only add new sentences, do not rewrite previous ones (rewriting the same summary multiple times will spread the error further). Purely logical, the model is given by the caller.
+ * Level 1 of the day's message summary: A batch of notifications from the same app (up to [LearnTuning.NOTES_BATCH_MAX] paragraphs) → a few sentences of "What happened."
+ * Each sentence must point to the notification it is based on (the ID in this batch); don't point to it: the above levels (current day, week) only apply to these sentences,
+ * Only with evidence can you go back and verify. Only add new sentences, do not rewrite previous ones (repeatedly rewriting the same summary will spread errors further and further). Pure logic, with the model provided by the caller.
  *
- * Anti-injection is the same as [NoticeLearn]: only requested once, the tool list is empty, and there is a timeout; notification texts are all in [Untrusted]; there is only one App in a batch;
- * The reply only recognizes the JSON value at the end ([ReplyJson]), which is strictly verified. Leave the URL, tracking number, and phone number in the sentence as they are;
- * The entire sentence that cannot pass [SensitiveFilter] is not required.
+ * Anti-injection is the same as [NoticeLearn]: only one request, tool list empty, timeout; The notification text is in [Untrusted]; A batch has only one app;
+ * Only the JSON value at the end of the reply ([ReplyJson]) is recognized and strictly validated. The website, tracking number, and phone number in the sentence are kept as they are;
+ * If you can't get through [SensitiveFilter], don't do it.
  */
 class NoticeNotes(private val model: ChatModel, private val language: String, private val timeoutMs: Long = LearnTuning.TIMEOUT_MS) {
     suspend fun note(packageName: String, entries: List<NoticeEntry>, zone: ZoneId): NotesResult {
@@ -81,7 +81,7 @@ class NoticeNotes(private val model: ChatModel, private val language: String, pr
 
         private fun untrusted(s: String): String = Untrusted.wrap(s.replace(TAG, "(untrusted"))
 
-        /** Input sent to the model: language, package name, and then listed paragraph by paragraph (the time, group chat or private chat is our own, outside of the untrustworthy part). */
+        /** Input sent to the model: language, package name, then listed paragraph by paragraph (points, group chat, or private chat are our own, outside the untrusted section). */
         fun buildInput(packageName: String, entries: List<NoticeEntry>, language: String, zone: ZoneId): String = buildString {
             appendLine("Language for notes: $language")
             appendLine("App package: $packageName")
@@ -99,8 +99,8 @@ class NoticeNotes(private val model: ChatModel, private val language: String, pr
         }.trimEnd()
 
         /**
-         * Strict Read Reply: The JSON at the end is worth `{"notes":[…]}` or a direct array; other writings, too long to read (null, whole batch failed).
-         * Each sentence: must have at least one notification id in this batch, and must have text; text cleaning, cut off to [LearnTuning.NOTE_MAX].
+         * Strict read reply: the JSON at the end should be `{"notes":[…]}` or simply an array; Other writing methods or extremely long ones cannot be read (null, the entire batch counts as failed).
+         * Each sentence: must have at least one notification ID from this batch and text; Text cleaning and cropping to [LearnTuning.NOTE_MAX].
          */
         fun parse(raw: String, entryCount: Int): NotesResult.Noted? =
             CitedLines.parse(raw, "notes", "e", entryCount, LearnTuning.NOTES_MAX, LearnTuning.NOTE_MAX)?.let { NotesResult.Noted(it.lines, it.dropped) }

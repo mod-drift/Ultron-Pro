@@ -33,9 +33,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The web page port is built when it is used (the same reason as the mobile phone virtual screen is not built until the first launch_app): [create] is called to build the background web page display, tag pool and script engine when the website is opened for the first time;
- * The only cell phone task is not built at all. Before it is built, the rest of the answer is "unopened web pages", as it is when it is built without labels.
- * When it cannot be built (there is a problem with the system WebView), the crash report (tab_crashed) is reported when opening the URL this time. Please try again next time.
+ * Web portals created only when used (same principle as when a mobile virtual screen is only created the first launch_app): only when opening a website for the first time is the [create] backend webpage display, tag pool, and script engine are set up;
+ * Tasks that only use mobile phones are never created from start to finish. Before creating it, all other methods answered with "webpages not yet opened," just like when there were no tags after creation.
+ * If it can't be built (system WebView has issues), this time the URL will crash by tag (tab_crashed), try again next time.
  */
 class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     private val lock = Mutex()
@@ -58,7 +58,7 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override val appAccess: AppAccessPolicy get() = port?.appAccess ?: AppAccessPolicy.ALLOW
     override suspend fun checkAppAccess() { port?.checkAppAccess() }
 
-    /** Build it now (when the task starts using a web page, such as borrowing the page that the user is looking at); if it cannot be built, it returns false and try again next time it is used. */
+    /** Build it now (if the task starts with a webpage, for example, borrowing the user's viewing page); If it can't be built, it returns false. Try again next time you need it. */
     suspend fun prepare(): Boolean = try {
         built()
         true
@@ -66,7 +66,7 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
         false
     }
 
-    // ---------- Before building: no open web page ----------
+    // ---------- Before Creation: Unopened webpage ----------
 
     override suspend fun snapshot(): ScreenSnapshot = port?.snapshot() ?: EMPTY
     override suspend fun peek(): ScreenSnapshot = port?.peek() ?: EMPTY
@@ -125,7 +125,7 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override suspend fun frameGrid() = port?.frameGrid()
     override suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean): PageText =
         port?.readPage(maxChars, offset, scrollLazy) ?: PageText("", "", "", emptyList(), emptyList(), false, null)
-    /** Reading a URL (backend tag) must be created first just like opening a URL; reading the current tag is an empty page before it is created. */
+    /** Reading a website (backend tag) is the same as opening a URL, so you need to create it first; Read the current tag before it is created and it is an empty page. */
     override suspend fun read(req: PageRead): PageText =
         if (req.url != null) built().read(req) else port?.read(req) ?: PageText("", "", "", emptyList(), emptyList(), false, null)
     override suspend fun evaluate(script: String, timeoutMs: Long, args: JsonObject?): EvalJs =

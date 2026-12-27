@@ -14,13 +14,13 @@ import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** A square cut out of the center of an image: upper left corner and side length (pixels). */
+/** A square centered from a picture: top-left corner and side length (pixels). */
 data class LogoCrop(val left: Int, val top: Int, val side: Int)
 
 /**
- * Custom logo: A picture selected by the user from the album, cut into a square in the center, with the side length not exceeding [SIDE], and exists in `files/logo/logo.webp`.
- * Re-encoding, the EXIF of the original image is not brought in. The version number is in [FeatureFlags.logoVersion], 0 is the default logo.
- * The logos in the app and the floating capsule will be changed accordingly; the about page will always use the original logo.
+ * Custom logo: A photo selected by the user from the album, centered and cropped into a square, with sides not exceeding [SIDE], and contains `files/logo/logo.webp`.
+ * Re-encode, the original image's EXIF is not brought in. The version number is [FeatureFlags.logoVersion], where 0 is the default logo.
+ * The logo within the app and the floating capsule will be updated accordingly; About pages always use the original logo.
  */
 object LogoImage {
     const val SIDE = 512
@@ -34,13 +34,13 @@ object LogoImage {
         return LogoCrop((width - side) / 2, (height - side) / 2, side)
     }
 
-    /** Read the image, cut it into squares, save it, and after success, update it to a new version so that the interface can be replaced on the spot. If it cannot be read, it returns false, and the original value remains unchanged. */
+    /** Read the image, crop it into a square, save it, and after success, switch to a new version so the interface is updated on the spot. Cannot read and returns false, the original remains unchanged. */
     suspend fun import(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         val decoded = try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
                 val w = info.size.width
                 val h = info.size.height
-                // When decoded, it shrinks. Short edges do not fit the full memory
+                // When decoding, shrink the size, with the short side not extending beyond the SIDE: large photos will not be stored in memory entirely
                 val scale = min(1f, SIDE.toFloat() / min(w, h))
                 decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
@@ -72,19 +72,19 @@ object LogoImage {
         true
     }
 
-    /** Change back to the default logo and delete the saved image. */
+    /** Restore the default logo and delete the saved image. */
     fun clear(context: Context) {
         FeatureFlags.get(context).setLogoVersion(0L)
         file(context).delete()
         cached = null
     }
 
-    /** Only one copy of the decoded image (according to version) is left in the process and is shared everywhere. */
+    /** Only one decoded image (by version) is left in the process, shared everywhere. */
     @Volatile private var cached: Pair<Long, ImageBitmap>? = null
 
     fun cachedFor(version: Long): ImageBitmap? = cached?.takeIf { it.first == version }?.second
 
-    /** When the version number is 0 or the file cannot be read, it is null, and the caller uses the default logo. */
+    /** If the version number is 0 or the file cannot be read, it is null; the caller uses the default logo. */
     fun load(context: Context, version: Long): ImageBitmap? {
         if (version == 0L) return null
         cachedFor(version)?.let { return it }

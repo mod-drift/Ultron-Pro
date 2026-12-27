@@ -17,7 +17,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.memory.ui.Link
 
-/** Small text under the result card: what was remembered, which skills were learned or deactivated, with buttons for each. */
+/** Small text on the result card: What was remembered, which skill was learned or disabled, each with a button. */
 internal fun LazyListScope.learningNotes(index: Int, ex: Exchange, vm: ChatViewModel) {
     val runId = ex.runId ?: return
     if (ex.memoryNotes.isEmpty() && ex.skillNotes.isEmpty()) return

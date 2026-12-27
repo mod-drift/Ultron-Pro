@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.ui
 
-/** Allows lines that have not yet been output to be previewed in Markdown; these temporary characters will not be entered into the message record. */
+/** Allow lines that haven't finished output to preview using Markdown; These temporary characters do not enter the message log. */
 internal object StreamingMarkdown {
     private data class Open(val marker: String, val index: Int)
     private val unfinishedLink = Regex("""!?\[([^\]\n]*)\]\([^\)\n]*$""")
@@ -9,9 +9,9 @@ internal object StreamingMarkdown {
 
     fun preview(markdown: String): String {
         if (markdown.isEmpty()) return markdown
-        // The punctuation in the code block is the content, and unclosed links or tables cannot be used as typesetting syntax to change.
+        // Punctuation in a code block is the content; you can't change unclosed links or tables as layout syntax.
         if (insideFence(markdown)) return markdown
-        // URL is shown first when it is not finished, avoiding [text] (https://...) being revealed directly.
+        // Before the URL is fully collected, display the link text first to avoid directly displaying [text](https://....
         val link = unfinishedLink.find(markdown) ?: unfinishedLabel.find(markdown)
         val visible = if (link == null) markdown else markdown.replaceRange(link.range, link.groupValues[1])
         return closeInline(softenPendingTable(visible))
@@ -80,7 +80,7 @@ internal object StreamingMarkdown {
             if (fence != null) { i++; continue }
             if (c == '\\') { i = (i + 2).coerceAtMost(source.length); continue }
             if (c == ']' && source.getOrNull(i + 1) == '(') {
-                // The closed link addresses are not visible text, and the emphasis signs are not processed.
+                // The address of a closed link is not visible in the main text, so the emphasis symbols inside do not need to be handled.
                 val end = source.indexOf(')', i + 2)
                 if (end >= 0) { i = end + 1; continue }
             }

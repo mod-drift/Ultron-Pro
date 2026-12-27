@@ -20,12 +20,12 @@ import java.security.MessageDigest
 
 class FileTooLarge(val bytes: Long) : Exception("file is larger than ${ShareRules.MAX_BYTES shr 20} MB")
 
-/** The project is a tool to create a new technology for the production of the workspace. */
+/** Save files from the workspace to your phone's "Download/ULTRON-PRO" (MediaStore, no storage permission required). */
 class ShareExporter(private val context: Context) {
     /**
-     * [file] has passed the checkpoint verification (do not follow the link to open it once, press the handle to confirm that it is in its own workspace, it is an ordinary file, and there is only one hard link);
-     * Here again the size does not exceed 100 MB, then copy from this same handle. Even if it is replaced with a link or other file after checking, the outside content cannot be read.
-     * Return Export File,of which savedAs Yes. "Download/UltronPro/<Actual name>"(System serial number when renamed);I won't. UltronPro Private path to hand out.
+     * [file] Verified at checkpoint (open once without following the link, confirm by handle that it is in its own workspace, is a regular file, only has one hard link);
+     * Here, look at the size not exceeding 100 MB, then copy from this same handle. After checking, if it is replaced with a link or other file, the external content cannot be read.
+     * Returns the exported file, where savedAs is "Download/ULTRON-PRO/<Actual name>" (system adds serial number if duplicate); The private path of ULTRON-PRO will not be handed over.
      */
     suspend fun export(file: GatedFile, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
         if (!ShareRules.plainName(requestedName)) throw SandboxError("invalid_arguments", "name: must be a plain file name", recoverable = true)
@@ -34,7 +34,7 @@ class ShareExporter(private val context: Context) {
         copyOut(file.input(), name)
     }
 
-    /** User point "Call to cell phone": Copy a file (in a conversation) from ULTRON-PRO into "Dick /ULTRON-PRO". */
+    /** Users click "Save to Phone": Copy a file from ULTRON-PRO (the one placed in the conversation) into "Download/ULTRON-PRO". */
     suspend fun exportUri(uri: Uri, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
         val name = ShareRules.fitName(requestedName.takeIf(ShareRules::plainName) ?: "file")
         val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("cannot open $uri")
@@ -56,12 +56,12 @@ class ShareExporter(private val context: Context) {
             resolver.openOutputStream(uri)!!.use { out ->
                 val buf = ByteArray(64 * 1024)
                 while (true) {
-                    // Once the session is closed (task cancelled, command ended), it will no longer be written.
+                    // When the session is closed (task canceled, command ends), it stops writing
                     currentCoroutineContext().ensureActive()
                     val n = input.read(buf)
                     if (n < 0) break
                     size += n
-                    // The file has grown again after the check: it's also up to the limit
+                    // After checking, the file grew larger again: again calculated according to the upper limit
                     if (size > ShareRules.MAX_BYTES) throw FileTooLarge(size)
                     out.write(buf, 0, n)
                     digest.update(buf, 0, n)
@@ -78,7 +78,7 @@ class ShareExporter(private val context: Context) {
     }
 
     /**
-     * Delete the unwritten entry that App left in "Downing /ULTRON-PRO" (a blank shell for IS_PENDING if you write half of the process killed). Call on startup.
+     * Delete any unfinished entries left by this app in "Download/ULTRON-PRO" (if the process is killed halfway through, it will leave a IS_PENDING shell). Called at startup.
      */
     fun cleanPending() {
         val resolver = context.contentResolver

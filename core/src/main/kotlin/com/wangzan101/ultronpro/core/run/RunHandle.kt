@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** The control surface has been submitted for operation once; cancellation can be sent directly, and user text is entered through Inbox. */
+/** A control surface that has been submitted once; Cancellation can be sent directly, and user text is accessed via Inbox. */
 class RunHandle internal constructor(
     val spec: RunSpec,
     private val inbox: RunInbox,
@@ -27,7 +27,7 @@ class RunHandle internal constructor(
     fun nextTaskMessages(): List<RunInbox.UserSteer> = inbox.nextTaskMessages()
 }
 
-/** S1's direct running entrance. S3's TaskCenter will decide when it starts. */
+/** Direct entry point to S1. S3's TaskCenter will decide when to launch it. */
 fun AgentLoop.start(scope: CoroutineScope, spec: RunSpec): RunHandle {
     val inbox = RunInbox()
     val phase = MutableStateFlow<RunPhase>(RunPhase.Queued)

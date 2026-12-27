@@ -40,7 +40,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** The contact is only sent to the incoming run; the first touch only applies for takeover, and does not replay contacts that may have expired during the waiting period. */
+/** Contacts are only given to the incoming run; The first touch only requests takeover and does not re-place contacts that may have failed during the waiting period. */
 @Composable
 internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode: PipMode, onConversations: () -> Unit, onClose: () -> Unit) {
     val control by run.manualControl.state.collectAsState()
@@ -86,7 +86,7 @@ internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode
                 val event = awaitPointerEvent()
                 if (event.changes.size != 1) multiple = true
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                // The removal of / from the other gestures without a patched click.
+                // When canceling or being picked up by another gesture, no re-creation click is inserted.
                 if (change.isConsumed) { multiple = true; break }
                 end = change
                 if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true

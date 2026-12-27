@@ -8,21 +8,21 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * Computer connection via USB: The computer is opened with adb and only monitors on the local loopback. The computer is connected via `adb forward`.
- * Here is the agreement with the computer: the content of the connection information file and the script running on the computer. Only the commands available in the original Android sh and toybox are used.
+ * Computer connection via USB: The computer is opened with adb, listening only on the local loopback, and the computer is connected via `adb forward`.
+ * Here is the agreement with the computer: the contents of the information file and the script running on the computer. I only use the commands found in the original Android sh and toybox versions.
  */
 object McpUsb {
-    /** The name of the connection information file, placed in the external file directory of the App: other apps cannot read it from Android 11 onwards, and the computer can read it as a shell through USB debugging. */
+    /** The connection information file name is placed in the app's external file directory: Starting from Android 11, other apps cannot read it; the computer uses USB debugging to read it as a shell. */
     const val INFO_FILE = "mcp-usb.json"
 
-    /** The name of the script that runs on the computer is added to the script "to start with the computer." */
+    /** The script file name running on the computer is placed together with the script "Start with Computer." */
     const val SCRIPT = "connect-computer.sh"
 
     private val pretty = Json { prettyPrint = true }
 
     /**
-     * Connection information: The address and request header to be filled in by the MCP client on the computer, plus the port forwarding to be run first.
-     * [boot] is the number of this boot (the same as what is read by `settings get global boot_count` in the shell). Based on this, the script recognizes that it is not an old file left behind by the last boot.
+     * Connection information: The address and request header to be entered by the MCP client on the computer, plus the port forwarding to be run first.
+     * [boot] is the number of this boot (the same as what the shell reads `settings get global boot_count`), and the script recognizes it as not an old file left from the last boot.
      */
     fun info(port: Int, token: String, boot: String): String = pretty.encodeToString(
         kotlinx.serialization.json.JsonObject.serializer(),
@@ -39,15 +39,15 @@ object McpUsb {
         },
     ) + "\n"
 
-    /** The command on the computer to transfer the local port to the loopback port of the mobile phone; it must be run again after unplugging and plugging in the data cable. */
+    /** Command on the computer to transfer the local port to the phone's loopback port; After unplugging and plugging in the data cable, you need to run again. */
     fun forward(port: Int) = "adb forward tcp:$port tcp:$port"
 
     /**
-     * Script run by computer via USB debugging (`adb shell sh <scriptPath>`, add `off` at the end when turning it off). Without any password or token, you can leave it there forever.
-     * Open:Run the computer-starter script first. [helperScript](The phone assistant is not here.,Just say one thing.),
-     * Then start the ULTRON-PRO front desk service, the action [onAction], as shell, until this connection file for the switch-on is completed, and you type it out.
-     * Turn off: start the same service, action [offAction], wait for the connection information file to be deleted (the token will be invalidated accordingly).
-     * Do not run when not in shell identity: the service only accepts callers with shell-level permissions, and ordinary apps cannot start it.
+     * Scripts run via USB debugging on the computer (`adb shell sh <scriptPath>`, add `off`] at the end when turned off). No password or token is required; it can be left unattended indefinitely.
+     * Open: first run the script to "Start on computer" [helperScript] (if the phone assistant is not here, just get up; if you are, say something),
+     * Then, as a shell, start ULTRON-PRO's front-end service [component] and action [[onAction]. Once the connection information file [[infoPath] for this startup is completed, type it out.
+     * Close: Initiates the same service or action [[offAction], and the connection information file is deleted (the token becomes invalid).
+     * If not a shell identity, it won't run: the service only accepts callers with shell-level permissions; ordinary apps cannot launch it.
      */
     fun script(scriptPath: String, helperScript: String, infoPath: String, component: String, onAction: String, offAction: String, port: Int): String {
         val again = "adb shell sh $scriptPath"

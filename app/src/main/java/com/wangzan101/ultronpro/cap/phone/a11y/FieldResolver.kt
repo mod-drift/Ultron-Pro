@@ -14,11 +14,11 @@ import com.wangzan101.ultronpro.core.screen.uistate.Relocation
 import com.wangzan101.ultronpro.core.screen.uistate.relocate
 import kotlin.math.min
 
-// Numbering and search input boxes: Resolve the numbers in the snapshot to the node, find the box to enter, hold the box to input the focus. All extensions are on [AndroidScreen] and are packaged with it.
+// Numbering and finding input boxes: Parse the numbers from the snapshot back to nodes, find the box to enter, and hold the box holding the input focus. are extensions on [AndroidScreen] and are packaged together.
 
 /**
- * Parse the number into an operable node; after relocation, the second value is the current name of the retrieved element, otherwise it is null.
- * If the node in the latest snapshot is still there and has not changed, use it directly; if the snapshot expires or the node changes, find the unique corresponding one in the current interface according to the characteristics of the original element.
+ * Parse the number into actionable nodes; After relocation, the second value is the current name of the recovered element; otherwise, it is null.
+ * If the node in the latest snapshot is still present and unchanged, use it directly; If the snapshot expires or the node changes, find the unique corresponding in the current interface based on the original element's characteristics.
  */
 internal fun AndroidScreen.resolve(ref: String, snapshotId: String): Pair<AccessibilityNodeInfo, String?>? {
     val (entry, snapshot) = when (val l = ids.lookup(ref, snapshotId)) {
@@ -36,7 +36,7 @@ internal fun AndroidScreen.resolve(ref: String, snapshotId: String): Pair<Access
     }
 }
 
-/** The node is still there, and the type, name, resource ID, and location are the same as in the snapshot (the same node may have changed content after list reuse). */
+/** The node is still there, and its type, name, resource ID, and location are the same as when the snapshot was taken (after list reuse, the same node may have changed content). */
 internal fun AndroidScreen.unchanged(entry: NodeEntry): Boolean {
     val n = entry.node
     if (!n.refresh()) return false
@@ -46,9 +46,9 @@ internal fun AndroidScreen.unchanged(entry: NodeEntry): Boolean {
 
 
 /**
- * Find the box to enter. The numbering is given: the element itself or the input box inside it; neither, but it appears to be the entry (the "fake search box" on the front page):
- * If it is clickable (not a button, has a prompt, or has a name like search), click it first. Only when the click is successful and an input box with focus appears that was not there before, use that box.
- * Not numbered: The box currently holding the input focus.
+ * Find the box to enter. Numbered elements: the element itself or its input box; None of them, and it looks like an input entry (the 'fake search box' on the homepage):
+ * When clickable, not a button, with a prompt, or a name like search), click it first. If the click succeeds and a previously unavailable input box appears, holding the focus, then use that box.
+ * No number: currently holding the input focus box.
  */
 internal suspend fun AndroidScreen.findField(ref: String?, snapshotId: String?, tapToFocus: Boolean = true): Field {
     if (ref != null && snapshotId != null) {
@@ -80,7 +80,7 @@ internal suspend fun AndroidScreen.findField(ref: String?, snapshotId: String?, 
 internal fun AndroidScreen.sameField(a: FieldShape, n: AccessibilityNodeInfo): Boolean {
     val b = FieldShape.of(n)
     if (a.pkg != b.pkg || a.windowId != b.windowId || a.cls != b.cls || a.rid != b.rid) return false
-    // Size almost identical; position allows a little shift of the entire page (up-to-date pages when entered), and the numbering is returned to the same limit
+    // The size should be almost the same; Position allows the entire page to be moved slightly (pages often move up when entering), using the same upper limit as number retrieval
     val short = min(screenWidth, screenHeight)
     val sizeTol = short * SAME_FIELD_SIZE
     val moveTol = short * RELOCATE_MAX_SHIFT
@@ -88,7 +88,7 @@ internal fun AndroidScreen.sameField(a: FieldShape, n: AccessibilityNodeInfo): B
         kotlin.math.hypot((a.rect.centerX() - b.rect.centerX()).toDouble(), (a.rect.centerY() - b.rect.centerY()).toDouble()) <= moveTol
 }
 
-/** Image input entrance: clickable, not button type, and with prompts or names like search. */
+/** Like input entry: clickable, not button-type, with prompts or names like search. */
 internal fun AndroidScreen.looksLikeInputEntry(n: AccessibilityNodeInfo): Boolean {
     val target = ancestorOrSelf(n) { it.isClickable } ?: return false
     val cls = target.className?.toString().orEmpty()
@@ -99,8 +99,8 @@ internal fun AndroidScreen.looksLikeInputEntry(n: AccessibilityNodeInfo): Boolea
 }
 
 /**
- * There is something on this screen holding the input focus (even if it is not an input box in the tree, such as the entire interface drawn by the App itself holding the focus), or the input method is playing.
- * When there are none, there is no box to press the button: the input box that cannot be seen in the tree can only be received and pasted with focus.
+ * On this screen, something holds the input focus (even if it's not the input box in the tree, like the entire interface drawn by the app holding the focus), or the input method is flicked up.
+ * If none are present, the button has no box to go to: input boxes that are not visible in the tree can only be pasted by holding the focus.
  */
 internal fun AndroidScreen.somethingHoldsInputFocus(): Boolean =
     textInput.imeBounds() != null || focusedInput() != null

@@ -50,7 +50,7 @@ import kotlin.math.max
 internal const val CHAT_DRAWER_OPEN_FRACTION = 0.4f
 private const val MIN_FLING_FRACTION = 0.15f
 
-/** The Material drawer does not have a configurable distance threshold; retain the same anchor point dragging, separated by 40% of the expansion stroke. */
+/** Material drawers have no configurable distance thresholds; Drag the same anchor point, dividing it by 40% of the unfolded stroke. */
 @Stable
 internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     var density by mutableStateOf(density)
@@ -59,8 +59,8 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     val drag: AnchoredDraggableState<DrawerValue> = AnchoredDraggableState(
         initialValue = initial,
         positionalThreshold = { distance ->
-            // Foundation will update currentValue mid-drag. The reverse distance must be 60%,
-            // To expand the 40% boundary in absolute terms, avoid 45% expansion and 55% bounced back.
+            // Foundation updates currentValue mid-drag. 60% of the reverse distance is required,
+            // Only then can you always maintain a 40% absolute expansion position, avoiding 45% expansion and 55% rebound.
             distance * if (isCurrentAnchorOpen()) 1f - CHAT_DRAWER_OPEN_FRACTION else CHAT_DRAWER_OPEN_FRACTION
         },
         velocityThreshold = { with(this.density) { 400.dp.toPx() } },
@@ -73,8 +73,8 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     val isOpen get() = drag.settledValue == DrawerValue.Open
     private var gestureStartOffset = 0f
 
-    // The drag still uses the same anchor state and mutually exclusive locks, and can be taken over in situ when the animations are being played.
-    // The current Foundation custom determination of the end point of zero will end directly with the initial frame.
+    // Dragging still uses the same anchor state and mutex lock to grab the currently playing animation, allowing you to take over in place.
+    // Releasing and not leaving animateToWithDecay: The Foundation's inertia determination for the zero endpoint will directly end the first frame.
     val touch = object : DraggableState {
         override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) {
             this@ChatDrawerState.drag.anchoredDrag(dragPriority) { anchors ->
@@ -103,7 +103,7 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
             reveal >= widthPx * CHAT_DRAWER_OPEN_FRACTION -> DrawerValue.Open
             else -> DrawerValue.Closed
         }
-        // Tween does not convert the swing speed into a sprint, and there is always a visible deceleration process in the remaining distance.
+        // Tween doesn't turn the swing speed into a sprint; there's always a visible deceleration for the rest of the journey.
         drag.animateTo(target)
     }
 
@@ -128,7 +128,7 @@ internal fun rememberChatDrawerState(initial: DrawerValue = DrawerValue.Closed):
     return state
 }
 
-/** The sidebar is at the bottom and the chat card is at the top; gestures, RTL, return accessibility and click-to-collapse share the same location. */
+/** Sidebar at the bottom, chat card on top; Gestures, RTL, return accessibility, and tap to collapse share the same location. */
 @Composable
 internal fun ChatNavigationDrawer(
     drawerContent: @Composable () -> Unit,

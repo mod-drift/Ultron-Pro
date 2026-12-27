@@ -34,38 +34,38 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * A state that is shared by all stages of the assembly process in one run and needs to be released at the end.
- * The stages ([assembleModels], [assemblePhone]...) are written here; the cancellation will not be missed without "recognizing the variables" .
+ * A state that is shared by all stages of the assembly process and released at the end.
+ * At each stage ([assembleModels], [assemblePhone]...), record what has been built here; without "recording it in the variable after it is built", it will not be missed if it is canceled in the middle.
  */
 internal class RunAssembly(
     val traces: DetailedTraces,
     // Bypass coroutine during the task (assistant connection status, mute and removal monitoring, status release), canceled when the task ends
     val side: CoroutineScope,
 ) {
-    // Virtual screen, web display, etc.: build it right here and put it away at the end
+    // Virtual screens, web page displays, etc.: Return them immediately after they are built, and put them away together when finishing.
     val resources = ResourceScope()
     val traceTicket = traces.ticket()
-    // Model requests (including call by side) measured in this operation are recorded in the log; costs are always recorded and the details of the assignment are written in the calculation of the price
+    // The measured model requests (including bypass calls) in this run will be recorded in the running record at the end; the cost is always recorded, and when the price is calculated, it will be written in the task details.
     val tally = RunUsageTally(cost = RunCost())
-    // The cell phone side (inline assistant, barrier-free, virtual screen) was only connected to the first launch_app: they were not needed for the task of using web pages and sandboxes only
+    // The phone side (built-in assistant, accessibility, virtual screen) is only connected when launching_app for the first time: tasks that only use web pages and sandboxes do not require them
     var connection: com.wangzan101.ultronpro.cap.phone.shell.ShellBinding? = null
     var watcher: DeviceStateWatcher? = null
-    // Ask / for autonomy: take one at work and change when changing the "autonomy mode"; return at end
+    // Inquiry / Autonomy: Take one copy when starting work, change it when changing to "autonomous mode"; return it when finishing
     var approval: com.wangzan101.ultronpro.settings.RunApproval? = null
     var mute: AudioMute? = null
-    // Leave App at the end of the task (on the mobile phone port); leave it to the built-in assistant when the end of the task is completed
+    // When the task under the model is completed, the destination of each App (on the mobile phone port); at the end, hand it over to the built-in assistant
     var afterTask: com.wangzan101.ultronpro.core.screen.uistate.AfterTaskMarks? = null
     var shellDeath: IBinder.DeathRecipient? = null
     var shellBinder: IBinder? = null
     var record: RunHandle? = null
     var runRecords: RunRecordStore? = null
-    // It's only built when it's first opened; it doesn't have to be closed if it's not built
+    // It will be created only when the URL is opened for the first time; if it has not been created before, there is no need to close it.
     var webStack: WebStack? = null
-    // The current interface (phone / page) is based on the distribution; the source of the picture is changed by it
+    // The current interface (mobile phone/web page) depends on the distributor; the source of the picture-in-picture picture is switched with it.
     var dispatcher: ToolDispatcher? = null
     var mcpEvents: AutoCloseable? = null
     var liveFeed: AutoCloseable? = null
-    // Apply access borders: tools and preview images are shared (build when you connect your mobile phone) and the results of the check are followed when the window is not changed, and previews do not have to ask the window for each frame
+    // Application access boundary: The tool and preview screen share one copy (built when connecting to the mobile port). When the window does not change, the verification result is directly used. The preview does not need to ask the window every frame.
     var accessGuard: com.wangzan101.ultronpro.core.screen.uistate.AppAccessScreenPort? = null
 
     suspend fun previewAllowed(): Boolean {
@@ -80,7 +80,7 @@ internal class RunAssembly(
 
 internal class RunModels(
     val model: ChatModel,
-    // User asks one page on the browser page: the page is lent to the task as the current web tab
+    // The user asked the page on the browser page: Which page is lent to this task as the current web page label?
     val pageLoan: PageLoans.Loan<WebTab>?,
     val light: ChatModel?,
     val decision: DecisionModel?,

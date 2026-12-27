@@ -3,19 +3,19 @@ package com.wangzan101.ultronpro.core.agent
 import com.wangzan101.ultronpro.core.screen.user.UserScreenMessage
 
 /**
- * Can a single operation be used as a "do it" for the drafting of personal skills and App knowledge, recording of experience routes and counting of success,
- * If you want to convert trial skills and App knowledge into formal applications, you only need to ask this question.
+ * Can a single run be considered "accomplished" to learn: drafting personal skills and app knowledge, recording and counting success paths through experience,
+ * The trial skills and app knowledge are only asked about this point.
  *
- * Look at the outcome of the judgment after handing in the answer ([OutcomeJudge]), do not look at the final verification: after handing in the answer ([TaskState.Succeeded]), the outcome is [RunOutcome.Done],
- * There is no return of values that have not matched after one time; if the verification has been run ([TaskState.Succeeded.reviewed]), it must be verified that it has passed - if it has been run but failed, it will still be blocked, if it has not been run, it will not be blocked.
+ * Look at the outcome after submitting the answer ([OutcomeJudge]), not the final verification: submitting the answer ([TaskState.Succeeded]), the ending is [[RunOutcome.Done],
+ * Values not matched after one return; Checking that those who ran ([TaskState.Succeeded.reviewed]) also had to verify passing—they ran but didn't pass and still blocked; if they didn't run, they wouldn't block.
  */
 object LearnGate {
     fun done(end: TaskState, outcome: RunOutcome): Boolean =
         end is TaskState.Succeeded && outcome == RunOutcome.Done && end.unconfirmed.isEmpty() && !end.doubtful
 
     /**
-     * Whether this run is recorded as an experience route: the route is open, completed ([done]), and has a run number (the route is taken from the placed event).
-     * The target is missing from the user screen: it means on the screen, the next time the word line does not match.
+     * This operation was not a memorable route: the route was open, the route was completed ([done]), and the route number was taken from the event where the operation was taken.
+     * Target with the user's screen not remembering: meaning on the screen, following the textual route that won't match next time.
      */
     fun shouldSaveRoute(routesOn: Boolean, end: TaskState, outcome: RunOutcome, runId: String?, goal: String): Boolean =
         routesOn && done(end, outcome) && runId != null && !UserScreenMessage.has(goal)

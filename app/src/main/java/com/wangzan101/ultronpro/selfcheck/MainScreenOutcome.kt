@@ -4,9 +4,9 @@ import com.wangzan101.ultronpro.core.selfcheck.Advice
 import com.wangzan101.ultronpro.core.selfcheck.CheckOutcome
 
 /**
- * The main screen is not disturbed
- * Keystrokes and inputs may fall to the home screen, and the tasks at the top of the home screen will change accordingly. This is a known system limitation: write down the changed nodes truthfully,
- * However, according to the partial support report, the recommendation is the same as that of the virtual screen; it will be considered a failure if it has independent focus and is still passive.
+ * The conclusion of "home screen undisturbed." When the virtual screen does not have its own focus (Android 14 or below, or the system does not provide this mark),
+ * Keys and inputs may fall to the home screen, and the tasks at the top of the main screen change accordingly. This is a known system restriction: write down the changing nodes as they are,
+ * However, according to partial support, it is recommended to use the same item as the virtual screen; Only when you have an independent focus and are passive do you count as failing.
  */
 internal object MainScreenOutcome {
     fun of(changed: List<String>, focusShared: Boolean, who: String): CheckOutcome {

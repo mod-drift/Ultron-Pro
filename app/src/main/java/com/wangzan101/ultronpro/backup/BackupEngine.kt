@@ -48,7 +48,7 @@ class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersio
     BackupException("This backup comes from a newer ULTRON-PRO version ($backupVersionCode; installed version $currentVersionCode); update before importing")
 
 /**
- * The backup exceeds [limitBytes] (the content to be written when exporting, or the ZIP read when importing): the interface indicates that it is the upper limit of size,
+ * Backups exceeding [limitBytes] (content to be written during export or ZIP read during import): the interface indicates the size limit,
  * Instead of treating it as a normal save/import failure.
  */
 class BackupTooLargeException(val limitBytes: Long, detail: String) :
@@ -96,20 +96,20 @@ class BackupEngine(
     private val appVersionCode: Long = 0,
     private val readAppLanguage: () -> String? = { null },
     private val applyAppLanguage: (String?) -> Unit = {},
-    /** Run before exporting and reading any files (the small application library writes WAL back to the main library). If an error occurs, the backup will not be blocked: Leave it to [onHookError] to write it down and export it according to the file on the disk. */
+    /** Export and read any file before running (the small app library writes WAL back to the main library). Errors do not block backup: Leave it to [onHookError] to record and export from the file on the disk. */
     private val beforeExport: () -> Unit = {},
-    /** When importing, all entries are temporarily saved and run before changing files (turn off the connection to the small application library and do not allow it to be opened again until the change is completed). */
+    /** When importing, save all entries and run it before switching files (close the app library connection and do not open it again until the file is replaced). */
     private val beforeReplace: () -> Unit = {},
-    /** [beforeReplace] must be run after running, and run if the replacement is successful or fails halfway (the mini application is restarted; notification monitoring and alarm clock are aligned according to the data on the disk). Errors are ignored. */
+    /** [beforeReplace] After running, you must run; whether the replacement succeeds or fails halfway, you run (reopen the mini-app; Notification monitoring and alarm clocks align with the data on the dial). Ignore errors. */
     private val afterImport: () -> Unit = {},
     /**
-     * After the file is changed, run before [afterImport]: the preferences already opened in the process are still the ones before importing, and let them be reread according to the files on the disk (see [BackupEngine.create]).
-     * Parameters are preferred filenames (without `.xml`): all the files that appear on the import disks before and after import are also deleted by " replace " . Error is ignored.
+     * After replacing the files, run before [afterImport]: the preferences already open in the process are still the ones before importing, and have them reread by the files on the disk (see [BackupEngine.create]).
+     * The parameter is the preferred filename to be reread (without `.xml`): all files that appeared on the drive before and after import are included. If you delete everything with "Replace All," reload the files to be empty. Ignore errors.
      */
     private val reloadPrefs: (Set<String>) -> Unit = {},
-    /** Run after changing the file and importing successfully (note that this process has already restored the backup, see [BackupRestoreGate]). */
+    /** After replacing the file and importing successfully, run it (note that this process has already been restored and backed up, see [BackupRestoreGate]). */
     private val onRestored: (BackupManifest) -> Unit = {},
-    /** [beforeExport] Error (used for logging). */
+    /** [beforeExport] Errors (for logging). */
     private val onHookError: (Throwable) -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -139,8 +139,8 @@ class BackupEngine(
         internal const val PROVIDER_KEYS_ALIAS = "ultronpro-provider-keys"
 
         /**
-         * The entire secret file encrypted with the keystore key (relative to [filesDir]) -> alias. These are not included in Android system backup,
-         * Both `res/xml/data_extraction_rules.xml` and `backup_rules.xml` must be excluded (checked by BackupAliasRegistryTest).
+         * The entire secret file encrypted with a keystore key (relative to [filesDir]) -> alias. These system backups that don't go into Android,
+         * `res/xml/data_extraction_rules.xml`, [`backup_rules.xml` must be excluded (BackupAliasRegistryTest check).
          */
         internal val SECRET_FILES: Map<String, String> = mapOf(
             "settings/net-proxy.bin" to "ultronpro-net-proxy",
@@ -166,8 +166,8 @@ class BackupEngine(
         internal val ENCRYPTED_FILES: Map<String, String> = SECRET_FILES + PlainData.FILES
 
         /**
-         * Each Keystore alias that will be backed up: the entire encrypted file above, provider-keys.json, and project environment variables.
-         * Encrypted shared_prefs values are registered in [BackupPrefs.encryptedKeys]. BackupAliasRegistryTest will fail when new encrypted storage is missing.
+         * Each keystore alias for the backup: the entire encrypted file, provider-keys.json, and project environment variables above.
+         * The encrypted shared_prefs value is registered at [BackupPrefs.encryptedKeys]. BackupAliasRegistryTest fails when new encrypted storage is missing registration.
          */
         internal val FILE_ALIASES: Set<String>
             get() = ENCRYPTED_FILES.values.toSet() + PROVIDER_KEYS_ALIAS + ProjectEnvStore.KEY_ALIAS
@@ -178,7 +178,7 @@ class BackupEngine(
             return BackupEngine(
                 filesDir = app.filesDir,
                 sharedPrefsDir = prefsDir,
-                // The specified (see PlainData) export, import are explicit, other used key keys to the key library
+                // For those stored in plaintext (see PlainData), exporting and importing are plaintext; everything else uses the keystore key as usual
                 cipherFor = PlainData::cipher,
                 appVersionName = com.wangzan101.ultronpro.BuildConfig.VERSION_NAME,
                 appVersionCode = com.wangzan101.ultronpro.BuildConfig.VERSION_CODE.toLong(),
@@ -186,17 +186,17 @@ class BackupEngine(
                 applyAppLanguage = { tag -> com.wangzan101.ultronpro.i18n.AppLanguage.restoreTag(app, tag) },
                 beforeExport = { com.wangzan101.ultronpro.miniapp.MiniApps.get(app).checkpointAll() },
                 beforeReplace = { com.wangzan101.ultronpro.miniapp.MiniApps.get(app).releaseForRestore() },
-                // The system opens up the pre-push process, and changes the file on the disk it does not read itself: any writing later will take the one that was before the import
-                // Write back, cover the newly restored settings. Take it again in a multi-processed way, and the system finds that the files on the disk have changed (the change time or size is not right)
-                // Rereading when the file is deleted without access to the file information is also a change, read as empty) and retrieves the same example that is being used in the process.
-                // One unopened take is only loaded, without prejudice to the rest
+                // The system caches the opened preferences in the process, and if the files on the disk are changed, it will not reread itself. Any subsequent write will restore the previous version
+                // Write everything back and overwrite the settings you just restored. After retrieving again using multi-process mode, the system found that the files on the disk had changed (modification time or size did not match,
+                // If the file is deleted and the file information is not retrieved, it also means it has changed; if reread is empty, then reread will retrieve the same instance currently in use in the process.
+                // If you haven't opened it, it only loads once and doesn't affect anything else
                 reloadPrefs = { names ->
                     @Suppress("DEPRECATION")
                     names.forEach { app.getSharedPreferences(it, android.content.Context.MODE_MULTI_PROCESS) }
                 },
                 afterImport = {
                     com.wangzan101.ultronpro.miniapp.MiniApps.get(app).restored()
-                    // Plan documents and data are back together: the alarm clock is in line for recovery, not the machine
+                    // The schedule files and data were restored together: the alarm clock was scheduled according to the recovery schedule, not the original one on this machine
                     com.wangzan101.ultronpro.task.TriggerRuntime.rearm(app)
                 },
                 onRestored = { manifest -> BackupRestoreGate.markRestored(manifest) },
@@ -221,7 +221,7 @@ class BackupEngine(
      * [BackupManifest.skippedProviderKeys]).
      */
     fun export(openOutput: () -> OutputStream): BackupManifest {
-        // The small application library should not have made the entire App backup unworkable
+        // The small app library wrote back and made a mistake, which should not have caused the entire app backup to fail; export the files from the disk
         runCatching(beforeExport).onFailure(onHookError)
         val entries = mutableListOf<BackupEntryInfo>()
         val decryptedPrefs = mutableMapOf<String, Map<String, String>>()
@@ -316,7 +316,7 @@ class BackupEngine(
         return manifest
     }
 
-    /** Preference file name in shared_prefs on disk (without `.xml`). */
+    /** Preferred filenames in the shared_prefs on the disk (without `.xml`). */
     private fun prefsFileNames(): Set<String> =
         sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }
             ?.mapTo(mutableSetOf()) { it.name.removeSuffix(".xml") }.orEmpty()
@@ -344,7 +344,7 @@ class BackupEngine(
         if (mode == BackupImportMode.UNCONFIRMED && overwritesLocal(manifest, byPath, targets)) {
             throw BackupReplaceRequiredException(BackupImportMode.OVERWRITE_MATCHING)
         }
-        // Import predisposition files: Replace all of them, remove those that are not in the backup, replace them with those that are no longer on the disk, and reread the caches in the process
+        // Import preferred files from the front drive: "Replace All" will delete those not in the backup. After replacement, they are no longer on the disk, so the process's cache must be reread
         val prefsBefore = prefsFileNames()
         val obsolete = if (mode == BackupImportMode.REPLACE_ALL) {
             val retained = targets.values.toSet()
@@ -354,7 +354,7 @@ class BackupEngine(
         // Stage every entry before replacing anything: a corrupt payload or a full
         // disk then fails with the install's existing data untouched.
         val staged = mutableListOf<Pair<File, File>>()
-        // Once you unconnect (start changing files), you must notify the re-opening, and so will the failure of half: small applications align with existing files on the disk
+        // If you release the connection (start switching files), you must notify to restart; if the switch fails halfway, the same app: align the app to the existing file on the disk
         var released = false
         try {
             try {
@@ -412,18 +412,18 @@ class BackupEngine(
         } finally {
             if (released) {
                 runCatching { reloadPrefs(prefsBefore + prefsFileNames()) }
-                // File changed (or partially changed): Reopening does not count as import failure, nor does it cover the error of changing files
+                // If the file has already been replaced (or partially changed): a reopening error does not count as import failure and does not overwrite the error caused by the file change
                 runCatching(afterImport)
             }
         }
-        // The data that is restored on the disk, the process in the process or the one before the import: after recording, only one exit from the interface is left "Close ULTRON-PRO"
+        // The data on the disk is already recovered, and the process is still the same as before importing: after jotting down, the interface only leaves the "Close ULTRON-PRO" exit option
         onRestored(manifest)
         return manifest
     }
 
     /**
-     * Is there any entry in the archive that will overwrite existing files on the local machine with different contents: preference ratio (see [BackupPrefs.wouldOverwrite]),
-     * The rest of the files are compared to the plain text in the backup. If the files are encrypted locally, they are first decrypted with the key of this machine. If they cannot be decrypted or read, it is still considered different.
+     * Is there any entry in the archive that overwrites files that already exist on the machine with different content: preference by value ratio (see [BackupPrefs.wouldOverwrite]),
+     * For other files, follow the plaintext in the backup. For locally encrypted files, first use the machine's key to decrypt them; Not being able to unravel or read is also different.
      */
     private fun overwritesLocal(
         manifest: BackupManifest,
@@ -565,7 +565,7 @@ class BackupEngine(
                 "This backup is format version ${manifest.formatVersion}, this build only understands version ${BackupManifest.CURRENT_FORMAT_VERSION}",
             )
         }
-        // appVersionCode is 0, which means the caller did not provide the current version (the engine in the test), which is no better than
+        // appVersionCode 0 means the caller did not provide the current version (the engine in the test), so it is not compare
         if (appVersionCode > 0 && manifest.appVersionCode > appVersionCode) {
             throw BackupFromNewerAppException(manifest.appVersionCode, appVersionCode)
         }

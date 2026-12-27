@@ -5,10 +5,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The system asks which one is listed when it opens. [clone]: Is it the one from another user (diverse, job profile); it is not seen as null. */
+/** The system lists the item when asking "Which one to open?" [clone]: Is it the one in another user (alternate account, job profile); It cannot be seen as null. */
 data class ChoiceOption(val label: String, val clone: Boolean?)
 
-/** Opens the "Open Which" from the post-App system: [packageName] is the package where the window is asked, and [options] is the option to refer to this App. */
+/** After opening the app, the system pops up "Which one to open": [packageName] is the package where the window is asked, [options] is the option to mention this app. */
 data class LaunchChoice(val packageName: String, val options: List<ChoiceOption>) {
     fun toJson(): JsonObject = buildJsonObject {
         put("package", packageName)
@@ -19,14 +19,14 @@ data class LaunchChoice(val packageName: String, val options: List<ChoiceOption>
 }
 
 /**
- * Recognize "which one": When App was opened, the top was replaced by a window for another system package, and the options in the window mentioned the name of App.
- * When the same App is installed in two users (avatar, work profile), some systems will ask which one to use first; if not, it will be regarded as not open, and the model will be reopened and asked again and again.
+ * Identify "Which one to open": After opening the app, the top window switches to another system package, and the options in the window mention the app's name.
+ * When the same app is installed in two user sets (alternate accounts, work profiles), some systems first ask which one to use; If you don't recognize it, it's considered unopened, and the model will reopen again and again, being asked again and again.
  */
 object LaunchChooser {
     /**
-     * The clickable options mentioned in the window element of the App name [appLabel]; none of them are null (not asking which one to open). Only recognized points:
-     * Description text such as permission boxes will also mention the App name, but its buttons will not have the App name.
-     * [profiles] are the names of several other users of this phone: the one with it in the options is another one, and the one whose name happens to be the App name is the original one.
+     * The window element mentions the clickable option for the App name [appLabel]; None of them are null (not asking which one to open). Only the ones I approve of:
+     * Permission boxes and similar descriptions also mention the app name, but their buttons do not include the app name.
+     * [profiles] is the name of the other users on this phone: the option with it is the other, and the name exactly matches the app's name as the original one.
      */
     fun options(appLabel: String, elements: List<UiElement>, profiles: List<String>): List<ChoiceOption>? {
         val label = key(appLabel)
@@ -37,7 +37,7 @@ object LaunchChooser {
             val name = key(e.name)
             val clone = when {
                 others.any { name.contains(it) } -> true
-                // The two names are exactly the same (differentiated only by corner marks): you can’t tell which one is the original one just by looking at the characters.
+                // The two items have identical names (distinguished only by corner marks): just by looking at the characters, you can't tell which is the original
                 counts.getValue(name) > 1 -> null
                 name == label -> false
                 else -> null
@@ -46,7 +46,7 @@ object LaunchChooser {
         }
     }
 
-    /** [options] The subscripts of the recognized options in [elements] (the order remains unchanged); it is not null to ask which one to open. Used when clicking options. */
+    /** [options] The indices of the selected options in [elements] (in the same order); Not asking which one to open as null. Use when clicking options. */
     fun optionIndices(appLabel: String, elements: List<UiElement>): List<Int>? {
         val label = key(appLabel)
         if (label.isEmpty()) return null
@@ -56,10 +56,10 @@ object LaunchChooser {
     private fun key(s: String) = s.filterNot(Char::isWhitespace).lowercase()
 }
 
-/** A user of this mobile phone (a line of `pm list users`): [id] user number, [name] name (such as avatar, work profile), [running] running. */
+/** A user on this phone (a line of `pm list users`): [id] username, [name] name (such as alternate accounts, work profiles), [running] is running. */
 data class UserProfile(val id: Int, val name: String, val running: Boolean)
 
-/** Read the output of `pm list users`, `pm list packages`. */
+/** Read the output of `pm list users`, [`pm list packages`. */
 object AppProfiles {
     private val USER = Regex("""UserInfo\{(\d+):(.*):[0-9a-fA-F]+\}(\s+running)?""")
     private val PACKAGE = Regex("""^package:([A-Za-z0-9_.]+)\s*$""")
@@ -72,7 +72,7 @@ object AppProfiles {
     fun parsePackages(output: String): Set<String> =
         output.lineSequence().mapNotNull { PACKAGE.find(it.trim())?.groupValues?.get(1) }.toSet()
 
-    /** Each package is also installed in several copies of the user: [others] is the user → the package installed by the user. */
+    /** Each package is also included in which other user packages: [others] is the package that user → that user has installed. */
     fun alsoIn(others: Map<UserProfile, Set<String>>): Map<String, List<String>> {
         val out = linkedMapOf<String, MutableList<String>>()
         for ((user, packages) in others) for (p in packages) out.getOrPut(p) { mutableListOf() } += user.name.ifEmpty { "user ${user.id}" }

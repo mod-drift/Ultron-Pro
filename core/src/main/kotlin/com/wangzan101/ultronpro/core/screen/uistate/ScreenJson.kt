@@ -8,11 +8,11 @@ import kotlinx.serialization.json.put
 
 object ScreenJson {
     /**
-     * The element array of observe; center is replaced with the same 0-999 as the tap coordinates (pixels are only used inside the port); bounds is replaced with size=[width, height] (same grid, saving two redundant corner coordinates); return the array and the number of truncated elements.
-     * The status bits (states, editable, scrollable, focused, secret) are usually carried by the window tree ([UiTreeJson]); when the snapshot does not have a window tree (web page), it is written on the element,
-     * Otherwise, the model cannot tell whether it is checked or not, whether it can be clicked, and which piece can be rolled. The link target href is only available on web pages, so always write it.
-     * Rows that can only be long-pressed (#1242 and above also create entries, with refs in the window tree) are also left in the table, so that the refs in the tree match;
-     * It has no name and cannot be clicked, [UiElement.meaningful] does not count (the number of elements for effect judgment and quality judgment remains unchanged).
+     * an array of elements in observe; center is replaced with the same TAP coordinates as 0–999 (pixels are only used inside the port); Replace bounds with size = [width, height] (same grid, saving two redundant angular coordinates); Returns the array and the number of truncated elements.
+     * The state bits (states, editable, scrollable, focused, secret) are usually carried by the window tree ([UiTreeJson]); When the snapshot has no window tree (web page), write on the element,
+     * Otherwise, the model won't be able to tell whether it's checked, whether it can be clicked, or which part can roll. The link target href is only available on web pages, so it's always written about it.
+     * Rows that can only be long-pressed (#1242 and above, also create entries, and have refs in the window tree) remain inside the table, so the refs in the tree all match;
+     * It has no name and cannot be clicked; [UiElement.meaningful] does not count as it (the number of elements for effect and quality judgments remains unchanged).
      */
     fun elements(s: ScreenSnapshot, maxElements: Int): Pair<JsonArray, Int> {
         val all = s.elements.filter { it.meaningful || it.longClickable }

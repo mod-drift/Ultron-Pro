@@ -7,10 +7,10 @@ import com.wangzan101.ultronpro.core.agent.AttachedPage
 
 /** File record in saved message. Read-only conversation, does not check whether the file can still be opened. */
 class FileLibrary(private val conversations: ConversationStore) {
-    /** Reread each time; the caller can combine ConversationStore.changes to refresh in the background. */
+    /** Reread every time; caller can combine ConversationStore.changes with refresh in the background. */
     fun list(): List<LibraryFile> = snapshot().files
 
-    /** Returns the file that has been read, and marks whether the directory or any conversation failed to read; it can be called again to try again. */
+    /** Returns the file that has been read, and marks the directory or whether any session failed to read; it can be called again to try again. */
     fun snapshot(): FileLibrarySnapshot {
         val recordsSnapshot = conversations.allRecords()
         val result = mutableListOf<LibraryFile>()
@@ -37,7 +37,7 @@ class FileLibrary(private val conversations: ConversationStore) {
                 }
                 files.forEach { file ->
                     val occurrence = SharedFileSource(source, file)
-                    // Empty URI cannot prove that it is the same file; the file name, path and summary are not used to extrapolate identity.
+                    // An empty URI cannot prove that it is the same file; the file name, path, and digest are not used to infer identity.
                     val uri = file.uri.takeIf { it.isNotBlank() }
                     val index = uri?.let { outputsByUri[it] }
                     if (index == null) {
@@ -56,7 +56,7 @@ class FileLibrary(private val conversations: ConversationStore) {
 
 data class FileLibrarySnapshot(val files: List<LibraryFile>, val hasReadFailures: Boolean)
 
-/** turnIndex and steerIndex start from zero; steerIndex is null to represent the first user message of the round. */
+/** turnIndex and steerIndex are zero-based; steerIndex is null to represent the first user message of the round. */
 data class FileSource(
     val conversationId: String,
     val turnIndex: Int,
@@ -69,7 +69,7 @@ data class InputFileSource(val source: FileSource, val sizeLabel: String)
 data class SharedFileSource(val source: FileSource, val file: SharedFile)
 
 sealed interface LibraryFile {
-    /** The same path aggregation of the same conversation; the path may be overwritten, which does not mean that the content is the same each time. */
+    /** Aggregation of the same path within the same conversation; Paths may be overwritten, which does not mean the content is the same every time. */
     data class Input(val path: String, val sources: List<InputFileSource>) : LibraryFile {
         val name: String get() = path.substringAfterLast('/')
         val latestAtMs: Long? get() = sources.mapNotNull { it.source.atMs }.maxOrNull()

@@ -61,7 +61,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** The sidebar "Project" section (when there are items) and "New" on its right. */
+/** The sidebar header "Project" (only appears when there is a project) and the "New" section to its right. */
 @Composable
 internal fun ProjectsHeader(onNewProject: () -> Unit) {
     val c = UltronProTheme.colors
@@ -79,7 +79,7 @@ internal fun ProjectsHeader(onNewProject: () -> Unit) {
     }
 }
 
-/** The collapsible group header of a project in the sidebar: click to expand/collapse, the plus sign on the right to create a new in-project conversation, and long press to open the project operation menu. */
+/** In the sidebar, the collapsible grouping header for a project: tap Expand/Collapse, add a plus sign on the right to create a new project dialogue, and long press to open the project operation menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProjectGroupHeader(
@@ -103,12 +103,12 @@ internal fun ProjectGroupHeader(
                 onClick = onToggle,
             )
             .height(DrawerRowHeight)
-            // Right-hand 4: plus-coloned point by region 32, icon 16, icon by right on right
+            // Leave 4 on the right: plus sign tap area 32, icon 16, the icon right falls exactly on the right line
             .padding(start = DrawerRowInner, end = DrawerRowInner - (ProjectAddTarget - 16.dp) / 2)
             .testTag("project-header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Folders placed in the icon bar, with item names falling on line 2, slightly heavier than the dialogue below, like group headings
+        // Folders are placed in the icon column, and the project name appears on the second line, slightly heavier than the dialog below, like a group title
         Box(Modifier.size(DrawerIconColumn), contentAlignment = Alignment.Center) {
             Icon(UltronProIcons.Folder, null, Modifier.size(16.dp), tint = c.ink)
         }
@@ -116,7 +116,7 @@ internal fun ProjectGroupHeader(
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(project.name, Modifier.weight(1f, fill = false).testTag("project-name"), style = ConversationTitleCurrent, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(UltronProIcons.Chevron, null, Modifier.size(12.dp).rotate(if (collapsed) 0f else 90f), tint = c.ink3)
-            // The bottom one can count when it's spread, only a few pieces are written when it's closed
+            // When unfolded, you can count them at a glance below, but only when you put them away, you can write a few entries
             if (collapsed && count > 0) Text("$count", style = UltronProType.Hint, color = c.ink3, maxLines = 1, softWrap = false)
         }
         Box(
@@ -132,7 +132,7 @@ internal fun ProjectGroupHeader(
 
 private val ProjectAddTarget = 32.dp
 
-/** Input popup window for creating/renaming a project. */
+/** Input popup for the new / rename project. */
 @Composable
 internal fun ProjectNameDialog(
     title: String,
@@ -140,7 +140,7 @@ internal fun ProjectNameDialog(
     confirmTag: String,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
-    /** When creating a new project, state what the project is for in the input box; do not use it when renaming. */
+    /** When creating a new one, say in the input box what the project is for; but when changing the name, it was not used. */
     description: String? = null,
     placeholder: String = stringResource(R.string.drawer_project_name_hint),
 ) {
@@ -148,7 +148,7 @@ internal fun ProjectNameDialog(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val trimmed = value.text.trim()
-    // The long-term name is not available (ProjectStore will refuse), so it is stated here and is disabled, so don't let the window close and nothing happens.
+    // Extra-long names cannot be saved (ProjectStore will reject them). Please explain this in advance and disable saving to prevent nothing from happening after closing the pop-up.
     val tooLong = trimmed.length > ProjectStore.MAX_NAME
     val ok = trimmed.isNotEmpty() && !tooLong
     UltronProDialog(
@@ -181,8 +181,8 @@ internal fun ProjectNameDialog(
 }
 
 /**
- * Project environment variable:One in each line `Name=Value`,The dialogue in the project and their missions, as well as sub-missions, are taken in the sandbox when they are ordered to run.
- * If there is a line that is written incorrectly, it will not be saved. Please indicate which line it is.
+ * Project environment variables: one 'name=value' per line; dialogues within the project, their assigned tasks, and subtasks are all included when running commands in the sandbox.
+ * If a line is incorrectly written, it is omitted, and the line is indicated which one it is.
  */
 @Composable
 internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismiss: () -> Unit) {
@@ -219,7 +219,7 @@ internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismis
     )
 }
 
-/** Confirmation pop-up window for deleting the project: It states that all conversations and shared workspace files in the project will be deleted. */
+/** Delete item confirmation popup: Specify that all conversations and shared workspace files within the project will be deleted. */
 @Composable
 internal fun DeleteProjectDialog(
     project: Project,

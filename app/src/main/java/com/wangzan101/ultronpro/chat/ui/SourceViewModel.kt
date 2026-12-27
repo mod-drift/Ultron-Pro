@@ -14,7 +14,7 @@ data class SourceEntry(
 
 data class SourceUi(val legacyText: String?, val entries: List<SourceEntry>)
 
-/** Restore answer sources from saved running records; retain the last set of screenshots when the old record does not have Sources. */
+/** Restore answer sources from saved run records; Keep the last set of screenshots when old records have no Sources. */
 class SourceViewModel(
     private val store: RunRecordStore,
     private val runId: String?,
@@ -48,7 +48,7 @@ class SourceViewModel(
 }
 
 private fun evidencePlace(place: String, appLabel: (String) -> String): String = when {
-    place.startsWith("Website ") -> place.removePrefix("Website ")
+    place.startsWith("website ") -> place.removePrefix("website ")
     place.startsWith("http://") || place.startsWith("https://") -> runCatching { java.net.URI(place).host }.getOrNull() ?: place
     com.wangzan101.ultronpro.core.tool.PACKAGE_NAME_RE.matches(place) -> appLabel(place)
     else -> place

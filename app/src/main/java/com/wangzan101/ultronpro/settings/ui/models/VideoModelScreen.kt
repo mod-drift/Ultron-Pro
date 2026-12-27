@@ -53,22 +53,22 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import kotlinx.coroutines.CancellationException
 
 /**
- * Settings › Models › Video models: Same as the picture model page. We have received a group of service providers that can generate videos ([VideoProviders.compatible]).
- * The model is selected directly ([VideoBackend.models]), and the selected row is "test-generated" on the right; the previously added video service on this page is in a group that is optional and can be deleted.
- * The time, scale, clarity is determined by ULTRON-PRO, which is not set here, according to the user. The choice that remains is not right for the current provider, and it is not used in the task.
- * Like speech transcription and sound models, they are not in [com.wangzan101.ultronpro.core.model.ModelRole].
+ * Settings › Models › Video Models: Looks the same as the image model page. Among the service providers that can generate videos ([[VideoProviders.compatible]), each team is assembled,
+ * Select the model directly ([VideoBackend.models]), and select the right row with "Trial Generation"; Previously, video services added separately on this page were still grouped together, allowing selection and deletion.
+ * Duration, aspect ratio, and clarity are set by ULTRON-PRO each time according to user preferences and are not set here. If the saved choice doesn't match the current provider, explain the reason, and you won't use it in the task.
+ * Like speech transcription and sound models, it is not in [com.wangzan101.ultronpro.core.model.ModelRole].
  */
 @Composable
 fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDirectoryRequest.Ask) -> Unit = {}) {
     val context = LocalContext.current
     val settings = remember { VideoSettings.get(context) }
-    // The video-maker's own Key page: come in from the directory point or in the page "Can do it, not yet."
+    // For the company that only makes videos (Keling), fill in your own Key page: click in from the directory, or click 'Can do, not yet accepted' on this page
     var keyFor by rememberSaveable { mutableStateOf<String?>(null) }
     val asked by VideoVendorRequest.pending.collectAsState()
     LaunchedEffect(asked) {
         val id = asked ?: return@LaunchedEffect
         VideoVendorRequest.pending.value = null
-        // Check the list and no more Key pages
+        // Once you've taken over this company, just look at the list and don't open the Key page
         val backends = Vendors.all.firstOrNull { it.id == id }?.video.orEmpty()
         if (settings.state.value.services.none { it.backendId in backends }) keyFor = id
     }
@@ -156,16 +156,16 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
     }
 }
 
-/** In the directory, click on a company that only makes videos: the video page opens its Key page. */
+/** In the directory, I clicked on a company that only makes videos: the video page opens its Key page. */
 object VideoVendorRequest {
     val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 }
 
-/** Those who only make videos, have no chat interface, and can be connected separately on the video page (can be used). */
+/** Only making videos, no chat interface, and connecting separately on the video page (Keling). */
 internal fun ownVideoKeyPage(v: Vendor): Boolean =
     v.presets.isEmpty() && v.video.any { VideoBackends.of(it)?.defaultBaseUrl != null }
 
-/** Fill in the Key page of a company that only makes videos: the address is the official one, fill in the Key and save it, save the first model you selected, and return to the video model page. */
+/** For a company that only makes videos, fill in the Key page: The address is the official one from this company. Enter the key and save. After saving it, select the first model and return to the video model page. */
 @Composable
 private fun VideoVendorKeyPage(vendor: Vendor, settings: VideoSettings, onDone: () -> Unit) {
     val c = UltronProTheme.colors
@@ -175,7 +175,7 @@ private fun VideoVendorKeyPage(vendor: Vendor, settings: VideoSettings, onDone: 
     var key by rememberSaveable { mutableStateOf("") }
     Page(vendor.name, onDone) {
         GroupCard(Modifier.padding(top = 8.dp)) {
-            // The address is official, it's just not changed
+            // The address is from this official company, only showing and not allowing changes
             androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(tr(R.string.models_url), style = UltronProType.Body, color = c.ink)
                 Text(url, Modifier.padding(top = 4.dp), fontSize = 13.5.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = c.ink2)

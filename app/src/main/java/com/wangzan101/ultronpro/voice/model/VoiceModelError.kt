@@ -54,12 +54,12 @@ sealed class VoiceModelError(
     class NoSpeechDetected :
         VoiceModelError(VoiceErrorCategory.SYSTEM_UNAVAILABLE, "No speech detected")
 
-    /** The selected (or the one in the support chain) own voice packages are not loaded, file incomplete or are not available in the list; interface hints are "need to download". */
+    /** The selected local voice package (or the one in the backup chain) is not installed, the file is incomplete, or it is no longer in the list; the interface prompts "download required". */
     class PackMissing(val packId: String) :
         VoiceModelError(VoiceErrorCategory.INCOMPLETE_CONFIG, "Voice pack is not installed: $packId")
 
     /**
-     * Local recognition failed (file damage, insufficient memory, timeout, device cannot run, model is released). There is no service provider error in the cause chain ([ModelError]):
+     * Local recognition failed (file corruption, insufficient memory, timeout, device cannot run, model was released). There is no service provider error in the cause chain ([ModelError]):
      * [VoiceFailover.canTryNext] First look at the ModelError in the cause chain. Local failure cannot be regarded as a network error.
      */
     class OnDeviceFailed(detail: String, cause: Throwable? = null) :
@@ -104,7 +104,7 @@ sealed class VoiceModelError(
             else -> Protocol(VoiceErrorCategory.PROTOCOL_ERROR, detailOf(error), error)
         }
 
-        /** The failure of this machine to recognize: the document is not "required to download" and the rest is not available (both in the next box, see [VoiceFailover]). */
+        /** Failure of local recognition: the file is no longer "requires download", and the rest are unavailable on this machine (replace them with the next one, see [VoiceFailover]). */
         fun from(error: OnDeviceSttException, packId: String): VoiceModelError = when (error.kind) {
             OnDeviceSttException.Kind.Missing -> PackMissing(packId)
             OnDeviceSttException.Kind.Corrupt,

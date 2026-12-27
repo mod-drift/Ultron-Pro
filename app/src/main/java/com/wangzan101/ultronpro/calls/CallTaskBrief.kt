@@ -11,10 +11,10 @@ data class CallTaskBrief(
     val questions: List<String> = emptyList(),
     val context: String = "",
     val constraints: String = "",
-    /** What type of thing does this call belong to, [PhoneCallScene.id]; empty = not said. The old record does not have this item, so it will be empty when read. */
+    /** What kind of thing does this phone call belong to, [PhoneCallScene.id]; empty = nothing said. The old record does not have this item, so it will be empty when read. */
     val scene: String = "",
 ) {
-    /** Recognized category; unrecognized old value or empty is null. */
+    /** Recognized category; null for unrecognized old values or empty. */
     val sceneKind: PhoneCallScene? get() = PhoneCallScene.of(scene)
 
     /** Validate before dialing and detach the pending call from any mutable form inputs. */

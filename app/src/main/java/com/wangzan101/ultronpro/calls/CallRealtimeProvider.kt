@@ -16,26 +16,26 @@ interface CallRealtimeSession : AutoCloseable {
     fun setMuted(muted: Boolean): Boolean
     fun sendToolResult(callId: String, result: JsonObject): Boolean = false
     /**
-     * There is a message from a background task: wait until the sentence in hand is finished and the user is not talking before speaking, without interrupting; if it cannot be said, return false (the caller takes another route).
+     * There is a message from the background task: wait until the sentence in hand is finished and the user is not talking before speaking, without interrupting; if it cannot be said, it returns false (the caller takes another route).
      * The received message must be replied to last time [ended]: true when the message is finished; false when interrupted by an interruption or the call ended before it was the turn to speak.
      */
     fun sendNotice(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
     /**
-     * A tip for the model (not what the other person said, nor what he said exactly): After the model reads it, continue speaking in his own words. The convention of queuing and [ended] is the same as [sendNotice].
-     * The protocol returns false when there is no text input that allows the model to reply, and the caller takes another path.
+     * A tip for the model (not what the other person said, nor how it was read): After the model reads it, continue it in his own words. Queuing, the convention of [ended] is the same as [sendNotice].
+     * If the protocol does not allow the model to respond to text input, it returns false, and the caller takes another path.
      */
     fun sendCue(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
 
-    /** Only one hint to the model as background: add context to the context and do not allow it to speak for it; return false when the protocol does not have such input. */
+    /** Just give the model a hint as a background: add context and don't let it speak for it; return false if the protocol does not have such input. */
     fun sendContext(text: String): Boolean = false
 
-    /** Whether the session requires the player to report the real playback progress ([playbackPending]); it is not required for protocols that are generated in real time and do not estimate the playback progress by themselves. */
+    /** Does the session require the player to report the real playback progress ([playbackPending])? It does not require a protocol that is generated in real time and does not estimate the playback progress by itself. */
     val tracksPlayback: Boolean get() = false
 
-    /** Report from the playback end: The sound sent after the latest clearing, there are still [ms] milliseconds that have not been actually played (queued in the bridge queue, pipe or play track). */
+    /** Report from the player: The sound sent after the latest clearing has not been actually played (queued in the bridge queue, pipe or play track) for [ms] milliseconds. */
     fun playbackPending(ms: Long) {}
 
-    /** The next sentence you want to say can be prepared first (synthesize it first, and don’t wait when you say it); the protocol generates the sound by itself and does nothing. */
+    /** The sentence you want to say next can be prepared first (synthesize it first, and don’t wait until you say it); the protocol generates the sound by itself and does nothing. */
     fun prepareSpeech(text: String) {}
 
     /** What the user types is treated as a sentence; returning false is not supported. */
@@ -52,7 +52,7 @@ interface CallRealtimeProvider {
         credentials: VolcRealtimeCredentials,
         systemPrompt: String,
         enablePhoneDtmf: Boolean = false,
-        /** The language used for the phone tool description, the same as [systemPrompt]; null means Chinese. */
+        /** The language used for the phone tool description is the same as [systemPrompt]; null means Chinese. */
         languageTag: String? = null,
     ): CallRealtimeSession
 }

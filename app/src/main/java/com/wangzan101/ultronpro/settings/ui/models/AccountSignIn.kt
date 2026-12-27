@@ -46,13 +46,13 @@ import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import com.wangzan101.ultronpro.ui.openInBrowser
 
-/** The three of the "entry account" groups in the Add Model. ChatGPT logs in another set, xAI, OpenRouter corresponds to [AccountProvider]. */
+/** The three companies in the 'Add Model' group under 'Log in with Account'. ChatGPT has another login system, corresponding to xAI and OpenRouter [AccountProvider]. */
 enum class SignInKind(val account: AccountProvider?, val label: String, val tag: String) {
     ChatGpt(null, "ChatGPT", "chatgpt"),
     Xai(AccountProvider.Xai, "xAI / Grok", "xai"),
     OpenRouter(AccountProvider.OpenRouter, "OpenRouter", "openrouter");
 
-    /** The preset selected for "Replaced API Key" is not available in ChatGPT. */
+    /** Preset selected when "Switch to API Key"; ChatGPT does not have this feature. */
     val keyPreset: String? get() = when (this) {
         ChatGpt -> null
         Xai -> "xAI"
@@ -64,7 +64,7 @@ enum class SignInKind(val account: AccountProvider?, val label: String, val tag:
     }
 }
 
-/** What this company looks like in account login: logged in service provider id (none or logged out is null), logging in, and the reason for failure. */
+/** This company looks like it in account login: logged-in service provider ID (no or logged out to null), logging in, reason for failure. */
 internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean, String?> = when (kind) {
     SignInKind.ChatGpt -> Triple(
         providers.firstOrNull { it.kind == ProviderConfig.Kind.ChatGpt }?.id?.takeIf { chatGptAccount?.signedIn == true },
@@ -83,8 +83,8 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
 }
 
 /**
- * Three of the accounts on the panel.:ChatGPT、xAI / Grok、OpenRouter Lines. Login written "Done",Point in service details;
- * The unlogged points open the panel ([onOpen]) and only start to log in. The login is written "in..." and the progress is shown.
+ * In the "Log in with Account" panel, there are three companies: ChatGPT, xAI / Grok, and OpenRouter, each with one line. For logged-in, write "Logged in" to enter service provider details;
+ * If you haven't logged in, open the help panel ([onOpen]) and start logging in from the panel. If you're logged in, type "Logging in..." and click to check the progress.
  */
 @Composable
 internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit) {
@@ -107,7 +107,7 @@ internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, 
     }
 }
 
-/** The small panel at the bottom of the directory "entry with an account" is only listed for three households that can log in, and a single order opens its login instructions; the login opens the details. */
+/** At the bottom of the directory, click "Log in with Account" to open the small panel: only list the three available stores; click one to open its login instructions; Details of logged-in opens. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AccountsSheet(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit, dismiss: () -> Unit) {
@@ -124,7 +124,7 @@ internal fun AccountsSheet(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openP
     }
 }
 
-/** Login panel actions: start, cancel, switch to API Key (select the default of that company, open the form to fill in the Key), close. */
+/** Login panel actions: start, cancel, switch to API Key (select the preset for the provider, open the form to fill in the key), close. */
 class SignInSheetActions(
     val start: (SignInKind) -> Unit = {},
     val cancel: (SignInKind) -> Unit = {},
@@ -133,8 +133,8 @@ class SignInSheetActions(
 )
 
 /**
- * A panel with an account login. First specify what happens (and risks), then click "continue to login" before starting; in login: xAI displays short code (copying and reopening the confirmation page),
- * The other writings can be cancelled; failure to say why in the panel can be tried again. After success, the page closes the panel and opens the details.
+ * A panel for logging into an account. First, explain what will happen (and the risks), then click "Continue Login" to start; Login: xAI displays a short code (copy and reopen the confirmation page),
+ * Other options like "Completed in browser" can be canceled; If you fail, state the reason in the panel and try again. After success, the page closes the panel and opens the details.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,7 +147,7 @@ internal fun SignInSheet(ui: ModelSetupUi, kind: SignInKind, actions: SignInShee
     }
 }
 
-/** Contents in the panel (without the panel itself, convenient for testing). */
+/** Content inside the panel (without the panel itself, making testing easier). */
 @Composable
 internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignInSheetActions) {
     val (_, running, failure) = ui.signInState(kind)
@@ -155,7 +155,7 @@ internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignIn
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp).testTag("signin-sheet-${kind.tag}")) {
         when {
             code != null -> DeviceCodeBody(ui.accountSignIn, code) { actions.cancel(kind) }
-            // Only once at the same time: this place can't start when the others are logging in
+            // There is only one login at a time: you cannot start here while another player is logging in
             else -> IntroBody(kind, running, failure, busy = !running && (ui.chatGptSignIn == ListState.Running || ui.accountSignIn.running), actions)
         }
     }
@@ -194,7 +194,7 @@ private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy
     }
 }
 
-/** xAI device code: the same short code and validity period as on the browser confirmation page; copy and reopen the confirmation page; you can cancel while waiting. */
+/** xAI device code: same short code and validity period as on the browser confirmation page; Copy and reopen the confirmation page; Cancellation can be done while waiting. */
 @Composable
 private fun DeviceCodeBody(s: AccountSignInUi, code: String, cancel: () -> Unit) {
     val c = UltronProTheme.colors

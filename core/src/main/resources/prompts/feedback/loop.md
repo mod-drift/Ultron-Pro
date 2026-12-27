@@ -1,4 +1,4 @@
-<!-- The source label for the alarm, description and reference to the model is to be recycled from the main. Each entry is to read## "Keys" starts,Here's the original.;{{Name}} By code. -->
+<!-- Reminders given to the model by the main loop、Source tags for descriptions and references。Each article is given accordingly「## Key」Beginning,Here is the original text;{{Name}} Fill in the code。 -->
 
 ## empty_reply
 Your reply was empty. Continue the task with your tools, or reply with your final answer to the user in text.

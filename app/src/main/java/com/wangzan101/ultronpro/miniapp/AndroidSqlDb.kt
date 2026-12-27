@@ -18,11 +18,11 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * [SqlDb] on system SQLite. It’s the same as JdbcSqlDb for JVM testing: only one thread uses this library at the same time.
+ * [SqlDb] on system SQLite. It is the same as JdbcSqlDb for JVM testing: only one thread uses this library at the same time.
  * During the transaction, other threads are waiting (the lock is reentrant, tx nesting and exec/query in the transaction will not get stuck), and the inner tx is directly merged into the outer layer.
  *
  * The read-write library is opened with WAL; the read-only library is opened with OPEN_READONLY (no writing is guaranteed by the connection). Neither build android_metadata
- * (NO_LOCALIZED_COLLATORS) Only small applications of your watch in the library; external keys are the default values for the system SQLite: off.
+ * (NO_LOCALIZED_COLLATORS), there are only the small application's own tables in the library; the foreign key is the default value of system SQLite: off.
  */
 class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     private val lock = ReentrantLock()
@@ -34,8 +34,8 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     )
 
     /**
-     * INSERT/UPDATE/DELETE/REPLACE returns the number of changed rows; otherwise returns 0. Possibly with result rows (PRAGMA, SELECT, VACUUM, WITH...)
-     * Run through the cursor -- the system execSQL gets the results and the lines are wrong.
+     * INSERT/UPDATE/DELETE/REPLACE returns the number of rows changed; otherwise returns 0. Possibly with result rows (PRAGMA, SELECT, VACUUM, WITH...)
+     * After running through the cursor - the system's execSQL will report an error when it encounters the result line.
      */
     override fun exec(sql: String, args: List<Any?>): Int = lock.withLock {
         when (DatabaseUtils.getSqlStatementType(sql)) {
@@ -62,7 +62,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
         try {
             cursor(sql, args, signal).use { c ->
                 val columns = c.columnNames.toList()
-                // getCount goes through the entire result: the total number of rows is calculated, leaving only the first maxRows rows
+                // getCount walks through the entire result: the total number of rows is calculated, leaving only the first maxRows rows
                 val total = c.count
                 val rows = ArrayList<List<Any?>>(minOf(total, maxRows))
                 while (rows.size < maxRows && c.moveToNext()) rows += columns.indices.map { value(c, it) }
@@ -95,8 +95,8 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
             exec("VACUUM INTO ?", listOf(target.absolutePath))
             return@withLock
         }
-        // Anjo SQLite is 3.22, without VACUUM INTO (3.27 from): Write back the repository and copy the file. With the lock, this connection will not write;
-        // The reader keeps them from writing back
+        // SQLite in Android 10 is 3.22, and there is no VACUUM INTO (from 3.27): copy the file after writing it back to the main library. Holding the lock, this connection will not be written;
+        // Do not copy when there is a reader in the way and cannot write everything back (copying will miss the most recent writes)
         val busy = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() && c.getInt(0) != 0 }
         check(!busy) { "the database is busy; try the snapshot again" }
         require(!target.exists() || target.length() == 0L) { "$target already exists" }
@@ -109,7 +109,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
 
     override fun close() = lock.withLock { db.close() }
 
-    /** Cursor with type binding parameters: The system rawQuery only receives string parameters where the tag factory is tied by type. */
+    /** Cursor with type binding parameters: The system's rawQuery only accepts string parameters, which are bound by type one by one in the cursor factory. */
     private fun cursor(sql: String, args: List<Any?>, signal: CancellationSignal?): Cursor =
         db.rawQueryWithFactory({ _, driver, table, query ->
             bind(query, args)
@@ -145,7 +145,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
         /** Timeout thread common to all libraries: CancellationSignal to point cancel() query. */
         val TIMER: Handler by lazy { Handler(HandlerThread("miniapp-sql-timeout").apply { start() }.looper) }
 
-        /** System SQLite has VACUUM INTO (since 3.27). */
+        /** System SQLite does not have VACUUM INTO (since 3.27). */
         val VACUUM_INTO: Boolean by lazy {
             val v = SQLiteDatabase.create(null).use { db ->
                 db.rawQuery("SELECT sqlite_version()", null).use { c -> c.moveToFirst(); c.getString(0) }
@@ -156,7 +156,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     }
 }
 
-/** Open the entrance to the mini application library in the App ([com.wangzan101.ultronpro.core.miniapp.MiniAppStore] uses it). */
+/** Open the entrance to the mini application library in the App (use [com.wangzan101.ultronpro.core.miniapp.MiniAppStore] to use it). */
 object AndroidSqlOpener : SqlOpener {
     override fun open(file: File, readOnly: Boolean): SqlDb = AndroidSqlDb(file, readOnly)
 }

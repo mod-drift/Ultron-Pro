@@ -8,7 +8,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.security.MessageDigest
 
-/** A task handed over by the computer: [state] is empty, which means it has been handed over to the task service and has not been registered yet (it will be available soon). */
+/** A task submitted by the computer: [state] is empty means it has been assigned to the task service and has not yet been registered (it will be available soon). */
 data class RemoteTask(
     val id: String,
     val conversation: String,
@@ -18,13 +18,13 @@ data class RemoteTask(
     val steers: List<RemoteSteer> = emptyList(),
     val runId: String? = null,
     val files: List<TaskFile> = emptyList(),
-    /** Ownership: Which token bit ([RemoteOwnership.NETWORK] or [RemoteOwnership.USB]), not the token itself; never appears in the response. */
+    /** Ownership: Which token slot ([RemoteOwnership.NETWORK] or [[RemoteOwnership.USB]) is not the token itself; Never appears in responses. */
     val owner: String? = null,
 )
 
 data class RemoteTaskPage(val tasks: List<RemoteTask>, val nextBefore: String? = null)
 
-/** Only reports messages appended by the computer; joined means entering the current task context, not successful execution. */
+/** Only reports messages added by the computer; joined means entering the current task context, not execution successful. */
 data class RemoteSteer(val messageId: String, val state: String)
 
 sealed interface StartOutcome {
@@ -33,42 +33,42 @@ sealed interface StartOutcome {
 }
 
 /**
- * The task is attributed to "which token" and not the value of the token: the local area network / private group network and remote gateway share is [NETWORK], which is the same as the one used by the local area network, the private group network /, and the remote gateway
- * The loopback token via USB is [USB]. Changing the token only revokes the access of the old token, and does not hide the tasks that the mobile phone has given to the computer (404 after changing).
- * The two token positions are responsible for their own tasks. The old version records ownership according to the token digest ([of]), and each token bit migrates the digest of the current token when it starts.
+ * Task attribution is determined by "which token slot" it is; if not, the token shared by LAN/private networking and remote gateway is [NETWORK],
+ * The loopback token via USB is [USB]. Changing the token only revokes access to the old token and does not hide tasks assigned to the computer on this phone (after switching, 404).
+ * Each token slot manages its own tasks. In the old version, ownership was recorded by token summary ([of]), and each token bit migrated the summary of the current token at startup.
  */
 object RemoteOwnership {
     const val UNSCOPED = "unscoped"
-    /** USB token bit: Replace a new token every time you turn on the computer, and the task will still be retained. */
+    /** USB token slot: Replace the token every time you start up, and the task remains intact. */
     const val USB = "usb"
-    /** Network token bit: access token shared by LAN, private network and remote gateway; the token replacement task is still retained. */
+    /** Network token slots: access tokens shared by local area networks, private networks, and remote gateways; The token exchange task was still kept. */
     const val NETWORK = "network"
-    /** Legacy attribution value (SHA-256 digest of the token), used for migration only. */
+    /** Legacy attribution (token SHA-256 summary), used only for migration. */
     fun of(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
 
 /**
- * The task portal for connecting to the computer on the App side. [scope] is the unique entry for each authenticated request; both HTTP and MCP must use it.
- * Enable the same computer-access token to read, modify, upload, download or export tasks created by yourself.
+ * The task entry and exit connected to the computer on the App side. [scope] is the unique entry point for each authenticated request; Both HTTP and MCP must use it,
+ * Enable the same computer-access token to read, modify, upload, download, or export tasks you have created.
  */
 interface RemoteTasks {
     val fileAccess: RemoteTaskFiles? get() = null
     fun scope(owner: String): RemoteTasks = this
     fun start(goal: String, conversation: String?, requestId: String? = null, attachments: List<String> = emptyList()): StartOutcome
     fun get(id: String): RemoteTask?
-    /** New first. Reserved for legacy MCP and direct service calls. */
+    /** New ones come first. Reserved for original MCP and direct service calls. */
     fun list(limit: Int): List<RemoteTask>
-    /** Stable cursor page; old implementations that do not support cursors will still work with the original list. */
+    /** Stable cursor pages; Older implementations that do not support cursors can still work as the original list. */
     fun page(limit: Int, before: String? = null): RemoteTaskPage = RemoteTaskPage(list(limit))
-    /** Only called when the task is waiting to answer a question; returns true when handed over to the task. */
+    /** Only called when the task is waiting to answer follow-up questions; Returns true when assigned to a task. */
     fun answer(id: String, text: String): Boolean
-    /** Atomic confirmation message enters the inbox of the current task; it cannot be converted to a new task. Return message number, rejecting null. */
+    /** Atomic confirmation messages enter the inbox of the current task; Cannot convert to a new task. Returns message number, rejected as null. */
     fun steer(id: String, text: String): String?
     fun cancel(id: String): Boolean
 }
 
-/** What the task status says to the computer; only the status of the task itself is read, no other information is recorded. */
+/** Task status refers to computers; Only read the task's own status, no additional notes. */
 object RemoteStatus {
     const val STARTING = "starting"
     const val RUNNING = "running"
@@ -89,7 +89,7 @@ object RemoteStatus {
         is TaskState.Held -> when {
             state.reason.needsYou -> WAITING_ON_PHONE
             state.reason.queued -> QUEUED
-            // Wait for cell phone seats: already in progress, still working
+            // Waiting for the phone seat: already started, still working
             state.reason.waitingSeat -> RUNNING
             else -> PAUSED
         }
@@ -102,7 +102,7 @@ object RemoteStatus {
 
     fun finished(status: String) = status == DONE || status == FAILED || status == CANCELLED
 
-    /** What a task looks like at the moment: status, recent progress description, what to wait for, and results. */
+    /** What a task looks like at this moment: status, recent progress description, what to wait for, result. */
     fun describe(t: RemoteTask): JsonObject = buildJsonObject {
         val s = t.state
         val status = of(s)

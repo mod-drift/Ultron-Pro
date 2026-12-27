@@ -15,15 +15,15 @@ import com.wangzan101.ultronpro.capsule.CapsuleController.Companion.SLIVER_DP
 import com.wangzan101.ultronpro.capsule.CapsuleController.Companion.BAR_DP
 import com.wangzan101.ultronpro.capsule.CapsuleController.Companion.SNAP_MS
 
-// Capacitors: position calculations, drag and paste
-/** The range that can be placed; when [ime] is true, get out of the way of the input method ([at], the default is above the current input method). */
+// Capsule: position calculation, dragging and welting
+/** The range that can be moved; when [ime] is true, get out of the way of the input method ([at], the default is above the current input method). */
 internal fun CapsuleController.area(ime: Boolean = true, at: Int? = imeTop): DockArea? = windowOn?.overlays()?.area()?.let {
     val room = room()
     DockArea.of(it, margin = dp(EDGE_MARGIN_DP), gap = dp(TOP_GAP_DP), room = room)
         .let { a -> if (ime) a.above(at, dp(TOP_GAP_DP), room) else a }
 }
 
-/** The range of the card: let go of the highest input method in this round; when the pinyin candidate line comes out and is withdrawn, the card will not become taller or move up or down. */
+/** The scope of card use: let go of the highest input method in this round; when the Pinyin candidate line comes out and is withdrawn, the card will not become taller or move up or down. */
 internal fun CapsuleController.cardArea(): DockArea? = area(at = cardImeTop)
 
 internal fun CapsuleController.room() = dp(CapsuleShadowRoom.value.toInt())
@@ -31,8 +31,8 @@ internal fun CapsuleController.room() = dp(CapsuleShadowRoom.value.toInt())
 internal fun CapsuleController.isBar() = view?.kind == CapsuleKind.HandedOver
 
 /**
- * The window is set by the place where the note is made: the capsule is on the side of the note, the "you handle" is right in the top, the card is centered and the top is set by the percentage of the note;
- * If it cannot be placed or the input method cover is reached, move it up (the maximum height of the card becomes shorter at the same time). When the card changes height (the card is changed and the content is changed), the window changes accordingly and is placed again, but the top does not move.
+ * Arrange the window according to the position noted down: the capsule is attached to the side noted down, the "You handle it" line is in the center of the top, the cards are centered on the left and right, and the top is placed according to the proportion noted down;
+ * If it cannot be placed or the input method cover is reached, move it up (the maximum height of the card will also become shorter). When the card changes height (the card is changed and the content changes), the window changes accordingly and is placed again, but the top does not move.
  */
 internal fun CapsuleController.place() {
     val w = window ?: return
@@ -45,22 +45,22 @@ internal fun CapsuleController.place() {
         w.place(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, placedY))
         return
     }
-    // The window was empty when the card was spread, and it was parked on the side: one came out when it was closed
+    // When the card is unfolded, the window is empty and stays on the edge: when it is folded, one card will come out at the same place.
     val d = dock
-    // Enter the method to the original position: the capsule and the card are moved to it and then put it back on the ground
+    // Move the input method cover to its original position: move the capsules and cards to it, put it away and return it to its original position.
     val base = area(ime = false) ?: a
     val natural = CapsuleDocking.fitY(CapsuleDocking.y(d.fraction, base, dp(PILL_DP)), base, h)
     placedY = CapsuleDocking.fitY(natural, a, h)
     val side = if (d.side == DockSide.Left) Gravity.LEFT else Gravity.RIGHT
-    // The window is still so big when hidden, the whole block is moved to the screen with only half a circle (see [CapsuleEdge.tuckedOffset]): the window size is the same when changed status.
-    // [tuckPending]: The animation has just finished playing, but the content is still faded. The window has been moved first, and the semicircle will be changed in the next frame.
+    // When hidden, the window is still as big as a small window, but the entire window is moved outside the screen, leaving only a semicircle (see [CapsuleEdge.tuckedOffset]): the window size remains unchanged when changing states.
+    // [tuckPending]: After closing the animation, the content is still faded. The window has been moved over first, and the semicircle will be changed in the next frame.
     val offset = if (edgeHidden || tuckPending) CapsuleEdge.tuckedOffset(d.side, a, room(), dp(BALL_DP - SLIVER_DP))
         else CapsuleDocking.edgeOffset(d.side, a)
     w.place(OverlayPlacement(Gravity.TOP or side, offset, placedY))
 }
 
 /**
- * Arrange the card window: Center the left and right, and press the ratio noted on the top. The maximum height of the card is determined by the screen and input rules. If the content is changed, it will be rearranged, and the window will be resized and repositioned.
+ * Arrange the card window: center left and right, and the upper part according to the proportion noted down. The maximum height of the card is determined by the screen and input rules. If the content is changed, it will be rearranged, and the window will be resized and repositioned.
  * The input method is calculated based on the highest form in this round ([cardArea]): when typing, one extra line of Pinyin candidate lines will be retracted, and the card will not change in height or move up or down.
  * When it is just expanded and the window is still empty, place the cards according to their height (conversation cards are fixed at a fixed height; task cards are taller according to content, and the shortest one is calculated first), and there is no need to move it when the content comes out.
  */
@@ -81,14 +81,14 @@ internal fun CapsuleController.cardFull(base: DockArea): Int =
     CardDocking.maxHeight(windowOn?.overlays()?.area()?.height ?: 0, base, room()) + 2 * room()
 
 /**
- * Where can I drag: The capsule and the whole one can be dragged; the card can only be dragged by pressing the title bar (swiping up and down in the middle is scrolling), and cannot be dragged when the screen is enlarged.
- * You can also press and hold a capsule to speak (that one cannot; it also cannot be used when voice input is set to not be used, long pressing is still a click).
- * Turns off the "long-on-capacitor" and does nothing: it's taken long and cut down (not as a click on a fan) and gives it to [ignoreHold] to swallow.
+ * Where can I drag: Capsules and the whole one can be dragged; cards can only be dragged by pressing the title bar (swiping up and down in the middle is scrolling), and cannot be dragged when the screen is enlarged.
+ * You can also press and hold a capsule to talk (that one doesn't work; it also doesn't work when voice input is set to not be used, long pressing always means a tap).
+ * When "Long press the capsule to speak directly" is turned off, long pressing will do nothing: press and hold to cut it out as shown (not to be regarded as clicking to expand the fan shape), and give it to [ignoreHold] to swallow.
  */
 internal fun CapsuleController.applyDrag() {
     window?.draggable(drag)
     val talkable = canTalk()
-    // Says you can't say that
+    // You can’t talk about it anymore (for example, when the app is handed over to you and the capsule is changed to that one): this paragraph is discarded and not sent - the user has no chance to loosen the selection point.
     if (!talkable && talk.active) talk.abort()
     val hold = when (CapsuleLauncher.longPress(talkable, flags.capsuleHoldToTalk())) {
         CapsuleLongPress.Talk -> talkHold
@@ -99,14 +99,14 @@ internal fun CapsuleController.applyDrag() {
     cardWindow?.draggable(cardDrag, cardHandle.takeIf { !zoomed } ?: Rect())
 }
 
-/** The card reports the position of the title bar. */
+/** The card reports the location of the title bar. */
 internal fun CapsuleController.onHandle(r: Rect) {
     if (r == cardHandle) return
     cardHandle = r
     applyDrag()
 }
 
-/** Slide to the edge after letting go; swing directly over when the animation is turned off. */
+/** After letting go, slide to the edge; when the animation is turned off, swing directly over. */
 internal fun CapsuleController.snapTo(fromX: Int, y: Int, toX: Int) {
     val w = window ?: return
     placedY = y

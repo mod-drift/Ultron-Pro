@@ -6,14 +6,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Read the JSON returned by the model as required (verification conclusions, route matching, memory changes...). Different models have different styles of submission: code blocks, a few sentences before and after,
- * Think of a paragraph before giving it, an object is followed by a description with curly brackets, the key name is cased or written differently. These are uniformly tolerated here;
- * If you really can’t read it, ask again. It’s clear that only JSON([completeParsed]) is required.
+ * Read the JSON (verification conclusion, route matching, memory changes, ......) returned by the model as requested. Different models look different when returned: applying code blocks, adding a few sentences before and after,
+ * Think of a paragraph first, then give it; after an object, follow a curly parenthesis description, and the key name is different in case or case. All of this is tolerated here;
+ * If you really can't read it, ask again, and make sure only JSON([completeParsed]).
  */
 object ModelJson {
     private val lenient = Json { isLenient = true; ignoreUnknownKeys = true }
 
-    /** The first bracket-equipped fragment in the reply that can be read as a JSON object (the brackets in the string do not count); null if not. */
+    /** The first segment in the reply that can be read as a JSON object, bracket-balanced (parentheses in strings do not count); Not null. */
     fun firstObject(text: String): JsonObject? {
         var from = text.indexOf('{')
         while (from >= 0) {
@@ -27,7 +27,7 @@ object ModelJson {
         return null
     }
 
-    /** Starting from { of [start], the position of trimmed }; unbalanced is -1. */
+    /** Starting from { in [start], the position of the trimming }; The uneven balance is -1. */
     private fun balancedEnd(s: String, start: Int): Int {
         var depth = 0
         var inString = false
@@ -51,10 +51,10 @@ object ModelJson {
         return -1
     }
 
-    /** Remove case, underscores, hyphens, and spaces before key name comparison (differences in writing in verdict, Verdict, and final_verdict). */
+    /** Remove capitalization, underscores, hyphens, and spaces (differences in verdict, verdict, final_verdict before key name matching). */
     private fun key(k: String) = k.lowercase().filter { it.isLetterOrDigit() }
 
-    /** Press [names] to search in order (different writing methods will be recognized); if there is no one, it will be null. */
+    /** Find them in order by [names] (different forms can be recognized); None of them are null. */
     fun JsonObject.field(vararg names: String): JsonElement? {
         for (n in names) {
             this[n]?.let { return it }
@@ -64,18 +64,18 @@ object ModelJson {
         return null
     }
 
-    /** A sentence added when I couldn’t read it the first time. */
-    const val JSON_ONLY = "The previous reply does not read JSON. Please output only one JSON object, do not mark the code block, do not want any other text, format system tips."
+    /** A sentence added when I couldn't read it the first time. */
+    const val JSON_ONLY = "Previous reply failed to read JSON. Please output only one JSON object, do not use code block markup, do not use any other text, and format as prompted by the system."
 
     /**
-     * Switch the model and read the reply using [parse]; if you cannot read it, then re-examine the reply and [JSON_ONLY] back. Do not act on null twice.
-     * Model errors (exceptions) are thrown to the caller as usual.
+     * Adjust the model once and use [parse] to read and reply; If you can't read it, just follow that reply and [JSON_ONLY] and ask again. Twice does not act null.
+     * Model errors (exceptions) are still thrown to the caller as usual.
      */
     suspend fun <T : Any> completeParsed(model: ChatModel, system: String, messages: List<Message>, parse: (String) -> T?): T? {
         val first = model.complete(system, messages, emptyList())
         val firstText = first.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
         parse(firstText)?.let { return it }
-        val retry = messages + Message(Role.Assistant, listOf(Part.Text(firstText.ifBlank { "(empty)" })), Author.UltronPro) +
+        val retry = messages + Message(Role.Assistant, listOf(Part.Text(firstText.ifBlank { "(Empty)" })), Author.UltronPro) +
             Message(Role.User, listOf(Part.Text(JSON_ONLY)), Author.UltronPro)
         val second = model.complete(system, retry, emptyList())
         return parse(second.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })

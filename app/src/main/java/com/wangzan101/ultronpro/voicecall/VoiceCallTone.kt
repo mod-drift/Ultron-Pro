@@ -5,7 +5,7 @@ import kotlin.math.sin
 
 /**
  * Turn-on tone: Locally synthesized [FIRST_TONE_HZ]Hz, [SECOND_TONE_HZ]Hz sine each [TONE_MS] milliseconds,
- * Linear fade in and out to avoid popping sounds. Write the playback track directly, without entering the playback queue and not counting the level.
+ * Linear fade to avoid sonic popping. Write the playback track directly, without entering the playback queue and not counting the level.
  */
 object VoiceCallTone {
     const val TONE_MS = 65

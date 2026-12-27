@@ -31,8 +31,8 @@ import kotlin.random.Random
 enum class RelayState { Off, Connecting, Online, Offline, Unauthorized, Incompatible }
 
 /**
- * Only receive MCP and task API requests from paired TLS gateways. The connection can be re-established and the request is never replayed.
- * A maximum of eight requests for one connection; cancellation/disconnection interrupt waiting, but does not claim to undo actions that have been performed.
+ * Only receive MCP and task API requests from paired TLS gateways. Connections can be rebuilt, and requests are never replayed.
+ * Up to eight requests per connection; Cancel/disconnect interrupt waiting without claiming to undo an action that has already been performed.
  */
 class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRequest) -> HttpResponse,
     private val http: OkHttpClient = RelayGateway.http().newBuilder().callTimeout(0, TimeUnit.SECONDS)
@@ -47,7 +47,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
     private var identity: String? = null
     private val networkChanges = Channel<Unit>(Channel.CONFLATED)
 
-    /** When Android network switches, close the old channel, wake up and wait; still do not replay any requests. */
+    /** When switching Android networks, close the old channel to wake up and wait for avoidance; Still do not replay any requests. */
     @Synchronized fun networkChanged() {
         if (identity == null) return
         current?.dispose()
@@ -89,7 +89,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         running?.cancel(); running = null
         current?.dispose(); current = null
         mutable.value = RelayState.Off
-        while (networkChanges.tryReceive().isSuccess) { /* Discards the last connected network event. */ }
+        while (networkChanges.tryReceive().isSuccess) { /* Discard the last network event on the connection. */ }
     }
 
     private inner class Session(parent: CoroutineScope) : WebSocketListener() {
@@ -165,7 +165,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
     }
 
     companion object {
-        /** v3 has more forwarding authorization paths ([RemoteOAuth.owns]) than v2; the old gateway only knows v2 and can still be connected, but the web version of AI cannot be connected. */
+        /** v3 has more forwarding authorization paths than v2 ([RemoteOAuth.owns]); The old gateway only supports v2 and still connects, but the web AI can't connect. */
         const val PROTOCOL = "ultronpro-relay.v3"
         const val PROTOCOL_V2 = "ultronpro-relay.v2"
         const val MAX_BODY = 1_048_576
@@ -173,7 +173,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         private val json = Json { encodeDefaults = false }
         private val REQUEST_HEADERS = setOf("authorization", "origin", "x-ultronpro-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id", "accept-language")
         private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version", "location")
-        /** The caller seen by the gateway: IPv4 address or /64 prefix of IPv6; it is empty when the gateway does not provide it. These callers share a share of cooling. */
+        /** Caller seen by the gateway: IPv4 address or IPv6 /64 prefix; If the gateway does not provide it, it is null; these callers share a share of cooldown. */
         private val CLIENT = Regex("[0-9A-Fa-f.:/]{0,64}")
         private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/") || RemoteOAuth.owns(path)
         private fun validHeaders(headers: Map<String, String>): Boolean = headers.size <= 16 &&

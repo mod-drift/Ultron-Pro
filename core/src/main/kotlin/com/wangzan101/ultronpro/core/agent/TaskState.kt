@@ -3,16 +3,16 @@ package com.wangzan101.ultronpro.core.agent
 import com.wangzan101.ultronpro.core.safety.gate.ConfirmationRequest
 import com.wangzan101.ultronpro.core.safety.verify.AnswerSource
 
-/** Numbered in the order of the first round list (starting from 1); only includes targets that the model has confirmed with evidence. */
+/** Numbered in the order of the first round of lists (starting from 1); Only include targets confirmed by model evidence. */
 data class GoalChecklist(val items: List<String>, val confirmed: Set<Int>, val stale: Boolean)
 
-/** The progress of completing several steps at once without going through the model. Task cards and notifications indicate what is being done accordingly. */
+/** Without using the model, you can see the progress of several steps completed at once, and the task cards and notifications clearly state what you are doing. */
 sealed interface RunProgress {
-    /** Follow the memorized route, currently doing step [step]/[total]. */
+    /** Following the memorized route, I am currently working on step [step]/[[total]. */
     data class Replay(val step: Int, val total: Int) : RunProgress
-    /** Execute [steps] steps (do_steps) given by the model at a time. */
+    /** Execute the [steps] step (do_steps) given by the model at once. */
     data class Batch(val steps: Int) : RunProgress
-    /** The number of tasks/boundary progress reported by the main model with the work; [name] and [boundary] have been written in the user language. */
+    /** The number of tasks reported by the main model with work/boundary progress; [name] and [boundary] are written according to the user's language. */
     data class Task(val name: String, val done: Int?, val total: Int?, val boundary: String?, val goals: GoalChecklist? = null) : RunProgress {
         val display: String get() = listOfNotNull(
             name.ifBlank { null },
@@ -21,25 +21,25 @@ sealed interface RunProgress {
         ).joinToString(" · ")
     }
     /**
-     * Another task is using [app] (name on the interface), stop this step and wait for it to release (the model will be requested when the App is opened, etc.).
-     * Just waiting for another assignment, not for the user: the interface is working, not "you."
+     * Another task is using [app] (the name on the interface); pause this step and wait for it to release (the model is ready when the app opens, etc.).
+     * It's just waiting for other tasks, and the user doesn't need to do anything: the interface still counts as work, not "you need to handle it."
      */
     data class WaitingForApp(val app: String) : RunProgress
 }
 
 sealed interface TaskState {
-    /** Several types of endings: answered, failed, canceled. */
+    /** The final ones are: answered, failed, canceled. */
     sealed interface Terminal : TaskState
-    /** It has not started running yet. */
+    /** It hasn't started running yet. */
     data object Idle : TaskState
     /**
-     * [note] is the most recent sentence of the model. If there is no word, it is the name of the most recently called tool.
-     * [tool] is the tool to be called in this step; if it is empty, it means that this step is still waiting for the model to reply (at this time [note] is still from the previous step).
-     * When [progress] is not empty, this step will be performed in several consecutive steps (playback route, batch execution) without going through the model.
-     * [reason] is the intention written by the model for this call (the reason in the call parameter); if not written, it is null.
-     * [narration] is the model that follows this call (program, not the answer); it is "what" first on the interface, and it is not used again.
-     * [preview] is the visible text of the current model request that has flowed out. It has not yet been confirmed whether it is the final reply or tool progress.
-     * [mcpConnector] is the external MCP connector (name in configuration) being called at the moment; it is only non-null while the call is in progress.
+     * [note] is the model's most recent sentence; if there is no sentence, it is the name of the most recently called tool.
+     * [tool] is the tool to be called at this step; Null means this step is still waiting for model response (at this point, [note] is still the previous step).
+     * [progress] This step during non-empty time is performed several steps without the model (playback route, batch execution).
+     * [reason] is the purpose the model writes to this call (reason in the call parameter); Null when not written.
+     * [narration] is the statement the model writes on this call (progress description, not response); On the interface, "What are you doing" is used first, not [reason].
+     * [preview] is the visible text that has been leaked from the current model request; it has not yet been confirmed whether this is a final response or tool progress.
+     * [mcpConnector] is the external MCP connector currently being called (the name in the configuration); Not empty only during the invocation.
      */
     data class Running(
         val step: Int, val note: String, val tool: String? = null, val progress: RunProgress? = null, val reason: String? = null,
@@ -47,83 +47,83 @@ sealed interface TaskState {
         val preview: String? = null,
         val mcpConnector: String? = null,
     ) : TaskState
-    /** The preconditions of an ability are not met at this moment, stop here and wait (see [GateReason]); Running will resume after the conditions are met or the user clicks continue. */
+    /** If a prerequisite for an ability is not met at this moment, it will stop here and wait (see [GateReason]); Resume Running after conditions are met or when the user clicks continue. */
     data class Held(val reason: GateReason) : TaskState
-    /** When paying [item]/[amount]/[address] are listed separately on the takeover card; use [AgentLoop.resumeAfterTakeover] to return the ending. */
+    /** At the time of payment, [item]/[[amount]/[address] are listed separately on the handover card; Use [AgentLoop.resumeAfterTakeover] to return the ending. */
     data class WaitingTakeover(
         val reason: String, val message: String,
         val item: String? = null, val amount: String? = null, val address: String? = null,
     ) : TaskState
     data class WaitingInput(val prompt: String, val options: List<String>? = null) : TaskState
     /**
-     * Wait for the user to agree to an operation that costs money or the tool declares to ask; answer with [AgentLoop.answerConfirmation], wait until answer, cancel or timeout (press Disagree when timeout).
-     * The [taskWide] card is "all the same in this mission" (see [com.wangzan101.ultronpro.core.action.Risk.taskWide]), otherwise it will be accepted only once.
+     * Waiting for users to agree to pay all at once or to declare the question with tools; Answer with [AgentLoop.answerConfirmation], wait for the answer, cancel, or timeout (press Disagree if timed out).
+     * [taskWide] cards often grant "All types allowed in this mission" (see [com.wangzan101.ultronpro.core.action.Risk.taskWide]), otherwise you can only agree to this one.
      */
     data class WaitingConfirmation(val request: ConfirmationRequest, val taskWide: Boolean = false) : TaskState
     /**
-     * The reply to the model without tool call is [answer] (shown to the user as it is). There are three results for verification:
-     * If [reviewed] is false, nothing has been verified (there are no verifiable values in chats and answers, and there is no verification of the model). At this time, [verified] is also false, and the interface is not marked;
-     * When it has been verified and everything matches, [verified] is true; when it has been verified but failed to be verified, [verified] is false, and [note] is the reason.
-     * [unconfirmed] refers to the items that are still not correct after being returned once (the answer is still handed over, and these items are marked as unconfirmed).
-     * [sources] are the reads found by the code from the evidence ledger that support the answer (the model does not write the basis).
-     * To learn things (experience routes, personal skills, App knowledge), check the judged endings, do not check here, see [LearnGate].
+     * If the model does not have tool calls, the reply is [answer] (shown to the user as-is). There are three results for verification:
+     * [reviewed] is false and nothing has been verified (no verifiable values in chat or answers, nor is the model checked). At this point, [verified] is also false, and the interface is not marked;
+     * If checked and all matches correctly, [verified] is true; If verification is done but not verified, [verified] is false, and [note] is the reason.
+     * [unconfirmed] refers to the parts that still haven't matched after being returned once (the answer is still submitted, but these are marked as unconfirmed).
+     * [sources] refers to the few reads the code finds from the evidence ledger to support the answer (the model does not write the basis).
+     * Learn things (experience route, personal skills, app knowledge) by looking at the outcome you've already judged, not by checking here. See [LearnGate].
      */
     data class Succeeded(
         val answer: String, val verified: Boolean = true, val note: String? = null,
         val sources: List<AnswerSource> = emptyList(), val unconfirmed: List<String> = emptyList(),
         val reviewed: Boolean = true,
     ) : Terminal {
-        /** Checked but failed to verify (marked on the interface and recorded as unverified in the evaluation). */
+        /** Checked but couldn't verify (marked as unverified on the interface, review marked as unverified). */
         val doubtful: Boolean get() = reviewed && !verified
     }
-    /** [kind] is given by the code that generated the failure itself, not guessed from the [reason] text. */
+    /** [kind] is given by the code that generated the failure, not guessed from the [reason] text. */
     data class Failed(val reason: String, val kind: FailKind, val code: FailureCode? = null) : Terminal
     data object Cancelled : Terminal
 }
 
 /**
- * Why stop and wait: It is determined by the ability to give this precondition (the core does not know what it is specifically). [code] is the name of the state event in the running record,
- * [why] is a user-readable (empty) note, and a user can click "go on" when true is available, otherwise the condition is met.
- * [needsYou] is a true that is used by the user to move on the phone to do it (the interface is "you have to deal with" and not just the condition).
- * [ref] is the conversation you want to jump to if you click on this reason (currently it is only used for waiting for a seat: the conversation you are waiting for is on your mobile phone); if not, it will not jump.
+ * Why stop and wait: Determined by the ability to provide this prerequisite (the core does not know exactly what it is). [code] is the name of the state event in the runtime log,
+ * [why] is a description for the user (can be empty). If [resumable] is true, the user can click "Continue"; otherwise, it will automatically resume once the condition is met.
+ * [needsYou] When set to true, the user must perform a task on their phone before proceeding (the interface says "you need to handle," not just waiting for conditions).
+ * [ref] is the conversation you want to jump to because you click this reason (currently only for waiting for a seat: which conversation is waiting for the phone to use); If not, then don't jump.
  */
 data class GateReason(val code: String, val why: String = "", val resumable: Boolean = false, val needsYou: Boolean = false, val ref: String? = null) {
-    /** The first step is to start the process of "continue" and to start the process (in parallel, the dialogue is full and the task is already in place): the turn is to start automatically, and the point "continue" cannot be inserted. */
+    /** If you haven't started yet, you're in the start queue (when parallels are full, and the same dialogue already has a task): it will start automatically when it's your turn. Clicking 'Continue' won't make it skip the queue. */
     val queued: Boolean get() = code == QUEUED
 
-    /** If the mobile phone has been started and is waiting for other tasks (the mobile phone seat is full): it is still counted as working, not queued, and does not require you to handle it; it will automatically continue when it is your turn. */
+    /** Already started, waiting for other tasks to finish using your phone (phone seats are full): still counted as working, not queuing, no need for you to handle; Automatically resume when it's your turn. */
     val waitingSeat: Boolean get() = code == WAITING_SEAT
 
     companion object {
         const val QUEUED = "queued"
         const val WAITING_SEAT = "waiting_seat"
 
-        /** Queuing and waiting to start; [why] is the sentence for the user (for example, there are several tasks ahead). */
+        /** Waiting in line to start; [why] is the sentence shown to users (for example, there are a few tasks ahead of them). */
         fun queued(why: String) = GateReason(QUEUED, why)
 
-        /** Waiting for a mobile phone seat; [why] write who you are waiting for, [ref] is the conversation. */
+        /** Waiting for phone seats; [why] Written about who to wait for, [[ref] is that conversation. */
         fun waitingSeat(why: String, ref: String?) = GateReason(WAITING_SEAT, why, ref = ref)
     }
 }
 
-/** Source of task failure. */
+/** Source of mission failure. */
 enum class FailKind {
-    /** Agent calls end_not_done, truthfully it cannot be done. */
+    /** Agent calls end_not_done, truthfully saying it can't be done. */
     GaveUp,
-    /** An error occurred when the model was called, an exception was returned, or the operation was stopped but no result was given. */
+    /** Model calls fail, return exceptions, or stop operations without giving results. */
     Model,
-    /** Operation protection triggers, safe stop. */
+    /** Operation protection triggers and safely stops. */
     Guard,
     StepLimit,
-    /** The token budget of each task or each service provider is exhausted; no closing request will be sent. */
+    /** The token budget for each task or service provider is exhausted; No more closing requests. */
     TokenLimit,
-    /** The scheduled task ran beyond the maximum running time in the settings and stopped; just like running out of budget, it does not mean that the method is not working. */
+    /** The scheduled task has passed the maximum run time set and stopped; It's like running out of budget—it doesn't mean the method works. */
     TimeLimit,
-    /** The running environment is not satisfactory or there is an error (mobile phone operation assistant, accessibility, no model, virtual screen disconnection, etc.). */
+    /** Operating environment is not meeting requirements or errors occur (such as mobile operation assistant, accessibility, missing model, virtual screen disconnection, etc.). */
     Environment,
     /**
-     * It has been accepted, and the task service or process that executed it disappeared halfway (stopped by the system, the process was killed).
-     * It's not like you're scoring or you're going to run the wrong environment. Agent It's a mistake.;You can't even learn anything, or test your skills.(Only [GaveUp]、[StepLimit] Fine.)。
+     * Accepted, the service or process running its task disappeared midway (stopped by the system, process killed).
+     * Scoring is just as bad as an error in the runtime environment, not the agent's fault; Learning something or trying skills is not considered incomplete (only [GaveUp], [StepLimit] count).
      */
     Interrupted,
 }

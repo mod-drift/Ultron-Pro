@@ -14,10 +14,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * You.com web page search. Free `GET https://api.you.com/v1/agents/search?query=&count=` when there is no key (no account number, 100 per day);
- * When there's a key, go `POST https://ydc-index.io/v1/search`, take X-API-Key. Both sides return to the same type of `{"results":{"web":[…]}}`,
- * Take the description for the abstract, or the first snippets if not. When no one is found, the interface still returns 200, but there is no `web` in `results` (`{"results":{}}`),
- * It's "no result," not a mistake.
+ * You.com Web search. If you don't have a key, use the free 'GET https://api.you.com/v1/agents/search?query=&count=' (No account, 100 times per day);
+ * Move when key is available 'POST [[[0]]], with X-API-Key. Both sides return the same '{"results":{"web":[...]}} ',
+ * The summary is taken as description; if not available, the first snippets are taken. If none are found, the interface still returns 200, but `results` does not contain [`web`([`{"results":{}}`),
+ * This is "no result," not a mistake.
  */
 class YouSearch(
     apiKey: String? = null,

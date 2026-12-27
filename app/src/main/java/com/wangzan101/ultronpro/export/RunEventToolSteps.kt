@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.export
 import com.wangzan101.ultronpro.core.export.ToolStep
 import com.wangzan101.ultronpro.core.run.record.RunEvent
 
-/** Gather the actual things done in the running event into tool steps for export; the final answer (tool=null) does not count as a step. */
+/** Gather what was actually done in the running event into tool steps for export; the final answer (tool=null) does not count as a step. */
 object RunEventToolSteps {
     fun of(events: List<RunEvent>): List<ToolStep> {
         val replies = events.filterIsInstance<RunEvent.ModelReply>()

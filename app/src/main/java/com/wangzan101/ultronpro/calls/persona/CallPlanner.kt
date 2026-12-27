@@ -20,26 +20,26 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** A word of readyness: [whenText] is for the decision-making service, "What does the other person say?" */
+/** A prepared sentence: [whenText] is for the decision-making service to see "when the other party says something." */
 data class PlanLine(val id: String, val whenText: String, val say: String)
 
 /**
- * Preparatory lines and sentence selections for the person making phone calls with tasks.
+ * Preparatory lines and sentence selections for the person making the call.
  *
- * - When dialing [prep], let the thinking model write two JSONs in parallel: the intention and the possible response of the other party after listening to the intention, and the details that may be asked during the entire phone call (resident Q&A);
- * Once written, leave it to the session for synthesis (see [bind]). Before writing is complete, or when it cannot be written, each round is given to the model for imagination.
- * - The other side said ([turn]): "The decision-making service is ready for response, permanent questions, the usual sentence on the card, "just say it" "not about it."
- *   The one that you can pick with "other response" and the one that you can get ready with the probability is ready, or you can put on a line (the other one that you ask) and then you can give it to the model.
- * Decision service time limit [decideTimeoutMs], when it is not selected.
- * - After each sentence, the background predicts another round of possible responses from the other party ([next]) according to the call record.
+ * - When dialing [prep], let the thinking model write two JSONs in parallel: the intention and the possible response of the other party after hearing the intention, and the details that may be asked during the entire phone call (resident Q&A);
+ * Once written, it is handed over to the session for synthesis (see [bind]). Before writing is complete, or when it cannot be written, each round is given to the model for imagination.
+ * - After the other party finishes saying a sentence ([turn]): the decision-making service uses prepared responses, resident Q&A, common sentences on the card, "just respond" and "has nothing to do with this matter" (when focus is on)
+ * Choose one from "Another response"; if the probability is enough ([threshold]), just broadcast the prepared sentence, otherwise add a sentence first (when the other party asks, add the sentence "Think about it") and then give it to the model to think about.
+ * The decision service is limited to [decideTimeoutMs], and it will be deemed unselected when the time limit is reached.
+ * - After each sentence, the background predicts another round of possible responses from the other party based on the call history ([next]).
  *
- * Just say what you say, don’t touch the sound; use the model as written, and the speaking requirements are in the prompt words (see [PersonaPrompt]).
+ * Just say what you say without touching the sound; use the model as written, and the speaking requirements are all in the prompt words (see [PersonaPrompt]).
  */
 class CallPlanner(
     private val cfg: CallPersonaConfig,
     /** The task text (goal, required questions, background, boundary) given to the model. */
     private val task: String,
-    /** This type of things that the other party often asks on the phone (provided by the scene template), if not null. */
+    /** This type of things that the other party often asks on the phone (provided by the scene template) are not null. */
     private val commonAsks: String?,
     private val chat: suspend (system: String, user: String) -> String?,
     private val decide: suspend (state: Map<String, String>, instructions: String, options: Map<String, String>) -> Pair<String, Double>?,
@@ -68,7 +68,7 @@ class CallPlanner(
     private val transcript = java.util.Collections.synchronizedList(mutableListOf<Pair<Boolean, String>>())
     private var nextJob: Job? = null // guarded by this
 
-    /** Start preparing lines in the background when dialing; [close] stop it when the call ends. */
+    /** Line preparation starts in the background when dialing; [close] stops when the call ends. */
     fun start() {
         scope.launch {
             try {
@@ -81,12 +81,12 @@ class CallPlanner(
         }
     }
 
-    /** Write intentions, responses and resident Q&A. If the entire copy has not been written, false is returned, and the call is continued as usual. */
+    /** Write in, responses, and resident Q&A. If the entire copy has not been written, false is returned, and the call is continued as usual. */
     suspend fun prep(): Boolean = coroutineScope {
         val user = buildString {
-            append("Mission: \n").append(task)
+            append("Task: \n").append(task)
             if (commonAsks != null) append("\n\n").append(commonAsks)
-            append("\n\nOwner:\n").append(PersonaPrompt.profile(cfg))
+            append("\n\n Owner information: \n").append(PersonaPrompt.profile(cfg))
         }
         val t0 = System.currentTimeMillis()
         val faqJob = async { ask(PersonaPrompt.FAQ, user) }
@@ -113,7 +113,7 @@ class CallPlanner(
     override fun said(text: String) {
         if (text.isBlank()) return
         transcript += true to text
-        // The response number was prepared for the opening and the arrival
+        // The opening remarks and the response after the introduction have been prepared when dialing.
         if (opening || text == purpose) return
         synchronized(this) {
             nextJob?.cancel()
@@ -127,7 +127,7 @@ class CallPlanner(
         if (opening) {
             opening = false
             val p = purpose ?: return PlannedTurn.Live(okay)
-            val r = timed { decide(mapOf("Recent dialogue" to recent, "He just said," to heard), PersonaPrompt.OPENING_INTRO, PersonaPrompt.OPENING_OPTIONS) }
+            val r = timed { decide(mapOf("Recent conversations" to recent, "The other party just said" to heard), PersonaPrompt.OPENING_INTRO, PersonaPrompt.OPENING_OPTIONS) }
             log("opening choice=${r?.first} p=${r?.second}")
             return if (r != null && r.first == "go" && r.second >= threshold) PlannedTurn.Say(p) else PlannedTurn.Live(okay)
         }
@@ -140,7 +140,7 @@ class CallPlanner(
         if (lastLine() != null) options[REPEAT] = PersonaPrompt.REPEAT
         options[ASK] = PersonaPrompt.ASK
         options[OTHER] = PersonaPrompt.OTHER
-        val r = timed { decide(mapOf("Tasks" to task, "Recent dialogue" to recent, "He just said," to heard), PersonaPrompt.TURN_INTRO, options) }
+        val r = timed { decide(mapOf("Task" to task, "Recent conversations" to recent, "The other party just said" to heard), PersonaPrompt.TURN_INTRO, options) }
         log("turn choice=${r?.first} p=${r?.second}")
         if (r == null || r.second < threshold) return PlannedTurn.Live(okay)
         return when (val id = r.first) {
@@ -151,13 +151,13 @@ class CallPlanner(
         }
     }
 
-    /** The background predicts what the other party will say in the next round and replaces the response in the previous round; the new sentence is synthesized first by the conversation. */
+    /** The background predicts what the other party will say in the next round and replaces the previous round's response; the new sentence is synthesized first by the conversation. */
     private suspend fun next() {
         val known = faq.joinToString("\n") { "- " + it.whenText }
         val user = buildString {
-            append("Mission: \n").append(task)
-            if (known.isNotEmpty()) append("\n\nQuestions and answers ready:\n").append(known)
-            append("\n\nPhone log:\n").append(recent(limit = 20))
+            append("Task: \n").append(task)
+            if (known.isNotEmpty()) append("\n\nPrepared questions and answers: \n").append(known)
+            append("\n\nCall history: \n").append(recent(limit = 20))
         }
         val got = lines(ask(PersonaPrompt.NEXT, user)?.get("replies"), REPLY_PREFIX)
         if (got.isEmpty()) return
@@ -165,13 +165,13 @@ class CallPlanner(
         offer(got.map { it.say })
     }
 
-    /** A true statement we made recently (not counting any red herrings). */
+    /** A true statement we made recently (not counting the words). */
     private fun lastLine(): String? = synchronized(transcript) {
         transcript.lastOrNull { (us, text) -> us && text != thinking && text != okay }?.second
     }
 
     private fun recent(limit: Int = 6): String = synchronized(transcript) {
-        transcript.takeLast(limit).joinToString("\n") { (us, text) -> (if (us) "We're on the side:" else "♪ To the other side:") + text }
+        transcript.takeLast(limit).joinToString("\n") { (us, text) -> (if (us) "Our side:" else "Opponent:") + text }
     }
 
     private suspend fun ask(head: String, user: String): JsonObject? {
@@ -186,13 +186,13 @@ class CallPlanner(
         return parseJson(text)
     }
 
-    /** The decision service is called once within a time limit; null when timeout or error occurs. Its network request does not necessarily respond to cancellation. Start a separate coroutine and wait, and ignore it when the point is reached. */
+    /** The decision service is called once within a time limit; it will be null when timeout or error occurs. Its network request does not necessarily respond to cancellation. Start a separate coroutine and wait, and ignore it when the point is reached. */
     private suspend fun timed(call: suspend () -> Pair<String, Double>?): Pair<String, Double>? {
         val job = scope.async { runCatching { call() }.getOrNull() }
         val r = try {
             withTimeoutOrNull(decideTimeoutMs) { job.await() }
         } catch (e: CancellationException) {
-            // Planner is off (telephone over): When no selection is made; caller is cancelled and thrown out as usual
+            // The planner has been closed (the call ended): when it is not selected; the caller itself is canceled and thrown out as usual
             if (job.isCancelled && currentCoroutineContext().isActive) null else throw e
         }
         if (!job.isCompleted) job.cancel()
@@ -204,9 +204,9 @@ class CallPlanner(
     }
 
     companion object {
-        /** The maximum time you can wait for each prepared line is this long; after the opening, when the other party replies before writing it, just think about it. */
+        /** The maximum amount of time you can wait for preparing each line is this long; after the opening, when the other party responds, you just think about it before you finish it. */
         const val PREP_TIMEOUT_MS = 30_000L
-        /** You can wait this long for sentence selection at most. When the time comes, add a sentence and give it to the model to think about. */
+        /** You can wait this long to select a sentence at most, and when the time comes, add a sentence and let the model think about it. */
         const val DECIDE_TIMEOUT_MS = 2_000L
 
         private const val REPLY_PREFIX = "r_"
@@ -226,7 +226,7 @@ class CallPlanner(
             return runCatching { Json.parseToJsonElement(m.value) as? JsonObject }.getOrNull()
         }
 
-        /** A set of sentences written by the model; the id is prefixed, only letters and numbers are underlined, and duplicates are removed so that they will not collide with fixed options. */
+        /** A set of sentences written by the model; the id is prefixed, only letters and numbers are underlined, and duplication is removed, so that it will not collide with the fixed options. */
         internal fun lines(e: kotlinx.serialization.json.JsonElement?, prefix: String): List<PlanLine> {
             val seen = HashSet<String>()
             return (e as? JsonArray).orEmpty().mapNotNull { x ->

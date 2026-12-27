@@ -109,7 +109,7 @@ enum class UsagePreset(private val labelRes: Int) {
 
     val label: String get() = tr(labelRes)
 
-    /** The corresponding range of this paragraph; [Custom] should give [from]..[to] (local date). */
+    /** The corresponding range of this section; [Custom] Give [from]: [to] (Local date). */
     fun range(from: LocalDate?, to: LocalDate?): UsageRange = when (this) {
         Day -> UsageRange.Last24Hours
         Week -> UsageRange.LastDays(7)
@@ -119,10 +119,10 @@ enum class UsagePreset(private val labelRes: Int) {
     }
 }
 
-/** A row in the model ranking: [share] is the proportion of this row (all service providers, or the selected one). */
+/** In the model ranking, a row [share] represents the proportion of this row (all service providers or the selected one). */
 data class ModelRank(val provider: ProviderUsage, val model: ModelUsage, val share: Double)
 
-/** Small rules for writing text, numbers and charts of Token usage. */
+/** Token usage text, numerical notation, and small chart rules. */
 object UsageCopy {
     val TITLE: String get() = tr(R.string.usage_title)
     val NONE: String get() = tr(R.string.usage_none)
@@ -141,25 +141,14 @@ object UsageCopy {
     val CHANGE_DATES: String get() = tr(R.string.usage_change_dates)
     const val UNIT = "Token"
 
-    /** The number of service providers with their own colours is highest (the number of [UltronProColors.series]s in the theme), while the rest are classified as "others" in the trend figure. */
+    /** The chart shows the most service providers with their own colors (the number of [UltronProColors.series] in the theme), while the rest are classified as "Others" in the trend chart. */
     const val COLORED = 3
 
     /**
-     * Number of tokens: Write down if it is less than ten thousand; press ten thousand or billion upwards, and keep three significant figures (round off, remove the 0 at the end),
-     * For example, 8765, 12,300, 123,000, 1.23 million, 150 million; in traditional Chinese, it is written as 10,000 and 100 million.
+     * Number of tokens: Write for less than 10,000 tokens; Move upward to ten thousand or billion, keep three significant digits (rounded to the nearest zero),
+     * For example, 87.65, 12,300, 123,000, 1.23 million, 150 million; In traditional Chinese, it is written as Ten thousand or billion.
      */
-    fun tokens(n: Long): String {
-        if (n < 10_000) return n.toString()
-        val wan = round3(BigDecimal(n).divide(BigDecimal(10_000)))
-        val locale = uiLocale()
-        if (locale.language == "zh") {
-            val hant = locale.script == "Hant"
-            if (wan < BigDecimal(10_000)) return "${wan.stripTrailingZeros().toPlainString()} ${if (hant) "Man" else "Thousand"}"
-            val yi = round3(BigDecimal(n).divide(BigDecimal(100_000_000)))
-            return "${yi.stripTrailingZeros().toPlainString()} ${if (hant) "Billion." else "Billiones."}"
-        }
-        return formatMetricTokens(n, ::round3)
-    }
+    fun tokens(n: Long): String = formatMetricTokens(n, ::round3)
 
     /** Chat usage shares the same K/M/B units in every language. Round only for display. */
     fun compactTokens(n: Long): String =
@@ -185,12 +174,12 @@ object UsageCopy {
         RoundingMode.HALF_UP,
     )
 
-    /** Sets the value of the line on the first page: the sum of close to 7 days, with no writing "not yet " . */
+    /** Set the value for the first page line: total of the past 7 days; if not, write "Not yet". */
     fun settingsValue(weekTokens: Long): String = if (weekTokens <= 0) NONE else tr(R.string.usage_last_7d, tokens(weekTokens))
 
     fun calls(n: Long) = trPlural(R.plurals.times, n.toInt())
 
-    /** Ratio: 1%, but not 0, write "<1%". */
+    /** Percentage: If less than 1% but not 0, write "<1%". */
     fun percent(share: Double): String {
         if (share > 0 && share < 0.01) return "<1%"
         return "${(share * 100).roundToInt()}%"
@@ -206,12 +195,12 @@ object UsageCopy {
         UsageStep.Week -> tr(R.string.usage_weekly)
     }
 
-    /** Local date: Do not write the year of this year. */
+    /** Local date: the year not written this year. */
     fun date(d: LocalDate, today: LocalDate): String =
         if (d.year == today.year) tr(R.string.date_month_day, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
         else tr(R.string.date_year_month_day, d.year, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
 
-    /** Select the line below the range and write out the actual days. */
+    /** Select the line below for the range and specify which days it actually is. */
     fun rangeText(range: UsageRange, today: LocalDate): String = when (range) {
         UsageRange.Last24Hours -> tr(R.string.usage_past_24h)
         is UsageRange.LastDays -> tr(R.string.usage_until_today, date(UsageQuery.days(range, today).first, today))
@@ -220,7 +209,7 @@ object UsageCopy {
         }
     }
 
-    /** The following is the graph of trend: "18:00" in hourly terms (the graph "now" at this point) and "10/27" in day and week terms (the graph "Today"). */
+    /** The scale below the trend chart is written as "18:00" by hour (the current square is "now"), and by day or week is "10/27" (today is written as "today"). */
     fun axis(b: UsageBucket, step: UsageStep, today: LocalDate, last: Boolean = false): String = when {
         step == UsageStep.Hour && last -> tr(R.string.usage_now)
         step == UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
@@ -228,7 +217,7 @@ object UsageCopy {
         else -> "${b.start.monthValue}/${b.start.dayOfMonth}"
     }
 
-    /** What period of time is indicated when clicking on a pillar. */
+    /** When you hit a pillar, you mean which period. */
     fun period(b: UsageBucket, step: UsageStep, today: LocalDate): String = when (step) {
         UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
         UsageStep.Day -> date(b.start.toLocalDate(), today)
@@ -239,10 +228,10 @@ object UsageCopy {
         }
     }
 
-    /** The service provider uses the first colour in the chart; the null is after the [COLORED] family (grey, trend figure is "other"). */
+    /** Which color does this service provider use in the chart? The ones listed after [COLORED] are null (gray, classified as "Other" in trend charts). */
     fun colorSlot(p: ProviderUsage): Int? = p.order.takeIf { it < COLORED }
 
-    /** The top of the grid line: no less than [max] of 1, 2, 4, 6, 8 times the power of 10, and the scale at half of it is also an integer. */
+    /** Top of the gridline: not less than the power of 1, 2, 4, 6, 8 by 10 of [max], and the scale at the halfway point is also an integer. */
     fun niceMax(max: Long): Long {
         if (max <= 0) return 1
         var scale = 1L
@@ -250,7 +239,7 @@ object UsageCopy {
         return listOf(1L, 2L, 4L, 6L, 8L, 10L).map { it * scale }.first { it >= max }
     }
 
-    /** Ranking by model: If you select a service provider, only this one will be listed, not all service providers; by token, from most to least, the proportion will be based on the total of this row. */
+    /** Ranking by model: select only this service provider, not all providers; Tokens are listed from most to fewest by proportion, with the total proportion in this row. */
     fun modelRanking(report: UsageReport, providerId: String?): List<ModelRank> {
         val from = providerId?.let { id -> listOfNotNull(report.provider(id)) } ?: report.providers
         val rows = from.flatMap { p -> p.models.map { p to it } }
@@ -261,15 +250,15 @@ object UsageCopy {
 }
 
 /**
- * Settings › Token usage. Select a time and view the total usage and three graphs: usage trend (stacked by service provider),
- * Ranking by service provider (click on one to select, then click to cancel), ranking by model (service providers can be switched). The selected service provider only affects which one is highlighted in the picture and which one is listed in the model.
- *Total usage is always total. Every time an entry is made in the ledger ([UsageLedger.version]), the statistics are recalculated; the local time zone is converted during statistics.
- * The balance of the current main model can be viewed in the usage panel of the conversation.
+ * Set › Token usage. Select the time and view total usage along with three charts: usage trend (stacked by service provider),
+ * Ranked by service provider (select one, then click cancel), by model (can switch providers). The selected service provider only affects which provider is highlighted in the diagram and which is listed in the model.
+ * Total usage is always the whole. The ledger recounts each entry ([UsageLedger.version]); Local time zone is converted during statistics.
+ * The balance of the current main model can be checked in the usage panel of the conversation.
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     var preset by rememberSaveable { mutableStateOf(UsagePreset.Week) }
-    // Two head of custom range stored on the chronology day (type of rememberSaveable to save)
+    // Both ends of the custom range, save as the epoch day (rememberSaveable, type that can be stored)
     var customFrom by rememberSaveable { mutableStateOf<Long?>(null) }
     var customTo by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -280,11 +269,11 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val report by produceState<UsageReport?>(null, version, range, live) {
         value = withContext(Dispatchers.Default) {
-            // The service provider is connected to the connection, the color is fixed in this order
+            // The connected service provider is sent in according to the order of connection, and the color scheme is fixed accordingly
             UsageQuery.report(ledger.snapshot(), range, Instant.now(), zone, live.associate { it.id to it.name })
         }
     }
-    // The selected service provider is out of use in this section, and they return it all
+    // If the selected service provider after changing the time is not used in this segment, all will be returned
     LaunchedEffect(report) {
         val r = report ?: return@LaunchedEffect
         if (selected?.let(r::provider) == null) selected = null
@@ -313,9 +302,9 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
 }
 
 /**
- * Usage page without status for easy testing. [report] is null to indicate that historical usage is still being counted.
- * [onPreset] selects the date of the caller when it is received; the date is already customised as "changed" ([onPickCustom]).
- * [selected] is the selected service provider (null means all), click the ranking or capsule to change it through [onSelect].
+ * Usage page without status for easy testing. [report] means that historical usage is still being counted.
+ * [onPreset] When [UsagePreset.Custom] is received, the caller opens date selection; The custom time point "Change Date" is also enabled ([onPickCustom]).
+ * [selected] is the selected service provider (null means all), and the click ranking or capsule has been modified by [onSelect].
  */
 @Composable
 fun UsageContent(
@@ -401,7 +390,7 @@ fun UsageContent(
 
 private fun seriesColor(c: UltronProColors, p: ProviderUsage): Color = UsageCopy.colorSlot(p)?.let { c.series.getOrNull(it) } ?: c.seriesOther
 
-/** Total usage card: The big words are input plus output, and the bottom row is input, output, cache hits, and call times. */
+/** Total usage card: Large text indicates input plus output, with a row below showing input, output, cache hits, and call counts. */
 @Composable
 private fun TotalsCard(t: UsageTotals) {
     val c = UltronProTheme.colors
@@ -438,7 +427,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** A card with a picture: a title on the left and a small text on the right. */
+/** A card with a picture: title on the left, small text on the right. */
 @Composable
 private fun ChartCard(title: String, hint: String, content: @Composable () -> Unit) {
     val c = UltronProTheme.colors
@@ -455,7 +444,7 @@ private fun ChartCard(title: String, hint: String, content: @Composable () -> Un
 
 private val CardTitle = UltronProType.Value.copy(fontWeight = FontWeight.SemiBold)
 
-/** When there is no usage: a centered instruction card. */
+/** When no amount is used: a centered instruction card. */
 @Composable
 private fun EmptyCard() {
     val c = UltronProTheme.colors
@@ -472,8 +461,8 @@ private fun EmptyCard() {
 }
 
 /**
- * Ranking row: name, horizontal bar (the color is that of the service provider), usage and proportion. When [dim] is used, the entire line becomes lighter (another service provider is selected), when [bold] is used, the name is bolded (when another service provider is selected);
- * Use secondary text color for [muted] names (deleted service provider).
+ * The ranking line: name, bar (color for service provider), usage, and percentage. [dim] makes the entire line fade (another service provider is selected), [bold] bolds the name (selected);
+ * The name [muted] is in auxiliary text color (for deleted service providers).
  */
 @Composable
 private fun RankRow(
@@ -518,7 +507,7 @@ private val RankMono = UltronProType.Hint.copy(fontWeight = FontWeight.Medium, f
 private val RankValue = UltronProType.Caption
 private val RankShare = UltronProType.Micro
 
-/** Switch the capsules of the service provider: emphasis on the colour base when selecting; the name of [deleted] fades and the name "(deleted)" is later written. */
+/** Switch service provider's capsules: select the emphasized color solid base; [deleted] The name fades and ends with "(deleted)". */
 @Composable
 private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, deleted: Boolean = false, tag: String) {
     val c = UltronProTheme.colors
@@ -542,13 +531,13 @@ private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, dele
 
 private val ChipText = UltronProType.Body.copy(fontWeight = FontWeight.Medium)
 
-/** The trend figure is a section for service providers with their own colours ([slot] is a colour serial number) and the rest is synthesized as "others" ([slot] is null). */
+/** A segment in the trend chart: each service provider has its own color ([slot] is the color number), the rest are combined into "Other" ([slot] is null). */
 private data class StackPart(val slot: Int?, val tokens: Long)
 
 /**
- * (b) Volume trend: each column is stacked by the service provider (the coloured is below, the "other" is above), with 2dp between the sections, columns and columns, with a round corner of 4dp on each column top.
- * Leave a column on the right to write the scale of the two dotted grids (the top and half of the integer). Click one to write the total of this grid and the consumption of each household at the top, and click again to close it;
- * When choosing a service provider, the price of other providers is reduced to a quarter.
+ * Usage trend: Each column is stacked according to the service provider (colored ones at the bottom, "Others" at the top), leaving 2dp between segments and columns, and 4dp rounded corners at the top of each column.
+ * Leave a column on the right side with two dashed grids (the sum of the top and half of the integers). Tap one to write the total for this box and the amount used by each family above, then tap again to fold;
+ * When I chose a service provider, the segments from other companies were as weak as a quarter.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -561,7 +550,7 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
     val colored = report.providers.filter { UsageCopy.colorSlot(it) != null }.sortedBy { it.order }
     val hasOthers = report.providers.any { UsageCopy.colorSlot(it) == null && it.totals.tokens > 0 }
     val selectedSlot = selected?.let(byId::get)?.let { UsageCopy.colorSlot(it) ?: -1 }
-    // Bottom up: coloured in order, "others" at the top
+    // From bottom to top: colored items are listed in order, with 'Others' at the top
     val slots: List<Int?> = colored.map(UsageCopy::colorSlot) + if (hasOthers) listOf(null) else emptyList()
     val stacks = series.map { b ->
         val bySlot = b.byProvider.entries.groupBy { byId[it.key]?.let(UsageCopy::colorSlot) }
@@ -623,7 +612,7 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
                 }
             }
         }
-        // Grid tics written in the column on the right
+        // Grid scales are written in the column on the right
         GridLabel(UsageCopy.tokens(nice), Modifier.align(Alignment.TopEnd).offset(y = (-7).dp))
         GridLabel(UsageCopy.tokens(nice / 2), Modifier.align(Alignment.CenterEnd).offset(y = (-7).dp))
         tapped?.let { i -> TrendTip(series[i], report, i, gutter, today) }
@@ -657,7 +646,7 @@ private fun GridLabel(text: String, modifier: Modifier) {
 
 private val GridText = UltronProType.Micro
 
-/** Instructions when clicking on a pillar: Which period of time, total, each service provider below has one line (from most to least); face that pillar horizontally, and do not show the left and right sides of the picture. */
+/** Explanation for clicking a pillar: For which period, total, each service provider below has one line (from most to least in usage); Horizontally facing that pillar, without showing the left or right sides of the picture. */
 @Composable
 private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp, today: LocalDate) {
     val c = UltronProTheme.colors
@@ -688,11 +677,11 @@ private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp
 private val TipShape = UltronProShapes.Tile
 private val TipText = UltronProType.Micro
 
-/** Custom range date selection: You can only select the days from which the ledger is still available (the most recent [UsageLedger.KEEP_DAYS] days) to today. You can view both ends by selecting both. */
+/** Date selection for custom range: only select days still in the ledger (the most recent [UsageLedger.KEEP_DAYS] days) up to today; you must select both ends to view them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UsageRangePicker(today: LocalDate, from: LocalDate?, to: LocalDate?, onPicked: (LocalDate, LocalDate) -> Unit, onDismiss: () -> Unit) {
-    // Date Selector Date is the number of milliseconds of UTC point zero
+    // The date picker's date is the number of milliseconds at UTC zero
     fun millis(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
     val earliest = today.minusDays(UsageLedger.KEEP_DAYS.toLong())

@@ -394,8 +394,8 @@ internal object ToolSchema {
                     continue
                 }
             }
-            // Writing the whole paragraph by UTF-8 until the next %: Encoding by Character will break the proxy.
-            // write(ByteArray, Int, Int) instead of writeBytes: the latter is only available in API 33, and NoSuchMethodError will occur on minSdk 29
+            // Write the entire segment in UTF-8 up to the next %: per-character encoding breaks the proxy pair.
+            // write(ByteArray, Int, Int) instead of writeBytes: the latter only appears in API 33, and minSdk 29 will cause NoSuchMethodError
             val end = segment.indexOf('%', i + 1).let { if (it < 0) segment.length else it }
             val chunk = segment.substring(i, end).toByteArray(Charsets.UTF_8)
             bytes.write(chunk, 0, chunk.size)

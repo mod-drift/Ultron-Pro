@@ -45,20 +45,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The current appearance of the panel (Compose state, only changed in the main thread). */
+/** The current appearance in the panel (Compose state, only changed in the main thread). */
 internal class AssistantUi {
-    /** This screen has been captured and organized; if it is not captured (the front desk is ULTRON-PRO and the App cannot be recognized), it is null. */
+    /** This screen is captured and organized; No screenshot (front end is ULTRON-PRO, app not recognized) is null. */
     class Screen(val shot: CapturedScreen, val thumb: ImageBitmap?)
 
     var draft by mutableStateOf("")
-    /** Still waiting for the interface structure and screenshots to be sent from the system, or sorting them out. */
+    /** Still waiting for the system to submit the interface structure and screenshots, or organizing them. */
     var collecting by mutableStateOf(false)
     var screen by mutableStateOf<Screen?>(null)
-    /** The user ordered "without this screen". */
+    /** The user clicked "Do not attach this screen." */
     var attach by mutableStateOf(true)
-    /** The App on this screen is in the banned list: package name and name, waiting for the user to release it on the panel. */
+    /** On this screen, apps are on the banlist list: package name and name, waiting for users to clear the screen for approval. */
     var shareBlocked by mutableStateOf<Pair<String, String>?>(null)
-    /** A prompt on the panel (I didn’t hear it clearly, the voice can’t be used...); [noteOpensUltronPro] Click it to open ULTRON-PRO. */
+    /** A prompt on the panel (not clearly heard, voice ......); [noteOpensULTRON-PRO] When clicked, it opened ULTRON-PRO. */
     var note by mutableStateOf<String?>(null)
     var noteOpensUltronPro by mutableStateOf(false)
 
@@ -74,10 +74,10 @@ internal class AssistantUi {
 }
 
 /**
- * When ULTRON-PRO is the default digital assistant, the user long presses the power button/home button and swipes from the bottom corner of the screen to call: Draw a small panel in the window provided by the system to the assistant
- * (Do not "show the upper layers of other applications" or "suspendant capsules"") and put the front-office structure and screens of the system into "[AssistScreen]" ([AssistScreen]) and then put them on the screen
- * The user says a sentence (press and hold to speak, click dictation, the same set as the capsule [CapsuleTalk]) or type, and it is sent to ULTRON-PRO: it goes the same way as double-clicking the capsule to send the screen ([handIn]).
- * After sending, the panel is retracted, and the answers can be seen in capsule cards and conversations.
+ * ULTRON-PRO is the default digital assistant when the user long-presses the power button / home screen button and slids up from the bottom corner of the screen to bring it up: the system draws a small panel in the assistant's window
+ * (Do not "display it on top of other apps," nor rely on floating capsules), accept the frontend interface structure and screenshots handed over by the system and organize them into "this screen" ([AssistScreen]),
+ * The user says a sentence (hold speech, tap dictation, and use the same set of [[CapsuleTalk]) or type to send to ULTRON-PRO: the same path as double-tapping the capsule to send the screen ([handIn]).
+ * After sending out, the panel is closed, and answers are read in the capsule card and dialogue.
  */
 class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     private val app get() = context.applicationContext as UltronProApp
@@ -85,10 +85,10 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     internal val ui = AssistantUi()
     internal val talk by lazy { CapsuleTalk(context, { app.voice }, scope, ::spoken) }
-    /** This time, you click to start dictation (after speaking, the word enters the input box); press and release to send directly. */
+    /** This time, I clicked to start dictation (after speaking, the words entered the input box); Press and hold the speak, release directly. */
     private var tapMode = false
 
-    /** What the system handed over when calling out this time; [round] Add one each time it is called out, and the last result that was late does not count. */
+    /** This time, when he called out, the system handed over something; [round] Each time you call out, add one; the result of the previous late call does not count. */
     private var round = 0
     private val states = ArrayList<AssistState>()
     private var expected = -1
@@ -102,7 +102,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
     override fun onCreate() {
         super.onCreate()
         owners.start()
-        // Content is assigned by system bar and input method (imePadding for the board)
+        // Content is assigned according to the system bar and input method (see imePadding in the panel)
         window?.window?.let {
             WindowCompat.setDecorFitsSystemWindows(it, false)
             it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -141,7 +141,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         wantsScreenshot = showFlags and SHOW_WITH_SCREENSHOT != 0
         ui.reset(collecting = wantsAssist || wantsScreenshot)
         waiting?.cancel()
-        // The system didn't deliver everything
+        // The system didn't hand over everything (users disabled "Use text on screen" in the system, etc.), nor did they keep waiting
         if (ui.collecting) waiting = scope.launch {
             delay(WAIT_MS)
             build()
@@ -166,7 +166,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         if (assistDone && shotDone) build()
     }
 
-    /** The handed-in stuff is organized into this screen (in the background) and put into the panel. Only sort it out once. */
+    /** Organize the submitted items into this screen (in the background), then put them into the panel. Organize it once. */
     private fun build() {
         if (building != null || !ui.collecting) return
         waiting?.cancel()
@@ -188,15 +188,15 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         }
     }
 
-    /** The panel "only allow sharing" "to remove the ban list": the same option as the one for the capsule screen-stopping time. */
+    /** On the panel, "Screen sharing only" and "Remove from banlist" are the same choices as the one popping up during capsule screenshots. */
     private fun allowShare(choice: Int) {
         val (pkg, _) = ui.shareBlocked ?: return
         if (runCatching { applyShareChoice(choice, pkg, app.appAccess) }.getOrDefault(false)) ui.shareBlocked = null
     }
 
     /**
-     * Send: wait until this screen is sorted out (use the one that has already arrived while you are still waiting for the system), and then attach it after it is released; no words or screen will be sent.
-     * The panel remains during teaching (prompt given by [handIn]).
+     * Release: Wait until this screen is tidied up (while still waiting for the system, use the already arrived one), then attach it after it is released; No text, no screen, no posting.
+     * Keep the panel during teaching (hint provided by [handIn].
      */
     private fun send(spoken: String?) {
         val words = (spoken ?: ui.draft).trim()
@@ -235,7 +235,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         }
     }
 
-    /** Finished speaking: Click the dictated word to enter the input box, press and hold to speak directly; if you don’t hear clearly or make an error, the panel will say something (the saying is the same as the capsule). */
+    /** After speaking: tap the dictation text into the input box, hold and send it directly; If you don't hear clearly or make an error, say a message on the panel (the same way as the capsule). */
     private fun spoken(drop: CapsuleVoice.Drop, state: HoldToTalk.State) {
         val tapped = tapMode
         tapMode = false
@@ -260,7 +260,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         ui.noteOpensUltronPro = opensUltronPro
     }
 
-    /** Open ULTRON-PRO (recording permissions and voice settings are processed there), and the panel is retracted. */
+    /** Open ULTRON-PRO (recording permissions and voice settings are handled there), and the panel is closed. */
     private fun openUltronPro() {
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -283,7 +283,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
 
     private companion object {
         const val TAG = "UltronProAssistant"
-        /** It can take up to this long to wait for the system to submit the interface structure and screenshots. */
+        /** Waiting for the system to submit the interface structure and screenshots would take at most this time. */
         const val WAIT_MS = 2_500L
     }
 }

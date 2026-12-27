@@ -18,14 +18,14 @@ object TaskReportExport {
         Markdown("md", "text/markdown"), Word("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), Text("txt", "text/plain")
     }
 
-    // The model occasionally leaves spaces before the bold end. Only the display mark is modified, and the answer text or original record is not changed.
+    // The model occasionally leaves a space before the bold terminator. Only the display mark is corrected, the answer text or the original record is not changed.
     fun displayMarkdown(answer: String, goal: String = ""): String {
         var fence: String? = null
         val important = buildList {
-            if (Regex("♪ The money is on the table ♪", RegexOption.IGNORE_CASE).containsMatchIn(goal))
-                add("[¥¥$KKK2KT?\\dKT [\\d,.] *(?$)?\\KKKKKd[\\d,.] *K\\s?(?: yuan)")
-            if (Regex("The time frame is set for the trip to the hotel to arrive at the airport", RegexOption.IGNORE_CASE).containsMatchIn(goal))
-                add("(((((: : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : : ? : : ? : : : ? ? ? | | | | | T 15 15 15 15 15 | 15 | | | | | K K ? ? T T ? ? ? ? } * * * * : : * : * * * : * * * : * *")
+            if (Regex("\u7968|\u4ef7|\u9884\u7b97|\u8d39\u7528|\u9152\u5e97|price|cost|budget|fare|hotel", RegexOption.IGNORE_CASE).containsMatchIn(goal))
+                add("[\u00a5\uffe5$\u20ac]\\s?\\d[\\d,.]*(?:\u5143)?|\\d[\\d,.]*\\s?(?:\u5143|\u4eba\u6c11\u5e01)")
+            if (Regex("\u65f6\u95f4|\u65e5\u671f|\u8f66|\u7968|\u9152\u5e97|\u884c\u7a0b|\u51fa\u53d1|\u5230\u8fbe|\u9884\u8ba2|\u51e0\u70b9|\u5468\u672b|\u65c5\u884c|\u653b\u7565|time|date|train|hotel|schedule", RegexOption.IGNORE_CASE).containsMatchIn(goal))
+                add("(?:\\d{4}\u5e74)?\\d{1,2}\u6708(?:\\d{1,2}\u65e5)?|\\d{1,2}[:\uff1a]\\d{2}|[GDKTZC]\\d{2,5}")
         }.takeIf { it.isNotEmpty() }?.let { Regex(it.joinToString("|")) }
         fun normalize(text: String): String {
             val repaired = Regex("\\*\\*([^*\\n]+)\\*\\*").replace(text) { match ->
@@ -40,7 +40,7 @@ object TaskReportExport {
             if (important == null) return repaired
             return buildString {
                 var end = 0
-                // The thick content and the link address are no longer embedded in the Markdown tag.
+                // Bold content and link addresses no longer nest Markdown tags.
                 Regex("\\*\\*[^*]+\\*\\*|\\]\\([^)]*\\)").findAll(repaired).forEach {
                     append(important.replace(repaired.substring(end, it.range.first)) { m -> "**${m.value}**" })
                     append(it.value); end = it.range.last + 1
@@ -65,7 +65,7 @@ object TaskReportExport {
         }
     }
 
-    /** Copying, sharing, and saving files all come from here: the target removes the mark of the page value of the small application (see [PageValues]), and the original word of App is taken out. */
+    /** Copying, sharing, and saving files all come from here: the target removes the mark of the small application page value (see [PageValues]), and the original word of the App is taken out. */
     fun markdown(report: TaskReport): String = buildString {
         val goal = PageValues.plain(report.header.goal)
         append("# ").append(goal.replace('\n', ' ')).append("\n\n")
@@ -79,7 +79,7 @@ object TaskReportExport {
         append(displayMarkdown(report.answer, goal)).append('\n')
     }
 
-    /** Plain text body: Remove Markdown markup for copying and sharing and pasting directly into chats, emails and notes. */
+    /** Plain text body: Remove Markdown markup for copying and sharing directly into chats, emails, and notes. */
     fun text(report: TaskReport): String = MarkdownModel.toPlainText(markdown(report))
 
     fun write(report: TaskReport, format: Format, output: OutputStream) {
@@ -94,7 +94,7 @@ object TaskReportExport {
     private fun writeDocx(blocks: List<MdBlock>, output: OutputStream) {
         val document = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${blocksXml(blocks)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>"""
-        // Releases the compressor, but does not take over the output stream of the caller.
+        // Releases the compressor but does not take over the caller's output stream.
         ZipOutputStream(object : java.io.FilterOutputStream(output) { override fun close() { flush() } }).use { zip ->
         fun part(name: String, xml: String) {
             zip.putNextEntry(ZipEntry(name)); zip.write(xml.toByteArray(Charsets.UTF_8)); zip.closeEntry()

@@ -26,7 +26,7 @@ import com.wangzan101.ultronpro.chat.ui.PendingAttachment
 import com.wangzan101.ultronpro.settings.ui.models.use
 import com.wangzan101.ultronpro.voice.ui.nameOf
 
-/** The source of the file library; the workspace path must be the path under /workspace/. */
+/** Source of the document library; The workspace path must be under /workspace/. */
 sealed interface LibraryFileHandle {
     data class Workspace(val conversationId: String, val path: String) : LibraryFileHandle
     data class Exported(val file: SharedFile) : LibraryFileHandle
@@ -34,21 +34,21 @@ sealed interface LibraryFileHandle {
 
 enum class LibraryAttachmentResult { Added, Full, Unavailable, Failed }
 
-/** Planning before batch joining; [accepted] Duplicate sources have been removed and the remaining slots of the target draft have been cut off. */
+/** Planning before batch addition; [accepted] Duplicate sources have been removed and the remaining slots of the target draft have been clipped. */
 data class LibraryAddPlan(
     val accepted: List<LibraryFileHandle>,
     val duplicates: Int,
     val overLimit: Int,
 )
 
-/** An item that has been copied and is waiting to be merged; [release] releases the copy when it is not accepted. */
+/** Items that have already been copied and are waiting to be merged; [release] Releases a copy when it is not accepted. */
 data class LibraryStaged(
     val attachment: PendingAttachment,
     val source: LibraryFileHandle,
     val release: () -> Unit,
 )
 
-/** The result of merging a batch of files into a draft; [unavailable] means that the entire batch of target drafts cannot be accepted. */
+/** The result of merging a batch of documents into a draft; [unavailable] indicates that the target draft cannot be accepted in bulk. */
 data class LibraryMergeResult(
     val added: Int,
     val duplicates: Int,
@@ -56,7 +56,7 @@ data class LibraryMergeResult(
     val unavailable: Boolean = false,
 )
 
-/** The final result of the batch addition of file libraries is provided for interface summary prompts. */
+/** The final result of batch adding files to the library, provided as a summary prompt for the interface. */
 data class LibraryBatchOutcome(
     val added: Int,
     val duplicates: Int,
@@ -67,15 +67,15 @@ data class LibraryBatchOutcome(
     val accepted: Int get() = added + duplicates
 }
 
-/** The result of file library multi-select sharing; [shared] is the number of files submitted to the system sharing panel. */
+/** Result of multi-selection sharing in the file library; [shared] is the number of files submitted to the system sharing panel. */
 data class LibraryShareOutcome(val shared: Int, val failed: List<String>)
 
-/** File library operations. Workspace files are copied through the gate; exported file previews and sharing use the original MediaStore URI. */
+/** File library operations. Workspace files are copied through the gate; Export file preview and share using the original MediaStore URI. */
 object LibraryFileActions {
     private val startupLock = Any()
     private var orphanCleanupDone = false
 
-    /** Ordinary attachment drafts are not restored across processes; the copies left by the previous process are cleaned up before this process creates a copy for the first time. */
+    /** Regular attachment drafts are not restored across processes; This process cleans up the replica left over from the previous process before creating the copy for the first time. */
     private fun cleanupOrphanedDraftCopies(context: Context) = synchronized(startupLock) {
         if (!orphanCleanupDone) {
             File(context.filesDir, "library-attachments").listFiles()?.forEach { it.deleteRecursively() }
@@ -83,7 +83,7 @@ object LibraryFileActions {
         }
     }
 
-    /** Instant check only means it is readable during check; subsequent operations will still reopen the source. */
+    /** Instant checks only mean readable during inspection; Subsequent operations will reopen the source. */
     suspend fun isAvailable(context: Context, source: LibraryFileHandle): Boolean = withContext(Dispatchers.IO) {
         try {
             when (source) {
@@ -112,8 +112,8 @@ object LibraryFileActions {
         show(context, source) { uri, name -> FileViewer.share(context, uri, name) }
 
     /**
-     * Multi-select sharing: The workspace file is first copied to the cache and replaced with FileProvider URI, and the original URI is used directly for exported files.
-     * When the preparation of some files fails, the remaining files will still be shared, and the failed items will be summarized by the interface.
+     * Multi-choice sharing: Workspace files are first copied to the cache and replaced with FileProvider URIs, and exported files use the original URI.
+     * If some files fail to be prepared, the remaining files are still shared, and the failed items are handed over to the interface for aggregation.
      */
     suspend fun shareAll(
         context: Context,
@@ -177,7 +177,7 @@ object LibraryFileActions {
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         }.setType(shareMime(uris.map { runCatching { context.contentResolver.getType(it) }.getOrNull() }))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // ClipData lets authorization cover all URIs; some receivers also rely on it to get file names and types.
+        // ClipData allows licenses to override all URIs; Some recipients also rely on it to obtain filenames and types.
         val clip = runCatching { ClipData.newUri(context.contentResolver, "", uris.first()) }
             .getOrElse { ClipData.newRawUri("", uris.first()) }
         uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
@@ -191,7 +191,7 @@ object LibraryFileActions {
         false
     }
 
-    /** Copy the source first, then merge the target draft in the main thread; switching sessions during copying will not change the target. */
+    /** First, copy the source, then merge the target draft into the main thread; Switching sessions during replication does not change the target. */
     suspend fun addToDraft(context: Context, viewModel: ChatViewModel, targetConversationId: String,
                            source: LibraryFileHandle): LibraryAttachmentResult {
         val caller = currentCoroutineContext()
@@ -212,8 +212,8 @@ object LibraryFileActions {
     }
 
     /**
-     * Batch addition: first plan according to the target draft, then copy one by one, and merge for the last time.
-     * When canceled during copying, the current file will stop copying and all unmerged copies will be released.
+     * Batch adding: first plan according to the target draft, then copy each one individually, and finally merge one by one.
+     * When canceling during copying, the current file stops after copying, and all unmerged copies are released.
      */
     suspend fun addAllToDraft(
         context: Context,
@@ -230,7 +230,7 @@ object LibraryFileActions {
             } ?: return@withContext LibraryBatchOutcome(0, 0, 0, emptyList(), unavailable = true)
             val staged = mutableListOf<LibraryStaged>()
             val failed = mutableListOf<String>()
-            // Once the merger call returns, the copy is in the ChatViewModel line; only those that have not been merged are released when cancelled or abnormally.
+            // Once the merge call is returned, the replica is managed by ChatViewModel; When canceled or exceptions, only those that have not yet been merged are released.
             var committed = false
             try {
                 withContext(Dispatchers.Main.immediate) { onProgress(0, plan.accepted.size) }
@@ -303,8 +303,8 @@ object LibraryFileActions {
     }
 
     /**
-     * The file name of the copy: replace the path separator and control character with `_`, and truncate it according to UTF-8 bytes (the upper limit of the file name is 255 bytes, and `.tmp` must be connected when copying),
-     * Keep the extension and do not split the characters (the type is determined by the extension when entering into drafts and previewing), and the same function is used for exporting and importing attachments.
+     * Copy filenames: replace path delimiters and control characters with `_`, truncated to UTF-8 bytes (maximum filename 255 bytes, and copy also requires [`.tmp`),
+     * Preserve extensions, do not split text (both inserted in drafts and previews are typed by extension), and use the same function as exporting and importing attachments.
      */
     internal fun copyName(raw: String): String =
         ShareRules.fitName(raw.replace(Regex("[\\\\/\\u0000-\\u001f]"), "_"))
@@ -356,7 +356,7 @@ object LibraryFileActions {
         }
 }
 
-/** MIME used when sharing: image/* for all images, specific type for the same type, */* for mixed or unknown. */
+/** MIME used for sharing: for all images, use image/*; for the same type, use specific types; for mixed or unknown types, use */*. */
 internal fun shareMime(types: List<String?>): String {
     if (types.isEmpty() || types.any { it.isNullOrBlank() }) return "*/*"
     val known = types.filterNotNull()

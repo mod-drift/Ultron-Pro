@@ -3,23 +3,23 @@ package com.wangzan101.ultronpro.core.tool
 import com.wangzan101.ultronpro.core.model.ToolSpec
 
 /**
- * Tools are sent to the model in two layers: those that are always there (core general tools, abilities that cannot be collected), and groups divided by abilities (only entrance tools when collected, use short descriptions;
- * When used for the first time, expand it into a whole group and change it back to the full text, which will be kept in this task). Common tools only provided when groups with screens are expanded (takeover, reporting obstacles, reviewing the screen, multiple steps at a time)
- * Counted as a group of [SCREENS], any screen will expand when it is expanded.
+ * Tools are distributed to the model in two layers: those that are always present (core general tools, capabilities that are not collected), and groups divided by capability (when collected, only the entry tools are used, briefly explained;
+ * When used for the first time, expand into a whole group and switch back to the full text; keep it in this quest). Universal tools provided only when expanding the groups with screens (takeover, fault report, screen review, multi-step at once)
+ * Count as a [SCREENS] group; any screen unfolds to unfold it.
  *
- * Fixed order: always there → [SCREENS] → groups of each ability (in the order of registration). Expand a group and change only the parts starting from that group,
- * The preceding bytes remain unchanged; the request prefix will be invalidated at most once due to expansion.
+ * Fixed order: Always present → [SCREENS] → groups of abilities (in the order registered). Expand a set that only changes from that group,
+ * The preceding byte remains unchanged; The request prefix is invalid at most once due to expansion.
  */
 internal object ToolGroups {
-    /** The group that is shared by several groups with screens. */
+    /** The group with screens shared by several groups. */
     const val SCREENS = "screens"
 
-    /** A frozen tool: full text definition, entry definition when closed (not the entry is null), group to which it belongs (always null). */
+    /** A frozen tool: full text definition, entry definition when stored (not null), group to which it belongs (always null). */
     class Slot(val full: ToolSpec, val entry: ToolSpec?, val group: String?)
 
     /**
-     * The tools sent to the model at this moment: [expanded] is the expanded group (including [SCREENS]); [extra] is the definition given by the loop itself and belongs to a certain group
-     * (multiple steps at a time belong to [SCREENS]), ranked at the end of that group, and only given when that group is expanded.
+     * The tool sent to the model at this moment: [expanded] is an expanded group (including [SCREENS]); [extra] is a definition given by the loop itself that belongs to a certain group
+     * (Multiple steps at once belong to [SCREENS]), placed at the end of that group, only given when that group is expanded.
      */
     fun layout(slots: List<Slot>, expanded: Set<String>, extra: Map<String, List<ToolSpec>> = emptyMap()): List<ToolSpec> =
         order(slots).flatMap { g ->
@@ -28,6 +28,6 @@ internal object ToolGroups {
             else members.mapNotNull { it.entry }
         }
 
-    /** The order of each group: always there, [SCREENS], and then in the order of the ability first appearing. */
+    /** The order of each group: Always present, [SCREENS], then in the order in which abilities first appeared. */
     fun order(slots: List<Slot>): List<String?> = listOf(null, SCREENS) + slots.mapNotNull { it.group }.filter { it != SCREENS }.distinct()
 }

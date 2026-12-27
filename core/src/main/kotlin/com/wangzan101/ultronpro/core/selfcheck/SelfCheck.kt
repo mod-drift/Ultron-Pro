@@ -3,40 +3,40 @@ package com.wangzan101.ultronpro.core.selfcheck
 import com.wangzan101.ultronpro.core.run.record.Redactor
 
 /**
- * An item of compatibility self-check. The order of the columns is the order of running; if there is an item in [needs] that has not been passed (failed or skipped), skip this item and indicate which item is missing.
- * [key] is the English name in the report, [timeoutMs] is the maximum running time for this item (there is also a total time limit for the entire self-check, see [SelfCheckRunner.TOTAL_BUDGET_MS]).
+ * A compatibility self-check. The order of the columns is the order of running; [needs] If there is an item that is not passed (failed or skipped), then skip it, and specify which item is missing.
+ * [key] is the English name in the report, [timeoutMs] is the maximum duration for this item (the total time limit for the entire self-test is also limited, see [SelfCheckRunner.TOTAL_BUDGET_MS]).
  */
 enum class SelfCheck(val key: String, val timeoutMs: Long) {
-    /** Model, system version, processor architecture, memory, screen, whether there is wireless debugging, and ULTRON-PRO version. */
+    /** Model, system version, processor architecture, memory, screen, wireless debugging available, ULTRON-PRO version. */
     DEVICE("device", 5_000),
-    /** Accessibility on and bound, notifications allowed, battery unlimited. */
+    /** Accessible and bound, notified allowed, unrestricted battery. */
     PERMISSIONS("permissions", 5_000),
-    /** The built-in assistant is running, how it gets started, and how long it takes for a simple call to go back and forth. */
+    /** The built-in assistant is running, how it starts, and how long a simple call lasts for a single call. */
     HELPER("helper", 15_000),
-    /** Can create a virtual screen for ULTRON-PRO; starting from Android 14 it does not have its own focus. */
+    /** Able to build virtual screens for ULTRON-PRO; Android 14 doesn't have its own focus. */
     VIRTUAL_DISPLAY("virtual display", 10_000),
-    /** Opens the KK0KT self-check page on the virtual screen, opens the system settings (not looking at points only) and confirms that the KK1KT screen is on and not on the main screen. */
+    /** Open ULTRON-PRO's self-test page on the virtual screen, then open System Settings (just look without clicking), and confirm that it is on the ULTRON-PRO screen, not the main screen. */
     APP_LAUNCH("app launch", 20_000),
-    /** The control tree of the self-test page can be read and all the required controls are there; the screenshot of the virtual screen is not black or empty. */
+    /** The control tree on the self-test page can be read and the required controls are present; Screenshots of virtual screens are not completely black or blank. */
     SCREEN_READING("screen reading", 10_000),
-    /** Click on the self-test page, type in English and Chinese, scroll, return, and read back and check everything. */
+    /** On the self-check page, tap, type English and Chinese, scroll, and return—each item is read back and verified. */
     ACTIONS("actions", 20_000),
-    /** During the ten seconds that the self-test page has been moving, the virtual screen has been changing and the control tree has been readable. */
+    /** During the dozen seconds or so when the self-test page was running, the virtual screen image kept changing, and the control tree remained readable. */
     STAYS_ALIVE("stays alive", 25_000),
-    /** The task at the top of the home screen remains unchanged from beginning to end. */
+    /** The tasks at the top of the main screen remain unchanged from start to finish. */
     MAIN_SCREEN("main screen", 5_000),
-    /** The built-in browser opens a local web page (not connected to the Internet), reads the text, clicks the button and then checks. */
+    /** The built-in browser opens a page of local webpage (offline offline), reads the text, clicks a button, and verifies. */
     BROWSER("browser", 15_000),
-    /** Run `echo ok` and one line of Python in the sandbox (only on arm64; the running environment is not ready and is partially available, so it is not installed now). */
+    /** Running `echo ok` and a line of Python in the sandbox (only on arm64; If the runtime environment isn't ready, it's considered partially usable, not installed immediately). */
     SANDBOX("sandbox", 20_000),
-    /** How many copies of another user (avatar, work profile) can open the App inside? Only counting, not App, private space does not count. */
+    /** How many other user files (alternate accounts, work profiles) can open the app inside; Only count, not apps, private spaces are excluded. */
     APP_COPIES("app copies", 10_000),
     ;
 
-    /** The number in the report, starting from 1. */
+    /** The numbers in the report start from 1. */
     val number: Int get() = ordinal + 1
 
-    /** A few things to go through first. */
+    /** A few items to pass first. */
     val needs: List<SelfCheck>
         get() = when (this) {
             DEVICE, PERMISSIONS, BROWSER, SANDBOX -> emptyList()
@@ -54,80 +54,80 @@ enum class SelfCheck(val key: String, val timeoutMs: Long) {
 enum class CheckStatus {
     Pending, Running, Pass, Partial, Fail, Skipped;
 
-    /** Passed: can be used, or partially can be used. Items that depend on it run as expected. */
+    /** Passed: can be used, or partially usable. Items that depend on it continue to run. */
     val passed: Boolean get() = this == Pass || this == Partial
 
-    /** The conclusion has been reached (no longer changes). */
+    /** A conclusion has already been reached (no longer changed). */
     val final: Boolean get() = this != Pending && this != Running
 }
 
 /**
- * What kind of situation is the sentence given to the user (the interface takes the localized text according to it, and does not write it in the report). They are all general terms: the reason plus the next step that can be done.
+ * What kind of situation does a sentence to the user describe (the interface uses localized text to capture it, not in the report). It's a common saying: reasons plus next steps you can take.
  */
 enum class Advice {
-    /** The system version is lower than Android 12, so mobile operation cannot be used. */
+    /** The system version is lower than Android 12, so mobile operation is not usable. */
     PhoneTooOld,
-    /** There is no wireless debugging in the system: use the computer to boot via USB instead. */
+    /** No wireless debugging in the system: switch to booting from the computer via USB. */
     NoWirelessDebugging,
-    /** In this environment, there are no developer options and wireless debugging, and the apps on the phone cannot be operated; chat, web pages, files, and calculations are still available. */
+    /** In this environment, there are no developer options or wireless debugging, so you can't operate apps on your phone; Chat, web pages, files, and computing remain available as usual. */
     PhoneControlUnavailable,
-    /** Accessibility is not enabled. */
+    /** Barrier-free access is not open. */
     TurnOnAccessibility,
-    /** Accessibility is on but not running: turn it off and on again. */
+    /** Accessibility enabled but not running: turn it off and then turn it on. */
     RestartAccessibility,
-    /** The announcement was not allowed: no progress and no "you need" reminder. */
+    /** Notifications not allowed: Progress and "Need You" reminders are not visible. */
     AllowNotifications,
-    /** Battery limited: The background may be stopped. */
+    /** Battery limits: The background may be shut down. */
     AllowBattery,
-    /** The built-in assistant is not running: Complete the settings for mobile phone operations first. */
+    /** The built-in assistant is not running: first complete the phone's operation settings. */
     SetUpPhoneControl,
-    /** Unable to create a virtual screen. */
+    /** You can't build a virtual screen. */
     DisplayFailed,
-    /** The assistant runs as root (uid 0): Android does not allow root to create a virtual screen, so the assistant must be started as a shell. */
+    /** Assistant runs as root (uid 0): Android does not allow root to create virtual screens; you must start assistants as shell characters. */
     RootHelper,
-    /** The virtual screens below Android 14 do not have their own focus, and the input focus of the main screen may be temporarily lost during background operations. */
+    /** Below Android 14, virtual screens do not have their own focus, and the home screen's input focus may temporarily disappear during background operations. */
     FocusShared,
-    /** The page does not open on the ULTRON-PRO screen. */
+    /** The page didn't open on the ULTRON-PRO screen. */
     LaunchFailed,
-    /** System settings are opened on the home screen. */
+    /** System settings are now on the home screen. */
     OpenedOnMainScreen,
-    /** The system settings are being used on your home screen, so there is no need to open it at this step. */
+    /** System Settings is currently in use on your home screen, so I didn't turn it on at this step. */
     SettingsInUse,
-    /** The control tree cannot read or is missing controls. */
+    /** Control tree unreadable or missing controls. */
     ReadFailed,
-    /** The screenshot is black or empty. */
+    /** The screenshot is completely black or blank. */
     BlankFrames,
-    /** Clicking, typing, scrolling or returning has no effect. */
+    /** Tapping, typing, scrolling, or backing does not take effect. */
     ActionFailed,
-    /** The return and other keys are rejected by the system: the built-in assistant lacks the permission to inject keystrokes (the debugging security switch in the developer options is turned off, #1107). The interface is attached with modifications according to the manufacturer. */
+    /** Back and other keys rejected by the system: The built-in assistant lacks permission to inject keys (the debug safety switch in developer options is off, #1107). The interface includes modifications according to the manufacturer. */
     KeyInjectDenied,
-    /** The virtual screen image will stop moving after a while. */
+    /** The virtual screen screen stopped moving after a while. */
     FramesStopped,
-    /** The task at the top of the home screen has changed. */
+    /** The mission at the top of the main screen has changed. */
     MainScreenChanged,
-    /** There is no WebView available in the system. */
+    /** No available WebView in the system. */
     NoWebView,
-    /** The built-in browser did not read or click. */
+    /** The built-in browser didn't read or click it. */
     WebFailed,
     /** The sandbox is only available on arm64 phones. */
     SandboxUnsupported,
-    /** The running environment is not ready yet. */
+    /** The runtime environment is not yet ready. */
     SandboxNotPrepared,
-    /** The command did not produce the expected results. */
+    /** The command did not deliver the expected result. */
     SandboxFailed,
-    /** This item has timed out. */
+    /** This item is timed out. */
     TimedOut,
-    /** This item is wrong. */
+    /** This one went wrong. */
     Error,
-    /** The time for the entire self-test has run out. */
+    /** The entire self-check time has been used up. */
     OutOfTime,
-    /** The user canceled. */
+    /** User canceled. */
     Cancelled,
 }
 
 /**
- * A running conclusion. [detail] is a line of facts written into the report (English, does not include personal data: do not include account number, App list, user content, serial number);
- * [advice] Let the interface give a localized vernacular; it is usually empty when passed.
+ * A conclusion after running the run. [detail] is a line of facts included in the report (in English, excluding personal data: do not include account, app list, user content, serial number);
+ * [advice] Let the interface deliver a localized plain language; Generally empty when passing through.
  */
 data class CheckOutcome(val status: CheckStatus, val detail: String, val advice: Advice? = null) {
     companion object {
@@ -139,9 +139,9 @@ data class CheckOutcome(val status: CheckStatus, val detail: String, val advice:
 }
 
 /**
- * Output when the command fails: the exit code alone cannot tell the reason. It is only used for self-testing the output of fixed commands that you run;
- * Abnormal messages are still not reported (may contain personal data), only the class name is recorded.
- * First code according to the rules of running records (API Key, Bearer, etc.), press the blanks into one line, leaving only at most [MAX_TAIL] characters at the end (error reporting is usually at the end).
+ * Output when a command fails: The exit code alone cannot tell the reason. Only for self-checking the output of fixed commands run by itself;
+ * Exception messages are still not reported (possibly with personal data), only the class name is recorded.
+ * First, code according to the rules of the run record (API Key, Bearer, etc.), press the blank space into a single line, leaving only the last [MAX_TAIL] characters (errors usually appear at the end).
  */
 object SelfCheckDiagnostics {
     const val MAX_TAIL = 200
@@ -151,13 +151,13 @@ object SelfCheckDiagnostics {
         val line = text?.let(Redactor::text)?.replace(SPACES, " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (line.length <= max) return line
         var start = line.length - max
-        // Move one box back when the starting point is between the agents, without half a character
+        // When the starting point falls between a pair of agents, move back one space without leaving a single character
         if (line[start].isLowSurrogate() && line[start - 1].isHighSurrogate()) start++
         return "…" + line.substring(start)
     }
 }
 
-/** The status of an item at the moment: not yet running, running, or conclusion; [blockedBy] is the item that was skipped because it has not been passed. */
+/** A state at the moment: not running, running, or concluding; [blockedBy] is the item you skipped because you didn't pass. */
 data class CheckResult(
     val check: SelfCheck,
     val status: CheckStatus = CheckStatus.Pending,
@@ -168,9 +168,9 @@ data class CheckResult(
 )
 
 /**
- * The equipment that is reported to be the subject of the system ' s open interfaces does not contain serial numbers, accounts, etc., which identify persons.
- * [wirelessDebugging] Whether there is wireless debugging in the system, it cannot be read as null; [developerOptionsPage] Whether the developer options page can be opened in the system, it is null if it is not known.
- * [phoneControlUnavailable] means that there is no way to activate the assistant in this environment (the same judgment as the boot page).
+ * The device facts reported under the head all come from the system's publicly available interfaces; It does not include serial numbers, account numbers, or other items that can identify people.
+ * [wirelessDebugging] Whether the system has wireless debugging is inaccurate, it is null; [developerOptionsPage] Whether the developer options page can be opened in the system is unknown, but it's null.
+ * [phoneControlUnavailable] means there is no way to start an assistant in this environment (same judgment as the boot page).
  */
 data class DeviceFacts(
     val manufacturer: String,
@@ -186,17 +186,17 @@ data class DeviceFacts(
     val appBuild: String,
     val developerOptionsPage: Boolean? = null,
     val phoneControlUnavailable: Boolean = false,
-    /** System skin and version ([com.wangzan101.ultronpro.core.device.DeviceProfile.rom]); I won’t write it if I don’t give it. */
+    /** System skins and versions ([com.wangzan101.ultronpro.core.device.DeviceProfile.rom]); No writing. */
     val rom: String? = null,
 ) {
-    /** Model: Only write the model number when the manufacturer name is included in the model number. */
+    /** Model: If the manufacturer name is included in the model, only write the model number. */
     val modelName: String get() = com.wangzan101.ultronpro.core.device.DeviceIdentity.modelName(manufacturer, model)
 
     val arm64: Boolean get() = ARM64 in abis
 
     companion object {
         const val ARM64 = "arm64-v8a"
-        /** The minimum system version for mobile phone operation (Android 12). */
+        /** The lowest system version for mobile operation (Android 12). */
         const val MIN_PHONE_SDK = 31
         /** Starting from Android 14, the virtual screen can have its own focus. */
         const val OWN_FOCUS_SDK = 34
@@ -204,16 +204,16 @@ data class DeviceFacts(
 }
 
 /**
- * Android capabilities required for self-testing. The implementation of the interface is in the app; the unit test is replaced with a fake one.
- * Each item may be interrupted due to timeout or user cancellation, so you must be able to stop it in time; if you make an error, you can throw it directly, and press failure on the other side of the run.
+ * Self-check Android capabilities. The interface implementation is in the app; Replace unit tests with fake ones.
+ * Each item may be interrupted due to timeout or user cancellation, so it must be stopped promptly; If you make a mistake, you can throw directly; the running side presses 'Fail' record.
  */
 interface SelfCheckPort {
-    /** The first "device" fact (read-only interface, very soon). */
+    /** The first "device" fact (read-only system interface, very fast). */
     suspend fun facts(): DeviceFacts
 
-    /** Run one item (other than [SelfCheck.DEVICE]; that item is determined by [facts]). */
+    /** Run an item ([SelfCheck.DEVICE]; Which item is determined by [[[1]]). */
     suspend fun check(check: SelfCheck): CheckOutcome
 
-    /** Let go of everything occupied during the run (virtual screen, self-test page, web page tags, assistant connection). It will be adjusted after running, canceling, or making an error. It may be adjusted more than once. */
+    /** Release everything you take up during the run (virtual screen, self-check page, web tabs, assistant connections). After the run, cancellation, or error, it can all be adjusted, possibly more than once. */
     suspend fun release()
 }

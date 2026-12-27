@@ -22,13 +22,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Capacitors: Open, close, and set windows at sector entrances
+// Capsule: opening, closing and swinging windows of the fan-shaped entrance
 
 /**
  * Where to place the buttons in the sector-shaped window (pixels): [spots] is the center of each button, x is the distance from the **outside** of the window (the side where the capsule stops; the right side of the stop is the right side of the window),
  * y is the distance from the top of the window; [from] is the center of the capsule (the same measurement method), from where the expansion animation grows. [reach] is the maximum width of the window:
- * The label stretches toward the screen, and is cut off when it cannot be placed, so that it does not exit the screen. [cover] is the minimum width and height of the window (the same measurement method): the piece left after the capsule is removed is also in the window,
- * Click the capsule again and the fan will catch it and put it away so that it will not be leaked to the app below. The window itself is placed according to [placement]: the outer side is fixed, and the window grows as wide as the width measured by the label.
+ * The label stretches toward the screen, and is cut off when it cannot be placed, so that it does not exit the screen. [cover] is the minimum width and height of the window (the same measurement method): the piece left after the capsule gets out of the way is also in the window,
+ * Then click on the capsule and the fan will catch it and put it away so that it will not be leaked to the app below. The window itself is swung by [placement]: the outer side is fixed, and the window is as wide as the width measured by the label.
  */
 internal data class ArcFrame(
     val side: DockSide,
@@ -40,9 +40,9 @@ internal data class ArcFrame(
 ) {
     companion object {
         /**
-         * Replace the screen coordinates [screen] given by [ArcLayout.spots] with those in the window: [keep] the outside of the window, the outermost edge from the top, and the topmost button or capsule, leaving [pad] (shaded edge) for each.
+         * Replace the screen coordinates [screen] given by [ArcLayout.spots] with those in the window: [keep] outside the window, the outermost edge from the top, and the uppermost button or capsule, leaving [pad] (shaded edges) for each.
          * The center of the capsule is at ([cx], [cy]), [keep] is the space occupied by the window before it opens (screen coordinates); [half] is the button radius;
-         * The label extends up to the abscissa of the screen [inner] (when it stops on the right, it is the line on the left, when it stops on the left it is the line on the right); [screenWidth] is the width of the screen (when it stops on the right, the window is moved by the distance from the right).
+         * The label extends up to the abscissa of the screen [inner] (when it stops on the right, it is the line on the left, when it stops on the left it is the line on the right); [screenWidth] is the width of the screen (when it stops on the right, the window moves according to the distance from the right).
          */
         fun of(
             screen: List<ArcSpot>, side: DockSide, cx: Int, cy: Int, screenWidth: Int, inner: Int, half: Int, pad: Int, keep: IntRect,
@@ -70,9 +70,9 @@ internal data class ArcFrame(
 }
 
 /**
- * Click the capsule to expand the fan shape: press the button of the capsule at the moment (use the title of the thing the capsule is talking about at the moment for the status entry), arrange the window along the side where the capsule stops, and then display it;
- * The capsule is also out of the way, and it's a [arcFoot], and it's covered in a window. It's not a problem to spread the card as usual when it's not ready.
- * Expand the closing animation before it is finished ([arcClosing]): no need to re-assemble, the button will grow back from the current size.
+ * Click the capsule to expand the fan shape: press the button as the capsule looks at the moment (the status entry uses the title of the thing the capsule is talking about at the moment), arrange the window along the side where the capsule stops, and then display it;
+ * The capsule gets out of the way at the same time, the area it occupies is recorded ([arcFoot]), and the fan-shaped window covers it. When you can't place it (it hasn't been typed out yet, and the service has just been disconnected), you can still expand the card, and you won't lose it this time.
+ * Expand again before the animation is finished ([arcClosing]): no need to re-assemble, the button will grow back from its current size.
  * The fan and the card are not opened at the same time: the card is not expanded when it is open (the actual touch point is not here, and the reading of the screen does not count); when the card is retracting, click on the capsule, the card is directly retracted and then the fan is expanded.
  */
 internal fun CapsuleController.openArc() {
@@ -98,13 +98,13 @@ internal fun CapsuleController.openArc() {
     arcClosing = false
     wake()
     syncWindowVisibility()
-    // The little application with the nails may have changed its name and deleted it: read it backstage and re-sell it once it's open
+    // The pinned small application may have been renamed or deleted: re-read it in the background. After reading the sector and it is still open, press New to re-spell it.
     refreshMiniApps()
 }
 
 /**
- * Collapse the sector (click outside, click on a blank space, then click on the capsule, and select an entrance): the capsule will come back immediately, the button will retract into the capsule, and the window will be explicitly hidden and emptied after it is released ([arcClosed]).
- * [instant] or put it away directly when the animation is turned off: used when it becomes an emergency (the capsule must come out immediately as an emergency) or when the screen is rotated (the original position is no longer correct). Does nothing when not on.
+ * Collapse the fan shape (click outside, click on a blank space, then click on the capsule, and select an entrance): the capsule will come back immediately, the button will retract into the capsule, and the window will be explicitly hidden and the inside will be cleared after placing it ([arcClosed]).
+ * [instant] Or put it away directly when the animation is turned off: used when it becomes an emergency (the capsule must come out immediately as an emergency) or when the screen is rotated (the original position is no longer correct). Does nothing when not on.
  */
 internal fun CapsuleController.closeArc(instant: Boolean = false) {
     if (!arcOpen) return
@@ -119,7 +119,7 @@ internal fun CapsuleController.closeArc(instant: Boolean = false) {
     wake()
 }
 
-/** The fan-shaped retracting animation is finished (or retracted directly): the window is hidden, the inside is emptied, and the capsule is returned. Do nothing when it is not folded (half-way unfolded). */
+/** The fan-shaped retracting animation is finished (or retracted directly): the window is hidden, the inside is emptied, and the capsule comes back. Do nothing when it is not folded (half-way unfolded). */
 internal fun CapsuleController.arcClosed() {
     if (!arcOpen || !arcClosing) return
     arcOpen = false
@@ -130,8 +130,8 @@ internal fun CapsuleController.arcClosed() {
 }
 
 /**
- * Press the capsule button at the moment to reassemble the fan-shaped button, and reset the window (when it is open, the status changes when it is open, see [render]): the center of the capsule is calculated according to the position where it stops (the same set as [place] to place one),
- * The upper-down side (shows the status bar, bottom gesture bar and input method) is visible by the capsule. The block ([arcFoot], one count when not recorded) is also covered in the window.
+ * Press the button of the current capsule to reassemble the fan-shaped button and reset the window (when it is open, the state changes when it is open, see [render]): the center of the capsule is calculated according to the position where it stops (the same set as [place] to place one),
+ * Press the capsule up or down to move the visible sides of the range (getting out of the way of the status bar, bottom gesture bar, and input method). The piece occupied by the capsule in front of it ([arcFoot], if you don't remember it, it will be counted as one) is also covered in the window.
  * Returns false if it cannot be placed.
  */
 internal fun CapsuleController.layoutArc(): Boolean {
@@ -145,15 +145,15 @@ internal fun CapsuleController.layoutArc(): Boolean {
     val room = room()
     val density = context.resources.displayMetrics.density
     val side = dock.side
-    // The window of a capsule is even with the shadow edge [BALL_DP]. It is square, and the visible capsule is in the center; when expanded into a capsule, the icon is still attached to the docked edge, and the center remains unchanged.
+    // The window of a capsule is square with the shaded edge [BALL_DP], and the visible capsule is in the center; when expanded into a capsule, the icon is still attached to the docked edge, and the center remains unchanged.
     val ball = dp(BALL_DP) / 2
     val cx = if (side == DockSide.Right) a.right - ball else a.left + ball
     val cy = placedY + ball
-    // The window outside the capsule is attached to a.right, top of placedY
+    // There is a.right on the outside of the capsule window (a.left when parked on the left), and placedY on the top
     val foot = arcFoot ?: IntSize(dp(BALL_DP), dp(BALL_DP))
     val keep = if (side == DockSide.Right) IntRect(a.right - foot.width, placedY, a.right, placedY + foot.height)
         else IntRect(a.left, placedY, a.left + foot.width, placedY + foot.height)
-    // Also keep the system gesture area open at the bottom: the hidden button at the bottom does not fall in the area where it slides back to the desktop (clicking it will easily return to the desktop)
+    // The system gesture area should also be opened at the bottom: the hidden button at the bottom should not be placed in the area where it slides back to the desktop (clicking it will easily return to the desktop)
     val bottom = minOf(a.bottom - room, screen.height - screen.gestureBottom)
     val spots = ArcLayout.spots(items.size, side, cx, cy, top = a.top + room, bottom = bottom, density = density)
     val margin = dp(EDGE_MARGIN_DP)
@@ -166,13 +166,13 @@ internal fun CapsuleController.layoutArc(): Boolean {
     return true
 }
 
-/** The title of the status entry: the target of the thing that the capsule is talking about at the moment (press [CapsuleView.Shown.runKey]), pressed into a line; if there is no such thing, it is null. */
+/** The title of the status entry zone: the target of the thing the capsule is talking about at the moment (press [CapsuleView.Shown.runKey] to press it), pressed into a line; if there is no such thing, it is null. */
 internal fun CapsuleController.statusTitle(v: CapsuleView.Shown): String? {
     val goal = statusRun(v)?.run?.goal ?: return null
     return CapsuleLauncher.oneLineTitle(goal)
 }
 
-/** The thing that the status entry says: the thing that the capsule says at the moment (press [CapsuleView.Shown.runKey] to match); if not, it is null. */
+/** The thing that the status entry says: the thing that the capsule says at the moment (press [CapsuleView.Shown.runKey] to compare); if not, it is null. */
 private fun CapsuleController.statusRun(v: CapsuleView.Shown): CardRun? {
     val key = v.runKey ?: return null
     return model.cardRuns().firstOrNull { it.run.key == key }
@@ -180,7 +180,7 @@ private fun CapsuleController.statusRun(v: CapsuleView.Shown): CardRun? {
 
 /**
  * Common tasks (same as the dialog page): read it once before reading it. If the file is not yet available, use the built-in example to initialize it like the dialog page. When the process has just been pulled up and ULTRON-PRO has not been opened,
- * You can also get the list of frequently used tasks by switching to the fixed four-slot bar. Return directly after reading.
+ * You can also get the list of frequently used tasks by switching into the fixed four-frame bar. Return directly after reading.
  */
 internal fun CapsuleController.savedTasks(): List<RecommendedTask> {
     val app = context.applicationContext as UltronProApp
@@ -190,8 +190,8 @@ internal fun CapsuleController.savedTasks(): List<RecommendedTask> {
 }
 
 /**
- * Fixed four spaces to which dialogue to send ([CapsuleLauncher.target]): when there is a task in progress, it is a new dialogue, there is no need to wait for the disk to be read, it will start immediately after clicking;
- * Otherwise, first reread the idle card according to which conversation the user is in at the moment. When reading the disk, the capsule is gone and it becomes an emergency ([CapsuleLauncher.keepsLaunch]): This time it does not count and is null.
+ * Fixed four spaces are assigned to which dialogue ([CapsuleLauncher.target]): When there is a task in progress, it is a new dialogue. There is no need to wait for the disk to be read, it will start immediately after clicking;
+ * Otherwise, the idle card is reread first according to which conversation the user is in at the moment. When reading the disk, the capsule was gone and it became an emergency ([CapsuleLauncher.keepsLaunch]): This time it does not count and is null.
  */
 internal suspend fun CapsuleController.launchTarget(): CardView.Chat? {
     CapsuleLauncher.busyTarget(model.cardRuns())?.let { return it }
@@ -202,16 +202,16 @@ internal suspend fun CapsuleController.launchTarget(): CardView.Chat? {
 }
 
 /**
- * If you click on an entrance in the fan shape: first collapse the fan shape (the clicks will not count when the animation effect is closed), and then go to the place where the entrance should go. Fixed four spaces are sent to the dialogue selected by [launchTarget]:
- * Open a new conversation when there is a task in progress. Do not interrupt or interrupt the task. The task will only be entered through the status entrance.
- * For those who go to the card (status entry, question screen, typing, new conversation, frequently used tasks, the one that needs to be filled in first), directly close it without releasing the animation: close the 180ms fan-shaped window and still press it on the card.
- * will swallow the click on the overlap; the fan shape must be no longer on the screen before taking a screenshot. From the time the button is clicked until the card comes out, the capsule keeps getting out of the way ([launchCard]).
- * The animation effects that go elsewhere (talking, sending directly, voice calls, teaching ULTRON-PRO, opening ULTRON-PRO, hiding) will be activated as usual.
+ * Click on an entrance in the fan shape: first collapse the fan shape (the clicks will not count when the animation effect is closed), and then go to the place where the entrance should go. Fixed four spaces are sent to the dialogue selected by [launchTarget]:
+ * Open a new conversation when a task is in progress. Do not interrupt or interrupt the task. The task will only be entered through the status entrance.
+ * To go to the card (status entry, question screen, typing, new conversation, frequently used tasks, the one that needs to be filled in first), just close it without releasing the animation: close the 180ms fan-shaped window and still press it on the card.
+ * The click on the overlap will be swallowed; the fan shape must be no longer on the screen before taking a screenshot. From the moment you click the button until the card comes out, the capsule keeps getting out of the way ([launchCard]).
+ * If you go elsewhere (talking, directly sending a message, voice call, teaching ULTRON-PRO, opening ULTRON-PRO, hiding), the animation effect will be released and closed as usual.
  */
 internal fun CapsuleController.onArcItem(item: ArcItem) {
     if (!arcOpen || arcClosing) return
     val slot = (item as? ArcItem.Slot)?.slot
-    // The usual task of changing to a fixed four; the spell button was deleted, and the only thing that was ordered was to close it
+    // Switch to the frequently used task with fixed four grids; if you delete the task after pressing the button, you can only close it after clicking it.
     val saved = slot?.takeIf { it.entry == LaunchEntry.Saved }?.let { s -> savedTasks().firstOrNull { it.id == s.taskId } }
     val toCard = when (slot?.entry) {
         null -> item is ArcItem.Status || item is ArcItem.Result
@@ -219,23 +219,23 @@ internal fun CapsuleController.onArcItem(item: ArcItem) {
         LaunchEntry.Saved -> saved != null && CapsuleLauncher.savedAction(saved) == SavedAction.Fill
         LaunchEntry.Talk, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenUltronPro, LaunchEntry.MiniApp -> false
     }
-    // The launching: fan will be back as soon as it's closed
+    // Stand up first and launch: As soon as the fan-shaped capsule is put away, it will come back. This time it has to get out of the way.
     if (toCard) launching = true
     closeArc(instant = toCard)
     when (item) {
-        // Status: The card (progress, results, back-office pages, alerts) that is now going to be launched by the microscope is on the label that says it's about:
-        // When you sent another one in the fan, you still saw the one on the label
+        // Status entrance: It is the card that will be expanded when clicking the capsule (progress, results, background web page, reminder), and it is opened in the conversation where the thing mentioned in the label is:
+        // When another item is sent in the fan (the card is subsequently changed to a new conversation), the item on the label is still the one you are looking at.
         is ArcItem.Status -> launchCard {
             view?.let(::statusRun)?.run?.conversationId?.let { follow = it }
             expand()?.join()
         }
-        // The result is not yet seen: the capsule is no longer talking about it, it's a card that's talking about it
+        // Results that haven’t been seen yet: The capsule no longer talks about it, but directly opens the card of the dialogue where the matter is located (the answer is already recorded in the dialogue)
         is ArcItem.Result -> launchCard { showResult(item.conversationId) }
         ArcItem.Hide -> actions.hideCapsule()
         is ArcItem.Slot -> when (item.slot.entry) {
-            // Put the screen in the card preview, and wait for what you want to ask
+            // Take a screenshot and put it into the card preview, waiting for you to say what you want to ask (the overlay is still hidden before taking the screenshot)
             LaunchEntry.AskScreen -> launchCard { launchTarget()?.let { previewScreen(into = it) } }
-            // Start listening at the click
+            // Click to start listening, and it will be automatically sent after you finish speaking.
             LaunchEntry.Talk -> scope.launch { launchTarget()?.let { beginTalk(byTouch = false, into = it) } }
             LaunchEntry.Type -> launchCard { launchTarget()?.let(::typeInto) }
             LaunchEntry.NewChat -> launchCard { typeInto(CardView.Chat(null, fresh = true)) }
@@ -253,9 +253,9 @@ internal fun CapsuleController.onArcItem(item: ArcItem) {
 }
 
 /**
- * Long-tight "Question this Screen": First, close the fan and let the capsule move, then move and press the same box as the camera.
+ * Long press the fan shape to "ask this screen": first immediately close the fan shape and let the capsule move out of the way, and then long press the camera to select the same set of frames.
  * Only open the [launchTarget] card after completion and put it in the selection, and it will not be automatically issued; canceling will not open the card or reopen the fan.
- * Set up [capturing] first to avoid [launchCard] putting the capsule back before the frame selection starts.
+ * Set [capturing] first to avoid [launchCard] putting the capsule back before the frame selection starts.
  */
 internal fun CapsuleController.onArcItemLong(item: ArcItem) {
     if (!item.isAskScreen()) return
@@ -285,7 +285,7 @@ internal fun CapsuleController.startAskScreenRegionCapture() {
 
 /**
  * Small application pinned in four grids: open its interface (start another task, separate from the ULTRON-PRO main interface).
- * The application is already deleted by the interface itself, which suggests that it is "none" and shut down.
+ * When the small application has been deleted, the interface will prompt "no longer there" and close it.
  */
 private fun CapsuleController.openMiniApp(id: String?) {
     if (id == null) return
@@ -293,8 +293,8 @@ private fun CapsuleController.openMiniApp(id: String?) {
 }
 
 /**
- * The background re-reads the names of the mini-applications pinned to the four grids ([CapsuleController.miniAppNames]); the disk is not read when there are no mini-applications in the four grids.
- * When what you read is different from the original one and the fan shape is still open (not closed), press New to re-spell. If it cannot be read, keep the original one.
+ * The background rereads the name of the small application pinned in the four cells ([CapsuleController.miniAppNames]); the disk is not read when there is no small application in the four cells.
+ * What you read is different from the original one, and when the fan shape is still open (not closed), press New to re-spell. If it cannot be read, keep the original one.
  */
 internal fun CapsuleController.refreshMiniApps() {
     if (flags.capsuleSlots().none { it.entry == LaunchEntry.MiniApp }) return
@@ -309,9 +309,9 @@ internal fun CapsuleController.refreshMiniApps() {
 }
 
 /**
- * Access to the card: From the moment you click to the card coming out (cardOut in [CardOverlay]), the capsule keeps getting out of the way ([launching], see [capsuleWindowVisibility]),
- * If you don’t come back and play it again first to show the animation effect, and then be pushed away by the card; clicking the capsule at this time does not count ([tapCapsule]). [block] is finished (wait for those who want to read the disk) and the card has not been expanded yet.
- * (This time it is thrown away and there is no place to open it) The capsule will come back immediately. When I ordered another entry, I didn’t want the previous one.
+ * Go to the entrance of the card: from the moment you click to the moment the card comes out (cardOut) in [CardOverlay], the capsule keeps getting out of the way ([launching], see [capsuleWindowVisibility]),
+ * If you don't come back and play it again first to show the animation effect, and then be pushed away by the card; clicking the capsule at this time does not count ([tapCapsule]). [block] Finished (wait for those who want to read the disk) and haven’t unfolded the card yet
+ * (This time it was thrown away and there was no place to open it.) The time capsule will come back soon. When I ordered another entry, I didn’t want the previous one.
  */
 private fun CapsuleController.launchCard(block: suspend () -> Unit) {
     launchJob?.cancel()
@@ -321,7 +321,7 @@ private fun CapsuleController.launchCard(block: suspend () -> Unit) {
         try {
             block()
         } finally {
-            // launching, end of the latter
+            // Being pushed up by the next one does not move. Launching is finished by the next one.
             if (launchJob === coroutineContext[Job]) {
                 launchJob = null
                 if (!expanded) endLaunch()
@@ -339,17 +339,17 @@ internal fun CapsuleController.endLaunch() {
     syncWindowVisibility()
 }
 
-/** "Typ" "New Dialogue": The chat card (never the back page) was launched with the input box to get the focus. */
+/** "Typing" "New Conversation": Expand the [chat] chat card (not the one on the background web page), and the input box will be directly focused. */
 internal fun CapsuleController.typeInto(chat: CardView.Chat) {
     if (view == null) return
     pinned = chat
     open()
     refresh()
-    // This is an emergency, the card is changed to that. (No input box): Do not rob the keyboard below App
+    // This time it became an urgent matter, and the card was replaced by that matter (no input box): not grabbing the keyboard of the following app
     if (card?.let(CapsuleCards::input) != null) openInput()
 }
 
-/** Unseen results in the sector: Expand the [conversationId] card of the conversation to see if it has been completed; expand it to count as seen (see [render]). */
+/** The unseen results in the sector: Expand [conversationId] the card of that dialogue and see if it has been completed; unfolding it counts as having seen it (see [render]). */
 internal fun CapsuleController.showResult(conversationId: String) {
     if (view == null) return
     pinned = CardView.Chat(conversationId)
@@ -357,7 +357,7 @@ internal fun CapsuleController.showResult(conversationId: String) {
     refresh()
 }
 
-/** "A common task": Expand a card with a small list of commonly used tasks ([SavedCard]); click a line into [chat] or fill it in the [chat] card. */
+/** "Commonly used tasks": Expand the card, which is a small list of frequently used tasks ([SavedCard]); click a row to send it to [chat] or fill it in the [chat] card first. */
 internal fun CapsuleController.showSaved(chat: CardView.Chat) {
     if (view == null) return
     savedTasks()
@@ -368,8 +368,8 @@ internal fun CapsuleController.showSaved(chat: CardView.Chat) {
 }
 
 /**
- * A common task (a line in the list, or a fixed four-bar): direct dispatch of [chat] without waiting, flashing of capsules "sent:...", and closing of the list when it is open;
- * Cards to be filled in are replaced with [FillCard]: each item to be filled in has an input box, the first one gets the focus and the keyboard pops up. Only when each item is filled can it be sent ([sendFill]).
+ * Click on a common task (a line in the list, or the one that is changed into a fixed four-box): if there is nothing to be filled in, send it directly to [chat], the capsule will flash "Sent:...", and the list will be closed when it is open;
+ * The cards to be filled in are replaced with [FillCard]: each item to be filled in has an input box. The first one gets the focus and the keyboard pops up. Only after each item is filled in can it be sent ([sendFill]).
  * ULTRON-PRO is paused and does not send when teaching ULTRON-PRO. Please give a reminder.
  */
 internal fun CapsuleController.pickSaved(task: RecommendedTask, chat: CardView.Chat) {
@@ -382,13 +382,13 @@ internal fun CapsuleController.pickSaved(task: RecommendedTask, chat: CardView.C
             savedFill = SavedFill(task)
             open()
             refresh()
-            // The card window can focus and enter a box to type a word (as when the card input box is open); this is an emergency, and the filling box is opened without stealing the keyboard of App
+            // The card window can be focused, and characters can only be typed in the input box (the same as when the card input box is open); this time it becomes an emergency, and when the filling box is moved away, the keyboard of the app below is not occupied.
             if (expanded && savedFill != null) openInput()
         }
     }
 }
 
-/** The send key of [FillCard]: it will be sent after each item is filled in ([SavedFill.text] is not null), and the filled-in prompt word will be sent. */
+/** The sending key of [FillCard] is sent only after each item is filled in ([SavedFill.text] is not null), and the filled-in prompt word is sent. */
 internal fun CapsuleController.sendFill() {
     val fill = savedFill ?: return
     val chat = pinned ?: return
@@ -396,7 +396,7 @@ internal fun CapsuleController.sendFill() {
     sendSaved(chat, text, fill.task.title)
 }
 
-/** Send a common task ([text] is the prompt word to be sent) into [chat] as a new one; close the card when it is open. When it is closed, it will still be a list or fill-in box, and will not be replaced by the one just sent. */
+/** Send a common task ([text] is the prompt word to be sent) as a new one into [chat]; close the card when it is open. When it is closed, it will still be a list or fill-in box, and will not be replaced by the one just sent. */
 private fun CapsuleController.sendSaved(chat: CardView.Chat, text: String, title: String) {
     if (sendBlocked()) return
     collapse()

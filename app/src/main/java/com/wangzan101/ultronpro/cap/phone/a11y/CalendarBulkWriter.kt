@@ -12,8 +12,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.SystemActionResult
 import java.util.TimeZone
 
 /**
- * Use the CalendarContract exposed by Android to write the schedule in the App process. Select only visible and writable calendars reported by the system,
- * Do not read existing schedules; do not pop up the permission box, and do not use shell or manufacturer interface. All operations are submitted once by applyBatch.
+ * Use the publicly available Android CalendarContract to write schedules in the app process. Select only visible and writable calendars for system reports,
+ * If you don't read it, you already have a schedule; No permission boxes are displayed, and shells or vendor interfaces are not used. All operations are committed once with applyBatch.
  */
 internal object CalendarBulkWriter {
     fun insert(context: Context, events: List<SystemAction.AddCalendarEvent>): SystemActionResult {
@@ -49,7 +49,7 @@ internal object CalendarBulkWriter {
         val uris = try {
             resolver.applyBatch(CalendarContract.AUTHORITY, ArrayList(operations)).map { it.uri?.toString() }
         } catch (_: Exception) {
-            // The provider may have submitted the previous articles; neither the zero writing nor the automatic rewriting of the entire batch from the upper level can be reported here.
+            // The provider may have submitted the previous few items; Here, zero writes cannot be reported, nor can the upper layer automatically rewrite entire batches.
             return failed("calendar_write_unconfirmed")
         }
         if (uris.size != events.size || uris.any { it == null || !validEventUri(it) }) {

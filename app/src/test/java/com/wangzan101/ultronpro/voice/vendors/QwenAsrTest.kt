@@ -38,7 +38,7 @@ class QwenAsrTest {
         }
     }
 
-    @Test fun `qwen3 asr uses the audio field and asr_options, and reads choices`() {
+    @Test fun `qwen3 asr uses the audio field and asr_options and reads choices`() {
         val body = VendorHttp.json.parseToJsonElement(VendorStt.qwenAsrBody("qwen3-asr-flash", wav, "en-US")).jsonObject
         assertTrue(body.path("input", "messages", 0, "content", 0, "audio").string()!!.startsWith("data:audio/wav;base64,"))
         assertEquals("en", body.path("parameters", "asr_options", "language").string())

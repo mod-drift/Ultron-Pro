@@ -1,27 +1,27 @@
 ---
 name: taobao.com
 display: Taobao
-description: The treasure hunt web page.,
+description: Taobao web version provides product search, stores, details, and shopping carts
 domains: ["taobao.com", "s.taobao.com", "item.taobao.com", "world.taobao.com"]
-aliases: ["Taobao.com"]
+aliases: ["Taobao", "Taobao", "Taobao"]
 apps: ["taobao"]
 open: taobao.com
 mode: desktop
 ---
 ## What is it?
-The Treasure Net is an Ali Baba shopping platform.,
+Taobao is Alibaba's shopping platform, with products sourced from merchants such as Taobao and Tmall. The web version includes search, category recommendations, product details, shopping cart, favorites, and "My Taobao" entry points.
 
-## Pages and Web sites
-- Home Page:`https://www.taobao.com/`
-- Commodity Search:`https://s.taobao.com/search?q=<URLEncoding Keywords>`
-- Commodity Details:`https://item.taobao.com/item.htm?id=<Commodity figuresid>`
-- International edition:`https://world.taobao.com/`,
+## Pages and URLs
+- Home: `https://www.taobao.com/`.
+- Product search: `https://s.taobao.com/search?q=<URL encoding keywords>`.
+- Product details: `https://item.taobao.com/item.htm?id=<Product number ID>`.
+- International version: `https://world.taobao.com/`, region, language, and page content may differ from the domestic site.
 
-## Functions
-- **Search and Category**:Search for commodities by keyword,
-- **Commodity Details**:Commodity figures id Identification of counterpart commodities,
-- **Shopping carts and collections**:Top navigation provides shopping carts and collections.,
-- **My treasure hunt.**:
+## Features
+- **Search and Category**: Search products by keyword, and the homepage also displays recommended content by category.
+- **Product Details**: The product number ID identifies the corresponding product, and the page may include specifications, price, sales, reviews, and store information.
+- **Shopping Cart and Favorites**: The top navigation provides a shopping cart and favorites, with favorites categorized by product and store.
+- **My Taobao**: Includes personal content such as purchased items and my footprints.
 
-## Known phenomena
-,Or jump. App ;
+## Known Phenomena
+Some search, details, and personal pages will require login, and may also redirect to the app or display security verification. Homepage recommendations, prices, and sales will change; The same product may have links to different pages or stores simultaneously.

@@ -244,7 +244,7 @@ class VoiceInputUnifiedTest {
         }
     }
 
-    @Test fun `a missing or unsupported voice pack is reported as such, not as a gone provider`() = runBlocking {
+    @Test fun `a missing or unsupported voice pack is reported as such not as a gone provider`() = runBlocking {
         val root = tmp.newFolder("voice-models")
         val entry = com.wangzan101.ultronpro.voice.model.adapters.testPackEntry("sense")
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)

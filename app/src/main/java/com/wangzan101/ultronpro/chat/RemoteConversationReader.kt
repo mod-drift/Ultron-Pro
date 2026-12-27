@@ -10,8 +10,8 @@ import com.wangzan101.ultronpro.core.remote.RemoteTurn
 import com.wangzan101.ultronpro.task.TaskRun
 
 /**
- * Mobile phone side of Web console reading: Conversations are read from [ConversationStore], and running tasks are read from the task center without saving a copy.
- * Read-only; sending, dispatching, and answering still use the existing entrances of the task API.
+ * The mobile side read from the Web Console: conversations are read from [ConversationStore], and running tasks are read from the task center, without saving a new copy.
+ * read-only; Sending, dispatching, and responding still follow the existing task API entry points.
  */
 class RemoteConversationReader(
     private val store: ConversationStore,

@@ -138,7 +138,7 @@ class CascadeVoiceSessionTest {
     private fun List<VolcRealtimeEvent>.kinds() = filterNot { it is VolcRealtimeEvent.Audio }.map { it::class.simpleName }
 
     @Test
-    fun `an utterance becomes a transcript, a reply and paced audio`() = runTest {
+    fun `an utterance becomes a transcript a reply and paced audio`() = runTest {
         val (session, events) = session(ScriptBrain { text, ctx -> ctx.say("You said $text. Anything else?") }, FakeListen("hello"))
         session.talk(400)
         advanceUntilIdle()
@@ -425,7 +425,7 @@ class CascadeVoiceSessionTest {
     }
 
     @Test
-    fun `a notice cut off by barge-in reports it was not spoken, queued ones wait`() = runTest {
+    fun `a notice cut off by barge-in reports it was not spoken queued ones wait`() = runTest {
         val brain = ScriptBrain { _, _ -> }
         val (session, _) = session(brain, FakeListen("wait"), secondsPerPiece = 4)
         val ends = mutableListOf<Pair<String, Boolean>>()

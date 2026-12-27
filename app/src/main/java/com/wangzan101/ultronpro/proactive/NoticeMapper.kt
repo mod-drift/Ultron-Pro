@@ -7,11 +7,11 @@ import androidx.core.app.NotificationCompat
 import com.wangzan101.ultronpro.core.proactive.NoticeMessage
 import com.wangzan101.ultronpro.core.proactive.NoticeRecord
 
-/** Several items taken out from the system notification as they are (have not been cleaned yet); [RawNotice.toRecord] is a pure function and can be tested on a computer. */
+/** A few items taken from system notifications as they were (none have been cleaned yet); [RawNotice.toRecord] is a pure function that can be tested on a computer. */
 data class RawNotice(
     val key: String,
     val packageName: String,
-    /** The system records the dispatch time (StatusBarNotification.postTime) without App filling in the `when` itself. */
+    /** The system records the issuance time (StatusBarNotification.postTime), which does not require the app to fill in `when`. */
     val postTime: Long,
     val title: String?,
     val bigText: String?,
@@ -22,14 +22,14 @@ data class RawNotice(
     val ongoing: Boolean,
     val clearable: Boolean,
     val category: String?,
-    /** The session name (group name) given by the system in the session style; if not, it is null. */
+    /** Session names (group names) assigned by the system in the session style; Not null. */
     val conversationTitle: String? = null,
-    /** The session style says "Is this a group chat?"; it doesn't say "null". */
+    /** In the conversation style, the system says, "Is this a group chat?"; It wasn't said to be null. */
     val groupConversation: Boolean? = null,
-    /** The importance assigned by the system to this notification (NotificationManager.IMPORTANCE_*); if not available, it is null. */
+    /** The importance of the system ranking this notification (NotificationManager.IMPORTANCE_*); Cannot be obtained as null. */
     val importance: Int? = null,
 ) {
-    /** The text takes priority to take the expanded long text, and does not take another line of text; those with conversation style or message list are counted as conversations. */
+    /** The main text prioritizes retrieving the expanded long text, without taking the main text of an additional line; Count sessions with session styles or message lists. */
     fun toRecord(): NoticeRecord = NoticeRecord(
         key = key,
         packageName = packageName,
@@ -43,10 +43,10 @@ data class RawNotice(
         foregroundService = flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
         clearable = clearable,
         category = category,
-        // Only if you have a session style. These two keys don't mean anything in the other notice
+        // Only those with session styles trust these two items: in other notifications, these two keys have no agreed meaning
         group = groupConversation.takeIf { messagingStyle || messages.isNotEmpty() },
         conversationTitle = conversationTitle?.takeIf { messagingStyle || messages.isNotEmpty() },
-        // Under " Default " (low, lowest) is silent; if not significant, sound is made
+        // Below "default" (low, lowest) means no sound; When the importance is not met, it will speak up
         silent = importance != null && importance < IMPORTANCE_DEFAULT,
     )
 
@@ -57,13 +57,13 @@ data class RawNotice(
 }
 
 /**
- * StatusBarNotification → [RawNotice]. The extras of the notification are inserted by other apps, and any exception may be thrown when reading:
- * The caller ([read]) ignores the whole thing. If it cannot read, it will be treated as if there is no such thing.
+ * StatusBarNotification → [RawNotice]。 The extras in notifications are stuffed into other apps, so they might throw any exceptions when reading:
+ * The caller ([read]) covers the entire issue; if it can't be read, just pretend it doesn't exist.
  */
 object NoticeMapper {
     fun read(sbn: StatusBarNotification): RawNotice? = runCatching { readUnsafe(sbn) }.getOrNull()
 
-    /** Whether this notification is a message (see [AppAutoPick.isMessage]): only look at the category and style, not the text. */
+    /** Is this notification a message (see [AppAutoPick.isMessage]): Only the category and style are read, not the text. */
     fun isMessage(sbn: StatusBarNotification): Boolean = runCatching {
         val n = sbn.notification
         AppAutoPick.isMessage(n.category, n.extras?.getString(Notification.EXTRA_TEMPLATE))
@@ -95,7 +95,7 @@ object NoticeMapper {
         )
     }
 
-    /** When the session style cannot be retrieved, directly read each message in EXTRA_MESSAGES (the key name is consistent with the system Notification.MessagingStyle.Message). */
+    /** If the session style cannot be retrieved, it reads every message in the EXTRA_MESSAGES directly (with the key matching the system Notification.MessagingStyle.Message). */
     @Suppress("DEPRECATION")
     private fun legacyMessages(extras: Bundle): List<NoticeMessage> =
         runCatching { extras.getParcelableArray(Notification.EXTRA_MESSAGES) }.getOrNull().orEmpty().mapNotNull { p ->

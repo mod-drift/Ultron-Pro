@@ -26,52 +26,52 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Full abstraction of call audio equipment: capture, playback, audio focus and call mode.
- * The orchestration layer only relies on this interface, testing is done by handwriting fake, and the production implementation is [AndroidVoiceCallAudio].
+ * All abstractions for call audio equipment: capture, playback, audio focus, and call modes.
+ * The orchestration layer only relies on this interface, testing is written by fake, and the production implementation is [AndroidVoiceCallAudio].
  */
 interface VoiceCallAudio {
-    /** Set to true when the system mutes the microphone (occupied by other components, etc.). */
+    /** Set true when the system mutes the microphone (occupied by other components, etc.). */
     val micSilenced: StateFlow<Boolean>
 
-    /** Acquisition block stream: 16kHz mono PCM16, about 20ms per block; the channel is closed when the acquisition stops or an error occurs. */
+    /** Acquisition block stream: 16kHz mono PCM16, about 20ms per block; channel is closed when acquisition stops or an error occurs. */
     val captureChunks: ReceiveChannel<ShortArray>
 
     /** Callback (any thread) when the audio focus is grabbed; the orchestration layer ends the call accordingly. */
     var onFocusLost: (() -> Unit)?
 
-    /** Voice calls are not allowed to start when the phone function is busy (calling or ringing). */
+    /** Voice calls are not allowed to start when the phone function is busy (on a call or ringing). */
     fun isTelephonyBusy(): Boolean
 
-    /** Enter call audio mode and apply for audio focus; returns false if failed. */
+    /** Enter call audio mode and apply for audio focus; returns false on failure. */
     fun requestCallAudio(): Boolean
 
-    /** Give up audio focus and restore normal audio mode; can be called repeatedly. */
+    /** Gives up audio focus and resumes normal audio mode; can be called repeatedly. */
     fun abandonCallAudio()
 
     /**
-     * Start collecting with the specified audio source ([android.media.MediaRecorder.AudioSource]); return false if initialization fails,
-     * Whether to change the sound source and try again is determined by the arrangement layer (the rollback chain is not placed here).
+     * Start collecting from the specified audio source ([android.media.MediaRecorder.AudioSource]); return false if initialization fails,
+     * Whether to change the sound source and try again is decided by the arrangement layer (the rollback chain is not placed here).
      */
     fun startCapture(inputSource: Int): Boolean
 
-    /** Stop collecting and release the microphone; can be called repeatedly. */
+    /** Stops acquisition and releases the microphone; can be called repeatedly. */
     fun stopCapture()
 
     /** Create and start the 24kHz mono PCM16 playback track; return false on failure. */
     fun startPlayback(): Boolean
 
-    /** Blocks writing a whole block of 24kHz mono PCM16; throws [IOException] if the track dies. */
+    /** Block writing a whole block of 24kHz mono PCM16; track dead throw [IOException]. */
     suspend fun writePlayback(pcm: ByteArray, byteCount: Int)
 
     /** barge-in:pause/flush/play, immediately discard the old audio already in the hardware buffer. */
     fun interruptPlayback()
 
-    /** Stop and release the playing track; can be called repeatedly. */
+    /** Stops and releases the track; can be recalled repeatedly. */
     fun stopPlayback()
 }
 
 /** Production implementation: Direct encapsulation of AudioRecord (via [PcmRecorder]), AudioTrack and AudioManager without any strategy. */
-@SuppressLint("MissingPermission") // RECORD_AUDIO Requested by Phone Panel Before Start Session
+@SuppressLint("MissingPermission") // RECORD_AUDIO is requested by the call panel before starting the session
 class AndroidVoiceCallAudio(context: Context) : VoiceCallAudio {
     private val manager = context.applicationContext.getSystemService(AudioManager::class.java)
     private val _micSilenced = MutableStateFlow(false)
@@ -141,7 +141,7 @@ class AndroidVoiceCallAudio(context: Context) : VoiceCallAudio {
             .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-        // Builder Replace IllegalArgumentException with UnsupportedOperationException for builder; both are handled by "stop-up"
+        // Builder replaces the IllegalArgumentException of the constructor with UnsupportedOperationException; both are treated as "unable to get up"
         val next = try {
             pcm16Track(attributes, VolcRealtimeClient.OUTPUT_SAMPLE_RATE, maxOf(minBuffer, WRITE_BUFFER_BYTES))
         } catch (_: IllegalArgumentException) {
@@ -187,7 +187,7 @@ class AndroidVoiceCallAudio(context: Context) : VoiceCallAudio {
         try {
             output.play()
         } catch (_: IllegalStateException) {
-            // The next time writePlayback will fail with a track status error, it will be classified as a playback error by the orchestration layer
+            // The next time writePlayback will fail with a track status error, it will be classified as a playback error by the orchestration layer.
         }
     }
 

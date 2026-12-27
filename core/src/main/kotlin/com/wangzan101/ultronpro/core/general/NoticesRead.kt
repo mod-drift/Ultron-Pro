@@ -35,23 +35,23 @@ import kotlinx.serialization.json.put
 const val NOTICES_READ = "notices_read"
 
 /**
- * Read the notifications received from the various TK-0KTs (the original text of the two days, and the summaries of the days, weeks, months): The user asks, "What's in it today?" "What's in it?", and doesn't have to open a App.
- * - `view=summary` (default): Each App receives several paragraphs this day, plus the segmented summary that has been written (each sentence is written by the model according to a batch of notifications; there are more paging).
- * - `view=messages`: The original text of the notification, from old to new, paginated; can be filtered by App or by word.
- * - `view=days` / `weeks` / `months`: A summary of the saved days, weeks, and months (retained longer than the original text), with the new ones first, paginated; used when asking about the past few days, last week, and last month.
+ * Read notifications received from various apps (original texts for the past two days, plus summaries of days, weeks, and months): Used when users ask "What did you receive today?", "What did so-and-so say?", or "What happened last week?" instead of opening each app individually.
+ * - `view=summary` (default): On this day, each app receives several paragraphs, plus pre-written segment summaries (each sentence is written by the model according to a batch of notifications; with additional tabs).
+ * - `view=messages`: Original notice text, from oldest to newest, paginated; You can filter by app or by wording.
+ * - `view=days` / [`weeks` / `months`: Summaries of preserved days, weeks, and months (longer than the original text), new ones first, pagination; Ask about the previous days, last week, or last month.
  *
- * When not all are given, it is clearly stated: when the record is complete (`recordedSince`, `incomplete`), and what is not given later (`nextOffset`),
- * There are several Apps that failed to give them because they were not well-placed.
+ * If not all are given, it is clearly stated: the record starts from what time it is complete (`recordedSince`], [`incomplete`), and there are still ungiven items ([`nextOffset`),
+ * A few apps didn't provide it because their source tiers didn't meet the requirements ([`appsWithheld`). If you can't read it, it's an error, not 'nothing received.'
  *
- * Read only, do not touch the screen. The data is given by the App ([com.wangzan101.ultronpro.core.proactive.NoticeSource]); it does not appear when it is not given (the function is not turned on, it is not a task initiated by the user on the mobile phone).
- * All I read are words written by other apps and others: everything is marked as untrustworthy (the built-in mark is destroyed first). Not recorded as an observation in the audited ledger;
- * Block the text before entering the running record (see [com.wangzan101.ultronpro.core.run.record.Redactor.result]): the original text of the notification will only be retained on the machine for two days, and cannot be retained in the running record.
- * After reading the notification task, the memory will not be automatically retrieved after the completion (see RunLearning).
+ * Read-only, no touching the screen. Data provided by the App ([com.wangzan101.ultronpro.core.proactive.NoticeSource]); If not provided (features not enabled, tasks not initiated by the user on the phone), it will not appear.
+ * What you read are other apps or words written by others: each item is labeled as untrusted (the built-in marker is broken first). Not recorded as observation in the verification ledger;
+ * Text must be hidden before entering the runtime record (see [com.wangzan101.ultronpro.core.run.record.Redactor.result]): The original notification text should only be kept on the machine for two days; no longer be left behind by running records.
+ * Tasks that have read notifications do not automatically retrieve memories after completion (see RunLearning).
  */
 internal object NoticesRead : AgentTool {
-    /** Approximately how many words do each paragraph of original text on a page add up to (at least one paragraph). */
+    /** Approximately how many words are added together in each original text on one page (at least one paragraph). */
     const val PAGE_CHARS = 6_000
-    /** The maximum number of words left in a paragraph of original text. */
+    /** How many words can be left in a paragraph of original text? */
     private const val TEXT_CHARS = 300
     private const val NAME_CHARS = 80
     private val TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
@@ -73,7 +73,7 @@ internal object NoticesRead : AgentTool {
 
     override fun available(ctx: ToolContext): Boolean {
         val spec = ctx.config.runSpec
-        // Only tasks initiated by users on mobile phones; conditions check for such read-only operations, and no other tasks are given
+        // Tasks initiated only by users on their phones; Conditional checks do not provide read-only execution or tasks from elsewhere
         return ctx.config.notices != null && (spec == null || (spec.provenance.origin == RunOrigin.Ui && !spec.readOnly))
     }
 
@@ -91,10 +91,10 @@ internal object NoticesRead : AgentTool {
         val day = Instant.ofEpochMilli(source.now()).atZone(zone).toLocalDate().let { if (yesterday) it.minusDays(1) else it }
         val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
         val to = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        // Can't read it, can't pretend it's nothing
+        // If you can't read it, you can't pretend to be 'there was nothing that day.'
         val view = source.read(from, to) ?: return fail("notices_unavailable",
             "The notification record could not be read just now (it may have just been turned off, or the store is busy). This does not mean nothing came in: tell the user it could not be read.")
-        // The name of the App is given by the App itself: collect it again and give it back (see NoticeFilter.appName)
+        // The app's name is given by the app itself: collect once and then give (see NoticeFilter.appName)
         fun label(pkg: String) = NoticeFilter.appName(source.appLabel(pkg), pkg)
         fun wanted(pkg: String) = app == null || pkg.equals(app, ignoreCase = true) || source.appLabel(pkg).contains(app, ignoreCase = true) || NoticeFilter.appName(app).let { it.isNotEmpty() && label(pkg).contains(it, ignoreCase = true) }
         fun time(ms: Long) = TIME.format(Instant.ofEpochMilli(ms).atZone(zone))
@@ -102,10 +102,10 @@ internal object NoticesRead : AgentTool {
 
         return ToolExecution(okObj {
             put("day", if (yesterday) "yesterday" else "today")
-            // When did the record start: earlier, the lock was not in the notice bar, not here
+            // When did the records start: earlier, when the lock screen wasn't left in the notification bar, but not here
             put("recordedSince", STAMP.format(Instant.ofEpochMilli(view.sinceMs).atZone(zone)))
             if (view.sinceMs > from) put("incomplete", true)
-            // There's a call, but the source slot is not up to date
+            // Apps with notifications but source tiers not qualified and not specified: only a few are mentioned
             if (view.withheldApps > 0) put("appsWithheld", view.withheldApps)
             if (!messages) {
                 put("apps", JsonArray(entries.groupBy { it.packageName }.map { (pkg, list) ->
@@ -120,7 +120,7 @@ internal object NoticesRead : AgentTool {
                     page += n
                     chars += size
                 }
-                // The section cannot be read at this point: the following is empty, but not "no."
+                // The paragraph summary can't be read right now: the bottom is empty, but not 'nothing'
                 if (view.notesUnavailable) put("notesUnavailable", true)
                 put("notesTotal", notes.size)
                 put("notes", JsonArray(page.mapIndexed { i, n ->
@@ -166,16 +166,16 @@ internal object NoticesRead : AgentTool {
     private val DAY = DateTimeFormatter.ISO_LOCAL_DATE
     private val MONTH = DateTimeFormatter.ofPattern("yyyy-MM", Locale.ENGLISH)
 
-    /** Summary of each saved day (each week, each month): one sentence per sentence, the new copy first, and the same copy in the original order; paging and filtering are the same as the original text. */
+    /** Summary of the days (weeks, months) in the collection: one sentence per item, the new one first, within the same set in the original order; Pagination and filtering are the same as the original. */
     private suspend fun digests(source: NoticeSource, viewName: String, level: DigestLevel, app: String?, query: String?, offset: Int): ToolExecution {
         val got = source.digests(level) ?: return fail("notices_unavailable",
             "The stored digests could not be read just now (they may have just been turned off, or the store is busy). This does not mean there are none: tell the user they could not be read.")
         val zone = source.zone
-        // The name of the App is given by the App itself: collect it again and give it back (see NoticeFilter.appName)
+        // The app's name is given by the app itself: collect once and then give (see NoticeFilter.appName)
         fun label(pkg: String) = NoticeFilter.appName(source.appLabel(pkg), pkg)
         fun wanted(pkg: String) = app == null || pkg.equals(app, ignoreCase = true) || source.appLabel(pkg).contains(app, ignoreCase = true) || NoticeFilter.appName(app).let { it.isNotEmpty() && label(pkg).contains(it, ignoreCase = true) }
         fun date(day: Long) = DAY.format(LocalDate.ofEpochDay(day))
-        // This one is for days: we wrote the date ourselves. The month is for weeks ending this month, and the month is a few days away from the calendar, so both are written
+        // This one controls which days it holds: the dates are written by ourselves. Month summary refers to the weeks ending in that month, which differ by a few days from the month on the calendar, so both are written
         fun period(d: DigestView) = when (level) {
             DigestLevel.Day -> date(d.start)
             DigestLevel.Week -> "${date(d.start)} to ${date(d.end)}"
@@ -194,7 +194,7 @@ internal object NoticesRead : AgentTool {
         }
         return ToolExecution(okObj {
             put("view", viewName)
-            // How many are there?
+            // How many portions are stored (whether or not you sifted or not): You need to distinguish between 'not having a single copy' and 'sifting or not.'
             put("stored", got.digests.size)
             if (got.withheldLines > 0) put("linesWithheld", got.withheldLines)
             put("total", hits.size)
@@ -202,9 +202,9 @@ internal object NoticesRead : AgentTool {
                 buildJsonObject {
                     put("n", offset + i)
                     put("period", period(d))
-                    // That's when it's not over: it's only until the moment it's done
+                    // The period is not yet over; what is done lasts until the moment it is done
                     if (d.partial) put("soFarAsOf", STAMP.format(Instant.ofEpochMilli(d.madeAtMs).atZone(zone)))
-                    // When I was doing this part, there were a few sentences that I couldn’t put down and didn’t see: This part didn’t follow all of that period of time.
+                    // When making this piece, there were a few lines I couldn't put down or missed: this one was not written in full during that period
                     if (d.leftOut > 0) put("inputsLeftOut", d.leftOut)
                     put("apps", JsonArray(l.apps.map { JsonPrimitive(label(it)) }))
                     put("text", untrusted(l.text, TEXT_CHARS))

@@ -4,14 +4,13 @@ import com.wangzan101.ultronpro.core.action.ApprovalSettings
 import com.wangzan101.ultronpro.core.safety.gate.ConfirmationGate
 
 /**
- * The approval of a task itself: autonomy is a global exercise at the start of work, and then changes with the "autonomy mode" ([set]) in the mobile phone operation.
- * Only low-risk actions are allowed independently; actions that require confirmation such as payment, phone calls, external sending, deletion, uninstall/clear, permission changes, etc. always ask the user first.
+ * A task's own approval settings: autonomy is set globally at startup, then changes according to the "autonomy mode" in the phone's operation ([set]).
+ * Ask before paying, calling, uninstalling, or clearing the app when asking; When on your own, you don't ask about these things.
  */
 class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
-    /** It is autonomous when starting work. It is only used for non-safety purposes such as model size division; the confirmation level is still provided. */
+    /** Starting work is autonomous: this task does not confirm the level and does not provide request_confirmation; Turn off autonomy midway and leave it for the next task. */
     val startedAutonomous: Boolean = startAutonomous
     @Volatile private var auto = startAutonomous
-    private val confirmations = ConfirmationGate()
 
     override fun autonomous(): Boolean = auto
 
@@ -19,21 +18,21 @@ class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
         auto = autonomous
     }
 
-    /** The confirmation level used by this task (and its subtasks): each mode has it, and it asks the user for the step that must be confirmed. */
-    fun gate(): ConfirmationGate = confirmations
+    /** This task (and its subtasks) uses payment confirmation levels: you only get one by inquiry at the start, and each time you get a new one. */
+    fun gate(): ConfirmationGate? = if (startedAutonomous) null else ConfirmationGate()
 }
 
 /**
- * Ask/Autonomous is a global switch, exists [ApprovalStore.autonomous], and asks by default. Get your own copy when each task starts ([start]);
- * Change switch ([setAutonomous]): Save and manage future tasks, and the running tasks will also be changed accordingly; actions that must be confirmed must be asked in both modes.
+ * Query / Autonomy is a global switch with [ApprovalStore.autonomous], default autonomy. At the start of each task, take one of your own ([[start]);
+ * Switch switch ([setAutonomous]): Save and manage tasks after management; tasks currently running will also be changed (change from asking to autonomous, and from next step onward, payment will no longer be asked).
  */
 class ApprovalControl(private val store: ApprovalStore) {
     private val runs = mutableSetOf<RunApproval>()
 
     /**
-     * Tasks with [alwaysAsk] set to true will always start by asking, regardless of the switch, and will not change with the switch (the words written by others cannot be started by ULTRON-PRO without asking). Two types:
-     * - Tasks handed over by the computer via MCP: the payment step will never be done in this type of task (the review will reject all requests initiated by non-mobile phones), and there is no way for the remote end to let it go.
-     * - Tasks with notification reminders in the conversation (see [com.wangzan101.ultronpro.core.agent.NoticeTurn]): If there are words written by others in the conversation, payments, phone calls, etc. will still be asked to the user first.
+     * Tasks set to true [alwaysAsk] ignore the switch, always start work as prompted, and do not change with the switch (writing by others cannot be done without ULTRON-PRO asking). Two types:
+     * - Tasks handed over by the computer via MCP: The payment step is never done in these types of tasks (the review will reject all non-mobile initiations), and the remote cannot allow it to pass.
+     * - Tasks with notifications and reminders in conversations (see [com.wangzan101.ultronpro.core.agent.NoticeTurn]): Conversations include handwriting by others, and payments or calls are still asked first for users.
      */
     @Synchronized fun start(alwaysAsk: Boolean = false): RunApproval =
         if (alwaysAsk) RunApproval(false) else RunApproval(store.autonomous.value).also { runs += it }

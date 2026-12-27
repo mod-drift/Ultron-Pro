@@ -64,9 +64,9 @@ import com.wangzan101.ultronpro.browser.ui.PageAskCopy
 import com.wangzan101.ultronpro.ui.Route
 
 /**
- * A conversation: click on it; long press (with a vibration) to pop up its operation menu (pin to top, rename, delete). When the conversation cannot be changed (the task is in progress and parallelism is not enabled), the click cannot be opened, but it still works if you press and hold it.
- * There is nothing that can be changed for those that have not been saved in the conversation list (no number) and will not respond to long presses. There is a small thumbtack in front of the pinned title.
- * In multi-selection mode ([selecting]), click on a line to check/cancel, and a check box will appear on the left; unsaved drafts will not participate.
+ * A conversation: Open it; Press and hold (with a slight vibration) to pop up the action menu (pin, rename, delete) in place. If you can't switch to dialogue (in progress, or if not enabled in parallel), you can't open it, but it works as usual.
+ * Items not yet saved to the chat list (no number) have nothing to change, no response to long press. There is a small thumbtack in front of the pinned title.
+ * In multi-selection mode ([selecting]), the next line is checked/canceled, with a checkbox appearing on the left; Drafts that haven't been saved before are not included.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -74,42 +74,42 @@ internal fun ConversationEntry(
     item: DrawerConversation,
     onOpen: (DrawerConversation) -> Unit,
     onActions: (DrawerConversation, Rect) -> Unit,
-    /** Highlighted keywords in search results; normal list is empty. */
+    /** Highlighted keywords in search results; The regular list is empty. */
     terms: List<String> = emptyList(),
     selecting: Boolean = false,
     selected: Boolean = false,
     onToggleSelect: (DrawerConversation) -> Unit = {},
-    /** Do not display the small archive icon in front of the title; every row in the archive view is archived and does not need to be marked. */
+    /** Do not display the archive icon before the title; Every row in the archive view is archived, so no need to mark it again. */
     showArchivedMark: Boolean = true,
-    /** In the non-project grouping list (in progress/search/archive), mark the belonging projects in small folders. */
+    /** In the non-project grouping list (In Progress/Search/Archive), mark the project as a small folder. */
     showProjectMark: Boolean = false,
-    /** The entire line is indented to the right; the dialogue in the project group uses [ProjectRowIndent] to align with the project name. The light gray background and the check circle shrink together. */
+    /** Indent the entire line to the right; Dialogues in project groups are aligned with [ProjectRowIndent] and the project name. The light gray background and checkmark will shrink along with it. */
     indent: Dp = 0.dp,
 ) {
     val c = UltronProTheme.colors
     val deletable = item.id != null
     val selectable = selecting && deletable
     val haptic = LocalHapticFeedback.current
-    // The position and size of this line in the window (without removing the part of the roll-out list), the menu is displayed in the line that it lifts; read only in the back and not cause reorganization
+    // The position and size of this row in the window (without cropping out the rollout list), and the menu arranges the raised row accordingly; It only reads in callbacks and does not cause reorganization
     val bounds = remember { mutableStateOf(Rect.Zero) }
     val row: @Composable () -> Unit = {
         Column(
             Modifier.padding(start = DrawerRowOuter + indent, end = DrawerRowOuter).fillMaxWidth()
                 .onGloballyPositioned { bounds.value = Rect(it.positionInWindow(), it.size.toSize()) }
-                // When sliding sideways, the foreground must cover the bottom layer of the archive, and the button cannot penetrate the title and time.
+                // When swiping, the foreground must cover the underlying archive layer, preventing buttons from passing through titles and time.
                 .background(c.bg, NavShape)
-                // The current conversation is a gray one, without a shadow card
+                // Cover the current dialogue with a light gray layer, no shadow cards
                 .then(if (item.current) Modifier.background(c.fill, NavShape) else Modifier)
                 .clip(NavShape)
                 .then(
                     when {
                         selectable -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggleSelect(item) })
-                        // The drafts that are not stored in multiple mode do not respond, so that the sidebar does not get out
+                        // Unsaved drafts in multi-selection mode don't respond, so you don't have to click to exit the sidebar
                         selecting -> Modifier
                         deletable -> Modifier.combinedClickable(
                             onClickLabel = null,
                             onLongClickLabel = stringResource(R.string.drawer_actions),
-                            // Just like the system
+                            // Just like holding down in the system, shake once
                             onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onActions(item, bounds.value) },
                             onClick = { if (item.enabled) onOpen(item) },
                         )
@@ -118,7 +118,7 @@ internal fun ConversationEntry(
                 )
                 .testTag("conversation-row")
                 .alpha(if (item.enabled || selectable) 1f else 0.45f)
-                // Single Lines Perfect [DrawerRowHeight]: Headings High 22, Top-Down 7
+                // Single line exactly [DrawerRowHeight]: header row height 22, top and bottom 7
                 .padding(horizontal = DrawerRowInner, vertical = (DrawerRowHeight - 22.dp) / 2),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -130,7 +130,7 @@ internal fun ConversationEntry(
     row()
 }
 
-/** The check box on the left side of each row in multi-select mode: if it is not selected, it will be a hollow circle, if it is selected, it will be a solid circle with a white check. */
+/** In multi-selection mode, check boxes on the left side of each row: if not selected, it's a hollow circle; if selected, it's a solid circle with a white checkmark. */
 @Composable
 private fun SelectMark(selected: Boolean) {
     val c = UltronProTheme.colors
@@ -145,7 +145,7 @@ private fun SelectMark(selected: Boolean) {
     }
 }
 
-/** Things in a conversation: ongoing dots, thumbtacks, title, time, and the line below when there is a subtitle. Use it for both the row in the sidebar and the one raised by long pressing. */
+/** Something in a conversation: a small dot in progress, a thumbtack, a title, a time, and a line below when there is a subtitle. Use it for the row in the sidebar and the one you long-press to lift. */
 @Composable
 internal fun ConversationRowContent(
     item: DrawerConversation,
@@ -200,7 +200,7 @@ internal fun ConversationRowContent(
     }
 }
 
-/** Rename the dialogue: the current title is in the input box (select the entire paragraph and replace it by typing directly); the empty one cannot be saved, and the blanks at both ends are removed. */
+/** Rename the conversation: the input box will display the current title (select the entire paragraph and type directly to replace it); Empty spaces can't be stored, so leave blank ends at both ends. */
 @Composable
 internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var value by remember(title) { mutableStateOf(TextFieldValue(title, TextRange(0, title.length))) }
@@ -230,8 +230,8 @@ internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, o
 }
 
 /**
- * Confirmation before deleting a conversation: indicate which dialogue is to be deleted; if there are tasks running, it will be stopped; if it is tied to a scheduled task, it will be stated that the plan will be retained; if a task is assigned to open a sub-dialogue, it will be stated that they will be retained.
- * As with the confirmation of deletions elsewhere: "Delete" on the right and "Celebrate" on the left.
+ * Confirmation before deleting a conversation: specify which conversation is being deleted; If a task is running, it will stop; if you have a timed task, it will specify that the plan will be retained; if you have sent a live to open sub-dialogues, it will specify that you will keep it.
+ * Same as confirmation for deleting something elsewhere: red text on the right says "delete," left side says "cancel."
  */
 @Composable
 internal fun DeleteConversationDialog(title: String, impact: DeleteImpact, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -255,8 +255,8 @@ internal fun DeleteConversationDialog(title: String, impact: DeleteImpact, onCon
 }
 
 /**
- * Confirmation before batch deletion of conversations: indicate that several conversations will be deleted; those that have tasks running will be stopped, and the stated plans that are bound to scheduled tasks will be retained.
- * As with the confirmation of the deletion of the single entry: the right word "delete" and the left word "cancelled".
+ * Confirmation before batch deleting conversations: specify how many conversations will be deleted; If there are tasks running, they will stop, but if you have scheduled tasks tied to them, the specified plan will be retained.
+ * Same as confirming a single deletion: red text on the right says "Delete," left side says "Cancel."
  */
 @Composable
 internal fun DeleteManyConversationsDialog(

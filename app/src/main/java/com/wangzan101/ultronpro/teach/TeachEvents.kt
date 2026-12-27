@@ -4,7 +4,7 @@ import android.view.accessibility.AccessibilityEvent
 import com.wangzan101.ultronpro.core.learn.teach.TeachEventKind
 import com.wangzan101.ultronpro.core.learn.teach.TeachObservation
 
-/** Copy an accessibility event into pure data. No nodes are retained and no logs are written here. */
+/** Transcribing an accessibility event into pure data. No nodes are retained, nor are logs written here. */
 object TeachEvents {
     fun capture(event: AccessibilityEvent, displayId: Int): TeachObservation? {
         val kind = when (event.eventType) {
@@ -39,7 +39,7 @@ object TeachEvents {
             try {
                 source?.recycle()
             } catch (e: Exception) {
-                // Node recovered
+                // The node has been reclaimed
             }
         }
     }

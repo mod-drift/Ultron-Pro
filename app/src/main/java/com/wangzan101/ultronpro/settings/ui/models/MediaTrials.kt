@@ -13,13 +13,13 @@ internal sealed interface MediaTest {
     data class Failed(val reason: String) : MediaTest
 }
 
-/** Each selection (including service provider, model, protocol) is recorded separately. When switching away and then switching back, existing payment requests may still be in progress. */
+/** Each option (including service provider, model, protocol) is recorded separately. When switching back and forth, existing payment requests may still be ongoing. */
 internal class MediaTrials<C : Any>(private val scope: CoroutineScope) {
     private val results = MutableStateFlow<Map<C, MediaTest>>(emptyMap())
     val states = results.asStateFlow()
 
     fun start(choice: C, generate: suspend () -> MediaTest) {
-        // Take the position before starting the programme and avoid submitting two consecutive clicks.
+        // Reserve space before starting coroutines to avoid clicking submit twice in a row.
         results.update { current ->
             if (current[choice] == MediaTest.Running) return
             current + (choice to MediaTest.Running)

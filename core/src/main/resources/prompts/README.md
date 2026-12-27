@@ -1,57 +1,57 @@
-# prompts/: Prompt words released with the App
+# prompts/: Prompts published with the app
 
-The fixed text that the model sees is here.,No more string in code;Uniform `core.prompt.Prompts` / `core.prompt.Feedback` Read.
-Text `{{Name}}` By reading its code(Upper limit, optional value, name on screen, etc.),Shortfall is reported directly as error.
+All fixed text seen by the model is here; the code no longer writes strings; Unified `core.prompt.Prompts` / `core.prompt.Feedback` reading.
+The `{{Name}}` in the text is filled in by the code that reads it (limit, optional value, on-screen name, etc.); missing it will result in an error.
 
 ## Layering
 
-| Contents | What is it? | Where? | Who read it? |
+| Table of Contents | What is | Where to enter | Who reads |
 |---|---|---|---|
-| `system/identity.md` | P0 Identity and Posture: Doing business for the user, within the user's authorization, first-reading, not pretending, not knowing | System tip beginning | `SystemPrompt.identity()` |
-| `system/principles.md` | P1 Common guidelines: Who counts, what does it do, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, what it does, | I'm on it | `SystemPrompt.identity()` |
-| `persona/layer.md` | Fixed end of user personality: character can change / language /, cannot change evidence, security, authorization, confirmation, tool rules, and not user messages, cannot authorize actions; body text is filled by user, entered in `<persona>` block | After guidelines and generic rules, before competency description | `PersonaPrompt.layer()` |
-| `persona/style.md` | The fixed sentence for the personality option (basic style, affection, enthusiasm, emoticon symbols, titles and lists, length of response, progress statement), each key "options ... takes value " ; only how to speak, not what to do | In the personality block, before the user wrote the instructions, | `PersonaPrompt.layer()` |
-| `capabilities/` | P2 Capability Statement, one for each capability; `general.md` is the general rule for the end of a common tool (failure, follow-up, confirmation) and mission, which is always there and is therefore always encoded after the guidelines; `groups.md` says which sets of tools go from which entry (only this task is given to the entry); `handover.md` is a screen-set-up and sent to the user, check before the next file; mobile phones, web pages, sandbox sections are not spelled until the first set is in place; `app-access.md` is applied to access rules, and only KK5KT is used to connect after a cell phone is closed to the user | System Hint | `SystemPrompt.assemble()` |
-| `tools/` | P3 Each tool has a description (description in tool definition): how to use, parameters, results, and how to process them; several tools share a template and use it to describe `promptFile` | Tool Definition | Tool yourself |
-| `entries/` | Short description of the portal tool at which set it is kept (one or two sentences: what to do, what to call and what to use); full text of `tools/` to be replaced with after expansion, with no change in parameters | Tool Definition | `ToolRegistry` |
-| `feedback/` | Tool results and feedback from the main cycle to the model:Tips, error statements(`failure.<Error Code>`), reminders, references source labels;One key per piece | Tool Results, Context Message | Tools,`AgentLoop` |
-| `roles/` | Intra-role intelligence: verification, description screen, positioning, memory extraction, route matching, draft skills, model organization skills, App knowledge supplement, end-of-responding determination, small application ai action, small application data source extracting parameters from the notification, drafting recommendations for improvement for small applications | The characters themselves | The roles |
+| `system/identity.md` | P0 Identity and Posture: Acting on behalf of the user, within the user's authorization, reading before acting, not pretending, just saying |if you don't know System prompt start | `SystemPrompt.identity()` |
+| `system/principles.md` | P1 General Principles: Whose word counts, how to complete tasks, answers with evidence, encounters obstacles, finds items, safety; Valid for all screens and all abilities | Immediately following the identity | `SystemPrompt.identity()` |
+| `persona/layer.md` | Fixed starting and ending of user personalities: Personalities can change tone/length/wording/format, but cannot change evidence, security, authorization, confirmation, tool rules, nor user messages or authorized actions; The main text is filled in by the user, entering `<persona>` blocks | After the guidelines and general rules, before the capability explanation | `PersonaPrompt.layer()` |
+| `persona/style.md` | Personality options correspond to fixed sentences (basic style, friendliness, enthusiasm, emojis, titles and lists, response length, progress notes), each with a key "Options." Value"; Just write how to speak, not what can you do | In the personality block, the command written by the user is before | `PersonaPrompt.layer()` |
+| `capabilities/` | P2 Ability descriptions, each ability is one segment; `general.md` are general tools (failure reports, follow-ups, confirmations) and the overall rules for how tasks end. General tools are always present, so they are always placed after the guidelines; `groups.md` Specify which entry entry for several sets of tools (only list the entrances assigned to this task); `handover.md` is the verification process that appears after expanding the screen group, handing it to the user and before order sending; Mobile, web, and sandbox sections only work after expanding in that group; `app-access.md` is the app access rule, only connected to a link after the phone when the user has disabled the app System prompt | `SystemPrompt.assemble()` |
+| `tools/` | P3 Each tool has a description (description in the tool definition): how to use, parameters, and how to handle results; When multiple tools share a template, specify `promptFile` | in the tool Tool definition | Tools themselves |
+| `entries/` | A brief description of the entry tool when it is stored in its set (one or two sentences: what to do, what other tools will be used after calling); After expanding, switch back to the full text of `tools/`, with the parameter remaining | Tool definition | `ToolRegistry` |
+| `feedback/` | Tool results and feedback from the main loop to the model: prompts, error explanations (`failure.<Error code>`), reminders, source tags for references; One key per key | Tool results, context message | Tools, `AgentLoop` |
+| `roles/` | Internal role prompts: verification, description screen, positioning, memory extraction, route matching, skill drafts, organizing demonstrations into skills, app knowledge supplement, outcome judgment after submitting answers, AI actions of the mini app, parameter extraction from notifications for mini app data sources, drafting improvement suggestions for the mini app | Each character's own request | Each character |
 
-App, site knowledge and skills are not here. See `knowledge/`, `skills/`.
+App, site knowledge, and skills are not here; see `knowledge/` and `skills/`.
 
-## Where to put it
+## Where to Put It
 
-- The higher you go, the more general and neutral it becomes: system/ Do not mention specific tools, apps or technologies; only write that ability description if a certain ability is established.
-- If you tie it to a tool,(How do you use it, what it means, what it does to the results?)Write `tools/<Tools>.md`,Do Not Write system/。
-- It's only a rule that is built when there's some kind of ability. `capabilities/<Capacity>.md`,The same switch as the set of tools.
-  When there's a line in the paragraph that needs to be used for another power tool,Line First `<!-- needs: Toolname -->`:That tool was provided to keep the business.
-- `system/` does not click on any tool name (checked by the test; tap, back and the like are not counted if they are English words).
-- The description text in the tool results is written into `feedback/tools.md`, and the description text sent by the main loop is written into `feedback/loop.md`; the keys are unique in the two files, and each key must have a code in use.
-- Each feedback is self-contained.:No blanks at the end,The code doesn't spell it and anything else.(`+` Or string template);The grouping is written in the template.,Use `{{Placeholder}}` Fill in the other one.
-- The system prompt word within a task only changes when a group of tools is expanded (cached, so each group is invalidated at most once); things that change in each round (number of steps, time, which App) are not included in the fixed text here.
+- The higher you go, the more general and neutral: system/ does not specify specific tools, apps, or technologies; Only write in that capability description if a certain ability is valid.
+- If you bind it to a tool (how to use it, parameter meanings, how to handle results), write it into `tools/<Tools>.md`, not system/.
+- Rules that only apply when a certain ability is present are written into the `capabilities/<Ability>.md`, with the same switch as that set of tools.
+  If a line in the paragraph requires the use of a tool with other capabilities, write `<!-- needs: Tool name -->`: Only that tool is provided to keep this line.
+- `system/` Do not click any tool name (checked by testing; Words like tap and back are not counted as English words).
+- The description text in the tool results is written into `feedback/tools.md`, and the main loop writes it itself into `feedback/loop.md`; The key is unique in both files, and each key must have code in use.
+- Each piece of feedback is self-contained: no spaces at the beginning or end, and the code does not use it to spell it with other characters (`+` or string templates); If you want to group, write the separator in the template and use `{{Occupancy talisman}}` to fill in the other line.
+- The system prompt within a task only changes when expanding a set of tools (cache causes each set to expire at most once); Things that change each round (steps, time, which app you're in) don't go into the fixed text here.
 
 ## Format
 
-- `tools/`, `system/`, `capabilities/`, `roles/`: A file is a piece of original text, and the leading and trailing blanks are removed when reading.
-- `feedback/*.md`:There's a paragraph at the beginning. `<!-- Annotations -->`;Each line in a separate row `## Keys` Start(Keys are only in lowercase letters, numbers,`_`、`.`),
-  The following is the original text before the next one, which allows for multiple rows, with the first line not counting (so the break-in is written in the middle of the template).
+- `tools/`, `system/`, `capabilities/`, `roles/`: A file is a piece of original text, with the trailing and trailing spaces removed when read.
+- `feedback/*.md`: Can begin with a `<!-- Explanation -->`; Each bar starts with a single line `## Key` (keys use lowercase letters, numbers, `_`, `.`),
+  From below to the next article is the original text, which can be multi-line; blank lines at the beginning and end do not count (so line breaks used for separators should be written in the middle of the template).
 
 ## Size
 
-The bytes (UTF-8) of the layers are written in gold samples (`core/src/test/resources/prompt-surface/sizes.txt`) and are only referenced without a hard ceiling:
-The increase is in the submission of each change. The addition of the text is preceded by a review of the old one, and the reason is explained in the submission when it becomes apparent that it is larger.
+The number of bytes (UTF-8) for each layer is written in the gold sample `core/src/test/resources/prompt-surface/sizes.txt`, for reference only, without a hard upper limit:
+The growth after each change appears in the submission differences. Before adding content, check if you can delete the old ones; If it becomes noticeably larger, explain why in the submission.
 
 ## After the change
 
-All text seen in the model is gold: `core/src/test/resources/prompt-surface/` (systemic hints, tool definition, feedback, role) and
-`loop-snapshots/` (false model replaying message sequences). Intentional changes are regenerated using `./gradlew :core:test -PupdateSnapshots`
-When you're submitting, you review the changes together; the changes affect the behavior of the model, and you run the comparison. The `prompt_version` in the operating records is a summary of the message and the definition of the tool in this task system
-This is the basis for the comparison of the results with the text of the hint.
+All the text the model sees is golden: `core/src/test/resources/prompt-surface/` (system prompts, tool definitions, feedback, roles) and
+`loop-snapshots/` (message sequence from the dummy model playback). Intentional changes are regenerated using `./gradlew :core:test -PupdateSnapshots`,
+Reviewed together in the submission; If changes affect model behavior, let's start with a review and comparison. The `prompt_version` in the run log is a summary of the system's prompt and tool definitions for this task,
+When comparing evaluation results, prompt versions are distinguished accordingly.
 
 ## Tool name
 
-- Mobile phones, web pages, screen tools(`phone_*`、`web_*`,The verbs are the same as the parameters.);Common verbs for the same name `tools/<verbs>.md` Templates,Template `{{verbs}}` Toolname for changing the cost kit;
-  When a screen wants its own description, write it. `tools/<Screen>_<verbs>.md`。
-- `capabilities/general.md` does not name any capacity tool (checked by testing); "Select which channel" is written on `channels.md`, only adverted when there are more than two screens.
-- Knowledge, skills, and tool names mentioned in prompt words must all be currently registered (checked by test). The old name before the name change is replaced by `LegacyNames` according to the rules,
-  The model is used only for reading old things (routings, running records, personal skills and practices), and when it is called by an old name, it is only called by a new name and is not executed for it.
+- One screen tool each for mobile phones and web pages (`phone_*`, `web_*`, verbs and parameters are the same); Verbs with the same name share `tools/<Verb>.md` templates, and the `{{Verb}}` in the template is replaced with the tool name of the set;
+  When a screen wants its own description, write `tools/<Screen>_<Verb>.md`.
+- `capabilities/general.md` Tools without naming any capability (checked by testing); "Which channel to choose" is written in the `channels.md`, only when there are more than two screens.
+- Knowledge, skills, and tool names mentioned in prompts must all be currently registered (checked by testing). The old name before the change is changed from `LegacyNames` to the new name according to the rules,
+  It is only used to read old things (saved routes, run records, personal skills and practices); when the model calls the old name, it only prompts the new name and does not execute it on its behalf.

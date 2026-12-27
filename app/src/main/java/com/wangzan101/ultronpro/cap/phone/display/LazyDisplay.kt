@@ -4,9 +4,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The virtual screen is built only when it is used: it is built by [get] when the task opens the App for the first time, or uses the system command or event tool for the first time, and it is always the same after that; pure dialogue tasks are not built from beginning to end.
- * [width] and [height] are the size of the screen to be built. Use them to report the size when reading the screen before it is built.
- * Generics are only used to allow unit testing to be replaced with fake objects. In the product, it is [LazyAgentDisplay].
+ * Virtual screens created only when needed: When a task opens an app for the first time, or when using system commands or event tools for the first time, it is created by [get], and thereafter remains the same piece; Pure dialogue missions are never built from start to finish.
+ * [width], [[height] are the dimensions of the screen to be built. Before the screen is built, the screen reader uses them to report the dimensions.
+ * Generics are only used to allow unit tests to be replaced with dummy objects, which in the product are [LazyAgentDisplay].
  */
 class LazyDisplay<T : Any>(width: Int, height: Int, private val sizeOf: ((T) -> Pair<Int, Int>)? = null, private val create: suspend () -> T) {
     private val initialWidth = width
@@ -16,10 +16,10 @@ class LazyDisplay<T : Any>(width: Int, height: Int, private val sizeOf: ((T) -> 
     private val lock = Mutex()
     @Volatile private var made: T? = null
 
-    /** Screens have been built; they are not built yet for null. They will not be built. */
+    /** Already built screens; Before it was created, it was null. I won't build it. */
     val current: T? get() = made
 
-    /** Screen capture, built when called for the first time; failure to build will be thrown, and will be retried next time. */
+    /** Screen capture, created on first call; If the construction fails, throw it out; next time you adjust and try again. */
     suspend fun get(): T = made ?: lock.withLock { made ?: create().also { made = it } }
 }
 

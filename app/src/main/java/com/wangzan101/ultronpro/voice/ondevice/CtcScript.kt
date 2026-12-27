@@ -26,7 +26,7 @@ object CtcScript {
     /** Whether [token] stays: control tokens (`<blank>`), and pieces made only of the language's letters and word breaks. */
     internal fun keeps(token: String): Boolean =
         (token.length > 1 && token.startsWith("<") && token.endsWith(">")) ||
-            (token.isNotEmpty() && token.all { it in UYGHUR || it == '▁' || it == ' ' })
+            (token.isNotEmpty() && token.all { it in UYGHUR || it == '\u2581' || it == ' ' })
 
     /** Token ids of `tokens.txt` (`token id` per line) that stay. */
     internal fun kept(tokens: List<String>): Set<Int> = tokens.mapNotNull { line ->

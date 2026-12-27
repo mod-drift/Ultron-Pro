@@ -3,13 +3,13 @@ package com.wangzan101.ultronpro.cap.web
 import android.content.Context
 import com.wangzan101.ultronpro.cap.web.cdp.WebDevtools
 
-/** The DevTools session entrance, site registration form, upper limit of the total number of tags and the page left in the background of the web page in the process: given by the App, the settings page is shared with each task. */
+/** The page in the process includes the DevTools session entry point, site registration form, total tag limit, and the page left in the background: provided by the app, shared by the settings page and all tasks. */
 interface WebOwner {
     val webDevtools: WebDevtools
     val webSites: SiteRegistry
-    /** The upper limit of the total number of tags shared by the tag pool of each task. */
+    /** The upper limit of the total number of tags shared by the tag pools of each task. */
     val tabBudget: TabBudget
-    /** The page that remains in the background and continues to run after the task ends (at most one page globally). */
+    /** The page that remains in the background after the task ends (up to one page globally). */
     val pageKeeper: PageKeeper
 
     companion object {

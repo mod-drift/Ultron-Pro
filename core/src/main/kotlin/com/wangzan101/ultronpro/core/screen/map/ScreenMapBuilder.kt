@@ -3,10 +3,10 @@ package com.wangzan101.ultronpro.core.screen.map
 import com.wangzan101.ultronpro.core.run.record.RunEvent
 
 /**
- * Deterministically reconstruct screen shots from running records (design D4). The raw material is the before/after skeleton anchors of `RunEvent.ActionTarget`:
- * Every move ahead and back. visit / Build screens, move and add a side shift. = First signing of the skeleton anchor (in %2)`ScreenId.of(app, Signature)`），
- * Seeing the same signature again = the same screen (counting is accumulated, provisional→confirmed); different signatures = new screen (it is better to separate than to close).
- * The replay order is fixed → the same batch of events will be the same byte by byte when run twice.
+ * Deterministic rebuild screen diagram from run records (design D4). The raw material is a before/after skeleton anchor of `RunEvent.ActionTarget`:
+ * Before and after each action, visit / create a screen, and add a transfer edge to the action. Screen identity = First skeleton anchor signature ('ScreenId.of(app, signature)'),
+ * Same signature Again = Same screen (count accumulation, provisional→confirmed); Different signatures = new screens (better to separate than mix).
+ * Replay order is fixed→ The same batch of events runs twice byte-by-to-to-be.
  */
 class ScreenMapBuilder {
     fun apply(runId: String, events: List<RunEvent>): Map<String, ScreenGraph> {

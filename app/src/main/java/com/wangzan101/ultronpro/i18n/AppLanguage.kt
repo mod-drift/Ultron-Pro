@@ -12,13 +12,13 @@ import android.os.LocaleList
 import java.util.Locale
 
 /**
- * App interface language: follow the system, or select one of the following. In the resource, English is the default (`values/`), Simplified Chinese is in `values-zh/`, Traditional Chinese is in `values-b+zh+Hant/`,
- * Uighur by text:The Arabic letters are in `values-ug/`Latin letters(ULY)Yes. `values-b+ug+Latn/`,Arabic `values-ar/`,The other languages are all spoken. `values-<Languages>/`(Indonesian follows the old Andre code. `values-in/`). Andre selects resources by language and text system,
- * So if there is a translation of the system language, it is not in English; if there is one missing, it is in English.
+ * App interface language: Follow the system, or select one of the following. In the resources, English is the default (`values/`), Simplified Chinese is in `values-zh/`, Traditional Chinese is in `values-b+zh+Hant/`,
+ * Uyghur is divided into two parts according to characters: Arabic letters are in `values-ug/`, Latin letters (ULY) are in `values-b+ug+Latn/`, Arabic is in `values-ar/`, and other languages are in 'values-<Language>/' (Indonesian follows Android's old code 'values-in/'). Android selects resources according to language and writing system,
+ * Therefore, when "following the system", if the system language has a translation, it will be displayed, if not, it will be displayed in English; if a certain language is missing, that one will also be displayed in English.
  *
- * Anjo 13 started with the system 'Applicable Language' (LocaleManager): System remembers selection, fits the whole process, re-engineers the interface, and then the system goes to the next level
- * The "applied language" in the system settings is the same value as the switch here. Andre 11, 12 does not have this, it is recorded here
- * Apply [wrap] to the Context of the interface, and [resources] to the place where text is taken outside the interface. Rebuild the current interface after changing it.
+ * Starting from Android 13, it is managed by the system's "Application Language" (LocaleManager): the system remembers the selection, applies it to the entire process, and rebuilds the interface.
+ * The "Application Language" in the system settings and the switch here have the same value. Android 11 and 12 do not have this item, so remember it locally.
+ * Pass [wrap] to the Context of the interface, pass [resources] to the place where text is taken outside the interface, and rebuild the current interface after changing it.
  */
 enum class AppLanguage(val tag: String?, val speechTag: String?) {
     System(null, null),
@@ -38,7 +38,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
     Turkish("tr", "tr-TR"),
     Vietnamese("vi", "vi-VN");
 
-    /** Language code (without writing system and region); null when following the system. */
+    /** Language code (without script and region); null when following a system. */
     val language: String? get() = tag?.let { Locale.forLanguageTag(it).language.let(::modernCode) }
 
     companion object {
@@ -46,16 +46,16 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         private const val KEY_TAG = "tag"
         private const val KEY_PROMPTED = "language_prompted"
 
-        /** Whether initial/update language selection prompts have been shown to the user. */
+        /** Whether the initial/update language selection prompt has been shown to the user. */
         fun hasPrompted(context: Context): Boolean =
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPTED, false)
 
-        /** The mark has been prompted or set, and the query will no longer pop up automatically. */
+        /** The mark has been prompted or set, and the prompt will no longer pop up. */
         fun markPrompted(context: Context) {
             context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PROMPTED, true).apply()
         }
 
-        /** The language selected for Android 12 and earlier; null means follow the system. Read once in the process and update when changing. */
+        /** The selected language for Android 12 and earlier; null means follow the system. Read once in the process and update when changing. */
         @Volatile
         private var legacyTag: String? = null
         @Volatile
@@ -77,8 +77,8 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
 
         /**
          * Actual language in effect: The selected language is returned directly; when following the system, it is mapped to a supported item according to the current language of the system.
-         * (Chinese is divided into simplified and traditional according to the writing system, and those that are not supported are in English). Used to write parking instructions, language commands, etc. on the interface.
-         * To identify the language labels that do not allow users to choose clearly, and to avoid using the "following system" as Chinese.
+         * (Chinese is divided into simplified and traditional according to the writing system, and English is not supported). Used to write parking instructions, language commands, etc. on the interface.
+         * Determine the language label, and do not get the place where the user explicitly selects it, so as to avoid treating "following the system" as Chinese.
          */
         fun resolved(context: Context): AppLanguage {
             val cur = current(context)
@@ -87,8 +87,8 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         }
 
         /**
-         * Language labels for "spoken" scenes such as telephones, voice briefs: labels for selected languages when selecting them;
-         * Following the system directly to the system's current language (not the 15 species that are shown with interfaces like [resolved])
+         * Language tags for "speaking" scenarios such as phone calls and voice briefings: tags for the selected language when selecting a language;
+         * When following the system, directly give the system the current language (instead of mapping to the 15 interfaces like [resolved]),
          * In this way, interfaces such as Hebrew do not have translations, but the languages that the model can speak can still be spoken, without falling back to English.
          */
         fun spokenTag(language: AppLanguage, system: Locale = Locale.getDefault()): String =
@@ -99,16 +99,16 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         fun fromTag(tag: String?): AppLanguage = fromTag(tag) { ULocale.addLikelySubtags(ULocale.forLanguageTag(it)).script }
 
         /**
-         * Chinese is divided according to the writing system: Hant is written or [likelyScript] is added, which is Traditional Chinese, and other Chinese is Simplified Chinese;
+         * Chinese is divided according to the writing system: Hant is written or [likelyScript] is supplemented, which is Traditional Chinese, and other Chinese is Simplified Chinese;
          * Uyghur is divided into writing systems: Latn is Latin Uyghur, others are Arabic Uyghur;
-         * The other languages are in English by language code (no region) and are not English. The zh-Hans that was previously left in Chinese is still Chinese.
+         * For other languages, match the previous item according to the language code (regardless of region). The one that does not match is English. The zh-Hans saved by selecting "Chinese" before are still in Simplified Chinese.
          */
         internal fun fromTag(tag: String?, likelyScript: (String) -> String): AppLanguage {
             if (tag.isNullOrEmpty()) return System
             val l = Locale.forLanguageTag(tag)
             val code = modernCode(l.language)
             if (code == "zh") return if (l.script.ifEmpty { likelyScript(tag) } == "Hant") TraditionalChinese else SimplifiedChinese
-            // Only the Uighur script is clearly written, and the other letters are Arabic
+            // In Uyghur, only Latn is written in Latin letters, and everything else is written in Arabic letters.
             if (code == "ug") return if (l.script == "Latn") UyghurLatin else Uyghur
             return entries.firstOrNull { it.tag != null && it.language == code } ?: English
         }
@@ -121,7 +121,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             else -> language
         }
 
-        /** Change language and rebuild the interface. From Android 13, it is handed over to the system (the system rebuilds itself); it was previously recorded locally and the interface where [context] is reconstructed. */
+        /** Change the language and rebuild the interface. Hand it over to the system starting from Android 13 (the system rebuilds itself); previously recorded locally, rebuild the interface where [context] is located. */
         fun set(context: Context, language: AppLanguage) {
             markPrompted(context)
             if (systemManaged) {
@@ -137,7 +137,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             context.activity()?.recreate()
         }
 
-        /** When restoring the backup, write the language tags in the backup back to the system (Android 13+) or clear the memory cache so that the old configuration can be reread next time. */
+        /** When restoring the backup, write the language tags in the backup back to the system (Android 13+) or clear the memory cache so that the old configuration can be reread at next startup. */
         fun restoreTag(context: Context, tag: String?) {
             if (systemManaged) {
                 context.getSystemService(LocaleManager::class.java).applicationLocales =
@@ -148,22 +148,22 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             cached = null
         }
 
-        /** App startup adjustment: When the language is selected in Android 12 and before, the default Locale of the process (date and number format) is also changed to it. */
+        /** Adjust when app starts: When selecting a language in Android 12 and before, change the default Locale of the process (date and number format) to it. */
         fun applyDefaultLocale(context: Context) {
             if (systemManaged) return
             val locales = legacyLocales(context) ?: Resources.getSystem().configuration.locales
             Locale.setDefault(locales[0])
         }
 
-        /** Context: with App language is used to build interfaces between attachBaseContext and non-Activity. Andre 13 returns as it is. */
+        /** Apply App language Context: Used in Activity's attachBaseContext and non-Activity interfaces. Returns as is since Android 13. */
         fun wrap(base: Context): Context {
             val locales = legacyLocales(base) ?: return base
             return base.createConfigurationContext(Configuration().apply { setLocales(locales) })
         }
 
         /**
-         * Resources used to retrieve text outside the interface: Follow the App language. Starting from Android 13, another copy will be created according to the application language recorded by the system.
-         * Do not use Application resources directly: When the process is not started normally by the system by App (such as test startup), the resources are still in the system language.
+         * Resources for fetching text outside the interface: Follow the App language. Starting from Android 13, another copy will be created according to the application language recorded by the system.
+         * Application resources are not used directly: when the process is not started normally by the system according to the App (such as test startup), the resources are still the system language.
          */
         fun resources(app: Context): Resources {
             val tag = if (systemManaged) {

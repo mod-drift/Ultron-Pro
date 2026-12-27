@@ -13,18 +13,18 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Move the whole App: task on the receiver screen to the Agent screen and stop and do it on the user page; turn back on the Agent screen and open the same App as usual.
+ * Take over the app currently open on the user's screen: move the entire task to the Agent's screen, pause on the user's page and continue working; If you can't move, return to the Agent screen and open the same app as usual.
  */
 internal object TakeUserApp : PhoneTool {
     override val verb = Verb.TakeUserApp
-    override val label = "Take over the App on your screen"
+    override val label = "Take over the app on your screen"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val showsScreenAfter = true
     override val logged = true
     override val def = ToolDef("phone_take_user_app", Prompts.tool("phone_take_user_app"), emptyMap(), emptyList())
 
-    /** The App to be connected is not known in advance and the screen is not switched first. */
+    /** I didn't know the apps I was connecting beforehand, so I didn't switch the screen first. */
     override fun aimAt(o: JsonObject): String? = null
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
@@ -35,10 +35,10 @@ internal object TakeUserApp : PhoneTool {
     }
 }
 
-/** Move the App being used on the Agent screen to the top of the user screen and return it to the user. */
+/** Move the app currently in use on the Agent screen to the top of the user screen and return it to the user. */
 internal object PresentToUser : PhoneTool {
     override val verb = Verb.PresentToUser
-    override val label = "Put App back on your screen"
+    override val label = "Place the app back on your screen"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("phone_present_to_user", Prompts.tool("phone_present_to_user"), emptyMap(), emptyList())

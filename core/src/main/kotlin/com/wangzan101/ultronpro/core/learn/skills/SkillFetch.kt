@@ -14,17 +14,17 @@ import java.io.InputStream
 import java.util.zip.ZipInputStream
 
 /**
- * Turn various sources into a file tree ([SkillTree]) and hand it over to [SkillDiscovery]:
- * GitHub(`owner/repo`、`owner/repo@tag`、`github.com/o/r`、`/tree/<ref>/<Path>`、`/blob/<ref>/<Path>`、raw Link)
- * First ask the API to get the commit, and then download the zip of the entire warehouse from codeload; any https link can identify zip (including `.skill` exported by Claude), tar.gz, and single md by content;
- * The locally selected file and the pasted full text are directly converted into a tree. [http] provided by the network caller (with ULTRON-PRO’s network proxy settings).
+ * Turn all sources into a single file tree ([SkillTree]) and hand it over to [SkillDiscovery]:
+ * GitHub ('owner/repo', 'owner/repo@tag', 'github.com/o/r', '/tree/<ref>/<Path>', '/blob/<ref>/<Path>', raw link)
+ * First, ask the API once to get the commit, then load the entire repository's zip from the codeload; Any HTTPS link can be identified by content as a zip (including Claude-exported `.skill`), tar.gz, or a single md;
+ * Locally selected files and pasted full texts form a direct tree. The network goes through the network proxy settings provided by the caller (including ULTRON-PRO's network proxy settings).
  */
 class SkillFetch(private val http: OkHttpClient) {
     data class Fetched(val tree: Map<String, ByteArray>, val focus: String, val origin: SkillOrigin)
 
     data class GitHubRef(val owner: String, val repo: String, val ref: String?, val path: String)
 
-    /** [source] is a link or `owner/repo`; if it is not recognized, [IllegalArgumentException] will be thrown, and if the download fails, [IOException] will be thrown. */
+    /** [source] is a link or `owner/repo`; Cannot recognize the throw [[IllegalArgumentException], download failed thrown [IOException]. */
     fun fetch(source: String, now: Long, kind: String? = null): Fetched {
         val s = source.trim()
         github(s)?.let { return fetchGitHub(it, now, kind) }
@@ -34,13 +34,13 @@ class SkillFetch(private val http: OkHttpClient) {
         return fromBytes(name, bytes, now, kind ?: SkillOrigin.KIND_URL, url = s)
     }
 
-    /** Local files, shared files, and conversation attachments: identify zip and tar.gz by content, otherwise treat them as Markdown. */
+    /** Local files, shared files, conversation attachments: Recognize zip or tar.gz by content; otherwise, treat them as Markdown. */
     fun fromBytes(name: String, bytes: ByteArray, now: Long, kind: String, url: String? = null): Fetched {
         val tree = unpack(bytes) ?: mapOf((name.takeIf { it.endsWith(".md", true) || it.endsWith(".mdc", true) } ?: ImportCandidate.SKILL_FILE) to bytes)
         return Fetched(tree, "", SkillOrigin(kind = kind, url = url ?: name, importedAt = now))
     }
 
-    /** The full text of the paste. */
+    /** Paste the full text. */
     fun fromText(text: String, now: Long, kind: String = SkillOrigin.KIND_PASTE): Fetched =
         Fetched(mapOf(ImportCandidate.SKILL_FILE to text.toByteArray(Charsets.UTF_8)), "", SkillOrigin(kind = kind, importedAt = now))
 
@@ -54,7 +54,7 @@ class SkillFetch(private val http: OkHttpClient) {
         val zip = download("https://codeload.github.com/${g.owner}/${g.repo}/zip/${commit ?: ref ?: "HEAD"}", MAX_DOWNLOAD)
         val tree = unpack(zip) ?: throw IOException("not a zip archive")
         val root = stripRoot(tree)
-        // When raw / blob points to SKILL.md, take the directory where it is located (together with attachments), and when pointing to other files, it will be that copy
+        // raw / blob retrieves the directory (along with attachments) when pointing to SKILL.md, and that is the one that points to other files
         val focus = g.path.trim('/').let { p -> if (p.substringAfterLast('/').equals(ImportCandidate.SKILL_FILE, true)) p.substringBeforeLast('/', "") else p }
         return Fetched(root, focus, SkillOrigin(
             kind = kind ?: SkillOrigin.KIND_GITHUB, url = "https://github.com/${g.owner}/${g.repo}", ref = ref, commit = commit, importedAt = now,
@@ -84,7 +84,7 @@ class SkillFetch(private val http: OkHttpClient) {
 
     companion object {
         const val MAX_DOWNLOAD = 64L shl 20
-        /** The upper limit of the entire tree after unlocking (a warehouse may have hundreds of skills, each with [SkillTree.MAX_BYTES]). */
+        /** The upper limit of the entire tree after unlocking (a warehouse may hold several hundred skills, each with [SkillTree.MAX_BYTES]). */
         const val MAX_UNPACKED = 200L shl 20
         const val MAX_ENTRIES = 20_000
         private val SHA = Regex("[0-9a-f]{40}")
@@ -92,8 +92,8 @@ class SkillFetch(private val http: OkHttpClient) {
         private val SKIP = setOf("node_modules", ".git", "__pycache__", ".venv", "venv")
 
         /**
-         * Recognize GitHub Source;It's not for null. Packing up and downloading(`/archive/<ref>.zip`、`/archive/refs/tags/<Tab>.tar.gz`)By the warehouse.,Take that. ref;
-         * - Yeah. http(s):// of the United Nations(`/releases/download/<Tab>/<Documentation>`、`/releases/latest/download/<Documentation>`)Yes null,Downloads by normal link.
+         * Recognize GitHub sources; Not null. Package download (['/archive/<ref>.zip', [['/archive/refs/tags/<Label>.tar.gz') by warehouse, and bring that ref;
+         * Publishing attachments with http(s):// ('/releases/download/<Label><Documents>/', ['/releases/latest/download/<Documents>') are null and can be downloaded via regular links.
          */
         fun github(source: String): GitHubRef? {
             val s = source.trim().removeSuffix("/")
@@ -119,7 +119,7 @@ class SkillFetch(private val http: OkHttpClient) {
             }
         }
 
-        /** Unzip or tar.gz into a tree; neither is null. Only take ordinary files, skip node_modules, .git, and discard unsafe paths. */
+        /** zip or tar.gz to form a tree; None of them are null. Only take regular files, skipping node_modules and . git, and discard unsafe paths. */
         fun unpack(bytes: ByteArray): Map<String, ByteArray>? = when {
             bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() -> unzip(bytes)
             bytes.size > 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte() -> untar(GzipCompressorInputStream(ByteArrayInputStream(bytes)))
@@ -176,7 +176,7 @@ class SkillFetch(private val http: OkHttpClient) {
             return buf.toByteArray()
         }
 
-        /** Remove the `repo-<sha>/` layer outside the GitHub zip. */
+        /** Remove the layer `repo-<sha>/` that covers the GitHub zip. */
         fun stripRoot(tree: Map<String, ByteArray>): Map<String, ByteArray> {
             val first = tree.keys.firstOrNull()?.substringBefore('/', "") ?: return tree
             if (first.isEmpty() || tree.keys.any { !it.startsWith("$first/") }) return tree

@@ -65,13 +65,13 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Settings › Language and Appearance: Appearance, accent color (a row of color blocks), and picture (background picture, logo) each in one group; language is a line, click in and select in [LanguagePickScreen].
+ * Settings › Language and Appearance: Appearance, accent color (a row of color blocks), and images (background image, logo) each in one group; The language is a single line; click in and select [LanguagePickScreen].
  */
 @Composable
 fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val flags = remember { FeatureFlags.get(context) }
-    // Follow the settings: The look in the mission changed, and the page was on
+    // Follow the settings: the appearance was changed in the quest, and this page matches accordingly
     val themeMode by remember(flags) { flags.themeModeChanges() }.collectAsState(flags.themeMode())
     val themeAccent by remember(flags) { flags.themeAccentChanges() }.collectAsState(flags.themeAccent())
     val skin by remember(flags) { flags.skinChanges() }.collectAsState(flags.skin())
@@ -101,7 +101,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                         appearanceLabel(m), selected = m == themeMode, first = idx == 0,
                         note = if (m == ThemeMode.System) stringResource(R.string.appearance_system_detail) else null,
                         onClick = {
-                            // The interface changes colours on the spot with the settings, without rebuilding, without losing the page or the scroll position
+                            // The interface changes colors on the spot according to settings, without rebuilding, and the page and scroll positions remain intact
                             if (m != themeMode) flags.setThemeMode(m)
                         },
                     )
@@ -110,7 +110,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
         }
         GroupLabel(stringResource(R.string.accent_group))
         GroupCard {
-            // The color of the background picture is not used here while emphasising colour, and the color block is faded
+            // For background images, when used as an accent color, choose it here for now, and the color blocks will fade
             AccentSwatches(themeAccent, enabled = skin.accentHue == null, onPick = { if (it != themeAccent) flags.setThemeAccent(it) })
         }
         GroupLabel(stringResource(R.string.appearance_images_group))
@@ -123,18 +123,18 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                     RowValue(stringResource(if (skin.active) R.string.skin_change else R.string.settings_not_set))
                     RowChevron()
                 }
-                // Retrace the pure color under the "background picture" instead of the line
+                // Switch back to solid colors that follow directly below the "background image," not stuck behind the adjustment options
                 if (skin.active) {
                     ListRow(null, stringResource(R.string.skin_clear), onClick = { SkinImage.clear(context) }, modifier = Modifier.testTag("skin-clear"))
                     SkinControls(skin, flags::setSkin)
                 }
             }
         }
-        // Logo is a separate group; the group name is repeated with the line below, without adding
+        // Logos are set separately; Group names duplicate the line below, no addition
         Spacer(Modifier.height(12.dp))
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.CUSTOM_LOGO)) {
-                // Change to a user 's image of logo in suspension capsules and App; no change in the icons on pages and desktops
+                // Replacing the floating capsule and the in-app logo with a user's image; About Page and desktop icons remain unchanged
                 ListRow(
                     null, stringResource(R.string.logo_group), first = true,
                     note = stringResource(R.string.logo_about),
@@ -159,7 +159,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
     }
 }
 
-/** Accent color: a row of color blocks, click to change; the selected one is surrounded by a circle, ticked inside, and its name is written below. */
+/** Accent color: a row of color blocks, switch with a single tap; Circle the selected ones with a loop, check the box, and write its name below. */
 @Composable
 private fun AccentSwatches(selected: ThemeAccent, enabled: Boolean, onPick: (ThemeAccent) -> Unit) {
     val c = UltronProTheme.colors
@@ -172,7 +172,7 @@ private fun AccentSwatches(selected: ThemeAccent, enabled: Boolean, onPick: (The
             ThemeAccent.entries.forEach { a ->
                 val on = a == selected
                 val label = accentLabel(a)
-                // The colored pieces are as dark as the one that you've chosen
+                // The color block is drawn according to the current shade, matching what you see after selection
                 Box(
                     Modifier.size(36.dp)
                         .then(if (on) Modifier.border(2.dp, c.ink, CircleShape).padding(4.dp) else Modifier)
@@ -195,7 +195,7 @@ private fun AccentSwatches(selected: ThemeAccent, enabled: Boolean, onPick: (The
     }
 }
 
-/** Language and Appearance › Language: Each language uses its own writing method. Below, write its name in the current interface language; change it immediately after selecting it. */
+/** Language and Appearance › Language: Each language uses its own wording; below is what it is called in the current interface language; If you choose, change immediately. */
 @Composable
 private fun LanguagePickScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onBack: () -> Unit) {
     val ui = uiLocale()
@@ -214,7 +214,7 @@ private fun LanguagePickScreen(language: AppLanguage, onLanguage: (AppLanguage) 
     }
 }
 
-/** What is the name of a language in the current interface language (Arabic, Japanese...); do not write it when it is the same language as the interface. */
+/** What is a language called in the current interface language (Arabic, Japanese...); Do not write when the interface is in the same language. */
 internal fun languageHint(l: AppLanguage, ui: Locale): String? {
     val tag = l.tag ?: return null
     val loc = Locale.forLanguageTag(tag)
@@ -222,7 +222,7 @@ internal fun languageHint(l: AppLanguage, ui: Locale): String? {
     return loc.getDisplayName(ui).replaceFirstChar { it.titlecase(ui) }
 }
 
-/** Language name:Each language always uses its own writing.(Japanese,Español…),The "following system" is written in the current language. */
+/** Language names: Each language always uses its own spelling (Japanese, Español...), and the "follow system" is written according to the current language. */
 @Composable
 fun languageLabel(l: AppLanguage): String = stringResource(
     when (l) {

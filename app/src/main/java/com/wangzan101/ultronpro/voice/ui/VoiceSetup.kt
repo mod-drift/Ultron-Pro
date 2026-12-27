@@ -107,15 +107,15 @@ internal fun rememberVoiceCatalogViewModel(voiceModels: VoiceModelEnvironment): 
 }
 
 /**
- * Change a reading model. The sound follows back to the new model's own default: the last model's name is mostly non-existent for the new model, and the past will only fail to synthesize.
- * The same is true for selecting the speaking model on the phone (see the call point of [com.wangzan101.ultronpro.voice.model.VoiceCatalogStore.setPhoneVoice]).
- * Write the model first, and then clear the timbre after writing it (the same order as [chooseSystemTtsEngine] for changing the system reading engine).
- * Re-select the current model without changing the sound. Even when the old settings have not been migrated into the directory (the migration was unsuccessful), they will not change: the timbres recorded in the old selection were still used for reading at that time.
+ * Change the reading model. The timbre then returns to the new model's own default: the timbre name of the previous model probably does not exist for the new model, and bringing it over will only result in a failure of synthesis.
+ * The same is true for selecting the reading model on the phone (see the calling place of [com.wangzan101.ultronpro.voice.model.VoiceCatalogStore.setPhoneVoice]).
+ * Write the model first, and then clear the timbre after writing it (the same order as [chooseSystemTtsEngine] when changing the system reading engine).
+ * Reselect the current model without changing the sound. Even when the old settings have not been migrated into the directory (the migration was unsuccessful), they will not change: the timbres recorded in the old selection are still used for reading at that time.
  * The selection here has no effect on it.
  */
 internal fun selectReadAloud(voiceModels: VoiceModelEnvironment, settings: VoiceSettings, ref: VoiceModelRef) {
     val switching = voiceModels.tts.migrated && voiceModels.tts.current() != ref
-    // Change the model first, make it sound-clear: maintain the model and sound when the cataloguing fails (showing out)
+    // Change the model first, then clear the timbre after writing it: when the directory writing fails (throws out), the model and timbre remain the same.
     voiceModels.tts.select(ref)
     if (switching) settings.setVoice("")
 }
@@ -173,7 +173,7 @@ internal fun VoiceOptionList(
     onTest: (VoiceOption) -> Unit,
     pickable: (VoiceOption) -> Boolean = { true },
     extraTop: (@Composable () -> Unit)? = null,
-    /** An additional reminder label (such as "need to download" of the machine's voice package) is under the name; null is not. */
+    /** An additional reminder label under the name (such as "Requires download" of the local voice package); null means none. */
     badge: (VoiceOption) -> String? = { null },
 ) {
     val probes by viewModel.probes.collectAsState()
@@ -233,7 +233,7 @@ internal fun VoiceOptionList(
     }
 }
 
-/** A word is given: the wave shape that is being heard and the word that is being heard, the model tape that is being said and then written is "completed"; only the words "in the process of trying..." are transcribed. */
+/** When you say a sentence to try: the waveform you are listening to and the word you heard, the model of pronouncing the word after speaking is marked with "complete"; when transcribing, just write one sentence "trying...". */
 @Composable
 internal fun SttListeningPanel(probe: VoiceProbeUi.Listening, onFinish: () -> Unit) {
     val c = UltronProTheme.colors
@@ -299,12 +299,12 @@ internal fun VoicePickerSheet(
             }
         } +
         SheetAction(stringResource(R.string.voice_enter_voice_id), UltronProIcons.Edit, searchable = false) { typing = true }
-    // The panel will be closed when you select Manual Input
+    // When "Manual Input" is selected, the panel will be closed smoothly. Stop it here and let the input box continue to appear.
     ActionSheet(stringResource(R.string.voice_voice), actions, searchHint = stringResource(R.string.search)) { if (!typing) onDismiss() }
 }
 
 /**
- * The following sentence: "What should we do if we fail to do with the voice package?" (without "need to download" , "do it again" if the file is broken, and "do it again")
+ * When the trial transfer fails, the user is shown a sentence: What to do if the local voice package fails (if it is not installed, it means "need to download", if the file is damaged, it means "corrupted, please download again", and the rest means "please try again"),
  * The reason for not showing English; otherwise, it is the original words of the service provider.
  */
 @Composable
@@ -333,7 +333,7 @@ internal fun VoiceCatalogSnapshot.modelOf(ref: VoiceModelRef?): VoiceModel? =
 internal fun VoiceCatalogSnapshot.nameOf(ref: VoiceModelRef?): String? = modelOf(ref)?.let { voiceModelDisplayName(it) }
 
 /**
- * The single Voice. group on the models page: three uses, each saying who does it now, plus the accounts row.
+ * The single “voice” group on the models page: three uses, each saying who does it now, plus the accounts row.
  * A use that cannot work yet says so and leads to its page instead of being greyed out.
  */
 @Composable
@@ -353,7 +353,7 @@ internal fun VoiceHubSection(
     }
     val ttsName = snapshot.nameOf(selections.tts)
     val realtimeName = snapshot.nameOf(selections.realtime)
-    // Voice accounts (voice services) are run in the service with other providers. Only for the use
+    // The voice account (voice service) is managed in "Service Provider" together with other service providers. You can only select the purpose here.
     GroupLabel(stringResource(R.string.voice_hub_group))
     GroupCard(Modifier.testTag("voice-hub"), note = stringResource(R.string.voice_hub_footer)) {
         ListRow(UltronProIcons.Mic, stringResource(R.string.voice_hub_stt), sttLine, first = true, onClick = onStt,
@@ -375,7 +375,7 @@ internal fun VoiceHubSection(
 }
 
 /**
- * Voice call.: the realtime model in-app voice calls use, which AI phone calls follow unless they pick their own.
+ * "Voice calls": the realtime model in-app voice calls use, which AI phone calls follow unless they pick their own.
  * The voice comes from the model's own list.
  */
 @Composable
@@ -405,7 +405,7 @@ fun RealtimeVoiceScreen(store: ProviderStore, onBack: () -> Unit, onOpenCalls: (
                 choices, selected, stringResource(R.string.voice_try_realtime), viewModel,
                 onPick = { choice -> voiceModels.realtime.select(viewModel.ensureInCatalog(choice)) },
                 onTest = { choice -> viewModel.tryChoice(choice, "") },
-                // Apply the voice call to a two-way protocol; only the model of the call will be left in the list and choose to pick it up on the page of the AI call
+                // In-app voice calls can only accept two-way protocols that can be interrupted; models that can only make calls are left in the list for description. Select it to go to the AI ​​receiving and making calls page.
                 pickable = { VoiceTrait.PhoneOnly !in it.traits },
             )
         }

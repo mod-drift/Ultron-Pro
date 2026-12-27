@@ -6,8 +6,8 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 
 /**
- * Pass the workspace file to the content:// address used in the web page file selection box. Read only: no writing, no deletion, no insertion allowed;
- * Only covers the work/ directory of the sandbox (see res/xml/web_files.xml) and is not exported.
+ * Submit workspace files to the content:// address used in the web file selection box. Read-only: No writing, no deletion, no insertion;
+ * Only overwrite the sandbox's work/ directory (see res/xml/web_files.xml), and do not export externally.
  */
 class WebFilesProvider : FileProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {

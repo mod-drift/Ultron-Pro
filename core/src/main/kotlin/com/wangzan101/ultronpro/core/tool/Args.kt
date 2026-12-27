@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.roundToInt
 
-/** Parameter verification failed; message named field. */
+/** Parameter validation failed; message roll call field. */
 internal class ArgError(val field: String, msg: String) : Exception("$field: $msg")
 
 private val REF_RE = Regex("^@[ev][1-9]\\d*$")
@@ -17,7 +17,7 @@ internal val LOCATED_REF = Regex("^@v[1-9]\\d*$")
 internal class Args(val tool: ToolDef, val o: JsonObject) {
     init {
         o.keys.firstOrNull { it !in tool.allowed }?.let {
-            // Identify the parameters that can be used; where the elements are numbered by the instrument that can operate by the elements (word-to-word to the elements is not the parameters)
+            // Clearly state which parameters can be used; Tools that can operate by element Also explain where element numbers come from (finding elements by word is not parameters)
             val unknown = Feedback.format("args.unknown", "tool" to tool.name, "allowed" to tool.allowed.filter { k -> k != "reason" }.joinToString())
             throw ArgError(it, if ("ref" in tool.allowed) Feedback.format("args.unknown_ref", "unknown" to unknown) else unknown)
         }
@@ -51,7 +51,7 @@ internal class Args(val tool: ToolDef, val o: JsonObject) {
         return d.toInt()
     }
 
-    /** Coordinate tolerance [a,b] (take the midpoint). */
+    /** Coordinate tolerance [a,b] (midpoint). */
     fun coord(k: String): Int? {
         val v = o[k]
         if (v is JsonArray && v.size == 2) {
@@ -101,21 +101,21 @@ internal class Args(val tool: ToolDef, val o: JsonObject) {
         }
     }
 
-    /** JSON object parameter; if not given, it will be null. */
+    /** JSON object parameters; Not given as null. */
     fun obj(k: String): JsonObject? = when (val v = o[k]) {
         null, is JsonNull -> null
         is JsonObject -> v
         else -> throw ArgError(k, "must be a JSON object")
     }
 
-    /** JSON array parameter; if not given, it will be null. */
+    /** JSON array parameters; Not given as null. */
     fun arr(k: String): JsonArray? = when (val v = o[k]) {
         null, is JsonNull -> null
         is JsonArray -> v
         else -> throw ArgError(k, "must be a JSON array")
     }
 
-    /** [located]: Also accepts @vN given by find_visually (can be used by clicking, typing on a point, and clearing). */
+    /** [located]: Also accepts @vN given by find_visually (clicking, typing on a dot, or clearing can be used). */
     fun ref(located: Boolean = false): Pair<String, String>? {
         val r = str("ref"); val s = str("snapshotId")
         if (r == null && s == null) return null

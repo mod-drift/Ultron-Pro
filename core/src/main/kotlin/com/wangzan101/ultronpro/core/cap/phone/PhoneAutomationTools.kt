@@ -21,11 +21,11 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
-/** Query the current accessibility tree by text, resource ID or control type without taking a screenshot, and the results retain parent-child clues. */
+/** Query the current accessibility tree by text, resource ID, or control type without screenshots, preserving parent-child threads. */
 internal object PhoneQuery : PhoneTool {
     override val verb = Verb.Query
     override val risk = Risk.Read
-    override val label = "Find Interface Controls"
+    override val label = "Find interface controls"
     override val def = ToolDef("phone_query", Prompts.tool("phone_query"), mapOf(
         "text" to str("Case-insensitive text or accessibility description to find."),
         "resourceId" to str("Full or partial Android resource ID to find."),
@@ -42,12 +42,12 @@ internal object PhoneQuery : PhoneTool {
     }
 }
 
-/** Collect text from multiple screens at one time. Each scroll still passes through the sub-action entry, so cancellation, status recording and action results are consistent with a single step. */
+/** Capture multiple screens of text at once. Each scroll still passes through the sub-action entry, so cancellation, state recording, and action results are consistent with single-step actions. */
 internal object PhoneCollect : PhoneTool {
     override val verb = Verb.Collect
     override val risk = Risk.Write
     override val composite = true
-    override val label = "Collect Multiscreen Content"
+    override val label = "Capture multi-screen content"
     override val def = ToolDef("phone_collect", Prompts.tool("phone_collect"), mapOf(
         "direction" to str("Direction of newer content: up or down.", listOf("up", "down")),
         "pages" to int("Maximum screens to inspect, 1-30 (default 10).", 1, 30),
@@ -164,7 +164,7 @@ internal object PhoneCollect : PhoneTool {
             val obj = element as? JsonObject ?: return@forEach
             if (obj["secret"] != JsonPrimitive(true)) add((obj["name"] as? JsonPrimitive)?.contentOrNull, boundsFromCenter(obj))
         }
-        // OCR only contains the missing text in the tree; merge it with the tree text according to the screen position, so that the group chat will not put all the supplementary messages at the end.
+        // OCR only contains text missing from the tree; Merging with tree text by screen position prevents all added messages from being added to the end in the group chat.
         (content["visibleText"] as? JsonArray)?.forEach { entry ->
             val obj = entry as? JsonObject ?: return@forEach
             add((obj["text"] as? JsonPrimitive)?.contentOrNull, obj["bounds"] as? JsonArray)
@@ -176,7 +176,7 @@ internal object PhoneCollect : PhoneTool {
         }.map(Line::text)
     }
 
-    /** Reconstruct bounds=[l,t,r,b](0–999) from the center+size of the element list to reuse unified position merging logic for the rollback path. */
+    /** Reconstruct bounds=[l,t,r,b](0–999) from center+size in the element list for unified, positional merge logic for fallback path reuse. */
     private fun boundsFromCenter(obj: JsonObject): JsonArray? {
         val c = obj["center"] as? JsonObject
         val s = obj["size"] as? JsonArray

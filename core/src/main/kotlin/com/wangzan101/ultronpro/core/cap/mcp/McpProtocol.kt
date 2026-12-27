@@ -7,13 +7,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-/** The protocol version requested as an MCP client: Streamable HTTP for use with stdio. */
+/** Protocol version requested by MCP clients: Streamable HTTP is shared with stdio. */
 internal const val MCP_PROTOCOL_VERSION = "2025-03-26"
 
-/** Legacy HTTP+SSE transport only has this generation protocol. */
+/** Older HTTP+SSE transfers only use this generation protocol. */
 internal const val MCP_LEGACY_SSE_PROTOCOL_VERSION = "2024-11-05"
 
-/** Unified parsing of server-side tool descriptions; HTTP/SSE two transmissions share the same set of risk annotations for interpretation. */
+/** Unified parsing of server-side tool descriptions; HTTP/SSE transport shares the same set of risk note reads. */
 internal fun mcpToolDescriptor(o: JsonObject): McpToolDescriptor {
     val annotations = o["annotations"] as? JsonObject
     return McpToolDescriptor(
@@ -29,7 +29,7 @@ internal fun mcpToolDescriptor(o: JsonObject): McpToolDescriptor {
     )
 }
 
-/** The text of JSON-RPC error; only the server message is taken, without the body text. */
+/** The text of the JSON-RPC error; Only retrieves server-side messages, excluding the main text. */
 internal fun mcpErrorMessage(error: kotlinx.serialization.json.JsonElement?, fallback: String = "JSON-RPC error"): String =
     (error as? JsonObject)?.get("message")?.let { (it as? JsonPrimitive)?.contentOrNull } ?: fallback
 
@@ -55,13 +55,13 @@ internal fun mcpPromptDescriptor(o: JsonObject): McpPromptDescriptor = McpPrompt
 )
 
 /**
- * The binaries (pictures, audios, resource blobs) in the results are collected into attachments, and only numbered placeholders are left in the text;
- * Placing files and showing pictures to the model are handled uniformly by mcpExecution, without inserting base64 into the context.
+ * The binaries in the results (images, audio, resource blobs) are collected as attachments, with only numbered placeholders in the text;
+ * Disk placement and model visualization are handled uniformly by mcpExecution, without packing base64 into the context.
  */
 internal class McpAttachments {
     val list = mutableListOf<McpAttachment>()
 
-    /** After detaching base64, register an attachment and return the placeholder; if there is no data or cannot be decoded, null is returned, and the caller returns the old placeholder. */
+    /** Solving base64 registers an attachment and returns the placeholder; No data or unresolved returns null, and the caller returns the old placeholder. */
     fun add(kind: String, mime: String?, base64: String?): String? {
         val bytes = base64?.let { runCatching { java.util.Base64.getMimeDecoder().decode(it) }.getOrNull() } ?: return null
         val type = mime?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
@@ -69,7 +69,7 @@ internal class McpAttachments {
         return "[$kind: $type, attachment ${list.size}]"
     }
 
-    /** Embedded resources: There are text for text, and there are blobs classified into pictures/audio/file attachments according to mime. */
+    /** Embed resources: text is used for text, and blobs are grouped as images/audio/file attachments by mime. */
     fun resource(resource: JsonObject?): String? {
         (resource?.get("text") as? JsonPrimitive)?.contentOrNull?.let { return it }
         val mime = (resource?.get("mimeType") as? JsonPrimitive)?.contentOrNull
@@ -79,7 +79,7 @@ internal class McpAttachments {
     }
 }
 
-/** MIME 's type component (delegates `; charset=…` parameters, removes blanks, turns lowercase) and resolves the extension with the same calibre when the disk is dropped. */
+/** The MIME type part (removing parameters like [[[0]], removing spaces, converting to lowercase) is the same as the extension resolution used during disk placement. */
 internal fun mcpMediaType(mime: String): String = mime.substringBefore(';').trim().lowercase()
 
 internal fun mcpAttachmentKind(mime: String?): String {
@@ -91,7 +91,7 @@ internal fun mcpAttachmentKind(mime: String?): String {
     }
 }
 
-/** The contents[]; blob of resources/read becomes an attachment. */
+/** contents[], from resources/read; Blob becomes an attachment. */
 internal fun mcpResourceResult(result: JsonObject): McpResult {
     val contents = result["contents"] as? kotlinx.serialization.json.JsonArray
     val attachments = McpAttachments()
@@ -99,7 +99,7 @@ internal fun mcpResourceResult(result: JsonObject): McpResult {
     return McpResult(text.ifEmpty { result.toString() }, attachments = attachments.list)
 }
 
-/** description + messages[] of prompts/get; the role and text are combined into a readable paragraph. */
+/** Description + messages[]; Characters and text are pieced together into readable paragraphs. */
 internal fun mcpPromptResult(result: JsonObject): McpResult {
     val description = (result["description"] as? JsonPrimitive)?.contentOrNull.orEmpty()
     val messages = result["messages"] as? kotlinx.serialization.json.JsonArray
@@ -124,7 +124,7 @@ internal fun mcpPromptResult(result: JsonObject): McpResult {
         .joinToString("\n"), attachments = attachments.list)
 }
 
-/** content[], structuredContent and cost of tools/call; shared by three transports. */
+/** Content[], structuredContent, and cost for tools/call; Three types of transport are shared. */
 internal fun mcpToolResult(result: JsonObject): McpResult {
     val isError = (result["isError"] as? JsonPrimitive)?.booleanOrNull == true
     val content = result["content"] as? kotlinx.serialization.json.JsonArray
@@ -149,7 +149,7 @@ internal fun mcpToolResult(result: JsonObject): McpResult {
         }
     }?.joinToString("\n").orEmpty()
     val structured = result["structuredContent"]
-    // structuredContent is also given to models only when the placeholder is described (photogram, audio, resource links)
+    // When only placeholder descriptions (images, audio, resource links) are available, structuredContent is also provided to the model
     val full = when {
         text.isEmpty() -> structured?.toString().orEmpty()
         hasText || structured == null -> text

@@ -17,9 +17,9 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * An item in the site registration form: host name, recent access time, whether you are logged in in ULTRON-PRO (login verified, or marked when logged in on the page,
- *Removed when it appears that you have exited). [challengedAtMs] / [challenge]: The time and type of the last human-computer verification or access interception encountered on this website
- * (captcha / access_blocked), the session of this website may have been targeted by the website; it will not be counted after passing [SiteRegistry.CHALLENGE_TTL_MS] or clearing the site data.
+ * Items in the site registration form: hostname, most recent visit time, whether you are logged in in ULTRON-PRO (logged in verified, or entered when logged in on the page,
+ * Remove it when it is seen that it has exited). [challengedAtMs] / [[challenge]: The most recent time and type of human-machine authentication or access interception was encountered on this website
+ * (captcha / access_blocked), the session on this website may have been targeted by the site; After passing [SiteRegistry.CHALLENGE_TTL_MS] or clearing the data for that site, it will no longer be counted.
  */
 data class SiteEntry(
     val host: String,
@@ -28,14 +28,14 @@ data class SiteEntry(
     val challengedAtMs: Long? = null,
     val challenge: String? = null,
 ) {
-    /** The government has been able to stop the police and the police from using the police force to stop the police. */
+    /** At this moment ([now]) I could say I had encountered an interception. */
     fun challenged(now: Long): Boolean = challengedAtMs?.let { now - it < SiteRegistry.CHALLENGE_TTL_MS } == true
 }
 
 /**
- * Site registration form: record the websites visited by Agent and users in the built-in browser. The system interface cannot list all sites that store cookies.
- * So it is the only source that sets out the page "Web Login" for display. There is a JSON file in the App private directory
- * When the file is damaged, move it aside (do not overwrite it with new content) and start over from an empty table.
+ * Site Registration Form: Records websites visited by the Agent and users in the built-in browser. The system interface cannot list all sites storing cookies,
+ * So it is the only source that can be displayed on the settings page under "Website Login." Stored in a JSON file in the app's private directory;
+ * If the file is corrupted, move it aside (do not overwrite it with new content), and start over from an empty table.
  */
 class SiteRegistry(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
@@ -43,7 +43,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     private var corrupt = false
     private val _entries = MutableStateFlow<List<SiteEntry>>(emptyList())
 
-    /** The same content as [list], updated when it changes, for interface use. */
+    /** The same content as [list] updates as it changes for interface use. */
     val entries: StateFlow<List<SiteEntry>> = _entries.asStateFlow()
 
     init {
@@ -58,7 +58,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
         save()
     }
 
-    /** The login status seen on the page: logged in, logged out, removed (session expired), not visible. Returns whether the record has changed. */
+    /** Login status visible on the page: logged in, logged out (session expired), no visible changes. Returns whether the record has changed. */
     @Synchronized
     fun loginObserved(host: String, state: LoginState): Boolean {
         val h = normalize(host) ?: return false
@@ -71,8 +71,8 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     }
 
     /**
-     * The task is blocked by human-machine verification or access blocking ([kind]:captcha / access_blocked): note the time and type.
-     * The same type will not be rewritten if it is recorded in [CHALLENGE_REFRESH_MS].
+     * Human-machine authentication or access interception blocks the task ([[kind]:captcha / access_blocked): note the time and type.
+     * If the same type is recorded in [CHALLENGE_REFRESH_MS], it will not be rewritten.
      */
     @Synchronized
     fun challenged(host: String, kind: String) {
@@ -83,7 +83,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
         save()
     }
 
-    /** I have encountered blocked websites at this moment. */
+    /** At this moment, I could say I'd encountered some websites that had blocked them. */
     @Synchronized
     fun challengedSites(): Set<String> {
         val now = clock()
@@ -97,7 +97,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
         save()
     }
 
-    /** Those who have logged in first, then click on recent visits. */
+    /** Login is listed first, then click Recent Visits. */
     @Synchronized
     fun list(): List<SiteEntry> = sorted()
 
@@ -143,7 +143,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     private fun save() {
         dir.mkdirs()
         if (corrupt) {
-            // Move the damaged files aside and don't cover them with new contents
+            // Move the damaged files aside and leave them without overwriting them with new content
             AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameCorrupt, now = clock(), dedupe = false)
             corrupt = false
         }
@@ -154,21 +154,21 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
                 it.challenge?.let { k -> put("challenge", k) }
             }
         }).toString()
-        // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left.
+        // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
         publish()
     }
 
     companion object {
-        /** Marks that encounter interception are retained for this long (afterwards the website will probably no longer focus on this session). */
+        /** The block flag was kept for so long (since then, most sites have stopped tracking the session). */
         const val CHALLENGE_TTL_MS = 7L * 24 * 60 * 60 * 1000
-        /** The record will not be rewritten if the same type of interception is encountered again within such a long time. */
+        /** If the same type of interception happens again after such a long time, the record is not rewritten. */
         const val CHALLENGE_REFRESH_MS = 10L * 60 * 1000
-        /** The reason for the takeover of the event is that the website is following the session. */
+        /** This is considered the takeover reason for the website targeting this session. */
         val CHALLENGE_KINDS = setOf("captcha", "access_blocked")
         private const val FILE = "sites.json"
 
-        /** The host name is unified into lowercase and www. is removed; the URL passed in is also recognized. Unlike the host name which is not registered. */
+        /** Standardize hostnames to lowercase and remove www.; I also recognized the website as the incoming link. Unlike hostnames, which do not register. */
         private fun normalize(raw: String): String? {
             val s = raw.trim()
             if (s.isEmpty()) return null

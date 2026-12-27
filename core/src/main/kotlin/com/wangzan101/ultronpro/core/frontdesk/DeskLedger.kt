@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.core.frontdesk
 
-/** One of the missions that the reception desk sent: [words] was the original user of the single-time dispatch, [at] was the single-time dispatch. */
+/** A task sent out by the front desk: [words] is the user's original words during assignment, [at] is the assignment moment. */
 data class DeskTaskEntry(val taskId: String, val title: String, val words: String, val at: Long)
 
-/** The tasks assigned by the front desk in this dialogue are in order of dispatch; see it to prevent duplicate orders and check task numbers. Thread safe. */
+/** The tasks assigned by the front desk in this conversation are assigned in the order of the orders; Prevent duplicate dispatching and verify task numbers—all look at it. Thread safety. */
 class DeskLedger {
     private val entries = mutableListOf<DeskTaskEntry>()
 
@@ -18,7 +18,7 @@ class DeskLedger {
     @Synchronized
     fun get(taskId: String): DeskTaskEntry? = entries.firstOrNull { it.taskId == taskId }
 
-    /** [since] and the latest one sent after that with the same original words (ignoring the leading and trailing blanks); if not, it is null. */
+    /** [since] and the most recent item sent afterward, with the same original text (ignoring blank at the beginning and end); Null when not available. */
     @Synchronized
     fun find(words: String, since: Long): DeskTaskEntry? {
         val key = words.trim()

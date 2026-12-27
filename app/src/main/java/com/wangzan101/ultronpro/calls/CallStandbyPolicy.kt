@@ -45,7 +45,7 @@ internal object CallStandbyPolicy {
     fun systemAllowsScheduledStart(sdk: Int, backgroundRestricted: Boolean, ignoringBatteryOptimizations: Boolean): Boolean =
         !backgroundRestricted && (sdk < 31 || ignoringBatteryOptimizations)
 
-    /** No time limit (0): Budget according to the maximum level; after the lock expires naturally, it will be taken again by the running watchdog. */
+    /** There is no time limit (0) and the budget is given according to the maximum level; after the lock expires naturally, it will be taken again by the running watchdog. */
     fun activeWakeBudgetMs(maxCallSeconds: Int): Long =
         (if (maxCallSeconds <= 0) CallPolicy.MAX_SECONDS else maxCallSeconds.coerceIn(15, CallPolicy.MAX_SECONDS)) * 1_000L + 10_000L
 }

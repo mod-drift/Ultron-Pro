@@ -8,40 +8,40 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * The small document "preliminary, then target" and the "bad document stays on site" when it cannot be read.
+ * For small files, "write temporary files first, then switch to targets," and when you can't read them, "leave the bad files on site."
  *
- * The original placement strategies of each call point are different. Here we only summarize the writing methods in one place. **The strategy is passed parameters from the call point as they are**:
- * - [durable]: Before the name was changed, fsync (without leaving a file that was changed after the power was cut).
- * - [Move]: How to move temporary files to the target. `renameTo` will only return false if it fails, and `Files.move` will throw an exception if it fails.
- * - [Fallback]: What to do if the past tense cannot be changed (report to the caller/directly overwrite the target/delete the target and rename it again).
+ * The original order placement strategies of each calling point differ; here, the instructions are consolidated into one place. **The strategy is transmitted from the calling point as is**:
+ * - [durable]: fsync before rename (after power outage, no renamed but empty file remains). If not passed, no betting.
+ * - [Move]: How to move temporary files to the target. `renameTo` failure returns false, `Files.move` failure throws an exception.
+ * - [Fallback]: What to do when you can't replace it (report to the caller / directly overwrite the target / delete the target and rename it again).
  *
- * Do not create the parent directory: Create the call point to be created by yourself (if it was not built originally, it will still fail if the parent directory is not there).
+ * Do not create the parent directory: If you want to create it, use the call point to create it yourself (if the original directory wasn't created and the parent directory is gone, it will fail as usual).
  */
 object AtomicFiles {
     enum class Move {
-        /** `File.renameTo`; returns false on failure. */
+        /** `File.renameTo`； Failure returns false. */
         Rename,
-        /** `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`; throws exception on failure. */
+        /** `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`； Failure throws exception. */
         Atomic,
-        /** First `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`, if an exception is thrown, try again `renameTo`. */
+        /** First `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`, then throw an exception and try `renameTo` again. */
         AtomicThenRename,
     }
 
     enum class Fallback {
-        /** No remediation: Return false, the temporary file is left to be processed by the caller. */
+        /** No remediation: returns false, leaving temporary files for the caller to handle. */
         None,
-        /** Directly overwrite the write target (return to non-atomic write), and then delete the temporary file. */
+        /** Directly overwrite the write target (revert to non-atomic write), then delete the temporary file. */
         WriteDirect,
-        /** Delete the target and rename it again; this time the result is the return value. */
+        /** Delete the target and rename it again; This time, the result is the return value. */
         DeleteAndRetry,
     }
 
-    /** Default temporary file: next to target `<Name>.tmp`。 */
+    /** Default temporary file: '<Name>.tmp' next to the target. */
     fun tempFor(target: File): File = File(target.parentFile, target.name + ".tmp")
 
     /**
-     * Write [bytes] to [temp], and then press [move] to change to [target]; if it cannot be changed, press [fallback] to handle it.
-     * Returns whether the content is already on [target]. An error occurs when writing a temporary file, and [Move.Atomic] is thrown as usual when it cannot be replaced.
+     * Write [bytes] to [temp], then press [move] to switch to [target]; If the replacement cannot be made, use [fallback] to handle it.
+     * Returns whether the content is already on [target]. If there is an error writing a temporary file and [Move.Atomic] cannot be replaced, it will be thrown as usual.
      */
     fun write(
         target: File,
@@ -61,7 +61,7 @@ object AtomicFiles {
         }
     }
 
-    /** The text is written in UTF-8, and the rest is the same as [write]. */
+    /** Text is written in UTF-8, with the rest in [write]. */
     fun write(
         target: File,
         text: String,
@@ -85,21 +85,21 @@ object AtomicFiles {
         }
     }
 
-    /** How do you keep the bad papers? They're all names. `<Original name>.<Tab>-<Time>`，[dedupe] And then the same name already exists. `-1`、`-2`…… */
+    /** How to leave a bad file on site. Names are all '<Original name><Label>. -<Time>'; if the same name already exists [dedupe], add `-1`, [`-2`...... */
     enum class Quarantine(internal val tag: String) {
-        /** Copy `.corrupt-<milliseconds>`, the original file remains (and is then rewrited as usual). Copy failure is abnormal. */
+        /** Copy a copy of '.corrupt-<Milliseconds>', leaving the original file in its original location (then rewritten as usual). Replication failed and thrown an exception. */
         CopyCorrupt("corrupt"),
-        /** Change to `.corrupt-<milliseconds>`. The name change failed to return null。 */
+        /** Renamed '.corrupt-<Milliseconds>'. Rename failed and returned null. */
         RenameCorrupt("corrupt"),
-        /** Change to `.bad-<milliseconds>`. The name change failed to return null。 */
+        /** Renamed '.bad-<Milliseconds>'. Rename failed and returned null. */
         RenameBad("bad"),
-        /** `Files.move(ATOMIC_MOVE)` is moved to `.broken-<yyyyMMddHHmmss>` (local time zone). No moving abnormality. */
+        /** `Files.move(ATOMIC_MOVE)` is transcribed to `.broken-<yyyyMMddHHmmss>` (local time zone). Unable to move, throwing abnormally. */
         MoveBroken("broken"),
     }
 
     /**
-     * Press [style] to leave [file] as the scene and return the left copy; [Quarantine.RenameCorrupt] and [Quarantine.RenameBad] return null when the name change fails.
-     * When [dedupe] is false, duplicate names will not be checked (if the same name already exists, `renameTo` will handle it according to system behavior), which is used for call points that are not checked originally.
+     * Press [style] to save [file] as the site, then return to the left one; Returns null when renaming fails [Quarantine.RenameCorrupt], [[Quarantine.RenameBad].
+     * If [dedupe] is false, duplicate names are not checked (if the same name already exists, `renameTo` handles it according to system behavior), used for calls that were not checked before.
      */
     fun quarantine(file: File, style: Quarantine, now: Long = System.currentTimeMillis(), dedupe: Boolean = true): File? {
         val stamp = if (style == Quarantine.MoveBroken) SimpleDateFormat("yyyyMMddHHmmss", Locale.US).format(now) else now.toString()

@@ -18,14 +18,14 @@ import java.net.URLDecoder
 import java.io.IOException
 import java.util.Base64
 
-/** Plain HTTP/JSON adapter. No MCP handshake, tool discovery, or tools/call required; authentication is performed uniformly by RemoteHost. */
+/** Standard HTTP/JSON adapter. No MCP handshake, tool discovery, or tools/call required; Authentication is uniformly performed by RemoteHost. */
 class RemoteTaskApi(
     private val service: RemoteTaskService,
     private val serverVersion: String,
     private val device: DeviceAccess? = null,
     private val history: RemoteHistory? = null,
     private val companion: Boolean = false,
-    /** Screen on/unlock, call, small application: the same tool as MCP ([PhoneTools.HTTP_ROUTES]). */
+    /** Screen on/unlock, calls, mini apps: same tool as MCP ([PhoneTools.HTTP_ROUTES]). */
     private val phone: PhoneTools? = null,
 ) {
     fun handle(req: HttpRequest): HttpResponse = try {
@@ -81,7 +81,7 @@ class RemoteTaskApi(
                     if (history != null) add("history")
                     if (companion) { add("conversations"); add("running") }
                 }
-                // History is open; fields are left to the old computer
+                // History keeps on; Save the field for older versions of the computer to see
                 if (history != null) put("history_enabled", true)
                 putJsonObject("limits") {
                     put("max_wait_s", RemoteTaskService.MAX_WAIT_S)
@@ -237,7 +237,7 @@ class RemoteTaskApi(
         return ok(result)
     }
 
-    /** [allowed] is null: the field is left to the subsequent tool for verification (mobile tool, the same set as MCP). */
+    /** [allowed] is a null: field that is then checked by the following tools (mobile tools, same set as MCP). */
     private fun body(req: HttpRequest, allowed: Set<String>?): JsonObject {
         if (req.header("content-type")?.substringBefore(';')?.trim()?.lowercase() != "application/json")
             throw ApiError(415, "unsupported_media_type", "Content-Type must be application/json")
@@ -286,12 +286,12 @@ class RemoteTaskApi(
         private val HISTORY_ID = Regex("[A-Za-z0-9_-]{1,80}")
         private val SPAN_ID = Regex("[a-f0-9]{16}")
 
-        /** A piece of the result file: Same fields as HTTP and MCP ultronpro_download_file. */
+        /** A section of the result file: HTTP and MCP ultronpro_download_file same fields. */
         fun fileChunk(c: RemoteFileChunk): JsonObject = buildJsonObject {
             put("offset", c.offset); put("data", Base64.getEncoder().encodeToString(c.bytes))
             put("size", c.size); put("next_offset", c.nextOffset?.let(::JsonPrimitive) ?: JsonNull)
         }
-        /** Exported piece: HTTP `export?offset=` is the same field as the offset of MCP ultronpro_export_task. */
+        /** Exported section: HTTP `export?offset=` and MCP ultronpro_export_task offset with the same field. */
         fun exportChunk(c: RemoteExportChunk): JsonObject = buildJsonObject {
             fileChunk(c.chunk).forEach { (k, v) -> put(k, v) }
             put("sha256", c.sha256)

@@ -35,17 +35,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
-/** Content read on the web page (full page text, script results, network response, download list): from the website, not trustworthy. Which page [url] is (unknown as null). */
+/** Content read on a webpage (full page text, script results, web responses, download lists): from the website, not trustworthy. [url] Which page is (not sure if it's null). */
 internal fun webRead(text: String, url: String?, title: String? = null) =
     Observation(ObsKind.Read, text, source = WEB, place = url?.let(Place::page), title = title, trust = Trust.Untrusted)
 
 /**
- * Read web pages: full page text (see ReadScriptTool.kt for reading script) (the open dialog box is at the front, the navigation, footer, and link list are collapsed into one line) plus quality signals (number of words, text density, judgment, and statement time).
- * When the url is given, it is read in the temporary background tag and the current tag is not moved. Everything read is submitted for verification as an observation.
+ * Read webpage: full page body text (read scripts at ReadScriptTool.kt) (open dialog box at the front, navigation, footer, and link lists folded into one line) plus quality signals (word count, body density, judgment, declaration time).
+ * When a URL is given, it reads in the temporary backend tab and does not change the current tag. Everything read is handed over as observation for verification.
  */
 internal object ReadPage : WebTool {
     override val verb = Verb.ReadPage
-    override val label = "Read the web page"
+    override val label = "Read web pages"
     override val risk = Risk.Read
     override val entry = Entry.Alone
     override val def = ToolDef("web_read_page",
@@ -72,11 +72,11 @@ internal object ReadPage : WebTool {
             return fail("background_read_unavailable", Feedback["background_read_unavailable"])
         }
         p.netError?.let { return fail("page_not_loaded", Feedback.format("read_url_not_loaded", "url" to url.orEmpty(), "error" to it)) }
-        // The links and photo descriptions that the model sees are also replicable facts, together with the text
-        val links = p.links.take(50).joinToString("\n") { (t, u) -> "Link \"$t\" $u" }
-        val images = p.images.take(20).filter { it.first.isNotBlank() }.joinToString("\n") { (alt, u) -> "Photo of $alt" }
+        // The links and image descriptions seen by the model are also citable facts, recorded together with the main text
+        val links = p.links.take(50).joinToString("\n") { (t, u) -> "Link \"$t\"$u" }
+        val images = p.images.take(20).filter { it.first.isNotBlank() }.joinToString("\n") { (alt, u) -> "Image \"$alt\"$u" }
         val read = listOf(p.text.takeWhole(max), links, images).filter { it.isNotBlank() }.joinToString("\n")
-        val seen = if (read.isNotBlank()) webRead("Web site body (${p.url}, starting with $offset)", p.url, p.title) else null
+        val seen = if (read.isNotBlank()) webRead("Webpage body (${p.url}, starting from $offset) \n$read", p.url, p.title) else null
         val q = p.quality
         return ok {
             put("url", p.url); put("title", p.title)
@@ -90,7 +90,7 @@ internal object ReadPage : WebTool {
                 it.updated?.let { v -> put("updated", v) }
                 if (it.dialogs > 0) put("openDialogs", it.dialogs)
                 if (it.folded > 0) put("folded", it.folded)
-                // The backstage labels are not on the window, and some pages are not over there: read less and let it open in the current tab
+                // Backend tags aren't hung in the window, and some pages don't fully render: if you read little, just open it in the current tab
                 if (url != null && (it.verdict == ReadVerdict.THIN || it.verdict == ReadVerdict.IMAGE_TEXT)) put("hint", Feedback["read_url_thin"])
             }
             put("text", Untrusted.wrap(p.text.takeWhole(max)))
@@ -106,7 +106,7 @@ internal object ReadPage : WebTool {
 
 internal object Downloads : WebTool {
     override val verb = Verb.Downloads
-    override val label = "View Downloads"
+    override val label = "View downloads"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("web_downloads",
@@ -130,7 +130,7 @@ internal object Downloads : WebTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         return listOfNotNull((r.content["downloads"] as? JsonArray)?.let { list ->
-            webRead(list.joinToString("\n", "Download list (file name from web page): \n") { d ->
+            webRead(list.joinToString("\n", "Download list (file name from webpage): \n") { d ->
                 val dobj = d as? JsonObject
                 listOf("file", "status", "bytes", "error").mapNotNull { k -> (dobj?.get(k) as? JsonPrimitive)?.contentOrNull?.let { "$k=$it" } }.joinToString(" ")
             }, null)
@@ -138,10 +138,10 @@ internal object Downloads : WebTool {
     }
 }
 
-/** Network response: List without text; get the text when id is given. The URL and text are desensitized by [Redactor.network] before being exported (the running records will be desensitized again at the record location). */
+/** Network response: lists without body; Retrieve the body text when giving the ID. The website and main text must first be [Redactor.network] desensitized before leaving (the run record will be desensitized again at the record post). */
 internal object Capture : WebTool {
     override val verb = Verb.Capture
-    override val label = "View data received on the web page"
+    override val label = "View the data received on the webpage"
     override val risk = Risk.Read
     override val def = ToolDef("web_capture",
         Prompts.tool("web_capture", "list_max" to CAPTURE_LIST_MAX),
@@ -171,10 +171,10 @@ internal object Capture : WebTool {
         try {
             if (id != null) {
                 val c = w.capture(id) ?: return fail("capture_not_found", Feedback.format("capture_not_found", "id" to id))
-                // Once desensitized, this is the one that is handed over to the model, verification evidence, and operation records
+                // One desensitization is handed over to the model, evidence verification, and runtime records are all this one
                 val red = Redactor.network(url = c.url, body = c.body)
                 val body = red.body
-                val seen = body?.let { webRead("Network Response (${red.url}, HTTPT2KT) \n${it.takeWhole(max)}KT", red.url) }
+                val seen = body?.let { webRead("Network response (${red.url}, HTTP ${c.status})\n${it.takeWhole(max)}", red.url) }
                 return ok {
                     fields(c)
                     if (body != null) {
@@ -182,7 +182,7 @@ internal object Capture : WebTool {
                         val cut = body.length > max
                         put("body", Untrusted.wrap(if (cut) "$shown\n…[truncated: ${body.length - shown.length} more characters]" else body))
                         put("truncated", cut || c.bodyTruncated)
-                        // The site's own interface is saying the interview was blocked by wind: tell the model the truth, don't go back on it
+                        // The website's own interface said this visit was blocked by risk control: tell the model truthfully, don't keep flipping
                         WebBarrier.apiRisk(body)?.let { put("riskControl", it); put("hint", Feedback["capture.risk_control"]) }
                     } else {
                         put("bodyNote", c.bodyNote ?: "unavailable")
@@ -210,7 +210,7 @@ internal object Capture : WebTool {
 
 internal object WebWaitFor : WebTool {
     override val verb = Verb.WaitFor
-    override val label = "Waiting for changes in the web page"
+    override val label = "and other webpage changes"
     override val yieldsToSteer = true
     override val risk = Risk.Read
     override val def = ToolDef("web_wait_for",

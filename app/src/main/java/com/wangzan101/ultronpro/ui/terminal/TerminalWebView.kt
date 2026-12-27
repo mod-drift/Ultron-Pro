@@ -44,7 +44,7 @@ import java.util.concurrent.Executors
 
 private const val TERMINAL_URL = "https://appassets.androidplatform.net/assets/terminal/index.html"
 
-/** The handle of the terminal WebView: send focus/evoke keyboard/copy request to the outer key row. */
+/** Handle of terminal WebView: sends focus / wake keyboard / copy request to external key rows. */
 internal class TerminalWebViewHandle internal constructor(
     val view: WebView,
     private val bridge: TerminalBridge,
@@ -73,7 +73,7 @@ internal class TerminalWebViewHandle internal constructor(
     }
 }
 
-/** Calculate the inputType reported to the system input method based on whether Ctrl/Alt is currently activated. */
+/** Based on whether Ctrl/Alt is currently active, calculate the inputType reported to the system input method. */
 internal fun resolveTerminalInputType(baseInputType: Int, modifierActive: Boolean): Int {
     if (modifierActive) return InputType.TYPE_NULL
     return if ((baseInputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
@@ -84,10 +84,10 @@ internal fun resolveTerminalInputType(baseInputType: Int, modifierActive: Boolea
 }
 
 /**
- * Terminal-specific WebView:
- * - Normally keep TYPE_CLASS_TEXT and turn off automatic error correction/suggestion, which does not hinder the normal composition of Chinese/Japanese/Korean input methods;
- * - During Ctrl/Alt activation, temporarily declare it as TYPE_NULL for key-by-key input, and wrap InputConnection to intercept single-character group words/submissions that ignore TYPE_NULL.
- * Let Sogou English word mode, Gboard and other common input methods issue Ctrl/Alt combinations by pressing a single key without being replaced by word association.
+ * Terminal-Specific WebView:
+ * - Normally keep TYPE_CLASS_TEXT and turn off automatic error correction/suggestions, so it doesn't interfere with the normal character formation of Chinese/Japanese/Korean input methods;
+ * - During Ctrl/Alt activation, temporarily declare TYPE_NULL key-by-key, and wrap InputConnection to catch single-character composing/commits ignoring TYPE_NULL,
+ *   Allows common input methods like Sogou English word mode and Gboard to output Ctrl/Alt combinations with a single key without being replaced by word associations.
  */
 private class TerminalWebView(
     context: Context,
@@ -127,14 +127,14 @@ private class TerminalWebView(
     fun syncModifierInputMode(active: Boolean) {
         if (!isAttachedToWindow || !hasFocus()) return
         if (active) {
-            // Finish the previously unscreened grouping before entering the qualify mode, so that it is sent to the terminal by normal text, without being misadvanced by the newly activated Ctrl/Alt.
+            // Before entering modifier mode, end the previously unscreened character compilation and send it as normal text to the terminal, preventing accidentally being swallowed by newly activated Ctrl/Alt.
             runCatching { lastBaseInputConnection?.get()?.finishComposingText() }
         }
         restartInputIfActive()
     }
 
     fun restartInputIfActive() {
-        // Only re-starts input connection when WebView is still attached and has a focus, avoiding the repulsion of keyboard focus or disk.
+        // Only restart the input connection when the WebView is still attached and holds focus to avoid flipping the keyboard focus or soft keyboard back when switching modifiers.
         if (!isAttachedToWindow || !hasFocus() || !hasWindowFocus()) return
         val imm = context.getSystemService(InputMethodManager::class.java) ?: return
         if (imm.isActive(this)) {
@@ -275,8 +275,8 @@ internal fun createTerminalWebView(
 }
 
 /**
- * Bridge between JS and Kotlin: input is entered into pty by bytes, and output is written back to xterm.js by blocks.
- * Output is only fed to WebView on the main thread; input is written sequentially on a single thread to avoid blocking the JS thread.
+ * Bridge between JS and Kotlin: input is sent in bytes into pty, output is written back to xterm.js in blocks.
+ * Output is only fed to the WebView by the main thread; Inputs are written sequentially on a single thread to avoid blocking JS threads.
  */
 internal class TerminalBridge(
     private val context: Context,

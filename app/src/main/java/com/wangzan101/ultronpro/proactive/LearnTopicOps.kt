@@ -17,11 +17,11 @@ import com.wangzan101.ultronpro.proactive.LearnRunner.Companion.MARK_DAY
 import com.wangzan101.ultronpro.proactive.LearnRunner.Companion.MARK_WEEK
 import com.wangzan101.ultronpro.proactive.LearnRunner.Companion.MARK_MONTH
 
-// Learning: Themes and contacts are merged, cleared and deleted
+// Learning: Subject and contact delete, modify, merge, clear, and delete records
 internal fun LearnRunner.deleteTopic(id: String) {
     val p = loadedPool() ?: return
     if (p.delete(id)) {
-        // Write it down first and then save it: If it is not saved and the process is gone, you will make it up next time you read it out (see [LearnPurges])
+        // Write down first, then save: If the process is gone again and not saved, redo it the next time it is read (see [LearnPurges])
         val mark = MARK_TOPIC + id
         purges.topicPurges = purges.topicPurges - mark + mark
         topicPurgesApplied = topicPurgesApplied + mark
@@ -32,20 +32,20 @@ internal fun LearnRunner.deleteTopic(id: String) {
 }
 
 /**
- * Merge topic [fromId] into [intoId] (done by the user on the topic page; see [TopicPool.merge] for rules): Change the pointer to [fromId] on the event or contact to [intoId].
- * The road is not deleted: the names that were dropped are not "not recorded" and the connections are not lost.
+ * Incorporate the topic [fromId] into [intoId] (the user does on the topic page; Rules see [TopicPool.merge]): When pointing to [fromId] on events or contacts, it is changed to [intoId].
+ * Don't go down the deletion route: the merged name doesn't go to 'No longer recorded', and the link isn't lost.
  *
- * Just like deletion, write it down first and then save it (see [LearnPurges]). Cross it out after it has been saved. If it is not saved or the process is gone, do it in the order you wrote down the next time you read it out:
- * - Topic part: If you don’t do it again, both topics will still be in the file. The user then deletes the merged one (the deletion is remembered and will be redone),
- *   The one that was not in the file at the time of the supplementing was returned with its evidence and the name was not in the "not recorded" book.
- * - The contact: it's not read or changed, it's still in the file or the id that dropped; the other one is on the subject
- * Next time I organize, I will treat these connections as pointing to empty spaces and remove them.
- * Record this in two copies at once ([LearnPurges.addToTopicsAndContacts]): If you only record the topic half, the connection on the contact will be lost when you make up the work.
+ * Like deletion, first record it and then save it (see [LearnPurges]), then cross it out after it is saved; If it wasn't saved and the process is gone, next time it is read, redo it in the order recorded:
+ * - The topic version: If you don't redo it, both topics in the document will still be there. After merging, the user deletes the merged one (deletion is remembered and will be redone),
+ *   When re-editing, the file did not include this merge, and the one that was merged returned with its evidence, and its name was not listed in the "No longer recorded" section.
+ * - The contact's copy: If you can't read it or have changed it but didn't save it, the file still links the merged ID; Once the topic is saved,
+ *   Next time I organize them, I'll treat these connections as if they point to empty spaces.
+ * This transaction is recorded twice at once ([LearnPurges.addToTopicsAndContacts]): If only half of the topic is recorded, the contact link will be lost when redone.
  *
- * There are only two ids in the mark, and both topics must be in the file when making up. If there is a file that is not yet in the file (it has just been summarized and has not been saved), save it once. If it cannot be saved, it will not be merged——
- * I can’t remember the merge: once the process is gone, the target is not in the file, this merge cannot be restored, and the merged one is back. The merger cannot be separated and I would rather not do it when there is no way to save.
+ * There are only two IDs in the marker; when re-editing, both topics must be in the file. If one isn't in the file yet (just summarized and not saved), save it first; if not, don't merge—
+ * Even after merging, I can't remember: the process is gone, the target is not in the file, this merge can't be restored, and the merged one has returned. When merging and separating are impossible and saving is limited, it's better not to do it.
  *
- * Save the contact first and then the topic: the process is gone, and the contact is connected to the topic that is still there.
+ * Save the contact first, then the topic: If the intermediate process disappears, the contact link is the current topic.
  */
 internal fun LearnRunner.mergeTopic(fromId: String, intoId: String) {
     val p = loadedPool() ?: return
@@ -61,7 +61,7 @@ internal fun LearnRunner.mergeTopic(fromId: String, intoId: String) {
     buffer.remapTopic(fromId, intoId)
     val c = contactPool
     if (c == null) {
-        // Contact hasn't read it yet: the moment it reads, the memory is taken away; if you can't read it, you can't read it until you can read it
+        // Contact not yet read: at the moment it is read, delete what you remember (including this item); If you can't read it, save it until you can
         loadedContacts()
     } else {
         c.remapTopic(fromId, intoId)
@@ -71,7 +71,7 @@ internal fun LearnRunner.mergeTopic(fromId: String, intoId: String) {
     save(p)
 }
 
-/** A memorized merge: the merged topic id, the merged id; the mark that is not a merge, or is written incorrectly is null. */
+/** Remembered merging: merged topic IDs, merged IDs; If the symbol is not merged or written incorrectly, it is null. */
 internal fun LearnRunner.mergeIn(mark: String): Pair<String, String>? {
     if (!mark.startsWith(MARK_MERGE)) return null
     val ids = mark.removePrefix(MARK_MERGE).split(MERGE_INTO)
@@ -79,12 +79,12 @@ internal fun LearnRunner.mergeIn(mark: String): Pair<String, String>? {
 }
 
 /**
- * Empty everything: topic and contact person (no more "record" is recorded, re-opening). Which one does not read, delete the entire file:
- * The emptied cannot be done because it cannot be read (the contact's name is not "not recorded" when it is deleted: it can't be read, it can't be kept).
- * Clear and save the readable files as usual, and delete the old files saved separately.
+ * Clear all: Topics and contacts (contacts are not marked as "No longer recorded," so it is a restart). If any copy is unreadable, delete the entire file:
+ * Clearing can't mean you can't do nothing just because you can't read it (when the contact person's list is deleted this way, the 'No Longer Recorded' list disappears: it can't be read or kept).
+ * Clear and save the readable files as usual, and delete any old files saved separately.
  */
 internal fun LearnRunner.clearAll() {
-    // The cancellations are being sent, the unsold ones are cleared: otherwise, the empty ones are added back and the rest of the notice text is sent to the model
+    // The batch currently being sent is canceled, and the unsent buffer is also cleared: otherwise, when you reply, the only cleared ones are added back, and the remaining notification text will be sent to the model after the update
     stopRequest()
     buffer.clear()
     val p = loadedPool()
@@ -92,7 +92,7 @@ internal fun LearnRunner.clearAll() {
     if (p != null) {
         topicsGone(p.all().map { it.id }.toSet())
         p.clear()
-        // Emptyed but not stored: old files, read back next time. Then delete the files
+        // Cleared but not saved: The file is still old, but it was read back the next time it started. Then delete the file
         topicsCleared = save(p) || wipe("topics") { store.wipe() }
     } else {
         topicsCleared = wipe("topics") { store.wipe() }
@@ -103,8 +103,8 @@ internal fun LearnRunner.clearAll() {
     val c = loadedContacts()
     val contactsCleared: Boolean
     if (c != null) {
-        // It's empty, it's empty, it's empty, it's old, it's old, it's not old, it's not even there
-        // Next, cross out the ones you remember to delete, and the old contacts will be back the next time you start them.
+        // If the memory is already empty, save it as usual: maybe it was deleted before but not saved, and the file is still old—in this case, skip and skip it.
+        // Next, I crossed out the ones I remembered to be deleted; the old contacts will come back the next time I start them
         c.clear()
         contactsCleared = saveContacts(c) || wipe("contacts") { contactStore.wipe() }
     } else {
@@ -113,25 +113,25 @@ internal fun LearnRunner.clearAll() {
         contactsFlow.value = ContactsView()
     }
     dropBroken()
-    // The last one was empty, left behind, and there was no deletion to be added. The last one was left undefended (in the old document or in the old one): remember a "clean" and write it down
-    // The memory is empty, and next time it's saved, it's crossed off; before that, the process is gone, and next time it's emptied (see purgeTopics, purgeContacts)
+    // Cleared or cleared, no more deleted items. If neither saved nor deleted (the file is still old): write it as "full clear",
+    // The memory is already empty; cross it out the next time you save it; If the process is gone before then, clear it the next time it is read (see purgeTopics, purgeContacts)
     purges.topicPurges = if (topicsCleared) emptySet() else setOf(MARK_ALL)
     topicPurgesApplied = purges.topicPurges
     purges.contactPurges = if (contactsCleared) emptySet() else setOf(MARK_ALL)
     contactPurgesApplied = purges.contactPurges
-    // The original notice and the summary of the information on the day are also cleared (unexpunged, each of them, see dropJournal, dropDigest)
+    // Clear the original notification text and the day's news summary (if you can't delete it, remember them separately, see dropJournal and dropDigest).
     dropJournal()
     dropDigest()
     if (host != null) evaluate()
 }
 
-/** Turning down the "sensitive inference" and deleting it: delete sensitive topics, remove the contact's ticket for "partner." The one that you can't read at the time, and then add it to the text. */
+/** Turn off 'Sensitive Inference' and choose delete: delete topics marked as sensitive and remove the 'partner' vote from contacts. Write down the parts you can't read at the time, and make up when you can. */
 internal fun LearnRunner.deleteSensitive() = purge(PURGE_SENSITIVE)
 
-/** Clears a App: its evidence on the subject, and its contact (which is also not recorded in "no more records." The one that was not read at the time, can be read and added. */
+/** Clear the evidence of an app's topic and its contacts (also do not record it as "no longer recorded"). Write down the parts you can't read at the time, and make up when you can. */
 internal fun LearnRunner.clearApp(packageName: String) = purge(packageName)
 
-/** Delete a contact: the same conversation will not be remembered again. */
+/** Delete a contact: the same session will no longer be remembered. */
 internal fun LearnRunner.deleteContact(id: String) {
     loadedContacts()?.let {
         if (it.delete(id)) {
@@ -144,7 +144,7 @@ internal fun LearnRunner.deleteContact(id: String) {
     }
 }
 
-/** The user sets the relationship; null is returned to ULTRON-PRO for judgment. */
+/** User relationship setup; null means to pass the judgment back to ULTRON-PRO. */
 internal fun LearnRunner.setContactRelation(id: String, relation: ContactRelation?) {
     loadedContacts()?.let { if (it.setRelation(id, relation)) saveContacts(it) }
 }
@@ -160,32 +160,32 @@ internal fun LearnRunner.allowDeletedContacts() {
 }
 
 /**
- * [what] is [PURGE_SENSITIVE] or a package name: delete both copies. Write down [purges] first and then cross it out after saving the deleted part:
- * Therefore, those that could not be read at the time, or those that were deleted but not saved and the process disappeared, will be made up the next time they are read out ([loadedPool], [loadedContacts]).
- * Once you save it, you won’t remember it anymore, you won’t do it again later, and you will delete the new ones you saved after that.
+ * [what] is [PURGE_SENSITIVE] or a package name: delete one in each of the two parts. First, record [purges] before doing it, then cross out the deleted copy after it is saved:
+ * So if the process can't be read at the time, or deleted but not saved, it will be redone the next time it is read ([[loadedPool]], [loadedContacts]].
+ * Once saved, I don't remember it again, and I won't do it again later or delete any new ones I saved.
  */
 internal fun LearnRunner.purge(what: String) {
     if (what != PURGE_SENSITIVE) {
-        // The App is being cancelled, and the ones it hasn't sent out in the buffer are removed:
-        // Otherwise, when you reply, you will add back the topics and contacts you just cleared, and the remaining notification text will be sent to the model later.
+        // The batch of apps currently being published (topics summarized or segmented) has been canceled, and the ones not yet posted in the buffer are also removed:
+        // Otherwise, when you reply, you add the recently cleared topic and contacts back, and the remaining notification text will be sent to the model later
         if (notesApp == what || buffer.sending().firstOrNull()?.packageName == what) stopRequest()
         buffer.purge { it != what }
-        // The "Cleaning this TK-KT" also clears the paragraphs in the original text; the log is then deleted as a whole (without waiting for the text to be deleted).
-        // The time log was deleted when the switch was off
+        // "Clear this app's sections" also clear those parts in the original notification text; If you can't read the log, delete the entire log (don't keep the original text and wait for future deletion).
+        // When the switch was off, the log was already deleted
         if (on() && digest()) {
             if (loadedJournal() == null) {
-                // The whole text; if it can't be deleted, dropJournal remember, read it and do it
+                // Delete the entire copy; If you can't delete it, remember the dropJournal and rewrite it when you can read it
                 dropJournal()
             } else {
                 journalRemove(setOf(what))
             }
         }
-        // Words and levels: The switch is still on, so it's clear. It's not read, not deleted
-        // It's got two years of monthly consolidation; write it down and do it when you can read it out (see loadedDigest)
+        // Sentences and summaries at various levels: Even when the switch is closed, it remains clear. If you can't read it (the key base is temporarily unavailable), delete the entire copy—
+        // It contains monthly summaries for two years; Write it down and rewrite it when you can read it (see loadedDigest)
         digestRemove(setOf(what), stopRequests = true)
     }
     purges.addToTopicsAndContacts(what)
-    // It was read this time. It was written off the moment it was read
+    // This is what I just read out, and the moment I read it, I have already erased what I remembered (including this item).
     val hadTopics = pool != null
     val p = loadedPool()
     if (p != null && hadTopics) purgeTopics(p, setOf(what))
@@ -198,15 +198,15 @@ internal fun LearnRunner.purge(what: String) {
 internal fun LearnRunner.purgeTopics(p: TopicPool, what: Set<String>) {
     if (what.isEmpty()) return
     val gone = HashSet<String>()
-    // (a) Follow the sequence of the notes (see [LearnPurges]): and delete it only after the end, the one that is good and has entered it, and enters its name with the word "no more";
-    // If one name is deleted first, and then another name with the same name is merged into another name, this name is considered merged. If you do it again if you have already saved it, nothing will change:
-    // The one that was removed and deleted, the id, is gone, and the id will not be sent to any other subject
+    // Follow the recorded order (see [LearnPurges]): Delete after merging, delete the merged one, and add its name to 'No longer recorded';
+    // First, one name was deleted, then another with the same name was merged into another, and that name was merged. If you do it again after saving it, nothing changes:
+    // The ID that was merged or deleted is no longer there, and the ID will no longer be shared with other topics
     for (w in what) when {
         w == MARK_ALL -> { gone += p.all().map { it.id }; p.clear() }
         w == PURGE_SENSITIVE -> gone += p.deleteSensitive()
         w.startsWith(MARK_MERGE) -> mergeIn(w)?.let { (from, into) -> p.merge(from, into) }
         w.startsWith(MARK_TOPIC) -> w.removePrefix(MARK_TOPIC).let { if (p.delete(it)) gone += it }
-        // Other marks are not about the theme pool
+        // Other markers aren't part of the topic pool (and can't be cleared as package names).
         w.startsWith(":") -> {}
         else -> gone += p.clearApp(w)
     }
@@ -217,12 +217,12 @@ internal fun LearnRunner.purgeTopics(p: TopicPool, what: Set<String>) {
 
 internal fun LearnRunner.purgeContacts(c: ContactPool, what: Set<String>) {
     if (what.isEmpty()) return
-    // Just keep it in the first place. Remember the merger: the one that goes in and goes in
+    // Follow the order of writing. Merge the 'Remember': Connect the topic that was merged and merged, and change the one that was merged in
     for (w in what) when {
         w == MARK_ALL -> c.clear()
         w == PURGE_SENSITIVE -> c.deleteSensitive()
         w.startsWith(MARK_MERGE) -> mergeIn(w)?.let { (from, into) -> c.remapTopic(from, into) }
-        // And if you're not there, you're gonna have to put "no more records."
+        // Even when you're gone, you must record it as 'no longer recorded' (see [ContactPool.forget])
         w.startsWith(MARK_CONTACT) -> c.forget(w.removePrefix(MARK_CONTACT))
         w.startsWith(":") -> {}
         else -> c.clearApp(w)
@@ -232,8 +232,8 @@ internal fun LearnRunner.purgeContacts(c: ContactPool, what: Set<String>) {
 }
 
 /**
- * Delete [marks] in the summary (package name: delete this App; mark: delete the sentence, day, week, month).
- * Return the number of items that have been deleted.
+ * In the summary section, delete it again [marks] (package name: remove this app; Mark: the single deleted sentence, that day, that week, that month).
+ * Return to the items that were actually deleted.
  */
 internal fun LearnRunner.applyDigestPurges(d: DigestPool, marks: Set<String>): Set<String> = marks.filterTo(HashSet()) { w ->
     when {
@@ -248,9 +248,9 @@ internal fun LearnRunner.applyDigestPurges(d: DigestPool, marks: Set<String>): S
 }
 
 /**
- * Delete things from the summary (see [applyDigestPurges] for [marks]). If you delete something, write it down in [purges] first and then save it, and then cross it out after you have saved it (see [saveDigest]):
- * If you have no record, you can't read it, and you can read it.
- * Nothing has been deleted, but there are some that were not saved last time: Save again. [stopRequests]: If you delete something, you can cancel the summary on the day (week, month).
+ * Removing things from the summary (see [[[1]) for the way [[marks]. If you delete something, first record it in [purges] and then save it; only cross it out once it's saved (see [saveDigest]):
+ * If it wasn't saved and the process is gone again, it will be redone the next time it is read ([loadedDigest]). At this point, write down the entire section of what you can't read, and make up the work when you can.
+ * Nothing was deleted, but some were not saved last time: Save again. [stopRequests]: If something is deleted, the summaries for the day (week, month) of the work are canceled.
  */
 internal fun LearnRunner.digestRemove(marks: Set<String>, stopRequests: Boolean = false) {
     if (marks.isEmpty()) return
@@ -271,13 +271,13 @@ internal fun LearnRunner.digestRemove(marks: Set<String>, stopRequests: Boolean 
     }
 }
 
-/** Users delete: Both old files are deleted (and possibly only one in a copy that cannot be read). */
+/** User deletes something: Both old files saved separately are deleted (the unreadable copy may still contain the recently deleted one). If you can't delete it, just make a note. */
 internal fun LearnRunner.dropBroken() {
     wipe("topics copies") { store.dropBroken() }
     wipe("contacts copies") { contactStore.dropBroken() }
 }
 
-/** If it is deleted, it returns true; if it cannot be deleted, only one entry is recorded, and it returns false. */
+/** Delete returns true; If you can't delete it, just record it once, and return false. */
 internal inline fun LearnRunner.wipe(what: String, block: () -> Unit): Boolean =
     try {
         block()

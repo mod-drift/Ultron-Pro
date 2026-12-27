@@ -3,12 +3,12 @@ package com.wangzan101.ultronpro.voicecall
 import com.wangzan101.ultronpro.core.agent.Turn as ChatTurn
 import com.wangzan101.ultronpro.core.frontdesk.DeskTaskPhase
 
-/** Opens the run-in " running" when you click a page; returns the session where the task is opened. */
+/** When you click the task card on the call page, the "running process" of which task will be opened; if it cannot be displayed, it will return to the session that opened that task. */
 object VoiceCallTaskLink {
     /**
-     * [liveRun] is the run that this task is running at the moment, [savedTurns] is the rounds saved in its session.
-     * The one in the queue has not started running yet. The last run is stored in the session and will not be used for impersonation. The one in the queue only recognizes the current run;
-     * The last run is the one that was last recorded (it has just finished but has not been taken down yet), otherwise it is the last recorded run in the session.
+     * [liveRun] is the current run of this task, [savedTurns] is the round saved in its session.
+     * The ones in the queue have not started running yet, so the last run is stored in the session and will not be used for impersonation; the ones in the queue only recognize the current run;
+     * The last one is the one that was run (it has just finished but has not been taken down yet), otherwise it is the last recorded run in the session.
      */
     fun runFor(phase: DeskTaskPhase, liveRun: String?, savedTurns: () -> List<ChatTurn>): String? = when (phase) {
         DeskTaskPhase.Queued -> null

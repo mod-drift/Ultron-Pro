@@ -36,8 +36,8 @@ internal const val SANDBOX = "sandbox"
 private const val TIMEOUT = "Time limit in seconds, 1-600 (default 60). The command is stopped when it runs out."
 
 /**
- * Sandboxes.:Provided when equipment is supported(The tools will wait for it when the operating environment is not ready.)。The path is in the sandbox.;
- * Not a screen operation,But lock the gate.,And no screen guards.(The sandbox guards are in the other line.)。Under implementation [com.wangzan101.ultronpro.core.cap.sandbox.SandboxTools] Lee.。
+ * Sandbox set: provided when the device supports it (tool calls will wait when the runtime environment is not ready). Paths are all paths in the sandbox;
+ * Not screen controls, but locking the screen level also prevents screen guarding (sandbox guards are handled separately). Executes in [com.wangzan101.ultronpro.core.cap.sandbox.SandboxTools].
  */
 internal interface SandboxTool : AgentTool {
     override val capability: String get() = SANDBOX
@@ -46,13 +46,13 @@ internal interface SandboxTool : AgentTool {
     override fun offered(ctx: ToolContext) = ctx.sandboxAvailable()
 }
 
-/** The output of commands and scripts(The failure of output is also true.,Remember as much as you can.)、Documents read、Path to write and export,It's all the facts that the model might quote.。 */
+/** Commands and script outputs (failed outputs are also facts and still remembered), files read, and paths for writing and exporting are all facts the model may reference. */
 private fun res(r: ToolExecution, k: String) = (r.content[k] as? JsonPrimitive)?.contentOrNull
 private fun ok(r: ToolExecution) = r.content["ok"] == JsonPrimitive(true)
 
 internal object RunCommand : SandboxTool {
     override val verb = Verb.RunCommand
-    override val label = "Processing of documents"
+    override val label = "Process files"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val composite = true
@@ -70,13 +70,13 @@ internal object RunCommand : SandboxTool {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> runCommand(a, ws, ctx.callId, ctx.sub, ctx.tools) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("command")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        // The assistant wrote the order himself.:Put it in the back.,Improper evidence;The line in which the text is in the output is the line of the command.(echo Revert)Not really.
-        listOfNotNull(res(r, "output")?.let { output("Exit Code ${res(r, "exitCode")}:\n$it", Place.command("run_command「${o.argStr("command")?.take(200)}」"), o.argStr("command")) })
+        // The order was written by the assistant himself: placed at the source, not as evidence; Lines that are still the words in the command (echo echo) in the output also don't count
+        listOfNotNull(res(r, "output")?.let { output("Exit code ${res(r, "exitCode")}:\n$it", Place.command("run_command「${o.argStr("command")?.take(200)}」"), o.argStr("command")) })
 }
 
 internal object RunBundledScript : SandboxTool {
     override val verb = Verb.RunBundledScript
-    override val label = "Run a self-loaded script"
+    override val label = "Run the built-in script"
     override val risk = Risk.Write
     override val composite = true
     override val logged = true
@@ -93,12 +93,12 @@ internal object RunBundledScript : SandboxTool {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, ready -> runScript(a, ws, ready.network, ctx.callId, ctx.sub, ctx.tools) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = listOfNotNull(o.argStr("source"), o.argStr("script")).joinToString("/")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        listOfNotNull(res(r, "output")?.let { output("Exit Code ${res(r, "exitCode")}:\n$it", Place.command("run_bundled_script ${o.argStr("source")}/${o.argStr("script")}"), o["args"]?.toString()) })
+        listOfNotNull(res(r, "output")?.let { output("Exit code ${res(r, "exitCode")}:\n$it", Place.command("run_bundled_script ${o.argStr("source")}/${o.argStr("script")}"), o["args"]?.toString()) })
 }
 
 internal object ReadFile : SandboxTool {
     override val verb = Verb.ReadFile
-    override val label = "Read Files"
+    override val label = "Read the file"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("read_file",
@@ -113,7 +113,7 @@ internal object ReadFile : SandboxTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> withContext(Dispatchers.IO) { readFile(a, ws) } }
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        // Read back the assistant for himself. write_file Documents written,It read it itself.,Not evidence.
+        // When reading back the file the assistant wrote in write_file, the text is written by the assistant itself, not evidence
         listOfNotNull(if (ok(r) && res(r, "path") !in log.writtenPaths) res(r, "content")?.let { output(it, Place.file("read_file ${res(r, "path")}")) } else null)
 }
 
@@ -137,13 +137,13 @@ internal object WriteFile : SandboxTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (!ok(r)) return emptyList()
         res(r, "path")?.let { log.writtenPaths += it }
-        return listOf(output("write_file Writing ${res(r, "path")}(${res(r, "bytesWritten")} Bytes,File now as ${res(r, "size")} Bytes)"))
+        return listOf(output("write_file Write ${res(r, "path")}(${res(r, "bytesWritten")} bytes, file is now ${res(r, "size")} bytes)"))
     }
 }
 
 internal object EditFile : SandboxTool {
     override val verb = Verb.EditFile
-    override val label = "Change files"
+    override val label = "Modify the file"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -162,13 +162,13 @@ internal object EditFile : SandboxTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (!ok(r)) return emptyList()
         res(r, "path")?.let { log.writtenPaths += it }
-        return listOf(output("edit_file Changed. ${res(r, "path")}(${res(r, "replacements")} Location,File now as ${res(r, "size")} Bytes)"))
+        return listOf(output("edit_file Changed ${res(r, "path")}([${res(r, "replacements")} location, file is now ${res(r, "size")} bytes)"))
     }
 }
 
 internal object ListFiles : SandboxTool {
     override val verb = Verb.ListFiles
-    override val label = "List Files"
+    override val label = "List files"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("list_files",
@@ -187,7 +187,7 @@ private const val JOB_ID = "jobId returned by run_command with background true."
 
 internal object JobStatus : SandboxTool {
     override val verb = Verb.JobStatus
-    override val label = "View Backstage Commands"
+    override val label = "View background commands"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_status", Prompts.tool("job_status"), mapOf(
@@ -199,7 +199,7 @@ internal object JobStatus : SandboxTool {
 
 internal object JobOutput : SandboxTool {
     override val verb = Verb.JobOutput
-    override val label = "Read backstage command output"
+    override val label = "Read background command output"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_output", Prompts.tool("job_output"), mapOf(
@@ -216,7 +216,7 @@ internal object JobOutput : SandboxTool {
 
 internal object JobStop : SandboxTool {
     override val verb = Verb.JobStop
-    override val label = "Stop backstage command"
+    override val label = "Stop background commands"
     override val risk = Risk.Write
     override val def = ToolDef("job_stop", Prompts.tool("job_stop"), mapOf(
         "jobId" to str(JOB_ID),
@@ -228,7 +228,7 @@ internal object JobStop : SandboxTool {
 
 internal object SearchFiles : SandboxTool {
     override val verb = Verb.SearchFiles
-    override val label = "Search for Files"
+    override val label = "Search files"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("search_files",
@@ -251,7 +251,7 @@ internal object SearchFiles : SandboxTool {
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "Submission of documents"
+    override val label = "Submit the documents"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -260,7 +260,7 @@ internal object ShareFile : SandboxTool {
         mapOf(
             "path" to str("Sandbox path of the file under /workspace."),
             "name" to str("Optional file name to save as (default: the file's own name)."),
-            "download" to bool("true only when the user asks to save the file to the phone's Download/UltronPro folder (default false: it goes into this conversation)."),
+            "download" to bool("true only when the user asks to save the file to the phone's Download/ULTRON-PRO folder (default false: it goes into this conversation)."),
             "folderPath" to str("Optional destination /folders path for a UTF-8 text file up to 1 MiB, instead of handing the file over."),
             "expectedSha256" to str("Required when folderPath already exists; use sha256 from its latest read_file result."),
         ), listOf("path"))
@@ -268,20 +268,20 @@ internal object ShareFile : SandboxTool {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> shareFile(a, ws) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("path")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        listOfNotNull(if (ok(r)) output(res(r, "savedAs")?.let { "share_file Saved $it" } ?: "share_file Handed to user:${res(r, "shown")}") else null)
+        listOfNotNull(if (ok(r)) output(res(r, "savedAs")?.let { "share_file saved to $it" } ?: "share_file Given to user: ${res(r, "shown")}") else null)
 }
 
-/** A observation from the sandbox.:Command Output、Contents of the document、Path to write and export。[authored] It's an order written by the assistant himself.(Repetition in output)。 */
+/** The sandbox provides an observation: command output, file content, and the paths for writing and exporting. [authored] is a command written by the assistant itself (the output display is not remembered). */
 private fun output(text: String, place: Place? = null, authored: String? = null) =
     Observation(ObsKind.Output, text, source = SANDBOX, place = place, authored = authored)
 
 /**
- * Read a map of the workspace with a visual model.。The main model can't see the map.、But when the settings were accompanied by a model,,Checklist in attachment、It's the one that makes the pictures.、Tell me what it is.;
- * The main model is used when it sees the map itself. read_file Just bring the map back.。No map model is not available.。
+ * Use the image model to read a picture from a workspace. The main model cannot see the image, but when a model-reading model is included in the settings, screenshots and photos in attachments can be recognized and content recognized;
+ * When the main model can see the graph itself, use read_file to bring it back directly. No model provided without the picture.
  */
 internal object ViewImage : SandboxTool {
     override val verb = Verb.ViewImage
-    override val label = "Look at the pictures."
+    override val label = "Look at the picture"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("view_image",

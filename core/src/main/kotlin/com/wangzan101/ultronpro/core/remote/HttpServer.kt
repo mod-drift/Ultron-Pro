@@ -13,7 +13,7 @@ import java.net.SocketException
 import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** An HTTP request. The first name should always be lowercase; [remote] is the address of the other party (current limit and recent connections are calculated based on it). */
+/** One HTTP request. First names are all lowercase; [remote] is the other party's address (counted as limit and recent connections). */
 class HttpRequest(
     val method: String,
     val path: String,
@@ -21,21 +21,21 @@ class HttpRequest(
     val body: ByteArray,
     val remote: InetAddress,
     val query: String = "",
-    /** The local bug is the other ' s address; the gateway forwards the caller ' s address that is seen at the gateway, and separates it from the local address. */
+    /** Failure to cool down, press it. Local monitoring is the other party's address; What is forwarded by the gateway is the caller address seen by the gateway, recorded separately from the local address. */
     val source: String = remote.hostAddress ?: "?",
-    /** Task ownership for authenticated connections; adapter calls without RemoteAccess only use compatible scopes. */
+    /** Task attribution of authenticated connections; Adapter calls without RemoteAccess only use compatibility scopes. */
     val accessOwner: String? = null,
-    /** Based on web version AI authorization: which authorized client (number and name reported by it); based on token is null. */
+    /** Authorization from the web version of AI: which client was authorized (number and name it reported); Tokens obtained with a null are used. */
     val accessClient: RemoteOAuth.ClientRef? = null,
-    /** Is the connection requested this time still there (the connection is closed when the other party gives up); there is no connection to be seen through the gateway, so it is null. */
+    /** The connection for this request is still not available (the connection will be closed if the other party abandons it); Entries redirected through the gateway have no connections to view, so they are null. */
     val watch: ConnectionWatch? = null,
-    /** From your own token (from [TokenClients]): which AI token (its number); the other token is null. */
+    /** Obtained with your own token (issued by [TokenClients]): which AI's token (its number); Other tokens are null. */
     val accessGrant: String? = null,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]
-    /** The independent token uses the number obtained through authentication to identify the client. The gateway does not transfer User-Agent, and there may be multiple clients from the same source. */
+    /** The independent token uses the number obtained from authentication to recognize the client. The gateway does not redirect to the User-Agent; the same source may have multiple clients. */
     internal val grantKey: String? = accessGrant?.let { "grant:$it" }
-    /** When there is no independent token, the name of the handshake is still remembered according to the source and User-Agent. */
+    /** When there is no independent token, the handshake name is still remembered by source and User-Agent. */
     val connection: String get() = grantKey ?: header("user-agent")?.take(80)?.let { "$source|$it" } ?: source
     fun ownedBy(owner: String, client: RemoteOAuth.ClientRef? = null, grant: String? = null) =
         HttpRequest(method, path, headers, body, remote, query, source, owner, client, watch, grant)
@@ -51,13 +51,13 @@ class HttpResponse(val status: Int, val body: ByteArray = ByteArray(0), val head
     }
 }
 
-/** The request itself does not comply with HTTP rules (too large, wrong format): directly return [status] and disconnect. */
+/** If the request itself does not comply with HTTP rules (too large, incorrectly formatted): simply return [status] and disconnect. */
 class HttpProtocolException(val status: Int, message: String) : IOException(message)
 
 /**
- * A minimalist HTTP/1.1 service only for computer connections: one port, one thread per connection, an upper limit on the number of connections, and an upper limit on the size of the request header and body.
- * Only recognizes Content-Length and chunked text; does not use TLS (only used in LAN and private networks, controlled by access tokens).
- * [accept] Determine whether to accept the connection based on the addresses at both ends (if not accepted, it will be closed on the spot without returning any bytes).
+ * A minimalist HTTP/1.1 service for computer connections: one port, one thread per connection, a limit on the number of connections, and size limits for both the request header and body.
+ * Only Content-Length and chunked body text are recognized; No TLS (only used in local and private networks, with access tokens for security).
+ * [accept] Decide whether to accept the connection based on the addresses on both ends (if not, close it on the spot and return no bytes).
  */
 class MiniHttpServer(
     private val bind: InetSocketAddress,
@@ -72,10 +72,10 @@ class MiniHttpServer(
     private val open = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Socket, Boolean>())
     @Volatile private var server: ServerSocket? = null
 
-    /** The actual listening port (selected by the system when 0 is given). */
+    /** Actual listening port (selected by the system when given 0). */
     val port: Int get() = server?.localPort ?: -1
 
-    /** Bind the port and start collecting connections; if binding fails, an exception will be thrown (the port is occupied, etc.). */
+    /** Bind the port and start receiving the connection; Binding failure throws exceptions (port occupied, etc.). */
     @Synchronized fun start() {
         check(!running.get()) { "already running" }
         val s = ServerSocket()
@@ -140,8 +140,8 @@ class MiniHttpServer(
     }
 
     /**
-     * Staring at the connection of a request: During the time it is being processed, the other party will give up if it closes the connection (reads to the end). When asked about the call to wait for ([ConnectionWatch.awaitGone])
-     * Just open a thread and read it piece by piece; when you read the bytes sent by the other party (the next request), put them back and stop staring. Stop it after processing, and then continue reading the next request.
+     * Focus on a connection in a request: during the processing period, if the other party closes the connection (read to the end), it is considered abandoned. When the call to wait is asked ([ConnectionWatch.awaitGone])
+     * Just open a thread and read small sections one by one; When you see another byte (the next request), put it back and stop staring. After processing, pause it first, then continue reading the next request.
      */
     private class Watcher(private val socket: Socket, private val input: BufferedInputStream, private val readTimeoutMs: Int) {
         @Volatile private var stopped = false
@@ -175,7 +175,7 @@ class MiniHttpServer(
         }
 
         companion object {
-            /** How long to read a short paragraph: Stop it and wait at most this long. */
+            /** How long to read a short passage: stop and wait at most this long. */
             const val TICK_MS = 100
         }
     }
@@ -185,8 +185,8 @@ class MiniHttpServer(
         const val MAX_BODY = 256 * 1024
 
         /**
-         * Read a request; return null if the other party closes the connection before the request starts. The other party first asked if they could send the text (`Expect: 100-continue`,
-         * When the command line tool is given to [output], it is given to the text of the larger text, so that it does not wait.
+         * Read a request; The other party returns null when the connection is closed before the request starts. The other party first asked if they could send the main text (`Expect: 100-continue`,
+         * This happens when sending a slightly larger body text with a command-line tool. When giving [output], reply "continue" first to avoid waiting for it.
          */
         fun readRequest(input: InputStream, remote: InetAddress, output: OutputStream? = null): HttpRequest? {
             val head = readHead(input) ?: return null
@@ -200,7 +200,7 @@ class MiniHttpServer(
                 if (colon <= 0) throw HttpProtocolException(400, "bad header")
                 val name = line.substring(0, colon).trim().lowercase()
                 val value = line.substring(colon + 1).trim()
-                // same name;Content-Length repeats and does not follow bad requests at the same time
+                // Merging with the same name; Content-Length Repeated and not simultaneously pressing bad requests
                 headers[name] = headers[name]?.let { old ->
                     if (name == "content-length" && old != value) throw HttpProtocolException(400, "conflicting length")
                     if (name == "content-length") old else "$old, $value"
@@ -234,7 +234,7 @@ class MiniHttpServer(
                     if (buf.size() == 0) return null
                     throw HttpProtocolException(400, "truncated head")
                 }
-                // Extra blank lines between the two requests are ignored
+                // Extra blank lines between two requests are ignored
                 if (buf.size() == 0 && (b == '\r'.code || b == '\n'.code)) continue
                 buf.write(b)
                 if (buf.size() > MAX_HEAD) throw HttpProtocolException(431, "head too large")
@@ -269,7 +269,7 @@ class MiniHttpServer(
             val out = ByteArrayOutputStream()
             while (true) {
                 val size = readLine(input).substringBefore(';').trim().toIntOrNull(16) ?: throw HttpProtocolException(400, "bad chunk")
-                // Check the remaining amount to avoid spilling and release the excess fractions and attempt to distribute memory.
+                // Check by remaining quota to avoid releasing oversized chunks after sum overflow and attempting to allocate memory.
                 if (size < 0 || size > MAX_BODY - out.size()) throw HttpProtocolException(413, "body too large")
                 if (size == 0) {
                     while (readLine(input).isNotEmpty()) Unit

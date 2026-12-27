@@ -211,7 +211,7 @@ internal fun CallHistorySection(
             }
         }
     }
-    // Emptying is a dangerous operation, at the bottom of the list, not on the top of the most visible
+    // Clearing is a dangerous operation. Put it at the bottom of the list, not at the top where it is most conspicuous.
     if (history.isNotEmpty() || historyWriteFailed) {
         GroupCard {
             ListRow(
@@ -576,7 +576,7 @@ private fun CallHistoryItem(
 internal fun CallTranscriptText(line: CallTranscriptLine) {
     Column {
         val who = stringResource(callTranscriptSpeakerLabel(line.role))
-        // Every time I put it on the table, I can see who first and how long it took
+        // Each sentence carries the time, so you can see who comes first and who comes last, and how long the interval has been.
         val label = if (line.atMs > 0L) "$who  ${transcriptClock(line.atMs)}" else who
         Text(label, style = MaterialTheme.typography.labelMedium, color = UltronProTheme.colors.ink3)
         Text(line.text, style = MaterialTheme.typography.bodyMedium)

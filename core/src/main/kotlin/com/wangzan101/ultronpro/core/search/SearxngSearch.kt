@@ -8,9 +8,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Self-built. SearXNG Examples:`GET {Example Address}/search?q=&format=json`,And the result is... `results[]`,Summary content。
- * The instance does not enable JSON output by default. If it is not enabled, 403 will be returned. You must add json to `search.formats` in settings.yml; this has nothing to do with the key and will be explained separately.
- * SearXNG does not return by number of items, only the first count items are taken here.
+ * Custom SearXNG instance: 'GET {instance address}/search?q=&format=json', results in 'results[]', abstract taken as content.
+ * By default, the instance does not enable JSON output; if not, it returns 403. You need to add JSON to the `search.formats` section of the settings.yml; This is unrelated to the key and is explained separately.
+ * SearXNG does not return by number of entries; here only the first count is taken.
  */
 class SearxngSearch(
     private val base: HttpUrl,
@@ -18,8 +18,8 @@ class SearxngSearch(
 ) : WebSearch {
     override suspend fun search(query: String, count: Int): WebSearchResult {
         val n = count.coerceIn(1, WebSearch.MAX_COUNT)
-        // & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & Q((((((((
-        // pathSegments at the end of /search/, empty string to remove the last non-empty slot to not spell /search/search
+        // Enter the instance address; Even those who have written to /search are accepted
+        // When written as /search/, pathSegments ends with an empty string; only by selecting the last non-empty segment will /search/search be concatenated again
         val path = if (base.pathSegments.lastOrNull { it.isNotEmpty() } == "search") base.newBuilder() else base.newBuilder().addPathSegment("search")
         val url = path.addQueryParameter("q", query).addQueryParameter("format", "json").build()
         return SearchHttp.call(client, Request.Builder().url(url).get().build(), special = { response ->

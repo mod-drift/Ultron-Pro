@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CallModeIdleTest {
-    @Test fun `ready-made minutes, a custom value and never each select their own row`() {
+    @Test fun `ready-made minutes a custom value and never each select their own row`() {
         assertEquals(IdleChoice.Preset(2), idleChoiceOf(2))
         assertEquals(IdleChoice.Preset(5), idleChoiceOf(5))
         assertEquals(IdleChoice.Preset(10), idleChoiceOf(10))

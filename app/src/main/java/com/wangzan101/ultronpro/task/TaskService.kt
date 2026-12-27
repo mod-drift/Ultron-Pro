@@ -46,8 +46,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import com.wangzan101.ultronpro.core.cap.web.KeptPageClose
 
 /**
- * This notice is sent, posted in the notice bar, but it is silent, silent, and bannerless: the alarm rule is to use a systematic grouping (only to let the group summary remind that it is a normal notice in a group)
- * The system itself does not change channels, does not create new ones. Andre 8 has both and the ULTRON-PRO-supported system is available.
+ * This notification is sent and shines in the notification bar as usual, but does not sound, vibrate, or pop up the banner: Use the system's group reminder rules (only the group summary reminder is allowed, this is an ordinary notification in the group,
+ * There is no summary in the group), which is the same as the system's own "silent notification"; no channel change, no new channel. Available from Android 8 onwards, it can be used on all systems supported by ULTRON-PRO.
  */
 internal fun Notification.Builder.alertQuietly(): Notification.Builder =
     setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
@@ -57,13 +57,13 @@ private const val QUIET_GROUP = "com.wangzan101.ultronpro.quiet"
 
 /**
  * Foreground service: Run tasks on the Agent virtual screen. The status and execution of a single task are in [TaskRun], and running tasks are registered in [TaskRegistry].
- * Tasks in different conversations can be run at the same time. The upper limit of the total number is shown in [TaskCapacity]. Excessive tasks will be queued (no matter where they are handed in, they will not be lost);
+ * Tasks from different dialogues can be run at the same time. The upper limit of the total number is shown in [TaskCapacity]. Exceeding tasks will be queued (no matter where they are submitted from, they will not be lost);
  * The number of tasks that can be operated simultaneously on the mobile phone is limited by the mobile phone seats ([TaskCenter.seats], see [ParallelCapability] for the number of seats), each occupying one virtual screen.
  * Each task has a set of notifications (the number and button request code are separated by [TaskRun.slot], and the button carries the conversation number),
- * The Permanent Notices are a progress note for one of the missions, with several missions bearing the "n missions in progress".
+ * The resident notification at the front desk is the progress notification of one of the tasks. When there are several tasks at the same time, it indicates "n tasks in progress".
  * The screen is always on when the task is running ([KeepAwake], system settings and brightness are not changed); the target App is muted during the task (the original mode is persisted and restored at the next startup after abnormal exit),
- * gate from [TaskGate]: turn off the / lock pending unlocking, and App is moved to the main screen or the mobile phone operator is disconnected and suspended to the user point "continue".
- * An additional eye-catching notification will be sent when the Agent requests to take over or asks a question. For the takeover process, see [Takeover].
+ * The gate of AgentLoop is implemented by [TaskGate]: the screen is turned off/locked and waiting to be unlocked, and the App is paused until the user clicks "Continue" when the App is moved to the home screen or the mobile operating assistant is disconnected.
+ * When the Agent requests to take over or asks a question, it will send another eye-catching notification. For the takeover process, see [Takeover].
  *
  * The front-end service type using specialUse:dataSync has a daily upper limit of 6 hours in Android 15 and the semantics are inconsistent;
  * specialUse has no runtime restrictions, just specify the subtype in the manifest.
@@ -71,7 +71,7 @@ private const val QUIET_GROUP = "com.wangzan101.ultronpro.quiet"
 class TaskService : Service() {
     internal val taskState: TaskCenterState get() = (application as com.wangzan101.ultronpro.UltronProApp).taskState
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    /** Low memory devices: The total number of tasks and mobile phone seats are placed more tightly; they are only checked once, and the system service is no longer touched when the seat number is read in the lock. */
+    /** Low-memory devices: The total number of tasks and mobile phone seats are placed more closely; only checked once, the number of seats is no longer touched by system services when reading in the lock. */
     internal val lowRam by lazy { getSystemService(ActivityManager::class.java).isLowRamDevice }
     internal val center by lazy {
         val app = application as com.wangzan101.ultronpro.UltronProApp
@@ -89,7 +89,7 @@ class TaskService : Service() {
     internal val outbox get() = (application as com.wangzan101.ultronpro.UltronProApp).outbox
     internal val localChannel by lazy { localDeliveryChannel() }
 
-    /** Which task the front desk resident notification belongs to; keep it after the end until it is changed to another task. */
+    /** The permanent notification at the front desk belongs to which task; keep it after the end until it is changed to another task. */
     @Volatile internal var foreground: TaskRun? = null
     internal val notifyLock = Any()
     @Volatile internal var lastStartId = 0
@@ -97,7 +97,7 @@ class TaskService : Service() {
     internal val clipLock get() = center.clipLock
     internal val takeoverQueue get() = center.takeoverQueue
     internal fun rememberRecord(run: TaskRun, recordId: String) = center.markRecord(run, recordId)
-    /** An always-on screen lock shared by several tasks. */
+    /** Always-on screen lock shared by several tasks. */
     internal val wakeLock by lazy { SharedWakeLock(ScreenWakeLock(this)) }
     /** CPU lock shared by several tasks (and workflow steps in dispatch): turn off the screen and continue running in Doze; each holds one copy, see [KeepAwake]. */
     internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "ULTRON-PRO:run")) }
@@ -107,7 +107,7 @@ class TaskService : Service() {
     internal suspend fun awaitPackage(pkg: String, runKey: String, timeoutMs: Long, free: suspend () -> Boolean) =
         center.awaitApp(pkg, runKey, timeoutMs, free)
 
-    /** [source] was sent to the owner of the machine during the channel conversation (the confirmation type question is agreed to by 1); it is not always asked on the phone. */
+    /** [source] It is the owner's channel where to send questions when talking (please reply "1" for confirmation questions); if not, ask on the mobile phone. */
     internal fun interaction(threadId: String, source: ChannelPeer? = null, runKey: String? = null): ChannelInteraction {
         val peer = source ?: ChannelPeer(LocalChannel.ID, "phone-owner", threadId)
         return ChannelInteraction(outbox, channelFor(peer), peer, runKey, remote = source != null,
@@ -121,7 +121,7 @@ class TaskService : Service() {
     internal fun hasActiveRuns() = center.running().isNotEmpty()
     internal fun hasQueuedRuns() = center.queued().isNotEmpty()
 
-    // ---------- Automatically lock back the phone after the task unlocks the phone ----------
+    // ---------- Automatically lock back the phone after unlocking the task ----------
 
     /** Lock return obligation: Leave it until the last running or queued task ends; it will hang until the system confirms that it is locked. */
     internal val taskRelock = TaskRelock()
@@ -143,8 +143,8 @@ class TaskService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannels(this)
-        // The page that was left changed: the notice was changed; the service was suspended when the mission was closed
-        // Just "Keep the Zips, switch the / off": "No" at the beginning, so that you don't stop the service with the job that's starting
+        // The remaining page has changed: the notification has changed; when it is turned off and there are no tasks, it exits the foreground and stops the service.
+        // Only follow "keep → change/turn off": the "no" at the beginning does not count, so as not to rush to stop the service with the task that is starting
         scope.launch {
             var had = false
             keeper.page.collect { p ->
@@ -153,7 +153,7 @@ class TaskService : Service() {
                 onKeptPage(p)
             }
         }
-        // Unfinished operations were processed when App started; only one completed operation is here, excluding running at this time
+        // Unfinished runs are processed when the app starts; only one step is added here (only done once in the process), and the run running at the moment is excluded.
         (application as com.wangzan101.ultronpro.UltronProApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
     }
 
@@ -161,7 +161,7 @@ class TaskService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
-        // Notification button with task number only for that task (it does not work when it is finished); the button in application works for the displayed task
+        // The notification button carries the task number and only acts on that task (it will not take effect after it has ended); the button in the application acts on the displayed task
         val run = if (intent?.hasExtra(EXTRA_RUN) == true) intent.getStringExtra(EXTRA_RUN)?.let(center::byKey) else taskState.shownRun
         when (intent?.action) {
             ACTION_START -> begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
@@ -175,7 +175,7 @@ class TaskService : Service() {
                 if (thread != null && text.isNotBlank()) queueFollowUp(thread, text, id, source)
             }
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
-            // Run on the spot, take your CPU lock; and that's all you have to do: let go of the one you're holding on to when you're sending
+            // The task that is running takes your own CPU lock ([launch]) on the spot; the queue ends here: you can let go of the one you were holding on when dispatching.
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                     provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
@@ -236,7 +236,7 @@ class TaskService : Service() {
     }
 
     /**
-     * Redraw the notification according to its current status. Multiple coroutines will be called, serially and get the latest status in the lock:
+     * Redraw the notification as it currently stands. Multiple coroutines will be called, serially and get the latest status in the lock:
      * Otherwise, the party holding the old state may send it out again after the new state has removed the notification.
      */
     internal fun refreshNotifications(run: TaskRun) {
@@ -254,14 +254,14 @@ class TaskService : Service() {
         pocketGuard.close()
         TriggerHandoffWake.release()
         scope.cancel()
-        // The service is not going to hold up the process: the page that's left is closed, and the conversation is written down
+        // If the service is gone, the process cannot be sustained: close the remaining page and note it down in the conversation.
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
-            // These tasks will not be answered: they will be withdrawn with the "need you" notification they have sent to the user
+            // These tasks can no longer wait for answers: the "need you" notifications they sent while waiting for the user have been removed.
             clearStaleAttention(this)
-            // On-site recovery after the break in the mark (time window, patch, message, write): process is still in place, not to start next time; service is done without service using App level domain
-            // Still queuing, running unmarked hours (see RunStore.interruptUnfinished), below which recoverAfterServiceStop is re-assigned or "not started"
+            // Take care of the aftermath on the spot after the standard interruption (timing window, supplementary delivery, notification, writing into the dialog): the process is still there and will not wait for the next startup; using the App-level scope, the service can be completed even if the service is gone.
+            // Scheduled runs that are still queued and have not started are not interrupted (see RunStore.interruptUnfinished). Next, recoverAfterServiceStop is queued and redistributed or "Failed to start" is reported.
             center.store.interruptUnfinished()
             val app = application as com.wangzan101.ultronpro.UltronProApp
             center.runs().forEach { r -> r.mcpExternalId?.let { app.remoteTasks.ended(it, TaskState.Failed(tr(R.string.task_interrupted), FailKind.Interrupted), r.steers.value, r.runId.value, r.sharedFiles.value) } }
@@ -271,7 +271,7 @@ class TaskService : Service() {
             taskState._activeConversations.value = emptyList()
             taskState.shownRun = null
         }
-        taskState._busy.value = false // We can't keep up with the new mission when the end is canceled
+        taskState._busy.value = false // When the ending is cancelled, new tasks cannot be blocked forever.
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
             .onFailure { UltronProLog.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()
@@ -282,15 +282,15 @@ class TaskService : Service() {
         internal fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention), CHANNEL_COMPUTER to tr(R.string.channel_computer))
-            // The old result channel is built at a lower level, with a low App; new id, old deleted from the set
+            // The old result channel has been built at a lower level, and the App cannot be adjusted to a higher level; change the ID to a new one, and delete the old one to avoid adding another item in the settings.
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
 
         /**
-         * After the process or task service was gone, the "need you" message from users like the job was removed: the job is gone, the reply "yes" buttons on the notice are not responding
-         * Keeping it will make people think that the task is still waiting for you. At the normal end, the task will cancel itself (see the paragraph about canceling `ID_ATTENTION` at the end of the run). If the process is killed, it will not be its turn.
-         * The same channel does not have a button to move: the back-lock alarm and the "show-the-lock" hint are left until the user has processed it.
+         * After the process or task service is gone, remove the "Need You" notification sent when the task is waiting for the user: the task is no longer there, and the "Reply" and "Agree" buttons on the notification do not respond.
+         * Keeping it will make people think that the task is still waiting for them. At the normal end, the task will be canceled by itself (see the paragraph about canceling `ID_ATTENTION` at the end of the run). If the process is killed, it will not have its turn.
+         * If there is no button on the same channel, the lockback reminder and the "Please manually unlock" prompt should be left until the user handles it.
          */
         internal fun clearStaleAttention(context: Context) = runCatching {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -299,8 +299,8 @@ class TaskService : Service() {
         }
 
         /**
-         * Whether this is a "need you" notification from users such as missions: by channel and button, not by number (for different tasks, see [SLOT_STRIDE]).
-         * **Convention**: The notifications with buttons on [CHANNEL_ATTENTION] belong to a certain user who is waiting for the run, and the process is restarted (when doing run aftermath, see [RunRecovery.recover])
+         * Is this notification a "need you" notification sent to the user when a task is waiting? Press the channel and button to confirm, not the number (the number of each task is different, see [SLOT_STRIDE]).
+         * **Convention**: Notifications with buttons on [CHANNEL_ATTENTION] belong to a certain user who is waiting to run, and the process is restarted (when doing run aftermath, see [RunRecovery.recover])
          * Or when the task service is destroyed, it will be removed as a residue. To send a button notification on this channel that should remain across processes, you must change the channel or change the judgment here.
          */
         internal fun staleAttention(channel: String?, hasActions: Boolean) = channel == CHANNEL_ATTENTION && hasActions
@@ -310,7 +310,7 @@ class TaskService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        /** Open ULTRON-PRO; go directly to that dialog when [threadId] is given. Notifications and suspension capsules are shared. */
+        /** Open ULTRON-PRO; go directly to that dialog when giving [threadId]. Notifications and suspension capsules are shared. */
         internal fun openAppIntent(context: Context, threadId: String? = null): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .apply { if (threadId != null) setIdentifier(threadId).putExtra(MainActivity.EXTRA_OPEN_CONVERSATION, threadId) }
@@ -319,13 +319,13 @@ class TaskService : Service() {
         internal fun nextResultId() = ID_RESULT_FIRST + resultCount.getAndIncrement() % RESULT_IDS
 
         /**
-         * Results and prompts are sent as notifications (shared in the service and used for recovery when the App starts); [resultId] is the number of the result notification.
+         * The results and prompts are sent as notifications (shared in the service and used for recovery when the App is started); [resultId] is the number of the result notification.
          * When [ownResult] is false, the result will not be notified: the front desk is following this run and will be reported by it (see [ownResultNotice]).
          */
         internal fun notifyDelivery(context: Context, delivery: Delivery, resultId: Int, ownResult: Boolean = true): SendOutcome {
             val nm = context.getSystemService(NotificationManager::class.java)
             when (delivery) {
-                // When ULTRON-PRO is in the foreground (the user is looking at the chat page), the task completion notification will not pop up, and the results will only be displayed within the app; the notification will be retained when switching to other apps (#731).
+                // ULTRON-PRO does not pop up the task completion notification when it is in the foreground (the user is looking at the chat page), and the results are only displayed within the app; the notification is retained when switching to other apps (#731).
                 is Delivery.Result -> if (!MainActivity.foreground && ownResult) nm.notify(resultId, Notification.Builder(context, CHANNEL_RESULT)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(delivery.title)
@@ -344,7 +344,7 @@ class TaskService : Service() {
             return SendOutcome.Delivered
         }
 
-        /** The time limit for questioning and answering: handed over to AgentLoop, the number of minutes written on the notification and card also comes from here. */
+        /** The time limit for asking questions and waiting for answers: handed over to AgentLoop, the notification and the number of minutes written on the card also come from here. */
         const val INPUT_TIMEOUT_MS = AgentLoop.DEFAULT_INPUT_TIMEOUT_MS
         const val INPUT_TIMEOUT_MINUTES = INPUT_TIMEOUT_MS / 60_000
         const val ACTION_START = "com.wangzan101.ultronpro.task.START"
@@ -361,18 +361,18 @@ class TaskService : Service() {
         const val ACTION_HAND_BACK = "com.wangzan101.ultronpro.task.HAND_BACK"
         const val ACTION_FINISHED_MYSELF = "com.wangzan101.ultronpro.task.FINISHED_MYSELF"
         const val ACTION_SKIP = "com.wangzan101.ultronpro.task.SKIP"
-        /** Press the system return key in the web page takeover interface: leave it alone for now and return to wait for takeover. */
+        /** Press the system return key on the web page takeover interface: leave it alone for now and return to wait for takeover. */
         const val ACTION_PUT_ASIDE = "com.wangzan101.ultronpro.task.PUT_ASIDE"
-        /** The "first wait" on the takeover button is available at [Takeover.waitKey]. */
+        /** Take over the "number of times to wait" with the notification button, see [Takeover.waitKey]. */
         const val EXTRA_WAIT_KEY = "com.wangzan101.ultronpro.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.wangzan101.ultronpro.task.ANSWER"
         const val ACTION_APPROVE = "com.wangzan101.ultronpro.task.APPROVE"
-        /** All similar types in this task agree (only confirmations that can be selected in this way have this button, see [TaskState.WaitingConfirmation.taskWide]). */
+        /** Everyone of the same type in this task agrees (only confirmations that can be selected in this way have this button, see [TaskState.WaitingConfirmation.taskWide]). */
         const val ACTION_APPROVE_TASK = "com.wangzan101.ultronpro.task.APPROVE_TASK"
         /** Close the page (button on the notification) that remains in the background after the task is completed. */
         const val ACTION_CLOSE_KEPT_PAGE = "com.wangzan101.ultronpro.task.CLOSE_KEPT_PAGE"
         const val ACTION_DECLINE = "com.wangzan101.ultronpro.task.DECLINE"
-        /** When the scheduled task fails for so many consecutive times (including this time), the result notification indicates the continuous failure. */
+        /** If the scheduled task fails so many times in a row (including this time), the result notification will indicate the continuous failure. */
         internal const val FAILURE_STREAK_NOTICE = 3
         internal const val EXTRA_GOAL = "goal"
         internal const val EXTRA_MESSAGE_ID = "message_id"
@@ -384,14 +384,14 @@ class TaskService : Service() {
         internal const val EXTRA_TRIGGER_THREAD = "trigger_thread"
         internal const val EXTRA_TRIGGER_CONDITION = "trigger_condition"
         internal const val EXTRA_PREAUTHORIZED_CALL_NUMBER = "preauthorized_call_number"
-        /** The plan of the mini application data source: the id of the mini application, this run can only write it (design draft §9.1). */
+        /** The plan for the data source of the mini application: the id of the mini application, this run can only write it (design draft §9.1). */
         internal const val EXTRA_MINIAPP = "miniapp"
         internal const val EXTRA_MINIAPP_FEED = "miniapp_feed"
         internal const val EXTRA_MCP_ID = "mcp_id"
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
         internal const val EXTRA_PEER_ID = "peer_id"
-        /** The group id of that round in the group (see ChannelPeer.group); not included in private chat. */
+        /** The group id of that round in the group (see ChannelPeer.group); private chat does not include this. */
         internal const val EXTRA_PEER_GROUP = "peer_group"
         internal const val EXTRA_PEER_REPLY_REFERENCE = "peer_reply_reference"
         internal const val EXTRA_TRIGGER_CHANNEL_THREAD = "trigger_channel_thread"
@@ -399,16 +399,16 @@ class TaskService : Service() {
         internal const val EXTRA_ANSWER = "answer"
         /** The number of the task to which the notification button belongs ([TaskRun.key]). */
         const val EXTRA_RUN = "com.wangzan101.ultronpro.task.RUN"
-        /** Wait for up to this long for the user to answer and confirm, and then press Disagree (the task will not always be hung when not next to the phone, and it will never automatically agree). */
+        /** Wait for up to this long for the user to answer and confirm, and then press Disagree (the task will not always be pending when not next to the phone, and it will never automatically agree). */
         const val CONFIRM_TIMEOUT_MS = 15 * 60_000L
         internal const val KEY_REPLY = "reply"
         const val CHANNEL_ATTENTION = "task_attention"
         const val CHANNEL_PROGRESS = "task_progress"
-        /** The "Cluster-to-computer" resident notice is available on a single channel: the user can turn it off or fold it in the system without the task progress (#957). */
+        /** The persistent notification of "Connected to Computer" has a separate channel: users can turn it off or collapse it separately in the system, without linking the task progress (#957). */
         const val CHANNEL_COMPUTER = "computer_link"
         const val CHANNEL_RESULT = "task_result_v2"
         internal const val OLD_CHANNEL_RESULT = "task_result"
-        /** The level of the channel that you are required to set up; "need you" (take over, ask questions, confirm) and the result are to pop up, and keep quiet. */
+        /** The level of each notification channel when it is established; "need you" (takeover, question, confirmation) and results should pop up, and the progress should be kept quiet. If the user lowers the value later, the App cannot change it back. */
         internal val CHANNEL_IMPORTANCE = mapOf(
             CHANNEL_PROGRESS to NotificationManager.IMPORTANCE_LOW,
             CHANNEL_RESULT to NotificationManager.IMPORTANCE_HIGH,
@@ -421,15 +421,15 @@ class TaskService : Service() {
         internal const val ID_KEPT = 4
         /** The number shared by the unlocking guard and the lockback failure warning (one globally, the warning replaces the guard). */
         internal const val ID_RELOCK = 5
-        /** The grace period for waiting for the home screen to be idle before locking back: when the user has moved the home screen during the waiting period, the lock will be locked only if there is no further movement during this period. */
+        /** The grace period for waiting for the home screen to be idle before locking back: When the user has moved the home screen during the waiting period, it will be locked only if there is no further movement during this period. */
         internal const val RELOCK_IDLE_GRACE_MS = 5_000L
-        /** The number and interval of waiting for system confirmation after the lockback action is issued. */
+        /** The number of times and interval to wait for system confirmation after the lockback action is issued. */
         internal const val RELOCK_POLL_TRIES = 20
         internal const val RELOCK_POLL_MS = 100L
         internal const val REQUEST_CLOSE_KEPT = 99
         /** The task notification number and request code of the nth slot are increased by n × it; the first slot is the same as when only one task is run. */
         internal const val SLOT_STRIDE = 100
-        /** The number segment of the result notification in parallel is outside the slot number; used cyclically, up to this many pieces can be left at the same time. */
+        /** The number segment of the result notification in parallel is outside the slot number; it is used cyclically, and up to this many pieces can be left at the same time. */
         internal const val ID_RESULT_FIRST = 10_000
         internal const val RESULT_IDS = 1_000
         internal val resultCount = AtomicInteger()
@@ -439,20 +439,20 @@ class TaskService : Service() {
         internal val PREPARING: String get() = tr(R.string.runtime_preparing)
         val SHELL_DIED: String get() = tr(R.string.task_shell_died)
 
-        /** Which of the loop states can be written out by publishing. */
+        /** Which of the loop's states can be written out by publishing. */
         internal fun loopMayPublish(state: TaskState) = state.isActive()
 
 
         /**
          * Start a task; queue when other conversations are busy. If messageId is not empty, it will be processed as an interruption.
-         * [goal] is the original language of the user; [brief] is the supplementary description attached to the front-office assignment, which is given in the context of the mission by the description of ULTRON-PRO and is not the original language of the user.
-         * Remove the mark of the mini-application page value from the incoming words (the words pasted, shared, voice, and transferred from the front desk happen to have these two invisible characters and cannot be regarded as values filled in on the page);
-         * Only the activity of the small application page ([startFromPage]) comes in with the tag.
+         * [goal] are the user's original words; [brief] are the supplementary instructions attached when the front desk dispatches tasks. ULTRON-PRO's instructions are entered into the task context and should not be used as the user's original words.
+         * The incoming words are not marked with the value of the mini-application page (the words pasted, shared, voice, and transferred from the front desk happen to have these two invisible characters and cannot be regarded as values filled in on the page);
+         * Only the activity of the small application page ([startFromPage]) comes in with the mark.
          */
         fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) =
             send(context, startExtras(goal, conversationId, messageId, brief))
 
-        /** Small application page job (ask_ultronpro): The values filled in in the target page are marked with [PageValues.mark], handed over to the task as they are, and packaged into data when handed over to the model. */
+        /** The work of the small application page (ask_ultronpro): The value filled in in the target page is marked with [PageValues.mark], handed over to the task as it is, and packaged into data when handed over to the model. */
         fun startFromPage(context: Context, goal: String, conversationId: String) =
             send(context, startExtras(goal, conversationId, null, null, fromPage = true))
 
@@ -463,20 +463,20 @@ class TaskService : Service() {
             )
         }
 
-        /** [start] The request sent contains several items; if not, it will not be included. */
+        /** [start] The request sent contains several items; if not, it does not. */
         internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?,
             fromPage: Boolean = false): List<Pair<String, String>> =
             listOfNotNull(EXTRA_GOAL to (if (fromPage) goal else PageValues.plain(goal)), conversationId?.let { EXTRA_CONVERSATION to it },
                 messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to PageValues.plain(it) })
 
         /**
-         * Users clearly chose "queuing": First, they called to write the original words in a durable book, then they gave them to the service.
-         * When the background service is blocked by the system, the queue items have been safely saved and can be run again next time the conversation is opened.
-         * [startIfIdle] is false and only places the order: the original task is still waiting for the completion of the previous unrelated task and cannot be started in front of it.
+         * The user explicitly selected "queuing": first write the original message into the persistent ledger on the caller, and then let the service claim it.
+         * When the service is blocked by the system in the background, the queue items have been safely saved and can be run again next time the conversation is opened.
+         * [startIfIdle] Just place the order for fake: The original task is still waiting for the completion of the previous unrelated task and cannot be started before it.
          */
         fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, said: String,
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
-            // If the user is queued: remove the tag for the small application page value (see [start])
+            // If the user is queued in: remove the mark of the mini-application page value (see [start])
             val text = PageValues.plain(said)
             if (text.isBlank()) return false
             val app = context.applicationContext as? com.wangzan101.ultronpro.UltronProApp ?: return false
@@ -492,7 +492,7 @@ class TaskService : Service() {
             return true
         }
 
-        /** When opening a conversation: This conversation still has the next item queued and there are no tasks running, so let the service pick up the next item and start it. */
+        /** When opening a conversation: This conversation still has the next item in the queue, and there are no tasks running, let the service pick up the next item and start it. */
         fun drainFollowUps(context: Context, conversationId: String) {
             val app = context.applicationContext as? com.wangzan101.ultronpro.UltronProApp ?: return
             if (!app.followUpQueue.contains(conversationId)) return
@@ -505,14 +505,14 @@ class TaskService : Service() {
         }
 
         /**
-         * [checkGoal] is a read-only check goal, [condition] is the original text of the user condition that can be seen by people; the action still uses [goal].
-         * When [miniappId] is not null, this is the plan of the mini-application data source. Run can only write this mini-application; [miniappFeed] is the data source, and the lines written in are recorded under its name.
+         * [checkGoal] is the read-only check target, [condition] is the original user condition text for human viewing; the action still uses [goal].
+         * When [miniappId] is not null, this is the plan of the data source of the small application. Run can only write this small application; which data source [miniappFeed] is, and the lines written in are recorded under its name.
          */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
             checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null,
             miniappId: String? = null, miniappFeed: String? = null, channelPeer: ChannelPeer? = null) {
             val checking = checkGoal != null
-            // CPU: will be out of service as soon as the alarm broadcast is over
+            // As soon as the alarm clock broadcast ends, the system will no longer support the CPU: it will not support the CPU until the service has finished processing the startup (see [TriggerHandoffWake])
             TriggerHandoffWake.hold(context)
             try {
                 context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_TRIGGER)
@@ -525,7 +525,7 @@ class TaskService : Service() {
                         }
                         if (miniappId != null) putExtra(EXTRA_MINIAPP, miniappId)
                         if (miniappId != null && miniappFeed != null) putExtra(EXTRA_MINIAPP_FEED, miniappFeed)
-                        // The checkout is off the grid: read-only, not on the line; the move is going back to the plan
+                        // There is no channel in the condition check round: it is a read-only check and should not be sent to the channel; it is only sent back to the planned channel in the action round.
                         if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
                             .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)
                             .putExtra(EXTRA_PEER_GROUP, channelPeer.group)
@@ -544,7 +544,7 @@ class TaskService : Service() {
                 .putExtra(EXTRA_PEER_REPLY_REFERENCE, peer.replyReference).putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
-        /** The task handed over by the computer ([RemoteTaskHub]): recorded in [conversation], the source is recorded as MCP. */
+        /** The task handed over by the computer ([RemoteTaskHub]): recorded in the dialogue [conversation], the source is recorded as MCP. */
         fun startMcp(context: Context, goal: String, conversation: String, externalId: String, attendance: Attendance) {
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_MCP)
                 .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, conversation)
@@ -559,8 +559,8 @@ class TaskService : Service() {
         }
 
         /**
-         * The channel owner issued a stop command: stop the running and queuing tasks in the channel conversation, the queuing messages that have not yet started, and return to stop a few items (counted at this moment).
-         * There is no service without tasks.
+         * The channel owner issued a stop command: stop the running and queued tasks in the channel conversation, the queued messages that have not yet started, and return to stop a few items (counted at this moment).
+         * There is no service without a mission.
          */
         fun stopChannelThread(context: Context, peer: ChannelPeer): Int {
             val app = context.applicationContext as? com.wangzan101.ultronpro.UltronProApp ?: return 0
@@ -577,25 +577,25 @@ class TaskService : Service() {
         /** [runKey] See [send]; the button in the application carries the task number of the dialogue on the screen and will not fall to other tasks. */
         fun cancel(context: Context, runKey: String? = null) = send(context, ACTION_CANCEL, runKey = runKey)
 
-        /** User clicks "Go on": The transferred App will be moved back to the ULTRON-PRO screen. */
+        /** The user clicks "Continue": the removed App will be moved back to the ULTRON-PRO screen. */
         fun resume(context: Context, runKey: String? = null) = send(context, ACTION_RESUME, runKey = runKey)
 
-        /** "I'm handling it": move App to the main screen and restore its voice. */
+        /** "I'll handle it": Move the app to the home screen and restore its sound. */
         fun takeOver(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_TAKE_OVER, waitKey, runKey)
 
-        /** "Casted": Move back to virtual screen, re-mute, Agent, read screen verification and continue. */
+        /** "Handed": Move back to the virtual screen, mute the sound again, and the Agent will read the screen to verify before continuing. */
         fun handBack(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_HAND_BACK, waitKey, runKey)
 
-        /** "I'm done myself": moving back to the virtual screen, Agent, checking the results and closing. */
+        /** "I finished it myself": Move back to the virtual screen, the Agent only verifies the result and ends. */
         fun finishedMyself(context: Context, waitKey: Int? = null, runKey: String? = null) =
             send(context, ACTION_FINISHED_MYSELF, waitKey, runKey)
 
-        /** "Stumping": Without handling this step, Agent has changed its way or reported it as it did when it received "no return". */
+        /** "Skip": This step is not processed. The Agent will change the method or report truthfully after receiving "Return did not occur". */
         fun skip(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_SKIP, waitKey, runKey)
 
         fun putAside(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_PUT_ASIDE, waitKey, runKey)
 
-        /** Answer Agent (ask_user). */
+        /** Answer the Agent's question (ask_user). */
         fun answer(context: Context, text: String, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -604,10 +604,10 @@ class TaskService : Service() {
             )
         }
 
-        /** Agree with the declaration numbered [key] ([ConfirmationNotifier.requestKey]); if it has been replaced by another declaration, it will not count. */
+        /** The declaration with approval number [key] ([ConfirmationNotifier.requestKey]) will not count if it has been replaced by another declaration. */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
 
-        /** Agree with the declaration numbered [key], and do not ask for similar tasks in this task. */
+        /** Agree with the declaration numbered [key], and no similar questions will be asked in this mission. */
         fun approveForTask(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE_TASK, key, runKey)
 
         /** Disagree: Agent will no longer try this operation and end after reporting the status quo. */
@@ -621,13 +621,13 @@ class TaskService : Service() {
             )
         }
 
-        /** The current status of the task; when the task is no longer available, it is Idle (the action is invalid). When [runKey] is empty, it is the displayed task. */
+        /** The status of the task at this moment; when the task is no longer available, it is Idle (the action is invalid). When [runKey] is empty, it is the task being displayed. */
         internal fun stateFor(context: Context, runKey: String?): TaskState {
             val state = (context.applicationContext as com.wangzan101.ultronpro.UltronProApp).taskState
             return if (runKey == null) state.state.value else state.runs.value.firstOrNull { it.key == runKey }?.state?.value ?: TaskState.Idle
         }
 
-        /** When [runKey] is empty, it acts on the task being displayed, otherwise it only acts on the task. */
+        /** When [runKey] is empty, it acts on the displayed task, otherwise it only acts on the task. */
         internal fun send(context: Context, action: String, waitKey: Int? = null, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -650,7 +650,7 @@ class TaskService : Service() {
                 title = tr(R.string.trigger_failed_streak, failureStreak))
         }
 
-        /** The title and text of the notification; [appLabel] replace the package name with the App name. */
+        /** The title and body of the notification; [appLabel] Replace the package name with the app name. */
         internal fun describe(state: TaskState, appLabel: (String) -> String = { it }): Pair<String, String> = when (state) {
             TaskState.Idle -> "ULTRON-PRO" to ""
             is TaskState.Running -> tr(R.string.task_running) to (state.progress?.let(StatusCopy::progress) ?: when {

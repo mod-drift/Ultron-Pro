@@ -473,7 +473,7 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallState.Ended(EndReason.Idle, idleMinutes = 2), h.session.state.value)
     }
 
-    @Test fun `there is no overall call limit any more, only quiet ends a call`() = runTest {
+    @Test fun `there is no overall call limit any more only quiet ends a call`() = runTest {
         val h = quietCall(this)
         repeat(30) {
             wait(60_000L)
@@ -484,7 +484,7 @@ class VoiceCallSessionTest {
         assertTrue(h.rt.cues.isEmpty())
     }
 
-    @Test fun `the user speaking, even half a sentence, starts the quiet clock again`() = runTest {
+    @Test fun `the user speaking even half a sentence starts the quiet clock again`() = runTest {
         val h = quietCall(this)
         wait(80_000L)
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)
@@ -499,7 +499,7 @@ class VoiceCallSessionTest {
         assertEquals(1, h.rt.cues.size)
     }
 
-    @Test fun `typing, UltronPro speaking and task progress each start the quiet clock again`() = runTest {
+    @Test fun `typing UltronPro speaking and task progress each start the quiet clock again`() = runTest {
         val h = quietCall(this)
         wait(80_000L)
         h.session.sendUserText("Hello?")
@@ -529,7 +529,7 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallState.Ended(EndReason.Idle, idleMinutes = 2), h.session.state.value)
     }
 
-    @Test fun `answering the warning keeps the call, and a later quiet spell is asked about again`() = runTest {
+    @Test fun `answering the warning keeps the call and a later quiet spell is asked about again`() = runTest {
         val h = quietCall(this)
         wait(91_000L)
         h.rt.emit(VolcRealtimeEvent.UserTranscript("Yes", isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
@@ -842,7 +842,7 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallState.Ended(EndReason.Hangup), h.session.state.value)
     }
 
-    @Test fun `typed text goes to a session that takes text, else to the typed fallback`() = runTest {
+    @Test fun `typed text goes to a session that takes text else to the typed fallback`() = runTest {
         val typed = mutableListOf<String>()
         lateinit var h: Harness
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onTypedText = { typed += it })

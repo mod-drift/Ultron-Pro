@@ -36,7 +36,7 @@ import com.wangzan101.ultronpro.settings.ThemeMode
 import com.wangzan101.ultronpro.ui.components.LocalGlassHaze
 import dev.chrisbanes.haze.HazeState
 
-/** Animation: duration and curve. When the system turns off the animation ([UltronProTheme.reduceMotion]), it is directly in place. */
+/** Animations: duration and curves. When the system turns off the animation ([UltronProTheme.reduceMotion]), it goes directly into place. */
 object UltronProMotion {
     const val PAGE_MS = 220
     const val SWITCH_MS = 200
@@ -48,7 +48,7 @@ object UltronProMotion {
     fun <T> switch(reduceMotion: Boolean): AnimationSpec<T> = if (reduceMotion) snap() else tween(SWITCH_MS, easing = Decelerate)
 }
 
-/** The system "dismissed animation" is genuine; ULTRON-PRO is temporarily closed for work, as originally set by the user. */
+/** The system is true when "Remove Animation" (animation duration scaled to 0); ULTRON-PRO is temporarily turned off for work and does not count; follow the user's original settings. */
 fun animationsOff(context: Context): Boolean =
     (com.wangzan101.ultronpro.task.TaskRecovery.userAnimatorScale(context)
         ?: Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) == 0f
@@ -64,8 +64,8 @@ object UltronProTheme {
 }
 
 /**
- * Appearance in settings: Look at the system when following the system, and set it when it is always light/dark. Once the settings are changed (changed in the settings page or task), change them on the spot without rebuilding the interface.
- * So the page, input, and scroll position are not lost.
+ * Appearance in settings: Follow the system to view the system; always light or dark colors as set up. Change settings (changes made on the settings page or tasks) on the spot, without recreating the interface.
+ * So the page, input, and scroll positions are all preserved.
  */
 @Composable
 fun appearanceDark(): Boolean {
@@ -79,7 +79,7 @@ fun appearanceDark(): Boolean {
     }
 }
 
-/** Accent color in settings (see [ThemeAccent]); same as appearance, if changed, change on the spot without rebuilding the interface. */
+/** Accent colors in Settings (see [ThemeAccent]); Just like the exterior, you change it on the spot without recreating the interface. */
 @Composable
 fun appearanceAccent(): ThemeAccent {
     val context = LocalContext.current
@@ -88,10 +88,10 @@ fun appearanceAccent(): ThemeAccent {
     return accent
 }
 
-/** The icons in the status bar and navigation bar have the same depth as the interface: when the interface is forced to be light and the system is dark, the icons must also be dark to be visible. */
+/** The icon shades in the status and navigation bars match the interface level: when the interface forces a light color and the system uses dark, the icons must also be dark to be visible. */
 fun ComponentActivity.systemBarsFor(dark: Boolean) {
     val transparent = android.graphics.Color.TRANSPARENT
-    // The old system does not have full transparency on the navigation bar, and a semi-transparent bottom is attached; the take-up value is consistent with the enableEdgeToEdge default
+    // On the old system, the navigation bar couldn't be fully transparent; a semi-transparent background was added; The value matches the default enableEdgeToEdge
     val lightScrim = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
     val darkScrim = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     enableEdgeToEdge(
@@ -101,8 +101,8 @@ fun ComponentActivity.systemBarsFor(dark: Boolean) {
 }
 
 /**
- * For dark and light colors, press the appearance in the settings ([appearanceDark]). For accent colors, press the accent color in the settings ([appearanceAccent]. When the background image is required to follow the image, use the main color on the image);
- * At the same time, align the colors of Material components (pop-up windows, input boxes, bottom panels).
+ * Dark and light colors follow the appearance in the settings ([[appearanceDark]), accent colors follow the highlighted colors ([appearanceAccent], background images should follow the main color on the image);
+ * At the same time, match the colors of the Material components (pop-ups, input boxes, bottom panels).
  */
 @Composable
 fun UltronProTheme(
@@ -111,7 +111,7 @@ fun UltronProTheme(
     reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    // When background pictures are set with "emphasis on colour following pictures", replace the highlighted colours in the settings with the main colour on the map
+    // When the background image is set to "Accent Color Follow Image," the main color on the image replaces the selected accent color
     val imageHue = appearanceSkin().accentHue
     val colors = remember(dark, accent, imageHue) {
         val base = palette(dark, accent)
@@ -123,7 +123,7 @@ fun UltronProTheme(
     } else {
         LayoutDirection.Ltr
     }
-    // Glass state shared by all apps: PageBackground records itself as a blur source, and takes it from the nearest glass surface without passing haze card by card.
+    // The app-wide glass state: PageBackground records itself as a fuzzy source, and each glass surface is taken nearby, so you don't need to pass haze cards individually
     val haze = remember { HazeState() }
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDirection,
@@ -138,8 +138,8 @@ fun UltronProTheme(
 }
 
 /**
- * Material's character chart is replaced by [UltronProType]: Text with Text (default bodyLarge), Material component (button, menu, input box, date selection) without style
- * And take it directly. `MaterialTheme.typography` ..of the pages that are placed on the same set of characters.,Not again. Material Default 16sp / 14sp。
+ * Change the Material font size table to [UltronProType]: Text without style (default is bodyLarge), and the built-in text of the Material component (buttons, menus, input boxes, date selection).
+ * Pages that directly take `MaterialTheme.typography` will be placed on the same font size, and the default 16sp/14sp for Material will no longer appear.
  */
 internal val UltronProTypography = Typography(
     displayLarge = UltronProType.Display,
@@ -162,7 +162,7 @@ internal val UltronProTypography = Typography(
 private fun scheme(c: UltronProColors): ColorScheme {
     val base = if (c.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        // Material buttons, sliders, input frames are always black and white; emphasis on colour is only used where c.accent is specified in the dialogue
+        // All built-in buttons, sliders, and input box outlines in Material are black and white; Accent colors are only used where c.accent is explicitly written in dialogue
         primary = c.ink, onPrimary = c.surface, primaryContainer = c.fill, onPrimaryContainer = c.ink,
         secondary = c.ink, onSecondary = c.surface,
         background = c.bg, onBackground = c.ink,
@@ -170,7 +170,7 @@ private fun scheme(c: UltronProColors): ColorScheme {
         surfaceContainerLowest = c.surface, surfaceContainerLow = c.surface, surfaceContainer = c.surface,
         surfaceContainerHigh = c.surface, surfaceContainerHighest = c.surface, surfaceTint = c.surface,
         outline = c.ink3, outlineVariant = c.hair,
-        // The words on the wrong color do not follow the emphasis on color
+        // Characters in the wrong color do not change color with the emphasis color (dark graphite accents are dark)
         error = c.bad, onError = Color.White,
     )
 }

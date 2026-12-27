@@ -57,7 +57,7 @@ internal suspend inline fun Request.Builder.postInference(
     protocol: InferenceProtocol, payload: JsonObject, provider: () -> String = { protocol.provider },
 ): Request.Builder {
     val context = currentCoroutineContext()
-    // The tag is used to identify the flow of reasoning; the tokens in the collaboration process are refreshed and the catalogue request cannot be considered a model call.
+    // Both tracking and request counting rely on this token to identify inference traffic; Token refreshes and directory requests in coroutines cannot be considered model calls.
     if (context[TraceCall] != null || context[ModelHttpAttempts] != null) {
         tag(InferenceRequest::class.java, InferenceRequest(protocol, payload, provider()))
     }

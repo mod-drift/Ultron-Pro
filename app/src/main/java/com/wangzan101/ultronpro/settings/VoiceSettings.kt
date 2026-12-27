@@ -16,7 +16,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** The interface form of the sound service. When saving a name, you can only add it later and cannot change or delete it. */
+/** Interface form of voice services. Save your name, but you can only add it later; you can't change or delete it. */
 enum class TtsProtocol(val wire: String) {
     /** OpenAI Speech:POST /audio/speech。 */
     OpenAiSpeech("openai-speech"),
@@ -24,7 +24,7 @@ enum class TtsProtocol(val wire: String) {
     /** Gemini TTS:generateContent + responseModalities AUDIO。 */
     GeminiTts("gemini-tts"),
 
-    /** Built-in Android system speech synthesis; only used for directory capability prompts, old versions choose to never complete it. */
+    /** Built-in Android system voice synthesis; Only for directory capability prompts; the old version never completed it. */
     AndroidSystem("android-system");
 
     companion object {
@@ -35,7 +35,7 @@ enum class TtsProtocol(val wire: String) {
 internal fun normalizeVoiceSpeed(value: Float): Float =
     if (value.isFinite()) value.coerceIn(0.25f, 4f) else 1f
 
-/** User-selected sounds, models and interfaces; Key is still saved by [ProviderStore] by service provider. */
+/** User-selected voices, models, and interfaces; The Key is still stored by [ProviderStore] per service provider. */
 data class VoiceChoice(
     val providerId: String,
     val model: String,
@@ -45,14 +45,14 @@ data class VoiceChoice(
 )
 
 /**
- * Sound settings. Reading is allowed by default (synthesis will occur only when the user clicks the button), but automatic reading is not allowed and the speak tool is not provided:
- * [enabled] is the master switch; [autoRead] will automatically read the completed answer after it is turned on; [speakTool] will allow the model to actively speak a sentence after it is turned on.
- * There is no limit to the number of words when reading aloud (read in segments), and the streaming model will automatically stream; the generated audio will be saved as soon as the user asks, without setting a separate switch.
+ * Sound settings. By default, reading aloud is allowed (the user clicks the button to synthesize), but it does not auto-read or provide the speak tool:
+ * [enabled] is the main switch; [autoRead] Answers completed after opening are read automatically; [speakTool] After opening, the model can proactively say a message.
+ * Reading aloud has no word count limit (read by sentence segments), and the flowing model automatically flows; Generated audio can be saved by the user without any additional switch.
  */
 data class VoiceSettingsState(
     val enabled: Boolean = true,
     val choice: VoiceChoice? = null,
-    /** Migrated timbre/speech speed usage preferences; model selection is in the directory, only usage preferences are left here. */
+    /** Preferred timbre/speech speed after migration; Select the model in the directory, leaving only the preferred option. */
     val voice: String = "",
     val speed: Float = 1.0f,
     val autoRead: Boolean = false,
@@ -70,7 +70,7 @@ class VoiceSettings(private val prefs: SharedPreferences) {
     /** Usage preferences remain in this store; migration reads but never rewrites them. */
     internal fun legacySnapshot(): VoiceSettingsState = state.value
 
-    /** The old version directly fills in the model on the sound page. This selection, along with its timbres and protocols, is retained during the first upgrade; the selection is migrated through the unified catalog and is no longer filtered by tags here. */
+    /** In the old version, you could fill in the model directly on the sound page. Retain this option, tone, and protocol for the first upgrade; Select Unified Directory Migration; no longer filter by tag here. */
     internal fun reconcileTtsChoice(store: ProviderStore) {
         val choice = state.value.choice
         if (!prefs.getBoolean(KEY_TTS_ROLE_MIGRATED, false)) {
@@ -104,13 +104,13 @@ class VoiceSettings(private val prefs: SharedPreferences) {
 
     fun setSpeakTool(on: Boolean) = update { copy(speakTool = on) }
 
-    /** Capabilities given by the current protocol. There are no restrictions on timbre (verified by the service provider); OpenAI supports a variety of containers, and Gemini returns to WAV here. */
+    /** Capabilities granted under the current agreement. No tone restrictions (verified by service provider); OpenAI supports multiple containers, but Gemini has unified back to WAV. */
     fun capabilities(): TtsCapabilities? {
         val choice = _state.value.choice ?: return null
         return capabilities(choice.protocol)
     }
 
-    /** After migration, capabilities are provided according to the protocol of the directory model; the number of words in a single request uses the default upper limit (reading is segmented into sentences, and each paragraph is within the upper limit). */
+    /** After migration, capabilities are assigned according to the directory model protocol; The word count per request is set at the default limit (reading is divided into sentence segments, with each paragraph within the limit). */
     fun capabilities(protocol: TtsProtocol): TtsCapabilities = when (protocol) {
         TtsProtocol.OpenAiSpeech -> TtsCapabilities(
             voices = null,

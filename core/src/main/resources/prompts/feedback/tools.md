@@ -1,4 +1,4 @@
-<!-- The hint and error description given to the model in the tool result. Each entry is used with the '## "Keys" starts,Here's the original.;{{Name}} By code.failure.<Code> It's a note by wrong number. -->
+<!-- Tool's prompts and error descriptions provided to the model in the results. Each entry starts with the "## key," followed by the original text; {{Name}} is filled in by code. failure.<Code> is the explanation given according to the error code. -->
 
 ## tap_unchanged
 Screen text and focus unchanged after this action. If you expected a visible change, observe before deciding what to do next; do not repeat the action blindly (it may already have taken effect).
@@ -346,7 +346,7 @@ Now in {{pkg}}, opened by the app this task is working in. If it is part of the 
 Now in {{pkg}}, not the app this task is working in. Go back or close this interruption, or phone_launch_app again to switch back.
 
 ## barrier.popup
-A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, Skip, We'll talk later., Skip, Later), then observe again. Do not call hand_to_user for it.
+A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, skip, Later), then observe again. Do not call hand_to_user for it.
 
 ## barrier.login
 This step needs sign-in. First try signed-in, one-tap or SMS-code options (request the code and read it with phone_data_read kind=sms_code when you have it). Only when it needs the user's password, a code that does not come by SMS or an identity check, call hand_to_user with reason login, then observe again.
@@ -418,7 +418,7 @@ The latest search returned multiple entries and the current quote does not conta
 content or keywords contain details (names, numbers, addresses) the user did not say in this conversation. Save only what the user said. Nothing was saved for this item; do not retry it with the same details. In your answer, tell the user which items were saved and which were not, and why: ULTRON-PRO only remembers what they said themselves, unless they turn on the switch on the "Memory" settings page that lets ULTRON-PRO also save its own conclusions.
 
 ## memory.inference_not_requested
-content or keywords contain details the user did not say in this task, and the part of this turn's message you quoted does not ask you to remember or save anything (or says not to). Your own conclusions are saved only when the user asks for it in their own words this turn, in whatever language they write in (Remember., Writing Memory, Save it., remember, save, recuerda, I'm sorry., 기억해 줘, запомни and the like); quote the part that asks. Nothing was saved for this item; do not retry it unless the user did ask elsewhere in this turn. Otherwise tell the user it was not saved and that they can ask you to remember it.
+content or keywords contain details the user did not say in this task, and the part of this turn's message you quoted does not ask you to remember or save anything (or says not to). Your own conclusions are saved only when the user asks for it in their own words this turn, in whatever language they write in (Remember, Write Memory, Remember, Save, Recuerda, Remember and Remember, Remember Give Me, запомни and the like); quote the part that asks. Nothing was saved for this item; do not retry it unless the user did ask elsewhere in this turn. Otherwise tell the user it was not saved and that they can ask you to remember it.
 
 ## memory.saved_as_inferred
 Saved as your own conclusion, not as something the user said: it contains details the user did not say in this task. Tell the user it was saved that way.

@@ -10,15 +10,15 @@ import com.wangzan101.ultronpro.core.device.shell.PhoneSetupFlow
 import com.wangzan101.ultronpro.cap.phone.shell.SystemIntents
 
 /**
- * Result of automatic assistance: [Done] Finished or no need to do it; [Stopped] The user left the setting or the accessibility was interrupted and did not go to the point; [Failed] The key point was not found in the middle of the click;
- * [NeedsComputer] There is no wireless debugging in the system: Developer options and USB debugging have been turned on, and the rest requires a computer to run a startup command.
+ * Results of automatic assistance: [Done] Completed or not done; [Stopped] The user left settings or accessibility was cut off and didn't click it; [Failed] Missing the key point halfway through;
+ * [NeedsComputer] No wireless debugging in the system: Developer options and USB debugging are enabled, and the remaining steps require running a startup command on the computer.
  */
 internal enum class AssistOutcome { Done, Stopped, Failed, NeedsComputer }
 
 /**
- * The user clicks on automatic assistance once: the developer options, USB debugging and pairing windows are clicked for the user, and the confirmation that the system pops up is still clicked by the user himself.
- * When there is no wireless debugging in the system, USB debugging will stop after opening it ([AssistOutcome.NeedsComputer]), and the boot page will be replaced with computer startup.
- * When it fails ([AssistOutcome.Failed]) or when you want to use the computer, if it is still stuck in the system settings, call ULTRON-PRO back to the front desk.
+ * The user clicked Auto Assist once: opened the developer options, USB debugging, and pairing windows for the user, but the confirmation that popped up was still the user's choice.
+ * If there is no wireless debugging in the system, USB debugging stops after booting ([AssistOutcome.NeedsComputer]), and the boot page is changed to booting from a computer.
+ * If you don't manage to do so ([AssistOutcome.Failed]) or need to use your computer, if it's still stuck in system settings, just call ULTRON-PRO back to the front end.
  */
 internal suspend fun runAssistedDeveloperSetup(
     phone: PhoneServices,
@@ -71,7 +71,7 @@ private suspend fun assist(
             from = service
         }
         if (!needsPairing()) return AssistOutcome.Done
-        // There's no wireless debugging system: the road is not working, the rest is on the computer
+        // Systems without wireless debugging: pairing is not feasible, leaving the rest to the computer
         if (DeveloperSettings.wirelessDebuggingMissing(resolver)) return AssistOutcome.NeedsComputer
         if (!canContinue(from)) return AssistOutcome.Stopped
         if (!openSetupSettings(from, DeveloperSettings.wirelessDebuggingPage())) return AssistOutcome.Failed

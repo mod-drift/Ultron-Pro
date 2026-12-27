@@ -6,28 +6,28 @@ import com.wangzan101.ultronpro.i18n.tr
 import com.wangzan101.ultronpro.settings.Provider
 
 /**
- * Sets the pure logic of the "speak-to-text" in the › model: how to group the pages to the service provider, what to write to the right of the useful card.
+ * The pure logic used in "speech to text" in Settings › Model: how to group service providers on the selection page, and what to write on the right side of the usage card.
  * It does not touch the interface and network, so it can be tested directly.
  */
 object SpeechOptions {
     /**
-     * Select a group in the page: [models] to only include speech models. There is another manual entry under each group (the interface is responsible):
-     * The list of models by service providers is often incomplete, and voice models are particularly vulnerable to leakage and may not be available at all.
+     * Select a group in the page: [models] Only put the ones like speech models. There is another manual entry under each group (the interface is responsible):
+     * Service providers' model lists are often incomplete, and voice models are especially easy to miss, or they may not provide a list at all.
      */
     data class Group(val provider: Provider, val models: List<String>)
 
-    /** There are one group of service providers that can transcribe; the models are listed as they are in the list given by the service provider, and the purpose is not guessed by name. */
+    /** There are one group of service providers that can do transliteration; the models are listed according to the list given by the service provider, and the purpose is not guessed by name. */
     fun groups(providers: List<Provider>): List<Group> =
         providers.filter(Transcriber::supports).map { provider ->
             Group(provider, provider.models.orEmpty().map { it.id })
         }
 
-    /** Two lines on the right of the card: [title] is what it chooses, [sub] is complementary (possibly not), [subOk] supplements the "available" green for real. */
+    /** The two lines on the right side of the card: [title] indicates what was selected, [sub] indicates supplements (possibly none), and when [subOk] is true, supplements are shown in "available" green. */
     data class Summary(val title: String, val sub: String?, val subOk: Boolean)
 
     fun summary(choice: SpeechChoice, system: SystemCapability, providers: List<Provider>): Summary {
         val unset = Summary(tr(R.string.settings_not_set), null, false)
-        // The system says yes, tried but didn't respond
+        // The system says yes, but no response after trying
         val silent = Summary(tr(R.string.speech_system), tr(R.string.speech_system_silent), false)
         return when (choice) {
             SpeechChoice.Off -> Summary(tr(R.string.models_off), null, false)
@@ -44,7 +44,7 @@ object SpeechOptions {
                 else -> unset
             }
             SpeechChoice.System -> when {
-                // I've clearly chosen my cell phone, but I can't use it now: to be honest, no one's ever changed
+                // I clearly chose to bring it with my phone, but now I can’t use it: tell the truth and don’t quietly change it to another one
                 system.usable -> systemSummary(system)
                 system.available -> silent
                 else -> Summary(tr(R.string.speech_system), tr(R.string.speech_system_gone), false)
@@ -56,7 +56,7 @@ object SpeechOptions {
         }
     }
 
-    /** The statement when the chat-and-transfer service fails to connect in the settings page; without the original words of the server. */
+    /** This is what you would say when a service that transfers while talking fails to connect in the settings page; it does not include the original words of the server. */
     fun probeFailure(e: Throwable): String = when {
         e is ModelError.Auth || e is LiveAsrError && e.auth -> tr(R.string.speech_live_auth)
         e is LiveAsrError -> tr(R.string.speech_live_refused, e.code)

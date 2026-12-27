@@ -5,11 +5,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Press and hold state machine: press, slide up to cancel or directly send, release, end at the point, end the conversation events, and calculate what the interface should display at the moment.
- * No touching the interface or gestures, the conversation input field and the floating capsule are shared; the session is opened by the caller and then handed in ([press]),
- * The event is received and transferred by the caller ([onEvent]), and [tick] is adjusted regularly when the caller presses and holds it (timing, ending at [maxMs]; not ending when the session is not capped).
- * The conversation ends by itself while the hand is still pressed (the phone is built-in to recognize that a sentence is finished and will not be reopened, or an error is made in the middle but the word has been heard): the result is kept first,
- * Wait for the finger to leave and then press the landing point at that time - throw it away when it stops on Cancel, otherwise it will be handed over; this will not send the word when the user wants to cancel.
+ * Press and hold the state machine to speak: press, slide up to cancel or directly send, release, end at the point, end the conversation events, and figure out what the interface should display at the moment.
+ * No touching the interface or gestures, the dialogue input field and the floating capsule are shared; the session is opened by the caller and then handed in ([press]),
+ * The event is received and transferred in by the caller ([onEvent]), and [tick] is adjusted regularly when the caller presses and hold down (timing, ending at [maxMs]; it will not end when the session is not capped).
+ * The conversation ends by itself while the hand is still pressed (the mobile phone has built-in recognition and will not reopen after a sentence has been spoken, or an error is made in the middle but the word has been heard): the result is kept first,
+ * Wait until the finger leaves and then press the landing point at that time - throw it away when it stops on Cancel, otherwise it will be handed over; this will not send the word when the user wants to cancel.
  * Only raised in one thread (main thread).
  */
 class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000, private val minMs: Long = 500) {
@@ -17,9 +17,9 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         data object Idle : State
 
         /**
-         * Press (or just untie, cell phone belt recognition is still at the end): [stable] has already been written, and there are several words that can change at the end of [tail].
+         * Press (or just release it, the phone's built-in recognition is still finishing): [stable] The words that have been determined, [tail] There may be a few changed words at the end.
          * [ended]: The hand is still pressed, but the session has ended, and the results are waiting to be released.
-         * [sendArmed]: Finger on "Leave Send" (in the "Hear" card) and release the word immediately after it is released without entering the input box.
+         * [sendArmed]: When your finger is on "Release Send" (in the "Listening" card of the input box), the word will be sent directly after releasing it without entering the input box.
          * [unlimited]: This time there is no cap (see [SpeechSession.unlimited]) and no countdown.
          */
         data class Listening(
@@ -34,13 +34,13 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
             val unlimited: Boolean = false,
         ) : State
 
-        /** Service provider: Translate text after releasing. */
+        /** Service provider: After releasing, the text will be transferred. */
         data object Converting : State
 
-        /** Use the interface to fill in the input box (sent directly during [send]), and then [reset]. */
+        /** Use the interface to fill in the input box (directly emitted when [send] is used, and then [reset]. */
         data class Done(val text: String, val send: Boolean = false) : State
 
-        /** null = Didn’t hear clearly (didn’t recognize anything, or pressed too short). */
+        /** null = Didn't hear clearly (didn't recognize anything, or pressed too short). */
         data class Problem(val why: SpeechFailure?) : State
     }
 
@@ -49,15 +49,15 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
 
     private var session: SpeechSession? = null
     private var startedAt = 0L
-    /** If it has been released (or reached the point), it will be handed over to the end of the session; it will not be repeated again after it is released or reached the point. */
+    /** If you have already released (or reached the point), leave it to the end of the session; if you release it later or reach the point, it will not be repeated again. */
     private var released = false
-    /** The result of the session (Done or Problem(null)) has been given while the hand is still pressed. Wait for it to be released before handing it over. */
+    /** The result of the conversation (Done or Problem(null)) has been given while the hand is still pressed, and then handed over after releasing the hand. */
     private var pending: State? = null
-    /** The finger is on "Leave Send" when it's loose: the final result comes directly. */
+    /** When releasing, keep your finger on "Release Send": the final result will be sent directly. */
     private var sendOnFinal = false
 
     fun press(session: SpeechSession) {
-        // And the last paragraph is over (frequently, as in the previous paragraph, which is still in the process): user re-click this time, last paragraph is gone
+        // The previous paragraph has not been completed (rarely, for example, the previous paragraph is still being transferred): the user clicks again this time and does not want the previous paragraph.
         this.session?.cancel()
         this.session = session
         startedAt = clock()
@@ -67,10 +67,10 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         _state.value = State.Listening("", "", 0f, 0, cancelArmed = false, live = session.live, unlimited = session.unlimited)
     }
 
-    /** The finger moved up from the bottom of the presses to [upPx]; the more than [thresholdPx] is "Leave Undo" and then it's back to recovery. */
+    /** The finger moves upward [upPx] from the pressed position; if it exceeds [thresholdPx], it is "release to cancel", and when it is moved back, it resumes. */
     fun drag(upPx: Float, thresholdPx: Float) = armCancel(upPx > thresholdPx)
 
-    /** The finger is not on the "cancellation" at this time; the drop point of the suspension capsule is not the slide distance, which tells it directly here. */
+    /** The finger is not on "Cancel" at the moment; the landing point of the suspended capsule is not the distance of the upward slide, it is directly told here. */
     fun armCancel(armed: Boolean) = aim(cancel = armed, send = false)
 
     /** The position of the finger at this moment: cancel, send directly, or neither (release to fill in the input box). Both will not be true at the same time, so cancellation takes precedence. */
@@ -94,14 +94,14 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
                 pending = null
                 _state.value = State.Idle
             }
-            // It's a little bit of a misdirection: not going to turn, but not hearing
+            // Pressing too short is probably an accidental touch: it will not be transferred (the service provider will also charge a credit), and it will be treated as if you did not hear clearly.
             clock() - startedAt < minMs -> {
                 current?.cancel()
                 session = null
                 pending = null
                 _state.value = State.Problem(null)
             }
-            // The session has ended while the hand is still pressed: just hand over the retained results now
+            // The session has ended while the hand is still pressed: only now will the retained results be handed over.
             early != null -> {
                 pending = null
                 _state.value = if (early is State.Done) early.copy(send = s.sendArmed) else early
@@ -110,13 +110,13 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
                 released = true
                 sendOnFinal = s.sendArmed
                 current.release()
-                // Service provider: The tape recorder stops for a little while before the Converting event arrives; the release is now shown in the spin before the input frame goes back to position
+                // From the service provider: it will take a while for the recorder to stop before the Converting event arrives; it will display Converting as soon as you release it, preventing the input box from flashing back to occupy the space first.
                 if (!s.live) _state.value = State.Converting
             }
         }
     }
 
-    /** Press and hold to adjust the time: update the time; when [maxMs] is released, the recording will stop automatically without further notification, and the last word will be lost if it is not ended. */
+    /** Press and hold to adjust the time: update the time; release it when [maxMs] is reached - the recording will stop automatically without further notification, and the last word will be lost if it is not finished. */
     fun tick() {
         val s = _state.value as? State.Listening ?: return
         if (released || (session == null && pending == null)) return
@@ -133,7 +133,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         if (session == null) return
         val now = _state.value
         when (e) {
-            // The server's engine may be late for a volume: only when you listen
+            // After converting text, the service provider's engine may be delayed by a certain volume: it will only be recognized when listening.
             is SpeechEvent.Level -> if (now is State.Listening) _state.value = now.copy(level = e.value)
             is SpeechEvent.Partial -> if (now is State.Listening) _state.value = now.copy(stable = e.stable, tail = e.tail)
             SpeechEvent.Converting -> _state.value = State.Converting
@@ -144,7 +144,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
                 if (released || now !is State.Listening) {
                     _state.value = result
                 } else {
-                    // You keep the interface as it is; you drop it when you're out or you turn it over
+                    // The hand is still pressed: keep it first, the interface will still display the word you heard; when you release it, stop on Cancel and throw it away, otherwise you will hand it over.
                     pending = result
                     _state.value = now.copy(stable = text, tail = "", level = 0f, ended = true)
                 }
@@ -152,7 +152,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
             is SpeechEvent.Failed -> {
                 session = null
                 val result = State.Problem(e.why)
-                // No need to wait until the error is released (no words are left on the button); only if the hand stops at the cancellation, then the release does not hint at the cancellation
+                // If you make a mistake, you don’t have to wait until you release it (there will be no words if you press it again); just keep it when your hand stops on Cancel, and no longer prompt when you release it on Cancel.
                 if (!released && now is State.Listening && now.cancelArmed) {
                     pending = result
                     _state.value = now.copy(level = 0f, ended = true)
@@ -163,7 +163,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         }
     }
 
-    /** Leaving the page, turning the screen, and moving the app to the background: discard this paragraph and return to normal. Can be adjusted repeatedly. */
+    /** Leave the page, turn the screen, and go to the background of the app: discard this paragraph and return to normal. Can be adjusted repeatedly. */
     fun dispose() {
         session?.cancel()
         session = null
@@ -173,7 +173,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
         _state.value = State.Idle
     }
 
-    /** After the interface is used up [State.Done]/[State.Problem], it returns to normal; it is still listening and spinning. */
+    /** After the interface is used up [State.Done]/[State.Problem], it returns to normal; it is still listening and turning. */
     fun reset() {
         val s = _state.value
         if (s is State.Done || s is State.Problem) _state.value = State.Idle
@@ -181,7 +181,7 @@ class HoldToTalk(private val clock: () -> Long, private val maxMs: Long = 60_000
 
     companion object {
         /**
-         * The words you say are connected to the existing words in the input box: directly connected when the words on both sides are Chinese, Japanese and Korean characters or full-width punctuation,
+         * The words you say are connected to the existing words in the input box: if the words on both sides are Chinese, Japanese and Korean characters or full-width punctuation, connect directly.
          * Otherwise, add a space in the middle (no more if the existing word ends in a space).
          */
         fun join(existing: String, spoken: String): String {

@@ -13,12 +13,12 @@ import java.util.Locale
 
 data class Time12Hour(val hour12: Int, val minute: Int, val isPm: Boolean)
 
-/** How long until the next time is, split into days, hours, and minutes (minutes are rounded up; minutes will not be written after one day), and the interface will spell it into text according to the language. */
+/** How long is the time until the next time? Divide it into days, hours, and minutes (minutes are rounded up; minutes will not be written after a full day), and the interface will spell it into text according to the language. */
 data class DurationParts(val days: Long, val hours: Long, val minutes: Long)
 
 /**
  * An item in the time zone selector. [city] is the localized representative city (use the place name in the number when it cannot be obtained), [displayName] is the localized time zone name,
- * [offsetLabel] is calculated based on the moment when the index is created (the period of daylight saving time is the offset of daylight saving time).
+ * [offsetLabel] Calculated according to the moment when the index is created (the period of daylight saving time is the offset of daylight saving time).
  */
 data class ZoneEntry(
     val id: String,
@@ -33,7 +33,7 @@ data class ZoneEntry(
 }
 
 /**
- * The time display shared by the plan editor and the plan page. Although displayed, the storage format remains unchanged (the hour is still `HH:mm`).
+ * The time display shared by the schedule editor and the schedule page. Although displayed, the storage format remains unchanged (the clock is still `HH:mm`).
  * The 12/24 hour format is passed in by the caller according to the system settings; for the writing method of the hour itself, see [ClockFormat].
  */
 internal object PlanTimeFormat {
@@ -48,14 +48,14 @@ internal object PlanTimeFormat {
         return LocalTime.of(hour12 % 12 + if (isPm) 12 else 0, minute)
     }
 
-    /** In the 12-hour clock, this language writes AM/PM in front of the hour (the selector arranges the scroll wheel accordingly). */
+    /** In a 12-hour clock, this language writes AM/PM in front of the hour (the selector arranges the scroll wheel accordingly). */
     fun dayPeriodFirst(locale: Locale): Boolean {
         val p = ClockFormat.unquoted(ClockFormat.timePattern(locale, use24Hour = false))
         val a = p.indexOf('a')
         return a >= 0 && a < p.indexOf('h')
     }
 
-    /** Locally "morning" "punctuary" with a subscript 0 is morning. */
+    /** Localized "morning" and "afternoon", the subscript 0 is morning. */
     fun amPm(locale: Locale): List<String> = DateFormatSymbols.getInstance(locale).amPmStrings.toList()
 
     fun formatFriendlyDate(date: LocalDate, today: LocalDate, todayLabel: String, tomorrowLabel: String, locale: Locale): String =
@@ -78,8 +78,8 @@ internal object PlanTimeFormat {
     }
 
     /**
-     * Optional time zone in the selector: IANA number and UTC under the geographical area. Category names such as Etc/, SystemV/, and US/ are not listed; sort by current offset and city.
-     * The city name is given by [cityName] (use the localized city name of ICU on Android); the entire copy is created once in the background thread, and the search is only filtered in this copy.
+     * Optional time zone in the selector: IANA number and UTC under the geographical area. Category names such as Etc/, SystemV/, and US/ are not listed; sort by offset at the moment, and then by city.
+     * The city name is given by [cityName] (the localized city name of ICU is used on Android); the entire copy is created once in the background thread, and the search is only filtered in this copy.
      */
     fun zoneIndex(
         locale: Locale,
@@ -102,8 +102,8 @@ internal object PlanTimeFormat {
         .toList()
 
     /**
-     * By number, city, time zone name; entered is a precise offset ( "+8" "GMT+8" "UTC+5:30" "+08:00") and is a positive offset
-     * +1 does not bring +10, +11. The currently selected list is first.
+     * Filter by number, city, and time zone name; when the input is an offset ("+8" "GMT+8" "UTC+5:30" "+08:00"), filter by offset precision.
+     * "+1" will not bring out +10 or +11. The currently selected one is ranked first.
      */
     fun searchZones(index: List<ZoneEntry>, query: String, preferredZoneId: String): List<ZoneEntry> {
         val q = query.trim().lowercase(Locale.ROOT)
@@ -123,7 +123,7 @@ internal object PlanTimeFormat {
 
     private val OFFSET_QUERY = Regex("""^(?:gmt|utc)?\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$""")
 
-    /** +8 "gmt-5" "utc+5:30" "+0545" offsets the number of seconds; returns to null without a deviation. */
+    /** "+8" "gmt-5" "utc+5:30" "+0545" → Offset seconds; unlike offset, return null. */
     internal fun parseOffsetQuery(query: String): Int? {
         val m = OFFSET_QUERY.matchEntire(query.trim().lowercase(Locale.ROOT)) ?: return null
         val hours = m.groupValues[2].toInt()

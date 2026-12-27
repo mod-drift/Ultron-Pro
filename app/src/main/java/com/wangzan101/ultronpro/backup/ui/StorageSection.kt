@@ -37,8 +37,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Storage occupancy: summed by directory, measured once in the IO thread when entering the page. Items with cleaning actions (conversation workspace, running screenshots, web page data)
- * You can clear it directly and re-measure it after clearing it; the rest only shows the size.
+ * Storage usage: sum by directory, counted once by IO thread when entering the page. Items with cleanup actions (dialogue workspace, screenshots, webpage data)
+ * You can clean it directly and measure again after cleaning; The rest only display size.
  */
 @Composable
 fun StorageSection() {
@@ -78,7 +78,7 @@ fun StorageSection() {
 
     GroupLabel(stringResource(R.string.storage_label))
     val list = entries
-    // Total is full occupancy; only a few contentable and understandable are listed (see StorageUsage.shown)
+    // Total is full occupancy; Only a few items with content and understanding are listed (see StorageUsage.shown).
     GroupCard(note = list?.let { stringResource(R.string.storage_total, SandboxCopy.size(it.sumOf { e -> e.bytes })) }) {
         if (list == null) {
             ListRow(null, stringResource(R.string.storage_measuring), first = true) { }
@@ -86,7 +86,7 @@ fun StorageSection() {
             StorageUsage.shown(list, showTraces = DetailedTraces.supportedBuild).forEachIndexed { i, e ->
                 val action = clearAction(e.item)
                 ListRow(null, stringResource(titleOf(e.item)), first = i == 0) {
-                    // Case written on the right, same as other settings; clear behind size with a button
+                    // Uppercase and lowercase are on the right, just like other settings pages; If you can clear it, add a button after the size
                     RowValue(SandboxCopy.size(e.bytes))
                     if (action != null) {
                         TextButton({ confirm = e.item }) { Text(stringResource(action), style = UltronProType.Caption, color = UltronProTheme.colors.ink) }
@@ -122,7 +122,7 @@ private fun titleOf(item: StorageItem): Int = when (item) {
     StorageItem.CACHE, StorageItem.OTHER -> R.string.storage_other
 }
 
-/** If there is a ready-made cleaning action, give the button text; if there is not, return null and only display the size. */
+/** Items with ready-made cleanup actions are given button text; If not, return null, only display the size. */
 private fun clearAction(item: StorageItem): Int? = when (item) {
     StorageItem.WORKSPACES, StorageItem.WEBVIEW -> R.string.sandbox_usage_clear
     StorageItem.RUNS -> R.string.storage_clear_screens

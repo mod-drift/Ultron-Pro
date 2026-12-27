@@ -29,16 +29,16 @@ import kotlinx.serialization.json.put
 import java.util.UUID
 
 /**
- * Waiting for users: answer questions, hand over for acceptance, answer confirmation. During the waiting period, the waiting status is displayed externally, and after waiting, it returns to [running] (given by the caller);
- * The user 's decision (or timeout, skip) is the result of a tool to call this time. The interface brings the user 's answer through a [answerInput]-type approach.
+ * Waiting for users: Answer follow-up questions, return to management, answer confirmation. During the waiting period, the waiting state is displayed externally; after waiting, it reverts to [running] (provided by the caller);
+ * The user's decision (or timeout, skip) becomes the tool result for this call. The interface uses methods like [answerInput] to submit user responses.
  */
 internal class UserExchange(
     private val tools: ToolDispatcher,
     private val confirmations: ConfirmationGate?,
-    /** The time limit to wait for the user to confirm the response, then press disagree; if it is null, wait forever. */
+    /** Wait for the user to respond and confirm the time limit; at that time, disagree will be considered; Always wait when null. */
     private val confirmTimeoutMs: Long?,
     private val inputTimeoutMs: Long,
-    /** What the user said this time (used for citation verification of memory_save); null when not collected. */
+    /** What the user said this time (for citation verification of memory_save); Null when not collected. */
     private val utterances: () -> UserUtterances?,
     private val setState: (TaskState) -> Unit,
     private val emit: (RunEvent) -> Unit,
@@ -52,7 +52,7 @@ internal class UserExchange(
     @Volatile private var takeoverReply: CompletableDeferred<HandBack>? = null
     @Volatile private var inputReply: CompletableDeferred<String>? = null
     @Volatile private var confirmationReply: CompletableDeferred<ConfirmChoice>? = null
-    /** Change the answer to the one given to the model (change it to a description when bringing the user screen, see [UserScreenTurns.asText]); the default is as is. */
+    /** Replace the answer with the model (when using the user's screen, switch to an explanation, see [UserScreenTurns.asText]); Default as is. */
     var answerText: suspend (String) -> String = { it }
 
     fun begin(thread: String, run: RunProvenance, channel: Interaction = LocalInteraction) {
@@ -80,11 +80,11 @@ internal class UserExchange(
     fun resumeAfterTakeover(result: HandBack, askId: String? = null): Boolean =
         if (matches(askId)) takeoverReply?.complete(result) ?: false else false
 
-    /** Returns false when there are no pending questions (timed out, answered). */
+    /** Returns false when waiting for questions (timed out, answered). */
     fun answerInput(text: String, askId: String? = null): Boolean =
         if (matches(askId)) inputReply?.complete(text) ?: false else false
 
-    /** The new command of the channel replaces the old question: end the wait and prevent the old task from occupying the session indefinitely. */
+    /** New channel instructions replace old questions: end this wait and prevent old tasks from taking over the conversation indefinitely. */
     fun cancelInput(askId: String): Boolean {
         val ask = activeAsk
         if (ask?.askId != askId || ask.kind != Delivery.Ask.Kind.Input) return false
@@ -96,7 +96,7 @@ internal class UserExchange(
     fun answerConfirmation(choice: ConfirmChoice, askId: String? = null): Boolean =
         if (matches(askId)) confirmationReply?.complete(choice) ?: false else false
 
-    /** Mission ended: no longer waiting for any answers. */
+    /** Mission ended: No more waiting for any answers. */
     fun clear() {
         takeoverReply = null
         inputReply = null
@@ -104,7 +104,7 @@ internal class UserExchange(
         activeAsk = null
     }
 
-    /** Wait for the user to answer the question, top of [inputTimeoutMs]; return null over time. The user's answer may be a type of authentication code, not to remember. */
+    /** waiting for users to answer follow-up questions, with a maximum of [inputTimeoutMs]; Timeout returned null. The user's response might be something like a verification code, not remembered. */
     suspend fun awaitAnswer(prompt: String, options: List<String>?): String? {
         if (provenance.attendance == Attendance.Unattended) return null
         val pending = CompletableDeferred<String>().also { inputReply = it }
@@ -123,7 +123,7 @@ internal class UserExchange(
 
     suspend fun input(o: Outcome.Input, running: TaskState): ToolExecution {
         val answer = awaitAnswer(o.prompt, o.options)
-        // The facts given by the user in the mission are also the basis of verification
+        // Facts provided by users in tasks are also the basis for verification
         answer?.let { tools.noteUserAnswer(o.prompt, it) }
         setState(running)
         return ToolExecution(buildJsonObject {
@@ -132,7 +132,7 @@ internal class UserExchange(
         })
     }
 
-    /** Wait for the user to hand it back; return null when the task is canceled (aborted). The wait does not time out to avoid losing the task site when the user still needs to process it. */
+    /** Waiting for the user to return it; Returns null when aborted task. Wait times out without delay, avoiding losing the task site when users still need to handle it. */
     suspend fun takeover(o: Outcome.Takeover, running: TaskState): ToolExecution? {
         if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) return null
         val pending = CompletableDeferred<HandBack>().also { takeoverReply = it }
@@ -177,7 +177,7 @@ internal class UserExchange(
         })
     }
 
-    /** The declaration and front desk are available for user-level responses (no agreement is granted by the deadline); the tool results in the user ' s decision. */
+    /** If the application matches the front desk, wait for the user's response (if you disagree within the time limit, you can cancel); The tool's results are the user's decision. */
     suspend fun confirm(o: Outcome.Confirm, step: Int, running: TaskState): ToolExecution {
         val g = confirmations ?: return ToolExecution(buildJsonObject {
             put("ok", false); put("error", "unknown_tool"); put("tool", RequestConfirmation.name)
@@ -205,14 +205,14 @@ internal class UserExchange(
             DeclareResult.Unsupported -> return error("payment_requires_takeover", Refusals.PAYMENT_TAKEOVER, recoverable = true)
             DeclareResult.Pending -> Unit
         }
-        // Payment is only made on the mobile phone and agreed when someone is present: channel, timing, tasks initiated by MCP are not required
+        // Payments are only made on the phone, and when someone is present, they agree to: channels, schedules, and MCP-initiated tasks are not asked
         if (o.payment && (provenance.origin != RunOrigin.Ui || provenance.attendance == Attendance.Unattended)) {
             g.decide(ConfirmChoice.Deny, step)
             emit(event("declined_remote"))
             return error("confirmation_declined", CONFIRMATION_DECLINED, recoverable = false)
         }
-        // Tool statement to ask (dial, reset): on the phone; on the owner ' s private conversation, in the private conversation; on a regular basis, ask the owner about the channel.
-        // You can't ask anyone (no time-bound, no grouping, no computer, no sub-mission) and tell the model that this is a move that awaits the owner's approval
+        // Tool declaration to ask (dial-up, reset clear): ask on your phone; Tasks in the owner's private chat are asked in that private chat; Scheduled task inquiry to the channel bound by the host owner.
+        // If you can't ask anyone (scheduled tasks without bound channels, group chat, computer, or subtasks), don't do it; tell the model this step and wait for the owner's approval
         val reachable = provenance.ownerTask &&
             if (provenance.origin == RunOrigin.Ui) provenance.attendance != Attendance.Unattended else interaction.remote
         if (!reachable) {
@@ -226,7 +226,7 @@ internal class UserExchange(
         activeAsk = ask
         setState(TaskState.WaitingConfirmation(r, o.taskWide))
         emit(event(null))
-        // No one answers, and then they say no
+        // If no one answers (not beside the phone), just click 'No' and will never automatically agree
         val timeout = if (provenance.attendance == Attendance.Reachable || interaction.remote) confirmTimeoutMs ?: 15 * 60_000L else confirmTimeoutMs
         val answer = try {
             if (announce(ask) == DeliveryState.Failed) null

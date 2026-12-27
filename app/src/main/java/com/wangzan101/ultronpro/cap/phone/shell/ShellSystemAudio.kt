@@ -18,13 +18,13 @@ import java.io.DataOutputStream
 import kotlin.concurrent.thread
 
 /**
- * Record the sound being played by the mobile phone (system sound) as shell. First go to AudioPlaybackCapture(requires a MediaProjection:shell to
- * The media_projection service requires no pop-up), and the sound comes out of the speaker as usual; when it is not available, it returns REMOTE_SUBMIX (the speaker may be silent during recording).
- * Output WAV (44.1 kHz, two-channel, 16-bit) written into the pipe, and turn off when the duration is up. Sounds that are not allowed to be recorded by the App (allowAudioPlaybackCapture=false) cannot be recorded.
+ * Record the sound your phone is playing (system sound) as a shell. First, run AudioPlaybackCapture (you need a MediaProjection: shell to direct yourself).
+ * media_projection Service is required, no pop-ups), sound comes from the speaker as usual; Return to REMOTE_SUBMIX if not available (speakers may be silent during recording).
+ * Output WAV (44.1 kHz, dual channels, 16-bit) is written into the pipeline, and when the time runs out, it is turned off. The app does not allow recorded (allowAudioPlaybackCapture=false) to be recorded.
  */
 @SuppressLint("PrivateApi", "MissingPermission")
 internal class ShellSystemAudio(private val context: Context) {
-    /** Return [pipeline read end, message]: source in the message is playback_capture or submix. Cannot be opened and thrown out. */
+    /** Returns [Pipe Read, Information]: In the information, the source is playback_capture or submix. If you can't open it, throw it out. */
     fun open(seconds: Int): Pair<ParcelFileDescriptor, Bundle> {
         val secs = seconds.coerceIn(1, MAX_SECONDS)
         var source = "playback_capture"
@@ -49,7 +49,7 @@ internal class ShellSystemAudio(private val context: Context) {
                         out.write(buf, 0, n)
                         left -= n
                     }
-                    // No recording (read error): The length of the note in the head is still correct for the silence
+                    // Not fully recorded (misread): Added mute, the length written in the head still matches
                     while (left > 0) { val n = minOf(buf.size, left); buf.fill(0, 0, n); out.write(buf, 0, n); left -= n }
                 }
             } catch (t: Throwable) {
@@ -77,7 +77,7 @@ internal class ShellSystemAudio(private val context: Context) {
         val mgr = Class.forName("android.media.projection.IMediaProjectionManager\$Stub")
             .getMethod("asInterface", IBinder::class.java).invoke(null, sm)
         val create = mgr.javaClass.methods.first { it.name == "createProjection" }
-        // (uid, package, type=TYPE_SCREEN_CAPTURE 0, permanentGrant=false); Some versions have one more displayId parameter
+        // (uid, package, type=TYPE_SCREEN_CAPTURE 0, permanentGrant=false); Some versions have an additional displayId parameter
         val args: Array<Any?> = when (create.parameterTypes.size) {
             4 -> arrayOf(android.os.Process.myUid(), ShellContext.SHELL_PACKAGE, 0, false)
             5 -> arrayOf(android.os.Process.myUid(), ShellContext.SHELL_PACKAGE, 0, false, 0)

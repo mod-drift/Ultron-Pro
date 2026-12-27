@@ -10,18 +10,18 @@ import java.util.Base64
 import javax.crypto.AEADBadTagException
 
 /**
- * User data that is not secret (workflow, lists, memories, personal portraits, task summaries, topics, contacts, summaries, call records and personas, templates, rules) are saved in clear text,
- * When changing phones, it will be taken away with Android backup and device migration (see `res/xml/data_extraction_rules.xml`).
+ * Non-secret user data (workflows, checklists, memories, personal profiles, task summaries, topics, contacts, summaries, call logs and personas, templates, rules) are stored in plain text,
+ * When changing phones, take the Android backup and device migration with you (see `res/xml/data_extraction_rules.xml`).
  *
- * In the past, they were also encrypted with keys from the keystore; if the key does not come out of the machine, it cannot be unlocked after changing machines, which is equivalent to losing it all. Now:
- * - Store [codec] as [KeyCipher] and use: write plaintext; when reading, first decrypt it according to the old key (old file that has not been rewritten). If it cannot be decrypted and the machine does not have the old key, it will be used as plaintext.
- * - When starting, [migrate] rewrite the files and preference values that are still ciphertext into plaintext at once, and delete the old key after the modification; after that, the keystore will no longer be touched for reading and writing.
- * - In-application backup ([BackupEngine]) is taken by alias [cipher]: these aliases are given to [codec], and export and import are in clear text.
+ * Previously, they were also encrypted using keys from the keystore; If the key does not leave the device and cannot be unlocked after replacement, it is effectively lost. Now:
+ * - Storage uses [codec] when [KeyCipher] to write plaintext; When reading, first solve the old file with the old key (if the file hasn't been rewritten). If it can't be solved or the machine doesn't have the old key, treat it as plaintext.
+ * - At startup, [migrate] rewrites files and preferences that are still ciphertext into plaintext at once, and deletes the old keys after editing; After that, read and write no longer touch the keyset.
+ * - In-app backup ([BackupEngine]) is named by alias [cipher]: these aliases provide [codec], and both export and import are plaintext.
  *
- * The real secrets such as API Key, account token, and proxy password are still encrypted with the keystore and are not here.
+ * API Keys, account tokens, proxy passwords—these real secrets are still encrypted by the keystore, not here.
  */
 object PlainData {
-    /** File (relative to filesDir) -> the key alias that previously encrypted it. */
+    /** File (versus filesDir) -> The alias of the key that previously encrypted it. */
     val FILES: Map<String, String> = mapOf(
         "memory/memory.bin" to "ultronpro-memory",
         "memory/profile.bin" to "ultronpro-memory",
@@ -32,7 +32,7 @@ object PlainData {
         "call-history-v2.enc" to "ultronpro-call-history",
     )
 
-    /** Preference filename -> (key, previous alias). The value is the data written in base64 (previously ciphertext, now plaintext). */
+    /** Preferred filename -> (key, previous alias). The value is the data written by base64 (previously in ciphertext, now in plaintext). */
     val PREFS: Map<String, Pair<String, String>> = mapOf(
         "ultronpro_call_persona" to ("encrypted_persona_v1" to "ultronpro-call-persona"),
         "ultronpro_call_templates" to ("encrypted_templates_v1" to "ultronpro-call-templates"),
@@ -45,10 +45,10 @@ object PlainData {
     private const val STATE = "plain_data"
     private const val MIGRATED = "migrated_v1"
 
-    /** These storages are "declassified": see class description. [alias] is the key that was encrypted, only to read old files that have not been changed. */
+    /** These storage "encryption and decryption" tools: see the class description. [alias] is the key that previously encrypted it, only to read old files that have not yet been rewritten. */
     fun codec(alias: String): KeyCipher = Codec { legacy(alias) }
 
-    /** In-application backup is taken by alias: the plain text is saved to [codec], and the other is the key of the keystore. */
+    /** In-app backups are taken by alias: plaintext stored as [codec], others remain the keystore key. */
     fun cipher(alias: String): KeyCipher = if (alias in ALIASES) codec(alias) else KeystoreKeyCipher(alias)
 
     internal class Codec(private val legacy: () -> KeyCipher?) : KeyCipher {
@@ -56,10 +56,10 @@ object PlainData {
         override fun decrypt(data: ByteArray): ByteArray = legacy()?.let { plainOf(data, it) } ?: data.copyOf()
     }
 
-    /** If it can be decoded by [legacy], it is the old ciphertext, which was decoded; if it cannot be decoded (it cannot be authenticated, it is not as short as ciphertext), it is null: it is originally plain text. */
+    /** If you can solve it according to [legacy], it means old ciphertext, which is what you solved; Undecipherable (unauthenticated, short enough to be ciphertext) is null: it is plaintext. */
     internal fun plainOf(data: ByteArray, legacy: KeyCipher): ByteArray? {
-        // The old format has at least 12 bytes IV and 16 bytes GCM labels. Do not judge the length by using the key library abnormally
-        // Otherwise, documents that cannot be declassified for the time being would be counted as successful migration, resulting in the deletion of the old key.
+        // The old format had at least 12-byte IV and 16-byte GCM tags. Do not use keystore exceptions to judge length,
+        // Otherwise, files that cannot be decrypted temporarily will still be considered migration successful, causing the old key to be deleted.
         if (data.size < 12 + 16) return null
         return try {
             legacy.decrypt(data)
@@ -74,8 +74,8 @@ object PlainData {
     private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
     /**
-     * Run once on the main thread at startup (before reading and writing other storage): the ciphertext is still rewritten into plaintext, and the old key is deleted after each alias is changed.
-     * Any of you can't read it at this time and you don't remember "do it" and you'll start it again.
+     * At startup, run once on the main thread (before other storage reads or writes): the ciphertext is rewritten to plaintext, and after each alias is changed, the old key is deleted.
+     * If anyone can't read it now (the key database is busy), just forget to say "done it" and try again next time you start it.
      */
     fun migrate(context: Context) {
         val state = context.getSharedPreferences(STATE, Context.MODE_PRIVATE)
@@ -90,7 +90,7 @@ object PlainData {
         if (done) state.edit().putBoolean(MIGRATED, true).apply()
     }
 
-    /** Files and preference values encrypted with [legacy] are rewritten into clear text; all are changed to true. */
+    /** Rewrite files and preference values encrypted with [legacy] into plaintext; Change everything to true. */
     internal fun migrateAlias(context: Context, alias: String, legacy: KeyCipher): Boolean {
         for ((path, a) in FILES) if (a == alias) {
             if (!migrateFile(File(context.filesDir, path), legacy)) return false
@@ -104,7 +104,7 @@ object PlainData {
         return true
     }
 
-    /** A file: if the old ciphertext is atomically rewritten into plaintext; if it does not exist or is already plaintext, it will not change. Cannot be changed to false. */
+    /** A file: old ciphertext atomically rewritten into plaintext; It does not exist or is already an unchanged statement. Cannot be changed to false. */
     internal fun migrateFile(file: File, legacy: KeyCipher): Boolean {
         if (!file.isFile) return true
         val plain = plainOf(file.readBytes(), legacy) ?: return true

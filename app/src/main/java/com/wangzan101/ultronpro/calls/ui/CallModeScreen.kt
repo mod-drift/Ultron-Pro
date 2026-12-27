@@ -90,7 +90,7 @@ internal fun callModeLine(snapshot: VoiceCatalogSnapshot, engine: CallEngine): S
     )
 }
 
-/** The "want" line hints: when light models are selected, it says that no light models are used (as [deskModel] is the case); no hint is used for the main models or self-defined models. */
+/** Tips for the "Think" line: When you select a light model, it means that if there is no light model, the main model will be used ([deskModel] is how to exit); there is no prompt when you select the main model or a custom model. */
 internal fun thinkFallbackHint(think: ThinkModel): Int? = when (think) {
     ThinkModel.Light -> R.string.call_mode_think_light_note
     ThinkModel.Main, ThinkModel.Own -> null
@@ -137,7 +137,7 @@ internal fun callThinkSummary(
 internal fun silenceSeconds(ms: Int): String = String.format(Locale.getDefault(), "%.1f", ms / 1000f)
 
 /**
- * "Passing mode.": standard calls listen, think and speak with the chosen models; realtime is the advanced choice.
+ * "Call mode": standard calls listen, think and speak with the chosen models; realtime is the advanced choice.
  * Applies to in-app voice calls, and to phone calls unless they have their own setting.
  */
 @Composable
@@ -213,7 +213,7 @@ fun CallModeScreen(
             }
             GroupLabel(stringResource(R.string.call_mode_rhythm))
             GroupCard {
-                // Only local values are changed when drags, so you write down the directory without having to drop the frame
+                // When dragging, only the local value is changed, and it is written to the directory only when you let go, so as not to lose every frame.
                 var dragging by remember(s.silenceMs) { mutableFloatStateOf(s.silenceMs.toFloat()) }
                 ListRow(null, stringResource(R.string.call_mode_silence),
                     stringResource(R.string.call_mode_silence_sub, silenceSeconds(dragging.roundToInt())), first = true)
@@ -245,7 +245,7 @@ fun CallModeScreen(
     }
 }
 
-/** Which line is selected for "Auto Hang-up": the minutes available, customised, or not automatically hung. */
+/** Which line is selected in "Automatically hang up": ready-made minutes, customized, or not to automatically hang up. */
 internal sealed interface IdleChoice {
     data class Preset(val minutes: Int) : IdleChoice
     data class Custom(val minutes: Int) : IdleChoice
@@ -258,11 +258,11 @@ internal fun idleChoiceOf(minutes: Int): IdleChoice = when {
     else -> IdleChoice.Custom(minutes)
 }
 
-/** Whether the words in the custom duration box can be stored: an integer from 1 to 120 minutes. */
+/** Can the words in the custom duration box be stored: an integer from 1 to 120 minutes. */
 internal fun customIdleMinutes(text: String): Int? =
     text.trim().toIntOrNull()?.takeIf { it in VoiceSelections.MIN_IDLE_MINUTES..VoiceSelections.MAX_IDLE_MINUTES }
 
-/** How long does it take for the call to be hung up if there is no new content (used for both standard and real-time calls; AI calls are not controlled by it). */
+/** Hang up after how long there is no new content in the call (used for both standard and real-time calls; AI calls are not controlled by it). */
 @Composable
 private fun IdleHangup(minutes: Int, onChange: (Int) -> Unit) {
     val choice = idleChoiceOf(minutes)

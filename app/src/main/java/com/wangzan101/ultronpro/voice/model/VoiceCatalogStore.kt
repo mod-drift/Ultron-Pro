@@ -104,7 +104,7 @@ class VoiceCatalogStore(
     @Synchronized
     fun deleteModel(ref: VoiceModelRef) {
         commit { current ->
-            // Delete only the model: even the last model of the service, the service and its key are kept, and the service is a visible "delete service".
+            // Only delete the model: Even if it is the last model of the service, the service and its key are retained. Deleting the service will explicitly "delete the service".
             val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
             current.copy(
                 models = models,
@@ -116,7 +116,7 @@ class VoiceCatalogStore(
         }
     }
 
-    /** Install a voice package: the local service (for the first time) and the model of this package are written into the snapshot at once. Existing models with the same name will be overwritten by the new version. */
+    /** Install a voice package: the local service (the first time) and the model of this package are written into the snapshot at once. Existing models with the same name will be overwritten by the new version. */
     @Synchronized
     fun installVoicePack(entry: VoicePackEntry) {
         val model = OnDeviceCatalog.model(entry)
@@ -135,7 +135,7 @@ class VoiceCatalogStore(
 
     /**
      * Supplementary registration at startup: The file is installed, but there is no voice package of the model in the snapshot (the last process was killed between submission and registration).
-     * Only add the missing model (with the local service for the first time), the selection and backup chain will not be changed; nothing will be missing, or the snapshot cannot be read and will not be written.
+     * Only the missing model is added (with the local service for the first time), and the selection and backup chains are not left unchanged; nothing is missing, or the snapshot cannot be read and is not written.
      */
     @Synchronized
     fun restoreVoicePacks(entries: List<VoicePackEntry>) {
@@ -151,9 +151,9 @@ class VoiceCatalogStore(
     }
 
     /**
-     * The user deletes a voice package: delete its model, and remove its image from the backup chain [deleteModel].
-     * There is a deliberate difference with [deleteModel]: the voice input is selected by it back to "automatic" rather than "closing".
-     * The model was removed to be closed so that it would not be quietly replaced by a fee-paying server; “automated” only used a mobile phone to identify itself or another machine's voice bag, without paying for it or without it.
+     * The user deletes a voice package: delete its model, and remove its photo [deleteModel] in the backup chain.
+     * There is one intentional difference from [deleteModel]: when it is selected for voice input, it returns to "Auto", not "Off".
+     * The deletion model is set to off in order not to secretly switch to a service provider that costs money; "automatic" only uses the phone's built-in recognition or other local voice packages, without spending money or leaving the phone.
      */
     @Synchronized
     fun removeVoicePack(packId: String) {
@@ -187,7 +187,7 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** Clear the voice service and custom thinking references when deleting the chat service provider. The old directory is also fixed according to the existing configuration when loading. */
+    /** When deleting the chat service provider, clear the voice service and custom thought references as well. The old directory is also fixed according to the existing configuration when loading. */
     @Synchronized
     internal fun reconcileProviderModels(serviceIds: Set<String> = emptySet(), configExists: (String) -> Boolean) {
         val selections = mutable.value.selections
@@ -205,7 +205,7 @@ class VoiceCatalogStore(
         }
     }
 
-    /** Clear shell logic common to explicit deletion services (user deletion, service provider linkage deletion); credentials do not enter the directory snapshot. */
+    /** Clearing logic common to explicit deletion services (user deletion, service provider-linked deletion); credentials do not enter the directory snapshot. */
     private fun VoiceCatalogSnapshot.withoutVoiceServices(serviceIds: Set<String>): VoiceCatalogSnapshot {
         val models = models.filterNot { it.serviceId in serviceIds }
         return copy(
@@ -235,8 +235,8 @@ class VoiceCatalogStore(
     }
 
     /**
-     * Change the [slot] bit of [capability] (STT / TTS) backup chain, see [VoiceFallbacks.set] for rules; if [ref] is null, this bit is removed.
-     * If it crosses the boundary, the chain is full, or [ref] cannot enter this chain (the ability is incorrect, the flow recognition is the link head itself), it will not be changed and false will be returned.
+     * Change the [capability](STT / TTS) bit [slot] of the backup chain. For the rules, see [VoiceFallbacks.set]; if [ref] is null, this bit is removed.
+     * If it crosses the boundary, the chain is full, or [ref] cannot enter this chain (the ability is incorrect, the flow recognition is the chain head itself), it will not be changed and false will be returned.
      */
     @Synchronized
     fun setFallback(capability: VoiceCapability, slot: Int, ref: VoiceModelRef?): Boolean {
@@ -248,7 +248,7 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** Move the [from] position in the backup chain to the [to] position; do not change when out of bounds, return false. */
+    /** The [from] position in the backup chain is moved to the [to] position; it does not change when out of bounds, and returns false. */
     @Synchronized
     fun moveFallback(capability: VoiceCapability, from: Int, to: Int): Boolean {
         val chain = fallbacksOf(mutable.value.selections, capability) ?: return false
@@ -389,12 +389,12 @@ class VoiceCatalogStore(
     }
 
     /**
-     * Dispose of the models in the catalog that have been offline by the service provider (see [RetiredVoiceModels]): replace those with replacement ids, and replace the selection, backup chain, and verification records accordingly;
-     * Remove this ability after expiration and no replacement. Select it and clear it by [pruneSelections]. The reading will return to the system reading and the name will be recorded.
+     * Dispose of the models in the directory that have been offline by the service provider (see [RetiredVoiceModels]): replace those with replacement IDs, and change the selection, backup chain, and verification records accordingly;
+     * To remove this ability when it expires and has no replacement, select it and clear it by [pruneSelections]. The reading will return to the system reading, and the name will be recorded.
      * [VoiceCatalogSnapshot.shutDownNotice] Prompt once.
-     * Which host the request is sent to: the interface address filled in the binding; if not filled in, the chat account will be used ([providerBaseUrl] check by account id),
+     * Which host the request is sent to: the interface address filled in the binding; if not filled in, the chat account will be used ([providerBaseUrl], check by account id),
      * The real-time model returns the default address of the protocol. Instead of using another reading interface, change the reading configuration to the new interface (if there is no new sound interface, change to the default).
-     * If there is already a replacement ID in the same service, this item will be added, and the original and missing capabilities will be filled in. If you don’t want to change anything, don’t write it down.
+     * If there is already a replacement ID in the same service, that item will be added, and each capability will be filled with the original and missing ones. If you don’t want to change anything, don’t write it down.
      */
     @Synchronized
     fun retireModels(
@@ -438,7 +438,7 @@ class VoiceCatalogStore(
                     tts = kept.tts?.let { tts -> retirement.ttsProtocol?.let { tts.movedTo(it) } ?: tts },
                 )
             }
-                // id has been replaced in the same service (or several old models have been replaced): and in one article, the ability to start first is the same and the missing is the replacement
+                // The replacement IDs in the same service already exist (or several old models are replaced with the same one): merge into one, the capability that comes first shall prevail, and the missing ones will be filled in.
                 .groupBy { it.serviceId to it.id }.values
                 .map { same -> same.reduce { a, b -> a.copy(stt = a.stt ?: b.stt, tts = a.tts ?: b.tts, realtime = a.realtime ?: b.realtime) } }
             val s = snapshot.selections
@@ -453,7 +453,7 @@ class VoiceCatalogStore(
                 ttsFallbacks = s.ttsFallbacks.map { it.renamed() },
             )
             val pruned = pruneSelections(selections, models)
-            // The one who was given a reading stopped: returning to the system to keep it from being read out
+            // The one selected for reading stopped: return to the system to read aloud, and the whole reading is gone.
             val ttsStopped = s.tts?.stopped() == true
             val stoppedNames = snapshot.models.filter { stops.containsKey(it.serviceId to it.id) }.map { it.displayName }
             snapshot.copy(
@@ -469,7 +469,7 @@ class VoiceCatalogStore(
         }
     }
 
-    /** Clear it after the user sees the deactivation prompt. */
+    /** The user clears it after seeing the deactivation prompt. */
     @Synchronized
     fun clearShutDownNotice() {
         if (mutable.value.shutDownNotice.isEmpty()) return
@@ -609,7 +609,7 @@ class VoiceCatalogStore(
         ref.capability == capability &&
             models.any { it.sameIdentity(ref.serviceId, ref.modelId) && VoiceFallbacks.eligible(it, capability) }
 
-    /** Deduplicate the backup chain, remove the link head itself and deleted/cannot enter the chain model. When the chain head is changed to streaming recognition, the chain will still be saved and will no longer be used (see SttSelectionController.backupsFor). */
+    /** Deduplicate the backup chain, remove the link head itself, and delete/cannot enter the link model. When the chain head is changed to streaming recognition, the chain will still be saved and will no longer be used (see SttSelectionController.backupsFor). */
     private fun tidyFallbacks(selections: VoiceSelections, models: List<VoiceModel>): VoiceSelections = selections.copy(
         sttFallbacks = VoiceFallbacks.normalized(selections.sttFallbacks, primaryOf(selections, VoiceCapability.STT), VoiceCapability.STT) {
             fallbackUsable(it, VoiceCapability.STT, models)

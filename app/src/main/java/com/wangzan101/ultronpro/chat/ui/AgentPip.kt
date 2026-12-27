@@ -110,7 +110,7 @@ private val PipToolbarSpacing = 6.dp
 private val PipToolbarPadding = 6.dp
 private val PipExpandedInset = 4.dp
 
-/** The aspect ratio of the main screen (according to real pixels, including system bars): the virtual screen is built according to the size of the main screen. When there is no picture, the small window is sized according to it first. */
+/** The aspect ratio of the main screen (according to real pixels, including system bars): the virtual screen is built according to the size of the main screen, and the small window is sized according to it when there is no picture yet. */
 private fun mainScreenAspect(context: Context): Float {
     val m = DisplayMetrics()
     context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.getRealMetrics(m)
@@ -125,15 +125,15 @@ private const val PIP_CONTROL_NOTICE_MS = 2_000L
 private const val PIP_CONTROL_WAIT_NOTICE_MS = 300L
 
 /**
- * The floating picture-in-picture displays the real-time picture of the Agent virtual screen, which can be expanded to take over the operation.
+ * Floating picture-in-picture displays the Agent's virtual screen in real time, and when expanded, it can take over operations.
  * The thin green edge means that it is working, and the orange breathing halo means that you need to deal with it. The specific matters are in the dialogue card.
- * Usually it stops in the upper right corner and below the top bar, and does not compete with the input field, the prompt above the input field and the return to the bottom button.
- * Drag 1:1 to follow the hand; release the hand and project the landing point to the nearest corner according to the speed (critical damping spring, see [PipPhysics]);
- * Click to expand, click × or outside to collapse; click to hand it over to [onAttention] (fold and scroll to that card) when you need it.
- * "Close the small picture" on the upper left corner of the expansion.([onClose]):There's only one small button left at the top right until this mission is over.([PipUi.closed]),
+ * Usually, it stops at the top right corner, below the top bar, and does not compete with the input bar, the prompts above the input bar, or the back button at the bottom.
+ * Drag 1:1 to follow; let go and project the landing point to the nearest corner according to the speed (critical damping spring, see [PipPhysics]);
+ * Tap to expand, tap × or collapse outside; When needed, tap to hand over to [onAttention] (fold and roll to that card).
+ * "Close small screen" in the upper left corner when expanding ([onClose]): There is only a small button in the upper right corner ([PipUi.closed]) before the end of this task.
  * Click it and open it again ([onReopen]); the thing you want to deal with is on the card in the conversation, and the small button will no longer turn orange.
- * When [reduceMotion] (the system turns off the animation), there is no spring, scaling and breathing, and it goes directly to the position.
- * [topInset]/[bottomInset] is the pixel height occupied by the top bar and input box. The small window will not stop under them.
+ * [reduceMotion] (the system turns off the animation) without springing, scaling and breathing, it goes directly to the position.
+ * [topInset]/[bottomInset] is the pixel height occupied by the top bar and input box, and the small window will not stop under them.
  */
 @Composable
 fun AgentPip(
@@ -142,7 +142,7 @@ fun AgentPip(
     webContent: Boolean,
     /** The opening for direct operation of the small window (click/slide/return to be injected into the virtual screen); it is null when the screen is not built or the task ends. */
     pipInput: PipInput? = null,
-    /** Target App 's voice has been restored by the user: buttons show "quiet" and press back again; otherwise, "react sound". */
+    /** The sound of the target App has been restored by the user: the button displays "Mute", press it again to mute; otherwise, "Restore Sound". */
     soundOn: Boolean = false,
     reduceMotion: Boolean,
     topInset: Float,
@@ -158,7 +158,7 @@ fun AgentPip(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fade = if (reduceMotion) tween<Float>(150) else tween(300)
-        // Turned off: Only the small button in the upper right corner is left (the few seconds after the task is completed are not left)
+        // Off: Only the small button in the upper right corner is left (don't leave the task in the few seconds after completion)
         AnimatedVisibility(
             pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.TopEnd),
             enter = fadeIn(fade), exit = fadeOut(fade),
@@ -183,7 +183,7 @@ fun AgentPip(
 }
 
 /**
- * The small button left behind when the small picture is off: normally write "show" and then click it; you have to take orange breath and write "wait for your processing" and then you have to write "wait for your processing."
+ * The small button left after the small screen is turned off: usually write "show screen", click it and then open it; when you want you to process it, breathe orange and write "waiting for you to process".
  * Click and scroll to the card that you are asked to deal with (even if the small screen is turned off, you will not miss what you are asked to do).
  */
 @Composable
@@ -235,8 +235,8 @@ private fun PipWindow(
     var expandedScale by rememberSaveable { mutableStateOf(1f) }
     var pinching by remember { mutableStateOf(false) }
     val sizeSpec = if (reduceMotion || pinching) snap() else tween<androidx.compose.ui.unit.Dp>(350, easing = Ease)
-    // Size follows the width of the image: mobile games and desktop pages can be horizontally, at fixed widths
-    // The image is down; the whole size is down proportionally when you can't
+    // The size follows the aspect ratio of the screen: mobile games and desktop web pages can be horizontal, with a fixed width and height.
+    // The whole picture can fit; if it cannot fit, the whole picture will be reduced proportionally.
     val context = LocalContext.current
     val screenAspect = remember { mainScreenAspect(context) }
     val landscapeFrame = frame != null && frame.width > frame.height
@@ -267,8 +267,8 @@ private fun PipWindow(
     val h by animateDpAsState(target.second, sizeSpec, label = "pipH")
     val wPx = with(density) { w.toPx() }
     val hPx = with(density) { h.toPx() }
-    // The small windows are closed and the top and entry bars (buttons are blocked); the entire background is darked and they could not be lit at the time of the expansion
-    // The window is moved to the whole screen, leaving the system bar open, and not moving in a small piece of the middle. On the way to the opening, press the same long plug, and move with the size, without jumping.
+    // The closed window opens the top bar and input bar (don't block the typing and top bar buttons); When unfolded, the entire background was already darkened, and they were originally unreachable,
+    // The small window is now placed on the entire screen, only moving the system bar away from the center. During expansion and collapse, interpolate according to the same duration, and move along with the size without jumping.
     val collapsedShare by animateFloatAsState(
         if (pip.expanded) 0f else 1f,
         if (reduceMotion) snap() else tween<Float>(350, easing = Ease),
@@ -290,12 +290,12 @@ private fun PipWindow(
     val attend by rememberUpdatedState(onAttention)
 
     var corner by rememberSaveable { mutableStateOf(Corner.TopEnd) }
-    // Location during drag or spring; empty representation pasted on corner (extended round with cornering)
+    // Position during dragging or spring; Empty means attached to the corner (when expanded or collapsed, attach the corner along with the size)
     var free by remember { mutableStateOf<Offset?>(null) }
     val scope = rememberCoroutineScope()
     var settle by remember { mutableStateOf<Job?>(null) }
 
-    /** Bounce from [start] to corner [c] at speed (vx, vy); directly in place when animation is turned off. */
+    /** Bounce from [start] to the corner [c] at speed (vx, vy); directly into position when animation is turned off. */
     fun springTo(c: Corner, start: Offset, vx: Float, vy: Float) {
         settle?.cancel()
         corner = c
@@ -327,7 +327,7 @@ private fun PipWindow(
         springTo(PipPhysics.snapCorner(start.x, start.y, vx, vy, currentBounds), start, vx, vy)
     }
 
-    // If you stop at two angles below, move to the top of the side before you cover the newly released card
+    // If it stops at the lower two corners when you are done, move it to the top on the same side first so as not to cover the result card that just came out.
     LaunchedEffect(pip.mode) {
         if (pip.mode != PipMode.Done) return@LaunchedEffect
         val up = when (corner) {
@@ -350,7 +350,7 @@ private fun PipWindow(
     val controlBusy = requesting || handingBack
     val operate = showControl && !requesting && controlState == ManualControl.State.Manual
     val operateInput = pipInput.takeIf { canOperate && operate && !handingBack }
-    // Enlarged screen: tow windows and not touch internal content when not taken over; take over only the walk button and take over the / slide back to operate virtual screen content.
+    // Magnified large screen: When not taking over, drag the entire window without touching the internal content; when taking over, only touch the buttons, and click/swipe to operate the virtual screen content after taking over.
     val latestMode by rememberUpdatedState(pip.mode)
     var notice by remember(pipInput, showControl) { mutableStateOf<PipControlNotice?>(null) }
     var waitingNotice by remember(pipInput, showControl) { mutableStateOf(false) }
@@ -378,7 +378,7 @@ private fun PipWindow(
             notice = PipControlNotice(R.string.screen_control_active)
         } else if (hadManualControl && controlState == ManualControl.State.Automatic) {
             hadManualControl = false
-            // The chat card may be updated by a frame later than control.
+            // The task status of chat cards may update one frame later than control.
             val resumed = withTimeoutOrNull(500) { snapshotFlow { latestMode }.first { it == PipMode.Running } }
             if (resumed != null) notice = PipControlNotice(R.string.task_running)
         }
@@ -420,7 +420,7 @@ private fun PipWindow(
         }
     }
 
-    // You can only turn over the control that you acquired from this window when you are either rounded up or cut off.
+    // When folding or cutting away, only the control obtained by this small window is returned. Disable touch when there is no screen.
     DisposableEffect(pipInput, showControl) {
         onDispose {
             if (showControl) releaseControl(pipInput)
@@ -466,7 +466,7 @@ private fun PipWindow(
 
     Box(Modifier.offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }) {
         if (pip.mode == PipMode.NeedsYou && !operate) {
-            // Orange lumber: one circle bigger than the window, and then the edges are out
+            // Orange halo: a circle larger than the window, blurred and revealing the edge (no blur for Android 12 and below, just a circle of light orange)
             Box(
                 Modifier.offset((-5).dp, (-5).dp).size(w + 10.dp, h + 10.dp).alpha(breath)
                     .blur(10.dp).background(UltronProTheme.colors.warnSolid.copy(alpha = 0.55f), outer),
@@ -480,8 +480,8 @@ private fun PipWindow(
                 .border(0.5.dp, UltronProTheme.colors.glassEdge, outer)
                 .then(if (operate || controlBusy) Modifier else Modifier.pointerInput(Unit) {
                     val tracker = VelocityTracker()
-                    // The detectDragGestures: has to be replaced with the one within the detectDragGestures: that crosses the touch threshold
-                    // Window always maintains the grab position when pressing, real 1:1 hand-in-hand
+                    // Manually shift without using detectDragGestures: When the touch threshold is crossed, the segment inside the threshold is also filled,
+                    // The window always maintains the grabbing position when pressed, truly 1:1 tracking.
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val origin = free ?: currentBounds.position(corner).let { (x, y) -> Offset(x, y) }
@@ -530,7 +530,7 @@ private fun PipWindow(
                 .then(if (operate || controlBusy) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { if (needsYou) attend() else if (!expanded) expand() } })
                 .padding(insetDp),
         ) {
-            // The image is filled with a full frame by a long width; the flow of the control is integrated into the virtual screen by using a one-lined frame when it is on
+            // The frame is packed into the entire inner frame according to the aspect ratio; After activating control, the coordinates are streamed to the virtual screen according to the normalized internal frame
             Box(
                 Modifier.fillMaxSize().clip(inner).background(UltronProTheme.colors.surface),
                 contentAlignment = Alignment.Center,
@@ -648,7 +648,7 @@ private fun PipWindow(
                 }
             }
         }
-        // Borders painted outside the glass frame
+        // The border light is painted on the outer edge of the glass frame
         val glow = when {
             operate -> UltronProTheme.colors.accent to 2.dp
             pip.mode == PipMode.Running -> UltronProTheme.colors.ok to 2.dp
@@ -688,7 +688,7 @@ private fun PipButton(
     }
 }
 
-/** The size of the picture after stuffing it into innerW×innerH according to the aspect ratio (without cropping or stretching). If there is no picture or the size is abnormal, it will return to the full frame. */
+/** The size of the picture after being stuffed into innerW×innerH according to the aspect ratio (without cropping or stretching). If there is no picture or the size is abnormal, it will return to the full frame. */
 private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<Dp, Dp> {
     if (frameW <= 0 || frameH <= 0) return innerW to innerH
     val a = frameW.toFloat() / frameH

@@ -11,19 +11,19 @@ import kotlinx.serialization.json.contentOrNull
 import com.wangzan101.ultronpro.core.tool.Verb
 
 /**
- * The risk of an action. [hit] is the result of irreversible judgment (no judgment or no hit is null); [screen] is the screen on which the judgment is based, which will be read only when used.
- * The tool can replace the implementation after declaring the risk itself, and the judgment and approval do not need to be changed.
+ * One action is risky. [hit] is the result of an irreversible judgment (no judgment or miss is null); [screen] is the screen on which the judgment is based, and it is only read when needed.
+ * After declaring risks in the tool, you can replace the implementation; decisions and approvals do not need to be changed.
  */
 fun interface RiskJudge {
     fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk
 }
 
-/** Based on the existing irreversible judgment and screen reading signal classification; whether to spend money is judged by the action category and the amount payable on the screen, not by App. */
+/** Classification based on existing irreversible determination and screen reading signals; Whether you spend money depends on the action category and the amount payable on the screen, not by the app. */
 object ClassifiedRisk : RiskJudge {
-    /** Change the actions of things on the interface; other writing operations (return, slide, open app, open URL) are just moving between interfaces. */
+    /** Changed the actions of objects on the interface; Other write operations (back, swipe, open app, open URL) are just moving between interfaces. */
     private val CHANGE_VERBS = setOf(Verb.Tap, Verb.TypeText, Verb.ClearText, Verb.PressKey, Verb.Upload, Verb.Interact)
 
-    /** This action will change things on the interface (not just moving between interfaces); irreversible and external actions are also made by these actions. */
+    /** This action changes things on the interface (not just moving between interfaces); Irreversible, outward actions are also performed by these actions. */
     fun changesState(verb: Verb?): Boolean = verb in CHANGE_VERBS
 
     override fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk {
@@ -34,9 +34,9 @@ object ClassifiedRisk : RiskJudge {
             IrrevAction.other -> ActionRisk.Unknown
         }
         if (hit == null) return Risk(level)
-        // Payment is only made when the money is actually paid: payment categories (payments, transfers, capital, red bags) and sub-categories (orders, orders, closings) are always counted;
-        // Unvisible confirmation requires the amount due (total, payment panel) on this screen; dispatch, submission (including free appointment registration, cancellation of orders, refunds),
-        // The deletion (including the removal of one item from the shopping cart) was never expensive and did not count.
+        // Only those who truly put in the money count as payment: payments (payments, transfers, top-ups, red envelopes) and order placements (placing orders, submitting orders, closing bills) always count;
+        // If it's hard to see, confirm that the payable amount (total, payment panel) must appear on this screen to count; Send and submit (including free appointment registration, order cancellation, and refund),
+        // Deleting (including removing items from the cart) never costs money, so it doesn't count.
         val payment = when (hit.action) {
             IrrevAction.pay, IrrevAction.order -> true
             IrrevAction.send, IrrevAction.submit, IrrevAction.delete -> false
@@ -45,7 +45,7 @@ object ClassifiedRisk : RiskJudge {
         return Risk(level, payment)
     }
 
-    /** Which element the action falls on: Find the numbered element by number, type in the focused input box, click on the coordinates to get the smallest element containing the point. */
+    /** Which element does the action land on: find the numbered element by number, type in the input box with focus, and click the coordinates to select the smallest element containing that point. */
     fun target(verb: Verb?, args: JsonObject, s: ScreenSnapshot): UiElement? {
         fun str(k: String) = (args[k] as? JsonPrimitive)?.contentOrNull
         str("ref")?.let { ref -> return s.elements.firstOrNull { it.ref == ref } }

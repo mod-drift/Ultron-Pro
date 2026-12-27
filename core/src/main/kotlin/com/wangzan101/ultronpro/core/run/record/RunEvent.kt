@@ -13,12 +13,12 @@ import com.wangzan101.ultronpro.core.screen.observation.Observation
 import com.wangzan101.ultronpro.core.screen.observation.Place
 import com.wangzan101.ultronpro.core.screen.observation.Trust
 
-/** An event in the running record; the file is a line of events.jsonl, and the `type` field distinguishes the type. */
+/** An event in the running log; The event is a line in events.jsonl, with the `type` field distinguishing types. */
 @Serializable
 sealed interface RunEvent {
     val atMs: Long
 
-    /** The frames before and after a screen action has been performed. Leave null for missing pictures and do not use nearby screenshots to pretend to be; it has nothing to do with route re-execution. */
+    /** Frames before and after a single screen action executed. Missing images are kept null, and adjacent screenshots are not used as spoofing; It is unrelated to route re-execution. */
     @Serializable @SerialName("task_playback")
     data class TaskPlayback(
         override val atMs: Long, val step: Int, val tool: String, val callId: String,
@@ -27,8 +27,8 @@ sealed interface RunEvent {
     ) : RunEvent
 
     /**
-     * [origin] Who initiated this run (the lowercase name of `RunOrigin`); do not write if it was initiated on the mobile phone. [stepLimit] is null if there is no limit.
-     * [tokenBudget] is only reserved for reading old records (earlier task-level Token budget), and is no longer written.
+     * [[origin] Who initiated this run (lowercase `RunOrigin`); Don't write anything initiated on your phone. [stepLimit] is null when unrestricted.
+     * [tokenBudget] is reserved only for reading old records (earlier task-level token budget), and is no longer written now.
      */
     @Serializable @SerialName("task_started")
     data class TaskStarted(
@@ -36,17 +36,17 @@ sealed interface RunEvent {
         val origin: String? = null, val stepLimit: Int? = null, val tokenBudget: Long? = null,
     ) : RunEvent
 
-    /** A summary of the system prompt words and tool definitions sent to the model by this task ([com.wangzan101.ultronpro.core.prompt.PromptVersion]). */
+    /** The system prompt and tool definition summary sent to the model in this task ([com.wangzan101.ultronpro.core.prompt.PromptVersion]). */
     @Serializable @SerialName("prompt_version")
     data class PromptVersion(override val atMs: Long, val hash: String) : RunEvent
 
-    /** Quantity or boundary progress; [total] is null when the total is unknown, and [boundary] is the latest confirmed location, date or entry. */
+    /** Quantity or boundary progress; If the total is unknown, [total] is null, and [boundary] is the most recently confirmed location, date, or entry. */
     @Serializable
     data class Progress(val name: String, val done: Int? = null, val total: Int? = null, val boundary: String? = null)
 
     /**
-     * [fallback] indicates that no standard was listed, and [criteria] is only used in the original user. Progress updates in implementation are also used:
-     * [progress] is the recently confirmed quantity/boundary, [complete] means that all criteria have been met or the quantity has been reached, and the main loop ends accordingly.
+     * [fallback] indicates that no standards were listed, and [criteria] is just the user's original words. Ongoing progress updates also reuse this event:
+     * [progress] is the most recently confirmed quantity/boundary, [complete] indicates that all criteria have been satisfied or quantity has been reached, and the main loop ends accordingly.
      */
     @Serializable @SerialName("criteria")
     data class Criteria(
@@ -60,7 +60,7 @@ sealed interface RunEvent {
         val confirmedIds: Set<Int>? = null,
     ) : RunEvent
 
-    /** [tool]/[argsJson] is the call actually executed in this round; the parameters have been desensitized. */
+    /** [tool]/[argsJson] is the call actually executed in this round; Parameter has been anxious. */
     @Serializable @SerialName("model_reply")
     data class ModelReply(
         override val atMs: Long,
@@ -71,27 +71,27 @@ sealed interface RunEvent {
         val inputTokens: Int?,
         val outputTokens: Int?,
         val cachedTokens: Int?,
-        /** The last request to be sent and the reply received; previous failed requests and backoffs are recorded in [retryWaitMs]. */
+        /** From the last request to the reply received; Previously failed requests and avoidances are recorded separately in [retryWaitMs]. */
         val latencyMs: Long = 0,
-        /** The actual model used in this call; null = main model. */
+        /** The model used in practice this time; null = master model. */
         val model: String? = null,
-        /** When the division of labor between large and small models takes effect: main / light / light_rejected (the reply of the lightweight model was not executed, and the main model was asked instead); otherwise null. */
+        /** When the division of labor between large and small models is active: main / light / light_rejected (the response for the lightweight model was not executed, so the main model was asked instead); Otherwise, null. */
         val role: String? = null,
-        /** Which model group the actual answering member belongs to; single model is null. */
+        /** Which model group the members actually answering belong to; Single model is null. */
         val group: String? = null,
-        /** The time spent before retrying: the failed requests plus backoff waiting. */
+        /** Time spent before retrying: the failed requests plus the back-off wait. */
         val retryWaitMs: Long = 0,
         /**
-         * The time when the reply is received: the instructions for this step on the interface, what to do or the answer are displayed from this time (the reply with the call is not recorded until it is executed, [atMs] is later than it).
-         * There are no replies and old records for the reassigned lightweight models.
+         * The moment the reply is received: the explanation for this step, what to do, or answer is displayed on the interface (the reply with the call is only remembered after execution, [atMs] is later than that).
+         * The lightweight model that was reassigned is not in the replies or old records.
          */
         val repliedAtMs: Long? = null,
     ) : RunEvent {
-        /** This reply really drives this step (the reply of the reassigned lightweight model does not count). */
+        /** This reply really drove this step (the lightweight model replies that were reassigned do not count). */
         val acted: Boolean get() = role != "light_rejected"
     }
 
-    /** [resultJson] contains the guarded conclusion, write it down in its entirety; only words exceeding [MAX_RESULT] will be truncated and marked. */
+    /** [resultJson] Includes the guardian's conclusion, record the entire entry; Only words exceeding [MAX_RESULT] will be truncated and marked. */
     @Serializable @SerialName("tool_result")
     data class ToolResult(
         override val atMs: Long,
@@ -100,30 +100,30 @@ sealed interface RunEvent {
         val resultJson: String,
         val changed: Boolean?,
         val screenshotId: Int?,
-        /** It takes time to execute the tool, including the stable interface in the port; it does not include waiting for users (confirmation, questioning, takeover). */
+        /** Tool execution takes time, including within ports and other interfaces is stable; Excluding waiting users (confirmation, follow-up, takeover). */
         val durationMs: Long = 0,
-        /** Among them, the part where the interface is stable (it is valuable only when the port can report), and the time when the rhythm is intentionally stopped (the pause is made when changing pages after not reading enough of the page). */
+        /** Among them, the interface is stable (the port only has a value when it can be timed), and the time to intentionally pause for rhythm (if you don't get enough of a page, you make up for the pause when you change pages). */
         val waitMs: Long = 0,
-        /** model | batch | replay | script (action in web_script) */
+        /** model | batch | replay | Actions in script(web_script) */
         val source: String = "model",
-        /** The id of this call to the model; the route pairs the action with its result. */
+        /** The id called by the model this time; The route matches the action with its result accordingly. */
         val callId: String? = null,
-        /** Take a look at the time consuming of this step (only after the execution entry call; all 0s are ignored). */
+        /** This step is time-consuming to break down (only after the execution entry is called; All are zeros, not remembered). */
         val timing: StepTiming? = null,
     ) : RunEvent
 
-    /** The playback route reaches the [step]/[total] step; [matched] is false, which means it is returned to the model here. */
+    /** The playback route progresses to step [step]/[total]; [matched] is false means the model is returned here. */
     @Serializable @SerialName("replay")
     data class Replay(override val atMs: Long, val routeId: String, val step: Int, val total: Int, val matched: Boolean, val detail: String) : RunEvent
 
-    /** When a batch of actions reaches [step]/[total]; [stopped], [reason] explains why it stops here. */
+    /** A group of movements reaches step [step]/[total]; [stopped] [reason] explains why it stopped here. */
     @Serializable @SerialName("batch")
     data class Batch(override val atMs: Long, val step: Int, val total: Int, val stopped: Boolean, val reason: String?) : RunEvent
 
     /**
-     * The target element and the front and rear anchor points at the time of a write operation (the element list is incomplete after the tool result is truncated, and the route depends on it); [argsJson] has been desensitized.
-     * [effective]: ok and the interface has changed, or the input readback is consistent, or the startup is successful. [callId] is the same as [ToolResult.callId] for the same call;
-     * [protected]: The screen before the action is protected by the system against screenshots.
+     * The target element and its preceding and backtracking anchors during a write operation (after truncating the tool result, the element list is incomplete, so the route depends on it); [argsJson] Desensitized.
+     * [effective]: OK and the interface changes, either input readback is consistent, or startup succeeds. [callId] is the same as [ToolResult.callId] in the same call;
+     * [protected]: The screen before the action is protected by the system for screenshot protection.
      */
     @Serializable @SerialName("action_target")
     data class ActionTarget(
@@ -139,22 +139,22 @@ sealed interface RunEvent {
         val protected: Boolean = false,
         /** model | batch */
         val source: String = "model",
-        /** The goal and anchor point of this step (sub-step in the batch) cannot be obtained; the route cannot be missing steps, and the entire route is not recorded. */
+        /** If you cannot get the goal or anchor point of this step (the sub-step in the batch of steps); The route must not be skipped; the entire route must be forgotten. */
         val incomplete: Boolean = false,
     ) : RunEvent
 
     /**
-     * The video is a screenshot (visualized: look back, screenshot from the source): [mediaId], [place], step [step], was then (package or "web domain").
-     * The old record is screen_saved (change to this one when reading).
+     * Saved a frame (for visualization: replay, screenshot from source): [step] step [mediaId]], [[place] where you were at that time (package name or "website domain").
+     * In the old record, it was screen_saved (replaced with this one when reading).
      */
     @Serializable @SerialName("media")
     data class Media(override val atMs: Long, val mediaId: Int, val step: Int, val place: String?) : RunEvent
 
     /**
-     * An observation recorded in the evidence ledger (see [com.wangzan101.ultronpro.core.screen.observation.Observation]): The original text has been desensitized and truncated, and is the same as the one in the runtime ledger.
-     * The review reconstructs the ledger accordingly. [id] is the number in the ledger (the source of the answer is pointed back to it); [kind] is the type of observation, and [source] is the ability to give it.
-     * [inputs], [focused] are the words in the input box at that time (used to identify the input box echo; null when reading page content).
-     * The old record is screen_text (only the read interface and the whole page text are recorded, and it is changed to this one when reading, [id] is 0).
+     * An observation recorded in the evidence ledger (see [com.wangzan101.ultronpro.core.screen.observation.Observation]): The original text has been desensitized and truncated, just like the entry in the runtime ledger,
+     * The review rebuilt the ledger as it was. [id] is the account number (the answer source is pointed back to it); [kind] is the kind of observation, [source] is the ability to give it.
+     * [inputs], [[focused] were the characters in the input box at that time (used to distinguish input box echo; null when reading page content).
+     * In the old record, it was screen_text (only the reading interface and the entire main text were recorded; when reading, switch to this type, with [id] set to 0).
      */
     @Serializable @SerialName("observed")
     data class Observed(
@@ -162,7 +162,7 @@ sealed interface RunEvent {
         val source: String? = null, val place: Place? = null, val title: String? = null,
         val inputs: List<String>? = null, val focused: String? = null, val untrusted: Boolean = false,
     ) : RunEvent {
-        /** Replace an observation. */
+        /** Switch back to an observation line. */
         fun observation() = Observation(ObsKind.ofWire(kind) ?: ObsKind.Read, text, source, place, title,
             trust = if (untrusted) Trust.Untrusted else Trust.Trusted, inputs = inputs?.let { InputHints(it, focused) }, step = step, atMs = atMs, id = id)
 
@@ -173,7 +173,7 @@ sealed interface RunEvent {
         }
     }
 
-    /** The progress of an actual tool call. The reading classes can be displayed together, and the action classes can be displayed one by one; [obsIds] points to the original text read in this step, and [title] is the title of the page read. */
+    /** Progress of an actual tool call. Read-type displays can be merged, while action classes are displayed one by one; [obsIds] points to the original text read at this step, and [title] is the title of the page you read. */
     @Serializable @SerialName("activity")
     data class Activity(
         override val atMs: Long,
@@ -186,23 +186,23 @@ sealed interface RunEvent {
         val source: String = "model",
         val callId: String? = null,
         val title: String? = null,
-        /** This call was unsuccessful ([effect] is an error code, only for development). */
+        /** This call failed ([effect] is an error code, only for developers). */
         val failed: Boolean = false,
-        /** Irreversible judgment recognizes that this is an external action (send, submit); after stopping, when explaining what was done, count the number of times it was sent. */
+        /** Irreversible determination recognizes this as an external action (send, submit); After stopping, he explained what he had done, and counted the times he sent it. */
         val outward: Boolean = false,
-        /** The external MCP connector (name in the configuration) passed by this call; if the MCP is not passed, it is null. */
+        /** This time, the external MCP connector that was called (the name in the configuration); If not moved, the MCP is null. */
         val mcpConnector: String? = null,
     ) : RunEvent
 
     @Serializable @SerialName("state")
     data class State(override val atMs: Long, val name: String, val detail: String) : RunEvent {
-        /** The interface follows the status of the work according to the name (interruption coordination); the other names only enter the record and timeline. */
+        /** The interface follows several states by name (interjection coordination); The rest of the names only enter the records and timeline. */
         companion object {
-            /** Interrupt and remove the reply being spoken; [detail] is the part that has been spoken. */
+            /** interrupt and withdraw the reply you were saying; [detail] is the part that has already been spoken. */
             const val REPLY_INTERRUPTED = "reply_interrupted"
-            /** The reply has already been finished when I interrupt; [detail] is the reply. */
+            /** By the time I interrupt, the reply has already been finished; [detail] is that reply. */
             const val REPLY_FINISHED_BEFORE_STEER = "reply_finished_before_steer"
-            /** The interrupt has been handed over to the model; [detail] is the message number of the interrupt. */
+            /** Interjection has been handed over to the model; [detail] is the message number of the interjection. */
             const val STEER_RECEIVED = "steer_received"
         }
     }
@@ -218,8 +218,8 @@ sealed interface RunEvent {
     ) : RunEvent
 
     /**
-     * The approval conclusion of an action that is external, irreversible or requires money (determined by the code, not the model readme). [source] Who initiated it (model / batch / script / replay);
-     * When [payment] is true, this step costs money (only it requires user consent when asked); [decision] allowed / required / mismatch / denied.
+     * An approval conclusion for an external, irreversible, or costly action (code judgment, not model self-statement). [source] Who initiated it (model / batch / script / replay);
+     * [payment] is true and costs money for this step (only user consent is required when asked); [decision] allowed / required / mismatch / denied。
      */
     @Serializable @SerialName("approval")
     data class Approval(
@@ -234,62 +234,62 @@ sealed interface RunEvent {
     data class Barrier(override val atMs: Long, val kind: String) : RunEvent
 
     /**
-     * Literal verification of the final answer (answer in step [step]): [claims] is the number of facts that can be verified in the answer, [unmatched] is the number of facts that cannot be found in the material read;
-     * [outward] means that this task has done something external or irreversible (so another verification model is requested).
+     * The literal check of the final answer (answer at step [[[0]]): [claims] refers to the number of facts in the answer that can be verified, and [unmatched] refers to the few places not found in the material read;
+     * [outward] indicates that this task has done external or irreversible actions (hence the verification model was requested).
      */
     @Serializable @SerialName("answer_check")
     data class AnswerCheck(override val atMs: Long, val step: Int, val claims: Int, val unmatched: List<String>, val outward: Boolean = false) : RunEvent
 
-    /** In the submitted answers, there are several parts that are still not correct after being returned once and are marked as unconfirmed. */
+    /** Among the answers submitted, there were several points that were returned once but still did not match or were marked as unconfirmed. */
     @Serializable @SerialName("unconfirmed")
     data class Unconfirmed(override val atMs: Long, val step: Int, val items: List<String>) : RunEvent
 
-    /** The code found the source of the answer in the evidence book (App or web page, step, cut-off of that step); the source on the interface used it. */
+    /** The source of the answer found by the code in the evidence ledger (app or webpage, step number, screenshot of that step); Use it for the "Source" section on the interface. */
     @Serializable @SerialName("sources")
     data class Sources(override val atMs: Long, val items: List<com.wangzan101.ultronpro.core.safety.verify.AnswerSource>) : RunEvent
 
-    /** [step]: The final answer of which step is being checked (in the old record, it is the finish call; this event may be recorded before or after the reply); the old record does not. */
+    /** [step]: The final answer to which step is being verified (in the old record, this was a finish call; This event may have occurred before that reply, or after it); The old record did not. */
     @Serializable @SerialName("verifier")
     data class Verifier(override val atMs: Long, val verdict: String, val detailJson: String, val step: Int? = null) : RunEvent
 
-    /** The actual items listed in the memory block of this task (code records, not model readme). */
+    /** The entries actually listed in the memory block of this task (code records, not model self-states). */
     @Serializable @SerialName("memory_used")
     data class MemoryUsed(override val atMs: Long, val ids: List<String>) : RunEvent
 
-    /** Agent uses memory_save to save an entry; [status] is active / pending. */
+    /** The Agent saved a memory_save entry; [status] is active / pending. */
     @Serializable @SerialName("memory_saved")
     data class MemorySaved(override val atMs: Long, val id: String, val kind: String, val status: String) : RunEvent
 
-    /** Personal skills used: [how] = viewed (Agent viewed it with skill_read); there is also injected in the old record (the full text was injected from the previous task), which is still used when reading. */
+    /** Personal skills used: [how] = viewed (Agent viewed it with skill_read); The old record also had injected (which previously injected the full text into the task), so it was still used during read. */
     @Serializable @SerialName("skill_used")
     data class SkillUsed(override val atMs: Long, val name: String, val how: String) : RunEvent
 
     @Serializable @SerialName("compressed")
     data class Compressed(override val atMs: Long, val foldedSteps: Int) : RunEvent
 
-    /** [outcome]:succeeded / unverified / failed / canceled / error; [kind] is the category of failure (the lowercase name of FailKind), the rest are null, and there are no old records. */
+    /** [outcome]:succeeded / unverified / failed / cancelled / error; [kind] is the failure category (lowercase FailKind), the rest are null, which the old record did not have. */
     @Serializable @SerialName("task_ended")
     data class TaskEnded(override val atMs: Long, val outcome: String, val answerOrReason: String, val kind: String? = null) : RunEvent
 
     /**
-     * Total metered model calls during this run (see [com.wangzan101.ultronpro.core.model.usage.RunUsageTally]).
-     * [calls] is the number of outer logic calls, including bypass calls such as intent judgment, verification, image viewing, compression, and outer layer failure retries;
-     * [httpCalls] is the number of inference requests actually delivered to the HTTP client, including compatible retransmissions within the adapter. The old record does not have this item and cannot be reversed by [calls].
-     * [unreported] / [httpUnreported] are respectively the number of logical calls with no reported usage, the number of actual requests that do not correspond to the final usage, and the token of failed requests that are not estimated.
-     * Make a note at the end, after [TaskEnded]; the ending judgment and memory retrieval after handing in the answer are not included (the Token usage page is counted).
+     * Total model calls measured during this operation (see [com.wangzan101.ultronpro.core.model.usage.RunUsageTally]).
+     * [calls] is the number of outer logic calls, including intent judgment, verification, image viewing, compression, and other bypass calls, as well as outer failure retries;
+     * [httpCalls] is the actual number of inference requests passed to the HTTP client, including compatibility retransmissions within the adapter. The old record did not have this and cannot be inferred backward from [[[1]].
+     * [unreported] / [httpUnreported] are the number of logical calls without reported usage and the actual number of requests without a final usage, respectively; tokens for failed requests are not estimated.
+     * Record a note at the end, after [TaskEnded]; Outcome determination after submitting answers and memory extraction are not included (both the token usage page counts).
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @Serializable @SerialName("model_calls")
     data class ModelCalls(
         override val atMs: Long, val calls: Int, val unreported: Int, val inputTokens: Long, val outputTokens: Long, val cachedTokens: Long,
         val httpCalls: Int? = null, val httpUnreported: Int? = null,
-        /** Cost estimate (see [com.wangzan101.ultronpro.core.model.usage.RunCost]); the old record is called deepSeekCost and is still read out. */
+        /** Cost estimation (see [com.wangzan101.ultronpro.core.model.usage.RunCost]); In the old record, it was called deepSeekCost, read as usual. */
         @kotlinx.serialization.json.JsonNames("deepSeekCost") val cost: TaskCost? = null,
     ) : RunEvent
 
     /**
-     * After the answer is given to the user, the model is also asked to judge the outcome of this run according to the result the user wants (see [com.wangzan101.ultronpro.core.agent.OutcomeJudge]):
-     * [outcome] is done / partial / not_possible / unknown (not judged as successful); [reason] means something is missing in one sentence. Records after [TaskEnded]; old records do not.
+     * After providing the answer to the user, the model is asked to determine the outcome for this run based on the user's desired result (see [com.wangzan101.ultronpro.core.agent.OutcomeJudge]):
+     * [outcome] means done / partial / not_possible / unknown (not judged); [reason] In a word, what is missing? Write after [TaskEnded]; The old record did not.
      */
     @Serializable @SerialName("outcome")
     data class OutcomeJudged(override val atMs: Long, val outcome: String, val reason: String = "", val model: String? = null) : RunEvent
@@ -297,27 +297,27 @@ sealed interface RunEvent {
     companion object {
         const val MAX_FIELD = 2000
 
-        /** The upper limit of tool results: much larger than a one-screen element list, just to prevent abnormally large output from overwhelming the record file and memory. */
+        /** The upper limit of the tool's results: far greater than a screen of element lists, just to block abnormally large output and overload record files and memory. */
         const val MAX_RESULT = 100_000
 
         val json = Json { classDiscriminator = "type"; ignoreUnknownKeys = true }
 
         fun encode(e: RunEvent): String = json.encodeToString(serializer(), e)
 
-        /** One line record; the events (screen_text, screen_saved) before the name change should be changed to the current writing method before reading. */
+        /** A single line of record; Events before the change (screen_text, screen_saved) are first replaced with the current form before reading. */
         fun decode(line: String): RunEvent = json.decodeFromJsonElement(serializer(), LegacyEvents.upgrade(json.parseToJsonElement(line)))
 
-        /** The location in the running log is: App is a package name, the site is a "web domain name" (same way as previous records). */
+        /** The place in the runtime log states: App is the package name, and the site is the "Website Domain" (same usage as previous records). */
         fun placeLabel(p: Place?): String? = p?.let { if (it.kind == com.wangzan101.ultronpro.core.screen.observation.PlaceKind.Site) "Website ${it.name}" else it.name }
 
-        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.takeWhole(MAX_FIELD) + "... (shortened)"
+        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.takeWhole(MAX_FIELD) + "… (truncated)"
 
         fun clipResult(s: String): String =
-            if (s.length <= MAX_RESULT) s else s.takeWhole(MAX_RESULT) + "... (shortened, original ${s.length})"
+            if (s.length <= MAX_RESULT) s else s.takeWhole(MAX_RESULT) + "… (Shortened, original length ${s.length} characters)"
     }
 }
 
-/** Contents of run.json: summary of a run, accumulated from events. */
+/** run.json Content: A summary of a single run, accumulated from events. */
 @Serializable
 data class RunSummary(
     val id: String,
@@ -329,18 +329,18 @@ data class RunSummary(
     val answerOrReason: String? = null,
     val criteria: List<String> = emptyList(),
     val verdict: String? = null,
-    /** The outcome of the judgment after handing in the answer ([RunEvent.OutcomeJudged.outcome]); if not judged (failure, cancellation, old record), it is null. */
+    /** The outcome of the judgment after submitting the answer ([RunEvent.OutcomeJudged.outcome]); No verdicts (failed, canceled, old record) are null. */
     val judged: String? = null,
     val steps: Int = 0,
-    /** The upper limit of steps for this run (see [RunEvent.TaskStarted.stepLimit]); old records or no limit are null. */
+    /** The maximum number of steps for this run (see [RunEvent.TaskStarted.stepLimit]); Old records or not restricted to null. */
     val stepLimit: Int? = null,
     val inputTokens: Int = 0,
     val outputTokens: Int = 0,
     val cachedTokens: Int = 0,
-    /** Who initiated it (see [RunEvent.TaskStarted.origin]); the one initiated on the mobile phone is empty. */
+    /** Who initiated it (see [RunEvent.TaskStarted.origin]); Initiated on the phone is empty. */
     val origin: String? = null,
 ) {
-    /** Count an event into the summary. */
+    /** Count an event in the summary. */
     fun with(e: RunEvent): RunSummary = when (e) {
         is RunEvent.TaskStarted -> copy(model = e.model, origin = e.origin, stepLimit = e.stepLimit)
         is RunEvent.Criteria -> copy(criteria = e.criteria)
@@ -358,10 +358,10 @@ data class RunSummary(
 }
 
 /**
- * Each segment in the time it takes to call a tool: [settleMs] wait for the interface to stabilize and wait for the interface to change; [typeMs] type one segment at a time; [paceMs] intentionally stop the rhythm
- * (The pause before the action in the App, the interval between external actions, and the pause on the web page are the same as [RunEvent.ToolResult.waitMs]); [readMs] reads the control tree;
- * [shotMs] Take a screenshot to the model; [ocrMs] Recognize the text on the screen; [gestureMs] The action itself (inject gestures and buttons). They are all included in durationMs and do not overlap with each other.
- * (Reading the screen in the waiting interface only counts as the waiting interface); the rest is to find the controls, check, and spell out the results. Each sub-step is recorded separately, and the outer layer does not contain sub-steps.
+ * In the time required for a one-step tool call, each segment: [settleMs] etc. interface stability and interface changes; [typeMs] Typing paragraph by paragraph; [paceMs] indicates a deliberate pause in the rhythm
+ * (Pause before actions, spacing external actions, pauses when completing webpage entries in the app, same as [RunEvent.ToolResult.waitMs]); [readMs] Read the control tree;
+ * [shotMs] Screenshot for the model; [ocrMs] Recognize text on the screen; [gestureMs] The action itself (injecting gestures, keys). are all contained within durationMs and do not overlap
+ * (Screen reading in the waiting interface counts only as waiting interface); The rest was to find controls, verify, and assemble results. Each step is recorded separately; the outer layer does not include the steps of the child.
  */
 @Serializable
 data class StepTiming(
@@ -375,7 +375,7 @@ data class StepTiming(
 ) {
     val any: Boolean get() = settleMs > 0 || typeMs > 0 || paceMs > 0 || readMs > 0 || shotMs > 0 || ocrMs > 0 || gestureMs > 0
 
-    /** Add segment by segment (negative numbers are treated as 0), for summary purposes. */
+    /** Add segment by segment (negative numbers as 0), summarize for use. */
     fun plus(o: StepTiming) = StepTiming(
         settleMs + o.settleMs.coerceAtLeast(0), typeMs + o.typeMs.coerceAtLeast(0), paceMs + o.paceMs.coerceAtLeast(0),
         readMs + o.readMs.coerceAtLeast(0), shotMs + o.shotMs.coerceAtLeast(0), ocrMs + o.ocrMs.coerceAtLeast(0),

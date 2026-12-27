@@ -1,19 +1,19 @@
 package com.wangzan101.ultronpro.chat.ui
 
 /**
- * The answers and evidence text on the result card are only taken from here. The new answer does not have a basis section (the source is found by the code from the evidence ledger, see [SourceScreen]);
- * The old runbook, the model in the dialogue file, is written at the end of the page. The paragraph is broken down as it was. [evidence] is used directly.
+ * The answers and text on the result card are taken only from here. The new answer lacks a substance paragraph (source code can be found in the evidence ledger, see [SourceScreen]);
+ * The old runtime records and dialogue files still have the model write itself in the "Basis:" section at the end, and I have taken it out as before. [evidence] Once given, use it directly.
  */
 fun answerParts(answer: String, evidence: String? = null): Pair<String, String?> =
     evidence?.trim()?.takeIf { it.isNotEmpty() }?.let { answer.trim() to it } ?: splitEvidence(answer)
 
-/** The "local" on the page screen in the running log is written as "web site." <Domain Name>」。 */
-internal const val SITE_PREFIX = "Website "
+/** In the runtime log, the "place" on the webpage screen is written as "website<Domain name>." */
+internal const val SITE_PREFIX = "website "
 
 /**
- * The answer is broken down into "conclusions" and "basis." In the old logs, in the dialogue document, the last line of the answer starts with "ground:"
- * The model is not necessarily done, so it is recognized that the evidence / source and the subsequent writing at the end of the sentence are all based on the basis of the following.
- * If you don’t recognize it, the entire paragraph will be the conclusion, so don’t put “source” below the answer.
+ * Break the answer into "conclusion" and "basis." In old runtime records and conversation files, the last line of the answer started with "Basis:";
+ * The model does not necessarily follow the instructions, so it also recognizes "evidence/source" and the continuation at the end of the sentence; subsequent information counts as basis.
+ * If you can't recognize it, the whole paragraph is a conclusion, and no "source" is placed below the answer.
  */
 fun splitEvidence(answer: String): Pair<String, String?> {
     val m = EVIDENCE.find(answer) ?: return answer.trim() to null
@@ -23,5 +23,5 @@ fun splitEvidence(answer: String): Pair<String, String?> {
     return main to evidence
 }
 
-// #, - etc. with markdown prefix after the point at the beginning or end of the sentence
-private val EVIDENCE = Regex("""[\s*#>-] KK5KT\**(?: according to the |Evidence Source)\**8KT*[: \**]""")
+// After punctuation at the beginning or end of a paragraph, you can use markdown prefixes like **, #, -, etc
+private val EVIDENCE = Regex("""(^|\n|[\u3002.!\uff01?\uff1f]\s*)[\s*#>\-]*\**(?:\u4f9d\u636e|\u8bc1\u636e|\u6765\u6e90)\**\s*[:\uff1a]\**""")

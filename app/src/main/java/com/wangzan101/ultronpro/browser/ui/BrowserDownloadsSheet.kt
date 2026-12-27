@@ -58,8 +58,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import kotlinx.coroutines.delay
 
 /**
- * Download panel: The downloads of this App in the system downloads, the latest first; refreshed once every second.
- * If you are downloading, you can cancel it; if you have finished downloading, click on a line to open it, share it next to it or delete it; confirm before deleting it.
+ * Download panel: Download this app in the system downloads, with the latest one listed first; Refresh once per second.
+ * Cancelable for downloading; Tap the next button to open the line, then share or delete next to it; Confirm before deletion.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

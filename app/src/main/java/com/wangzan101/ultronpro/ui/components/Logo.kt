@@ -33,7 +33,7 @@ import com.wangzan101.ultronpro.ui.theme.LogoImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** ULTRON-PRO logo: icon painting in a rounded square. By default, the rounded corners are 0.28 of the side length (36dp is about 10, 76dp is about 22). After the user changes the logo, a picture of the user is drawn. */
+/** ULTRON-PRO logo: icon art inside rounded squares. Fillets are set to 0.28 of the side length by default (about 10 for 36dp, about 22 for 76dp). Once the user changes the logo, they draw the user's image. */
 @Composable
 fun UltronProLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f, shape: Shape = RoundedCornerShape(corner)) {
     Image(
@@ -43,7 +43,7 @@ fun UltronProLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0
     )
 }
 
-/** The logo at this moment: it is the picture that the user changed in the settings, otherwise it is the original logo. Change the image on the spot when you change the picture or restore the default. Do not use it on the About page, always keep the original logo. */
+/** The current logo: if the user has changed it in the settings, it will be the same image; otherwise, it is the original logo. When switching or restoring defaults, the changes will follow immediately. About pages, don't use it; always use the original logo. */
 @Composable
 fun rememberUltronProLogoPainter(): Painter {
     val context = LocalContext.current
@@ -58,8 +58,8 @@ fun rememberUltronProLogoPainter(): Painter {
 }
 
 /**
- * Super ellipse (|x|^5 + |y|^5 = 1): The curvature changes continuously, the corners are fuller than ordinary rounded corners, the edges are stiffer, and it has the same language as the system icon.
- * Use this for the logo of the side column masthead; users can also cut their own pictures into this shape.
+ * Super-ellipse (|x|^5 + |y|^5 = 1): Curvature continuously varies, angles are fuller and edges are more prominent than regular rounded corners, and it shares the same language as the system icon.
+ * Use it for the logo on the sidebar header; Users crop their own images into this shape.
  */
 object SquircleShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {

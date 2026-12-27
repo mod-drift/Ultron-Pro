@@ -13,14 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The directory of the sandbox on the host: the root file system, workspace, skills, /proc substitute under `files/sandbox/`; the temporary directory of PRoot is in the cache;
- * Executable files are only in [nativeDir] (files in the data directory cannot be execve since Android 10).
+ * The sandbox directory on the host: root filesystem, workspace, skills, /proc stand-in under `files/sandbox/`; The temporary directory of PRoot is in the cache;
+ * Executable files are only available in [nativeDir] (files in the Android 10 data directory cannot be execve).
  */
 class SandboxDirs internal constructor(
     val root: File, val tmp: File, val nativeDir: File,
-    /** The host side can read and write these directories (reachable by the sandbox) through it; on the mobile phone, it is [AndroidFdSys.gate], the copy of the path passed by the JVM test. */
+    /** The host side reads and writes these directories (accessible by the sandbox) and passes through it; On the phone, it is [AndroidFdSys.gate], the JVM test copy of the path passed. */
     val gate: WorkspaceFileGate,
-    /** Before writing to this tree, you must first obtain its permission; on the mobile phone, it is the copy in the process ([SandboxOwner]), give yourself a copy when testing. No default: a private copy cannot be locked to others. */
+    /** Writing to this tree requires its permission first; On the phone, it's the one in the process ([SandboxOwner]), and the test provides a copy yourself. No default: a private copy cannot lock others away. */
     val tree: SandboxTree,
 ) {
     constructor(context: Context) : this(
@@ -32,32 +32,32 @@ class SandboxDirs internal constructor(
     val work: File get() = File(root, "work")
     val skills: File get() = File(root, "skills")
     val procStandIns: File get() = File(root, "proc")
-    /** MCP package cache shared by each workspace and writable by the sandbox (installed npm/pypi package, non-user data). */
+    /** Shared by all workspaces, sandbox-writable MCP package cache (installed npm/pypi packages, non-user data). */
     val mcpCache: File get() = File(root, "mcp-cache")
-    /** User home directory (/root in the sandbox): placed outside the root file system, does not change when changing the operating environment; deleted together with `files/sandbox/` during reset. */
+    /** User home directory (/root in the sandbox): Placed outside the root file system, remains unchanged when switching environments; Delete along with `files/sandbox/` during reset. */
     val home: File get() = File(root, "home")
 
-    /** A workspace corresponds to a directory.:The item is as follows: `p-<ID>`,Dialogue as `c-<ID>` or `h-<Hash.>`(and `p-` Never be famous.)。 */
+    /** One workspace corresponds to one directory: projects are 'p-<ID>', dialogs are 'c-<ID>' or 'h-<Hash>' (never duplicate 'p-'. */
     fun workspace(key: WorkspaceKey): File = File(work, dirName(key))
 
     fun lib(name: String): File = File(nativeDir, name)
 
     /**
-     * The entire directory (workspace, running environment) that can be written by deleting or replacing commands in the sandbox goes through here: do it in the IO thread with the exclusive permission of [tree],
-     * Wait until the running commands and other writing are finished before starting. Also wait for new commands and imports before finishing, so as to avoid deleting while someone is writing in.
-     * Cost: How long does it take to delete a large directory, and how long does it take to wait for the sandbox commands of all conversations. The situation may have changed while waiting for permission (for example, the dialogue has another task),
-     * Please check the conditions after getting the permission in [block].
+     * Delete and replace entire directories (workspaces, runtime environments) written by commands in the sandbox go through here: with exclusive permission for [tree], you can do this in the IO thread,
+     * Wait until the running commands and other writes are finished before starting. Before finishing, new commands and imports are also ready to avoid deleting while others write to it.
+     * Price: The longer it takes to delete a large directory, the longer it takes to have sandbox commands for all conversations. When you wait for permission, the situation may change (for example, the dialogue has a quest again),
+     * The conditions you need to check can be checked after obtaining permission in [block].
      */
     suspend fun <T> exclusiveWrite(block: suspend () -> T): T = tree.exclusive { withContext(Dispatchers.IO) { block() } }
 
-    /** Delete the entire workspace corresponding to [key] (delete by handle, do not follow the link, see [exclusiveWrite]). */
+    /** Delete the entire workspace corresponding to [key] (delete by handle, do not follow links, see [exclusiveWrite]). */
     suspend fun deleteWorkspace(key: WorkspaceKey) = deleteWorkDir(workspace(key).name)
 
     /**
-     * Delete the workspace named [dirName] under `work/`. If there is none (nothing has been written in it), return directly without obtaining an exclusive license:
-     * To obtain an exclusive license, all leases ([SandboxTree.lease]) must be revoked. Terminals with other open sessions and running stdio MCP servers will be stopped, and nothing needs to be deleted here.
-     * This check is outside of the permission: writing (commands, importing attachments, and saving screens) that have obtained the sharing permission and have not yet created a directory will no longer wait for it to complete.
-     * The workspace it built will remain in, and will be cleared out in the "spaced" set up as "dismissed dialogue".
+     * Delete the workspace named [[[1] under `work/`. If you never wrote anything in it (or have written anything there), just return it without obtaining an exclusive license:
+     * To obtain an exclusive license, you have to revoke all leases ([SandboxTree.lease]), other conversations on terminals and running stdio MCP servers will be suspended, but here you don't need to delete anything.
+     * This check is outside the license: writing (commands, importing attachments, saving screen) to directories that have already obtained shared licenses but not yet created will no longer wait for it to finish.
+     * The workspace it creates will remain, and in the settings "Spaces Used," it will be listed as "Deleted Conversations" and can be cleared.
      */
     suspend fun deleteWorkDir(dirName: String) {
         if (withContext(Dispatchers.IO) { !Files.exists(File(work, dirName).toPath(), LinkOption.NOFOLLOW_LINKS) }) return
@@ -65,8 +65,8 @@ class SandboxDirs internal constructor(
     }
 
     /**
-     * Create all the directories to be bound before binding: when the source directory does not exist, PRoot will write a warning to the standard error.
-     * And standard error is merged into the command output, the model will see. When the skill directory has not been synchronized, it is an empty directory.
+     * Before binding, create all directories to be bound: if the source directory does not exist, PRoot will write a warning for standard errors,
+     * When a standard error is added to the command output, the model will see it. If the skill directory hasn't synced yet, it's empty.
      */
     fun ensureBindSources(workspace: File) {
         for (d in listOf(workspace, skills, tmp, mcpCache)) d.mkdirs()
@@ -74,8 +74,8 @@ class SandboxDirs internal constructor(
     }
 
     /**
-     * Built when there is no [home] yet: Move the entire original /root in the root file system (the same partition is renamed, only move this time), leaving an empty directory in the original place as a mount point.
-     * If it cannot be moved, leave it as is and do not block the command: When [home] does not exist, [ProcRunner.argv] is not bound, and the command still uses /root in the root file system.
+     * If you haven't created [home] yet: move the entire /root file from the root file system (rename the same partition, only move this once), leaving an empty directory as the mount point.
+     * If you can't move it, keep it as is and don't block the command: [home] If not present, [ProcRunner.argv] is not bound; the command still uses /root in the root file system.
      */
     internal fun ensureHome() {
         if (Files.isDirectory(home.toPath(), LinkOption.NOFOLLOW_LINKS) || !rootfs.isDirectory) return
@@ -88,7 +88,7 @@ class SandboxDirs internal constructor(
                 Files.createDirectory(home.toPath())
             }
         } catch (_: IOException) {
-            // Another one of the orders was taken, or it couldn't be moved: it was all on the disk
+            // If another order is moved first or can't be moved, everything will be executed as it is on the current board
         }
     }
 

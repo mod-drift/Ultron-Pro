@@ -1,16 +1,16 @@
 package com.wangzan101.ultronpro.diag
 
 /**
- * Cold start measurement: [com.wangzan101.ultronpro.UltronProApp.onCreate] Each step on the main thread records the time consumption, and leaves a copy at the end [StartupReport]
- * Give diagnostic information (total time taken and slowest steps). Just measure and don’t change: which step should be moved to the background will be decided after the data on the real machine is available.
+ * Cold start metric: [com.wangzan101.ultronpro.UltronProApp.onCreate] Each step on the main thread is recorded as time-consuming, with a copy left at the end [[StartupReport]
+ * Provide diagnostic information (total time and slowest steps). Only quantity without change: which step should be moved to the backend, decided once we have data from the real device.
  *
- * [nanoTime] is the clock used for timing, and the test is changed to a controllable one.
+ * [nanoTime] is a clock used for timing; the test has been changed to a controllable one.
  */
 class StartupTimer(private val nanoTime: () -> Long = System::nanoTime) {
     private val began = nanoTime()
     private val steps = mutableListOf<StartupReport.Step>()
 
-    /** Measure one step; if you make an error, write down the time and throw it again. */
+    /** measuring one step; If you make a mistake, record the time spent before throwing. */
     fun <T> step(name: String, block: () -> T): T {
         val start = nanoTime()
         try {
@@ -20,19 +20,19 @@ class StartupTimer(private val nanoTime: () -> Long = System::nanoTime) {
         }
     }
 
-    /** Ending: [sinceProcessStartMs] is the length of time since the process started (null if not available). */
+    /** End: [sinceProcessStartMs] is the duration of the process from start to now (null if not obtained). */
     fun finish(sinceProcessStartMs: Long? = null): StartupReport =
         StartupReport((nanoTime() - began) / 1_000_000, sinceProcessStartMs, steps.toList())
 }
 
-/** A cold start: the total time taken by onCreate, the duration from the start of the process to the end of onCreate, and the steps in sequence. */
+/** One cold start: total time spent on Create, the duration from process start to onCreate end, and the sequence of steps. */
 data class StartupReport(val onCreateMs: Long, val sinceProcessStartMs: Long?, val steps: List<Step>) {
     data class Step(val name: String, val ms: Long)
 
-    /** The slowest [n] steps, slowest first. */
+    /** The slowest [n] steps are in front. */
     fun slowest(n: Int = SLOWEST): List<Step> = steps.sortedByDescending { it.ms }.take(n)
 
-    /** One-line summary (for logging). */
+    /** One-line summary (for entering logs). */
     fun summary(): String = "cold start: onCreate ${onCreateMs} ms" +
         (sinceProcessStartMs?.let { ", since process start $it ms" } ?: "") +
         "; slowest: " + slowest().joinToString { "${it.name} ${it.ms} ms" }
@@ -40,7 +40,7 @@ data class StartupReport(val onCreateMs: Long, val sinceProcessStartMs: Long?, v
     companion object {
         const val SLOWEST = 5
 
-        /** That time of this process; it is null before onCreate is finished. */
+        /** That time in this process; onCreate is null before finishing. */
         @Volatile var last: StartupReport? = null
     }
 }

@@ -19,7 +19,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 
-/** An input area registered in the keyboard area: where it is and whether it currently has focus. */
+/** One section collects the input area registered in the keyboard area: where it is and whether it currently has focus. */
 private class KeyboardKeeper {
     val bounds = HashMap<Any, Rect>()
     val focused = HashSet<Any>()
@@ -30,9 +30,9 @@ private class KeyboardKeeper {
 private val LocalKeyboardKeeper = staticCompositionLocalOf<KeyboardKeeper?> { null }
 
 /**
- * Click or drag outside the input area to clear the focus and hide the keyboard. The gesture itself is not blocked, the buttons outside can be clicked as usual, and the list can still be slid.
- * Only operate when the registered input area ([keepsKeyboard]) has focus. It does not affect operations such as selecting text.
- * The dialog box is a separate window. If there is an input box in it, it must be wrapped with another layer.
+ * Tap or drag outside the input area to clear focus and close the keyboard. Gestures themselves don't block the way; buttons outside can be clicked as usual, and the list can still be swiped.
+ * Only activates when the registered input area ([keepsKeyboard]) is in focus; normally, it does not affect selected text or similar operations.
+ * Dialog boxes are separate windows; if there are input boxes, you need to wrap them up in an additional layer.
  */
 @Composable
 fun KeyboardDismissArea(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -59,7 +59,7 @@ fun KeyboardDismissArea(modifier: Modifier = Modifier, content: @Composable () -
     }
 }
 
-/** Mark an input area (input box, or the entire input field with the buttons next to it): click inside to disable the keyboard. */
+/** Mark an input area (input box, or the entire input bar with the adjacent button): click 'Keyboard Closed' inside. */
 @Composable
 fun Modifier.keepsKeyboard(): Modifier {
     val keeper = LocalKeyboardKeeper.current ?: return this

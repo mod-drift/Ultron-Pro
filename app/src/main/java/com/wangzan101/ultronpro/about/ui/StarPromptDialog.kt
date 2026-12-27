@@ -40,7 +40,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProSize
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** "Suppling for Star" window: Pops up when first you open it, and shows what ULTRON-PRO can do, and invites users to GitHub point Star. */
+/** "Star Request" pop-up: pops up the first time you open the upgrade to describe what ULTRON-PRO can do and invites users to click Star on GitHub. */
 @Composable
 internal fun StarPromptDialog(
     onGoGitHub: () -> Unit,
@@ -58,7 +58,7 @@ internal fun StarPromptDialog(
                 Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Original logo: is brand time, not a change of image with the user
+                // Original logo: This is the brand moment, not an image that has been exchanged with the user (consistent with the About page)
                 Image(
                     painterResource(R.drawable.ultronpro_launcher_art), contentDescription = null,
                     Modifier.size(60.dp).clip(RoundedCornerShape(17.dp)),
@@ -88,7 +88,7 @@ internal fun StarPromptDialog(
     }
 }
 
-/** Main button: Go to GitHub. Dot-click and keep the bullet window open, and wait for the user to return to the point "have ordered Star" or "to talk later". */
+/** Main button: Go to GitHub. After opening the webpage, the pop-up window won't close; wait for the user to return and click "Already clicked Star" or "We'll talk later." */
 @Composable
 private fun GithubStarButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -108,7 +108,7 @@ private fun GithubStarButton(text: String, onClick: () -> Unit, modifier: Modifi
     }
 }
 
-/** Ability card: One sentence leads to the 6 ability icons below. */
+/** Ability Card: Introduced in a single sentence, with 6 ability icons below. */
 @Composable
 private fun FeatureCard() {
     val c = UltronProTheme.colors

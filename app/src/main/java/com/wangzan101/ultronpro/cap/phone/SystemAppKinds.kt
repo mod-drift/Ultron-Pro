@@ -11,8 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- *Ask the system which app is responsible for a certain type of app on this phone: a standard app category that can handle this type of action.
- * Do not write any manufacturer’s package name, the phone has the final say. The packages that can be seen are determined by the `<queries>` of the launchable app in the manifest.
+ * Ask the system which app is responsible for a certain type of app on this phone: standard app categories and those that can handle these actions.
+ * No manufacturer's bag name is written; the phone calls the shots for itself. The packages you can see are determined by the `<queries>` listed in the list of apps that can be launched.
  */
 class SystemAppKinds(private val context: Context) : AppKindLookup {
     override suspend fun holders(kind: AppKind): List<String> = withContext(Dispatchers.IO) {
@@ -34,7 +34,7 @@ class SystemAppKinds(private val context: Context) : AppKindLookup {
             AppKind.FILES -> if (Build.VERSION.SDK_INT >= 29) listOf(main(Intent.CATEGORY_APP_FILES)) else emptyList()
             AppKind.WEATHER -> if (Build.VERSION.SDK_INT >= 31) listOf(main(Intent.CATEGORY_APP_WEATHER)) else emptyList()
             AppKind.RECORDER -> listOf(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION))
-            // The notes are only for character (ROLE_NOTES), normal App can't find out if someone else is in possession: give them to the front level of the display name
+            // Notes only have roles (ROLE_NOTES), and regular apps can't check if someone else is the owner: hand them over to the display name layer
             AppKind.NOTES -> emptyList()
         }
         val byIntent = intents.flatMap { i -> runCatching { pm.queryIntentActivities(i, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()) }

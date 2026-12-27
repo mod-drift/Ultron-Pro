@@ -33,12 +33,12 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Old version of MCP transmission (HTTP+SSE, 2024-11-05): First GET an SSE stream, and the server sends an `endpoint` event to give the POST address;
- * Afterwards, all JSON-RPC requests are POSTed to this address, and the response flows back from SSE.
+ * Legacy MCP Transport (HTTP+SSE, 2024-11-05): First, get an SSE stream, then the server sends a `endpoint` event to provide the POST address;
+ * Afterwards, all JSON-RPC requests POST to that address, and the response flows back from SSE.
  *
- * Only used when the user explicitly selects the old version, or the server only supports the old version. Same as [HttpMcpEndpoint]: freezes on directory connection,
- * Delivered `tools/call` is not automatically retried, cancels the SSE connection on shutdown and fails ongoing calls.
- * After the SSE stream is disconnected, it will be recorded as disconnected ([McpLinkState]), and subsequent requests will immediately throw [McpSessionLostException] and be reconnected by [ResilientMcpEndpoint].
+ * Use only when the user explicitly chooses the legacy version, or when the server only supports the legacy version. Same as [HttpMcpEndpoint]: Freezes when connecting to the directory,
+ * Delivered `tools/call` does not retry automatically; when closed, it cancels the SSE connection and causes the ongoing call to fail.
+ * After the SSE stream is disconnected, it is marked as broken ([McpLinkState]), and subsequent requests immediately throw [[McpSessionLostException], reconnected by [ResilientMcpEndpoint].
  */
 class LegacySseMcpEndpoint private constructor(
     override val serverId: String,
@@ -66,7 +66,7 @@ class LegacySseMcpEndpoint private constructor(
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
-            // The SSE stream will not be sent if the stream is interrupted: the reply will never come back, and waiting will only cause a timeout.
+            // If the SSE stream is broken, don't send it: replies can never be returned, waiting will only cause the wait to reach full and time out
             link.ensureAlive()
             val body = buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -111,7 +111,7 @@ class LegacySseMcpEndpoint private constructor(
         ): Result<LegacySseMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")
             require(timeoutSec in 1..600) { "timeoutSec must be 1..600" }
-            // Request header (with OAuth tokens) is now taken; SSE flow is only used once when created
+            // Request header (including OAuth token) is retrieved per POST; SSE streams are used only once upon creation
             val source: suspend () -> Map<String, String> = headerSource ?: { headers }
             val streamHeaders = source()
             val client = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
@@ -119,8 +119,8 @@ class LegacySseMcpEndpoint private constructor(
                 .header("Accept", "text/event-stream")
                 .apply { streamHeaders.forEach { (k, v) -> if (!k.equals("Accept", true)) header(k, v) } }
                 .get().build()
-            // The SSE stream is open until close(); no matter how long it is idle, it does not count as a read timeout. The request timeout is controlled by timeoutSec.
-            // When the response head is changed from timeoutSec, the service does not wait until the service does not turn back
+            // SSE stream runs all the way to close(); The idle time does not count as a read timeout; the request timeout is controlled by timeoutSec.
+            // After removing read timeout, the response header is timed out by timeoutSec, so the server won't wait indefinitely
             val sseCall = client.newBuilder().readTimeout(0, TimeUnit.SECONDS).build().newCall(request)
             val response = withTimeoutOrNull(timeoutSec * 1000L) { sseCall.awaitStream() }
                 ?: throw McpClientException("legacy MCP SSE did not respond in time")
@@ -233,7 +233,7 @@ class LegacySseMcpEndpoint private constructor(
                     "endpoint" -> resolveEndpoint(base, payload)?.let { endpointUrl.complete(it) }
                     "message" -> {
                         val message = runCatching { json.parseToJsonElement(payload) as? JsonObject }.getOrNull() ?: return
-                        // The service request with method is that of the service, which may be the same as our pending request; neither result nor error is a response
+                        // Requests with method may be from the server, and their ID may be the same as the request we are waiting to reply to; There is neither result nor error, nor is it a reply
                         if ("method" in message || ("result" !in message && "error" !in message)) return
                         val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return
                         pending.remove(id)?.complete(message)
@@ -255,7 +255,7 @@ class LegacySseMcpEndpoint private constructor(
                 }
                 throw IOException("MCP SSE stream ended")
             } catch (e: Throwable) {
-                // Remember "break" before the hung-up request fails: the request will not be on the table again
+                // First, mark "Broken" before making the pending request fail: subsequent requests will not be pending again
                 link.markLost(e)
                 endpointUrl.completeExceptionally(e)
                 pending.values.forEach { it.completeExceptionally(e) }
@@ -266,7 +266,7 @@ class LegacySseMcpEndpoint private constructor(
             }
         }
 
-        /** The endpoint event will give an absolute or relative address; protocol jumping, userinfo or host change are not allowed. */
+        /** The endpoint event provides an absolute or relative address; Skipping protocols, using userinfo, or switching hosts is not allowed. */
         private fun resolveEndpoint(base: HttpUrl, payload: String): HttpUrl? {
             val url = base.resolve(payload.trim()) ?: return null
             if (url.scheme != "http" && url.scheme != "https") return null

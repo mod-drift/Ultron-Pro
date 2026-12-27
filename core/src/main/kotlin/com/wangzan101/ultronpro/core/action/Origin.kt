@@ -1,80 +1,80 @@
 package com.wangzan101.ultronpro.core.action
 
-/** How to save the sub-step screen: leave it to the caller (the model steps are saved in their own order), save or not save on the spot when the interface changes. */
+/** How to save the substep image: Give it to the caller (save each step in its own order), save the interface on the spot when the interface changes, or not. */
 enum class Frames { Caller, WhenChanged, None }
 
-/** The instructions are written to whom when stopped: model (Chinese description, confirmation process), page script (mistakes of script), caller's own code description. */
+/** Who should be written for when being stopped: model (Chinese description, confirmation process), page script (error received by the script), and the caller according to the code. */
 enum class RefusalStyle { Model, Script, Code }
 
 /**
- * Intentional differences between one source and others are only written here; the order of execution itself is the same for all sources.
- * [source] is the source in the running record.
+ * Where one source intentionally differs from another, I will only write here; The execution order itself is the same for all sources.
+ * [source] is the source in the runtime log.
  */
 data class OriginPolicy(
     val source: String,
-    /** Payments can be released with user consent; other sources will stop when encountering payment and return the model, never assuming user consent. */
+    /** Payment can be approved with user consent; Other sources stop at the point of payment and return the model, never assuming user consent. */
     val usesGrant: Boolean,
-    /** It is also considered irreversible even if the level is not confirmed: the sub-step will stop when it hits, regardless of the level. */
+    /** If you don't have a confirmed stage, it's also considered irreversible: if the stepping hits, it stops, not relying on the stage. */
     val judgeWithoutGate: Boolean,
-    /** Cannot find which element the point is on: true does not execute; false releases but leaves traces. */
+    /** Cannot find which element the point is on: true does not execute; false lets it go but leaves a mark. */
     val refuseUnresolved: Boolean,
-    /** The caller has just waited for the lock screen level before reading the screen (playback must be checked on the screen after waiting), and will not wait again before execution. */
+    /** Before the caller reads the screen, it has just waited for the lock screen level (playback must be checked by the next screen after the wait), so do not wait again before execution. */
     val gatedByCaller: Boolean,
-    /** Reads are only counted in the call to which they belong. At most, the task will be reminded and the task will not be stopped (polling read in the page script). */
+    /** Reads are only counted in the call to which they belong, and at most do not remind or stop tasks (polling reads in page scripts). */
     val isolatedReads: Boolean,
-    /** This is the maximum time an action can wait until action_timeout is clicked to hand it over (the action is not completed yet, let the caller read the screen first and then continue). */
+    /** At most, wait this long for a single action; when you reach the point, press action_timeout to return (if the action is not finished, let the caller read the screen first and then continue). */
     val actionCapMs: Long,
-    /** Once the action is started, complete it and record it (cannot be canceled): page script timeout or task cancellation cannot stop it in the middle. */
+    /** Once an action starts, complete it and record it (cannot be undone): page script timeouts and task cancellations cannot be pinched in the middle. */
     val finishOnceStarted: Boolean = false,
     val frames: Frames,
-    /** Remember the target element and front and rear anchor points of the route (when playback is on). */
+    /** Record the target elements and the pre- and backward anchor points of the route (when playback is enabled). */
     val routeTargets: Boolean,
-    /** The call blocked by the confirmation level is itself the result of being handed over to the model, and will be recorded in the running record as usual. */
+    /** The call blocked by the confirmed level itself was a result handed over to the model and recorded in the runtime log as usual. */
     val recordsRefusal: Boolean,
     val refusals: RefusalStyle,
 )
 
-/** Where does an action come from; [step] is the cycle round it is in. */
+/** Where does a move come from? [step] is the cycle it is in. */
 sealed interface Origin {
     val step: Int
     val policy: OriginPolicy
 
-    /** A tool call for the model. */
+    /** A single tool call of the model. */
     data class Model(override val step: Int) : Origin {
         override val policy get() = MODEL
     }
 
-    /** A step in do_steps. */
+    /** do_steps A step inside. */
     data class Batch(override val step: Int) : Origin {
         override val policy get() = BATCH
     }
 
-    /** An `ultronpro.*` action in web_script. */
+    /** An action in web_script `ultronpro.*`. */
     data class Script(override val step: Int) : Origin {
         override val policy get() = SCRIPT
     }
 
-    /** One step of experience playback (without adjusting the model). */
+    /** Experience replay step (unadjusting the model). */
     data object Replay : Origin {
         override val step = 0
         override val policy get() = REPLAY
     }
 
-    /** Low-level tool call of MCP server; no model, but still must go through the same execution entry. */
+    /** Low-level tool calls on the MCP server; No model is available, but the same execution entry point still must be passed. */
     data class McpTool(override val step: Int) : Origin {
         override val policy get() = MCP_TOOL
     }
 
     companion object {
-        /** The upper limit for script actions on a page: open the URL and wait up to 20 seconds to load, then leave a margin until the page is quiet. */
+        /** Maximum limit for one page script action: open the website and wait at most 20 seconds to load, then leave some space to quiet the page. */
         const val SCRIPT_ACTION_CAP_MS = 40_000L
         /**
-         * The total time limit of an action from other sources: only actions that are stuck and have no time limit. Compared with the tool with the longest time limit (sandbox command timeoutSec, up to 600 seconds,
-         * Wait for the release of the other task App up to 180 seconds) for longer, without cutting them off earlier; the time for asking, taking over, confirming, etc. is not in the action and is not limited to it.
+         * The rest comes from the total time limit of a single action: only the action that gets stuck and doesn't have a time limit. It should be better than the tool with the longest built-in time limit (sandbox command timeoutSec up to 600 seconds,
+         * Waiting for other tasks to release the app for up to 180 seconds) is longer, so don't cut them off prematurely; Follow-up, takeover, confirmation, and other user time are not included in the actions and are not restricted by them.
          */
         const val ACTION_CAP_MS = 11 * 60_000L
 
-        // Only the model will release payments with user consent in one step; the rest of the source stops and returns when the payment is made
+        // Only models can be approved for payment with user consent in a single step; Other sources stop and return payments upon receipt
         private val MODEL = OriginPolicy(
             "model", usesGrant = true, judgeWithoutGate = false, refuseUnresolved = false,
             gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.Caller, routeTargets = true,
@@ -85,13 +85,13 @@ sealed interface Origin {
             gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.WhenChanged, routeTargets = true,
             recordsRefusal = false, refusals = RefusalStyle.Code,
         )
-        // Script is a program on the web page and cannot be replayed as a step in the route
+        // A script is a program on a webpage and cannot be used as a replay step of the route
         private val SCRIPT = OriginPolicy(
             "script", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
             gatedByCaller = false, isolatedReads = true, actionCapMs = SCRIPT_ACTION_CAP_MS, finishOnceStarted = true, frames = Frames.WhenChanged, routeTargets = false,
             recordsRefusal = false, refusals = RefusalStyle.Script,
         )
-        // Relays are in line with model one step: not judged when no level of confirmation is available
+        // Playback matches the model step in one step: no confirmation level is assigned if not assigned to the stage
         private val REPLAY = OriginPolicy(
             "replay", usesGrant = false, judgeWithoutGate = false, refuseUnresolved = true,
             gatedByCaller = true, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.None, routeTargets = true,

@@ -7,34 +7,34 @@ import com.wangzan101.ultronpro.core.proactive.NoticeInbox
 import com.wangzan101.ultronpro.core.proactive.NoticeRecord
 
 /**
- * The application access setup looks like it's a disabled package name.
- * The list is empty and is always available when the "Applicable Access" cannot be read (in line with the mission).
+ * The "App Access" setting looks like this now: [blocked] is the disabled package name.
+ * If "Application Access" cannot be read, the list is counted as empty and released as usual (consistent with the task).
  */
 data class AppGate(val blocked: Set<String>) {
     companion object {
-        /** The same thing that happened in the blog, which was written in the blog, was written in the blog. */
+        /** Come from the portion stored in 'App Access.' */
         fun of(state: AppAccessState) = AppGate(state.blocked)
     }
 }
 
-/** The image of App in the active capacity that is disabled in the Applied Access: do not summarize; after disablement, it is taken off together. Both are on the ProactiveRuntime string. */
+/** What apps disabled in "App Access" look like in proactive capabilities: non-generalizing; After banning, remove all items you have already accepted. All the ProactiveRuntime serial coroutines are upgraded. */
 internal object BlockedApps {
-    /** Whether the notification of this App can be read now (the package name level, before reading the content). */
+    /** Can the app's notifications now be read (package name before reading content?). */
     fun readable(pkg: String, allowed: Set<String>, gate: AppGate): Boolean =
         NoticeFilter.decidePackage(pkg, allowed, gate.blocked) == NoticeDecision.Keep
 
-    /** Whether to accept this notification now (read it again after cleaning and disassembling it). */
+    /** Is this notice accepted now (after cleaning and dismantling, go through it again?). */
     fun admits(r: NoticeRecord, allowed: Set<String>, gate: AppGate): Boolean =
         NoticeFilter.decide(r, allowed, gate.blocked) == NoticeDecision.Keep
 
-    /** This App can now be summed up: checked, not disabled in the "Application Access" and not ULTRON-PRO itself. */
+    /** Can this app now be summarized: checked, not disabled in "App Access", not ULTRON-PRO itself? */
     fun learnEligible(pkg: String, allowed: Set<String>, blocked: Set<String>): Boolean =
         pkg in allowed && pkg !in blocked && !NoticeFilter.isSelf(pkg)
 
     /**
-     * The banned apps have changed ([blocked] is now the entire list): their records are removed from the inbox (judgment results and reminders follow the inbox),
-     * The judgment request being sent is canceled if it belongs to them, the events to be summarized are removed, and the summary request being sent is canceled (press [learnEligible] on the summary side to confirm),
-     * The original text of the notice and the summarized sentences they contain are also removed.
+     * Disabled apps have changed ([blocked] is now the whole version): their records have been removed from the inbox (decisions and reminders follow the inbox),
+     * If the current decision request is theirs, cancel it; remove the events pending induction; cancel the induction request currently being sent (click [learnEligible] on the induction side).
+     * The original notices and summarizing sentences they preserved were also removed.
      */
     fun purge(blocked: Set<String>, inbox: NoticeInbox, triage: TriageRunner, learn: LearnRunner) {
         inbox.removePackages { it !in blocked }
@@ -42,7 +42,7 @@ internal object BlockedApps {
         learn.forgetApps(blocked)
     }
 
-    /** The app access changed ([gate] is now): clean up the disabled one and let the decision re-read it -- first clear it, then the disabled one will not be sent again. */
+    /** "Application Access" has changed ([gate] is the current version): clear the disabled version once ([purge]), then have the judgment re-checked—clear first, then review; the disabled one won't be sent again. */
     fun accessChanged(gate: AppGate, inbox: NoticeInbox, triage: TriageRunner, learn: LearnRunner) {
         purge(gate.blocked, inbox, triage, learn)
         triage.poke()

@@ -79,8 +79,8 @@ internal fun PlanDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onP
 }
 
 /**
- * Hour selection: scroll wheel. Hour format and system settings ([use24Hour] are passed in by the caller via `DateFormat.is24HourFormat`), no additional switches are provided here;
- * AM/PM in the 12-hour format is written in the interface language. Whether to put it before or after the hour is also followed by the language. The order of numbers is fixed from left to right (clock is also written this way in RTL language).
+ * Hour selection: scroll wheel. Hour clock and system settings ([use24Hour] are passed in by the caller by pressing `DateFormat.is24HourFormat`. No additional switches are provided here;
+ * The 12-hour clock AM/PM is written in the interface language. Whether it is placed before or after the hour is also followed by the language. The order of numbers is fixed from left to right (the clock is also written this way in RTL language).
  */
 @Composable
 internal fun PlanTimePickerDialog(
@@ -149,7 +149,7 @@ private fun Colon() {
     Text(":", style = UltronProType.Title, color = UltronProTheme.colors.ink3, modifier = Modifier.padding(horizontal = 6.dp))
 }
 
-/** 48dp per grid: It is both the row height of the scroll wheel and the minimum touch size for clicking a grid. */
+/** 48dp per grid: This is both the row height of the scroll wheel and the minimum touch size for clicking a grid. */
 private val WheelItem = 48.dp
 
 @Composable
@@ -174,7 +174,7 @@ private fun LabelWheel(
     val selected by remember(labels.size, itemPx) {
         derivedStateOf { (scroll.value.toFloat() / itemPx).roundToInt().coerceIn(0, last) }
     }
-    // Let go and suck it to the nearest one
+    // After letting go, it will snap to the nearest grid.
     LaunchedEffect(scroll, itemPx, labels.size) {
         snapshotFlow { scroll.isScrollInProgress }.collect { scrolling ->
             if (!scrolling) {

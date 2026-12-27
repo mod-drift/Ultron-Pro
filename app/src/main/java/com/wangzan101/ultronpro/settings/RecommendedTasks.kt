@@ -16,16 +16,16 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** A recommended task on the home page. Clicking it only fills [prompt] into the input box and does not send it automatically. */
+/** A recommended task on the homepage. Click it to just fill [prompt] into the input box, without sending automatically. */
 data class RecommendedTask(val id: String, val title: String, val prompt: String, val fillIn: Boolean = false)
 
-/** The reason why the save failed. The interface only changes the list after the writing is successful. */
+/** Reasons for saving failure to pass. The interface only changes the list after successful write. */
 enum class RecommendedTaskError { BlankTitle, BlankPrompt, TooLong, TooMany, TooManyFields, SaveFailed, Unreadable }
 
 /**
- * Recommended tasks on the home page. It is the same list as the built-in example: when the file does not exist yet, it is initialized with the content passed in [ensureLoaded].
- * Subsequent additions, deletions and modifications by users are the list itself. The empty list must also be written into the file to avoid adding back the deleted default tasks at the next startup.
- * When the file cannot be read, the original file will not be overwritten, and it must wait until the user explicitly clears it.
+ * Homepage recommended tasks. The same list as the built-in example: initialize once with the content passed in [ensureLoaded] when the file does not exist,
+ * Afterwards, the user's additions, deletions, and modifications are the list itself. Empty lists should also be written to the file to avoid adding deleted default tasks back to the next startup.
+ * If the file cannot be read, do not overwrite the original file; wait for the user to explicitly clear it.
  */
 class RecommendedTaskStore(private val file: File, private val ids: () -> String = { UUID.randomUUID().toString() }) {
     private val _tasks = MutableStateFlow<List<RecommendedTask>>(emptyList())
@@ -35,12 +35,12 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
 
     val tasks: StateFlow<List<RecommendedTask>> = _tasks.asStateFlow()
 
-    /** The existing file cannot be read. No additions, deletions or modifications are allowed at this time to avoid using an empty list to cover up unread content. */
+    /** Existing files cannot be read. At this time, do not add, delete, or modify to avoid using empty lists to cover unread content. */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     /**
-     * Load the list when opening it for the first time: initialize it once with [seed] when the file has not yet been opened. If there is already a list, add the ones that have not been touched by the user.
-     * Examples that have been offline and no longer built in ([retired]) will be deleted; if the title or prompt word has been changed, the one added by yourself will not be affected.
+     * Load list on first opening: initialize once with [seed] before the file is not yet available. When a list already exists, add the untouched ones by the user,
+     * Remove examples that have been taken offline and no longer built ([[retired]); If you have changed the title or prompt, or added it yourself, it will not change.
      */
     @Synchronized
     fun ensureLoaded(retired: () -> List<Pair<String, String>> = { emptyList() }, seed: () -> List<Pair<String, String>>) {
@@ -96,7 +96,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
         return commit(_tasks.value.filterNot { it.id == id })
     }
 
-    /** Sort by the complete ID list seen when dragging starts to avoid losing tasks during concurrent additions and deletions. */
+    /** Sort by the full ID list seen at the start of drag-and-drop to avoid losing tasks during concurrent add/delete. */
     @Synchronized
     fun reorder(ids: List<String>): RecommendedTaskError? {
         guard()?.let { return it }
@@ -107,7 +107,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
         return if (reordered == current) null else commit(reordered)
     }
 
-    /** When the user explicitly does not want old files that cannot be read, replace them with an empty list. */
+    /** When users clearly want to avoid unreadable old files, switch to an empty list. */
     @Synchronized
     fun discardUnreadable(): RecommendedTaskError? {
         if (!_unreadable.value) return null
@@ -164,7 +164,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
                     if (task.fillIn) put("fillIn", true)
                 }
             }).toString()
-            //Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left. If the target already exists, renaming will fail, and then it will be overwritten.
+            // Write temporary files first, then rename them; if you get killed halfway through, you won't leave a single file behind. Renaming if the target already exists will fail, and then overwrite again.
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
             file.isFile
         } catch (_: IOException) {
@@ -192,7 +192,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
 
         private fun text(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-        /** Only remove the leading and trailing whitespace to judge empty; leave the middle spaces and newlines. */
+        /** Only removing the first and last spaces is used to judge empty; Leave the spaces and line breaks in the middle. */
         private fun normalize(title: String, prompt: String): Normalized {
             val t = title.trim()
             val p = prompt.trim()

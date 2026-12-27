@@ -54,7 +54,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.ui.openInBrowser
 
-/** Custom interface type line: four interfaces, one line always folds to the next line. */
+/** The "Interface Type" line for custom interfaces has four types of interfaces; if one line cannot fit, it folds to the next line. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun KindRow(f: AddForm, setKind: (ProviderConfig.Kind) -> Unit) {
@@ -70,7 +70,7 @@ internal fun KindRow(f: AddForm, setKind: (ProviderConfig.Kind) -> Unit) {
     }
 }
 
-/** Account 2KT is to be carried in the Cloudflare address, so fill it in instead of filling in the address. */
+/** Cloudflare's Account ID: The address should include it, so filling it in is not the address. */
 @Composable
 internal fun AccountIdField(f: AddForm, setAccountId: (String) -> Unit) {
     val c = UltronProTheme.colors
@@ -93,7 +93,7 @@ internal fun AccountIdField(f: AddForm, setAccountId: (String) -> Unit) {
     }
 }
 
-/** API Key column: multi-line large box (multiple Keys separated by new lines or commas), show/hide, the following is the recognition result; [keySite] will give this company the link to apply for the Key. */
+/** API Key bar: multi-line large box (multiple key line breaks or commas separated), show/hide, below is the recognition result; [keySite] then provide this company with a link to apply for a key. */
 @Composable
 internal fun ApiKeyField(f: AddForm, setApiKey: (String) -> Unit, topHairline: Boolean, keySite: Boolean = true) {
     val c = UltronProTheme.colors
@@ -177,7 +177,7 @@ internal fun ApiKeyField(f: AddForm, setApiKey: (String) -> Unit, topHairline: B
                 style = UltronProType.Caption, color = c.ok,
             )
         }
-        // Direct link to official Key application page when service provider is identified by address; no undisclosed link
+        // When the service provider is identified by address, provide a direct link to the official Key application page; Recognition is not displayed
         if (keySite) ProviderKeySites.forBaseUrl(f.baseUrl)?.let { url ->
             val context = LocalContext.current
             Text(
@@ -191,8 +191,8 @@ internal fun ApiKeyField(f: AddForm, setApiKey: (String) -> Unit, topHairline: B
 }
 
 /**
- * API Key The sentence below this column: Use the secondary text color when zero width is removed, use the error color for line breaks or other characters that cannot fit into the request header.
- * The same font size as other [FooterNote] on the form.
+ * The sentence below the API Key column: When zero width is removed, use secondary text color; use error color when line breaks or other characters cannot fit into the request header.
+ * Same font size as other [FooterNote] on the form.
  */
 @Composable
 internal fun ApiKeyNoticeNote(notice: ApiKeyText.Notice, tag: String = "setup-key-notice") {
@@ -206,7 +206,7 @@ internal fun ApiKeyNoticeNote(notice: ApiKeyText.Notice, tag: String = "setup-ke
     }
 }
 
-/** The customised address is the official address of the particular home: it is suggested to change to the preset (without stopping) of the home, to say the type of interfaces in question; to change it at a point, Key is kept. */
+/** If you enter the official address of a certain company, it is recommended to use that company's preset (without blocking). If the interface type doesn't match, state it together; Tap once to switch over, keep the key. */
 @Composable
 internal fun PresetSuggestion(f: AddForm, label: String, onUse: () -> Unit) {
     val c = UltronProTheme.colors

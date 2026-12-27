@@ -14,13 +14,13 @@ import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
 /**
- * The target of a call for the execution entrance (irreversible judgment, operation record, route): which screen to judge, what coordinates @vN is changed to, what is the port number,
- * The target element and anchor point before writing operation. All are viewed according to the screen reading status ([session]) of the screen to which the call belongs; read-only, no action is performed.
+ * The target of a call to the execution entry point (irreversible determination, run log, route): which screen judgment is used, @vN which coordinate to replace, what port number is,
+ * Target element and anchor point before write operation. All are viewed according to the screen reading status of the screen to which it is called ([session]); Read-only, no action is performed.
  */
 internal class GateView {
     fun snapshotFor(session: ScreenSession, args: JsonObject): ScreenSnapshot? {
         val id = args.argStr("snapshotId")
-        // The number of the old screen is still the latest one: the action falls on the new one, and the new one is the same (same number, snapshotId by model)
+        // The old screen's number remains on the latest screen: if the action falls on the latest screen, it is judged as the latest screen (same number, snapshotId as given by the model).
         val ref = args.argStr("ref")
         val stabilizer = session.stabilizer
         if (stabilizer != null && id != null && ref != null && !LOCATED_REF.matches(ref)) {
@@ -41,9 +41,9 @@ internal class GateView {
     }
 
     /**
-     * When clicking @vN, change it to its registered coordinates, together with what you are looking for (target), the original text (text), and the word seen by the visual model (seen), and click on the coordinates to judge;
-     * When typing and clearing @vN, it is also changed to coordinates, and the other parameters (carriage enter) remain unchanged.
-     * The rest will be returned as is (unknown @vN will be ref_expired when executed and will not be clicked).
+     * When clicking @vN, switch to the coordinates it registers, including what you are looking for (target), original text (text), and the word seen by the visual model (seen), and click by coordinates to judge;
+     * When typing or clearing @vN, also switch to coordinates, and keep the rest of the parameters (press Enter).
+     * Everything else returns as is (unfamiliar @vN will be ref_expired when executed and will not be clicked).
      */
     fun gateArgs(session: ScreenSession, verb: Verb?, args: JsonObject): JsonObject {
         val ref = locatedRef(verb, args) ?: return args
@@ -59,8 +59,8 @@ internal class GateView {
     }
 
     /**
-     * Registered @vN, or click on the coordinates with target after viewing describe (those without target will be returned by parameter verification).
-     * This type of click is done by the division of labor between the large and small models and the main model (see [com.wangzan101.ultronpro.core.action.ConfirmDecision.mayBeIrreversible]).
+     * Registered @vN, or after seeing describe, click coordinates with target (those without target will be reverted by parameter validation).
+     * These clicks are handled by the large and small models and then the master model (see [com.wangzan101.ultronpro.core.action.ConfirmDecision.mayBeIrreversible]).
      */
     fun visionSourced(session: ScreenSession, verb: Verb?, args: JsonObject): Boolean {
         if (verb != Verb.Tap) return false
@@ -75,7 +75,7 @@ internal class GateView {
         return session.locatedInfo[ref.first]?.seen?.takeIf { it.isNotBlank() }
     }
 
-    /** Click, type and clear to accept @vN. */
+    /** Tap, type at one point, clear the accept @vN. */
     private fun locatedRef(verb: Verb?, args: JsonObject): Pair<String, String>? {
         if (verb != Verb.Tap && verb != Verb.TypeText && verb != Verb.ClearText) return null
         val ref = args.argStr("ref")?.takeIf(LOCATED_REF::matches) ?: return null
@@ -83,14 +83,14 @@ internal class GateView {
         return ref to sid
     }
 
-    /** The route uses: the target element, anchor point and that screen fetched from the current read screen before the write operation is executed. */
+    /** Route usage: writes the target element, anchor point, and screen retrieved from the current reading screen before execution. */
     class Capture(val target: Selector?, val before: Anchors, val snapshot: ScreenSnapshot?)
     var capture: Capture? = null
 
     fun anchorsAfter(after: ScreenSnapshot): Anchors? = capture?.let { RouteAnchors.after(it.snapshot, after) }
 
     fun captureTarget(session: ScreenSession, verb: Verb, o: JsonObject): Capture {
-        // @vN Recognize according to the registered coordinates
+        // @vN Identification according to registered coordinates
         val checked = gateArgs(session, verb, o)
         val ref = checked.argStr("ref")
         val own = snapshotFor(session, checked)
@@ -104,7 +104,7 @@ internal class GateView {
         val el = when {
             ref != null -> own?.elements?.firstOrNull { it.ref == ref }
             verb == Verb.Tap && x != null && y != null -> s?.let { RouteAnchors.elementAt(it, x, y) }
-            // Enter, empty the focus input box
+            // Input and clearing are applied to input boxes with focus
             verb == Verb.TypeText || verb == Verb.ClearText -> s?.elements?.firstOrNull { it.focused && it.editable }
             else -> null
         }

@@ -50,10 +50,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** Filter by archive status when searching: [All] all (archived ones are marked), [Active] only see unarchived, [Archived] only see archived. */
+/** Filter by archive status during search: [All] All (archived marked with mark), [[Active] Only unarchived, [Archived] Only archived. */
 enum class SearchArchiveFilter { All, Active, Archived }
 
-/** Sidebar search results: The title and hit fragment have been changed to the way the row is to be displayed; [searching] is true when the search is not completed. */
+/** Sidebar search results: Titles and hit fragments have been replaced with the lines to be displayed; If you haven't finished searching, [searching] is true. */
 data class DrawerSearch(
     val hits: List<DrawerConversation>,
     val searching: Boolean,
@@ -61,8 +61,8 @@ data class DrawerSearch(
 )
 
 /**
- * Search box at the bottom of the sidebar: the icon, input box and clear button are placed in a 50-high capsule; the background color (glass or light gray) is given by the [modifier] outside.
- * Focus changes are given to [onFocusChange]: The sidebar at focus is searched, and "search" is on the keyboard. Press pressure to [interactionSource], and then press it outside and shrink it.
+ * Search box at the bottom of the sidebar: a 50-cm high capsule holds icons, input boxes, and a clear button; The base color (glass or light gray) is given by the exterior [modifier].
+ * Focus changes are assigned to [onFocusChange]: When focused, the sidebar enters search, and the keyboard is labeled "Search." Press and hand over to [interactionSource], and use the outer part to press and shrink a bit.
  */
 @Composable
 internal fun DrawerSearchField(
@@ -81,9 +81,9 @@ internal fun DrawerSearchField(
         modifier
             .height(DrawerBottomHeight)
             .keepsKeyboard()
-            // Enter box anywhere (in icons, blanks) in the microscope
+            // Click anywhere in the capsule (icon, blank) into the input box
             .clickable(interactionSource = source, indication = null) { requester.requestFocus() }
-            // Search box starts with 12: Magnifying glass falls in the icon bar and hint falls in the second line
+            // Search box from 12: magnifying glass falls on the icon column, prompt text on the second line
             .padding(start = DrawerRowInner, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DrawerIconGap),
@@ -118,7 +118,7 @@ internal fun DrawerSearchField(
     }
 }
 
-/** The three paragraphs below the search box filtered by archive status; only displayed when there are search terms. */
+/** Three paragraphs filtered by archive status below the search box; Only displayed when search terms exist. */
 @Composable
 internal fun SearchArchiveFilterRow(selected: SearchArchiveFilter, onSelect: (SearchArchiveFilter) -> Unit) {
     SegmentedControl(
@@ -134,7 +134,7 @@ internal fun SearchArchiveFilterRow(selected: SearchArchiveFilter, onSelect: (Se
     )
 }
 
-/** A line of prompts in the search results: Searching, too many results, only the first few are displayed. */
+/** A line in the search results hints: 'In the search, there are too many results, only the first few items are displayed.' */
 @Composable
 internal fun SearchHint(text: String) {
     Text(
@@ -143,7 +143,7 @@ internal fun SearchHint(text: String) {
     )
 }
 
-/** Not a single conversation was found: state clearly where you searched so that no one thinks the function is broken. */
+/** Not a single conversation was found: clearly state where you searched, so people don't think it's a broken function. */
 @Composable
 internal fun SearchEmpty(query: String) {
     val c = UltronProTheme.colors
@@ -164,7 +164,7 @@ internal fun SearchEmpty(query: String) {
     }
 }
 
-/** Mark the part of [text] that appears in [terms] as an accent color; if there is no hit, return it as is. */
+/** Highlight the parts of [text] that appear in [terms]; Returns as is if no hit. */
 internal fun highlighted(text: String, terms: List<String>, color: Color): AnnotatedString {
     val ranges = matchRanges(text, terms)
     if (ranges.isEmpty()) return AnnotatedString(text)
@@ -174,7 +174,7 @@ internal fun highlighted(text: String, terms: List<String>, color: Color): Annot
     }
 }
 
-/** All locations (without case-sensitive) in [text], overlap or interconnect. */
+/** [terms] Merge all positions (case-insensitive) in [text] that overlap or join. */
 internal fun matchRanges(text: String, terms: List<String>): List<IntRange> {
     if (text.isEmpty() || terms.isEmpty()) return emptyList()
     val found = ArrayList<IntRange>()

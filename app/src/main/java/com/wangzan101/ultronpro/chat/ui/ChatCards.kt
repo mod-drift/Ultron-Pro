@@ -61,8 +61,8 @@ import com.wangzan101.ultronpro.settings.ui.StatusCopy
 import com.wangzan101.ultronpro.ui.MarkdownText
 
 /**
- * Which task does the button on the cards that require you to take action (take over, agree once, pause) fall on: Use [of] for your own questions and answers on the chat page,
- * The thing you are doing (according to its number) is given by the question card of the main chat. Clicking it will only affect that thing.
+ * Which task does the button on the cards that require you to take action (take over, agree once, pause) fall on? Use [of] for your own questions and answers on the chat page,
+ * The current task (by number) is given by the main chat question card, and the click only applies to that item.
  */
 internal class NeedOps(
     val cancel: () -> Unit, val resume: () -> Unit, val takeOver: () -> Unit, val handBack: () -> Unit,
@@ -75,7 +75,7 @@ internal class NeedOps(
     }
 }
 
-/** Take over, agree once, and pause these three cards; [title] will override the default title (the name of the matter on the question card of the main chat). The remaining states are not drawn. */
+/** The three cards of take over, agree once, and pause; [title] are given to overwrite the default title (the name of the matter on the question card of the main chat). The remaining states are not drawn. */
 @Composable
 internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: NeedOps, title: String? = null) {
     when (status) {
@@ -84,7 +84,7 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
             val heading = title ?: if (label != null) stringResource(R.string.takeover_title_reason, stringResource(label)) else stringResource(R.string.takeover_title)
             val handedOver = stage == Takeover.Stage.HandedOver
             val text = if (handedOver) stringResource(R.string.takeover_handed_over_hint) else status.message
-            //The payment product, amount, and address are in separate lines: this card is the confirmation before payment.
+            // The paid product, amount, and address are in separate lines: this card is the confirmation before payment.
             val body = listOfNotNull(text, StatusCopy.paymentLines(status.item, status.amount, status.address)).joinToString("\n")
             NeedCard(heading, body, footer = { TextLink(stringResource(R.string.action_cancel_task), ops.cancel) }) {
                 if (handedOver) {
@@ -96,7 +96,7 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
                 }
             }
         }
-        // The only way to spend money is to agree to this; the rest of the mission agrees with the same people
+        // The operation of spending money can only be agreed to once at a time; the rest ([ExchangeStatus.NeedsConfirmation.taskWide]) can also be agreed to by the same type in this task.
         is ExchangeStatus.NeedsConfirmation -> NeedCard(status.title, status.body + "\n" + ConfirmationCopy.NOTE) {
             CardButton(stringResource(R.string.chat_refuse), onClick = { ops.decline(status.key) })
             if (status.taskWide) CardButton(stringResource(R.string.confirm_allow_task), onClick = { ops.approveForTask(status.key) })
@@ -121,16 +121,16 @@ fun takeoverReasonLabel(reason: String): Int? = when (reason) {
 }
 
 /**
- * The reply after completing a round of tasks that can be started directly (the same kind of gray block as the reply at the front desk, no head and tail buttons, short text width): The answer is when it is completed,
- * Failure is the reason, stopping is the explanation (a line of small print while still writing). Don’t draw when you are doing it: the progress and things you need to deal with are all in the task card ([TaskCard]).
+ * The reply after completing a round of tasks that can be started directly (the same gray block as the reply at the front desk, no head and tail buttons, short text width): The answer is when it is completed,
+ * Failure is the reason, stopping is the explanation (a line of fine print while still writing). Don’t draw when you are doing it: the progress and things you need to deal with are all in the task card ([TaskCard]).
  * Long press the entire answer to pop up the menu; only the words of the answer are copied and quoted.
  */
 @Composable
 internal fun TurnReply(
     status: ExchangeStatus,
-    /** This item is used in the long press menu of answers (see [MessageArea]). */
+    /** The answer's long press menu is used for this (see [MessageArea]). */
     key: String,
-    /** The /workspace reference card in the answer clicks to open the workspace of this conversation. */
+    /** The /workspace reference card in the reply opens the workspace where you want to go to this conversation. */
     conversationId: String?,
 ) {
     val text = when (status) {
@@ -170,7 +170,7 @@ internal fun TurnReply(
     }
 }
 
-/** Audio generated in this round: name/beginning of manuscript, duration, play/stop; click the entire card to play, and then click to stop. */
+/** Audio generated in this round: name/script beginning, duration, play/stop; Tap Play on the entire card, then tap Stop. */
 @Composable
 internal fun GeneratedAudioCards(audios: List<com.wangzan101.ultronpro.core.agent.GeneratedAudio>, vm: ChatViewModel, owner: String? = null) {
     val playback by vm.voice.collectAsState()
@@ -205,7 +205,7 @@ internal fun GeneratedAudioCards(audios: List<com.wangzan101.ultronpro.core.agen
     }
 }
 
-/** Video generated in this round: first frame cover, duration, click to open the system player. The file is in the workspace of the conversation [owner] (null is the current conversation). */
+/** The generated video in this round: first frame cover, duration, and opening the system player. The file is in the workspace of the [owner] dialog (null means the current conversation). */
 @Composable
 internal fun GeneratedVideoCards(videos: List<com.wangzan101.ultronpro.core.agent.GeneratedVideo>, vm: ChatViewModel, owner: String? = null) {
     val c = UltronProTheme.colors
@@ -251,14 +251,14 @@ private fun secondsLabel(ms: Long): String {
     return "%d:%02d".format(total / 60, total % 60)
 }
 
-/** After the final state, the old scene has been released: both buttons start a new run, the only difference is whether the confirmed progress in the summary is used. */
+/** After the final state, the old site is released: both buttons are reactivated, the only difference is whether to continue using the confirmed progress from the summary. */
 
-/** When it is true, [NeedCard] is drawn in the task card: it no longer comes with a white card, but is changed to a light orange background (that is what I am asking about in [deskTaskCards]). */
+/** When true, [NeedCard] is drawn in the mission card: no longer comes with a white card, but instead uses a light orange background (the matter in [deskTaskCards] is the one asking yourself). */
 internal val LocalNeedInline = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
- * "You need" card (to handle, ask, confirm, pause, lock and block): white card, title of the previous orange dot, as explained below;
- * [options] is a list of clickable answers; the buttons are side by side, with the secondary one on the left (light color) and the primary one on the right (blue); [footer] is at the bottom.
+ * "Need You" card (want you to handle, ask, confirm, pause, lock screen, be stopped): white card, orange dot before the title, explanation below;
+ * [options] is a list of dotable answers; Buttons are side by side, secondary ones on the left (light color), main ones on the right (blue); [footer] At the very bottom.
  */
 @Composable
 internal fun NeedCard(
@@ -308,7 +308,7 @@ internal fun TextLink(text: String, onClick: () -> Unit) {
     Text(text, Modifier.clip(UltronProShapes.Pill).clickable(onClick = onClick).padding(4.dp), style = UltronProType.Caption, color = UltronProTheme.colors.ink3)
 }
 
-/** The files assigned to the user by the task: small cards, names, sizes, are stored in the rewriting storage location of the mobile phone; click on the ones that can be viewed and open them in the App ([FileViewer]), and the rest are handed over to the App that can open them in the system. */
+/** Files assigned to the user: small card, name, size, saved in the phone's rewrite storage area; Click to open the available ones in the app ([FileViewer]]), and leave the rest to the app that can open them. */
 @Composable
 internal fun FileCards(files: List<SharedFile>) {
     val context = LocalContext.current
@@ -328,7 +328,7 @@ internal fun FileCards(files: List<SharedFile>) {
                 Column(Modifier.weight(1f)) {
                     Text(f.name, style = FileName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        // Only size written in the conversation (not on the phone)
+                        // For the conversation (not saved to the phone), only the size is recorded
                         listOf(ChatViewModel.sizeLabel(f.size), f.savedAs.substringBeforeLast('/', "")).filter { it.isNotEmpty() }.joinToString(" · "),
                         style = FileMeta, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -341,4 +341,4 @@ internal fun FileCards(files: List<SharedFile>) {
 
 private fun openShared(context: Context, f: SharedFile) = FileViewer.open(context, Uri.parse(f.uri), f.name)
 
-// ---------- Input field ----------
+// ---------- Input Bar ----------

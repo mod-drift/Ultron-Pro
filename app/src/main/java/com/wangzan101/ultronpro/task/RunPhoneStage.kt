@@ -56,37 +56,37 @@ import com.wangzan101.ultronpro.task.TaskRun.Companion.NO_PHONE_HELPER_USB
 import com.wangzan101.ultronpro.task.TaskRun.Companion.NO_PHONE_HELPER_SHIZUKU
 import com.wangzan101.ultronpro.task.TaskRun.Companion.TAG
 
-// Run assembly: connect mobile phones, prepare mobile phone ports, lock screens
+// Run the assembly: connect the mobile phone, prepare the mobile phone port, and lock the screen level
 internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var watcher by a::watcher
     var afterTask by a::afterTask
     var accessGuard by a::accessGuard
     val appAccess = (service.application as UltronProApp).appAccess
     val metrics = phoneRuntime.mainScreenMetrics()
-    // The rhythms that are operated in App (sets the › cell phone operation › operational rhythm, uncovered KK1KT follows the entire world; assesses, authentics accept the hooks over,
-    // No application coverage when a hook is slotted - evaluation is required to determine)
+    // The rhythm of operation in the App (Settings › Mobile Operation › Operation Rhythm), apps that are not covered follow the overall situation; evaluation and real machine acceptance are covered by hooks.
+    // When the hook is set to a gear, pressing the application coverage does not participate - the evaluation requires confirmation)
     val hooked = env.evalHooks.operatingPace
     val pace = AppPacePlan(hooked ?: FeatureFlags.get(service).operatingPace(), if (hooked == null) FeatureFlags.get(service).appPaceOverrides() else emptyMap())
-    // Whether the assistant is connected; used as a link before not getting on the phone (web, sandbox steps do not look at it)
+    // Whether the assistant is connected; it is considered connected until it is connected to the phone (do not look at it in the web page and sandbox steps)
     val shellUp = MutableStateFlow(true)
     val states = DeviceStateWatcher(service) { id -> phone?.shell?.topTaskId(id) ?: -1 }.also { watcher = it }
 
     val phoneScreen = LazyPhoneScreen(metrics.widthPixels, metrics.heightPixels,
         listApps = { withContext(Dispatchers.IO) { launchableApps(service.packageManager, service.packageName) } },
-        // The other user, App, asked the in-house assistant: the assistant was connected, not for him
+        // Another user's App needs to ask the built-in assistant: the assistant will only ask if it is already connected, and will not be connected for it.
         appCopies = {
             phoneServices.hub.shell.value?.let { s ->
                 withContext(Dispatchers.IO) { runCatching { AppCopyReader.read(s, launchableApps(service.packageManager, service.packageName)) }.getOrNull() }
             }.orEmpty()
         },
-        // The audio, pictures and video sharing files are always handed over to AndroidScreen, which is directly shared here and is not available for the search
+        // Shared files of audio, pictures, and videos will always be handed over to AndroidScreen (see connectPhone). You can directly report the sharing here without checking the ability to connect the phone.
         canShareAudio = true,
         canShareImage = true,
         canShareVideo = true,
         calendarBulkWriter = { events ->
             withContext(Dispatchers.IO) { CalendarBulkWriter.insert(service, events) }
         },
-        // Volume, media keys to system audio service: effective whole machine, without opening App
+        // The volume and media keys are handed over to the system audio service: it takes effect on the whole machine without opening the app first.
         deviceKey = com.wangzan101.ultronpro.cap.phone.DeviceKeys(service)::press,
     ) { connectPhone(a, appAccess, metrics, pace, shellUp, states) }
     val accessedPhone = com.wangzan101.ultronpro.core.screen.uistate.AppAccessScreenPort(
@@ -100,9 +100,9 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
 }
 
 /**
- * Take a mobile phone seat before picking up the phone for the first time (the seat will be reserved until the end of the task and will be released by [TaskCenter] at the end).
- * The first one, "Wait for the conversation" to be finished, and then the one before the first one, before you take it back.
- * If you wait, it may be sent out after you get it (first come, first wait, and seat reservation), so only put it back when the status is still the same as the one you sent.
+ * Take a mobile phone seat before picking up the phone for the first time (the seat will be kept until the end of the task, and will be released at the end of [TaskCenter]).
+ * When there is no seat, stop at "Waiting for "conversation" to use up the phone", click to jump to the conversation occupying the first seat; after taking it, put back the sentence before "waiting".
+ * If you wait, you may not send it out until after you get it (first come, first wait, and grab a seat), so you only put it back when the status is still the sentence you sent.
  */
 private suspend fun TaskRun.takePhoneSeat() {
     val before = runState._state.value
@@ -114,11 +114,11 @@ private suspend fun TaskRun.takePhoneSeat() {
         waiting = held
         publish(held)
     }
-    // Canceled, suspended and not released: end or suspend self-discharge
+    // Will not be put back when interrupted by cancellation or pause: ending or pausing will send status
     if (waiting != null && runState._state.value == waiting) publish(before)
 }
 
-/** Connect the phone: Connect the built-in assistant, wait for accessibility, and prepare the virtual screen (built until the first launch_app); if anything is missing, phone_unavailable will be reported. */
+/** Connect the phone: Connect the built-in assistant, wait for accessibility, and prepare the virtual screen (built until the first launch_app); if anything is missing, it will report phone_unavailable. */
 internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.ultronpro.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): AndroidScreen {
     var connection by a::connection
     var mute by a::mute
@@ -127,14 +127,14 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     var dispatcher by a::dispatcher
     val resources = a.resources
     val side = a.side
-    // The version requires mobile phone operations only; the old system can still talk, use web pages and sandboxes, and should not be directed to pairing unsupported assistants.
+    // The version requirement is for mobile operation only; old systems can still chat, use web pages and sandboxes, and should not be directed to pair with unsupported assistants.
     if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
     takePhoneSeat()
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
     val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
         ?: run {
             phoneServices.setupPrompt.request(conversationId, runState.runId.value)
-            // The only help that was ordered by USB stopped: they were supposed to run the order again, and they didn't let anyone go to the wireless debugging
+            // The assistant that was started using only USB commands stopped: tell the truth and run the command again, and prevent people from looking for wireless debugging
             throw PhoneUnavailable(
                 when (phoneServices.shellControl.restart) {
                     HelperRestart.UsbCommand, HelperRestart.LocalPort -> NO_PHONE_HELPER_USB
@@ -143,11 +143,11 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
                 },
             )
         }
-    // The service card was "open but not running" and was being automatically restarted for a while, fixed and then done, and dropped the usual reporting of errors
+    // The service is stuck at "open but not running" and is automatically restarting. Wait for a while, fix it and continue working on it. Give up and report the error as usual.
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
-    // Only a mobile phone mission follows the life of shell: no, no, no, no, no, no, no, no, no, no, no, no, no, no
+    // Only the tasks of using the mobile phone will depend on the life and death of the shell: the shell is gone, and the virtual screen is gone together with the App on it.
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
         val running = loop
@@ -162,7 +162,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         } catch (e: Exception) {
             if (e is CancellationException || e !is IllegalStateException && e !is RemoteException) throw e
             if (!service.otherRunHasDisplay(this@connectPhone)) throw e
-            // The shell cannot build a second screen: this task is in the back, and then the screens of the other tasks are released
+            // The shell cannot build a second screen: this task is queued at the back, wait until all the screens for other tasks are released before building it again
             publish(TaskState.Held(GateReason.queued(WAITING_DISPLAY)))
             while (service.otherRunHasDisplay(this@connectPhone)) delay(DISPLAY_RETRY_MS)
             create()
@@ -201,7 +201,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     }
     val audio = recovery.audioMute(shell, key).also { mute = it }
     val muter = phoneRuntime.appMuter(shell, audio)
-    // The name in the register: the one in the other user, which is separate from the one that was originally; the job is still in use, asking for help
+    // Occupy the name in the registration: the share in another user is occupied separately, and the original share is not blocking each other; if the occupied task still uses it, ask the built-in assistant
     fun claimKey(pkg: String, user: Int?) = if (user == null) pkg else "$pkg@$user"
     fun stillUsed(pkg: String, user: Int?): () -> Boolean = {
         runCatching { if (user == null) shell.displayOfPackage(pkg) else shell.displayOfPackageInUser(pkg, user) }.getOrDefault(-1) >= 0
@@ -212,15 +212,15 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         reserve = { pkg -> service.reservePackage(pkg, key, stillUsed(pkg, null)) },
         reserveCopy = { pkg, user -> service.reservePackage(claimKey(pkg, user), key, stillUsed(pkg, user)) },
         appFree = { pkg, user -> service.packageFree(claimKey(pkg, user), key, stillUsed(pkg, user)) },
-        // Models wait: the interface says "when another mission is run out of a App" (which is still working, not you) and then put it back
+        // The model needs to wait: When waiting, the interface says "Waiting for another task to finish using an app" (it is still working, it does not need you to deal with it), and after waiting, put back the original sentence
         awaitApp = { pkg, user, timeoutMs, free ->
             phoneRuntime.waitingForApp(ConfirmationNotifier.appLabel(service, pkg)) { service.awaitPackage(claimKey(pkg, user), key, timeoutMs, free) }
         },
         clipSaved = { original, ours -> recovery.saveClip(original, ours) },
         handedOver = { handoverRef?.handedOver == true },
-        // Type a paragraph out; limit the slow-srowning of App (set like a human / overlay) play more slowly
+        // Type one paragraph at a time; Apps that limit browsing speed (like People/Overlay in settings) will type more slowly.
         typing = { pkg -> pace.of(pkg).typing() },
-        // It's quiet before startup, and it's quiet for seconds; it's rejected and it's back
+        // Quiet before starting, and there will be no sound for the first few seconds; restore if startup is refused.
         onBeforeOpen = muter::beforeOpen,
         notOpened = muter::notOpened,
         appAccess = appAccess,
@@ -234,14 +234,14 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     return screen
 }
 
-    // Move back to the window behind the virtual screen, Agent, and read it later
+    // After moving back to the virtual screen, wait for the window to appear, and the Agent will read the screen next.
     internal suspend fun TaskRun.moveTask(taskId: Int, to: Int): Boolean {
         val p = phone ?: return false
         val moved = withContext(Dispatchers.IO) { runCatching { p.shell.moveTask(taskId, to) }.getOrDefault(false) }
         if (moved && to == p.display.current?.displayId) p.screen.awaitContent()
         return moved
     }
-    // The App that was moved back was originally on the virtual screen, and the screen must have been built; there's nothing to move back without it
+    // The app to be moved back was originally on the virtual screen, and the screen must have been built; without a screen, there is nothing to move back.
     internal suspend fun TaskRun.moveBackToAgent(taskId: Int): Boolean {
         val id = phone?.display?.current?.displayId ?: return false
         return moveTask(taskId, id)
@@ -270,9 +270,9 @@ internal suspend fun TaskRun.moveBackTarget(ph: RunPhone, fromMainOnly: Boolean 
 }
 
 /**
- * The sentence that failed to unlock the device pointed to "cell phone operation, twilight screen, unlocking locks." The automatic unlocking of the diversion has been suspended ([paused]: no sign of input, no sign of a computer entry)
- * The recovery method is replaced by a "possible error" position (the switch and the proof look normal, only to re-store the document)
- * The placeholder that falls is the first failure (unlock_failed / input_failed, etc.), attempt_blocked is only blocked every time thereafter.
+ * The sentence shown to the user when unlocking fails points to "Phone Operations › Turn on the screen and unlock". The automatic unlocking of this branch has been suspended ([paused]: it was not unlocked after entering the credentials.
+ * Add a recovery method when there is a "possible input error" placeholder) - the switch and credentials look normal, and they can only be restored by re-saving the credentials. Determine based on the stored placeholder, without looking at the status code:
+ * The one that drops the placeholder is the first failure (unlock_failed / input_failed, etc.), and the attempt_blocked is only blocked every time after that.
  */
 internal fun unlockFailureLine(paused: Boolean): String =
     tr(R.string.device_local_unlock_failed) + if (paused) " " + tr(R.string.device_local_unlock_paused) else ""
@@ -281,21 +281,21 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as UltronProApp
-    // The "lightscreen and unlock" switch is a source (referred every time) and the channel mission has to recognize the person as bound.
+    // "Screen on and unlock" is a switch that controls all sources (the judgment is rechecked every time); the platform task also requires the platform to recognize the bound person.
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
         unlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
-    // The one on the machine, the one on the machine; the remote source, the one that failed, was not connected
+    // The local task (interface/timing) uses the local placeholder; the remote source uses the remote placeholder, and one failure will not lead to each other.
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
         app.deviceAccess.settings.enabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,
         refreshLocked = states::refresh,
-        // Nobody's waiting for it to go "go on," and this is suspended until the maximum
+        // No one is waiting for it to click "Continue" to run. This pause can wait until the upper limit (see TaskGate.resumeTimeoutFor)
         resumeTimeoutMs = TaskGate.resumeTimeoutFor(provenance.attendance),
         unattendedUnlock = unlockAuthorized?.let { authorized ->
             {
-                // The whole movement of the barrier-free, the guard's notice of departure is locked back; neither of them has the obligation to "lock back" or unlock it.
-                // Accessibility services may be disconnected after a night out or automatically repaired: the same side waits for cell phones to be switched off, and the locks will not be unlocked
+                // The global action of locking back is unobstructed, and the notification of guarding is gone; if neither is present, the obligation to "lock back" will not be fulfilled and the unlock will not be performed.
+                // After turning off the screen overnight, the accessibility service may be disconnecting and reconnecting or automatically repairing: the same bounded wait as when picking up the phone, and it will not unlock until it waits.
                 if (AccessibilityRepair.awaitService(ScreenAccessibility.instance,
                         phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS) == null) {
                     states.refresh()
@@ -309,14 +309,14 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                         if (unlockWasLocal) app.deviceAccess.access.unlockLocal(authorized)
                         else app.deviceAccess.access.unlock(authorized)
                     } catch (e: CancellationException) {
-                        // The system may still complete the injected input after cancellation: change the resident warning and remind users to check the lock screen
+                        // After cancellation, the system may still complete the injected input: change the permanent warning to remind the user to check the lock screen
                         service.notifyRelockFailed()
                         throw e
                     } catch (e: Exception) {
                         service.notifyRelockFailed()
                         throw e
                     }
-                    // It's a real unlocking obligation; it's not locked, it's a dead guard
+                    // Only when it is really unlocked will the lockback obligation be mounted; if it is not locked (the user is using it), remove the newly mounted guard.
                     if (result.performedUnlock) service.noteTaskUnlock() else service.clearUnlockGuardIfSafe()
                     states.refresh()
                     Log.i(TAG, "${provenance.origin} unlock finished: ${result.status}")
@@ -324,20 +324,20 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                 }
             }
         },
-        // Locally authorized missions fail to kill when they are unlocked: turn to wait for the user to unlock them manually
+        // If the task of local authorization (authorization stored on the local machine) fails to be unlocked, it will not be killed: it will wait for the user to manually unlock it.
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
         unlockFailureMessage = { status ->
-            // Interface tasks are only diverted from one machine; timing tasks are diverted from the actual process; channels and computer missions are diverted from another remote location
+            // Interface tasks are only distributed locally; scheduled tasks are distributed according to the actual situation this time; channel and computer tasks are distributed remotely.
             val local = provenance.origin == RunOrigin.Ui || unlockWasLocal
             val config = app.deviceAccess.settings.config.value
             when {
-                // Keys rejected by the system: not on switch or on the basis of a certificate, the switch in the developer option by name of the manufacturer (space removed, no pause)
+                // The key is rejected by the system: it is not a matter of switches or credentials. Press the switch named by the manufacturer in the developer options (the placeholder has been removed and there is no pause)
                 status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
                 else -> unlockFailureLine(paused = if (local) config.localBlocked else config.blocked)
             }
         },
-        // Opens the "Class screen on virtual screen": the screen is unstoppable, only reads and writes on the screen, and understands the lock
+        // "Do it on the virtual screen when the screen is locked" is turned on: the lock screen does not block any sources, only reads and writes on the hidden virtual screen, and does not physically unlock it.
         allowVirtualDisplayWhileLocked = {
             app.deviceAccess.settings.config.value.virtualDisplayWhileLocked
         },

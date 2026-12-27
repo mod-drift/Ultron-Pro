@@ -1,17 +1,17 @@
 package com.wangzan101.ultronpro.core.run.record
 
 /**
- * How much token is used in a conversation, calculated by the run-out of each round, with the same calibre as the line on the "view process" top
- * ([RunMetrics.tokens]: The input and output reported each time by the main loop).
+ * How many tokens are used in each round of a conversation, calculated by the summary of each round's operation ([RunMetrics]), the caliber matches the line at the top of the "View Process"
+ * ([RunMetrics.tokens]: the input plus output of each reply report in the main loop).
  *
- * [missing] is an incomplete round: the summary has not been written yet and is so old that it has been cleared (only the most recent [RunMetricsStore.DEFAULT_KEEP] copy remains),
- * The response service, if any, does not report; the interface is written at least, and is not estimated.
+ * [missing] refers to rounds that weren't fully counted: summary not yet written, so old it was cleared out (only keeping the most recent [RunMetricsStore.DEFAULT_KEEP]),
+ * Or the reply service provider did not report usage; At this point, the interface says "at least" and does not estimate.
  */
 data class ConversationTokens(val tokens: Long, val turns: Int, val missing: Int) {
     val partial: Boolean get() = missing > 0
 
     companion object {
-        /** token; no summary, or one, all 0, null, not "0 Token". */
+        /** One round of tokens; If there is no summary or none reported (all 0s), it is null, and the interface does not display "0 Token." */
         fun turn(m: RunMetrics?, includeSideCalls: Boolean = false): Long? {
             m ?: return null
             val input = m.allInputTokens
@@ -20,7 +20,7 @@ data class ConversationTokens(val tokens: Long, val turns: Int, val missing: Int
             return tokens.takeIf { it > 0 }
         }
 
-        /** [runIds] are the rounds that have ended in this dialogue (the same one is only counted once); when there is no number, it is null and the interface is not displayed. */
+        /** [runIds] refers to the rounds in this dialogue that have already ended (each one counts only once); If there is no number, it is null and the interface does not display. */
         fun of(runIds: List<String>, metrics: Map<String, RunMetrics>): ConversationTokens? {
             val ids = runIds.distinct()
             var sum = 0L

@@ -8,23 +8,23 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
-/** The route through which the computer delivers the task to the mobile phone. */
+/** Which path does the computer take to hand over tasks to the phone? */
 enum class RemoteTransport { Usb, Network, Relay }
 
-/** One of the remote task records: when, which way, where it came from, and what to do; [taskId] is used to retrieve the record of this run. */
+/** A note in the remote mission log: when, which route, where to come from, and what to do; [taskId] Used to retrieve records from this run. */
 @Serializable
 data class RemoteTaskLogEntry(
     val atMs: Long,
     val transport: RemoteTransport,
-    /** The LAN / private group network is the counterpart to IP; the gateway is the caller (possibly empty); and USB is empty. */
+    /** LAN/private networking is the other party's IP; The gateway is the caller seen by the gateway (possibly empty); USB is empty. */
     val source: String,
     val summary: String,
     val taskId: String,
 )
 
 /**
- * Remote task record (#241, #315): The computer records one task every time it opens a task on the mobile phone, only the most recent [max] entries are kept. It is just a record for people to see, and does not block any requests.
- * The target text is truncated by [Redactor], and no string in the shape of a key is left like the running record.
+ * Remote Task Records (#241, #315): Each time the computer opens a task on the phone, only the most recent [max] entries are recorded. It's just a record for people to see, and no requests are hindered.
+ * The target text is truncated after [Redactor], and like the runtime record, it does not leave a string like a key.
  */
 class RemoteTaskLog(private val file: File, private val max: Int = MAX, private val clock: () -> Long = System::currentTimeMillis) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -33,7 +33,7 @@ class RemoteTaskLog(private val file: File, private val max: Int = MAX, private 
     /** New first. */
     @Synchronized fun list(): List<RemoteTaskLogEntry> = read().asReversed()
 
-    /** The same task (resent by computer with the same request_id) will only be remembered for the first time. */
+    /** The same task (resent on the same request_id on the computer) is only remembered the first time. */
     @Synchronized fun record(transport: RemoteTransport, source: String, goal: String, taskId: String) {
         val all = read()
         if (all.any { it.taskId == taskId }) return
@@ -59,10 +59,10 @@ class RemoteTaskLog(private val file: File, private val max: Int = MAX, private 
 
         fun summary(goal: String): String {
             val clean = Redactor.text(goal).replace(Regex("\\s+"), " ").trim()
-            return if (clean.length <= SUMMARY_CHARS) clean else clean.takeWhole(SUMMARY_CHARS) + "…"
+            return if (clean.length <= SUMMARY_CHARS) clean else clean.takeWhole(SUMMARY_CHARS) + "\u2026"
         }
 
-        /** Identify the route via the request: there is no real peer address (0.0.0.0) via the gateway, the USB ownership is the loopback token, and the rest are LAN/private networking. */
+        /** Identify the route on request: the gateway does not have a real peer address (0.0.0.0), USB ownership is a loopback token, and the rest is a LAN/private network. */
         fun origin(req: HttpRequest): Pair<RemoteTransport, String> = when {
             req.remote.isAnyLocalAddress -> RemoteTransport.Relay to req.source.removePrefix("relay|")
             req.accessOwner == RemoteOwnership.USB -> RemoteTransport.Usb to ""
@@ -71,7 +71,7 @@ class RemoteTaskLog(private val file: File, private val max: Int = MAX, private 
     }
 }
 
-/** Only record one when the task is successfully opened, and leave the rest to [delegate] as is. */
+/** Only record the task when it succeeds; the rest is handed over to [delegate]. */
 internal class LoggedRemoteTasks(
     private val delegate: RemoteTasks,
     private val log: RemoteTaskLog,

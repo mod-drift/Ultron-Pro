@@ -58,8 +58,8 @@ import com.wangzan101.ultronpro.voice.ondevice.VoicePackStatus
 import java.util.Locale
 
 /**
- * Settings › Model › Voice input › Voice packages: one line for each package (name, which languages can be heard, how old it is or downloaded), a button on the right (download/cancel/delete/update/re-download),
- * The bottom line is "Draw through mirrors."
+ * Settings › Model › Voice Input › Voice Packages: One line for each package (name, which languages can be heard, how old it is or downloaded), a button on the right (Download/Cancel/Delete/Update/Re-Download),
+ * The bottom line reads "Download via mirror". Go to the voice input page and "Download offline voice pack" of "Voice input is not yet available".
  * When the device cannot run a single package, only the description remains on the entire page (the entry is not originally displayed).
  */
 @Composable
@@ -72,7 +72,7 @@ fun VoicePacksScreen(onBack: () -> Unit) {
     }
 }
 
-/** Voice package section: a description, the latest result prompt, one line for each package, mirroring switch, and confirmation box for traffic and deletion. */
+/** A section for voice packets: a description, the latest result prompt, one line for each packet, mirroring switch, and confirmation boxes for traffic and deletion. */
 @Composable
 fun VoicePacksSection(viewModel: VoicePacksViewModel) {
     if (!viewModel.visible) return
@@ -82,7 +82,7 @@ fun VoicePacksSection(viewModel: VoicePacksViewModel) {
     val notice by viewModel.notice.collectAsState()
     val mirrorEnabled by viewModel.mirrorEnabled.collectAsState()
     var deleting by remember { mutableStateOf<VoicePackEntry?>(null) }
-    // When you return to the front desk, you look at the documents: They may have been deleted and loaded elsewhere
+    // Review the file when returning to the foreground: it may have been deleted or installed elsewhere
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
@@ -106,7 +106,7 @@ fun VoicePacksSection(viewModel: VoicePacksViewModel) {
                 )
             }
         }
-        // The same switch as the page "Use mirror download": the domestic connection to GitHub is often slow
+        // It is the same switch as "Use mirror download" on the about page: connecting to GitHub in China is often very slow
         GroupCard(Modifier.padding(top = 12.dp)) {
             ListRow(
                 null, stringResource(R.string.voice_pack_mirror), subtitle = stringResource(R.string.voice_pack_mirror_note), first = true,
@@ -149,7 +149,7 @@ fun VoicePacksSection(viewModel: VoicePacksViewModel) {
     }
 }
 
-/** One line for a voice package: name (recommended with tags), language and size, and a button on the right; the download progress bar and failure reasons are below. */
+/** A voice package has one line: name (recommended with tags), language and size, and a button on the right; the download progress bar and failure reasons are below. */
 @Composable
 private fun VoicePackRow(
     card: VoicePackCard,
@@ -218,7 +218,7 @@ private fun VoicePackRow(
         }
         val problem = when {
             card.status == VoicePackStatus.Corrupt -> stringResource(R.string.voice_pack_status_corrupt)
-            // The mirror switch that's below the user without a mirror is not connected to GitHub, most of it
+            // When mirroring is not enabled, point the user to the mirroring switch below. This is probably the reason why you cannot connect to GitHub.
             failed -> stringResource(if (mirrorEnabled) R.string.voice_pack_download_failed else R.string.voice_pack_download_failed_mirror_off)
             else -> null
         }
@@ -228,7 +228,7 @@ private fun VoicePackRow(
     }
 }
 
-/** The small button on the right side of the line, and the model page "Try to say a word" look like that. */
+/** The small buttons on the right side of the row are the same as "Try Drawing" and "Try Saying a Word" on the model page. */
 @Composable
 private fun PackPill(label: String, tag: String, onClick: () -> Unit, color: Color = UltronProTheme.colors.ink) {
     Text(
@@ -239,7 +239,7 @@ private fun PackPill(label: String, tag: String, onClick: () -> Unit, color: Col
     )
 }
 
-/** The thin line between the two lines starts at 16dp from the left like other cards. */
+/** The thin line between the two rows starts at 16dp from the left like the other cards. */
 private fun Modifier.topDivider(color: Color): Modifier = drawBehind {
     drawLine(color, Offset(16.dp.toPx(), 0f), Offset(this.size.width, 0f), 0.5.dp.toPx())
 }
@@ -271,7 +271,7 @@ private fun noticeText(n: VoicePackNotice): String {
     }
 }
 
-/** Add one each time the page returns to the foreground; use it as the remember key to re-read the file when you return. */
+/** Each time the page returns to the foreground, it is incremented by one; use it as the remember key to re-read the file when you return. */
 @Composable
 internal fun rememberResumeCount(): Int {
     var count by remember { mutableIntStateOf(0) }
@@ -283,8 +283,8 @@ internal fun rememberResumeCount(): Int {
 }
 
 /**
- * Select the label "need to download" for the voice package in the list: the model and the selection are in place, but the file is not (recovered from backup, deleted).
- * [resumed] Reread the file only after it has changed (return to this page) or the directory has changed.
+ * The "download required" mark for the local voice package item in the selection list: the model and selection are both there, but the file is not (restored from backup, deleted).
+ * Reread the file only after [resumed] has changed (return to this page) or the directory has changed.
  */
 @Composable
 internal fun voicePackBadge(environment: VoiceModelEnvironment, snapshot: VoiceCatalogSnapshot, resumed: Int): (VoiceOption) -> String? {

@@ -1,31 +1,31 @@
 package com.wangzan101.ultronpro.core.device.shell
 
 /**
- * Reply from su on a rooted phone. [Granted]: Agree, and ran the command as the user; [Denied]: Rejected (or su exited without running the command);
- * [NoAnswer]: No reply has been received within the time limit (no one clicked on the authorization pop-up box, or the root manager is stuck); [WrongUid]: Agreed, but the required identity cannot be obtained (this su does not support designated users).
+ * Response from su on the rooted phone. [Granted]: Agreed, and ran the order in the capacity of the request; [Denied]: Rejected (or su exited without running the command);
+ * [NoAnswer]: No response by the time limit (no one clicked the authorization pop-up, or the root manager is stuck); [WrongUid]: Agreed, but couldn't switch to the desired identity (this su does not support specifying users).
  */
 enum class SuAnswer { Granted, Denied, NoAnswer, WrongUid }
 
-/** Find su and read its reply: only judge based on capabilities (whether there is this file, what is the uid that ran out), not which root it is. */
+/** Find su and read its response: only judge by capability (whether this file exists, what the generated uid is), not recognizing which company's root it is. */
 object SuProbe {
-    /** Common locations of su: several places in the system PATH, and several places where the root program often places it. Others in PATH will also be found. */
+    /** Common locations for su: several locations in the system PATH and a few places commonly used in root schemes. PATH also looks for other items. */
     val DIRS = listOf("/system/bin", "/system/xbin", "/sbin", "/su/bin", "/system/sbin", "/vendor/bin", "/odm/bin", "/debug_ramdisk")
 
-    /** Full path to the first su that exists; not null. [path] is the PATH environment variable, and [exists] checks to see if this file exists (replace it in the test). */
+    /** The complete path of the first existing su; Not null. [path] is the PATH environment variable. [exists] Check if this file exists (replace it in testing). */
     fun find(path: String?, exists: (String) -> Boolean): String? =
         (path.orEmpty().split(':').map { it.trim().trimEnd('/') }.filter { it.startsWith("/") } + DIRS)
             .distinct().map { "$it/su" }.firstOrNull(exists)
 
     private val UID = Regex("""uid=(\d+)""")
 
-    /** The uid in the output of `id` or `id -u`; cannot be read as null. There may be a few more lines of prompts in front of su, so look for them line by line. */
+    /** The uid in the output of `id` or `id -u`; Cannot read as null. Su may have several extra lines of prompts in front, so search line by line. */
     fun uid(output: String): Int? =
         UID.find(output)?.groupValues?.get(1)?.toIntOrNull()
             ?: output.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && it.all(Char::isDigit) }?.toIntOrNull()
 
     /**
-     * Reply after running `su … -c id` a class of commands. [output] is the output given by su (it exits as an empty string without giving any output);
-     * [timedOut]: No reply by the time limit; [expectUid]: The requested identity. If the uid read is incorrect, [SuAnswer.WrongUid] will be counted, and if the uid cannot be read, it will be rejected.
+     * Reply after running a command of the `su … -c id` type. [[output] is the output provided by su (if no output is given, it is exited and is considered empty);
+     * [timedOut]: No reply by the time limit; [expectUid]: The identity of the desired person. If the UID is not read, it is counted as [[SuAnswer.WrongUid]; if the UID is not read, it is considered a rejection.
      */
     fun answer(output: String, timedOut: Boolean, expectUid: Int): SuAnswer {
         val uid = uid(output)
@@ -37,26 +37,26 @@ object SuProbe {
         }
     }
 
-    /** Here. root Run an order parameter:`su -c <Command>`(Home. su You know how to write it.,The command is given as a parameter. sh)。 */
+    /** Run a command parameter as root: 'su -c <Order>' (all su systems use this syntax; the command is handed over as a parameter to sh). */
     fun rootArgs(su: String, command: String): List<String> = listOf(su, "-c", command)
 
     /**
-     * Here. shell Identity(uid 2000)Run an order parameter:`su 2000 -c <Command>`。su User arguments written in front of options,
-     * Some su treat the parameters after -c as commands. The su that cannot be cut can be seen from the uid that runs out (see [answer]).
+     * Run a command parameter as shell (uid 2000): 'su 2000 -c <Order>'. User parameters for su are written before the options,
+     * Some su treats all parameters after -c as commands. The unreachable su can be seen from the running uid (see [answer]).
      */
     fun shellArgs(su: String, command: String): List<String> = listOf(su, HelperHandoff.SHELL_UID.toString(), "-c", command)
 }
 
 /**
- * The user has not requested or has not given a clear authorization for the results
- * [Ready]: The user has requested, has su, and su has been confirmed to be able to switch to the shell identity; the rest cannot be used after authorization, each give the user a sentence.
- * [Gone] There is no su on the phone; [Denied] su has been rejected; [NoAnswer] su has not responded; [NoShellUid] su cannot switch to the shell identity.
- * The last three require the user to click Retry before asking su (without repeatedly popping up the authorization box).
+ * Can 'Auto start Mobile Assistant with root' work at this moment? [Off]: The user has not requested or has not yet received a clear authorization result;
+ * [Ready]: The user has requested, su exists, and su has been confirmed to switch to shell identity; The rest are unusable after authorization, each giving users a message.
+ * [Gone] Su is no longer on the phone; [Denied] su refused; [NoAnswer] su did not reply; [NoShellUid] su cannot switch to shell identity.
+ * For the last three, users need to click retry before asking su (without repeatedly popping up the authorization box).
  */
 enum class RootStart {
     Off, Ready, Gone, Denied, NoAnswer, NoShellUid;
 
-    /** Failure reported in the status when it is opened but cannot be used; [Off] and [Ready] are null. */ val failure: BuiltinShellFailure?
+    /** Failure reported in the state when enabled but unusable; [Off], [[Ready] are null. */    val failure: BuiltinShellFailure?
         get() = when (this) {
             Off, Ready -> null
             Gone -> BuiltinShellFailure.RootUnavailable
@@ -66,7 +66,7 @@ enum class RootStart {
         }
 
     companion object {
-        /** [enabled]: Whether the user has requested automatic startup; [suPresent]: su can be found; [last]: the reply explicitly given by su. */
+        /** [enabled]: Whether the user has requested automatic startup; [suPresent]: Found su; [last]: su A response clearly given. */
         fun of(enabled: Boolean, suPresent: Boolean, last: SuAnswer?): RootStart = when {
             !enabled || last == null -> Off
             !suPresent -> Gone
@@ -79,8 +79,8 @@ enum class RootStart {
 }
 
 /**
- * How the root item in the settings looks like at the moment (pure state machine): without su, it will not be displayed at all; when asking su, it is [Pending],
- * After asking, press the answer to become [Granted] / [Denied] / [NoAnswer] / [NoShellUid]; if not asked, it will be [Unknown].
+ * The root option in the settings looks like this (pure state machine): without su, it won't display at all; When asking su, it is [Pending],
+ * After asking, press reply to change to [Granted] / [Denied] / [NoAnswer] / [NoShellUid]]; Never asked, it was [Unknown].
  */
 enum class RootGrant {
     Unknown, Pending, Granted, Denied, NoAnswer, NoShellUid;

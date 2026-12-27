@@ -24,11 +24,11 @@ import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.sendPair
 import com.wangzan101.ultronpro.core.device.shell.KeyInjection
 import com.wangzan101.ultronpro.core.screen.uistate.PressKeys
 
-// Assistant service: injection of keys and touches into the specified screen
+// Assistant Service: Injects keys and touch into the specified screen
 internal inline fun ShellService.injectPair(down: InputEvent, up: InputEvent, displayId: Int, fallback: () -> Boolean): Boolean =
     sendPair({ inject(down, displayId) }, { inject(up, displayId) }, fallback)
 
-/** Same as [injectPair], but directed to the focus window owned by [targetUid], without passing the global input focus. */
+/** Same as [injectPair], but directed to the focus window owned by [[targetUid], without passing through the global input focus. */
 internal inline fun ShellService.injectPairTo(down: InputEvent, up: InputEvent, displayId: Int, targetUid: Int, fallback: () -> Boolean): Boolean =
     sendPair({ injectTo(down, displayId, targetUid) }, { injectTo(up, displayId, targetUid) }, fallback)
 
@@ -46,20 +46,20 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
     false
 }
 
-/** Key delivery successful: note down, answer accordingly ([KeyInjection]) when ULTRON-PRO asks why the key failed. */
+/** Key delivery successful: Note, ULTRON-PRO answers this question when asked why the key failed ([KeyInjection]). */
 internal fun ShellService.keyInjected(event: InputEvent) {
     if (event is KeyEvent) keyInjectResult = KeyInjection.OK
 }
 
-/** The keystroke was rejected by the system due to lack of permission (no INJECT_EVENTS, #1107): note it down. Other failures (wrong focus, invalid event) do not change the record. */
+/** The key was denied by the system for lack of permission (no INJECT_EVENTS, #1107): Noted. Other failures (such as focus misalignment, invalid events) are not recorded. */
 internal fun ShellService.keyRefused(event: InputEvent, t: Throwable) {
     if (event is KeyEvent && ShellService.deniedByPermission(t)) keyInjectResult = KeyInjection.DENIED
 }
 
 /**
- * Only cast to the focus window owned by [targetUid], and then return after processing is completed; the system rejects it when the focus is not there, and the event will not fall to other windows.
- * Use the hidden overload `injectInputEvent(event, mode, targetUid)` since Android 13, and do not inject without this overload.
- * Only the exception type will be recorded for failure: the reason for rejection does not include keystrokes, but the lock screen credentials are entered in this path, leaving no redundant information.
+ * Only the focus window owned by [targetUid] is projected and returns after processing; If the focus is not on it, the system rejects it, so the event will not fall to another window.
+ * Using the hidden overload [`injectInputEvent(event, mode, targetUid)` from Android 13 onwards, it does not inject without this overload.
+ * Failure only records the exception type: The reason for rejection does not include the key, but this path uses lock screen credentials without leaving any extra information.
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid: Int): Boolean = try {
@@ -75,14 +75,14 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
     false
 }
 
-/** The injection entry point is InputManagerGlobal starting from API 34, and InputManager earlier. */
+/** API 34 and the injection entry point is in InputManagerGlobal, and even earlier in InputManager. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.inputManager(): Any = runCatching {
     Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)
 }.getOrNull() ?: Class.forName("android.hardware.input.InputManager").getMethod("getInstance").invoke(null)!!
 
 internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
-    // The same white list as press_key: even if the caller makes an error, the volume, power, home and other machine buttons will not be issued from here.
+    // Same whitelist as press_key: Even if the caller makes an error, it does not send overall buttons like volume, power, or home from here
     if (!PressKeys.isAllowed(keyCode)) {
         UltronProLog.w(TAG, "refused key $keyCode")
         return false
@@ -90,9 +90,9 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     val now = SystemClock.uptimeMillis()
     val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
     val up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP)
-    // Keys are entered by the system by which the focus path is entered, and the displayId: is not recognized as unsettled on event, which is not received by App on the virtual screen.
-    // The uid direction is dropped on the virtual screen top task; the direction is not dropped and is returned to undirected injection (in line with the old path) and finally the shell command.
-    // The step-by-step channel is recorded in the log, allowing for the location of back on the real machine and the injection failure (#622).
+    // The key is used by the system to input focus routes. If the displayId on the event is not recognized, it will be projected to the home screen focus, and apps on the virtual screen will not receive the back button.
+    // When parsing the UID of the task at the top of the virtual screen, it is directed to it; If the directed message is not sent, it is reverted to non-directed injection (consistent with the old path), and only then executes the shell command.
+    // Log the actual channels traveled step by step, making it easier to locate back injection failures on real machines (#622).
     val uid = topTaskUid(displayId)
     var channel = if (uid != null) "targeted" else "nontargeted"
     val ok = if (uid != null) {
@@ -115,10 +115,10 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     return ok
 }
 
-/** Last level: `input keyevent` child process. It also requires INJECT_EVENTS, and when rejected, the output contains SecurityException. */
+/** Last level: `input keyevent` child process. It also needs to INJECT_EVENTS, and when rejected, the output includes SecurityException. */
 internal fun ShellService.inputKeyevent(displayId: Int, keyCode: Int): Boolean {
     val (code, output) = sh("input", "-d", "$displayId", "keyevent", "$keyCode")
-    // Some of the versions are still out of code when rejected. 0,Let's see the output first.
+    // Some versions still have 0 exit codes when rejected; first check the output
     if (output.contains("SecurityException") || output.contains("INJECT_EVENTS")) {
         keyInjectResult = KeyInjection.DENIED
         return false
@@ -300,7 +300,7 @@ internal fun ShellService.sendTouchEvent(
         0,
     ) ?: return false
     return try {
-        // Hand-lifting and cancellations are completed before return, and mobile incidents continue to be carried over.
+        // Raise and cancel are processed before handover, and move events continue to be delivered asynchronously.
         inject(ev, displayId, waitForFinish = masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_CANCEL)
     } finally {
         ev.recycle()

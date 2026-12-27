@@ -8,9 +8,9 @@ import java.io.IOException
 data class PreparedInboundImage(val bytes: ByteArray, val extension: String)
 
 /**
- * The images received by the chat channel are shrunk before entering the task workspace, and fall within the image budget of read_file (5 MiB, see MAX_IMAGE of SandboxTools),
+ * The images received by the chat channel are shrunk before entering the task workspace, and fall within the image budget of read_file (5 MiB, see MAX_IMAGE of SandboxTools).
  * The format is only png/jpg/webp recognized by read_file. png, jpg, and webp that are already in the budget are returned as they are; the rest (gif, over-budget, and other formats)
- * Re-encode after decoding according to boundary sampling, the longest side is 4096, the pixels do not exceed 8M, and the entire image is not reduced to its original size. If [IOException] cannot be solved, the caller will process it as the picture cannot be collected.
+ * Decode and re-encode according to boundary sampling, the longest side is 4096, the pixels do not exceed 8M, and the entire image is not reduced to its original size. If [IOException] cannot be solved, the caller cannot accept the picture and process it.
  */
 fun prepareInboundImage(bytes: ByteArray, extension: String): PreparedInboundImage {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -54,7 +54,7 @@ fun inboundImageExtension(contentType: String?, filename: String, fallback: Stri
         ?.removePrefix("image/")?.substringBefore(';') ?: fallback
 }
 
-/** Change the extension of the file name to [extension]; if the original name does not have an extension, just follow it. */
+/** Change the extension of the file name to [extension]; the original name without extension will be followed. */
 fun withInboundExtension(name: String, extension: String): String = name.substringBeforeLast('.', name) + "." + extension
 
 private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif")

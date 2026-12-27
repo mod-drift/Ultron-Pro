@@ -30,8 +30,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 
 /**
- * App unified bullet window: retain the caller ' s content, actions and test markings, and only harmonize packagings, text levels and operating areas.
- * The operations are still provided by the caller; here they are only given a consistent light color background, rounded corners and layout, and the confirmation logic is not included in the component.
+ * Unified pop-ups within the app: retains the caller's content, actions, and test identifiers, but only unifies the container, body hierarchy, and operation area.
+ * The operation is still provided by the caller; Here, only the consistent light background, rounded corners, and layout are provided; confirmation logic is not included in the component.
  */
 @Composable
 fun UltronProDialog(
@@ -68,7 +68,7 @@ fun UltronProDialog(
             if (actions != null) {
                 actions()
             } else {
-                // No emphasis on colour: two buttons are the same as a light grey base, confirming the text colour is thicker and the secondary color is removed; the color given by the caller itself (e.g. the red deleted) is the same
+                // No accent colors needed in the operation area: both buttons share the same light gray background, confirm to use the main text color for boldness, and cancel the secondary color; The caller's own color (such as deleted red) remains unchanged
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (dismissButton != null) {
                         DialogAction(Modifier.weight(1f), c.fill, c.ink2, androidx.compose.ui.text.font.FontWeight.Normal) { dismissButton() }
@@ -93,20 +93,20 @@ private fun DialogAction(
 ) {
     val shape = UltronProShapes.Button
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    // The whole block is a button: give the size of the piece to the button inside, and it's full, and it counts anywhere
+    // The whole block is a button: treat the block size as the smallest size and hand it over to the button inside, so it can be fully expanded. Anywhere on the block counts
     Box(
         modifier.heightIn(min = 44.dp).background(background, shape).clip(shape),
         contentAlignment = Alignment.Center,
         propagateMinConstraints = true,
     ) {
-        //TextButton takes primary as the text color; change it to a neutral color here
+        // TextButton: Takes primary as the text color; Here, switch to neutral colors
         androidx.compose.material3.MaterialTheme(colorScheme = scheme.copy(primary = ink)) {
             CompositionLocalProvider(LocalTextStyle provides UltronProType.Body.copy(fontWeight = weight)) { content() }
         }
     }
 }
 
-/** The text and answers of the notification pop-up window use the same set of Markdown formatting, and the original markup is not handed over directly to the user. */
+/** The body and response of notification pop-ups use the same Markdown formatting, so the original tags are not handed directly to the user. */
 @Composable
 fun UltronProNoticeDialog(
     message: String,

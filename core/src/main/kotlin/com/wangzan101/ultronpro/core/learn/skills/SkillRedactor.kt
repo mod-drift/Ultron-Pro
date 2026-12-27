@@ -4,25 +4,25 @@ import com.wangzan101.ultronpro.core.learn.memory.NumberText
 import com.wangzan101.ultronpro.core.miniapp.PageValues
 
 /**
- * Remove the specific value of this time when precipitating skills: the content in quotation marks in the target and answer, a numerical string of more than 2 digits, and the amount;
- * When drafting, the original screen text quoted by the verification and the text entered this time are also regarded as specific values. Chinese names are not recognized—relying on quotation marks to identify users.
- * All text should be written in the same way (NFKC; Chinese numerals and separated numerals are combined into a string of Arabic numerals), and comparison and replacement should be based on the same caliber.
+ * When securing skills, remove the specific values for this time: the content in quotation marks in the target and answer, a string of numbers with two or more digits, and the amount;
+ * During drafting, the original text on the screen and the text entered this time are also considered specific values. Chinese personal names are not used for recognition—relying on quotation marks to review the user.
+ * All characters should first be unified in their writing style (NFKC; Chinese numerals, separated digits combined into a string of Arabic numerals), comparison and substitution are made using the same standard.
  */
 object SkillRedactor {
-    const val PLACEHOLDER = "<Parameters>"
+    const val PLACEHOLDER = "<parameter>"
 
     private val QUOTED = listOf("「", "」", "『", "』", "“", "”", "\"", "\"", "‘", "’", "《", "》")
         .chunked(2).map { (open, close) -> Regex(Regex.escape(open) + "([^" + Regex.escape(close) + "\\n]+)" + Regex.escape(close)) }
-    private val AMOUNT = Regex("[¥$]\\s*\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:Dollar|Dollars|Blocks|Ten thousand dollars.|Thousand|United States dollars)")
+    private val AMOUNT = Regex("[\u00a5$]\\s*\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:\u5143|\u5757\u94b1|\u5757|\u4e07\u5143|\u4e07|\u7f8e\u5143)")
     private val DIGITS = Regex("\\d{2,}")
     private val ONLY_DIGITS = Regex("\\d+")
-    private val PIECE_SPLIT = Regex("[\\s,.:;!?、。·]+")
-    /** These lines in the draft header are identifiers, numbers (run number, package name) are not scanned; only exempt within the header. */
+    private val PIECE_SPLIT = Regex("[\\s,.:;!?\u3001\u3002\u00b7]+")
+    /** The lines at the head of the draft are identifiers, without sweeping numbers (run number, package name); Only exempt within the head. */
     private val KEEP_LINES = Regex("^(?:name|apps|packages|domains|learned_from|source):")
 
     /**
-     * Key used for comparison: press the original word (remove the mark of the page value of the small application, see [PageValues]), the value in the quotation marks and the copy copied by the model will be recognized as the same.
-     * Only used for key calculation; [redact], [scrubNumbers] returned words (the drafting request must be handed over to the model) are retained as tags, and the page value export is still packaged as data.
+     * Key for comparison: Press the original word (remove the tags from the app page values, see [PageValues]), only the value in quotes and the copy copied by the model will recognize the same one.
+     * Only used for key calculations; [redact], [[[scrubNumbers] The returned text (drafting requests must be submitted to the model) retain the markup, and the page value exit is still wrapped as data.
      */
     fun norm(s: String): String = PageValues.plain(NumberText.collapse(s))
 
@@ -37,15 +37,15 @@ object SkillRedactor {
     }
 
     /**
-     * The entire text (check the original screen text quoted and the entered text) together with the numbers, amounts, and paragraphs cut by blanks and punctuation are counted as specific values
-     * The name of the person in the "King Xiaoming: See you tomorrow" is changed.
+     * The entire paragraph (the original text cited on the screen, the input text) along with the numbers, amounts, and paragraphs cut by spaces and punctuation are counted as concrete values
+     * (If a person's name appears alone in 'Wang Xiaoming: See you tomorrow,' it should also be replaced.)
      */
     fun textLiterals(texts: List<String>): Set<String> =
         keep(texts.map(::norm).flatMap { t -> listOf(t.trim()) + numbers(t) + t.split(PIECE_SPLIT) })
 
     /**
-     * Long first, so that the short value does not break the long value; the pure number changes only the whole number ( "12" does not move "12306").
-     * Click on the original text to change it to the marked ([PageValues.replace]): The placeholder is the ULTRON-PRO's own word, and the other page values are shown.
+     * Replace the long ones first to prevent the short value from splitting the long value; Pure numbers only replace the entire segment ('12' does not change '12306').
+     * Find by original word, replace in the tagged word ([PageValues.replace]): placeholders are ULTRON-PRO's own words; other page values are still labeled.
      */
     fun redact(md: String, literals: Set<String>): String {
         var out = NumberText.collapse(md)
@@ -57,11 +57,11 @@ object SkillRedactor {
     }
 
     /**
-     * Scan the full text of the draft again: replace all remaining amounts and numeric strings with more than 2 digits (the order number, phone number, and price are mostly the values ​​this time);
-     * [keepDigits] is the number that comes with the App name (appears in the name and alias of the built-in skill), which is reserved.
+     * Scan the entire draft again: replace all remaining amounts and strings of numbers of two or more characters (tracking numbers, phone numbers, and prices are mostly the values for this time);
+     * [keepDigits] is the number that comes with the app's name (the name of the built-in skill or the alias), which is retained.
      */
     fun scrubNumbers(md: String, keepDigits: Set<String>): String {
-        // Recognize, find numbers, change in marked words (see [redact])
+        // Recognize the original characters and find the numbers, then replace them within the marked characters (see [redact])
         val lines = NumberText.collapse(md).lines()
         val words = lines.map(PageValues::plain)
         val frontEnd = if (words.firstOrNull()?.trimEnd() == "---") (1 until words.size).firstOrNull { words[it].trimEnd() == "---" } ?: -1 else -1
@@ -75,7 +75,7 @@ object SkillRedactor {
 
     private fun numbers(t: String) = AMOUNT.findAll(t).map { it.value.trim() } + DIGITS.findAll(t).map { it.value }
 
-    // The change of the value of a word will mess up the text (Mom); the number is not limited
+    // Replacing a single character's value will disrupt the text ("Ma" or "Number"); Pure numbers are not subject to this restriction
     private fun keep(values: Iterable<String>) =
         values.map { it.trim() }.filter { it.isNotEmpty() && (it.length >= 2 || ONLY_DIGITS.matches(it)) }.toSet()
 }

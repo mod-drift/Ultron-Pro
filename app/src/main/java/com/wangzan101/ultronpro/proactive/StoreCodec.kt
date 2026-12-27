@@ -12,39 +12,39 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * This save was written in an updated version: the current code does not recognize how it is written. Keep the read layer as it is, without reading it in, changing it, or saving it as a separate file; you can still read it after switching back to the new version.
- * (The user himself will delete the unreadable disks like "empty everything" as a whole, regardless of why it cannot be read
+ * This save is written in an updated version: the current code does not recognize its format. This layer of reading remains as it is, without reading it in, not altering, not preserving; You can still read it when switching back to the new version.
+ * (If the user deletes it themselves, delete it: for instances like 'Clear All,' delete the entire save that cannot be read, regardless of why it can't be read. )
  */
 class NewerStoreVersion(val found: Int, val known: Int) : IOException("store written by a newer version: $found > $known")
 
 /**
- * Four active disks (topics, contacts, original notice, all levels of aggregation); only the original text of the notice is encrypted, and other references are to be found in the common version of PlainData: the distinction between "document is really broken" and "can't read" at this time.
+ * Proactive ability is stored in four copies (topic, contacts, original notice, summaries at all levels; Only the original notification text is still encrypted; for other plaintexts, see PlainData's common reading: distinguish between "the file is indeed corrupted" and "it can't be read at this moment."
  *
- * Only those with evidence are considered bad: the authentication failed (the ciphertext was changed, or the key was changed, and it can no longer be decrypted), and it is too short to be a ciphertext.
- * Any other errors will be considered as being unable to be read at this time, and will be thrown as usual, and the file will not move:
- * - The keystore is busy, there is an IO error when retrieving the key, it is not unlocked... these do not mean that the ciphertext is corrupted;
- * - It’s not bad if you unlock it but can’t read it: it’s certified, which means it’s the one written by ULTRON-PRO itself. If you can’t read it, it’s probably written by another version.
- * (The enumeration value added in the new version, the changed writing method), you can still read it if you change it to a version that can read it, but it will be gone if you delete it.
- * In turn (only a few anomalies are considered "not readable" and the rest are deleted or saved when the bad document is deleted) IO is deleted from the two-year monthly summary by mistake at a key-take.
+ * Only those with evidence are considered bad: authentication fails (the ciphertext has been altered or the key has been changed and can never be decrypted), or the ciphertext is too short to form a ciphertext.
+ * Other mistakes are all counted as unreadable now, just throw them out as usual, and leave the file untouched:
+ * - Busy keyware, IO error when retrieving keys, no unlocking...... None of this means the encrypted text is broken;
+ * - Solving it but not understanding it isn't bad either: it's certified, which means this is the version ULTRON-PRO wrote itself; if you can't understand it, it's probably from another version
+ *   (The enumeration value added in the new version, the changed format), and the version that reads it can still be read; if deleted, it's gone.
+ * Conversely, if only a few exceptions are recognized as "unreadable" and the rest are deleted as bad files or saved as files), a single IO error during key retrieval can delete the two-year monthly summary.
  *
- * Version number: The outermost layer of each save is written with `version` ([write] is always written, and does not rely on the default value of the data class - the default value will be omitted during serialization).
- * When reading, look at it first, and then read into the data class: if it is newer than what you recognize now, throw [NewerStoreVersion]. If you don’t read it first, the new version of the file will probably still be readable.
- * (Unrecognized fields are ignored), the next time you save, rewrite it according to the old writing method, and the things added in the new version will be gone. If the version number is not written, it will be counted as 1.
+ * Version number: Each save has the outermost layer written `version` ([write] is always written without relying on the data class's default value—default values are omitted during serialization).
+ * When reading, first look at it, then read into the data class: if you recognize something newer than now, throw it out [NewerStoreVersion]. If you don't check first, the new version of the file will usually still be readable
+ * (Fields you don't recognize will be ignored), and next time you save the disk, you can rewrite it using the old format, and the new version will lose any added content. If the version number is not specified, count it as 1.
  */
 internal object StoreCodec {
     val json = Json { ignoreUnknownKeys = true }
 
     private const val VERSION = "version"
 
-    /** Plain text for saving: the content of [data], with [version] in the outermost layer. */
+    /** Plaintext for storage: [data] content, with the outermost layer marked [version]. */
     fun <T> write(serializer: SerializationStrategy<T>, data: T, version: Int): ByteArray {
         val body = json.encodeToJsonElement(serializer, data) as JsonObject
         return JsonObject(mapOf(VERSION to JsonPrimitive(version)) + (body - VERSION)).toString().toByteArray(Charsets.UTF_8)
     }
 
     /**
-     * Read out; if the file is indeed broken, it will be null (the caller deletes it or saves it in another file). Those that cannot be read at this time are thrown out as usual;
-     * Throw [NewerStoreVersion] if the version is newer than [known].
+     * Read aloud; The file is indeed corrupted and is null (deleted or saved by the caller). If you can't read it now, just throw it out as usual;
+     * Version is a newer throw than [known].
      */
     fun <T> read(bytes: ByteArray, cipher: KeyCipher, serializer: DeserializationStrategy<T>, known: Int): T? {
         val plain = try {
@@ -52,10 +52,10 @@ internal object StoreCodec {
         } catch (e: AEADBadTagException) {
             return null
         } catch (e: IllegalArgumentException) {
-            // Short enough to leave IV and authentication tags
+            // So short you can't hold the IV and certification labels
             return null
         }
-        // You can't read it. You can't do it
+        // If you don't understand it, throw it as usual (SerializationException), and the file won't change
         val root = json.parseToJsonElement(plain.toString(Charsets.UTF_8)) as? JsonObject ?: throw SerializationException("store is not an object")
         val version = when (val v = root[VERSION]) {
             null -> 1

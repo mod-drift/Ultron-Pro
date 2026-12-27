@@ -46,7 +46,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 
-/** Media and file index, device status, location, usage time, App storage usage, system settings and switches, screen, clipboard. */
+/** Media and file index, device status, location, usage time, app storage usage, system settings and switches, screen, clipboard. */
 internal class DeviceData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
     private val pm = context.packageManager
@@ -81,7 +81,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("count", items.size); put("files", JsonArray(items)) }
     }
 
-    /** The uri and display name corresponding to copy_media_to_workspace:id (or content:// uri in media results); if not found, it is null. */
+    /** copy_media_to_workspace: The URI and display name corresponding to the id (or the content:// URI in media results); Not found for null. */
     fun mediaSource(id: String): Pair<android.net.Uri, String>? {
         val uri = if (id.startsWith("content://")) android.net.Uri.parse(id)
             else ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id.toLongOrNull() ?: return null)
@@ -91,7 +91,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return uri to name
     }
 
-    // ---- Device status ----
+    // ---- Device Status ----
 
     @SuppressLint("MissingPermission")
     fun status(): JsonObject = okResult {
@@ -136,7 +136,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         put("model", "${Build.MANUFACTURER} ${Build.MODEL}"); put("android", Build.VERSION.RELEASE)
     }
 
-    // ---- location ----
+    // ---- Location ----
 
     @SuppressLint("MissingPermission")
     suspend fun location(): JsonObject {
@@ -162,7 +162,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    // ---- Usage duration, App ----
+    // ---- Usage time, app ----
 
     fun usage(args: JsonObject): JsonObject {
         val usm = context.getSystemService(UsageStatsManager::class.java)
@@ -179,7 +179,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("from", iso(from)); put("to", iso(to)); put("apps", JsonArray(items)) }
     }
 
-    /** List applications in descending order by the total amount of installation packages and user data; dataBytes already includes cacheBytes. */
+    /** Lists applications in reverse order by installation package and total user data; dataBytes already contains cacheBytes. */
     suspend fun storage(args: JsonObject): JsonObject {
         val manager = context.getSystemService(StorageStatsManager::class.java)
             ?: return failResult("storage_stats_unavailable", "Android StorageStatsManager is unavailable.")
@@ -191,7 +191,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    /** Installed application; throws SecurityException when only ULTRON-PRO itself is visible (see [requireOtherApps]). */
+    /** Installed application; When ULTRON-PRO is only visible to itself, a SecurityException is thrown (see [requireOtherApps]). */
     private fun installedApps(): List<ApplicationInfo> = requireOtherApps(pm.getInstalledApplications(0), context.packageName) { it.packageName }
 
     private fun label(pkg: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
@@ -199,7 +199,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     fun apps(args: JsonObject): JsonObject {
         args.s("key")?.let { pkg ->
             val info = runCatching { pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS) }.getOrNull()
-                // I can't find out if I can't see anything else, not if I'm not pretending: throw SecurityException when I can't see it
+                // If you can't find it, it might mean you can't see other apps, not that they aren't installed: if you can't see them, throw a SecurityException to get a license replacement
                 ?: run { installedApps(); return failResult("not_found", "No installed package $pkg.") }
             val ai = info.applicationInfo
             return okResult {
@@ -223,7 +223,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("count", items.size); put("apps", JsonArray(items)) }
     }
 
-    // ---- System settings ----
+    // ---- System Settings ----
 
     private fun namespace(args: JsonObject) = (args.s("type") ?: "system").also {
         if (it !in setOf("system", "secure", "global")) throw IllegalArgumentException("type must be system, secure or global")
@@ -262,7 +262,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return readback(prim(before), prim(setting(ns, key)), prim(value)) { put("type", ns); put("key", key) }
     }
 
-    // ---- switch ----
+    // ---- Switch ----
 
     @SuppressLint("MissingPermission")
     private fun toggleState(t: String): Boolean? = runCatching {
@@ -343,14 +343,14 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return readback(before, appState(pkg), JsonPrimitive(expect)) { put("package", pkg); put("output", r.second.take(200)) }
     }
 
-    // ---- screen ----
+    // ---- Screen ----
 
     suspend fun screen(args: JsonObject): JsonObject {
         val mainScreen = MainScreen(context)
         return when (val op = args.s("op") ?: return failResult("missing_op", "op is on, off, lock or brightness.")) {
             "on", "off", "lock" -> {
                 val before = mainScreen.on
-                // The wake-up call of the first-time assistant (only the main screen is lit by the number of the screen, see DisplayWake) cannot be sent back to the wake-up button
+                // To turn on the screen, first use the assistant's wake-up (press the screen number to light only the main screen, see DisplayWake). If not, then send the wake button
                 val woke = op == "on" && withContext(Dispatchers.IO) { runCatching { shell.helper()?.wakeDevice() == true }.getOrDefault(false) }
                 if (!woke) shell.run("input keyevent ${if (op == "on") "KEYCODE_WAKEUP" else "KEYCODE_SLEEP"}") ?: return failResult("shell_unavailable", "This needs the built-in helper.")
                 waitFor { mainScreen.on == (op == "on") }
@@ -399,16 +399,16 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     }
 }
 
-/** The storage footprint of an application; [dataBytes] already contains [cacheBytes]. */
+/** Storage usage of an application; [dataBytes] already contains [cacheBytes]. */
 internal data class StorageRow(val pkg: String, val app: String, val appBytes: Long, val dataBytes: Long, val cacheBytes: Long) {
     val totalBytes get() = appBytes + dataBytes
 }
 
 /**
- * Check the storage usage of installed applications one by one, and take the first [limit] item in reverse order of total amount.
- * Find out other applications when no "use access" [SecurityException](Cha. UltronPro I'm in. uid Permission not required,It'll work.):When you meet the first one, you throw it out.,
- * Leave it to [AndroidPhoneData] to re-authorize and try again, but the tool still fails to report permission_missing and does not return a list with only ULTRON-PRO.
- * Write down other failures as usual; make a system call for each of hundreds of packages, and check whether the task has been canceled before each one.
+ * Check the storage usage of installed applications one by one, selecting the first [limit] items in reverse order of total.
+ * If there is no "usage access," other apps throw [SecurityException] (checking ULTRON-PRO itself with the same uid does not require permissions, so it will succeed): if it encounters the first one, throw it directly.
+ * Submit to [AndroidPhoneData] for re-authorization and retry; if it still doesn't work, the tool will report permission_missing and will not return a list containing only ULTRON-PRO.
+ * Record other failures and continue as usual; Hundreds of packages each are called by the system, and each one checks before whether the task has been canceled.
  */
 internal suspend fun <T> storageReport(installed: List<T>, limit: Int, name: (T) -> String, query: (T) -> StorageRow): JsonObject {
     val rows = ArrayList<StorageRow>(installed.size)
@@ -448,7 +448,7 @@ internal suspend fun <T> storageReport(installed: List<T>, limit: Int, name: (T)
     }
 }
 
-/** During the initialization of system storage statistics, the first query package may fail temporarily and can be retried once at most; retrying without permission ([SecurityException]) is useless and will be thrown directly. */
+/** During system storage statistics initialization, the first query packet may temporarily fail and may retry at most; No permission ([SecurityException]) Retrying doesn't help, just throw it out. */
 internal fun <T> retryStorageQuery(query: () -> T): T = try {
     query()
 } catch (e: CancellationException) {

@@ -12,15 +12,15 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** Optional search engines for the browser: currently selected and those added by the user. */
+/** Browser Selectable Search Engines: Currently selected and added by the user. */
 data class SearchEngineChoices(val selected: SearchEngineSpec, val custom: List<CustomSearchEngine>) {
-    /** Select all in the list: built-in at the front, custom at the end. */
+    /** Select all in the list: built-in first, custom later. */
     val all: List<SearchEngineSpec> get() = SearchEngine.entries + custom
 }
 
 /**
- * The search engine and customized search engine selected by the user on the start page will still be the same next time they are opened.
- * A JSON file with a private App directory; no [SearchEngine.Bing] defined when the file does not exist, is broken or cannot be recognized.
+ * The search engine and custom search engine selected by the user on the homepage will remain the same the next time they open it.
+ * Stored in a JSON file in the app's private directory; Use [SearchEngine.Bing] or no customization when the file does not exist, is corrupted, or unrecognizable.
  */
 class SearchEngineStore(dir: File) {
     private val file = File(dir, FILE)
@@ -36,7 +36,7 @@ class SearchEngineStore(dir: File) {
         save(_choices.value)
     }
 
-    /** Add a custom search engine and replace it with it; if the same id already exists, it will not be changed. */
+    /** Add a custom search engine and replace it with it; If the same ID already exists, don't move. */
     @Synchronized
     fun addCustom(engine: CustomSearchEngine) {
         val c = _choices.value
@@ -45,7 +45,7 @@ class SearchEngineStore(dir: File) {
         save(_choices.value)
     }
 
-    /** Delete a custom search engine; delete the currently selected one and replace it with Bing. */
+    /** Delete a custom search engine; If you delete the current selection, just switch back to Bing. */
     @Synchronized
     fun removeCustom(id: String) {
         val c = _choices.value
@@ -90,7 +90,7 @@ class SearchEngineStore(dir: File) {
                     ),
                 )
             }.toString()
-            // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left.
+            // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
         }
     }

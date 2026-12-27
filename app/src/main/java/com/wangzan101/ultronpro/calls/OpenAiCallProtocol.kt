@@ -14,21 +14,21 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 internal object OpenAiCallProtocol {
     const val ENDPOINT = "wss://api.openai.com/v1/realtime"
     const val MODEL = "gpt-realtime-2.1"
-    /** A model used to convert what the other party said into text (input transliteration in conversation). */
+    /** A model used to convert what the other party said into text (input transliteration during conversation). */
     const val TRANSCRIBE_MODEL = "gpt-transcribe"
     const val VOICE = "marin"
 
     /**
-     * The model used to read (text in, voice out). The OpenAI model for `/v1/audio/speech` (gpt-4o-mini-tts, tts-1 I) is offline for 2027-01-06
-     *Official replacement for gpt-realtime-2.1-mini only uses Realtime: https://developers.openai.com/api/docs/guides/text-to-speech
+     * A model for reading aloud (text in, sound out). OpenAI's `/v1/audio/speech` model (gpt-4o-mini-tts, tts-1 family) was offline on 2027-01-06,
+     * The official replacement for gpt-realtime-2.1-mini only uses Realtime:https://developers.openai.com/api/docs/guides/text-to-speech
      */
     const val SPEECH_MODEL = "gpt-realtime-2.1-mini"
     const val SPEECH_RATE = 24000
 
-    /** The voice of the Realtime is built in; the only thing that `/audio/speech` has is fable, nova, onyx is not in it. */
+    /** Realtime's built-in sounds; fable, nova, and onyx, which are only available in `/audio/speech`, are not included. */
     val SPEECH_VOICES = listOf("marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
 
-    /** `/audio/speech` has a voice, Realtime does not have a voice, but it's a default voice; it's something else. */
+    /** `/audio/speech` The sounds that are available and not available in Realtime are replaced with the default sounds; others (customized sounds, compatible with the service's own) remain as they are. */
     fun speechVoice(voice: String): String = voice.trim().let { if (it.isEmpty() || it in SPEECH_ONLY_VOICES) VOICE else it }
 
     private val SPEECH_ONLY_VOICES = setOf("fable", "nova", "onyx")
@@ -36,7 +36,7 @@ internal object OpenAiCallProtocol {
     private const val READ_ALOUD = "You are a text-to-speech voice. Read the given text aloud exactly as written, word for word, " +
         "in the language it is written in. Do not answer it, comment on it, translate it or add anything."
 
-    /** Read conversation: only sound, 24 kHz PCM; speaking speed can only be set on the conversation (0.25–1.5). */
+    /** Read conversation: sound only, 24 kHz PCM; speaking speed can only be set on the conversation (0.25–1.5). */
     fun speechSession(voice: String, speed: Float) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
@@ -53,7 +53,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** A reply to read [text]; without entering the conversation (`conversation: none`), reading the next paragraph in the same conversation will not be affected by the previous paragraph. */
+    /** As a reply from [text]; without entering the conversation (`conversation: none`), the next paragraph in the same conversation will not be affected by the previous paragraph. */
     fun readAloud(text: String) = buildJsonObject {
         put("type", "response.create")
         putJsonObject("response") {
@@ -130,7 +130,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** A tip for the model: Enter the dialogue as a system text item (not what the other party said); if you want the model to continue speaking, send [respond]. */
+    /** A tip for the model: enter the conversation as a system text item (not what the other party said); if you want the model to continue speaking, just send [respond]. */
     fun systemNote(text: String) = buildJsonObject {
         put("type", "conversation.item.create")
         putJsonObject("item") {

@@ -15,24 +15,24 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-// Learning: a set of notified extraction and adaptations and results landed
+// Learning: Refined, called, and implemented results of a batch of notifications
 internal fun LearnRunner.evaluate() {
     try {
         evaluateOrThrow()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // The outsider cannot be taken down by error (model configuration, volume books) (and lock screen, determination in the same job)
+        // External things (model configuration, usage ledger) must not cause the guards to fail (same as lock screen and judgment in the same operation).
         log("learn evaluate failed: ${e.javaClass.simpleName}")
-        // A batch has been opened and the request has not been sent: the wrong one is outside, not this one, keep it, stop and reissue
+        // A batch has been opened, but the request has not been sent: the problem is with something outside, not this batch. Keep it and wait a while before sending it
         if (inFlight == null && buffer.sending().isNotEmpty()) keepBatch(clock())
-        // The request that has been made is still pending: reading the error in the configuration does not mean it should stop (it has already been calculated and has to be sent again). Only this time it is not new.
-        // But only keep it when the screen is really not locked: the lock screen status cannot be read, or it is locked, or it is still stopped - it is a hard rule not to lock the screen
+        // Requests already being sent are not active: reading the configuration error does not mean it should stop (if stopped, it has already calculated the money and will have to send again later). But this time, no new updates will be released.
+        // But it only stays on when the screen is truly unlocked: if the lock screen status cannot be read or locked, it will stop as usual—locking the screen not sending messages is a hard rule
         if (inFlight != null && unlockedForSure()) publish(LearnStatus.Sending) else stopAndPublish(LearnStatus.Idle)
     }
 }
 
-/** The lock screen status can be read and is not locked. Those that cannot be read are not counted. */
+/** The lock screen status can be read, and it's not locked. What you can't read doesn't count. */
 internal fun LearnRunner.unlockedForSure(): Boolean =
     try { !readLocked() } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
 
@@ -46,23 +46,23 @@ internal fun LearnRunner.evaluateOrThrow() {
         else -> {}
     }
     if (inFlight != null) return publish(LearnStatus.Sending)
-    // Summarize the last one that was not available: once in advance (not until recapitulation is done)
+    // Summarizing the missing last time: each time something happens, make up the deposit (before another summary is needed)
     if (digestUnsaved) digestPool?.let(::saveDigest)
-    // When the "Consolidation of the day" is open, the day the notification log has not been numbered, and the day it is to be summarized is to be done
+    // When "Daily News Summary" is enabled, the days in the notification log that haven't been segmented or should be summarized are also pending
     val notesPending = digest() && (loadedJournal()?.pendingCount ?: 0) > 0
     val now = clock()
     val dayDue = dayToDigest(now)
-    // Week and month summary is later: one day to do, one day to do
+    // Weekly and monthly summaries are placed after the day's summary: if there is a day you should do it, do it first
     val spanDue = if (dayDue == null) spanToDigest(now) else null
     if (buffer.pendingCount == 0 && !notesPending && dayDue == null && spanDue == null) return publish(LearnStatus.Idle)
     if (hooks.busy.value) return publish(LearnStatus.Busy)
     if (!budgetLeft(now)) return publish(LearnStatus.BudgetUsedUp)
     if (held(now)) return publish(LearnStatus.Waiting)
-    // The decision is that it's going to be sent: when it's done, it'll call this side to read it again
+    // Determine that the other side is sending (wait until it finishes sending (it will ask you to review it again). Only one backend request for the active capability is sent at a time
     if (slot.heldByOther(this)) return publish(LearnStatus.Waiting)
-    // The batch of summarized topics will be sent first; those that have not expired will be reviewed to see if any of them have expired in the segmented summary. Only send one request at a time
+    // The group that first summarized the topic; If there are no expirations, check the segment summaries to see if any are expiring. Send only one request at a time
     buffer.due(now, eligible)?.let { return send(scope, it) }
-    // The summary is still missing (a copy has just been added): no requests in the order, day, week, month (see digestUnsaved)
+    // Summary still not saved (just added once above): No requests for sections, daily or weekly, or monthly (see digestUnsaved)
     if (digestUnsaved && (notesPending || dayDue != null || spanDue != null)) return publish(LearnStatus.StoreUnavailable)
     if (notesPending) {
         journal?.due(now, eligible, LearnTuning.NOTES_DUE_COUNT, LearnTuning.NOTES_DUE_AGE_MS)?.let { return sendNotes(scope, it) }
@@ -80,7 +80,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     val built = try {
         hooks.model(ProactiveCall.Learn)
     } catch (e: Exception) {
-        // Modeling error (to decrypt Key): Not this batch, keep it; stop trying again, before every one goes wrong again
+        // Model building (decrypting Key) error: not this batch, keep it; Pause for a while and try again, so you don't make another mistake with each one
         log("learn model unavailable: ${e.javaClass.simpleName}")
         keepBatch(clock())
         return publish(LearnStatus.Waiting)
@@ -89,7 +89,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
         buffer.abort()
         return publish(LearnStatus.NoModel)
     }
-    // The configuration may have changed after the door check: the model was not built with the agreed one, but not with the one
+    // After checking at the entrance, the configuration might have changed: if the model wasn't built using the agreed version, I wouldn't post it (event saved).
     if (!consented.covers(built.target)) {
         buffer.abort()
         log("learn not sent: target is not the consented one")
@@ -97,18 +97,18 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     }
     val model = built.model
     val now = clock()
-    // The subject of the model, the t1 that it answered, was deleted from the request and dropped it
+    // Topics for the model to see, and the t1 in its reply... Corresponding to each one; Items deleted during the request should be discarded when needed
     val allowSensitive = sensitive()
-    // This App has itself been in the front line: it's probably still pushing the subject, and the model can see it and then it can be quoted
+    // This app itself has proven it to be at the top: it's mostly still promoting those topics, and only when models see it can you cite it
     val shown = p.strongest(now, includeSensitive = allowSensitive, packageName = packageName).map { ExistingTopic(it.id, it.kind, it.label) }
-    // If you can't read it, you can't ask for a model
+    // If the contact cannot read it, don't ask the model to provide it (even if you do, it won't be saved).
     val contactsOn = loadedContacts() != null
     val lang = language()
     bump(packageName) { it.copy(batches = it.batches + 1) }
     publish(LearnStatus.Sending)
-    // Write down the job first and then start running: compare it with inFlight in the request body
+    // Note the assignment before starting: compare the request body with inFlight
     val job = scope.launch(start = CoroutineStart.LAZY) {
-        // Throwing it here will bring down the guards: it's just a failure to read the responses
+        // Throwing it here will bring down the entire guard (lock screen and hitbox are all inside): if something goes wrong while reading a reply, this batch only counts as failure
         val result = try {
             NoticeLearn(model, lang, allowSensitive, contactsOn).learn(packageName, events, shown)
         } catch (e: CancellationException) {
@@ -117,11 +117,11 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
             log("learn request failed: ${e.javaClass.simpleName}")
             LearnResult.Failed()
         }
-        // It's not the one that's going to be working
+        // It's no longer the one being posted (canceled, but the model has returned; A new batch may already be being issued): Nothing is being moved
         if (inFlight !== coroutineContext.job) return@launch
         inFlight = null
         slot.release(this@send)
-        // And it's the same when it comes to results: when an accident happens, it's when the batch fails
+        // The same applies to results: if something goes wrong, just treat it as a failure
         try {
             val stillOk = runCatching { on() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                 .getOrDefault(false)
@@ -149,7 +149,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
             log("learn apply failed: ${e.javaClass.simpleName}")
             if (buffer.sending().isNotEmpty()) dropBatch(clock())
         }
-        // Call the waiting judgment first (judgment first), and then see if you have anything else to send.
+        // First, call the waiting judgment (judgment first), then see if you have anything else to post
         slot.wakeOthers(this@send)
         evaluate()
     }
@@ -158,15 +158,15 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     job.start()
 }
 
-/** Use the results of the previous batch: The current batch is used (clicking and crossing out may have arrived after it was sent). There is no hanging point in the middle. */
+/** Using the results of the previous batch: this batch looks as it is now (clicking or crossing it off may have arrived after being sent). There is no hanging point in the middle. */
 internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: LearnResult.Learned) {
     val events = buffer.sending()
     val now = clock()
-    // Sensitive class is calculated using this moment's switch: it was shut down on the way to request, and it was marked sensitive and not accepted this time
+    // Sensitive types are counted as switches at the moment of use: those turned off during the request, and those marked as sensitive are not accepted this time
     val applied = p.apply(packageName, events, result.signals, now, zone(), allowSensitive = sensitive())
-    //Save the topic first, then the contact: When the topic connected to the contact is placed, it must already be in the topic pool (if the process is gone in the middle, there will be no link pointing to the empty space)
+    // Save the topic first, then the contact: When the topic connected to the contact is placed, the topic pool already exists (if the process disappears, the link pointing to the empty space will not be left behind).
     save(p)
-    // Contact: The title to be used is counted before the title is removed from finish
+    // Contact: Identity must be counted by the title before the finish title is cleared
     val contactDropped = HashMap(result.contactDropped)
     var contactsAccepted = 0
     val c = loadedContacts()
@@ -183,7 +183,7 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     bump(packageName) { f ->
         val dropped = HashMap(f.dropped)
         result.dropped.forEach { (k, v) -> dropped[k] = (dropped[k] ?: 0) + v }
-        // I checked, I confiscated the pool
+        // Items that have been checked but the pool is confiscated (such as topics deleted during requests or sensitive categories closed midway) are also considered discarded
         if (applied.missing > 0) dropped[LearnDrop.NotApplied] = (dropped[LearnDrop.NotApplied] ?: 0) + applied.missing
         if (applied.blocked > 0) dropped[LearnDrop.Blocked] = (dropped[LearnDrop.Blocked] ?: 0) + applied.blocked
         val cd = HashMap(f.contactDropped)
@@ -195,16 +195,16 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     }
 }
 
-/** This batch is not summarized, so throw it away; record a failure, stop for a while, and then send the next batch. */
+/** This batch was not summarized and discarded; Record one failure, pause for a while, then send the next batch. */
 internal fun LearnRunner.dropBatch(now: Long) {
     val pkg = buffer.sending().firstOrNull()?.packageName
-    // Stop first and then move the buffer: once the buffer changes, it will be read again, and it must be stopped at that time.
+    // Pause before moving the buffer: When the buffer changes, it will rewatch the view, and by then it should be stopped
     failed(now)
     buffer.fail()
     if (pkg != null) bump(pkg) { it.copy(failed = it.failed + 1) }
 }
 
-/** This batch was not shipped, but it was not a problem with it (the model was not connected, there was an error in building the model): it is reserved for summary; also record a failure, stop for a while and then send it again. */
+/** This batch didn't get published, but it's not its fault (didn't connect the model, model creation error): left for summarization; Again, record one failure, pause for a while, and retweet. */
 internal fun LearnRunner.keepBatch(now: Long) {
     val pkg = buffer.sending().firstOrNull()?.packageName
     failed(now)
@@ -217,6 +217,6 @@ internal fun LearnRunner.failed(now: Long) {
     holdUntilMs = now + LearnTuning.failureHoldMs(failures)
 }
 
-/** The previous batch has not been summarized and is still stopped. The clocks that have been set back (the remaining levels are longer than the longest level) do not count. */
+/** The previous batch hasn't been summarized and is still stalled. Clocks that have been dialed back (the remaining ones are longer than the longest level) do not count. */
 internal fun LearnRunner.held(now: Long): Boolean =
     failures > 0 && now < holdUntilMs && holdUntilMs - now <= LearnTuning.FAILURE_HOLD_MS.last()

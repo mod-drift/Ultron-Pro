@@ -26,7 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** The line left to report in the latest round of the background task, see [DeskNotifier.taskOutput]. */
+/** The most recent round of backend tasks is reserved for reporting that line, see [DeskNotifier.taskOutput]. */
 data class TaskOutput(
     val files: List<SharedFile> = emptyList(),
     val miniapps: List<MiniAppMark> = emptyList(),
@@ -35,18 +35,18 @@ data class TaskOutput(
     val audios: List<GeneratedAudio> = emptyList(),
 )
 
-/** A reception notice to send: point in [conversationId]; [needsYou] to go to the "You Need to Handle" channel when true is in. */
+/** A front-end notification to send: click [conversationId]; [needsYou] When set to true, it runs the "Need You to Handle" channel. */
 data class DeskNotice(val conversationId: String, val title: String, val text: String, val needsYou: Boolean)
 
 /**
- * No access to the front desk on the online channel: closed report to return to the desk as a line (`status = desk_report`); which additional notice will be sent by
- * [ReportPolicy.notifies] Defined (ending, the preconditions are not met; the start, queue, and progress are not posted; the task itself needs to answer, confirm, and take over
- * Notification reminders with buttons will not be posted here).
- * Write what line: just finish it -- write the full text from the backstage, not the sentence "This: failed...". Start, queue, schedule, and do not write
- * (The progress bar and question card on the chat page show the real-time status of the task, not the lines in the session). The written line contains the files exported in the latest round of the task, the small applications saved and written, the generated images and audio and video ([taskOutput]),
- * The file cards, small-application cards, photos and audio videos are shown below when opening the session, as they are written when the page is open. The task is no longer " mission accomplished " when the front desk closes
- * ([DeskRegistry.reportsEnding]), so there is only this one when a task is completed.
- * This session will only come here if there is no entry (the user is not looking at it), so it will be sent regardless of whether ULTRON-PRO is in the foreground or not.
+ * When there is no entry point online, the front desk has a catch: the closing report is written back to the session as a single line of front desk reply (`status = desk_report`); Which are the following notifications
+ * [ReportPolicy.notifies] Fixed (for those who have finished or whose prerequisites are not met, issue them; Start, queue, and progress not posted; Answering, confirming, and taking over is handled by the task itself
+ * Notification reminders with buttons, no more posts here).
+ * Which lines to write: only the closing ones—if completed, write the full result provided by the backend; if not, write the sentence "This one: didn't succeed...". Start, queue, progress, and tasks you need to handle and not write
+ * (The progress bar and question card on the chat page show the real-time status of tasks, not the rows in the conversation). Write down the line with the most recent exported file of that task, saved and written small applications, generated images, and audio and video ([[taskOutput]),
+ * When you open a conversation, file cards, mini app cards, photos, and audio and video appear below, just like when the page is open. The front desk is following the run. At the end of the run, the task no longer sends "Task complete" by itself.
+ * ([DeskRegistry.reportsEnding]), so there is only this one to complete a task.
+ * Only when this session has no entry point does it come here (the user isn't watching it), so it sends regardless of whether ULTRON-PRO is in the foreground or not.
  */
 class DeskNotifier(
     private val conversations: ConversationStore,
@@ -63,42 +63,42 @@ class DeskNotifier(
                 runId = DeskTurn.RUN_PREFIX + UUID.randomUUID(), deskTasks = listOf(event.taskId), miniapps = output.miniapps,
                 photos = output.photos, videos = output.videos, audios = output.audios), output.files)
         }
-        // Which notifications are determined by ReportPolicy
+        // Which notifications are sent are determined by ReportPolicy
         if (!ReportPolicy.notifies(event)) return
         val needsYou = event is DeskEvent.NeedsAnswer || event is DeskEvent.NeedsAction
-        // Notify that Markdown: body is not re-redacted; keep the original text of the line to which the session is written and chat pages are re-rendered
+        // Notification not rendering Markdown: Remove the mark from the body; The line that rewrites the conversation retains the original text, and the chat page renders as usual
         val text = MarkdownModel.toPlainText(line).ifBlank { line }
         notify(DeskNotice(conversationId, report.title, text, needsYou))
     }
 
     companion object {
-        /** The front desk writes back the status of the row in the session. */
+        /** The front desk backs up to the status of the line in the conversation. */
         const val STATUS = DeskTurn.REPORT_STATUS
         private const val TAG = "UltronProDesk"
 
         /**
-         * The line for the end report to return to the session: the complete text (reverting this text when it is empty) and the completed text is the completed text, and the incomplete text is the completed text
-         * Start, queue, progress, if you want to process the row without writing, it is null.
+         * The closing report returns to the line of the session: 'Completed' is the complete original result (if the result is empty, return 'This matter: done'), and the pause is the original explanation, not 'This matter:...' and then continue with the completed progress;
+         * Start, queue, progress, and tasks you need to handle without writing lines, set to null.
          */
         fun rowText(report: DeskReport): String? = when (val event = report.event) {
             is DeskEvent.Succeeded -> event.answer.trim().ifBlank { tr(R.string.desk_report_line, report.title, line(event)) }
-            // Stopped: If there is an explanation, write the original explanation (what did you do before stopping)
+            // Pause: If there is an explanation, write the original explanation (what was done before stopping)
             is DeskEvent.Cancelled -> event.note ?: tr(R.string.desk_report_line, report.title, line(event))
-            // Not done: progress confirmed before the sentence failed
+            // Not completed: After that sentence, the progress confirmed before failure is added
             is DeskEvent.Failed -> listOfNotNull(tr(R.string.desk_report_line, report.title, line(event)), event.progress).joinToString("\n")
             else -> null
         }
 
         /**
-         * The background task [taskId] (its sub-session) left behind in the latest round, what is drawn next to the reporting line: the exported file (file card),
-         * The small applications stored and several batches written in the small applications (small applications cards, rows of "Recorded"), the resulting images and audio videos (photograms, audio and video cards).
-         * When reporting, it will be recorded in the reporting round. If the task is continued after the task, it will not become a new round. If there is none or cannot be read, it will be empty. To read the disk, do not call it in the main thread.
+         * Background task [taskId] (its subsession) The most recent leftover report on the line drawn after the report: exported file (file card),
+         * Saved mini-applications and several batches written into mini-apps (mini-app cards, the "Recorded..." line), and generated images and audio and video (photo slots, audio-video cards).
+         * The report is recorded in that round, and even if the task is resumed after the task, it won't become a new round. Empty when not available or unreadable. If you need to read the disk, don't set it on the main thread.
          */
         fun taskOutput(conversations: ConversationStore, taskId: String): TaskOutput =
             runCatching { conversations.records(taskId).lastOrNull() }.getOrNull()
                 ?.let { (turn, files) -> TaskOutput(files, turn.miniapps, turn.photos, turn.videos, turn.audios) } ?: TaskOutput()
 
-        /** A sentence about the change of a task (without task name), according to the interface language. */
+        /** A single sentence for a task change (without the task name), according to interface language. */
         fun line(event: DeskEvent): String = when (event) {
             is DeskEvent.Started -> tr(R.string.desk_report_started)
             is DeskEvent.Queued -> trPlural(R.plurals.queue_ahead, event.position)
@@ -114,7 +114,7 @@ class DeskNotifier(
             is DeskEvent.Cancelled -> tr(R.string.desk_report_cancelled)
         }
 
-        /** Send it on the channel that you are told to go "need you to go" and the rest of the channel; click on the session. */
+        /** Send it through the task notification channel: if you want to handle it, go to 'Need your handling'; for others, go to the results channel; Open that conversation. */
         fun post(context: Context, notice: DeskNotice) {
             try {
                 TaskService.ensureChannels(context)
@@ -129,7 +129,7 @@ class DeskNotifier(
                         .setAutoCancel(true)
                         .build())
             } catch (e: Exception) {
-                // If no notice (no notice authority, etc.) is given, the report is available for return and the opening of the session is visible.
+                // If notifications cannot be sent (such as lack of notification permissions), the report has been written back to the session, and you can still view it when opening the session.
                 UltronProLog.w(TAG, "could not post desk notice", e)
             }
         }

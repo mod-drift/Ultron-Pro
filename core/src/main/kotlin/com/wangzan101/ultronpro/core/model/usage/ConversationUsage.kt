@@ -55,7 +55,7 @@ data class RequestComposition(
                                 message.role == Role.User && message.author == Author.UltronPro -> {
                                     when {
                                         part.text.startsWith(LlmBrain.BACKGROUND_PREFIX) -> {
-                                            // The memory and small application sections after the task board are both reference materials.
+                                            // The memory and small application sections after the task board are considered reference materials
                                             val memoryAt = listOf(DeskBackground.MEMORY_HEADING, DeskBackground.miniAppsHeading())
                                                 .map(part.text::indexOf).filter { it >= 0 }.minOrNull() ?: -1
                                             if (memoryAt >= 0) {

@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.ui.viewer
 
-/** Several types of files that the built-in viewer can display; those that are not here are left to other apps. */
+/** The built-in viewer can display several types of files; If it's not here, leave it to other apps. */
 enum class ViewerKind { Html, Markdown, Pdf, Image, Text }
 
 object ViewerKinds {
@@ -17,8 +17,8 @@ object ViewerKinds {
     )
 
     /**
-     * Recognize the MIME type given by the content provider, and look at the extension if it is not recognized (empty, `application/octet-stream`, generic `text/plain`).
-     * Clear HTML / Markdown / PDF / image types are directly determined; .md of `text/plain` is still displayed in Markdown. Neither returns null.
+     * Recognize by the MIME type provided by the content provider; if you cannot recognize (empty, [`application/octet-stream`, generic [`text/plain`), check the extension.
+     * Clear HTML / Markdown / PDF / Image types are directly defined; .md files of `text/plain` are still displayed as Markdown. None of them return null.
      */
     fun of(mime: String?, name: String): ViewerKind? {
         val m = mime?.substringBefore(';')?.trim()?.lowercase().orEmpty()

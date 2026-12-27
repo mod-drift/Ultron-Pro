@@ -29,7 +29,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 internal val LocalOperationScreenDocked = staticCompositionLocalOf { false }
 
-/** The real-time operation screen and the session list share the left area; the caller provides touch and takeover buttons for the running screen. */
+/** The real-time operation screen shares the left area with the session list; The running screen is controlled by the caller and the takeover button. */
 @Composable
 internal fun OperationScreenPane(frame: Bitmap?, mode: PipMode, onConversations: () -> Unit, onClose: () -> Unit,
     modifier: Modifier = Modifier, imageModifier: Modifier = Modifier, controls: (@Composable () -> Unit)? = null,

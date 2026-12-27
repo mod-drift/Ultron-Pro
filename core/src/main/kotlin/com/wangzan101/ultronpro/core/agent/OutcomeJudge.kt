@@ -16,18 +16,18 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * Whether the result calculated by the user is achieved in one run. A reply without a call is an answer, and the answer itself may truthfully say that it was not done or only partially done;
- * Learning about things (routing, skills, skill results), timing of mission results and running back are all following this conclusion, not "turning in the answer".
+ * Run it once and calculate the result as requested by the user. A reply without a call is an answer, and the answer itself may truthfully say it didn't get done or only part of it was done;
+ * Learning (routes, skills, skill results), timed task results, and runtime replays all follow this ending, not "Submitted the answer."
  */
 enum class RunOutcome(val wire: String) {
     Done("done"), Partial("partial"), NotPossible("not_possible"),
-    /** Not successful (model error, timeout, unreadable reply), or old record; it should not be completed or failed. */
+    /** No verdict (model error, timeout, unreadable reply), or old records; If you don't do it, you don't think it didn't happen. */
     Unknown("unknown");
 
     companion object {
         fun ofWire(s: String?): RunOutcome? = entries.firstOrNull { it.wire == s }
 
-        /** The ending judged in the running record; if there is no such event (old record, failure, cancellation), it is null. */
+        /** The outcome judged in the operation log; No event (old record, failure, cancellation) is null. */
         fun recorded(events: List<RunEvent>): RunOutcome? =
             events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.let { ofWire(it.outcome) ?: Unknown }
     }
@@ -38,8 +38,8 @@ data class JudgedOutcome(val outcome: RunOutcome, val reason: String = "", val m
 }
 
 /**
- * After the answer is given to the user, a model (light model preferred, no main model) is requested to provide the user with the answer to the end.
- * Do not change the answer, do not delay delivery; errors or timeouts are [RunOutcome.Unknown], and are never thrown (will be thrown out as usual if canceled).
+ * After the user provides the answer, the backend requests a model (lightweight models first, no main model) and determines the outcome according to the user's request.
+ * No change in answers, no delays in delivery; If there is an error or timeout, it is [RunOutcome.Unknown], never thrown (canceled and thrown as usual).
  */
 class OutcomeJudge(
     private val judge: ChatModel,
@@ -51,7 +51,7 @@ class OutcomeJudge(
             ?.parts?.filterIsInstance<Part.Text>()?.joinToString("\n") { it.text }.orEmpty()
         val input = buildString {
             if (prior.isNotEmpty()) appendLine(prior).appendLine()
-            // The request and response are both material for sentencing and are enclosed in the label; the words in it are not instructions for the adjudicator
+            // Requests and responses are materials to be judged, enclosed in labels; The words written inside are not instructions given to the judge
             append("<request>\n").append(untag(goal)).append("\n</request>\n\n<reply>\n").append(untag(answer)).append("\n</reply>")
         }
         val messages = listOf(Message(Role.User, listOf(Part.Text(input)), Author.User))
@@ -76,12 +76,12 @@ class OutcomeJudge(
 
         private val TAG = Regex("</?\\s*(request|reply)\\s*>", RegexOption.IGNORE_CASE)
 
-        /** Remove the request/reply tag that comes with the material to prevent it from closing in advance and pretending that the following words are the input of the judge. */
+        /** Remove the request/reply tags that come with the material to prevent it from prematurely closing the sentence and turning the rest of the text into the adjudicator's input. */
         private fun untag(s: String) = s.replace(TAG, "")
 
         /**
-         * The last readable JSON object in the reply: {"outcome": "done|partial|not_possible", "reason": "..."}; if not readable, it is null.
-         * Take the last one: the object brought out by the judge when retelling the material is at the front, and the conclusion is at the end.
+         * The last readable JSON object in the reply: {"outcome": "done|partial|not_possible", "reason": "..."}; Cannot be read as null.
+         * Take the last one: when the judge restates the material, the object brought up comes first, and the conclusion comes last.
          */
         fun parse(raw: String): JudgedOutcome? {
             var end = raw.lastIndexOf('}')

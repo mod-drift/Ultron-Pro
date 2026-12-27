@@ -13,23 +13,23 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * The section shared by all external JSON interfaces (web search, web crawling): sending requests, changing common HTTP statuses to model failures, and reading JSON.
- * Each family's special situation is by [call] It's... special First.:It could be a failure.,Or it could be the result.(Like what? Jina Zero hits. 422)。
- * [service] A way to only feed models ("search service", "fetch service").
+ * The segment shared by external JSON interfaces (web search, web scraping): sending requests, replacing common HTTP states with failures for models, reading JSON.
+ * Each family's special status is identified by [call]'s special: it can be a failure or a result (for example, Jina's zero-hit 422).
+ * [service] Only feeds into the model's statements ("search service", "fetch service").
  */
 internal object JsonHttp {
     private const val MAX_RESPONSE_CHARS = 1_000_000
     private val JSON_TYPE = "application/json".toMediaType()
-    private const val USER_AGENT = "ULTRON-PRO (+https://github.com/mod-drift/Ultron-Pro)"
+    private const val USER_AGENT = "ULTRON-PRO (+https://github.com/wangzan101/ULTRON-PRO)"
 
-    /** The reason why a call failed; the caller changes it to its own failure type. */
+    /** Reasons why the first call failed; The caller switches to its own failure type. */
     data class Failure(val code: String, val message: String, val retryAfterSeconds: Long? = null)
 
     fun json(body: JsonObject): RequestBody = body.toString().toRequestBody(JSON_TYPE)
 
     /**
-     * Return [T]:special. First acknowledge the response (return the result according to it), and then change it to failure according to the HTTP status. Otherwise, read the JSON and hand it over to parse.
-     * Also go to [failure] when the network is unavailable.
+     * Returns [T]: special first acknowledges the response (returns the result accordingly), then changes HTTP status to failure; otherwise, JSON reading is handed over to parse.
+     * Even when the network is down, I walk [failure].
      */
     suspend fun <T> call(
         client: OkHttpClient,
@@ -49,7 +49,7 @@ internal object JsonHttp {
                     val text = StringBuilder()
                     val buffer = CharArray(8192)
                     while (true) {
-                        // Reads one character more than the limit and avoids waiting for all the hypertext downloads to be completed.
+                        // Reading one extra character is considered overloaded, avoiding waiting for the entire oversized main text to be downloaded.
                         val count = reader.read(buffer, 0, minOf(buffer.size, MAX_RESPONSE_CHARS - text.length + 1))
                         if (count == -1) break
                         if (text.length + count > MAX_RESPONSE_CHARS) {
@@ -79,6 +79,6 @@ internal object JsonHttp {
         else -> Failure("service_unavailable", "The $service service returned HTTP ${response.code}.")
     }
 
-    /** Read a string field; if there is no field, it is not a string, or it is all blank, press the empty string. */
+    /** Read a string field; No, not strings, all blank strings are labeled as empty strings. */
     fun text(o: JsonObject, name: String): String = (o[name] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
 }

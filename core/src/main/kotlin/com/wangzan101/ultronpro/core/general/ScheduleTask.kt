@@ -127,12 +127,12 @@ internal object ScheduleTask : AgentTool {
                 val saved = edited.scheduled
                 return ToolExecution(committed = true, content = okObj {
                     put("changed", true); put("triggerId", id); put("enabled", updated.enabled)
-                    // It's not based on a self-retroactive assumption that the actual contents of the inventory are actually being checked for "changed" and not determined by a self-retroactive response
+                    // Reporting the actual stored content allows the model to verify whether the "corrections" are truly on the market, rather than relying on their own confirmation and assumptions
                     put("goal", updated.goal)
                     updated.reminderText?.let { put("reminder", it) }
                     listOfNotNull(
                         stillOffNote(a.o["enabled"]?.takeIf { it !is JsonNull }?.let { a.bool("enabled", updated.enabled) }, updated.enabled),
-                        // Fixed alarm card click reminderText: Text seen by the user will not change when only goal is changed, and no reminder is changed
+                        // Fixed reminder cards are displayed by reminderText: if only the goal is changed and reminders are not changed, the text the user sees will not change
                         if (updated.reminderText != null && a.o["goal"] != null && (a.o["reminder"] == null || a.o["reminder"] is JsonNull))
                             "This plan is a fixed reminder, so the text the user sees is its reminder, which was not changed. " +
                             "Pass reminder= to change what it delivers; goal alone does not change what the user sees."
@@ -158,15 +158,15 @@ internal object ScheduleTask : AgentTool {
                 }
                 else -> return ToolExecution(okObj { put("changed", false); put("reason", "invalid_op") })
             }
-            // One run at once, just let the plan run now, not change the plan itself
+            // Running immediately (run_now) just lets the plan run now, not changes the plan itself
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
-                // Change of time does not necessarily move the switch (user pauses are still suspended, run-off one-time plans are reopened): as with edit, is it now open?
+                // Changing the time doesn't necessarily change the switch (users pause it but still restart, but once the plan is finished, restart): just like editing, clearly state whether it's currently on
                 if (changed && op == "reschedule") admin.list(thread).firstOrNull { it.id == id }?.let { plan ->
                     put("enabled", plan.enabled)
                     stillOffNote(null, plan.enabled)?.let { put("note", it) }
                 }
-                // The one-time plan for the resumption of the claim (run or run) is like this
+                // Plan in place, but not changed: only a one-time plan that has been claimed (or is running) will be restored this way
                 if (!changed) put("reason", if (op == "resume" && admin.list(thread).any { it.id == id }) "already_ran" else "plan_not_found")
             })
         }
@@ -196,8 +196,8 @@ internal object ScheduleTask : AgentTool {
                 nextCalendarAt(clocks, zone, days, maxOf(System.currentTimeMillis(), (firstMs ?: 0) - 1))
             }
         }.getOrElse { return ToolExecution(okObj { put("scheduled", false); put("reason", "invalid_time") }) }
-        // Reject the one-time plan after the time has passed, which is consistent with reschedule, manual editing, and external broadcast; otherwise, it will be executed immediately after saving.
-        // Fixed interval: The model often fills in the current "`at` every N minute from now on" and runs for the first time
+        // One-time scheduling is rejected once the time has passed, consistent with rescheduling, manual editing, and external broadcasting; Otherwise, it will be executed immediately after saving.
+        // Fixed-interval on-again: The model often fills `at` with the current to mean "every N minutes from now," so running immediately for the first time is exactly what the user wants
         if (clocks == null && interval == null && at <= System.currentTimeMillis()) return ToolExecution(okObj {
             put("scheduled", false); put("reason", "time_not_future")
         })
@@ -244,9 +244,9 @@ internal object ScheduleTask : AgentTool {
     }
 
     /**
-     * If you give the model when the plan is still closed after editing (edit / reschedule): the previous reply in the conversation may still say that it is on (the user paused it on the schedule page),
-     * Just one enabled:false will be regarded as modified by itself, and then resume. [requested] is the enabled version of the model in edit (it is null if not included),
-     * When the result is inconsistent, it means that edit does not matter the switch. No talking when it is on and not enabled.
+     * After changing (edit / reschedule) the message to the model while the plan is still closed: previous replies in the conversation might still say it is open (the user paused on the plan page),
+     * Just an enabled:false will be mistaken for the wrong modification and proceed to resume. [requested] is the enabled option the model adds in edit (if not null),
+     * If the result is inconsistent, it indicates that edit is ignored by the switch. Doesn't speak when it's on and not enabled.
      */
     private fun stillOffNote(requested: Boolean?, enabled: Boolean): String? = buildList {
         if (requested != null && requested != enabled) add("edit does not turn plans on or off, so enabled was not changed; " +
@@ -269,7 +269,7 @@ internal object ScheduleTask : AgentTool {
 
     private fun invalidWindow(): Nothing = throw PlanValidationException(PlanValidation.InvalidExecutionWindow)
 
-    /** When omitted, the editor retains the original window; custom time, time zone and manual editor share parsing rules. */
+    /** If omitted, edit to keep the original window; Custom time, time zone, and parsing rules shared with the manual editor. */
     private fun executionSpec(a: Args, original: TriggerDefinition? = null): ExecutionSpec {
         val previous = original?.toPlanDraft()
         val raw = a.str("executionWindow")
@@ -307,7 +307,7 @@ internal object ScheduleTask : AgentTool {
         PlanExecutionWindow.Custom -> "custom"
     }
 
-    /** Default fields are retained; clearing hour/interval, conditions, reminders and cooldowns have explicit null semantics. Authentication is shared with the page. */
+    /** Default field retention; Clear hours/intervals, conditions, reminders, and cooldowns have explicit null semantics. Verify shared with the page. */
     private fun editedPlan(a: Args, original: TriggerDefinition): TriggerDefinition {
         val goal = a.str("goal", max = 4000) ?: original.goal
         val reminder = a.str("reminder", min = 0, max = 2000)?.trim()?.ifEmpty { null }
@@ -344,8 +344,8 @@ internal object ScheduleTask : AgentTool {
             weekdays = weekdays.toSet(),
             repeat = when { clocks.isNotEmpty() -> if (weekdays.isEmpty()) PlanRepeat.Daily else PlanRepeat.Weekly
                 interval != null -> PlanRepeat.Interval; else -> PlanRepeat.Once },
-            // Switches do not belong to edit: the model is often carried along with enabled as it is "enabled" in the conversation, and the user's schedule is quietly opened on the schedule page.
-            // Open / Shut up and go. pause / resume;After the automatic shutdown, the one-off plan changed the time to reopen.,The host will judge by the execution book.(rescheduledTo The same rule.)
+            // Toggle without editing management: Models often press the outdated "Enabled" option in the dialog to include enabled, allowing users to quietly open plans paused on the planning page.
+            // On / Off only go pause / resume; One-time plans that automatically close after running must be reopened after changing the time, and the host judges according to the execution ledger (rescheduled To follows the same rule).
             whenIdle = a.bool("whenIdle", original.idleOnly), enabled = original.enabled, notifyWhen = notify,
             cooldownMinutes = cooldown?.takeIf { it > 0 }?.toString() ?: if (cooldown == null) original.cooldownMs?.let { (it / 60_000).toString() }.orEmpty() else "",
             executionWindow = execution.mode, windowStart = execution.start, windowEnd = execution.end,
@@ -355,9 +355,9 @@ internal object ScheduleTask : AgentTool {
             val first = runCatching { Instant.parse(at).toEpochMilli() }.getOrElse { throw ArgError("at", "must be ISO 8601 with timezone") }
             maxOf(now, first - 1)
         } else now
-        // The pre-authorized number is agreed by the user, at this point in time: the model is disabled by changing the target or condition and the user is asked to re-open the editing interface
+        // The pre-authorized number is agreed upon by the user for this matter and timing: if the model changes its target or condition, it becomes void, and the user must return to the editing interface to reopen it
         val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
-        // Model editors decide whether to recalculate depending on whether a scheduled field is submitted, and a visible at can advance the first time slot.
+        // Model editors decide whether to recalculate based on whether the schedule field has been submitted; explicit at can move the first slot forward.
         val updated = editedTrigger(draft, original, original.id, original.threadId, floor, preserveFutureCalendarStart = false)
             .copy(
                 goal = goal, reminderText = reminder,

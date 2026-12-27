@@ -2,23 +2,23 @@
 name: xiaohongshu
 display: Xiaohongshu
 packages: ["com.xingin.xhs"]
-aliases: ["xiaohongshu", "Xiaohongshu"]
+aliases: ["Xiaohongshu", "REDnote", "Red Note", "Xiaohongshu", "XHS", "xiaohongshu", "xhs"]
 sites: ["xiaohongshu.com"]
 open: Xiaohongshu
 pace: careful
-description: Information about Xiaohongshu
+description: Notes, search, and community
 ---
 ## What is it?
-Little Red Book is about content and socialization. App,Package Name `com.xingin.xhs` `xiaohongshu.com`
+Xiaohongshu is a content and social app with the name `com.xingin.xhs`. Website knowledge can be found in `xiaohongshu.com`.
 
 ## Interface
-,Looks close to me.,
+Typically, there are homepage feeds, search, posts, messages, and personal pages. Search results mix notes, users, topics, locations, and product cards, and look similar; distinguish by tags and authors.
 
-,
+Note details include author entry, main text expansion, comment section, favorites, likes, shares, and product links. The numbers above may refer to interactions, comment floors, or product information.
 
-## Functions
-- **Search**:
-- **Notes**:,
+## Features
+- **Search**: Results include title, author, likes, cover, type, and link. Login is usually required.
+- **Note Details**: Main text, author, number of interactions, comments. Details depend on valid sessions; the details URL you create yourself cannot retrieve content.
 
-## Known phenomena
-
+## Known Phenomena
+Information flow, heat, price, and inventory are all dynamic content.

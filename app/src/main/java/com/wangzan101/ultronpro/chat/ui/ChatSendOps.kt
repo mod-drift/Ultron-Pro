@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.chat.ui.ChatReduce.state
 import com.wangzan101.ultronpro.chat.ui.ChatReduce.withAttachments
 
-/** Send: hand over to the front desk, answer, open task with attachment, quote, queue bar, stop, take over and other task buttons and picture-in-picture. */
+/** Send out: hand to the front desk, answer, open task with attachment, reference, queue bar, stop, take over, and other task buttons and picture-in-picture. */
 internal class ChatSendOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val libraryImports = session.libraryImports
@@ -41,10 +41,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     private val projectStore = vm.projectStore
     private val workspaceResolver = vm.workspaceResolver
 
-    /** Slide message or long click `Reference ': add the quoted text to the list of to be sent above the input box, and send it with the next sentence. Empty does not quote. */
+    /** Swipe the message or long-press to select "Reference": The quoted content is added to the pending list above the input box, and sent along with the next sentence. Empty items are not introduced. */
     fun quote(from: QuoteMessage.From, text: String) = addAnnotated(from, text)
 
-    /** Select text "Refer and comment": Add the selected paragraph and comment to the list to be sent; empty text is not added. */
+    /** Select text "Cite and Comment": Add the selected paragraph and comment to the pending list; Empty text is not appended. */
     fun addAnnotated(from: QuoteMessage.From, text: String, note: String = "") {
         val t = text.trim()
         if (t.isEmpty()) return
@@ -60,7 +60,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** The comment box is adjusted every time a word is typed: [note] is saved as it is - if the leading and trailing spaces are removed when typing, the controlled input box will delete the spaces just typed on the spot; they are removed only when the message is typed (see [QuoteMessage.compose]). */
+    /** Adjust the comment box once for each character typed: [note] Save as is—if you remove the beginning and end spaces when typing, the controlled input box will delete the space you just typed on the spot; Only go when you enter the message (see [QuoteMessage.compose]). */
     fun updateNote(index: Int, note: String) {
         _ui.update { ui ->
             val q = ui.quote ?: return@update ui
@@ -71,16 +71,16 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     fun clearQuote() = _ui.update { it.copy(quote = null) }
 
-    /** Append a paragraph; when the referenced message and the existing list are not the same message (from different sources), the entire list is replaced with this paragraph from the new source. */
+    /** An additional paragraph; If the cited message and the existing list are not the same (different sources), replace the entire list with the new source. */
     private fun QuoteMessage.Quotes?.append(from: QuoteMessage.From, text: String, note: String): QuoteMessage.Quotes =
         if (this == null || this.from != from) QuoteMessage.Quotes(from, listOf(QuoteMessage.AnnotatedQuote(text, note)))
         else copy(items = items + QuoteMessage.AnnotatedQuote(text, note))
 
     /**
-     * Send the words in the input box; if there is a quote, the quote is written in front of the word (see [QuoteMessage]), and it is cleared after sending. Returning false means it was not sent (the condition is not met).
-     * (a) Go to order: call to call when waiting for the owner to answer; the mission is answered when waiting; a new task (without a front desk model) is assigned to the front desk when the attachment is accompanied;
-     * The rest is given to the front desk of this session (which is available when you answer, and does not become "mission running").
-     * The dialogue of subtasks dispatched by the front desk does not go to the front desk (see [ChatDesk.handles]): insert this sentence to the task when it is running, open a new one when it is empty, and open it with the new task when it has attachments.
+     * Send the message in the input box; When there is a quote, write it before the sentence (see [QuoteMessage]), and clear it after sending it. Returning false means it was not sent (condition not met).
+     * Orders of destination: the phone is handed over to the caller while waiting for the owner to reply; Tasks are answered while waiting for answers; A new task assigned to the front desk when attached (without going through the front desk model);
+     * The rest is handed over to the front desk of the conversation (the front desk can still send messages when replying, so it doesn't become 'Mission running'). Do not post while learning from users.
+     * Sub-tasks sent by the front desk do not go to the front desk (see [ChatDesk.handles]): insert this line into the task while running, open a new item when empty, and activate with the new task when it has attachments.
      */
     fun send(text: String, check: Prerequisites.Check): Boolean {
         val ui = _ui.value
@@ -90,7 +90,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             return false
         }
         if (ui.importing) return false
-        // Enter the words (typized, spoken, pasted) in the box: remove the tags for the small application page values, see PageValues
+        // Words in the input box (typed, spoken, pasted): Remove the tags from the app page values, see PageValues
         val routed = route(PageValues.plain(text).trim(), ui, check)
         if (routed == Routed.Sent) {
             _ui.value.conversationId?.let(vm::flushPendingMainModel)
@@ -108,29 +108,29 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return Prerequisites.Check(check.problems.filterNot { it == Problem.NoModel })
     }
 
-    /** The quotation is written in front of the words; when there is no quotation or the list is empty, it is the original words. */
+    /** Quotes are written before the words; If there are no citations or the list is empty, it is the original statement. */
     private fun composeGoal(quotes: QuoteMessage.Quotes?, words: String): String =
         if (quotes == null || quotes.items.isEmpty()) words else QuoteMessage.compose(quotes, words)
 
     private fun route(words: String, ui: ChatUi, check: Prerequisites.Check): Routed {
         val goal = composeGoal(ui.quote, words)
         val desk = vm.deskFor(ui.conversationId)
-        // The call is waiting for the host to answer: this is the answer, give it to the phone (it will be recorded in this conversation); give it to the phone with the attachment, leave the attachment in the input box
+        // Waiting for the owner to reply during the call: this sentence is the reply, handed over to the call (it will be recorded in this conversation); Bring the attachment and hand it over to the call first; leave the attachment in the input box
         if (words.isNotEmpty() && ui.conversationId?.let { vm.ownerAnswer(it, goal) } == true) return Routed.Sent
-        // The task is waiting for an answer: this sentence is the answer
+        // Task waiting for answer: This sentence is the answer
         if (words.isNotEmpty() && ui.composer == ComposerMode.Answer) {
             act { actions.answerIn(it, goal) }
             return Routed.Sent
         }
-        // Only the "no master model" can be supplemented by a valid option for this dialogue; the rest of the prefix is retained as it is.
+        // Only "no main model" can be supplemented by effective choices in this dialogue; All other prerequisites remain unchanged.
         val check = withConversationMainModel(check)
-        // (a) Attached: copy this session into the working area and send a new task (document into the session) followed by the front desk, and whether or not the mission is running;
-        // When not going to the front desk, the new task will be opened directly, and the task will not be sent while running.
+        // With attachments: first copy into the workspace of this session, then assign it as a new task to follow the frontend (copy files into the subsession). Whether or not the task is running doesn't matter;
+        // When not going to the front desk, the new quest will still be launched as usual; tasks will not be sent while running
         if (ui.attachments.isNotEmpty()) {
             if (desk == null && ui.composer != ComposerMode.Idle) return Routed.NotSent
             return if (sendWithAttachments(goal, ui.attachments, check)) Routed.Importing else Routed.NotSent
         }
-        // Only when you're not writing
+        // Only quoting, not posting when not written
         if (words.isEmpty()) return Routed.NotSent
         if (!check.canStartTask) {
             _ui.update { it.copy(blocked = check.blockers) }
@@ -147,9 +147,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * Hand over the sentence [goal] without a new attachment (shared between sending in the input box and re-sending after editing): Accept it and hand it over to the front desk;
-     * When the task is not running in the foreground, insert it into it (do not open another one), and open a new task when it is empty. [editHistory] is the revised version of this sentence when the editor reposted it.
-     * The resent [beforeSend] will truncate the old round after confirming that the sentence can be received at the entrance.
+     * A sentence without a new attachment [goal] Hand over (input box sends, edit, then resend for sharing): Receive the front desk and hand it over to the front desk;
+     * When not on the front desk, insert the quest into it while it is running (do not open it separately); when it is empty, start a new task. [editHistory] is the version before this sentence was revised when editing and reposting.
+     * The reposted [beforeSend] truncates the old round only after the entry confirms it can accept this sentence.
      */
     private fun deliver(
         id: String,
@@ -170,7 +170,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * Interpolation for running tasks for this session: hangs below the question in progress (shows "to be delivered" first) and gives them to service.
+     * Interject to the ongoing task in this session: hang below the ongoing question (first show "Pending Delivery"), and hand it over to the service.
      */
     private fun steer(id: String, text: String): Boolean {
         if (liveIndex !in _ui.value.exchanges.indices) return false
@@ -185,7 +185,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return true
     }
 
-    /** Sent: clear the sentence and quotation in the input box; if the draft shared by the system does not have attachments, it will be discarded in its entirety. If there are attachments, only the text will be cleared. */
+    /** Sent out: Clear the sentence and the reference in the input box; If the system shares a draft without attachments, discard the entire copy; if attachments exist, only the text is cleared. */
     private fun clearSent(ui: ChatUi, text: String) {
         val shared = ui.sharedDraft
         if (shared != null) {
@@ -202,7 +202,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** The number of this conversation has been determined: tie the item selected during the draft and tell the floating capsule to be in this conversation at this moment (newly opened conversations will not have numbers until this moment). */
+    /** The number of this dialogue is set: bind the item selected during the draft and tell the hovercapsule that this is the current conversation (new dialogues only have numbers at this moment). */
     private fun claim(id: String) {
         val boundProject = (_ui.value.projectId ?: store.projectId(id))?.takeIf { projectStore == null || projectStore.get(it) != null }
         if (boundProject != null && store.projectId(id) != boundProject) {
@@ -213,14 +213,14 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * Send with attachments: first copy the attachments into inbox/ in the conversation workspace (the top of the input box displays adding during the period),
-     * After all copy successfully,Write each attachment into a row of 'Annexes':<Path>(<Size>)* And then I'll take it back *,Give it to the front desk for a new mission.
-     * (See [DeskChatOps.sendFiles]); When not connected to the front desk, the task will still be started in this session.
-     * When an attachment is confiscated, the draft will be retained and failed items will be listed, and the user will retry or remove them before sending.
-     * If the conversation is changed during copying, the conversation is deleted, or another task is started, it will not be sent. The draft and attachments will be kept;
-     * For all paths that are successfully copied but not sent out, the newly created copy ([ImportResult.discard]) will be deleted, and no extra copy will be generated when the user sends it again.
-     * After editing and resending ([fromDraft] is false), take the same path: the attachment is an existing file in the session workspace, and the draft in the input box is not moved;
-     * It leaves the [commit] that cuts off the old round here: do it only after you are sure to send it (the attachments have been accepted and are still in this conversation), and do not send it if it returns false.
+     * Send with attachments: first copy attachments into the inbox/ in the dialog workspace (the input box above the intertext box shows being added),
+     * After copying all successfully, write each attachment as a line "Attachment: <Path>(<Size>)" followed by the message, then hand it to the front desk to assign a new task
+     * (see [DeskChatOps.sendFiles]); If not answering the front desk, the task still starts in this conversation.
+     * If attachments are confiscated, the draft is retained and failed items are listed, and the user can retry or remove them before submitting.
+     * If you change dialogues, delete them, or start other tasks during copying, don't send them; keep drafts and attachments;
+     * Any path that was successfully copied but not sent will be deleted from the newly created copy ([ImportResult.discard]]), and when the user resent, no extra copy will be given.
+     * Resend after editing ([fromDraft] is false) and follow the same path: attachments are files already in the session workspace, without moving the draft in the input box;
+     * It leaves the [commit] that has been cut off from the old round here: only after confirming it needs to be sent (all attachments have been accepted and still in this conversation), and if it returns false, it will not send.
      */
     private fun sendWithAttachments(
         text: String,
@@ -281,15 +281,15 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
                 session.releaseUnusedLibraryCopies()
             }
             session.updateDraft(id) { it.copy(importing = false, rejected = r.failures) }
-            // Every road that didn't go down was left in the sent = false: draft, and this new copy was deleted
+            // Every route that wasn't sent ends up with sent = false: keep the draft, delete the newly created copy
             val sent = run send@{
                 if (r.rejected.isNotEmpty()) return@send false
                 val goal = withAttachments(text, r.added)
                 val now = _ui.value
                 if (goal.isEmpty() || now.conversationId != id || id in _deleted.value) return@send false
-                // When handing it to the front desk, it does not check whether there are any tasks running; when not leaving the front desk, it is the same: if other tasks start during the copying period, it will not be sent, and the draft and attachments will be kept.
+                // When handing tasks to the front desk, don't check if there are any tasks running; When not going to the front desk, continue as usual: once other tasks start during copying, no more postings; keep drafts and attachments
                 if (desk == null && now.composer != ComposerMode.Idle) return@send false
-                // Edit and re-mail the old wheel here, and the draft in the pre-editing box is put back: the current attachment is read after it is finished
+                // After editing, resend here to cut off the old round, and the draft in the input box before editing is also returned at that step: the current attachment is read only after it finishes
                 if (!commit()) return@send false
                 val currentAttachments = _ui.value.attachments
                 val draftReplaced = !fromDraft || sharedDraftSerial != serialBefore
@@ -319,11 +319,11 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return true
     }
 
-    /** Title on the attachment taskcard: Users ' words (without reference); file name when only file is issued. */
+    /** Title on the task card with attachments: User's Message (without reference); When only the file was sent, it was the filename. */
     private fun deskTitle(text: String, items: List<PendingAttachment>): String =
         QuoteMessage.words(text).trim().ifBlank { items.joinToString("、") { it.name } }
 
-    /** Start a new task [goal] in the conversation [id]: add a question and answer to the interface and hand it over to the service. */
+    /** Start a new task [[goal] in the conversation [id]: Add a Q&A to the interface and hand it over to the service. */
     private fun begin(
         goal: String,
         id: String,
@@ -331,12 +331,12 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         editHistory: List<String> = emptyList(),
     ) {
         lingerJob?.cancel()
-        // After the real start of the task, the draft annex is already in the working area and private temporary copies can be cleared.
+        // Once the task actually starts, draft attachments are already in the workspace, and you can clear your private temporary copy.
         if (clearDraftAttachments) vm.drafting.discardSharedDraft()
         claim(id)
-        // At the end of the previous task, remove the screen and then report the end. What you read here is what it looked like before the new task started;
-        // In parallel, that's another dialogue mission. New missions are not
-        // New messages cannot start with the last run screen; really build this screen back with a small window open by screenOpen.
+        // At the end of the previous task, the screen was taken off and then the end was announced. Here, what you read is what the new task looks like before it starts;
+        // When parallel, it's the screen for other dialogue tasks; the new quest doesn't have a screen
+        // When a new message starts, it cannot inherit the screen from the last run; After the screen is fully built, screenOpen opens a small window.
         screenSeen = false
         pipClosed = false
         _ui.update {
@@ -356,21 +356,21 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
                 attachments = nextAttachments,
                 pip = session.gated(PipUi(visible = true)),
                 composer = ComposerMode.Busy,
-                // If that line was on the line, and it's already started, it's not gonna show a line
+                // If this line was originally posted optimistic on the queue bar but has already started, it cannot display another line
                 queued = it.queued.filterNot { q -> q.text == goal },
             )
         }
-        // It's also a service that's been busy
+        // The service is busy (other conversation tasks are running), and you can also hand it over directly
         actions.start(goal, id)
     }
 
-    /** There is no current task running, so start the first line of line ( "now" on line). */
+    /** If there are no tasks currently running, start the first item in the queue (the "Start Now" on the queue bar). */
     fun startQueued() {
         val id = _ui.value.conversationId ?: return
         actions.drainFollowUps(id)
     }
 
-    /** Cancel a persistent queue that has not yet started; it has already been turned and returns false. */
+    /** Cancel a persistent queue that hasn't even started yet; It is now time to return false. */
     fun cancelQueued(id: String): Boolean {
         val conversationId = _ui.value.conversationId ?: return false
         if (!actions.cancelFollowUp(conversationId, id)) return false
@@ -379,7 +379,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * Retrieve a queue: cancel first, then put the text back into the input box after success (references are still parsed). Screen/page tags can only be canceled and cannot be edited.
+     * Retrieving a queue: cancel first, then return the text to the input box (parse as usual for references). Screen/page tags can only be canceled, not edited.
      */
     fun editQueued(id: String): String? {
         val ui = _ui.value
@@ -513,13 +513,13 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return true
     }
 
-    /** The "re-emerge" in the bubble: re-send the edited, unreissued [turnIndex] wheel as it is. */
+    /** "Repost" under the bubble: Resend the edited but not yet reposted [turnIndex] round as it is. */
     fun resendEditedTurn(turnIndex: Int, check: Prerequisites.Check): Boolean {
         val ex = _ui.value.exchanges.getOrNull(turnIndex) ?: return false
         return resend(turnIndex, ex.goal, ex.editHistory, check) { it }
     }
 
-    /** The edit box does "Saving and re-issuing": replace the wheel with a change, discard its reply and subsequent rotation and re-send it. */
+    /** Click "Save and Repost" in the edit box: if the changes are done, replace this round, discard its replies and subsequent rounds, and resend it. */
     fun saveEditAndResend(check: Prerequisites.Check): Boolean {
         val ui = _ui.value
         val editing = ui.editing ?: return false
@@ -533,9 +533,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * Shared by two resending entrances: cut off the [turnIndex] round and later, and then give [goal] to the same set of distribution ([dispatchResend]) as the input box.
-     * Cut off and follow the distribution: When attaching attachments, you must wait until the file has been checked and confirmed to be sent before cutting, otherwise this round and subsequent rounds will be deleted in vain when the attachment is no longer in the workspace.
-     * After re-issuing, this round is no longer “edited but not re-posted”, and the [history] of the previous version will remain with the new round. [restore] Put back the draft of the input box before editing.
+     * Two resend portals share: after cutting off the [turnIndex] round, [goal] is sent to the same distribution set ([dispatchResend]].
+     * Cut off and distribute accordingly: When bringing attachments, wait until the documents have been verified and confirmed to be sent before sending; otherwise, if the attachment is no longer in the workspace, this round and subsequent rounds will be wasted.
+     * After rerelease, this round is no longer 'edited but not republished'; the previous version [history] is left with the new round. [restore] Return the input box draft from before editing.
      */
     private fun resend(turnIndex: Int, goal: String, history: List<String>, check: Prerequisites.Check, restore: (ChatUi) -> ChatUi): Boolean {
         if (teaching()) {
@@ -564,10 +564,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * The same distribution is used for resending and input box sending: the original message is sent with attachments in the conversation workspace ([sendWithAttachments]:
-     * When the foreground is connected, it will be dispatched as a background task with files, and the files will be copied into the sub-session), otherwise the normal sentence ([deliver]) will be used.
-     * When adding attachments, the file must be checked first, and the old round of [commit] should be cut off and then handed over to [sendWithAttachments]: when the attachment is no longer in the workspace
-     * This round and subsequent rounds are kept, not sent, stopped in the editing state and the confiscated files are listed.
+     * Resend and input box send the same distribution: When the original message carries attachments from the session workspace, they are still sent with attachments ([sendWithAttachments]:
+     * When receiving the front end, it sends a background task with files, copying files into the subsession), otherwise it is treated as a normal sentence ([deliver]).
+     * When bringing attachments, the file must be checked first, and the old round's [commit] should be cut off, then handed over to [sendWithAttachments]: when the attachment is no longer in the workspace
+     * This round and subsequent rounds are kept, not sent, paused in edit mode, and the confiscated files are listed.
      */
     private fun dispatchResend(id: String, goal: String, history: List<String>, check: Prerequisites.Check, commit: () -> Boolean): Boolean {
         val parts = EditableMessageParts.parse(goal)
@@ -580,7 +580,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     fun dismissBlocked() = _ui.update { it.copy(blocked = null) }
 
-    /** Stop: The task is invalidated together with the interrupts that have not been handed over to it (interruptions are no longer regarded as the next thing). */
+    /** Stop: The task and any interruptions not yet handed over to it are voided (interruptions are no longer considered the next matter). */
     fun cancel() {
         _ui.update { ui ->
             val exchanges = ui.exchanges.toMutableList()
@@ -589,7 +589,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             }
             ui.copy(exchanges = exchanges)
         }
-        // This conversation is done in service, and it's stopped; no
+        // If this conversation has a task in the service (running or queuing), just stop it; If not, then no one will post
         act { actions.cancelIn(it) }
     }
 
@@ -611,7 +611,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     fun decline(key: Int) = act { actions.declineIn(it, key) }
 
-    /** In-application button: with the dialogue on the screen at the moment of pressing, it only acts on its task. This dialogue will not be sent if there is no task. */
+    /** In-app buttons: Bring the conversation on the screen at the moment you press it, only for its task; if the conversation doesn't have a task, it won't be posted. */
     private inline fun act(scoped: (String) -> Unit) {
         val id = _ui.value.conversationId ?: return
         if (id in activeConversations.value) scoped(id)
@@ -619,25 +619,25 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     fun expandPip() = _ui.update { if (it.pip.visible) it.copy(pip = it.pip.copy(expanded = true)) else it }
 
-    /** Click Picture-in-Picture when you want to deal with it: put it away, and scroll from the interface to the card you want to deal with. */
+    /** When you want to process it, tap picture-in-picture: Put it away, scroll from the interface to the card you want to process. */
     fun attendPip() = collapsePip()
 
     fun collapsePip() = _ui.update { it.copy(pip = it.pip.copy(expanded = false)) }
 
-    /** The user closes the small screen of this task: only the small button in the lower right corner is left, and it will no longer appear before the task ends. */
+    /** When users close the small screen for this task, only the small button in the lower right corner remains, and the task will not appear again before it ends. */
     fun closePip() {
         if (liveIndex < 0) return
         pipClosed = true
         _ui.update { it.copy(pip = session.gated(it.pip)) }
     }
 
-    /** Click the small button: Open the small screen of this task again. */
+    /** Tap the small button: Open the small screen for this task again. */
     fun reopenPip() {
         pipClosed = false
         _ui.update { it.copy(pip = session.gated(it.pip)) }
     }
 
-    /** The sound switch of the floating layer: only sends real audio actions, the direction is determined by the real record in the task, and does not fake the switch state on the interface. */
+    /** Floating Layer Sound Switch: Only emits real audio actions, with direction determined by the real record in the task, and does not fake the switch state on the interface. */
     fun togglePipSound() {
         val id = _ui.value.conversationId ?: return
         actions.togglePipSoundIn(id)

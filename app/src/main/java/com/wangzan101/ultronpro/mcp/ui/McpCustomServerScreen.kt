@@ -62,7 +62,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** Settings › MCP Server › Custom Server: Complete customization of HTTP/SSE/stdio, including multiple request headers and folded advanced value items. */
+/** Settings › MCP Server › Custom Server: Full customization of HTTP/SSE/STDIO, including multiple request headers and collapsed advanced numeric items. */
 @Composable
 fun McpCustomServerScreen(
     store: McpServerStore,
@@ -140,7 +140,7 @@ fun McpCustomServerScreen(
         } else {
             store.update(cfg).also {
                 if (it.isSuccess) {
-                    // Clear old secrets that are no longer applicable when switching between transmission/authentication to avoid residue.
+                    // Clears old secrets that are no longer applicable during transmission/authentication switching to avoid residual secrets.
                     when {
                         cfg.transport == "stdio" -> {
                             store.clearToken(cfg.id)

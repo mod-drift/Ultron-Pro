@@ -40,8 +40,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.wangzan101.ultronpro.settings.ui.models.ModelSetupViewModel.ProbeOutcome
 
-// Modeling: Selection, Alternatives, Modelling Group, Voice Models and Modeling Settings
-/** Set the default model (see [ModelOptions.defaultMain]) as the main model: try calling it first like [pick], and the progress is in [ModelSetupUi.manualPick]. */
+// Model settings: Select usage, backup, model group, speech model, and each model setting
+/** Set the default model (see [ModelOptions.defaultMain]) as the main model: just like [pick], try calling it first, with progress at [ModelSetupUi.manualPick]. */
 fun ModelSetupViewModel.useAsMain(providerId: String) {
     val p = store.provider(providerId) ?: return
     val options = ModelOptions.ofProvider(p, store.list())
@@ -72,14 +72,14 @@ fun ModelSetupViewModel.setModelServiceTier(providerId: String, model: String, t
 }
 
 /**
- * The service provider details are "used" to explicitly select the use.
- * The main model is tried to be called first like [pick]; when looking at the picture, if the lightweight model is filled in by hand (not in the list), it is also tried to be called first (see [verifyTyped]). No changes will be made if you fail;
- * Progress and reason are in [ModelSetupUi.manualPick]. Call [onDone] after successful saving.
+ * Service provider details clearly changed in "Used" section.
+ * The main model is the same as [pick], first try calling it; When looking at the image or when the lightweight is manually filled (not listed here), try calling it first (see [verifyTyped]). If it doesn't pass, don't change;
+ * Progress and reasons are at [ModelSetupUi.manualPick]. Posttone after successful save [onDone].
  */
 fun ModelSetupViewModel.useFromProvider(role: ModelRole, providerId: String, model: String, onDone: () -> Unit = {}) {
     saveModelSelection(
         providerId, model, clearNote = role == ModelRole.Main,
-        // The main model is still tried to be called first; look at the picture, only the light ones filled in by hand (not in the list) are tried, and the ones in the list are not tried.
+        // The main model is still tried to call first; Only try hand-filled or lightweight items (not in the list); do not try those on the list
         verify = when {
             role == ModelRole.Main -> { p, name -> verifyMain(p, name) }
             else -> { p, name -> if (listed(p, name)) null else verifyTyped(p, name, role) }
@@ -93,15 +93,15 @@ fun ModelSetupViewModel.useFromProvider(role: ModelRole, providerId: String, mod
 }
 
 /**
- * Save the dialogue model selected from the list. The main model first tries to call this model (see [verifyMain]), and then changes it after passing it.
- * If the original main model is not passed, it will not move; look at the picture and do not try to call it lightly. Manually fill in [pickManual].
+ * Save the dialogue model selected from the list. The main model first tries calling this model (see [verifyMain]), then switches after passing,
+ * If the original main model fails, it will not move; Images and lightweight data are not used for trial calls. Hand-filled walks [pickManual].
  */
 fun ModelSetupViewModel.pick(role: ModelRole, providerId: String, model: String, onPicked: () -> Unit = {}) =
     pickRole(role, providerId, model, onPicked, if (role == ModelRole.Main) { p, name -> verifyMain(p, name) } else null)
 
 /**
- * Manually fill in the model name on the selection page: no matter which purpose, try calling it once (see [verifyTyped]; see [verifyMain] for the main model), and then use it after it is verified.
- * Those that are not on the list will be recorded as filled in by hand; if you fail to pass, please tell the reason, and the original choice will not change.
+ * Select the model name you manually enter on the page: For any purpose, try calling it once first (see [verifyTyped]); The main model is shown in [verifyMain]), only used after it is cleared,
+ * If not in the list, mark it as hand-filled; Without giving a reason, the original choice was left unchanged.
  */
 fun ModelSetupViewModel.pickManual(role: ModelRole, providerId: String, model: String, onPicked: () -> Unit = {}) =
     pickRole(role, providerId, model, onPicked) { p, name ->
@@ -118,24 +118,24 @@ internal fun ModelSetupViewModel.pickRole(
     }
 }
 
-/** Save the backup model selected from the list and generally do not try to call it; see below for the backup exception of the main model. Manually filled go [pickFallbackManual]. */
+/** Save the backup model selected from the list, generally not attempting to call it; Exceptions to the main model's redundancy are listed below. Hand-filled walks [pickFallbackManual]. */
 fun ModelSetupViewModel.pickFallback(role: ModelRole, slot: Int, providerId: String, model: String, onPicked: () -> Unit = {}) =
     saveFallback(role, slot, providerId, model, onPicked, verify = if (role != ModelRole.Main) null else { p, name ->
-        // Backup for the main model: Skip the one saved in the test, or the one not in the list (filled in by hand), and try calling it once first
+        // Main model backup: skip the test saved server or the one not listed (manually filled), try calling it once
         if (!p.savedUntested && listed(p, name)) null else verifyTyped(p, name, ModelRole.Main)
     })
 
 /**
- * [model] is in the model directory listed here, and ULTRON-PRO can be used ([ListedModel.usable]: the directory indicates that there are only other interfaces, not included).
- * For unused manual processing, try to call it first - models that are in the directory and cannot be mentioned by ULTRON-PRO cannot be silently set to view/lightweight/reserve.
+ * [model] are listed in this company's model directory, and ULTRON-PRO is usable ([[ListedModel.usable]: Catalogs specifying only other interfaces do not count).
+ * When you don't need it, manually fill in and handle it. First, try calling — models in the directory that ULTRON-PRO won't mention cannot be silently set to view images, lightweight, or backup.
  */
 internal fun ModelSetupViewModel.listed(p: Provider, model: String): Boolean = p.models.orEmpty().any { it.id == model && it.usable }
 
-/** The model name manually filled in the backup: try calling it once (see [verifyTyped]), and then set it if it passes; if it fails, this bit will not be moved. */
+/** Model name manually filled in in the backup: first try calling once (see [verifyTyped]), only set it once successful; If it doesn't pass, this one won't move. */
 fun ModelSetupViewModel.pickFallbackManual(role: ModelRole, slot: Int, providerId: String, model: String, onPicked: () -> Unit = {}) =
     saveFallback(role, slot, providerId, model, onPicked) { p, name -> verifyTyped(p, name, role) }
 
-/** Move one position in the backup chain (move up/down), see [com.wangzan101.ultronpro.settings.moveFallback]. */
+/** Move one position in the backup chain (up/down), see [com.wangzan101.ultronpro.settings.moveFallback]. */
 fun ModelSetupViewModel.moveFallback(role: ModelRole, from: Int, to: Int) {
     if (store.moveFallback(role, from, to)) sync()
 }
@@ -158,8 +158,8 @@ internal fun ModelSetupViewModel.saveFallback(
 }
 
 /**
- * Select page, "used" panel to save a model: it has a [verify] before it (a test call for the main model)
- * Again [save]. The progress and reasons are recorded in [ModelSetupUi.manualPick].
+ * Select the page, then the "Use" panel to save a model: if there is [verify], go over it first (assuming the main model is used for trial calls),
+ * Then [save]. Progress and reasons are recorded at [ModelSetupUi.manualPick].
  */
 internal fun ModelSetupViewModel.saveModelSelection(
     providerId: String, model: String, clearNote: Boolean, onPicked: () -> Unit,
@@ -200,7 +200,7 @@ internal fun ModelSetupViewModel.saveModelSelection(
     }
 }
 
-/** Remove the [slot]th backup of the specified character. */
+/** Remove the [slot] redundancy of the specified role. */
 fun ModelSetupViewModel.clearFallback(role: ModelRole, slot: Int) {
     scope.launch {
         withContext(io) { store.setFallback(role, slot, null) }
@@ -208,10 +208,10 @@ fun ModelSetupViewModel.clearFallback(role: ModelRole, slot: Int) {
     }
 }
 
-/** Remove the [slot] main model backup (item 3). */
+/** Remove the [slot] master model redundancy (Project 3). */
 fun ModelSetupViewModel.clearFallback(slot: Int) = clearFallback(ModelRole.Main, slot)
 
-/** The main option is to use the main model or (only the graphic) the "no" option. */
+/** Viewing images, lightweight fixed options: "Use main model" or (only view images) "No." */
 fun ModelSetupViewModel.choose(role: ModelRole, choice: RoleChoice) {
     scope.launch {
         withContext(io) { store.choose(role, choice) }
@@ -219,7 +219,7 @@ fun ModelSetupViewModel.choose(role: ModelRole, choice: RoleChoice) {
     }
 }
 
-/** Switch a certain purpose to a model group; do not do it when the group is unavailable. */
+/** Assign a specific purpose to a model group; Do not do the group when it is unavailable. */
 fun ModelSetupViewModel.chooseGroup(role: ModelRole, groupId: String) {
     scope.launch {
         withContext(io) { store.choose(role, RoleChoice.Group(groupId)) }
@@ -227,12 +227,12 @@ fun ModelSetupViewModel.chooseGroup(role: ModelRole, groupId: String) {
     }
 }
 
-/** Save the group (create or replace with the same id); return false when the member configuration does not exist or the main model group does not meet the full support tool. */
+/** Save group (create or replace with the same ID); Returns false when member configuration does not exist or the main model group does not meet the full support tool. */
 suspend fun ModelSetupViewModel.saveGroup(group: ModelGroup): Boolean = withContext(io) { store.saveGroup(group) }
 
 suspend fun ModelSetupViewModel.deleteGroup(groupId: String) = withContext(io) { store.deleteGroup(groupId) }
 
-/** Group edits by adding a "server+model" to the membership: reuses already configured, without building a single article according to current capacity. */
+/** When editing the group, add a "service provider + model" to the member: reuse existing configurations; if not, build one according to current capabilities. */
 suspend fun ModelSetupViewModel.ensureConfig(providerId: String, model: String): String? = withContext(io) {
     val p = store.provider(providerId) ?: return@withContext null
     val caps = ModelOptions.ofProvider(p, store.list()).firstOrNull { it.id == model }?.capabilities
@@ -240,7 +240,7 @@ suspend fun ModelSetupViewModel.ensureConfig(providerId: String, model: String):
     store.ensureConfig(providerId, model, caps)
 }
 
-/** The choice is "move your cell phone" or "no" and it will be effective on the spot. */
+/** Choose "Bring with your phone" or "Don't use it" to take effect immediately. */
 fun ModelSetupViewModel.pickSpeech(choice: SpeechChoice) {
     if (choice is SpeechChoice.Provider) return
     if (stt?.migrated == true) {
@@ -258,7 +258,7 @@ fun ModelSetupViewModel.pickSpeech(choice: SpeechChoice) {
     sync()
 }
 
-/** The migrated directory selection only writes model references, without trial transfer or protocol detection. */
+/** After migration, select directory selection to write only model references, without attempting to transfer or probe protocols. */
 fun ModelSetupViewModel.pickSttModel(ref: VoiceModelRef, onPicked: () -> Unit = {}) {
     val controller = stt?.takeIf { it.migrated } ?: return
     controller.select(ref)
@@ -268,8 +268,8 @@ fun ModelSetupViewModel.pickSttModel(ref: VoiceModelRef, onPicked: () -> Unit = 
 }
 
 /**
- * After migration, select directly according to the directory reference; before migration, you no longer need to use the silent test transfer detection interface, and directly select explicitly according to the service provider type (default interface).
- * Then adjust [onPicked]. Old selections are migrated with an explicit [TranscribeMethod] and are not re-probed at runtime.
+ * After migration, direct selection by directory reference; Before migration, no longer using mute test to switch to probing interfaces; instead, you can directly select the default interface by service provider type.
+ * Then adjust [onPicked]. Old selections still carry explicit [TranscribeMethod] after migration and are not re-detected at runtime.
  */
 fun ModelSetupViewModel.pickSpeechModel(providerId: String, model: String, onPicked: () -> Unit = {}) {
     val m = model.trim()
@@ -290,7 +290,7 @@ fun ModelSetupViewModel.pickSpeechModel(providerId: String, model: String, onPic
     }
     val settings = speech ?: return
     val p = store.provider(providerId) ?: return
-    // No directory prior to migration, with a visible selection by type of service provider; default interface, no retracing
+    // Before migration, there was no directory to rely on; the service provider type was explicitly selected; Default interface, no longer trial probing
     val method = if (p.kind == ProviderConfig.Kind.Gemini) TranscribeMethod.GeminiInline else TranscribeMethod.AudioTranscriptions
     settings.set(SpeechChoice.Provider(p.id, m, method))
     sync()
@@ -301,10 +301,10 @@ internal fun ModelSetupViewModel.proxyReason(e: ModelError.Proxy): String = tr(
     if (e.failure == ProxyFailure.AuthFailed) R.string.net_proxy_auth_failed else R.string.net_proxy_unreachable,
 )
 
-/** When the selection page is opened, the results of the last trial transfer are invalid. */
+/** When the selection page opens, the result of the last trial run is voided. */
 fun ModelSetupViewModel.clearSpeechProbe() { _speechProbe.value = emptyMap() }
 
-/** Select the page, remove the last saved result when the "used" panel is open; it is still being used on a trial basis (at the end of the period, update yourself). */
+/** When the selection page and the "Use" panel open, clear the last saved result; Keep those still in trial call (update when finished). */
 fun ModelSetupViewModel.clearManualPick() = _state.update { it.copy(manualPick = it.manualPick.filterValues { v -> v == ListState.Running }) }
 
 /** Only test the model confirmed by the user on the service provider page. */

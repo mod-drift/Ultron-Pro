@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** The text is read in the OkHttp callback thread and then handed back. It can be canceled while waiting for the response and reading the text. */
+/** The body is read and returned within the OkHttp callback thread, and can be canceled while waiting for response and reading the body. */
 internal suspend fun <T> Call.awaitBody(timeoutSec: Int? = null, read: (Response) -> T): T =
     suspendCancellableCoroutine { continuation ->
         if (timeoutSec != null) timeout().timeout(timeoutSec.toLong(), TimeUnit.SECONDS)

@@ -3,12 +3,12 @@ package com.wangzan101.ultronpro.core.screen.map
 import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 
-/** Where does one action take the picture: changed the screen / changed the status of the same screen / did not change / jumped to another app / unknown. */
+/** Where did the image take with one action: changed screen / status changed on the same screen / didn't change / jumped to another app / unknown. */
 enum class TransitionEffect { NAVIGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
 
 /**
- * A click navigation edge: click [action] (target element [target]) on a certain screen → go to the [to] screen.
- * [count] How many times has it been passed, [offTrack] has been clicked less than expected how many times. The same edge is removed by [key].
+ * One click navigation edge: On a certain screen, tap [action] (target element [[target]) → to the [to] screen.
+ * [count] Passed several times, [[offTrack] Didn't reach the expected number of times. Deduplicate the same edge [key].
  */
 @Serializable
 data class Transition(
@@ -19,13 +19,13 @@ data class Transition(
     val count: Int = 0,
     val offTrack: Int = 0,
 ) {
-    /** De-duplication key: The same (action, target, effect, which screen to go to) is an edge, and the number of times/deviation will be counted separately. */
+    /** Deduplicate key: The same (action, target, effect, which screen to reach) is one edge; count of attempts and off-the-rail is counted separately. */
     fun key(): String = "$action\u0000${target ?: ""}\u0000${effect.name}\u0000${to ?: ""}"
 }
 
 /**
- * A structure page (screen). The identity is self-describing by skeleton anchors [anchors]; the name/level field is left blank in this version for later marking.
- * The [transitions] key is [Transition.key] and the value is the edge.
+ * A structure page (screen). Identity is anchored by the skeleton [anchors] self-description; The name/level field is left blank in this page for later reference.
+ * The [transitions] key is [Transition.key], and the value is this edge.
  */
 @Serializable
 data class ScreenNode(
@@ -39,7 +39,7 @@ data class ScreenNode(
     val status: String = "provisional",
 )
 
-/** Deterministic screen id: the same (app, skeleton signature) is always the same id, and can be reconstructed as a whole and byte-by-byte identical. */
+/** Deterministic screen ID: Same (app, skeleton signature) always the same ID, can be rebuilt as a whole byte-byte identical. */
 object ScreenId {
     fun of(app: String, signature: String): String {
         val bytes = MessageDigest.getInstance("SHA-256")
@@ -47,6 +47,6 @@ object ScreenId {
         return bytes.take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
-    /** Skeleton anchor signature: Stabilize the skeleton text and then sort and splice it after deduplication. Mapping and self-testing share the same caliber. */
+    /** Skeleton anchor signature: Stabilizes skeleton text after deduplication, sorting, and concatenation. Mapping and self-inspection share the same caliber. */
     fun signature(texts: List<String>): String = texts.distinct().sorted().joinToString("\u0000")
 }

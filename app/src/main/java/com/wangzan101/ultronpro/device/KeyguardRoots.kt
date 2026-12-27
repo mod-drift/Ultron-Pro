@@ -2,8 +2,8 @@ package com.wangzan101.ultronpro.device
 
 /**
  * Where to read the lock screen credentials page: first use the accessible window list of the home screen; when there is no SystemUI window in it (the entire list is empty when the screen is locked in some systems, #307),
- * Back to the old screen list, the root of the active window. Backline only "Where to read" and only SystemUI content
- * According to the button, it is still only directed to SystemUI.
+ * Return to the old version of the main screen window list and the root node of the currently active window. The only way out is to "read from where", and still only recognize the contents of SystemUI.
+ * The keystrokes are still only directed to SystemUI.
  */
 internal object KeyguardRoots {
     enum class Source(val tag: String) { Display("display"), Legacy("legacy"), ActiveRoot("active_root"), None("none") }

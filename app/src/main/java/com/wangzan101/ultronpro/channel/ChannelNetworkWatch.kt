@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 
-/** The default notification channel is reconnection when the network is changed (recovery after disconnection, Wi-Fi and traffic switching); the callback during the first registration is not counted. */
+/** The default network is changed (recovery after disconnection, Wi-Fi and traffic switching) and the notification channel is reconnected; the callback when registering for the first time does not count. */
 class ChannelNetworkWatch(context: Context, private val onChanged: () -> Unit) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private var active = false

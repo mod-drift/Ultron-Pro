@@ -5,7 +5,7 @@ import kotlin.math.exp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Is the contact a person or a group (members of the group are not recorded separately). */
+/** Contacts are either individuals or groups (members in the group are not individually recorded). */
 @Serializable
 enum class ContactType(val wire: String) {
     @SerialName("person") Person("person"),
@@ -16,11 +16,11 @@ enum class ContactType(val wire: String) {
     }
 }
 
-/** Relationship with users (fixed types); groups also use these types (family groups, work groups, classmate groups). */
+/** Relationship with users (fixed types); Groups are also used in these types (family groups, work groups, classmate groups). */
 @Serializable
 enum class ContactRelation(val wire: String) {
     @SerialName("family") Family("family"),
-    /** Partners: The sensitive type of inference is only given when the "sensitive category" is open. */
+    /** Partner: Considered sensitive inference, only when the "sensitive inference" is enabled can the model provide it. */
     @SerialName("partner") Partner("partner"),
     @SerialName("friend") Friend("friend"),
     @SerialName("colleague") Colleague("colleague"),
@@ -34,11 +34,11 @@ enum class ContactRelation(val wire: String) {
 }
 
 /**
- * A saved contact (a person or a group). [id] is calculated by [ContactIdentity], [name] is the latest available display name in the notification title,
- Neither * comes from the model; the model only votes for types and relationships. Votes are recorded by day: [typeVotes], [relationVotes] are the days on which each value was voted (the epoch day of the local date, in ascending order),
- * Only one vote is counted for the same value on the same day (ten messages in one day are also one vote). [days] Indicates the days on which it occurred. The original text of the message is not saved, nor is the number of messages per day saved.
- * [topics] is a connected subject, and id: is a mechanically linked one, not a model, by "notification of which topic is attributed to this session."
- * [userRelation] is set by the user himself and has always exceeded the number of votes.
+ * A single contact (a person or a group) you have accumulated. [id] is calculated by [[ContactIdentity], [name] is the most recent usable display name in the notification title,
+ * None of these come from models; The model only votes on types and relationships. Votes by Heaven: [typeVotes], [[relationVotes] are the days on which each value was voted (the epoch day of the local date, ascending order).
+ * The same value on the same day counts as one vote (ten messages in one day count as one vote). [days] On which days did it appear? No original messages are stored, nor are the daily numbers sent.
+ * [topics] is the linked topic ID: we mechanically linked it by clicking "which topic the notification for this session is assigned to," not provided by the model.
+ * [userRelation] was set by the user themselves and consistently outnumbered the votes.
  */
 @Serializable
 data class ObservedContact(
@@ -53,17 +53,17 @@ data class ObservedContact(
     val topics: List<String> = emptyList(),
     val userRelation: ContactRelation? = null,
 ) {
-    /** Sensitivity: Someone has voted for "partner" or the user has set up a partner. */
+    /** Sensitivity: Someone has voted for 'Companion,' or the user has set themselves as a Companion. */
     val sensitive: Boolean get() = userRelation == ContactRelation.Partner || ContactRelation.Partner in relationVotes
 
-    /** Type: The one with the most votes (if there are the same number, the most recent vote will be taken); if there are no votes, it will be an individual. */
+    /** Type: The most voted (if the same is the same, the most recent votes are used); Be an individual before you have a ticket. */
     val type: ContactType
         get() = typeVotes.entries.maxWithOrNull(compareBy({ it.value.size }, { it.value.lastOrNull() ?: Long.MIN_VALUE }))?.key
             ?: ContactType.Person
 
     /**
-     * Displayed relationship: Use it if it has been set by the user; otherwise, the one with the most votes will only be voted for at least [LearnTuning.RELATION_MIN_DAYS] different days.
-     * And more than half of all the relationship votes (the "uncertain" votes are also included in the total) are shown, otherwise [ContactRelation.Unknown].
+     * Displayed relationships: If the user has set it, use it; Otherwise, the type with the most votes is only the one that has been voted for on at least [LearnTuning.RELATION_MIN_DAYS] different days,
+     * and only after more than half of all related votes (votes with "uncertainty" counted in the total) will they be displayed; otherwise, it will be [ContactRelation.Unknown].
      */
     val relation: ContactRelation
         get() {
@@ -73,16 +73,16 @@ data class ObservedContact(
             return if (top.value.size >= LearnTuning.RELATION_MIN_DAYS && top.value.size * 2 > total) top.key else ContactRelation.Unknown
         }
 
-    /** Whether the displayed relationship is set by the user (if not, it is just a guess). */
+    /** Are the displayed relationships user-defined (if not, then guessed). */
     val userSet: Boolean get() = userRelation != null
 
-    /** Established if it appears on at least [LearnTuning.CONTACT_ESTABLISHED_DAYS] different days. */
+    /** It is considered established only if it appears on [LearnTuning.CONTACT_ESTABLISHED_DAYS] different days. */
     val established: Boolean get() = days.size >= LearnTuning.CONTACT_ESTABLISHED_DAYS
 
-    /** Intensity: The number of different days it has occurred. */
+    /** Intensity: The number of days it has appeared. */
     val strength: Double get() = days.size.toDouble()
 
-    /** Retention: Same as topic, exp(-Δt / S), S = [LearnTuning.STABILITY_DAYS] days × (1 + intensity). */
+    /** Retention: Same as topics, exp(-Δt / S), S = [LearnTuning.STABILITY_DAYS] days × (1 + strength). */
     fun retention(nowMs: Long): Double {
         val dtDays = (nowMs - lastSeenMs).coerceAtLeast(0L).toDouble() / LearnTuning.DAY_MS
         return exp(-dtDays / (LearnTuning.STABILITY_DAYS * (1 + strength)))
@@ -91,7 +91,7 @@ data class ObservedContact(
     fun score(nowMs: Long): Double = strength * retention(nowMs)
 }
 
-/** The contact person's appearance: the other's display name, type and relationship ticket, date, theme; [blocked] is the identity of id (id only) after it has been deleted. */
+/** How contacts place bets: others' display names, types, and relationships, tickets, dates, and related topics; [blocked] is the identity ID (only the ID) that will be deleted and "no longer recorded". */
 @Serializable
 data class ContactPoolData(
     val version: Int = 1,
@@ -99,32 +99,32 @@ data class ContactPoolData(
     val blocked: List<String> = emptyList(),
 )
 
-/** Classification of a verified contact: quote several notifications in this batch ([events] is a subscript), tell who sent them (type), and what relationship they have to the user. No name. */
+/** A verified contact categorization: quote several notifications from this batch ([events] is the subscript), specify who sent them (type), and what relationship they have with the user. No name. */
 data class ContactSignal(val events: List<Int>, val type: ContactType, val relation: ContactRelation)
 
-/** The reason why the contact classification was discarded (for counting purposes, without content). */
+/** Reasons for contact classification loss (for counting, excluding content). */
 enum class ContactDrop {
-    /** [LearnTuning.CONTACTS_MAX] more. */
+    /** Extra [LearnTuning.CONTACTS_MAX]. */
     OverLimit,
-    /** It is not an object, or the type is not recognized / does not exist. */
+    /** Not an object, or the type is written as unknown/none. */
     Malformed,
-    /** If there are any quoted notification IDs that are not in this batch: do not need all of them (one record will be recorded once). */
+    /** If the cited notification ID contains items not in this batch: do not do the entire notice (record each item at once). */
     UnknownId,
-    /** There is no valid notification id. */
+    /** No valid notification IDs are present. */
     NoIds,
-    /** "In summation of contacts and relationships" is closed (requests or time used). */
+    /** "Summary of contacts and relationships" is related (at request or when used). */
     Off,
-    /** The referenced notification cannot calculate the identity, or the title cannot give a usable display name when seeing it for the first time. */
+    /** The cited notification cannot determine the identity, or the title does not provide a usable display name when first seen. */
     NoIdentity,
-    /** The user deleted the contact ( "not recorded"). */
+    /** The user deleted this contact ("No longer recorded"). */
     Blocked,
 }
 
 /**
- * Contact pool: pure logic, not thread-safe (used on the ProactiveRuntime serial coroutine).
- * Who is a contact is determined by [ContactIdentity]. The model only gives votes for type and relationship; relationships are always guessed unless the user sets them himself.
- * The type (person or group) is calculated according to the writing method when the notification is clear ([LearnEvent.group], see [NoticeShapes]), and the model vote is only used when it is unclear.
- * Occasional sorting: use the summary results, or sort it out when opening the page ([maintain]).
+ * Contact pool: pure logical, not thread-safe (used on the ProactiveRuntime serial coroutine).
+ * Who is a contact is determined by [ContactIdentity]; the model only votes for types and relationships; Relationships are always guessed unless the user sets them themselves.
+ * When the type (person or group) is clearly stated in the notification ([LearnEvent.group], see [NoticeShapes]), the model vote is only used when it cannot be clearly explained.
+ * Occasional organization: Summarize results or organize when opening a page ([maintain]).
  */
 class ContactPool(data: ContactPoolData = ContactPoolData()) {
     private val contacts = LinkedHashMap<String, ObservedContact>().apply { data.contacts.forEach { put(it.id, it) } }
@@ -141,12 +141,12 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     data class Applied(val accepted: Int, val dropped: Map<ContactDrop, Int>, val changed: Boolean)
 
     /**
-     * Categorize a batch of contacts and use them in the pool. [events] is what this batch looks like now (the title is still there); the identity is calculated according to [strategy].
-     * A notification of a category reference falls on several identities,Each identity is counted. The sensitive inference is closed.([allowSensitive] Yes false)The "partner" is not sure.
-     * [topicsByEvent] is the topic to which each notification in this batch is assigned: a notification belonging to a certain contact, and its topic is connected to this contact (mechanically, not given by the model).
+     * Classify a batch of contacts into the pool. [events] This is what this batch looks like now (the title is still there); Status is calculated as [strategy].
+     * A categorized citation notice falls on several identities, each receiving a vote. When "Sensitive Inference" is turned off ([allowSensitive] is false), the "Partner" is considered uncertain.
+     * [topicsByEvent] is the topic assigned to each notification in this batch: a notification belonging to a certain contact, and its topic links to that contact (mechanical, not provided by the model).
      *
-     * A reply can only be recorded for one contact at most for one day, and each type and relationship can be voted for at most one time: when several classifications fall on the same identity, they are combined together and recorded in the notifications they refer to.
-     * The day the latest one was sent. Therefore, a group that crosses midnight cannot make up the two days required to show a relationship based on one judgment. The date is the day when the notice is issued, not the day of judgment.
+     * Each reply can be recorded for a maximum of one day per contact, and at most one vote per type and relationship: when several categories fall under the same identity, they are recorded together in the notification they reference
+     * The day the latest post was posted. So a batch that passed midnight couldn't be made up of the two days needed to show the relationship with just one judgment. The date the notice is issued, not the day the judgment is made.
      */
     fun apply(
         events: List<LearnEvent>,
@@ -157,29 +157,29 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         allowSensitive: Boolean = false,
         strategy: ContactIdStrategy = LearnTuning.CONTACT_ID,
     ): Applied {
-        // The title is the speaker, not the name of the session
+        // If the title is 'Speaker', not a session name (in group chats without a session name), you can't identify which conversation: don't remember
         val ids = events.map { if (it.titleIsSpeaker) null else ContactIdentity.of(it.packageName, it.key, it.title, strategy) }
-        // The id: notice that was written in the list of "no more records" may be in the old algorithm (with a notice key) and it is in the old algorithm, and now id is recorded.
-        // Otherwise, if the algorithm is changed, the contacts deleted by the user will quietly come back.
-        // The list is therefore longer and changed: to save it. Otherwise, the process will be restarted, the notification key will be changed, the old id will not match, and the deleted will be back
+        // The "No More Recorded" list might still be the ID recorded using the previous algorithm (with notification keys): this notification is exactly the same as the previous algorithm, so the current ID is also included.
+        // Otherwise, if you change the algorithm, the contacts deleted by users will quietly return
+        // The list has become longer and is also considered a change: it needs to be saved. Otherwise, if the process restarts and the notification key changes, the old ID doesn't match, and the deleted one comes back
         var carried = false
         if (strategy != ContactIdStrategy.KeyAndTitle) events.forEachIndexed { i, e ->
             val now = ids[i]?.id ?: return@forEachIndexed
             if (now in blocked) return@forEachIndexed
-            // Now there are contacts on id
-            // Also in the list: Stay on the page, and no more moves, no more instructions. Users do not want it to be deleted again. Press the session name this time, and change the key will block it
+            // Now the ID already has a contact (the one the user kept was replaced, or the notification key was replaced and then restored): No. If you bring it, it's already on the list
+            // Back in the list: it stays on the page but never moves again, with no explanation. If the user doesn't want it, it can be deleted again. This time, pressing the conversation name to record it can block the switch even if you change the key
             if (now in contacts) return@forEachIndexed
             val before = ContactIdentity.of(e.packageName, e.key, e.title, ContactIdStrategy.KeyAndTitle)?.id
-            // Now, instead of adding one: the old one won't be needed anymore (now the id changed the notice buttons, and it's not gonna be used anymore)
-            // One deletion occupies two positions in the list. When the list is full, changing one will squeeze out another one. Delete the ones that have not been replaced.
+            // If you switch to the current ID, don't add another one: the old one won't be needed in the future (the current ID can be blocked even after changing the notification button). If you keep both,
+            // A single delete takes up two spots on the list; when the list is full, replace one and squeeze out another deleted one that hasn't been replaced yet
             if (before != null && before in blocked) { blocked.remove(before); block(now); carried = true }
         }
-        // Show the last one of this session in this batch; the old one if not; the first one you can't remember
+        // Display the name using the most recent session in this batch; If not, use the old one; If you can't give it at first meeting, don't remember it
         fun nameOf(id: String): String? = events.indices.filter { ids[it]?.id == id }.sortedBy { events[it].postedAtMs }
             .mapNotNull { ids[it]?.name }.lastOrNull()
         val dropped = LinkedHashMap<ContactDrop, Int>()
         fun drop(d: ContactDrop) { dropped[d] = (dropped[d] ?: 0) + 1 }
-        // The notice (subscript) that each identity was cited in this time, and the type and relationship of the person who was voted on
+        // This time, each notification (subscript) referenced by an identity is related to the type and relationship that was submitted
         class Cite {
             val cited = LinkedHashSet<Int>()
             val types = LinkedHashSet<ContactType>()
@@ -197,7 +197,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
                 if (id !in contacts && nameOf(id) == null) { drop(ContactDrop.NoIdentity); continue }
                 val c = cites.getOrPut(id) { Cite() }
                 c.cited += idx
-                // Whether it's a group or a person: the notice is written in a clear way (all the same), it's based on it, it's not a model; it's made in a model
+                // Is it a group or a person: the notification's way of writing is clearly defined (all references are the same) are counted according to it, not following the model; Only those who can't explain clearly are given by models
                 c.types += knownType(idx.map { events[it].group }) ?: s.type
                 c.relations += relation
                 used = true
@@ -221,7 +221,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
             )
             changed = true
         }
-        // The topic is linked to the contact: this batch of contact notifications, it's the subject of the contact
+        // Topic linked to contact: Notifications from contacts in this batch belong to (currently in the pool) and are assigned to topics
         for ((i, topicIds) in topicsByEvent) {
             val id = ids.getOrNull(i)?.id ?: continue
             val c = contacts[id] ?: continue
@@ -232,8 +232,8 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * Organizing: Remove links pointing to topics that no longer exist (do not check when [liveTopics] is null: the topic pool is not read out); retain and discard links below [LearnTuning.FORGET_BELOW] (those that have been set by the user will not be discarded);
-     * For more than [LearnTuning.CONTACT_CAP] times, the one with the lowest strength × retention will be lost (the relationship that the user has set up will also not be lost). Returns true if there are changes.
+     * Cleanup: Remove links pointing to non-existent topics ([liveTopics] does not check when null: topic pool not read); Retain those below [LearnTuning.FORGET_BELOW] and discard them (do not discard relationships set by the user);
+     * When exceeding [LearnTuning.CONTACT_CAP] times, the lowest retention strength × (also does not lose user-set relationships). Returns true with changes.
      */
     fun maintain(nowMs: Long, liveTopics: Set<String>?): Boolean {
         var changed = liveTopics != null && forgetTopicsWhere { it !in liveTopics }
@@ -246,7 +246,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** The topic [from] was merged into [into] by the user: the one connected to it is changed to the one connected to it (remaining in the original position; if both are connected, only one is left). Returns true if there are changes. */
+    /** Topic [from] merged by user [into]: Linked to it changed to linked to that one (left in the original position; If both are connected, only one is retained). Returns true with changes. */
     fun remapTopic(from: String, into: String): Boolean {
         var changed = false
         for (c in contacts.values.toList()) {
@@ -257,7 +257,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** The topic was deleted: it is no longer connected to the contact. Returns true if there are changes. */
+    /** Topic deleted: No longer linked to the contact. Returns true with changes. */
     fun forgetTopics(ids: Set<String>): Boolean = ids.isNotEmpty() && forgetTopicsWhere { it in ids }
 
     private fun forgetTopicsWhere(gone: (String) -> Boolean): Boolean {
@@ -270,7 +270,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** The user sets the relationship; null is returned to guess based on the number of votes. */
+    /** User relationship setup; Null means to hand it back and guess by vote. */
     fun setRelation(id: String, relation: ContactRelation?): Boolean {
         val c = contacts[id] ?: return false
         if (c.userRelation == relation) return false
@@ -279,8 +279,8 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * If the user deletes one: the same session will not be remembered again (only the ID will be remembered). When what is deleted is an item saved according to the previous algorithm (make up for the deletions that were not saved before),
-     * Which ID it should be according to the current algorithm is also recorded - the ones with the same name will be merged into one ([adoptIdentities]), and it cannot be returned through the conversion method.
+     * User deletes one: the same session will no longer be remembered (only the ID) will be remembered. Deleting is a deleted entry saved according to the previous algorithm (making up for deleted items that were not saved before),
+     * It records the ID it should use according to the current algorithm as well—the entries with the same name will be merged into one ([adoptIdentities]), so it can't be reverted by switching algorithms.
      */
     fun delete(id: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Boolean {
         val c = contacts.remove(id) ?: return false
@@ -290,10 +290,10 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * The last time I wrote about the deletion ([id] was the contact person that was deleted at the time): it was still deleted; it was also "not recorded" when it was gone.
-     * There is a problem: after changing the previous entry to the current identity ([adoptIdentities]), it is not saved, and the user deletes the changed one and it is not saved.
-     * The process is gone - the file read out next time will still be the previous file, which does not have this ID. If you just skip it, then change the identity again, and the deleted ones will be back.
-     * Returns true if changed.
+     * Make a note for deletion ([id] is the contact who deleted it at the time): If it's still there, delete as usual; If you are no longer here, record [id] in the 'No longer recorded' section.
+     * If it doesn't go away, it will happen: after changing the previous article to the current identity ([adoptIdentities]), it didn't save, and the user deleted the replaced entry, but it still didn't save.
+     * The process is gone—next time it will still be the previous file, but it doesn't have this ID. If you just skip it, then change your identity again, and the deleted version will come back.
+     * Returns true with changes.
      */
     fun forget(id: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Boolean {
         if (delete(id, strategy)) return true
@@ -309,11 +309,11 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     /**
-     * Change the contacts saved according to the previous algorithm (with notification button) to the current identity ([strategy], only look at the session name): merge the contacts with the same name in the same App into one.
-     * In the past, one more notification button was saved for the same group every time the notification key was changed. Here they are combined. Those that do not reflect the current identity (the name is empty) are left as they are, waiting for them to be forgotten.
-     * When merging: the union of the dates, types and relationships that have occurred; the name, the relationship specified by the user uses the one that has appeared recently, if it has not been determined, use the other one;
-     * The topic is kept in the same place (the most recent when the ceiling is exceeded).
-     * Do nothing when you are already in your current identity. Returns true if there are changes. It should be adjusted after completing the remembered deletions (those deletions remember the previous ID).
+     * Replace contacts saved using the previous algorithm (with notification keys) with the current identity ([strategy], only looking at session names): merge the same names in the same app into a single entry.
+     * Previously, every time the notification key was changed in the same group, an extra message was saved. Here, merge them back. The identity that does not appear (the name is empty) is left as is, waiting for it to fade away.
+     * When merging: the dates, types, and relationships that appeared were merged and combined; For names and user-defined relationships, use the most recent one; if it hasn't been established, use the other one;
+     * Keep all the topics in connection (keep the closest if you exceed the limit). The current identity is in 'No Longer Recorded' and is not retained.
+     * He was already doing nothing in his current status. Returns true with changes. Proceed after completing the recorded deletions (those deletes are recorded with previous IDs).
      */
     fun adoptIdentities(strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Boolean {
         if (strategy != ContactIdStrategy.Title || contacts.keys.none(::fromAnOlderStrategy)) return false
@@ -336,18 +336,18 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return true
     }
 
-    /** Clear all: it's a re-entry, not a "no more record" entry. */
+    /** Clear all: restart, not recorded in "No longer recorded." */
     fun clear(): Boolean {
         if (contacts.isEmpty()) return false
         contacts.clear()
         return true
     }
 
-    /** Clears a App: Also not to write "no more records". */
+    /** Clearing an app: also not recorded in "No more recorded." */
     fun clearApp(packageName: String): Boolean = contacts.values.removeAll { it.packageName == packageName }
 
     /**
-     * The user has set up a “partner” ticket (which is not an extrapolation). The change is back to true.
+     * Turn off "sensitive inference" and choose delete: remove the "partner" vote (if the user sets it as inactive, that's not inference). Returns true with changes.
      */
     fun deleteSensitive(): Boolean {
         var changed = false
@@ -360,7 +360,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
     }
 
     companion object {
-        /** Several notifications referred to groups (or both as private conversations); the vague and inconsistent were null. */
+        /** The type when several notifications all say it's a group chat (or a private chat); If there are unclear or inconsistent parts, it is null. */
         private fun knownType(groups: List<Boolean?>): ContactType? = when {
             groups.isEmpty() || groups.any { it == null } -> null
             groups.all { it == true } -> ContactType.Group
@@ -368,14 +368,14 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
             else -> null
         }
 
-        // The previous algorithm (key plus title, only this one was used in the released version) gave the id: its letters plus a hexadecimal hash. Character by character comparison, no regularization required
+        // The previous algorithm (key plus title, which was the only used in the sent version) gave an id: its letter followed by a hexadecimal hash. Compare character by character, no regular usage
         private fun fromAnOlderStrategy(id: String): Boolean {
             val prefix = ContactIdStrategy.KeyAndTitle.prefix
             return id.length == prefix.length + NoticeDedup.ID_HEX && id.startsWith(prefix) &&
                 id.drop(prefix.length).all { it in '0'..'9' || it in 'a'..'f' }
         }
 
-        /** The two are actually the same contact: merged into one (see [adoptIdentities] for rules). The id and App are [a]. */
+        /** Two entries are actually the same contact: merged into one (see rules [adoptIdentities]). id and app are set to [a]. */
         private fun merge(a: ObservedContact, b: ObservedContact): ObservedContact {
             val (older, newer) = if (b.lastSeenMs >= a.lastSeenMs) a to b else b to a
             fun <K> votes(x: Map<K, List<Long>>, y: Map<K, List<Long>>): Map<K, List<Long>> =
@@ -387,7 +387,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
                 typeVotes = votes(a.typeVotes, b.typeVotes),
                 relationVotes = votes(a.relationVotes, b.relationVotes),
                 days = addDays(a.days, b.days),
-                // Keep the most recent when the ceiling is exceeded: the topic that is connected to both sides is counted in the place of the newer one
+                // If exceeding the limit, keep the closest one: For topics connected on both sides, count according to the position in the newer link (same rules as regular refresh).
                 topics = (older.topics - newer.topics.toSet() + newer.topics).distinct().takeLast(LearnTuning.CONTACT_TOPICS),
                 userRelation = newer.userRelation ?: older.userRelation,
             )
@@ -396,7 +396,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         private fun addDays(old: List<Long>, days: List<Long>): List<Long> =
             (old + days).toSortedSet().toList().takeLast(LearnTuning.CONTACT_DAYS)
 
-        /** Only one vote is counted for one value per day: the vote is the day on which the vote was cast. */
+        /** One value per day counts as one vote: a vote is the day you voted. */
         private fun <T> vote(votes: Map<T, List<Long>>, value: T, days: List<Long>): Map<T, List<Long>> {
             val out = LinkedHashMap(votes)
             out[value] = addDays(votes[value].orEmpty(), days)

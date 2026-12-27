@@ -2,18 +2,18 @@ package com.wangzan101.ultronpro.core.tool
 
 
 /**
- * What open_link can open. Check once before the dispatcher is executed and again before the shell service starts.
- * The settings page recognizes any `android.settings.*` action (Android’s public settings page actions are under this prefix; when opening a page that does not exist on this phone, link_unresolved will appear),
- * - Yeah, I can. `package:<Package Name>` Which one? App Pages(Application details page must be accompanied)Open UltronPro Pages such as your application details are by confirming level "Active on" UltronPro "I'm not a good person.
- * Links reject file and script protocols, and web links must specify App (otherwise they will fall into the browser).
+ * open_link What can be opened? Check once before the distributor executes, and again before starting the shell service.
+ * The settings page recognizes any `android.settings.*` action (all Android public settings page actions are under this prefix; This phone does not have a page that opens the Times link_unresolved),
+ * You can include 'package:<Package name>' to specify which app's page (the app details page must include it). Open the ULTRON-PRO app details page and click "Apply to ULTRON-PRO itself" at the confirmation stage.
+ * Links reject file and script agreements; web links must specify an app (otherwise they will fall into the browser).
  */
 object LinkPolicy {
     const val APP_DETAILS = "android.settings.APPLICATION_DETAILS_SETTINGS"
 
-    /** Set the shape of the page action. */
+    /** Set the shape of page actions. */
     private val SETTINGS_ACTION = Regex("^android\\.settings\\.[A-Z0-9_]+$")
 
-    /** Commonly used settings page actions (write the tool description as an example; more than these can be opened, see [SETTINGS_ACTION]). */
+    /** Common settings page actions (write into tool descriptions as examples; There are more than just these that can be opened, see [SETTINGS_ACTION]). */
     val SETTINGS_ACTIONS: Set<String> = setOf(
         "android.settings.SETTINGS", "android.settings.WIFI_SETTINGS", "android.settings.BLUETOOTH_SETTINGS",
         "android.settings.DISPLAY_SETTINGS", "android.settings.SOUND_SETTINGS", "android.settings.BATTERY_SAVER_SETTINGS",
@@ -25,17 +25,17 @@ object LinkPolicy {
         "android.settings.HOTSPOT_SETTINGS", "android.settings.VPN_SETTINGS", "android.settings.MANAGE_DEFAULT_APPS_SETTINGS",
     )
 
-    /** Rejected protocol; real machine test according to this table one by one to check whether the shell side can be blocked. */
+    /** Refused agreements; For real device testing, follow this table to check the casing side one by one, and the side can be blocked. */
     val BLOCKED_SCHEMES: Set<String> = setOf("intent", "file", "content", "javascript", "data", "about", "blob")
     private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
-    /** The shape of the Android package name; it is also used by the dispatcher checking the package / app parameters. */
+    /** The shape of the Android bag name; The distributor also uses it to check package/app parameters. */
     val PACKAGE = Regex("^[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+$")
     private const val MAX_URI = 2000
 
     /**
-     * Is [uri] a web link on a certain (package name, domain name) in [sites], and specify which package to open: http(s), the host is that domain name or its subdomain name,
-     * Do not use usernames, ports. See only "Is this a service home address"? The App does not connect to this address, and the system will use the range of links it states when opening
-     * (The shell is checked with the package name. If no one picks up, link_unresolved will be returned and will not be dropped in the browser).
+     * [uri] is a web link on a certain (package name, domain name) in [sites], and specify which package opens it: http(s), the host is that domain name or its subdomain,
+     * No username or port. Just check whether it's the website that serves your own company; Whether the app connects to this website is determined by the system based on the declared link range when opened
+     * (The shell checks with the package name; if no one answers, it returns to the link_unresolved and won't be in the browser).
      */
     fun onSite(uri: String?, pkg: String?, sites: Set<Pair<String, String>>): Boolean {
         if (uri == null || pkg == null || sites.isEmpty()) return false
@@ -48,7 +48,7 @@ object LinkPolicy {
         }
     }
 
-    /** null = allowed; otherwise it is an error message for the model. */
+    /** null = allowed; Otherwise, it is an incorrect explanation for the model. */
     fun check(action: String?, uri: String?, pkg: String?): String? {
         if (action == null && uri == null) return "Give uri, or action for an Android settings page."
         if (pkg != null && !PACKAGE.matches(pkg)) return "package must be an Android package name."

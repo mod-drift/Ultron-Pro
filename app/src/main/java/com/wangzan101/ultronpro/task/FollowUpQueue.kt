@@ -20,12 +20,12 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** The Queue Line: Users clearly choose "Queue" or lead to the end of the current task, but only to the next. */
+/** The origin of queued items: The user explicitly selected "queue", or the guide did not catch up with the end of the current task and could only queue to the next item. */
 enum class QueuedSource { Explicit, Fallback }
 
 /**
  * If you are waiting for the next thing to start in this dialogue: the user selected the queue, or did not have time to hand over the guidance of the current task.
- * [claimed] Only in memory: the service has been taken away and is being registered to run; the process is killed at this time, and it is still pending after restarting (it would rather be re-run than lost).
+ * [claimed] Only in memory: the service has been taken away and is being registered to run; the process is killed at this time, and it is still pending after restarting (it would rather be rerun than lost).
  */
 data class QueuedFollowUp(
     val id: String,
@@ -40,13 +40,13 @@ data class QueuedFollowUp(
     val channelMessageId: String? = null,
 )
 
-/** The way in which queued items are placed on the disk is replaced by memory implementation in the test. */
+/** The method of placing queued items into disk was replaced by memory implementation in the test. */
 interface FollowUpQueueStore {
     fun load(): List<QueuedFollowUp>
     fun save(items: List<QueuedFollowUp>)
 }
 
-/** Only in-memory queue, used for testing and the default dependency of `FollowUpQueue`. */
+/** Only exists for in-memory queues, tests and the default dependencies of `FollowUpQueue`. */
 class MemoryFollowUpQueueStore(initial: List<QueuedFollowUp> = emptyList()) : FollowUpQueueStore {
     private var items = initial.toList()
     @Synchronized override fun load(): List<QueuedFollowUp> = items
@@ -54,9 +54,9 @@ class MemoryFollowUpQueueStore(initial: List<QueuedFollowUp> = emptyList()) : Fo
 }
 
 /**
- * Queue ledger in the App private directory: for each addition or deletion, a temporary file is first written, placed on the disk, and then replaced atomically.
- * Move the original file to the original file when it's not readable. `.corrupt-Timetamp` Keep it.,As an empty queue,Do not cover documents that the user may wish to see.
- * `claimed` is not dropped: the process is killed after being taken away but before running and registering. This item is still pending after restarting.
+ * The queued ledger in the App private directory: for each addition or deletion, a temporary file is first written, placed on the disk, and then replaced atomically.
+ * When it cannot be read, move the original file to '.corrupt-timestamp' and keep it as an empty queue, without covering files that the user may still want to see.
+ * `claimed` Not dropped: The process is killed after being taken away but before running and registering. This item is still to be processed after restarting.
  */
 class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
     @Synchronized override fun load(): List<QueuedFollowUp> {
@@ -80,7 +80,7 @@ class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
                 )
             }.distinctBy { it.id }
         }.getOrElse {
-            // Keep the bad file, don't let the next writing cover it; add a serial number to the same millisecond
+            // Keep bad files, don't let the next write overwrite them; add a serial number when the same millisecond repeats
             runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameCorrupt) }
             emptyList()
         }
@@ -140,15 +140,15 @@ class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
 }
 
 /**
- * Persistent FIFO for the next task in the same session: user-explicitly queued and guided fallbacks are here.
- * The service only takes one item at a time ([claimNext]) according to the conversation; register and run after taking it, and then [remove] when the execution actually starts.
- * `changes` is the only source seen by the interface (including items that have been claimed and not yet removed, the interface is hidden by `claimed`).
+ * Persistent FIFO for the next task in the same conversation: user-explicitly queued and bootstrap fallbacks are all here.
+ * The service only takes one item at a time according to the conversation ([claimNext]); register and run after taking it, and then [remove] when it actually starts to execute.
+ * `changes` is the only source seen by the interface (including items that have been claimed and have not been removed, and the interface is hidden by `claimed`).
  */
 class FollowUpQueue(private val store: FollowUpQueueStore = MemoryFollowUpQueueStore()) {
     private val _changes = MutableStateFlow(store.load())
     val changes: StateFlow<List<QueuedFollowUp>> = _changes.asStateFlow()
 
-    /** Idempotent by id: When the same sentence is added to the queue again, it is replaced with a new version without claim (used for sending and closing races). */
+    /** Idempotent by id: When the same sentence is added to the queue again, it will be replaced by a new version without claim (used for sending and closing races). */
     @Synchronized
     fun add(item: QueuedFollowUp): Boolean {
         val current = _changes.value
@@ -166,8 +166,8 @@ class FollowUpQueue(private val store: FollowUpQueueStore = MemoryFollowUpQueueS
     }
 
     /**
-     * Remove one item: Only the items that are free in the current conversation and have not been claimed; when [onlyConversation] is given, only look at that conversation.
-     * When there is no dialogue, you can take at most one item from each dialogue (in order of queue). The claim will not be dropped: If it dies before registration, it will be retried. After registration, the followUpId in the running record will be used to remove duplicates.
+     * Remove an item: only the items that are free in the current conversation and have not yet been claimed; when [onlyConversation] is given, only look at that conversation.
+     * When no dialogue is given, at most one item can be taken from each dialogue (in queue order). The claim will not be dropped: If it dies before registration, it will be retried. After registration, the followUpId in the running record will be used to remove duplicates.
      */
     @Synchronized
     fun claimNext(isFree: (String) -> Boolean, onlyConversation: String? = null,
@@ -188,7 +188,7 @@ class FollowUpQueue(private val store: FollowUpQueueStore = MemoryFollowUpQueueS
         return picked
     }
 
-    /** When the run is started, the registered run needs to be restored to deduplication, or the capacity queue is cancelled: remove this item from the ledger and place it on the disk. */
+    /** The run is started, the registered run needs to be deduplicated, or the capacity queue is cancelled: remove this item from the ledger and place it on the disk. */
     @Synchronized
     fun remove(id: String): Boolean {
         val current = _changes.value
@@ -211,7 +211,7 @@ class FollowUpQueue(private val store: FollowUpQueueStore = MemoryFollowUpQueueS
         publish(current.filterNot { it.conversationId == conversationId })
     }
 
-    /** The queue items of this conversation that have not been taken away, in order. */
+    /** Queue items that have not been taken away from this conversation, in order. */
     @Synchronized
     fun pendingFor(conversationId: String): List<QueuedFollowUp> =
         _changes.value.filter { it.conversationId == conversationId && !it.claimed }

@@ -3,9 +3,9 @@ package com.wangzan101.ultronpro.core.frontdesk
 import com.wangzan101.ultronpro.core.agent.TaskState
 
 /**
- * Which task events should be proactively announced by the front desk: starting, queuing, asking the user to answer or take action, and ending (if the order is dispatched and started on the spot, the start will not be reported and will be filtered out by [FrontDesk]); if the user cancels it himself, it will only be announced when there is an explanation (bring the explanation back to the chat);
- * The progress will not be mentioned in [progressQuietMs] after the last report of the same task, so as not to keep talking about it; when the user asks about the progress, the front desk will answer according to the task board, and will not be released here.
- * [shouldReport] returns true, it is deemed to have been reported this time, and the time will be restarted from this moment.
+ * Which task events should the front desk proactively state: start, queue, require user response or action, and finish all state (if the assignment starts on the spot, the start is not reported and filtered out by [FrontDesk]); Users only say when they have an explanation (bring the explanation back to the chat);
+ * If you have progressed for the same task, don't mention it within [progressQuietMs] after the last report, so you don't keep nagging; When users ask about progress, the front desk responds via the task board, not relying on this place to get through.
+ * [shouldReport] Returning true means the report has been reported this time, and the timing is restarted from that moment.
  */
 class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: Long = 90_000) {
     private val lastReportAt = HashMap<String, Long>()
@@ -13,7 +13,7 @@ class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: L
     @Synchronized
     fun shouldReport(event: DeskEvent): Boolean {
         val report = when (event) {
-            // Users stop: they only bring back chats when they say they're done before they stop
+            // User pauses themselves: only bring the chat back to the chat after explaining what they accomplished before stopping; if not, don't say anything
             is DeskEvent.Cancelled -> event.note != null
             is DeskEvent.Progress -> quietPassed(event.taskId)
             else -> true
@@ -30,27 +30,27 @@ class ReportPolicy(private val clock: () -> Long, private val progressQuietMs: L
         return clock() - last >= progressQuietMs
     }
 
-    /** The completed task will no longer have progress, and the record will be cleared. */
+    /** Completed tasks will no longer have progress, and the records will be cleared. */
     private fun forget(taskId: String) {
         lastReportAt -= taskId
     }
 
     companion object {
         /**
-         * When there is no entrance to continue (no one is watching this conversation) and the report can only be done in detail, should this message be sent as a notification: if it is completed, if it is not completed, or if the prerequisites are not met, it will not be sent if the user stops it;
-         * The start, queue, and progress will not be posted, so as not to disturb the user (it is up to you to decide which lines to write in the session). Those that require the user to answer, confirm, and accept are only written back to the conversation: the task itself will send the message with a reply box and
-         * The "you need to handle" notification for confirmation, taking over buttons, which is the same thing as the front desk, and the preconditions are not sent any further reminders, so they are sent by the front desk.
+         * If there is no entry point (no one is watching the conversation) and the report can only be made as a backup, should this issue be sent as a notification: if completed, not completed, or if prerequisites are not met, the user will stop and not send it;
+         * Start, queue, and progress are not posted, so users are not disturbed (which lines to write in the conversation are decided by Hou Feng). For tasks requiring users to answer, confirm, or take over, only write back to the session: the task itself will send that message with a reply box
+         * The confirmation and takeover buttons for "Need Your Attention" notification are sent again by the front desk, resulting in two items for the same matter; Prerequisite tasks do not send additional reminders, so they are issued by the front end.
          */
         fun notifies(event: DeskEvent): Boolean = when (event) {
             is DeskEvent.Started, is DeskEvent.Queued, is DeskEvent.Progress -> false
             is DeskEvent.NeedsAnswer -> false
             is DeskEvent.NeedsAction -> event.kind == ActionKind.Prerequisite
             is DeskEvent.Succeeded, is DeskEvent.Failed -> true
-            // The user stopped it: only wrote back the session, and no further notice was sent
+            // The user stopped it themselves: the instructions only write back to the session, without sending further notice
             is DeskEvent.Cancelled -> false
         }
 
-        /** When the task followed by the front desk ends with [end], will the front desk tell the ending? Not what was canceled by the user, but the rest (consistent with [shouldReport]). */
+        /** When the task following the frontend ends with [end], will the frontend state this ending: if the user cancels it themselves, they will say all others (same as [shouldReport]). */
         fun saysEnding(end: TaskState.Terminal): Boolean = end != TaskState.Cancelled
     }
 }

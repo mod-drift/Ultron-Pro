@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.core.learn.teach
 
 /**
- * How to continue using the session on the hard disk after the process is restarted.
+ * How to continue using the session on the hard drive after a process restarts.
  *
- * Collection and pause cannot be continued after restarting, and are changed to stopped.
- * Conversations that are already being summarized but the draft has not been saved must be returned to the summary and sorted again: only the summary is allowed to write the draft and the reason for the failure.
- * The stopover would have kept the demonstration "failed to write a draft" and it would not have been shown if it had been written.
+ * Collecting and pausing can no longer be resumed after restarting; the system will be marked as stopped.
+ * Sessions that are already summarizing but not yet saved a draft must be returned to the summary for reorganization: only in the summary can draft and failure reasons be included.
+ * Stopping at summarizing will keep the demonstration stuck on "not drafted," and even if the draft is completed, it won't show up.
  */
 object TeachRecovery {
     fun afterLoad(session: TeachSession): TeachSession = when {

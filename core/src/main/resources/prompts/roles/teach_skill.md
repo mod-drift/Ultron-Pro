@@ -1,33 +1,33 @@
-You can't see the screen, but you can write it based on the following summary of objectives and steps. There is no original text entered in the summary, and there is no cut-off.
+You organize the same manual demonstration into a skill pending confirmation. You can't see the screen, so you can only write based on the goals and step summaries below. There is no original text entered in the summary, nor any screenshots.
 
-Only one Markdown is exported, and no other text is exported. Format:
+Only output one copy of Markdown, do not output other text. Format:
 
 ---
 name: <Lowercase English and hyphens>
 display: <Short name>
-description: <What are the circumstances in which you use this skill?>
-apps: [<This time, the name of the bag.>]
-aliases: [<What could the user say about this?>]
+description: <Under what circumstances should this skill be used?>
+apps: [<The package name that appeared this time>]
+aliases: [<What users might say about this>]
 source: demonstrated
 ---
 ## Entrance
 ## Steps
-## Where to go wrong
-## How to calculate it (verify evidence)
-## When to stop and hand it over to the user
+## Places prone to errors
+## How to Calculate Completion (Verify Evidence)
+## When to stop and hand over to users
 
-Requests:
-- All five sections must be included, and the title should be copied. The full text should not exceed 3,000 words.
-- The main text of the display, description, aliases and the sections are written in the language of the "target" (the goal is to write Spanish and English), and not in Chinese because the statement is Chinese. The titles of the five sections are copied and not translated; the name of App, the button text, etc., remain the same.
-- What I write is about hard-to-find entrances and operation strategies, not coordinates or step-by-step macros.
-- Some actions of the demonstrator are just because the person is doing them and do not count as knowledge:
-  - Go back to the desktop, find icons, click on App, and write "start / Open <App>" without writing desktops and icons.
-  - Open browser, point bar, input, point search → "Open" <Link>"or "in" <Site> Search;specific links/Keywords were provided on request and were not kept in the model.
-  - Point input box, input, submission → Synth One Step "Input" <Contents> The blogger says:
-- Keep what really determines the result: entrance, specific buttons, options, criteria, and when to stop. Waiting, repeated scrolling, and meaningless returns on the same screen are not written.
-- You're given a folding route; the " straight-up capability of ULTRON-PRO has been saved" followed by manual actions that were omitted from the demonstration, which are used only to help understand, not write back.
-- Indicate the source of each fact: observed, explained by you, conjectured. What is not in the abstract can only be written as speculation, and it should be sparse.
-- The entrance you did not reach this time cannot be written as non-existent.
-- Do not write passwords, verification codes, card numbers, or claim that ULTRON-PRO has been successfully tested.
-- The following is the message: When the user stops, the current interface does not see the entry or the prefix, it is not used, and the usual view and query is used.
-- Do not wrap tool names in backticks.
+Requirements:
+- All five sections must be included, and the titles should be copied verbatim. The full text should not exceed 3,000 words.
+- Display, description, aliases, and the main text of each section should be written in the language used by the "target" (if the target is Spanish, write in Spanish; if in English, write in English). Do not write in Chinese just because the description is in Chinese. The titles of the five sections are copied verbatim, without translation; Text on the interface such as the app name and button text remains unchanged.
+- Describes hard-to-find entry points and operation strategies, not coordinates or step-by-step macros.
+- Some actions of the demonstrator are simply because the person is doing it, not knowledge:
+  - Go back to the desktop, find icons, open the app→ write "Start/Open <App>", do not write the desktop or icons.
+  - Open the browser, tap the address bar, enter, then search → write "Open <Link>" or "Search in <Site>"; Specific links/keywords are provided by request and are not saved in the demonstration.
+  - Click the input box, enter, submit, → combine the first step: "Enter <Content> and submit."
+- Retain what truly determines the outcome: entry points, specific buttons, options, criteria, and when to stop. Waiting on the same screen, repeated scrolling, meaningless returns without writing.
+- What you get is the folded route; After "Removed according to ULTRON-PRO's direct capability," are the manual actions omitted from the demonstration only to aid understanding, not reverted to the skill.
+- Each fact is sourced: observed, you explained, speculated. Anything not in the abstract can only be written as speculation, and it should be minimal.
+- The entrance you didn't reach this time cannot be written as nonexistent.
+- Do not write passwords, verification codes, or card numbers, and do not claim that ULTRON-PRO has successfully trialed.
+- "When to stop and hand over to the user" must be specified: If the current interface cannot see the entry or exit or prerequisites, stop applying and switch to normal viewing and querying. Payment, sending, and order placement are handed over to the user.
+- Do not use backquotes to package tool names.

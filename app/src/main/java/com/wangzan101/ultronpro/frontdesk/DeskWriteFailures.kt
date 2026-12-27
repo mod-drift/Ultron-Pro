@@ -11,19 +11,19 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Write failure records for external entries. Failure is recorded by (caller, conversation, runId); only the last 64 numbers are retained, and the text and exception details are not recorded.
+ * Write failure record for external entry. Failure is recorded by (caller, conversation, runId); Only the most recent 64 entries are retained, without recording the body or exception details.
  *
  * Semantics:
- * - send waits until its own task ends: the failed run is directly reported by [Write.failed], and the record with the same runId is cleared from the shared table.
- * - send waits for a timeout before the task fails: failure remains in the shared table. The next read will retrieve any message from the conversation, or the next send will start a new one.
- * Receive the old run before running, and whoever gets it first will report; the reader will reject it if it fails, and no longer regard a conversation that is not saved in one round as a successful save.
- * - Before starting a new send of the same conversation, collect the old failure and reject it to prevent the old failure from appearing in the read after the new conversation succeeds.
+ * - When the send waits until its task ends, the failed run is reported directly by [Write.failed], and records with the same runId are cleared from the shared table.
+ * - Send Task Fails After Waiting Timeout: The failure remains in the shared table. The next read receives any of the conversations, or the next send starts a new one
+ *   Collect old runs before the run; whoever gets it first reports; The reader rejects the failed session and no longer treats a missed conversation as a success.
+ * - Before starting a new send in the same conversation, claim and reject the old failed attempt, so that the old failure doesn't appear in the read until the new conversation succeeds.
  */
 internal class DeskWriteFailures {
     private data class Failure(val caller: String, val conversation: String, val run: String)
     private val failures = MutableStateFlow<List<Failure>>(emptyList())
 
-    /** Write-once task: [job] waits for it to end, [failed] is its own failure mark (not affected by the shared table being claimed first by other calls). */
+    /** A write task: [job] waits until it finishes; [failed] is its own failure flag (not affected by the shared table being claimed first by other calls). */
     class Write internal constructor(val job: Job, private val failedFlag: AtomicBoolean) {
         val failed: Boolean get() = failedFlag.get()
     }
@@ -43,7 +43,7 @@ internal class DeskWriteFailures {
         return Write(job, failed)
     }
 
-    /** Get a failure record; when [run] is null, get any record of the caller in the conversation (in order of records). */
+    /** Claim a failure record; [run] If null, claim any of the caller's entries in the conversation (in order recorded). */
     fun take(caller: String, conversation: String, run: String? = null): Boolean {
         var taken = false
         failures.update { current ->

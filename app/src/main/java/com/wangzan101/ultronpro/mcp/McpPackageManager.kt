@@ -6,17 +6,17 @@ import com.wangzan101.ultronpro.core.workspace.SandboxError
 import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 
 /**
- * Installation and caching of stdio package: Install into the workspace controlled cache, return the argv prefix of the directory where the executable file is located after installation,
- * Do not execute the MCP service itself. The caller collides the prefix with the preset argv as the final command.
+ * Installation and caching of stdio packages: install to the workspace controlled cache, return the argv prefix of the directory where the executable file is located after installation,
+ * Do not execute the MCP service itself. The caller spells the prefix with the preset declared argv into the final command.
  *
- * Security: Do not download when it is not confirmed or cached; installation is only performed when [confirmed]; atomically writes success mark after success, no mark is left for interruption/failure,
- * Retryable; the secret only enters the process through the environment variables of Task 5, and never enters the argv generated here.
+ * Security: Do not download without confirmation or cache; Installation only occurs when [confirmed] is installed; After success, atoms write a success mark; interrupts/failures leave no marks,
+ * Retried; The secret only enters the process through the environment variable in Task 5, never entering the argv generated there.
  */
 interface McpPackageProvisioner {
     /**
-     * Ensure that [spec] has been loaded into the [workspace] view of the shared package cache, returning the argv prefix (single element: executable file directory, such as
-     * `/opt/ultronpro/mcp-cache/npm-<Synchronising folder>-<Version>/node_modules/.bin`). Uncached and [confirmed] Yes false Time throw
-     * `mcp_package_consent`; If the download/installation fails, throw retryable `mcp_package_install_failed`.
+     * Ensure [[spec] is loaded into the shared package cache in the [workspace] view, returning the argv prefix (single-element: executable directory, e.g.,
+     * '/opt/ultronpro/mcp-cache/npm-<Name>-<Version>/node_modules/.bin'). Dropped when uncached and [confirmed] is false
+     * `mcp_package_consent`; Download/installation failed to throw retry `mcp_package_install_failed`.
      */
     suspend fun prepare(workspace: String, spec: McpPackageSpec, confirmed: Boolean): List<String>
 }

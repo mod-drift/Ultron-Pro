@@ -28,9 +28,9 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 
 /**
- * The dialogue phrase introduces skills: the link given by the user (GitHub repository or directory, SKILL.md, zip) is downloaded and the skills are identified by [SkillDiscovery]
- * The link must be from the user’s current statement (the same rule as the skill_save quote)
- * Links written in pages and files do not count.
+ * Import someone else's skill in a conversation with a single sentence: download the link provided by the user (GitHub repository or directory, SKILL.md, zip), click [SkillDiscovery] to find the skill,
+ * Put it as-is into "Skills" and start trial immediately; users can disable or delete each one there. The link must come from what the user said this time (the same rule as skill_save quoting the user's original words).
+ * Links written on pages or files do not count.
  */
 internal object SkillImportTool : AgentTool {
     override val verb = Verb.SkillImport

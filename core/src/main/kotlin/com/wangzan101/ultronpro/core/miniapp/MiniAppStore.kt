@@ -10,21 +10,21 @@ import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
-/** Where the small application comes from: created by yourself, imported, installed from the directory. */
+/** Where do mini apps come from: self-created, imported, or installed from the directory. */
 @Serializable
 enum class AppOrigin { Own, Imported, Directory }
 
-/** The on/off status of a data source of a small application; [apps] is the application bound by the notification class, and [triggerId] is the trigger on the row. */
+/** The toggle status of a data source in a small application; [apps] is the application of notification class bindings, and [triggerId] is the trigger on the queue. */
 @Serializable
 data class FeedState(val enabled: Boolean = false, val apps: List<String> = emptyList(), val triggerId: String? = null)
 
-/** An improvement suggestion drafted by ULTRON-PRO (Design Draft §11.5): [text] is shown to others, [goal] can be directly used as the iteration target, and [signal] is the cause. */
+/** A draft improvement proposal for ULTRON-PRO (Design Draft §11.5): [text] for example, [goal] can be directly used as an iteration target, and [signal] is the cause. */
 @Serializable
 data class Suggestion(val id: String, val text: String, val goal: String, val signal: String, val atMs: Long)
 
 /**
- * A registration in index.json; [version] is the current version, [feeds] is based on the data source id.
- * [suggestions] are improvement suggestions that have not yet been processed; [drafted] is the last time a suggestion was drafted for each signal (the suggestion is still remembered even if it is deleted, but it will not be repeated for 7 days).
+ * index.json Registration in the section; [version] is the current version, [feeds] according to the data source ID.
+ * [suggestions] are improvement suggestions that have not yet been addressed; [drafted] is the last time a proposal was drafted for each signal (even if the suggestion was deleted, remember it and don't repeat it for 7 days).
  */
 @Serializable
 data class MiniAppEntry(
@@ -42,40 +42,40 @@ data class MiniAppEntry(
     val drafted: Map<String, Long> = emptyMap(),
 )
 
-/** An item in the version list, exists in `versions/<n>/note.json`. */
+/** An item in the version list that contains `versions/<n>/note.json`. */
 data class VersionInfo(val version: Int, val atMs: Long, val note: String)
 
-/** The result of rollback (Design Draft §11.4). */
+/** Reverted results (Design Draft §11.4). */
 sealed interface RollbackResult {
     data object Done : RollbackResult
 
-    /** That version of the table structure is not a subset of the current version: if you want to restore the snapshot at [atMs], the [newerRows] entries recorded later will be lost. Use useSnapshot after the user agrees. */
+    /** That version of the table structure was not a subset of the current one: to restore a snapshot from [atMs], the [newerRows] entry will be lost, and if the user agrees, then use useSnapshot. */
     data class NeedsSnapshot(val atMs: Long, val newerRows: Int) : RollbackResult
 
-    /** Not a subset and no snapshot is available. */
+    /** Not a subset, and no usable snapshots. */
     data object NoSnapshot : RollbackResult
 }
 
 /**
- * File layout of small application (design draft §6.1):
+ * File layout of the mini app (Design Draft §6.1):
  * ```
- * <root>/index.json Register all
- * <root>/<id>/versions/<n>/ Version n: app.json, note.json, interface and script files
- * <root>/<id>/current current version number
- * <root>/<id>/data/app.db database (does not depend on the version)
- * <root>/<id>/data/files/ file listed files
+ * <root>/index.json All registered
+ * <root>/<id>/versions/<n>/ Version n :app.json, note.json, interface, and script files
+ * <root>/<id>/current Current version number
+ * <root>/<id>/data/app.db Database (does not follow version)
+ * <root>/<id>/data/files/ file files stored in the column
  * <root>/<id>/data/snapshots/<n>.db Snapshot before migration from version n
  * ```
- * Registration, file and version reading and writing are all in a lock; action writing goes through [engine] without going through this lock.
+ * Registration, document reading, and version reading and writing are all locked in one place; The action is written into the walk [engine], without passing through this lock.
  */
 class MiniAppStore(
     val root: File,
     private val opener: SqlOpener,
-    /** The clock used for registration, version, change record; it is also used for port refreshing "recent use". */
+    /** Clocks used for registration, versioning, and change records; Port refresh also uses "Recently Used." */
     val clock: () -> Long,
     private val random: Random = Random.Default,
 ) {
-    /** The data of a certain small application has changed (action writing, undoing, saving new version, rolling back); the open interface is refreshed by it. */
+    /** Data in a small app changes (actions: write, undo, save to new version, rollback); The open interface refreshes with it. */
     var onChange: (String) -> Unit = {}
 
     private val lock = Any()
@@ -83,18 +83,18 @@ class MiniAppStore(
     private val readDbs = HashMap<String, SqlDb>()
     private val dataVersions = ConcurrentHashMap<String, Long>()
 
-    /** During the backup and recovery period ([beginRestore] to [endRestore]) is not null: the person who wants to open the library waits here and opens it after changing the files. */
+    /** During backup and recovery (from [[beginRestore] to [[endRestore]), it is not null: the person wanting to open the library waits here and only opens after replacing the files. */
     @Volatile private var restoreGate: java.util.concurrent.CountDownLatch? = null
 
-    // ----Register ----
+    // ---- Registration ----
 
     fun list(): List<MiniAppEntry> = synchronized(lock) { loadIndex() }
 
     fun entry(id: String): MiniAppEntry? = if (!ID.matches(id)) null else list().firstOrNull { it.id == id }
 
     /**
-     * Change a registration (time used, data source switch, suggestions, etc.); the id cannot be changed.
-     * When bound to another conversation, this line is moved to the end of the registration: the order of registration is the order of creation or binding, and [boundTo] uses it to select the closest one.
+     * Change a new entry (used time, data source switch, suggestions, etc.); Unable to change the id.
+     * When bound to another conversation, this entry is moved to the end of the registration: the order of registration is the order of establishment or binding, [boundTo] to pick the newest one.
      */
     fun update(id: String, f: (MiniAppEntry) -> MiniAppEntry): Unit = synchronized(lock) {
         known(id)
@@ -106,10 +106,10 @@ class MiniAppStore(
         saveIndex(if (rebound) all.filter { it.id != id } + new else all.map { if (it.id == id) new else it })
     }
 
-    /** The small application that this dialog is bound to (Iterative Dialogue, Design Draft §11.2); if there are several bound, the most recently created or most recently bound one will be used. */
+    /** A small application bound to this dialog (iterative dialogue, design draft §11.2); When binding several items, take the most recently created or recently bound. */
     fun boundTo(conversationId: String): String? = list().lastOrNull { it.conversationId == conversationId }?.id
 
-    /** Concatenate the Latin letters and numbers in the name into a string of lowercase dashes (use app if you don’t have it), and add 4 random hexadecimal digits; it does not overlap with the existing ones. */
+    /** The Latin letters and numbers in the name are connected into a lowercase short horizontal line (if not available, use the app), plus 4 random hexadecimal digits; and what already exists is not heavy. */
     fun newId(name: String): String = synchronized(lock) {
         val slug = name.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.joinToString("-")
             .take(MAX_SLUG).trimEnd('-').ifEmpty { "app" }
@@ -119,8 +119,8 @@ class MiniAppStore(
     }
 
     /**
-     * The name and other small applications ([self] does not count) are then added "(2)" (3)" ... and do not crash back; compared with the two blanks and the case.
-     * New creation, import, installation from directory, and rename all go through here: Users and models identify small applications by their names. If the two with the same name cannot be distinguished, they will check for errors and write the wrong one.
+     * If the name overlaps with another mini-app ([self] does not count yourself), add the ...... "(2)" and "(3)", and return as is; When comparing, do not look at whitespace at both ends and case uppercase.
+     * Create, import, install from the directory, and rename all go through here: users and models recognize the app by name; two people with the same name can't tell the difference, and the error is found or misspelled.
      */
     private fun distinctName(m: MiniAppManifest, self: String?): MiniAppManifest {
         fun key(n: String) = n.trim().lowercase()
@@ -131,9 +131,9 @@ class MiniAppStore(
         return m.copy(name = name)
     }
 
-    // ---- Version content ----
+    // ---- Version Content ----
 
-    /** The specified version reads the original list; the current list uses the registered name (the old name may have been occupied when rolling back). */
+    /** Specify the version to read the original list; The current list uses the registry name (the old name may already be taken at the time of rollback). */
     fun manifest(id: String, version: Int? = null): MiniAppManifest = synchronized(lock) {
         val n = version ?: currentVersion(known(id))
         val m = parseManifest(versionDir(known(id), n).resolve(APP_JSON).readText()).getOrThrow()
@@ -144,7 +144,7 @@ class MiniAppStore(
     private fun indexedName(id: String, version: Int): String? =
         loadIndex().firstOrNull { it.id == id && it.version == version }?.name
 
-    /** Version [version] of interface, scripts and other files: relative path → number of bytes (excluding app.json). */
+    /** Interface files, scripts, etc. in version [version]: relative path → bytes (excluding app.json). */
     fun files(id: String, version: Int? = null): Map<String, Long> {
         val dir = versionDir(known(id), version ?: currentVersion(id))
         return dir.walkTopDown().filter { it.isFile }
@@ -153,7 +153,7 @@ class MiniAppStore(
             .toMap(sortedMapOf())
     }
 
-    /** Read a file in version [version]; null if the path is not compliant or does not exist. */
+    /** Read a file in version [version]; Path is null if non-compliant or does not exist. */
     fun read(id: String, path: String, version: Int? = null): ByteArray? {
         if (!ID.matches(id) || (pathIssue(path) != null && path != APP_JSON)) return null
         if (path == APP_JSON && version == null) return synchronized(lock) {
@@ -168,10 +168,10 @@ class MiniAppStore(
         return if (f.isFile) f.readBytes() else null
     }
 
-    /** The directory of the current version: the interface address `https://app.ultronpro.local/` is mapped here, and the ui in the manifest is relative to it. */
+    /** Current version's directory: interface address 'https://app.ultronpro.local/` maps here, and the UI in the list is relative to it. */
     fun uiDir(id: String): File = versionDir(known(id), currentVersion(id))
 
-    /** Version list, sorted by version number from small to large. */
+    /** Version list, listed by version number from smallest to largest. */
     fun versions(id: String): List<VersionInfo> = synchronized(lock) {
         versionNumbers(known(id)).map { n ->
             val note = JSON.decodeFromString(VersionNote.serializer(), versionDir(id, n).resolve(NOTE_JSON).readText())
@@ -179,11 +179,11 @@ class MiniAppStore(
         }
     }
 
-    // ---- Create new version and save new version ----
+    // ---- Creating and Saving New Versions ----
 
     /**
-     * New: write the first version ([note] is the change description of this version), build the database, and register. If any step fails, the directory of this small application will be deleted and then thrown.
-     * The name is stored in the [requested] plus the name "(2)" when the existing application is hit, subject to the return registration.
+     * New: write version 1 ([note] is the change note for this version), create the database, and register. Any failure will delete the app's directory and throw it out.
+     * When a name collides with an existing mini app, save it as [requested] plus "(2)", and the returned registration will prevail.
      */
     fun create(
         requested: MiniAppManifest,
@@ -213,10 +213,10 @@ class MiniAppStore(
     }
 
     /**
-     * Save the new version (Design Draft §11.3 Steps 3 and 5): Take a snapshot first when there is migration → [SchemaDiff.apply] (it comes with its own transaction, and schema_version will also be increased by 1)
-     * → Write `versions/<Max+1>/` → Change current and registration; keeping recent 20 Versions,3 A snapshot.
-     * If any step fails: library, file, current, and registration are returned to before the call, and then thrown.
-     * The name changed is stored in the name of [requested] plus "(2)" when it hits another small application, depending on the return registration.
+     * Save the new version (Design Draft §11.3 Steps 3 and 5): When migrating, first snapshot → [SchemaDiff.apply] (with built-in transactions, also increments 1 schema_version)
+     * → Write 'versions/<max+1>/' → Change current and register; Keep the last 20 versions and 3 snapshots.
+     * If any step fails, the library, file, current, and registration all return to the previous call and throw again.
+     * When the name is changed to another app, save it as [requested] plus "(2)", and the returned registration will be the standard.
      */
     fun commit(
         id: String,
@@ -281,12 +281,12 @@ class MiniAppStore(
         return entry
     }
 
-    // ---- Fallback ----
+    // ---- Revert ----
 
     /**
-     * Back to version [version] (Draft §11.4). If that version of the table structure is a subset of the existing structure in the library (only missing columns or tables added later), just return it directly.
-     * The extra columns and tables are left undisplayed; snapshots must be restored if they are not a subset: only [RollbackResult.NeedsSnapshot] is returned when [useSnapshot] is false.
-     * Go back without creating a new version, just point current to the past.
+     * Return to edition [version] (Design Draft §11.4). That version of the table structure was a subset of the existing structure in the library (just missing the columns or tables added later), so I just reverted directly,
+     * Extra columns and tables are left undisplayed; Not a subset to restore snapshot: [useSnapshot] returns only [RollbackResult.NeedsSnapshot] when false.
+     * Revert without creating a new version, only referring to the current version.
      */
     fun rollback(id: String, version: Int, useSnapshot: Boolean): RollbackResult {
         val result = synchronized(lock) {
@@ -308,24 +308,24 @@ class MiniAppStore(
 
     // ---- Library ----
 
-    /** Read-write connection, one cache for each small application; the caller does not need to turn it off. */
+    /** Read-write connections, one cache per small application; Do not close the caller. */
     fun db(id: String): SqlDb = synchronized(lock) {
         known(id)
         awaitRestore()
         dbs.getOrPut(id) { opener.open(dbFile(id).also { it.parentFile.mkdirs() }, false) }
     }
 
-    /** Read-only connection (for read-only SQL), one cache for each small application; the caller does not need to turn it off. */
+    /** Read-only connections (for read-only SQL), one cache per small application; Do not close the caller. */
     fun readDb(id: String): SqlDb = synchronized(lock) {
-        // Make sure that the writing connection is open: it builds the library file and the WAL settings
+        // First, make sure the write connection is open: both the library file and WAL settings are set by it
         db(id)
         readDbs.getOrPut(id) { opener.open(dbFile(id), true) }
     }
 
-    /** The engine that performs actions according to the current version list; the data version number is incremented by one after each write or undo. You need to retrieve it again after rolling back or saving a new version. */
+    /** An engine that performs actions according to the current version manifest; Increment the data version number after each write or revocation. After rolling back or saving a new version, you need to retake it. */
     fun engine(id: String, zone: ZoneId): ActionEngine = ActionEngine(db(known(id)), manifest(id), clock, zone) { bump(id) }
 
-    /** Notification writing shares this lock with switches and version changes to prevent the verified source from changing before writing. */
+    /** Notification writes share this lock with toggling and switching versions, preventing the verified source from changing before writing. */
     internal fun runIfNoticeFeedCurrent(
         id: String,
         version: Int,
@@ -341,16 +341,16 @@ class MiniAppStore(
         write()
     }
 
-    /** file The directory where the files stored in the column are located `data/files/` (does not depend on the version; the path stored in the column is relative to it). */
+    /** file Directory where files are stored `data/files/` (does not follow version; The column contains paths relative to it). */
     fun filesDir(id: String): File = dataDir(known(id)).resolve("files")
 
-    /** Data version number in memory: action writing, saving new version, plus one after rollback. */
+    /** Data version number in memory: add one after action, write, save new version, rollback. */
     fun dataVersion(id: String): Long = dataVersions[id] ?: 0L
 
     /**
-     * Import the data in the package (Design Draft §12.2 Step 3): Copy the lines in [source] according to the current list into the library of this small application ([ImportedData.copy]:
-     * Check first, only copy the columns declared in the list, all sources are imported), and add one to the data version number after copying. The library file itself does not change, so there is no need to close the connection;
-     * [source] is a temporary copy of the caller, which opens here. Returns the number of lines that are being forwarded; data cannot be thrown at [IllegalArgumentException] while the data is being used. The library remains unchanged.
+     * Import the data included in the package (Design Draft §12.2 Step 3): Copy the rows from [source] into the library of this small application ([ImportedData.copy]] according to the current list:
+     * First, I checked, only copy the columns declared in the manifest, always using import as the source. After copying, add one to the data version number. The library file itself is not changed, so there is no need to close the connection;
+     * [source] is a temporary copy of the caller, which will be opened here. Returns the number of lines copied in; When data is unusable, it discards [IllegalArgumentException], but the library remains unchanged.
      */
     fun importData(id: String, source: File): Int {
         known(id)
@@ -360,9 +360,9 @@ class MiniAppStore(
     }
 
     /**
-     * Close all cached connections (before and after replacing the library file for backup and recovery): open connections will continue to read and write the old files that have been replaced.
-     * Next time [db], [readDb] will reopen according to the file on the disk. When [reopened] is true (after file replacement), the version number of each registered mini-application data is increased by one.
-     * Reread the open interface and reconnect.
+     * Close all cached connections (before and after replacing library files during backup or recovery): open connections will continue to read and write to the replaced old files.
+     * Next time, click [db], [[readDb] to reopen the file on the disk. [reopened] When true (after the file is replaced), each registered small application data version number is incremented by one,
+     * The open interface reloads and reconnects the connection.
      */
     fun closeAll(reopened: Boolean = false) {
         val ids = synchronized(lock) {
@@ -373,8 +373,8 @@ class MiniAppStore(
     }
 
     /**
-     * Backup and restore require changing the library file: close all connections, and no one can open the library before [endRestore] ([db], [readDb], etc.).
-     * If not blocked, the connection opened at this time by notification distribution and data source will grab the old file that will be replaced. When it is replaced and closed, the restored -wal and -shm will be deleted according to the path.
+     * Backup and restore need to replace library files: close all connections, and no one can open the library before [[endRestore] ([[db], [[readDb], etc.).
+     * If you don't block it, notify the distribution and data source connections at this time to grab the old files that were to be replaced. After replacing them, when you close them, they will delete the restored -wal and -shm files by path.
      */
     fun beginRestore(): Unit = synchronized(lock) {
         restoreGate = java.util.concurrent.CountDownLatch(1)
@@ -382,9 +382,9 @@ class MiniAppStore(
     }
 
     /**
-     * Restoring files after replacing them (or replacing them halfway): Let go of those waiting to open the database (they opened the replaced files on the disk), and add one to the version number of each registered small application data.
-     * Reread the open interface. Don’t close the connection again: No one can open the library when the door is closed, and the connections opened after you release it are all connected to new files. Closing it will disconnect the people who are using it.
-     * Let go without taking [lock]: The person waiting is waiting in [lock].
+     * Restore files after replacement (or fail halfway): Release the person waiting to open the library (they opened the files that have been replaced on the disk). Each registered app's data version number is incremented by one,
+     * The open interface reloaded. No longer close the connection: when the door is closed, no one can open the library; after release, the connection is connected to a new file, and closing it disconnects the user who is currently using it.
+     * Let go and not take [lock]: The person waiting is waiting inside [lock].
      */
     fun endRestore() {
         restoreGate?.countDown()
@@ -392,7 +392,7 @@ class MiniAppStore(
         synchronized(lock) { loadIndex().map { it.id } }.forEach(::bump)
     }
 
-    /** Delete this small application: close the connection, delete the directory, and go to registration. */
+    /** Delete this small app: close links, delete the directory, and register it. */
     fun delete(id: String): Unit = synchronized(lock) {
         if (!ID.matches(id)) return
         closeDbs(id)
@@ -404,8 +404,8 @@ class MiniAppStore(
     // ---- Internal ----
 
     /**
-     * If the id is created by [newId], if it is not compliant, it means that there is no such small application (it will throw NoSuchElementException just like it cannot be found in the registration).
-     * Do not enter the path. Defense in depth: The caller (tool, bridge, MCP) has checked the registration first, and the storage itself does not rely on this.
+     * If the id is created by [newId], if it doesn't comply, it should be treated as if this small app doesn't exist (just throw NoSuchElementException as if it can't be found in the registry).
+     * Do not join the path. Defense in depth: The caller (tools, bridges, MCPs) has already checked and registered; storage itself does not rely on this.
      */
     private fun known(id: String): String = id.takeIf { ID.matches(it) } ?: throw NoSuchElementException("no mini app $id")
 
@@ -429,7 +429,7 @@ class MiniAppStore(
         AtomicFiles.write(root.resolve(id).resolve("current"), n.toString(), durable = true)
     }
 
-    /** The existing version number (directory name is purely numeric). */
+    /** Existing version numbers (directory names are purely numeric). */
     private fun versionNumbers(id: String): List<Int> =
         versionsDir(id).list().orEmpty().mapNotNull { it.toIntOrNull() }.sorted()
 
@@ -440,7 +440,7 @@ class MiniAppStore(
         dir.resolve(NOTE_JSON).writeText(JSON.encodeToString(VersionNote.serializer(), VersionNote(atMs, note)))
     }
 
-    /** current refers to version [version], register the version name and remove duplicates according to the rules when saving. */
+    /** Current refers to the [version] edition, registered under that version's name, and deduplicated according to the rules at the time of saving. */
     private fun pointTo(id: String, version: Int, target: MiniAppManifest) {
         val name = distinctName(target, id).name
         val all = loadIndex()
@@ -448,28 +448,28 @@ class MiniAppStore(
         saveIndex(all.map { if (it.id == id) it.copy(name = name, version = version, updatedMs = clock()) else it })
     }
 
-    /** Only keep the latest 20 versions; the current version will not be deleted. */
+    /** Only the last 20 versions are retained; The current version will not be deleted. */
     private fun pruneVersions(id: String, current: Int) {
         versionNumbers(id).dropLast(KEEP_VERSIONS).filter { it != current }.forEach { versionDir(id, it).deleteRecursively() }
     }
 
-    /** Only keep the latest 3 snapshots (by snapshot time). */
+    /** Keep only the most recent 3 snapshots (by snapshot time). */
     private fun pruneSnapshots(id: String) {
         snapshots(id).sortedByDescending { it.second }.drop(KEEP_SNAPSHOTS).forEach { (f, _) -> (sidecars(f) + f).forEach(File::delete) }
     }
 
-    /** Existing snapshot: file → snapshot time. */
+    /** Existing snapshot: File → snapshot time. */
     private fun snapshots(id: String): List<Pair<File, Long>> =
         snapshotsDir(id).listFiles().orEmpty().filter { it.isFile && SNAPSHOT_NAME.matches(it.name) }.map { it to snapshotAt(it) }
 
-    /** VACUUM INTO copy one copy and then record the snapshot time in the copied library (revert the backtip "data when recovery of X" is required). */
+    /** VACUUM INTO copies a copy, then record the snapshot time in the copied repository (the fallback prompt "Data from X is needed"). */
     private fun takeSnapshot(id: String, target: File, now: Long) {
         target.parentFile.mkdirs()
         target.delete()
         db(id).vacuumInto(target)
         opener.open(target, false).use { snap ->
             snap.exec("INSERT OR REPLACE INTO _ultronpro_meta (key, value) VALUES (?, ?)", listOf(SNAPSHOT_AT, now.toString()))
-            // Snapback to Normal Log Mode: Only read-on (checkshot time) will not be left - wal, -shm, always only one file
+            // Snapshot mode reverts to normal log mode: after opening read-only (check snapshot time), -wal or -shm will no longer be left, and the snapshot will always have only one file
             snap.exec("PRAGMA journal_mode=DELETE")
         }
         sidecars(target).forEach(File::delete)
@@ -482,8 +482,8 @@ class MiniAppStore(
     }.getOrElse { file.lastModified() }
 
     /**
-     * Use [source] to replace the library: first turn off the cached connection, delete WAL, copy it and then open it; delete the snapshot time.
-     * Record the maximum revocation number issued before the change, and write it back to the new database after the change (take the larger one on both sides): the number issued to the user after the snapshot will not be issued again.
+     * Replace the library with [source]: first close the cached connection, delete WAL, copy it, and then open it; Delete the snapshot time entry.
+     * Before replacement, record the maximum revocation number ever issued, then write back to the new repository (take the larger sides): after taking the snapshot, the number sent to the user will not be sent again.
      */
     private fun restoreDb(id: String, source: File) {
         val high = BatchNumbers.high(db(id))
@@ -499,12 +499,12 @@ class MiniAppStore(
     }
 
     /**
-     * Wait here during recovery (adjusted in [lock]; [endRestore] does not take the lock when released, so there will be no waiting).
-     * If you wait too long (the recovery is stuck), the error will be thrown, so that the person who opened the library will not be left hanging forever.
+     * Wait here during recovery (adjust in [lock]; [endRestore] When releasing, the lock is not taken, so it does not equate).
+     * If you wait too long (if recovery gets stuck), you might throw the wrong thing, and don't let the vault owner hang forever.
      */
     private fun awaitRestore() {
         val gate = restoreGate ?: return
-        check(gate.await(RESTORE_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) { "Backup is being restored. Small apps' library is not open for now" }
+        check(gate.await(RESTORE_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) { "Restoring backup, the mini app's library is temporarily inaccessible" }
     }
 
     private fun closeDbs(id: String) {
@@ -514,8 +514,8 @@ class MiniAppStore(
     private fun sidecars(db: File) = listOf(File(db.path + "-wal"), File(db.path + "-shm"), File(db.path + "-journal"))
 
     /**
-     * Whether the table structure of [target] is a subset of the existing structure in the library: every table and column is available in the library, and the storage type is the same;
-     * The columns also declared in the current list must have the same column type (both money and time store integers, and you cannot tell them apart just by looking at the storage type).
+     * [target] table structure is a subset of existing structures in the database: every table and every column has the same storage type;
+     * The current list also declares columns, and the column types must be the same (both money and time store integers; you can't tell them apart just by looking at the storage type).
      */
     private fun isSubset(id: String, target: MiniAppManifest): Boolean {
         val current = manifest(id)
@@ -534,8 +534,8 @@ class MiniAppStore(
     }
 
     /**
-     * The library can be replaced with a snapshot of the [target] structure: the form statement of the snapshot is the same as that of [target] (including the [target] version of its own)
-     * Get the latest copy. The structure of the snapshot whose version directory has been cleared cannot be recognized, so do not use it.
+     * Snapshots that can replace the library back to [target] with the same version of the snapshot as the table declaration (including the snapshot of the version itself).
+     * Take the latest one. Snapshots that have been cleared in the version directory cannot recognize the structure, so do not use them.
      */
     private fun findSnapshot(id: String, target: MiniAppManifest): Pair<File, Long>? =
         snapshots(id).filter { (file, _) ->
@@ -543,7 +543,7 @@ class MiniAppStore(
             n in versionNumbers(id) && manifest(id, n).tables == target.tables
         }.maxByOrNull { it.second }
 
-    /** The number of newly recorded or modified lines after the snapshot (will be lost when changing back to the snapshot). */
+    /** Number of new or modified rows after snapshots (lost when reverting to snapshots). */
     private fun newerRows(id: String, atMs: Long): Int {
         val db = db(id)
         val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_ultronpro\\_%' ESCAPE '\\'")
@@ -557,7 +557,7 @@ class MiniAppStore(
         val f = indexFile()
         if (!f.isFile) return emptyList()
         return runCatching { JSON.decodeFromString(Index.serializer(), f.readText()).apps }.getOrElse {
-            // Bad registrations are left on site to keep the entire function off the grid; directories of the small applications are still available
+            // Register faults on-site to prevent the entire function from operating; The catalogs for each small app are still available
             AtomicFiles.quarantine(f, AtomicFiles.Quarantine.RenameCorrupt, clock())
             emptyList()
         }
@@ -581,7 +581,7 @@ class MiniAppStore(
     companion object {
         const val KEEP_VERSIONS = 20
         const val KEEP_SNAPSHOTS = 3
-        /** During the recovery period, the maximum wait time to open the database is this long; changing files requires renaming several times, which is far from normal. */
+        /** During the recovery period, the wait for opening the inventory is at most this long; Changing files involves renaming several times, and normally it can't be used from afar. */
         private const val RESTORE_WAIT_MS = 30_000L
         private const val APP_JSON = "app.json"
         private const val NOTE_JSON = "note.json"
@@ -591,12 +591,12 @@ class MiniAppStore(
         private const val MAX_SLUG = 32
         private val SNAPSHOT_NAME = Regex("^[0-9]+\\.db$")
 
-        /** [newId] The created id: a lowercase alphanumeric dash string, plus 4 hexadecimal digits. */
+        /** [newId] The created id: a short short line of lowercase letters and numbers, plus 4 hexadecimal digits. */
         val ID = Regex("^[a-z0-9]+(-[a-z0-9]+)*-[0-9a-f]{4}$")
         private val PATH = Regex("^[a-zA-Z0-9_\\-./]+$")
         private val JSON = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
-        /** Where the file path in the version is not compliant; null means it is OK. app.json is written from the manifest, and note.json is the version note, neither of which is accepted. */
+        /** Where the file path in the version is non-compliant; null means yes. app.json are written from the list, note.json are version notes, but none are accepted. */
         fun pathIssue(path: String): String? = when {
             !PATH.matches(path) -> "only letters, digits, _ - . / are allowed"
             path.startsWith("/") -> "must be relative"

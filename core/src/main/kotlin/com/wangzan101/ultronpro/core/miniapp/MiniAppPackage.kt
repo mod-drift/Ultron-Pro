@@ -14,43 +14,43 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** Meta.json in the package: [format] is the package format version, [lib] is the component library version, [note] is the change description, [withData] means data.db is included. */
+/** The meta.json in the package: [format] is the package format version, [lib] is the component library version, [note] is the change description, and [withData] indicates the data.db is included. */
 @Serializable
 data class PackageMeta(val format: Int = 1, val ultronproVersion: String, val lib: Int, val note: String, val withData: Boolean)
 
-/** The entire contents of a package; [files] is the files under ui/, scripts/ and icon.png (relative path → bytes), [data] is data.db. */
+/** The entire contents of a package; [files] is the file and icon.png under ui/, scripts/ (relative path → bytes), and [data] is the data.db. */
 data class PackageContent(val manifest: MiniAppManifest, val files: Map<String, ByteArray>, val meta: PackageMeta, val data: ByteArray?)
 
 /**
- * The result of installing a package (the import page, the computer imports the same path through MCP): [outcome] is the result of the saver; when it is completed and the package contains data, [dataRows] is the number of rows copied in,
- * [dataError] is the reason why the data cannot be used (the small application is still installed at this time, but it is empty; English details are only entered in the log).
+ * The result of installing a package (import page, computer importing via MCP on the same path): [outcome] is the result of the saver; When the package contains data, [dataRows] is the number of rows copied in,
+ * [dataError] is the reason the data is unusable (at this point, the app is still installed, just empty; English details are only included in the log).
  */
 data class InstallResult(val outcome: SaveOutcome, val dataRows: Int? = null, val dataError: DataProblem? = null)
 
-/** Why the package cannot be received: Press it on the interface to give an explanation in the local language. */
+/** Why can't the package be stored: The interface provides local language according to its description. */
 enum class PackageProblem {
-    /** Not a qualified package (zip is broken, entries are incorrect, list or meta cannot be read, etc.). */
+    /** Not a qualified package (zip is broken, entry is incorrect, manifest or meta is unreadable, etc.). */
     Invalid,
 
-    /** The package itself or unpacked exceeds 5 MB. */
+    /** The package itself or after being unpacked exceeds 5 MB. */
     TooLarge,
 
-    /** The package format is newer than what this version of ULTRON-PRO recognizes. */
+    /** The package format is newer than this version of ULTRON-PRO. */
     NewerFormat,
 
-    /** This address is not allowed to be opened from here (for application layer use). */
+    /** This address is not allowed to be opened from here (used in the application layer). */
     NotAllowed,
 
-    /** Did not get the package (for application layer). */
+    /** Didn't get the package (for the application layer). */
     Empty,
 }
 
-/** Failed to read the package; [problem] For the interface, the message is only English details entered in the log. */
+/** Package read failed; [problem] Give the interface, the message only includes English details in the log. */
 class PackageException(message: String, val problem: PackageProblem = PackageProblem.Invalid) : Exception(message)
 
 /**
- * The .ultronproapp package for sharing (Design Draft §12): a zip containing app.json, meta.json, ui/…, scripts/…, icon.png, and data.db when containing data.
- * When reading packages, files given by others are faced: the paths are checked one by one, and the upper limit is set based on the actual number of bytes decompressed and the number of files. If there is any error in any part, the entire file will fail and part of the content will not be given.
+ * The .ultronproapp package for sharing (Design Draft §12): a zip containing app.json, meta.json, ui/..., scripts/..., icon.png, and data.db when containing data.
+ * Package reading deals with files provided by others: path checks one by one, limits are set on the actual number of bytes and files, and any part fails without any part of the extraction.
  */
 object MiniAppPackage {
     const val MAX_BYTES = 5L * 1024 * 1024
@@ -64,12 +64,12 @@ object MiniAppPackage {
     private val DIRS = listOf("ui/", "scripts/")
     private val TOP_FILES = setOf(APP_JSON, META_JSON, ICON, DATA_DB)
 
-    /** meta.json first looks at the format version and then parses it according to the current format; no error will be reported for unknown keys, and the format version will be checked. */
+    /** meta.json First check the format version, then parse according to the current format; Unrecognized keys do not report errors; the format version is responsible for control. */
     private val META_CODEC = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     /**
-     * Packing. The order of entries is fixed (app.json, meta.json, icon.png, ui/ and scripts/ sorted by path, data.db last),
-     * The time is always written as the same value, so the same content is printed in the same bytes. The binding items must be cleared first using [stripBindings], so write them out as they are here.
+     * Pack. Fixed entry order (app.json, meta.json, icon.png, ui/ and scripts/ sorted by path, data.db last),
+     * The time is always written as the same value, so the same content is typed in the same bytes. Bound items must first be cleared with [stripBindings], then written as is here.
      */
     fun export(content: PackageContent): ByteArray {
         content.files.keys.forEach { p -> fileIssue(p)?.let { throw IllegalArgumentException("bad file path \"$p\": $it") } }
@@ -81,7 +81,7 @@ object MiniAppPackage {
             content.files.filterKeys { it != ICON }.toSortedMap().forEach { (p, b) -> add(p to b) }
             content.data?.let { add(DATA_DB to it) }
         }
-        // DOS at a fixed time, converted from local time zone, is used to 2000-01-01 00:00 after any time zone without extension stamp
+        // A fixed moment converted to local time zone, written as DOS time, is 2000-01-01 00:00 in any time zone, without extended timestamps
         val fixedTime = LocalDateTime.of(2000, 1, 1, 0, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
@@ -94,17 +94,17 @@ object MiniAppPackage {
         return out.toByteArray()
     }
 
-    /** Read a package given by someone else. Any checks will return a failure (a message indicating something is wrong), and the half-read content will not be returned. */
+    /** Read a bag given by someone else. Any failed checks return failure (message indicating something is wrong), and no halfway through reading is returned. */
     fun read(bytes: ByteArray): Result<PackageContent> = try {
         Result.success(readChecked(bytes))
     } catch (e: PackageException) {
         Result.failure(e)
     } catch (e: Exception) {
-        // The zip structure is broken (ZipException, EOF, name is not legal UTF-8, etc.)
+        // Zip structure is broken (ZipException, EOF, name not valid UTF-8, etc.)
         Result.failure(PackageException("not a valid package: ${e.message ?: e.javaClass.simpleName}"))
     }
 
-    /** Clear bindings related to this machine: apps from each notification data source. Nothing else moves. */
+    /** Clear bindings related to local devices: each notification data source app. Nothing else moved. */
     fun stripBindings(m: MiniAppManifest): MiniAppManifest = m.copy(
         feeds = m.feeds.map { f ->
             val n = f.on.notification ?: return@map f
@@ -113,9 +113,9 @@ object MiniAppPackage {
     )
 
     /**
-     * Export [db] into a library [target] that can be put into the package (cannot already exist): checkpoint first and then VACUUM INTO,
-     * Then use [opener] to open the copy, delete _ultronpro_log, change the _source of each user table to import, _ultronpro_meta and remove the records related to the log batch.
-     * Organize it one last time so that the deleted content does not remain on the free page. The original library remains unchanged.
+     * Export [db] as a library that can be included in the package [target] (cannot already exist): first checkpoint, then VACUUM INTO,
+     * Then use [opener] to open the copy, delete the _source of _ultronpro_log and each user table, replace them with import, _ultronpro_meta, and remove log-related records.
+     * Finally, organize the content so that the deleted content doesn't stay on the idle page. The original treasury remained untouched.
      */
     fun exportData(db: SqlDb, target: File, opener: SqlOpener) {
         db.checkpoint()
@@ -137,7 +137,7 @@ object MiniAppPackage {
         }
     }
 
-    /** User tables: All tables except the internal tables starting with _ultronpro_ and the system tables starting with sqlite_. */
+    /** User tables: all tables except internal tables starting with _ultronpro_ and system tables starting with sqlite_. */
     private fun userTables(db: SqlDb): List<String> = db.query(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_ultronpro\\_%' ESCAPE '\\' " +
             "AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name",
@@ -153,13 +153,13 @@ object MiniAppPackage {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val name = entry.name
-                // Directory also counts: otherwise tens of thousands of empty directory entries can be inserted into 5 MB
+                // Table of contents counts as entries: otherwise, tens of thousands of empty entries could fit into 5 MB
                 if (++count > MAX_FILES) fail("package has more than $MAX_FILES entries")
                 if (name in entries || name in dirs) fail("duplicate entry \"$name\"")
                 if (entry.isDirectory) {
                     dirIssue(name)?.let { fail("bad entry \"$name\": $it") }
-                    // The directory entry should not have content. Next time nextEntry will unplug and count its data (zip bomb in directory form);
-                    // One byte, and one is a direct failure
+                    // Table of contents entries should not contain content. If you skip without reading, next time nextEntry will decompress all its data and not count it (a directory-type zip bomb);
+                    // If you only try to read one byte, it will fail immediately
                     if (zip.read() >= 0) fail("directory entry \"$name\" has data")
                     dirs += name
                     continue
@@ -194,7 +194,7 @@ object MiniAppPackage {
     }
 
     /**
-     * Read all bytes from the current entry, up to [budget]; failure if exceeded. It is calculated based on the actual decompressed bytes, not the size written in the entry header.
+     * Read all bytes from the current entry, up to [budget] bytes; If you go over, you fail. Based on the actual extracted bytes, I don't trust the size written in the article header.
      */
     private fun readLimited(input: InputStream, budget: Long): ByteArray {
         val out = ByteArrayOutputStream()
@@ -210,20 +210,20 @@ object MiniAppPackage {
         return out.toByteArray()
     }
 
-    /** There is something wrong with the path of a file entry in the package; null means it is OK. */
+    /** What is wrong with the path of a file entry in the package? null means yes. */
     private fun entryIssue(name: String): String? = when {
         name in TOP_FILES -> null
         else -> fileIssue(name)
     }
 
-    /** Path rules for files under ui/, scripts/ and icon.png: follow the rules of the version directory [MiniAppStore.pathIssue], and then limit the top-level location. */
+    /** Path rules for files and icon.png under ui/, scripts/: Continue the version directory rules [MiniAppStore.pathIssue], then specify the top-level location. */
     private fun fileIssue(path: String): String? {
         if (path == ICON) return null
         MiniAppStore.pathIssue(path)?.let { return it }
         return if (DIRS.any { path.startsWith(it) }) null else "only app.json, meta.json, icon.png, data.db, ui/ and scripts/ are allowed"
     }
 
-    /** Directory entries can only be ui/, scripts/ or the qualified subdirectories below them. */
+    /** Directory entries can only be ui/, scripts/, or compliant subdirectories under them. */
     private fun dirIssue(name: String): String? {
         val path = name.removeSuffix("/")
         if ("$path/" in DIRS) return null

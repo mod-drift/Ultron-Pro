@@ -1,29 +1,29 @@
 package com.wangzan101.ultronpro.core.screen.vision
 
 /**
- * Image processing interface: The input is encoded image bytes (screenshot PNG, etc.), and the output is also encoded bytes.
- * The box coordinates [box] are [left, top, right, bottom], normalized by 0-999, and have the same caliber as the bounds of the screen reading element.
+ * Image processing interface: the input is the encoded image bytes (screenshots of PNG, etc.), and the output is the same encoded bytes.
+ * The box coordinates [box] are [left, up, right, down], normalized to 0–999, and have the same diameter as the bounds of the screen reading element.
  */
 interface ImageOps {
     fun size(img: ByteArray): Pair<Int, Int>
 
-    /** 8×8 grayscale average hash; the smaller the [hamming] distance between two frames, the more similar they are. */
+    /** 8×8 grayscale average hash; The smaller the distance between two frames, the more similar they are. */
     fun aHash(img: ByteArray): Long
 
-    /** Compression before sending to the model: the long side does not exceed [maxSide]. */
+    /** Compression before sending to the model: the long side must not exceed [maxSide]. */
     fun toJpeg(img: ByteArray, maxSide: Int = 1280, quality: Int = 80): ByteArray
 
-    /** Draw a red box where [box] expands [expandPx]. */
+    /** Draw a red box at [box] expansion [[expandPx]. */
     fun drawFrame(img: ByteArray, box: IntArray, expandPx: Int = 3, strokePx: Int = 4): ByteArray
 
     fun crop(img: ByteArray, box: IntArray): ByteArray
 
     fun scale(img: ByteArray, factor: Double): ByteArray
 
-    /** Pixel-by-pixel ARGB, row-major. */
+    /** Per-pixel ARGB, row priority. */
     fun pixels(img: ByteArray): IntArray
 
-    /** Almost completely black: That's what you do with protected pages. */
+    /** Almost completely black: Protected pages are cropped like this. */
     fun isMostlyBlack(img: ByteArray): Boolean
 }
 

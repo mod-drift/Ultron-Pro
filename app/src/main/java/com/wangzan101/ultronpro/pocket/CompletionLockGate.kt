@@ -20,7 +20,7 @@ class CompletionLockGate {
     fun cancel() { started = -1 }
 
     companion object {
-        /** After the task is completed, the screen must be blocked for this long before locking the screen. */
+        /** After completing the task, you have to be blocked for a long time before the screen is locked. */
         const val HOLD_MS = 500L
     }
 }

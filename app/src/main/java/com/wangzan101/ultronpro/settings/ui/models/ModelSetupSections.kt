@@ -38,8 +38,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * The service provider group that you have started is not yet available. The service provider's list is distributed here, and a number of the service providers are added to its Key page
- * After that: one line for each household (identify for which purposes work) and add "add service providers" (open directory).
+ * A set of service providers when getting started. No service providers yet: the "Add Service Provider" directory is directly here, click on one to enter their Key page;
+ * After connecting: one line per company (specify what purpose the service is being done), add "Add Service Provider" (open the directory).
  */
 @Composable
 internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
@@ -51,7 +51,7 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     GroupCard {
         ui.providers.forEachIndexed { i, p ->
             val line = if (ui.signedOut(p)) ModelsCopy.CHATGPT_SIGNED_OUT else ModelsCopy.providerLine(p, ui)
-            // Useful but untested models, or skip the test and already in use: this line reminds us that "no test passed"
+            // Models that are in use but failed, or skipped tests saved and are already in use: this line will prompt you as "Test not passed."
             val warning = ModelsCopy.UNVERIFIED.takeIf {
                 ui.unverified(p).isNotEmpty() || (ui.untested(p) && ui.rolesOf(p).isNotEmpty())
             }
@@ -66,16 +66,16 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     FooterNote(ModelsCopy.KEY_NOTE)
 }
 
-/** The instructions for the service provider are saved; the "main model" is given when the recommended model is not tested and the main model is not available (the first selected is to be applied). */
+/** Instructions when saving service providers; If the recommended model fails and there is no master model, "select the main model" (try calling it first when selecting). */
 @Composable
 internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
     val c = UltronProTheme.colors
-    // First move: the open form is collected as soon as the service provider saves it, the recommended model is still on trial, and let's go on to say
+    // First time getting started: Once the service provider saves it, the spread form is put away, and the recommended model is still being test-called. Let me continue to mention it here
     if (ui.form.test == ListState.Running && !ui.formOpen && ui.providers.isNotEmpty()) {
         FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("setup-probe-running"))
     }
     ui.probeNote?.let { FooterNote(it, Modifier.testTag("setup-probe-note"), color = c.warn) }
-    // The first one that was stored was not passed: go and select the main model
+    // The model I just saved didn't pass at all: just select the main model (try calling it before choosing).
     if (ui.pickToProbe != null && !ui.roles.hasMain) {
         Text(
             ModelSetupCopy.PICK_MAIN,
@@ -85,10 +85,10 @@ internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
     }
 }
 
-/** The use listed on the model page is the main model, the visual model. Lightweight models are not built and work as usual (and with the main model), and are included in the Advanced Settings. */
+/** Uses listed on the model page: master model, viewing model. The lightweight model works as usual without setting it (with the main model), and is stored in the "Advanced Settings." */
 internal val PAGE_ROLES = listOf(ModelRole.Main, ModelRole.Vision)
 
-/** Dialogue and sound models share a set of useful cards. */
+/** Dialogue and sound models share a set of usage cards. Thinking intensity and context are adjusted in the "Advanced Settings" ([AdvancedModelsContent]). */
 @Composable
 internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit,
     onVoice: (() -> Unit)? = null, voiceChoice: VoiceChoice? = null,
@@ -109,8 +109,8 @@ internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit,
 }
 
 /**
- * Model › Advanced settings: All the adjustment methods that can be used normally without settings are here - lightweight models, thinking intensity and context for each purpose, who to replace when errors occur, and decision-making models.
- * Each item clicked will still be the original page or dialog box.
+ * Model › Advanced Settings: All the fine-tuning methods you can use without setup are here—lightweight models, thinking intensity and context for each purpose, who to switch to when errors occur, and model decision-making.
+ * Each item is still accessed on the same page or dialog box.
  */
 @Composable
 internal fun AdvancedModelsContent(ui: ModelSetupUi, actions: ModelSetupActions) {
@@ -148,7 +148,7 @@ internal fun AdvancedModelsContent(ui: ModelSetupUi, actions: ModelSetupActions)
     FooterNote(stringResource(R.string.models_advanced_note))
 }
 
-/** The line "Web search" on the model page: which one to write on the right is open and used; the page itself is in the settings ([com.wangzan101.ultronpro.settings.ui.SettingsPage.WebSearch]). */
+/** On the model page, the "Web Search" line: on the right, write whether it is open or which company is used; The page itself is in the settings ([com.wangzan101.ultronpro.settings.ui.SettingsPage.WebSearch]). */
 @Composable
 internal fun WebSearchSection(onOpen: (() -> Unit)?) {
     if (onOpen == null) return
@@ -168,7 +168,7 @@ internal fun WebSearchSection(onOpen: (() -> Unit)?) {
     }
 }
 
-/** Independent settings for speech-to-text. */
+/** Voice-to-text is set independently. */
 @Composable
 internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     if (onSpeech == null) return
@@ -180,7 +180,7 @@ internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     }
 }
 
-/** The group "Generating": a picture model, video model, one line each, which model is written on the right; it's not "unset," it's "closed" and it's closed. */
+/** "Generate" a set: one row each for image models and video models, with the right side showing which model is used; If not selected, it is "not set"; if selected but closed, it is "Closed." */
 @Composable
 internal fun GenerateSection(onImage: (() -> Unit)?, onVideo: (() -> Unit)?) {
     if (onImage == null && onVideo == null) return
@@ -204,7 +204,7 @@ internal fun GenerateSection(onImage: (() -> Unit)?, onVideo: (() -> Unit)?) {
     }
 }
 
-/** Unified Speech Model Catalog Entry: Capabilities and protocols are declared here; the voice input, reading and call pages are only responsible for selection and usage preferences. */
+/** Unified Speech Model Directory Entry: Capabilities and protocols are declared here; The voice input, reading aloud, and call pages are only responsible for selecting and using preferences. */
 @Composable
 internal fun VoiceCatalogSection(onOpenVoiceCatalog: (() -> Unit)?) {
     if (onOpenVoiceCatalog == null) return

@@ -64,7 +64,7 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
         val holdMs = a.int("holdMs", HOLD_MIN_MS, HOLD_MAX_MS)?.toLong()
         if (holdMs != null && clicks == 2) throw ArgError("holdMs", "use either clicks=2 or holdMs, not both")
         val target = a.str("target", max = 80)
-        // The executive entrance has been numbered; the description is not implemented, no guess
+        // The execution entry has replaced the description with a number; Walking here, they still brought descriptions explaining that they hadn't passed through the entrance of the execution, so no guessing
         if (a.str(DESCRIBED_ELEMENT) != null) throw ArgError(DESCRIBED_ELEMENT, "could not be resolved to an element here; use ref+snapshotId")
         if (ref == null && ctx.described && target == null) {
             throw ArgError("target", "required for a coordinate tap after ${family.tool("describe")}: say what you are tapping")
@@ -96,14 +96,14 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
         else -> ctx.screen.tapXY(x, y)
     }
 
-    /** Point find_visually found: Take a screenshot again. If the screen is too different from the one found (or cannot be captured), then click it. */
+    /** Click find_visually Found Points: Take a screenshot again; if the image is too different (or can't be captured), don't click it. */
     private suspend fun tapLocated(ref: String, snapshotId: String, twice: Boolean, holdMs: Long?, ctx: ToolContext): ToolExecution {
         val (x, y) = locatedPixel(ctx, ref, snapshotId) ?: return refExpired(Feedback["located_stale"], "located_stale")
         val info = ctx.locatedInfo[ref]
         val target = info?.target
         val r = ctx.action(tapAt(ctx, x, y, twice, holdMs))
         if (target == null || r.content["ok"] != JsonPrimitive(true)) return r
-        // Point not supported: no use but effect, first in the hint
+        // Unsupported points: Whether clicking it works depends on the effect; the prompt explains this clearly first
         val hint = listOfNotNull(Feedback["located.unverified"].takeIf { info.unverified }, (r.content["hint"] as? JsonPrimitive)?.content)
         val extra = mapOf("located" to JsonPrimitive(target)) +
             (if (info.unverified) mapOf("unverifiedPoint" to JsonPrimitive(true)) else emptyMap()) +
@@ -116,8 +116,8 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
 }
 
 /**
- * find_visually The pixel position of the found point ([ref] is @vN) at the moment: first retake the screenshot. If it is too different from the picture when found (or cannot be captured), it will be null, so do not click there.
- * Convert pixels to the current screen (return to the most recent one if it cannot be read).
+ * find_visually Found point ([ref] is @vN) pixel position at this moment: first take a screenshot again. If the image differs too much from the original image (or can't be captured), it is null, so don't click there.
+ * Convert pixels to the current screen (if you can't read it, revert to the most recent one).
  */
 internal suspend fun locatedPixel(ctx: ToolContext, ref: String, snapshotId: String): Pair<Int, Int>? {
     val (p, hash) = ctx.located.get(ref, snapshotId) ?: return null
@@ -128,7 +128,7 @@ internal suspend fun locatedPixel(ctx: ToolContext, ref: String, snapshotId: Str
     return toPx(p.x, s.width) to toPx(p.y, s.height)
 }
 
-/** The object written in the action list when operating by number: write what it is looking for when looking at the point found in the picture, and write the name of the other elements without writing the number. */
+/** When operating by number, the objects listed in the action list are: for points found in the diagram, write what they are looking for; for other elements, write their names without numbering. */
 internal fun refTarget(o: JsonObject, r: ToolExecution, last: ScreenSnapshot?): String? = o.argStr("ref")?.let { ref ->
     (r.content["located"] as? JsonPrimitive)?.content
         ?: last?.elements?.firstOrNull { it.ref == ref }?.name?.takeIf(String::isNotBlank) ?: ref
@@ -137,13 +137,13 @@ internal fun refTarget(o: JsonObject, r: ToolExecution, last: ScreenSnapshot?): 
 internal const val DESCRIBE_TAP = "Instead of ref+snapshotId: the element's visible text or accessible name, as shown on the screen. It must match exactly one element on the screen right now."
 internal const val DESCRIBE_ROLE = "Optional with element: the element's role as shown in the element list (e.g. button, link, textbox), to tell same-named elements apart."
 
-/** Lower limit of long press duration: Android’s default long press recognition threshold is 400 milliseconds (500 for some models). A shorter press will degrade into a normal click. */
+/** Minimum long press duration: The default recognition threshold for long press on Android is 400 milliseconds (500 on some models). Holding for shorter times will reduce to normal taps. */
 internal const val HOLD_MIN_MS = 500
 internal const val HOLD_MAX_MS = 5000
 
 /**
- * A long press is added in the description; each screen has holdMs, and the parameter list is exactly the same.
- * There is a native long press action control on the mobile phone that directly sends the action without looking at the duration. The rest is actually held by holdMs on the web page. Here is the truthful explanation.
+ * A phrase added in the explanation is a long press; Each screen has a holdMS, and the parameter tables are exactly the same.
+ * On phones, the default control for pressing the action is sent directly without checking the duration; otherwise, it only hits the holdMs button on the webpage. This is explained truthfully.
  */
 internal const val HOLD_DOC = " holdMs=500-5000 long-presses the target instead of tapping, for menus that open only on a long press (not with clicks=2): on the phone a control that declares its own long-press action gets that action, otherwise it is held in place for holdMs; on a web page it is held for holdMs."
 

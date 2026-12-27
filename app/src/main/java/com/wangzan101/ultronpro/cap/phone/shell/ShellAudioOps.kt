@@ -4,7 +4,7 @@ import android.os.Binder
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.MODE_RE
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.parsePlayAudioMode
 
-// Assistant services: silent, audio mode and telephone audio identity
+// Assistant services: mute, audio mode, and call audio identity
 internal fun ShellService.audioMuted(packageName: String, user: Int?, muted: Boolean): Boolean = synchronized(this.muted) {
     val key = AppAudioKey.of(packageName, user)
     if (muted) {
@@ -21,7 +21,7 @@ internal fun ShellService.audioMuted(packageName: String, user: Int?, muted: Boo
     }
 }
 
-/** Press the recorded key to write back an item; if the key is not in the format, it will be treated as processed, so as not to keep it forever. */
+/** Press the record key to write back an item; Keys that don't meet the format are considered processed to avoid keeping them forever. */
 internal fun ShellService.writeRecorded(key: String, mode: String): Boolean {
     val (pkg, user) = AppAudioKey.parse(key) ?: return true
     return restoreAudioMode(pkg, user, mode)
@@ -29,23 +29,23 @@ internal fun ShellService.writeRecorded(key: String, mode: String): Boolean {
 
 internal fun ShellService.restoreAudioMode(packageName: String, user: Int?, mode: String): Boolean {
     val ok = appops("set", packageName, user, mode).first == 0 || run {
-        // Some systems prohibit shell writing AppOps. Readback confirmations to clear the record when the silent sound is not effective.
+        // Some systems prohibit shells from writing AppOps. If mute is not enabled, a recall to confirm the original value is still valid will clear the record.
         val (code, output) = appops("get", packageName, user)
         code == 0 && AudioMuteLedger.readMode(output) == mode
     }
-    // The sound is back: PLAY_AUDIO, the silent curve on the timeline is removed
+    // Sound Return: PLAY_AUDIO When it can't be blocked, the silencing curve on the sleeve is also removed
     if (ok) unsilence(packageName, user)
     return ok
 }
 
-/** [user] If empty, it is the user where ULTRON-PRO is located. */
+/** [user] is empty for the user where ULTRON-PRO resides. */
 internal fun ShellService.appops(verb: String, packageName: String, user: Int?, mode: String? = null): Pair<Int, String> {
     val u = (user ?: myUser).toString()
     return if (mode == null) sh("appops", verb, "--user", u, packageName, "PLAY_AUDIO")
     else sh("appops", verb, "--user", u, packageName, "PLAY_AUDIO", mode)
 }
 
-/** Other user numbers are given as they are; when it is the user where ULTRON-PRO is located, it is null (processed as originally); when it is illegal, it is also null, and the caller rejects it accordingly. */
+/** Other user IDs are provided as-is; This means that when the user is with ULTRON-PRO, it is null (handled as originally is); If illegal, it is also null, and the caller rejects it accordingly. */
 internal fun ShellService.otherUser(userId: Int): Int? = userId.takeIf { it >= 0 && it != myUser }
 
 internal fun ShellService.audioMode(packageName: String, user: Int?): String? {

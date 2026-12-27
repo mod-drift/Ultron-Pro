@@ -17,16 +17,16 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The 3 level (week) and 4 level (month) summarized in the current day: the following sentence is combined with one of the last (month) weeks - the weekly input is summarized on those days
- *The input for the monthly summary is the weekly summary for those weeks. Only the sentences of the next level (written by the model and verified) were put into the request, and the original text was not notified, and there was no further lower level.
- * The sentence is traced back to the words written by others, so it is still applied [Untrusted], without tools, and only requested once; the output of each sentence must point to the sentences it is based on,
- * Don’t use it if you can’t point it out (see [CitedLines] for pronunciation).
+ * Level 3 (week) and level 4 (month) of the day's news summary: combine sentences from the next level into one for the week (this month)—the weekly summary inputs the daily summaries for those days,
+ * The monthly induction inputs weekly inductions for those weeks. Only the next level of sentences (written and checked by the model) are included in the request; the original text is not notified, nor is there any further level of text.
+ * Ultimately, the sentence comes from words written by others, so it is still applied [Untrusted], without tools, only requested once; Each output must point to the few sentences it relies on,
+ * Don't point to something you can't (see [CitedLines]).
  *
- * The relative "Friday" term is often used in the next sentence, which is not true for a week, a month: each sentence is written in the front of the sentence, which day it originated (which week)
- * That was written by ourselves (not in the untrustworthy section), and the prompt word requires that the output should always be written as date. The name of the App is read from the system by the caller according to the package name ([appLabel]).
+ * In the next level of sentences, there are often terms like 'tomorrow' and 'Friday', but when combined with a week or a month, it's incorrect: each sentence is preceded by a date (or week),
+ * That was written by us ourselves (not in the untrustworthy section), and prompts must always be written as dates in the output. The app name is read by the caller from the system according to the package name ([appLabel]).
  */
 class NoticeSpan(private val model: ChatModel, private val language: String, private val timeoutMs: Long = LearnTuning.SPAN_TIMEOUT_MS) {
-    /** [start] is Monday of this week and the first of this month (epoch day). The result looks the same as the day summary ([DayResult]). */
+    /** [start] is the Monday of the week and the first day of the month (Epoch Day). The results look the same as the day's summary ([[DayResult]). */
     suspend fun digest(kind: SpanKind, start: Long, input: List<SpanInput>, appLabel: (String) -> String): DayResult {
         require(input.isNotEmpty()) { "empty input" }
         val messages = listOf(Message(Role.User, listOf(Part.Text(buildInput(kind, start, input, language, appLabel))), Author.UltronPro))
@@ -62,8 +62,8 @@ class NoticeSpan(private val model: ChatModel, private val language: String, pri
         private fun date(day: Long): String = DATE.format(LocalDate.ofEpochDay(day))
 
         /**
-         * Input sent to the model: language, which days of the week (month) it is, and then listed sentence by sentence. The date and App name are our own, and the sentences are in the untrustworthy section.
-         * Each sentence of the weekly summary states which day it comes from; each sentence of the monthly summary states which week it comes from (Monday to Sunday).
+         * Input sent to the model: language, days of the week (or month), then list sentence by sentence. The date and app name are our own; the sentence is in the untrustworthy section.
+         * Every sentence summarized by Zhou says which day it originated; Each sentence in the monthly summary states which week it came from (Monday to Sunday).
          */
         fun buildInput(kind: SpanKind, start: Long, input: List<SpanInput>, language: String, appLabel: (String) -> String): String = buildString {
             appendLine("Language for the digest: $language")

@@ -94,7 +94,7 @@ private sealed interface EnvVarEditorMode {
     data class Edit(val originalName: String, val originalValue: String) : EnvVarEditorMode
 }
 
-/** Settings › Environment variables: Name=value key-value pairs read by plug-in scripts (such as translate); add, delete or modify, and delete empty values. */
+/** Settings › Environment Variables: Plugin scripts (such as translate) read the name = value key-value pair; Add, delete, modify, and delete empty values immediately. */
 @Composable
 fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
     remember(store) { store.all() }

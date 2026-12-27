@@ -25,12 +25,12 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import kotlinx.coroutines.delay
 
-/** An in-page positioning request: [id] is the item identifier agreed by the caller (see `SettingsFocusKey` in settings), [nonce] ensures that even clicking on the same item can trigger it again. */
+/** A single in-page positioning request: [[id] is the target of the item agreed upon by the caller (see `SettingsFocusKey`]), [nonce] ensures that the same entry can be triggered again. */
 data class FocusTarget(val id: String, val nonce: Long)
 
 /**
- * The following is a list of the most important features of the article:
- * After the target row actually enters the combination and takes over the animation, it is consumed through [consume] to avoid being cleared in advance before it is loaded (such as asynchronously read blocks).
+ * Coordinate positioning and highlighting of "jump to a specific entry on a page" (currently used for setting search): write [request] before jumping,
+ * After the target row truly enters the composition and takes over the animation, it is consumed by [consume], avoiding premature clearing of blocks that have not yet been loaded (such as asynchronously read blocks).
  */
 class FocusTargetHost {
     var current by mutableStateOf<FocusTarget?>(null)
@@ -53,9 +53,9 @@ class FocusTargetHost {
 val LocalFocusTarget = staticCompositionLocalOf<FocusTargetHost?> { null }
 
 /**
- * Mark a row or a group of settings that can be searched and located: when the current [LocalFocusTarget] points to [id],
- * First automatically scroll into the field of view (leave a little more space above and below to avoid sticking to the edge), then use the accent color to fade in and highlight and slowly fade out.
- * To be hung on the row or inner container inside the card, it cannot be hung on the outer layer of `GroupCard` with a solid background, otherwise it will be covered by the background color of the card.
+ * Mark a row or set of settings for searchable location: when the current [LocalFocusTarget] points to [id],
+ * First, automatically roll into the field of view (leaving a little gap above and below to avoid bordering), then use accent colors to fade into highlights, gradually fading out.
+ * To hang on the lines or internal containers inside the card, it cannot be hung on the outer layer of `GroupCard` with a solid color background, otherwise it will be covered by the card's background color.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -65,7 +65,7 @@ fun Modifier.focusHighlightTarget(id: String): Modifier {
     var activeNonce by remember { mutableLongStateOf(0L) }
     LaunchedEffect(pending) {
         if (pending != null) {
-            // Write down the nonce before consuming: Do not share a LaunchedEffect with pending as the key with the animation, otherwise the animation will be canceled immediately after consumption.
+            // Record nonce before consuming: Do not share a LaunchedEffect with the animation with pending as the key, otherwise the animation will be canceled immediately after consumption
             activeNonce = pending.nonce
             host.consume(pending)
         }
@@ -77,7 +77,7 @@ fun Modifier.focusHighlightTarget(id: String): Modifier {
     val reduceMotion = UltronProTheme.reduceMotion
     LaunchedEffect(activeNonce) {
         if (activeNonce == 0L) return@LaunchedEffect
-        // Wait for two frames, and the footnotes to the card that are extended by the first measurement and brief list are drawn and rolled out
+        // Wait two frames so that the first measurement and the simplified list are postponed by one frame for the card footnotes and are then rolled out
         withFrameNanos { }
         withFrameNanos { }
         val padPx = with(density) { 72.dp.toPx() }
@@ -86,7 +86,7 @@ fun Modifier.focusHighlightTarget(id: String): Modifier {
         } else null
         requester.bringIntoView(rect)
         if (reduceMotion) {
-            // System shut down animation: it's light up, it's out when you're staying, it's not faded out
+            // The system turned off animations: it lights up directly, pauses and then turns off, without fade-in/out
             highlight.snapTo(1f)
             delay(650L)
             highlight.snapTo(0f)

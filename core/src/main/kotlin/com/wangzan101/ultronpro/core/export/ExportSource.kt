@@ -2,7 +2,7 @@ package com.wangzan101.ultronpro.core.export
 
 import java.io.InputStream
 
-/** Snapshot input: The app maps conversation files, running records, and workspace assets into these types of records. */
+/** Snapshot input: The app maps conversation files, runtime records, and workspace assets into these types of records. */
 interface ExportSource {
     suspend fun turns(conversationId: String): List<ExportTurnRecord>
     suspend fun run(runId: String): ExportRunRecord?
@@ -30,7 +30,7 @@ data class ExportRunRecord(
     val steps: List<ToolStep>,
 )
 
-/** Open asset bytes on demand during rendering; core testing is implemented in memory. */
+/** Asset bytes are opened on demand during rendering; Core testing is implemented in memory. */
 interface ExportAssetReader {
     suspend fun open(asset: ExportAsset): InputStream?
 }

@@ -24,7 +24,7 @@ import com.wangzan101.ultronpro.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTIC
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.MUTE_ACK_MS
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.FAREWELL_ENDING
 
-// Telephones run: telephones, voice-laying and restoration
+// Phone Runtime: Call Audio Bridging, Silence Leases and Recovery
 internal suspend fun CallRuntime.probeAudio(): Boolean {
     val helper = shell ?: return false
     val mode = settings.state.value.audioMode
@@ -34,7 +34,7 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     val ready = probe?.getBoolean("ready") == true
     if (epoch == probeEpoch) {
         audioReady = ready
-        // root The assistant can't make the call.:Show users the way.,Don't just leave it.Call audio must run as Android shellThe English version.
+        // The root assistant cannot make call audio: give users directions, don’t just leave the English sentence “Call audio must run as Android shell”.
         audioDetail = CallText.raw(when {
             ready -> app.getString(R.string.calls_audio_probe_ready)
             probe?.getBoolean("needsShell") == true -> app.getString(R.string.calls_audio_needs_shell)
@@ -46,7 +46,7 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     return ready
 }
 
-/** [pushOwnerTask]: If the status of the task in a real-time call changes, you need to push it (it is included in the notes of each round of standard calls, no need to push); [canCue]: See [PhoneDesk.canCue]. */
+/** [pushOwnerTask]: If the status of the task in the real-time call changes, you need to push it (it is in the notes of each round of standard calls, no need to push); [canCue]: See [PhoneDesk.canCue]. */
 internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, session: CallRealtimeSession, pushOwnerTask: Boolean = false,
                                          canCue: Boolean = true) {
     val languageTag = callLanguageTag()
@@ -62,7 +62,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_AUDIO())
     }
-    // The opening statement is made by making a synthesis of the silence and audio during the time of opening, and then not waiting for the model to be read out.
+    // The opening remarks can be synthesized first while the audio is muted and the audio is turned on. There is no need to wait for the reading model after it is turned on.
     if (greeting.isNotBlank()) session.prepareSpeech(greeting)
     w.mediaStage = MediaStage.MUTE_ACQUIRE
     val mute = acquireTelecomMute(w, target, helper)
@@ -89,7 +89,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
             val result = helper.openCallAudio(w.config.audioMode.wire, w.audioOwner)
             if (result?.getBoolean("ready") != true) {
                 if (result?.getString("errorCode") == "cellular_audio_not_ready") return@withContext null
-                // The reason is to keep the traffic and the sampling rate at each back end long enough to keep the road out
+                // The reason includes the transceiver device and sampling rate of each backend failure. Leave enough length so as not to cut off the route.
                 throw CallProblem(result?.getString("reason")?.take(OPEN_FAILURE_MAX_CHARS)?.takeIf { it.isNotBlank() }?.let(CallText::raw) ?: CallMsg.NO_TWO_WAY_AUDIO())
             }
             val down = result.fd("downlink")
@@ -114,12 +114,12 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
         !settings.state.value.enabled || !mute.isConfirmed(target.service.telecomMuted, microphoneMuted())) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_VOICE())
     }
-    // 0 = open-ended time: time-long is given by "never trigger" (Kook1KT waiting for a special decision, no alarm clock)
+    // 0 = No time limit: Long press overtime will give "Never trigger" (the library has special penalties for waiting for Long.MAX_VALUE, and the alarm will not be scheduled)
     val remaining = w.config.maxCallSeconds.takeIf { it > 0 }
         ?.let { (it * 1_000L - (SystemClock.elapsedRealtime() - w.activeElapsed)).coerceAtLeast(1) }
     w.mediaStage = MediaStage.PCM_BRIDGE
-    // Telephone reception: only the owner can be consulted; the owner ' s response and mission status should be communicated only to the model and not to the other party as they are;
-    // Call logs are recorded to hang up the response that has not been given to the model (recalls may come from another thread, back to the main line)
+    // Telephone front desk: You can only ask the owner for instructions; the owner's reply and task status are only used as prompts and handed over to the model for interpretation, and are not read to the other party as they are;
+    // Replies that have not been handed over to the model before hanging up are recorded in the call record (the callback may come from other threads, so write back to the main thread)
     val desk = PhoneDesk(
         ownerTask = { w.ownerTask },
         ask = OwnerAskNotifier(app, app.ownerQuestions, w.ownerConversationId),
@@ -129,7 +129,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
         canCue = canCue,
         languageTag = languageTag,
     )
-    // Phone recording (#820): Only recorded in settings; synthesized encryption next to the hang-up without dragging off
+    // Call recording (#820): Recording is enabled in the settings; after hanging up, it will be synthesized and encrypted next to it, without delaying the hang-up.
     val recorder = if (settings.state.value.recordAudio) {
         CallRecorder(recordings, w.id, session.inputSampleRate, session.outputSampleRate).also { recorder ->
             scope.launch { recorder.record() }.invokeOnCompletion { recorder.releaseRecording() }
@@ -139,7 +139,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {
             coroutineScope {
                 val ownerTaskPush = if (pushOwnerTask) launch { desk.pushOwnerTaskChanges() } else null
-                // Let AI say goodbye before point; and finish here early when you're done
+                // Let the AI say goodbye before arriving (both suppliers broadcast it literally); when it says goodbye and hangs up naturally, it ends here early.
                 val closingJob = CallPolicy.closingDelayMs(remaining)?.let { closingAt ->
                     launch {
                         delay(closingAt)
@@ -154,7 +154,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
                     var stalled = 0
                     while (true) {
                         delay(if (w.aiActive) 1_500 else 350)
-                        // The lock is naturally due (especially the budget for long hours and long hours) and is re-removed as it is due, and the phone is not allowed to go
+                        // The lock has a natural expiration date (especially if you press and hold the budget for a long time without any time limit), you can pick it up again when it expires, and you cannot put it away until the call is finished.
                         if (w.wakeLock?.isHeld == false) acquireCallWakeLock(w)
                         val stats = withContext(Dispatchers.IO) {
                             runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
@@ -247,12 +247,12 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
         }
     } finally {
         recorder?.finish()
-        // Over. Unloading pending questions and notifications. Late responses are not forwarded
+        // End of call: Cancel pending questions and notifications, and late replies will no longer be forwarded.
         desk.close()
     }
     // A natural ending already issued the owner-bound disconnect with media still running.
     if (w.stopReason.value == FAREWELL_ENDING) return
-    // No time limit: normal return of the bridge may only be natural
+    // No time limit: The normal return of the bridge can only end naturally (as caught above). This is the end of the abnormality. Don't lie about the upper limit of the time.
     if (w.config.maxCallSeconds <= 0) return
     val ending = CallMsg.MAX_DURATION_REACHED()
     if (!w.stopReason.record(ending)) return
@@ -262,7 +262,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IUltronProShell, sess
     w.aiActive = false
     w.bridging = false
     if (!restored || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return
-    // Hang-up may not be confirmed: try harder, not plug the phone back into the user's hands the first time without confirming
+    // The hang-up may not be confirmed: try several times and don’t put the live phone back into the user’s hand without confirmation the first time.
     var ended = false
     repeat(CallPolicy.HANGUP_ATTEMPTS) {
         if (ended || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return@repeat
@@ -357,7 +357,7 @@ internal suspend fun CallRuntime.shellAudioFailure(w: Work): CallText? = withCon
 
 private const val OPEN_FAILURE_MAX_CHARS = 600
 
-/** Translate the stop reason according to the white list, and then attach the transceiver device type and collection format last seen by the assistant (only take the numerical field), so you can see which route was taken. */
+/** Translate the stop reason according to the white list, and then attach the transceiver device type and collection format last seen by the assistant (only the numerical field is taken), so that you can see which route was taken. */
 internal fun shellAudioStopMessage(stats: Bundle?, fallback: CallText?): CallText? {
     val text = shellAudioStopDiagnostic(stats?.getString("reason")) ?: fallback ?: return null
     if (stats == null) return text

@@ -16,14 +16,14 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * Switch and token for computer connection via USB (the kind that the computer opens with adb). Like the local area network ([McpSettings]), each has its own business, and each has its own token.
+ * Switches and tokens connected to a computer via USB (the kind opened by adb). and LAN ([McpSettings]) each manages their own tokens, and uses their own tokens.
  *
- * - Generate a new token when opening; if it is already open and then open it, the original one will be used (the computer reruns the command, and the configured one will not be invalidated).
- * - After listening, [publish] writes the connection information to [infoFile] (external file directory, only ULTRON-PRO and shell can read it since Android 11).
- * - Forget the token when shutting down (replace it with a new one next time you open it) and delete the connection information file.
- * - No cross-reboot: The switch remembers which boot time ([bootId]) it was turned on, and it will be turned off after another boot, and the files left last time can be cleared easily.
+ * - Generates a new token when opened; If it's already running, then reopen it and continue using the original (the computer reruns the command, and the configured command doesn't expire).
+ * - After listening, [publish] writes the connection information to [infoFile] (external file directory; from Android 11 onwards, only ULTRON-PRO and shell can read it).
+ * - When turning off, forget the token (replace it next time), and delete the connection information file.
+ * - No cross-restart: Remember which switch was turned on at startup ([bootId]), and after switching to a new boot, consider it off, and conveniently clear the files left from the previous one.
  *
- * The token is also written in the connection information file (computer to read), so App also has a private directory of its own, which is not encrypted.
+ * The token is written in plaintext in the connection information file (which the computer needs to read), so the app's own private directory also stores plaintext without encryption.
  */
 class McpUsbSettings(
     private val dir: File,
@@ -42,7 +42,7 @@ class McpUsbSettings(
         val o = runCatching { Json.parseToJsonElement(file.readText()) as? JsonObject }.getOrNull()
         val boot = (o?.get("boot") as? JsonPrimitive)?.content
         val t = (o?.get("token") as? JsonPrimitive)?.content?.takeIf { it.length >= MIN_TOKEN }
-        // The old version used token summaries as attributions to migrate its tasks before removing the last sign on the engine.
+        // The old version uses token digests as the home and migrates tasks before clearing the last booted token.
         if (t != null) migrateTaskOwner(RemoteOwnership.of(t))
         if (boot != null && boot == bootId() && t != null) {
             token = t
@@ -53,10 +53,10 @@ class McpUsbSettings(
         }
     }
 
-    /** The token when it is on; null when it is off. */
+    /** Token when open; Closed as null. */
     fun token(): String? = token
 
-    /** Open; if it is already open, the original token will be used. Returns the token at this moment. */
+    /** Open; Once activated, the original token will be used. Return the token at this moment. */
     @Synchronized fun enable(): String {
         token?.let { return it }
         val t = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
@@ -67,7 +67,7 @@ class McpUsbSettings(
         return t
     }
 
-    /** Turn off: The token is invalidated on the spot and the connection information file is deleted. */
+    /** Close: The token is invalidated on the spot, and the connection information file is deleted. */
     @Synchronized fun disable() {
         token = null
         _enabled.value = false
@@ -75,7 +75,7 @@ class McpUsbSettings(
         unpublish()
     }
 
-    /** Monitoring sounds: write the connection information to the computer (write the temporary file first and then change the name, the computer will not read half of it while reading). Does nothing when closed. */
+    /** Listening is on: Write the connection information to the computer (first write a temporary file and then rename it; when the computer is reading, it won't be read halfway). Do nothing when locked up. */
     @Synchronized fun publish(port: Int) {
         val t = token ?: return
         val f = infoFile() ?: return
@@ -85,7 +85,7 @@ class McpUsbSettings(
         check(ok) { "rename failed" }
     }
 
-    /** Not monitoring (not turned on, turned off): Delete the connection information file, and the script on the computer will know that it is not turned on. */
+    /** No monitoring (not enabled, closed): Delete the connection information file, and the script on the computer will know it didn't open. */
     @Synchronized fun unpublish() {
         runCatching { infoFile()?.delete() }
     }

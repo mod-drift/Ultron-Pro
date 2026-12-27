@@ -118,34 +118,34 @@ import com.wangzan101.ultronpro.chat.ui.Spinner
 import com.wangzan101.ultronpro.settings.ui.models.edit
 
 /**
- * Press and hold to speak in the dialogue input field: gesture on the input box ([holdToTalk]), the entire input field that turns blue when pressed ([VoiceBarCover]),
- * Enter the "hearing" card and "sliding up to send / cancel" tips, unheard of or something like that ([VoiceFloat]),
- * "Not yet" and the description of the recording rights ([VoiceSheetHost]). The state is in [HoldToTalk], which only draws and connects.
+ * Press and hold to speak in the dialogue input field: gestures on the input box ([holdToTalk]), the entire input field that turns blue when pressed ([VoiceBarCover]),
+ * The "Listening" card above the input field and the "Swipe up to send/cancel" prompt, light reminders such as not hearing clearly ([VoiceFloat]),
+ * "Voice input is not yet available" and description of recording permissions ([VoiceSheetHost]). The status is all in [HoldToTalk], here we only focus on drawing and wiring.
  */
 
 /** Press and hold for about this long (milliseconds) to start listening; if not, just click and type. */
 private const val HOLD_MS = 300L
 
-/** Counting from the time when the finger is pressed, if it is released less than this time (milliseconds), it will be regarded as an accidental touch and failure to hear clearly. */
+/** Counting from the time when your finger is pressed down, if it takes less than this time (milliseconds) to release it, it is regarded as an accidental touch and failure to hear clearly. */
 private const val MIN_TOTAL_MS = 500L
 
 /** The maximum listening time at one time is this long; the last [COUNTDOWN_MS] card counts down in the lower right corner. */
 private const val MAX_MS = 60_000L
 private const val COUNTDOWN_MS = 10_000L
 
-/** The "listen" card is not ready: so many fingers are slipped up, and "leave the undefeated" is the "cancellation." */
+/** When the "Listening" card has not been arranged yet: slide your finger up this far to "release to cancel". */
 private val CancelLift = 80.dp
 
-/** The finger is so much to slide up, it's "Leave and Send" in the "Hear" card; the thumb doesn't just go out. */
+/** The finger has to slide up so far and it stops in the "Listening" card to "release and send"; if the thumb moves slightly, it will be sent directly. */
 private val SendLift = 32.dp
 
-/** Where the finger lands when releasing: cancel, send directly, or neither (fill the words into the input box). */
+/** Where does your finger land when you release it: cancel, send directly, or neither (fill in the input box). */
 internal enum class VoiceAim { Fill, Send, Cancel }
 
 /**
- * Press the drop point of the finger when you speak.[finger] and [card]("Hearing" card.)It's all a root layout.,[upPx] How much has been moved up from the bottom of the press.
- * When the card has not been arranged (empty), only the upward sliding distance is still looked at: if it exceeds [cancelLiftPx], it is cancelled.
- * The following is a copy of the article: the finger above the card is cancelled (the small capsule "Slide Up" sending / cancelled); the slide on the card is sent directly;
+ * Press where your finger rests when you speak. [finger] and [card] ("Listening" card) are both root layout coordinates, and [upPx] is how much it has moved up from where it was pressed.
+ * When the card has not been arranged (empty), it still only looks at the sliding distance: after [cancelLiftPx], it is cancelled.
+ * After arranging the layout: swipe your finger above the top edge of the card to cancel (the small capsule of "Swipe up to send/cancel" is there); swipe up [sendLiftPx] in the card to send directly;
  * The rest (still on the input field, or between the card and the input field) is filled in the input box. Looking only in portrait orientation, the card is almost as wide as the screen.
  */
 internal fun voiceAim(finger: Offset, card: Rect, upPx: Float, cancelLiftPx: Float, sendLiftPx: Float): VoiceAim = when {
@@ -158,15 +158,15 @@ internal fun voiceAim(finger: Offset, card: Rect, upPx: Float, cancelLiftPx: Flo
 /** Bottom elastic layer: Which description. */
 internal sealed interface VoiceSheet {
     data object Permission : VoiceSheet
-    /** Sound recordings are allowed, and recognition services still say that they have no rights or that they are not recorded in error: the system's overall microphone switch and authority management, or are occupied by other applications. */
+    /** Recording has been allowed, but the recognition service still says there is no permission or there is a recording error: it means that the system's microphone master switch and permission management are occupied by other applications. */
     data object MicBlocked : VoiceSheet
     data class Unavailable(val why: SpeechEngineSpec.Why) : VoiceSheet
-    /** The recording is missing from the recognition service (another application), not from ULTRON-PRO:, which is the settings page that "go set" opens. */
+    /** What lacks the recording permission is the recognition service (another application), not ULTRON-PRO: To illustrate this point, "Go to settings" opens its settings page. */
     data class ServicePermission(val service: com.wangzan101.ultronpro.voice.SpeechServiceTarget) : VoiceSheet
 }
 
 /**
- * Pressing words: the dark, still light. The [maxLines] line is ticking the whole line
+ * The words you hear when you press it: The dark color is set, the light color is still changing. If you can't let go [maxLines], press [VoiceCopy.fitHeard] to delete the entire sentence.
  * The latest words are always visible. The input box is shared with the suspended capsule.
  */
 @Composable
@@ -194,8 +194,8 @@ internal fun HeardText(stable: String, tail: String, style: androidx.compose.ui.
 }
 
 /**
- * The one that failed to identify the user: the link is "document damage" ([OnDeviceSttException.Kind.Corrupt]) which says "speak packages are damaged, please download them again"
- * Timeout, insufficient memory, error decoded ([OnDeviceSttException.Kind.Failed]), cancellation, release of models, inability to read lists, etc., are not useful for re-downloading, but simply say "offline recognition failed, please try again".
+ * The sentence given to the user when the machine fails to recognize: the reason chain is "file damage" ([OnDeviceSttException.Kind.Corrupt]) and then it says "the voice package is damaged, please download it again";
+ * Timeout, insufficient memory, decoding error ([OnDeviceSttException.Kind.Failed]), cancellation, model being released, list cannot be read, etc. Re-downloading is useless, it only says "Offline recognition failed, please try again".
  */
 internal fun onDeviceFailureText(error: VoiceModelError.OnDeviceFailed): Int {
     val corrupt = generateSequence<Throwable>(error) { it.cause }.take(8)
@@ -205,13 +205,13 @@ internal fun onDeviceFailureText(error: VoiceModelError.OnDeviceFailed): Int {
 
 /** Press and hold the text you want on the interface when speaking; do not touch the interface, just test directly. */
 internal object VoiceCopy {
-    /** At the end of a sentence: disconnect after these punctuation points. */
-    private val sentenceEnd = setOf('。', '！', '？', '；', '!', '?', ';', '.', '…', '\n')
+    /** At the end of a sentence: these punctuation points are followed by disconnection. */
+    private val sentenceEnd = setOf('\u3002', '\uff01', '\uff1f', '\uff1b', '!', '?', ';', '.', '\u2026', '\n')
 
     /**
-     * Too many words were pressed and too many words were put in the cards: the whole sentence that had been completed was removed from the front (the end of the [stable], the question mark, etc.), and the words "..." were added to the front
-     * Leave the last few sentences and the one you are still saying [tail]; if you can’t put down the sentence you are still saying, leave the end of it. [fits] Measure whether a word (fixed, still changing) can fit.
-     * Only the display is changed, the text handed over remains unchanged.
+     * When you hear too many words when pressing and cannot fit in the card: remove the whole sentence that has been said from the front (break it after the period, question mark, etc. in [stable]), add "..." in front,
+     * Leave the last few sentences and the one you are still saying [tail]; if you can’t put down the sentence you are still saying, leave the end of it. [fits] Measure whether a word (fixed, still changing) can be let go.
+     * Only the display is changed, the handed-in text remains unchanged.
      */
     fun fitHeard(stable: String, tail: String, fits: (String, String) -> Boolean): Pair<String, String> {
         if (fits(stable, tail)) return stable to tail
@@ -221,7 +221,7 @@ internal object VoiceCopy {
             if (fits(rest, tail)) return rest to tail
         }
         if (fits(ELLIPSIS, tail)) return ELLIPSIS to tail
-        // And the one you're talking about is you can't put it down: the last one you can put down
+        // I can’t let go of the sentence I’m still saying: Find the longest ending that I can let go of
         var lo = 0
         var hi = tail.length
         while (lo < hi) {
@@ -233,7 +233,7 @@ internal object VoiceCopy {
 
     private const val ELLIPSIS = "…"
 
-    /** The small label on the top of the card: which text to use. */
+    /** The small label on the top of the card: Which text conversion was used. */
     fun engine(spec: SpeechEngineSpec): String = when (spec) {
         is SpeechEngineSpec.Doubao -> tr(R.string.speech_doubao_model)
         is SpeechEngineSpec.FunAsr -> tr(R.string.speech_funasr_model)
@@ -245,17 +245,17 @@ internal object VoiceCopy {
         is SpeechEngineSpec.Unavailable -> ""
     }
 
-    /** The sentence above the input field when it fails; permissions and engines cannot be used. Normally go to the description pop-up layer. Here is only one sentence to give the bottom line. */
+    /** The sentence above the input field when it fails: Permissions and engine cannot be used. Normally go to the explanation popup. Here is just one sentence to give you the bottom line. */
     fun failure(why: SpeechFailure): String = when (why) {
         SpeechFailure.Busy -> tr(R.string.voice_busy)
         SpeechFailure.Network -> tr(R.string.voice_network)
         SpeechFailure.MicUnavailable, SpeechFailure.AudioError -> tr(R.string.voice_mic_unavailable)
         is SpeechFailure.Provider -> when (why.error) {
-            // The voice bag is not loaded: the same sentence as "needs to download" when you cannot open a meeting
+            // The local voice pack is not installed: the same sentence as "need to download" is used when the conversation cannot be opened.
             is VoiceModelError.PackMissing -> unavailable(SpeechEngineSpec.Why.VoicePackMissing)
-            // The machine failed to recognize: say what to do, not to reveal the reason for the English (only if the document is broken will it be downloaded again)
+            // Local recognition failed: What to do, the reason is not revealed in English (only if the file is damaged, you will be asked to re-download it)
             is VoiceModelError.OnDeviceFailed -> tr(onDeviceFailureText(why.error))
-            // The service provider's error follows the description of the error in the model (scale, Key, no model found...)
+            // The service provider's error is the same as when the model is wrong (amount, key, model cannot be found...)
             else -> tr(R.string.voice_provider_failed, why.error.message.orEmpty())
         }
         SpeechFailure.NoPermission -> tr(R.string.voice_permission_title)
@@ -278,7 +278,7 @@ internal object VoiceCopy {
         SpeechEngineSpec.Why.OnDeviceUnsupported -> tr(R.string.voice_unavailable_on_device_unsupported)
     }
 
-    /** Whether to download offline speech packages in the "not yet": no identification, no self-portrait recognition, no voice bags of choice. */
+    /** Do you want to "Download offline voice package" in "Not yet able to input voice": There is no recognition available, the built-in recognition does not respond, and the selected voice package is not installed. */
     fun offersVoicePacks(why: SpeechEngineSpec.Why): Boolean = when (why) {
         SpeechEngineSpec.Why.NoSystemNoModel, SpeechEngineSpec.Why.SystemNoResponse, SpeechEngineSpec.Why.VoicePackMissing -> true
         else -> false
@@ -298,19 +298,19 @@ internal object VoiceCopy {
  */
 @Stable
 internal class VoiceHold(private val voice: VoiceSource, private val scope: CoroutineScope) {
-    // Too short. Press your finger for less than half a second: HOLD_MS at first. The status machine counts the rest
+    // "Too short" is less than half a second when you press your finger: HOLD_MS has been pressed when you start listening, and the state machine only counts the remaining ones.
     val hold = HoldToTalk(clock = SystemClock::elapsedRealtime, maxMs = MAX_MS, minMs = MIN_TOTAL_MS - HOLD_MS)
 
     /** The engine is currently unavailable (the identification service is not responding/no service provider is configured). The gesture enters the voice process as usual (begin to play the explanation page). This only determines whether clicking on the microphone prompts or directly plays the explanation. */
     internal val engineUsable: Boolean get() = voice.spec() !is SpeechEngineSpec.Unavailable
 
-    /** Engines are not available when you click the microphone: the "not yet able to enter" brochure (cause + to choose the engine path), is not available or is dead. */
+    /** The engine is not available when clicking the microphone: the "Voice input is not yet available" explanation page pops up (reason + go to the engine selection path). If the function is not available, don't pretend to be dead. */
     fun explainUnavailable() {
         toast = null
         (voice.spec() as? SpeechEngineSpec.Unavailable)?.let { sheet = VoiceSheet.Unavailable(it.why) }
     }
 
-    /** The finger has not been removed after long pressing to start. */
+    /** After long pressing to start, your finger has not left. */
     var holding by mutableStateOf(false)
         private set
     var engine by mutableStateOf("")
@@ -318,22 +318,22 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
     var sheet by mutableStateOf<VoiceSheet?>(null)
     var toast by mutableStateOf<String?>(null)
 
-    /** Returns true if there is recording permission; if there is no recording permission, ask for it (or play the explanation) and return false, and it will not start this time. Installed by the interface (requires Activity). */
+    /** Returns true if there is recording permission; if there is no recording permission, it will ask for it (or play the explanation) and return false, and it will not start this time. Installed by the interface (requires Activity). */
     internal var ensureMic: () -> Boolean = { true }
     internal var haptic: () -> Unit = {}
     private var collector: Job? = null
 
     /**
-     * The card is in the root layout, and is printed in the form
+     * The position of the "Listening" card in the root layout will be reported after the cards are arranged. After releasing, keep the card as it is (waiting for the word):
      * If you press and hold again at this time, the card will not move and will not be reported again.
      */
     internal var cardAt = Rect.Zero
-    /** Caller only "Leave Send" when it can be sent directly; the finger is also filled in the input box when it cannot be used. */
+    /** "Release to send" is only available when the caller can send directly; if not, the finger in the card will just fill in the input box. */
     internal var canSend = false
 
     /**
-     * Long press the time: first check whether it can be used and whether there is permission, then start listening.
-     * You can also press it again if the previous section is still being transferred after being released (the service provider is stuck, or the built-in recognition is at the end): the previous section is no longer needed and can be canceled by [HoldToTalk.press].
+     * Long press the time: first check whether it can be used and whether there is permission, and then start listening.
+     * It is still spinning after releasing the previous section (the service provider is stuck, or the built-in recognition is at the end). You can also press it again: the previous section is no longer needed, and can be canceled by [HoldToTalk.press].
      */
     fun begin() {
         if (holding) return
@@ -354,7 +354,7 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
         collector = scope.launch { session.events.collect { hold.onEvent(it) } }
     }
 
-    /** The finger moved to [finger] in the root layout, which is up from where it was pressed. [upPx]: Calculate the landing point and tell the state machine. */
+    /** The finger moved to [finger] in the root layout, which is higher than where it was pressed [upPx]: Calculate the landing point and tell the state machine. */
     fun move(finger: Offset, upPx: Float, cancelLiftPx: Float, sendLiftPx: Float) {
         if (!holding) return
         val aim = voiceAim(finger, cardAt, upPx, cancelLiftPx, sendLiftPx)
@@ -368,7 +368,7 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
         hold.release()
     }
 
-    /** Gestures are interrupted, leaving the page, switching screens, and the App goes to the background: This section is no longer needed. */
+    /** Interrupted gestures, leaving the page, turning the screen, and the app going to the background: this section is no longer needed. */
     fun abort() {
         holding = false
         hold.dispose()
@@ -380,8 +380,8 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
 private val IdleState = MutableStateFlow<HoldToTalk.State>(HoldToTalk.State.Idle)
 
 /**
- * Enter the [VoiceHold] that you want in the column; no [voice] or when you choose "no" in the settings, null (the input box can only be typed).
- * The completed text is given to [onText]; the release is given to [onSend] when it is "dismissed" and sent directly. No [onSend] is "dismissed" when it is not available.
+ * The one required in the input field [VoiceHold]; if there is no [voice] or the user selects "Don't use" in the settings, it is null (the input box can only be typed).
+ * The finished words are handed over to [onText]; when released on "Release Send", handed over to [onSend] and sent directly. There is no "release to send" without [onSend].
  */
 @Composable
 internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, onSend: ((String) -> Unit)? = null): VoiceHold? {
@@ -401,7 +401,7 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
     vh.ensureMic = {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) true
         else {
-            // First hold-down requires permission; when rejected and the system is out of frame, change to a description + go to the system settings
+            // You only need to press and hold for the first time to ask for permission; when it is rejected and the system no longer pops up the box, change it to description + go to system settings
             if (MicDenial.InputBar.blocked(context)) vh.sheet = VoiceSheet.Permission else launcher.launch(Manifest.permission.RECORD_AUDIO)
             false
         }
@@ -417,9 +417,9 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
                 when (val why = s.why) {
                     null -> vh.toast = VoiceCopy.NO_MATCH
                     is SpeechFailure.Unavailable -> vh.sheet = VoiceSheet.Unavailable(why.why)
-                    // The recording permissions have not been given: the old bomb system frame or "set" has been given
-                    // Play another description (systemic microphone switch, privileges management). Other cases where microphones fail to rise may be occupied as indicated in the previous paragraph
-                    // It turns out the ID service has no recording rights: it says it, and it takes the user to its settings page (the access page for ULTRON-PRO means the wrong place)
+                    // The recording permission has not been given yet: Still pop up the system box or "go to settings". Already given, it still reports that there is no permission, or the recognition service reports a recording error:
+                    // Another explanation (system microphone master switch, permission management). In other situations where the microphone cannot be turned on, it will still prompt that it may be occupied.
+                    // It was found that the recognition service itself does not have recording permissions: the explanation is that it takes the user to its settings page (the wrong place to go to ULTRON-PRO's permissions page)
                     is SpeechFailure.ServiceNoPermission -> vh.sheet = VoiceSheet.ServicePermission(why.service)
                     SpeechFailure.NoPermission -> if (vh.ensureMic()) vh.sheet = VoiceSheet.MicBlocked
                     SpeechFailure.AudioError -> vh.sheet = VoiceSheet.MicBlocked
@@ -430,7 +430,7 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
             else -> Unit
         }
     }
-    // Pushing through the interface: time, to 60
+    // When pressed, the interface will push you away: time, and end in 60 seconds (the recording will stop when the point is reached, otherwise the words will be lost if you don’t end it)
     val listening = state is HoldToTalk.State.Listening
     LaunchedEffect(listening) {
         while (listening) {
@@ -443,7 +443,7 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
         delay(if (t == VoiceCopy.NO_MATCH) 2_000 else 3_500)
         vh.toast = null
     }
-    // Get out of the page, turn, App to the backstage: drop the part that's talking about
+    // Leave the page, switch screens, and go to the background of the app: discard the paragraph you are talking about.
     LifecycleStartEffect(vh) { onStopOrDispose { vh.abort() } }
     return vh
 }
@@ -453,15 +453,15 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
 internal fun voiceState(vh: VoiceHold?): HoldToTalk.State = (vh?.hold?.state ?: IdleState).collectAsState().value
 
 /**
- * Gestures covering the unfocused input box: Click to continue typing ([onTap] focuses on playing the keyboard), press and hold for about 0.3 seconds to start listening,
- * Pushing up the "hearing" card is directly sent, skiing through the card is cancelled (see [voiceAim]), and release to the status machine.
+ * Gestures covering the unfocused input box: Click to continue typing ([onTap] to focus on playing the keyboard), press and hold for about 0.3 seconds to start listening,
+ * Press and slide up to enter the "Listening" card to send directly, slide over the top edge of the card to cancel (see [voiceAim]), release and hand it over to the state machine.
  */
 @Composable
 internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
     val density = LocalDensity.current
     val cancelLift = with(density) { CancelLift.toPx() }
     val sendLift = with(density) { SendLift.toPx() }
-    // The sign is in the root layout: the finger coordinates are relative to it, the card is in the root layout
+    // The position of the gesture in the root layout: the coordinates of the finger are relative to it, and the coordinates of the card are relative to the root layout.
     val origin = remember { arrayOf(Offset.Zero) }
     return onGloballyPositioned { origin[0] = it.positionInRoot() }.pointerInput(vh, cancelLift, sendLift) {
         awaitEachGesture {
@@ -488,8 +488,8 @@ internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
             }
             vh.begin()
             if (!vh.holding) {
-                // No: the frame of the instruction page / has been inserted. If you have pressed, you keep the instructions page — this is the path where the user finds the voice entry and is taken to set it;
-                // If you let go in less than half a second, you still click back: close the description page, treat it as a click, no gestures
+                // Didn't listen: The description page/permissions box has popped up. Press and hold to stay on the instruction page - this is the way the user discovers the voice portal and is taken to the settings;
+                // If you let go in less than half a second, you still click back: close the instruction page, treat it as a click, no gestures
                 while (true) {
                     val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
                     if (!ch.pressed) {
@@ -508,7 +508,7 @@ internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
                         ch?.consume()
                         ended = true
                         vh.end()
-                        // Too short (mostly to press): the status machine is canceled as if it was not heard, here is the spot to press -- the button to open /, no gestures
+                        // The press is too short (mostly because you want to click): the state machine has been canceled as if you didn't hear clearly, here is the click - open the keyboard/prompt, no gestures
                         if (ch != null && ch.uptimeMillis - down.uptimeMillis < MIN_TOTAL_MS) onTap()
                         break
                     }
@@ -522,7 +522,7 @@ internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
     }
 }
 
-/** Press the whole input bar to blueen (red on top slide to cancel, green on slide into card to send directly), intermediate wave shape and "Leak Fill"; covered in glass input bar. */
+/** When pressed, the entire input field turns blue (turns red when sliding up to cancel, turns green when sliding into the card to send directly), with the middle waveform and "release to fill"; cover the glass input field. */
 @Composable
 internal fun VoiceBarCover(vh: VoiceHold, state: HoldToTalk.State, reduceMotion: Boolean, modifier: Modifier = Modifier) {
     val s = state as? HoldToTalk.State.Listening
@@ -544,7 +544,7 @@ internal fun VoiceBarCover(vh: VoiceHold, state: HoldToTalk.State, reduceMotion:
     }
 }
 
-/** Wave: 14 root strips, follow the volume, and turn off the animation only with the volume, not with the floor. The input bar and the chat panel of the suspended capsule share. */
+/** Waveform: 14 thin bars, the height follows the volume; when the animation is turned off, it only follows the volume and does not move by itself. The input field is shared with the floating capsule's speaking panel. */
 @Composable
 internal fun VoiceWave(level: Float, flat: Boolean, reduceMotion: Boolean, color: Color) {
     val loud by animateFloatAsState(if (flat) 0f else level.coerceIn(0f, 1f), if (reduceMotion) snap() else tween(120), label = "wave-level")
@@ -565,14 +565,14 @@ private const val WAVE_BARS = 14
 
 /**
  * The layer that floats above the input field does not occupy the layout (place it in front of the input field, calculate the height as 0, and draw upward):
- * The "Slide Up" button, "Send / Cancel" tip, "Hearing" card, and a little tip like that.
- * [title] is the top of the card (normally "hearing" and "interrupted" when the mission runs).
+ * "Swipe up to send/cancel" prompt when pressed, "Listening" card, and light prompts such as not hearing clearly.
+ * [title] is the sentence at the top of the card (usually "listening", when the task is running, "interjecting to "..."").
  */
 @Composable
 internal fun VoiceFloat(vh: VoiceHold, state: HoldToTalk.State, title: String, haze: HazeState?, reduceMotion: Boolean) {
     val gap = with(LocalDensity.current) { 12.dp.roundToPx() }
     val listening = state as? HoldToTalk.State.Listening
-    // The cartoons that were collected were also written about the last moment
+    // The animation of the card being folded also contains the content of the last moment.
     val last = remember { arrayOfNulls<HoldToTalk.State.Listening>(1) }
     if (listening != null) last[0] = listening
     Box(
@@ -600,7 +600,7 @@ internal fun VoiceFloat(vh: VoiceHold, state: HoldToTalk.State, title: String, h
     }
 }
 
-/** The little capsule "Slide Up" sent / canceled: Slide up the card is sent, slide through the card here is cancelled; slide here red "Leave Undo." */
+/** The small capsule of "Swipe up to send/cancel": slide up into the card to send, slide over the card again to cancel; slide it here to turn red and write "release to cancel". */
 @Composable
 private fun CancelHint(armed: Boolean, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -618,9 +618,9 @@ private fun CancelHint(armed: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
- * (a) A "hearing" card: a red dot (on record), to whom, which transword, when; intermediate, real-time words (a few words may change at the end);
- * The bottom says what will happen after you release it, and the last ten seconds will count down. When you slide up to cancel, the word is crossed out and the border turns red; when you slide into the card to send it directly, the border turns green.
- * After arranging the layout, hand your position in the root layout to [onPlaced] (if your finger falls on the card, it will be sent directly).
+ * "Listening" card: a red dot on the top (recording), who it is addressed to, which text to use, and when; the real-time words in the middle (a few words at the end may become lighter);
+ * It says what will happen after you release it, and the last ten seconds count down. When you slide up to cancel, the word is crossed out and the border turns red; when you slide into the card to send it directly, the border turns green.
+ * After arranging the layout, give your position in the root layout to [onPlaced] (if you place your finger on the card, it will be sent directly).
  */
 @Composable
 private fun ListenCard(
@@ -668,7 +668,7 @@ private fun ListenCard(
     }
 }
 
-/** The point on the top of the card: blue circles outward when recording; turns red when canceling, green when sent directly, but does not move. */
+/** The dot on the top of the card: blue circles outward when recording; turns red when canceling, green when sending directly, but does not move. */
 @Composable
 private fun RecDot(s: HoldToTalk.State.Listening) {
     val c = UltronProTheme.colors
@@ -698,7 +698,7 @@ private fun aimTone(s: HoldToTalk.State.Listening, idle: Color): Color {
     }
 }
 
-/** A light reminder above the input field (didn’t hear clearly, recognition service is busy...) will disappear after a while. */
+/** A light prompt above the input field (didn't hear clearly, recognition service is busy...) disappeared after a while. */
 @Composable
 private fun VoiceToast(text: String) {
     val c = UltronProTheme.colors
@@ -709,7 +709,7 @@ private fun VoiceToast(text: String) {
     )
 }
 
-/** The service provider is loose and turning: the input box is being rotated and the "transtext..." is being added. */
+/** After the service provider releases it, circle and add "Transfer text..." in the Zhuan: input box. */
 @Composable
 internal fun VoiceConverting(modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -719,7 +719,7 @@ internal fun VoiceConverting(modifier: Modifier = Modifier) {
     }
 }
 
-/** Able to press and hold the gray text when speaking: left aligned, consistent with the cursor position (the first identity in this line is the text box). */
+/** You can press and hold the gray text when speaking: left-aligned, consistent with the cursor position (the first identity in this line is the text box). */
 @Composable
 internal fun VoicePlaceholder(mode: ComposerMode, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
@@ -728,7 +728,7 @@ internal fun VoicePlaceholder(mode: ComposerMode, modifier: Modifier = Modifier)
     }
 }
 
-/** When pressing to speak, the dialogue content becomes blurred and faded, focusing on the card; Android 12 and below only fades. */
+/** When you press to speak, the dialogue content becomes blurred and faded, and the focus is on the card; Android 12 and below only fades. */
 @Composable
 internal fun Modifier.voiceDim(on: Boolean, reduceMotion: Boolean): Modifier {
     val p by animateFloatAsState(if (on) 1f else 0f, if (reduceMotion) snap() else tween(250), label = "voice-dim")
@@ -742,14 +742,14 @@ internal fun Modifier.voiceDim(on: Boolean, reduceMotion: Boolean): Modifier {
     }
 }
 
-/** "Not yet able to enter voice" ( "to select" to select text) and the description of the audio permission ( "to set" the permission page for ULTRON-PRO in the system). */
+/** "Voice input is not yet available" ("Go to settings" and select "Text") and instructions for recording permissions ("Go to settings" and go to the ULTRON-PRO permissions page in the system). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VoiceSheetHost(
     vh: VoiceHold,
     onPickSpeech: () -> Unit,
     onOpenVoicePacks: () -> Unit = {},
-    /** The device has no offline voice packs (no downloading offline voice packs); null is looking at the voice bag environment in App. The test is changed. */
+    /** Does this device have an offline voice package that can run (if not, there will be no "download offline voice package"); null depends on the voice package environment in the App. Replace it during testing. */
     voicePacksAvailable: (() -> Boolean)? = null,
 ) {
     val sheet = vh.sheet ?: return
@@ -759,7 +759,7 @@ internal fun VoiceSheetHost(
         (sheet as? VoiceSheet.Unavailable)?.let { VoiceCopy.offersVoicePacks(it.why) } == true &&
             (voicePacksAvailable?.invoke() ?: VoiceModelEnvironment.get(context).hasRunnableVoicePacks())
     }
-    // The voice pack is missing: the main button is downloading; the other engine is missing, and one more is below
+    // The voice package is missing: the main button is to download; if there is no other engine, add one below
     val packFirst = packsHere && (sheet as VoiceSheet.Unavailable).why == SpeechEngineSpec.Why.VoicePackMissing
     val title: String
     val body: String
@@ -777,8 +777,8 @@ internal fun VoiceSheetHost(
             title = stringResource(R.string.voice_service_permission_title)
             body = stringResource(R.string.voice_service_permission_body, service.label)
             action = stringResource(R.string.voice_permission_open)
-            // ULTRON-PRO cannot apply for permission for other applications, but only bring the user to its settings page. When you return, you do not re-record it: try again next time you hold down.
-            // When this page is not open (some systems do not allow details of certain applications) tell users where to look for it
+            // ULTRON-PRO cannot apply for permissions for other applications and can only take users to its settings page. Don't re-record yourself when you come back: try again the next time you press and hold.
+            // When this page cannot be opened (some systems do not allow you to view the details of certain applications), tell the user where to find it.
             go = {
                 try {
                     context.startActivity(

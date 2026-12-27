@@ -25,9 +25,9 @@ import com.wangzan101.ultronpro.core.screen.uistate.CdpKeys
 import com.wangzan101.ultronpro.core.screen.uistate.KeyCombo
 import com.wangzan101.ultronpro.core.screen.uistate.KeyModifier
 
-// The real mouse, keyboard (Input domain) on the web page. The coordinates are all CSS pixels from the main frame view, and the page scripts are the same.
-// The rhythm (traverse, hold-up hours, key spacing, rolling wheel break) is given by [InputPacing], default [InputPacing.Instant] without pause.
-// Wheel can only be used on the displayed label: mouseWheel will hang on the backstage tab and will be stuck to all Input commands (the caller is responsible for judging) after this page.
+// The real mouse and keyboard (Input field) on the webpage. Coordinates are always CSS pixels of the main frame viewport, consistent with those provided by the page script.
+// Rhythm (track, hold duration, key intervals, scroll wheel breaks) is set by [InputPacing], with the default [InputPacing.Instant] without pauses.
+// The scroll wheel can only be used on the currently displayed tab: the mouseWheel on the background tab will hang and freeze all Input commands after that page (the caller is responsible for judgment).
 
 /** Conversion between view pixels and CSS pixels; [scale] is how many view pixels each CSS pixel occupies (view width ÷ page viewport width). */
 object CdpGeometry {
@@ -37,12 +37,12 @@ object CdpGeometry {
     fun toCss(viewPx: Int, scale: Double): Double = if (scale > 0) viewPx / scale else viewPx.toDouble()
 }
 
-// ---------- One input action ----------
+// ---------- Input action at once ----------
 
 /**
- * The result of an input action. [NotSent]: No event that would change the page was sent (the session was disconnected, and the first send was rejected by the protocol),
- * It is safe to rework with native input. [Uncertain]: Failure after sending the event (including timeout), the page may have been received and cannot be done again;
- * At this time, the pressed mouse button and keyboard key have been lifted as much as possible.
+ * The result of a single input action. [NotSent]: Not a single event that would change the page was sent (session disconnected, first sent was rejected by agreement),
+ * Replacing native input with redo is safe. [Uncertain]: Failed after sending an event (including timeout), the page may have already received it and cannot be redone;
+ * At this moment, the mouse and keyboard keys pressed have been lifted as much as possible.
  */
 sealed interface InputOutcome<out T> {
     data class Done<T>(val value: T) : InputOutcome<T>
@@ -51,8 +51,8 @@ sealed interface InputOutcome<out T> {
 }
 
 /**
- * All commands issued in an input action pass through it: note whether there may have been an event arriving on the page, and the mouse button and keyboard key pressed at the moment,
- * Lift accordingly when failed. Read-only queries (get viewport, read options) are not counted as events.
+ * All commands issued during an input action go through it: note whether an event has already reached the page, and the mouse and keyboard keys pressed at that moment,
+ * Lift it up when you fail. Read-only queries (viewport, read options) are not considered events.
  */
 class InputTrack internal constructor(
     val session: CdpSession,
@@ -65,7 +65,7 @@ class InputTrack internal constructor(
     private var dragging = false
     private val heldKeys = ArrayList<CdpKey>()
 
-    /** Command that will change the page. The session was disconnected before sending: not delivered. The agreement returned an error: this issue has not taken effect. If it has not been sent before, it is still not delivered. */
+    /** Commands that modify the page. Conversation interrupted before sending: not delivered. The agreement reverted with an error: this issue is not effective; if it hasn't been sent before, it still counts as not being delivered. */
     internal suspend fun effect(method: String, params: JsonObject): JsonObject {
         if (session.closed.value) throw CdpConnectionClosedException("CDP session closed before $method")
         val before = mayHaveDelivered
@@ -83,7 +83,7 @@ class InputTrack internal constructor(
 
     internal suspend fun mouse(type: String, x: Double, y: Double, button: String, buttons: Int, clickCount: Int) {
         val s = session.inputScale
-        // Write it down first and then send it: the press may have timed out or has been pressed
+        // Record before sending: pressing this timeout may also mean it has already been pressed
         if (type == "mousePressed") pressedAt = x to y
         effect(
             "Input.dispatchMouseEvent",
@@ -110,7 +110,7 @@ class InputTrack internal constructor(
         session.pointer = x to y
     }
 
-    /** Stop for a while according to the rhythm; [Instant][InputPacing.Instant] does not stop. */
+    /** Pause for a while according to the rhythm; [Instant] [InputPacing.Instant] Never stops. */
     internal suspend fun pause(ms: Long) {
         if (ms > 0) delay(ms)
     }
@@ -137,7 +137,7 @@ class InputTrack internal constructor(
         if (type == "keyUp") heldKeys.remove(k)
     }
 
-    /** Try your best to lift the pressed key: each shot has a short upper limit, regardless of failure (the page Input may be stuck). */
+    /** Lift the button as much as possible: each shot has a short limit; failure doesn't matter (page input may be stuck). */
     internal suspend fun release() {
         suspend fun quiet(method: String, params: JsonObject) {
             runCatching { session.send(method, params, timeoutMs = RELEASE_TIMEOUT_MS) }
@@ -163,10 +163,10 @@ class InputTrack internal constructor(
     }
 }
 
-/** Perform an unrhymed input action (see below). */
+/** Perform an unbeatable input action (see below). */
 suspend fun <T> CdpSession.input(timeoutMs: Long, block: suspend InputTrack.() -> T): InputOutcome<T> = input(timeoutMs, InputPacing.Instant, block)
 
-/** Do an input action, beat to [pacing]; maximum per command [timeoutMs]. Failure points "failed" and "uncertain" which have raised the pressed key. */
+/** Perform an input action once, with the rhythm set to [pacing]; Maximum per command [timeoutMs]. Failure is divided into "not delivered" and "uncertain," with the latter having already raised the button and pressed it. */
 suspend fun <T> CdpSession.input(timeoutMs: Long, pacing: InputPacing, block: suspend InputTrack.() -> T): InputOutcome<T> {
     val t = InputTrack(this, timeoutMs, pacing)
     return try {
@@ -184,8 +184,8 @@ suspend fun <T> CdpSession.input(timeoutMs: Long, pacing: InputPacing, block: su
 }
 
 /**
- * page visual viewer 's width for CSS, layout data from browser (Page.getLayoutMetrics), without page script:
- * The page cannot change it, so use it to replace the view pixels with the CSS pixels used by Input.
+ * CSS width of the page visual viewport, typesetting data from the browser (Page.getLayoutMetrics), without page scripting:
+ * The page can't change it, so I use it to replace the view pixel with the CSS pixel used for input.
  */
 suspend fun InputTrack.viewportCssWidth(): Double {
     val m = query("Page.getLayoutMetrics")
@@ -193,7 +193,7 @@ suspend fun InputTrack.viewportCssWidth(): Double {
     return width("cssVisualViewport") ?: width("cssLayoutViewport") ?: throw CdpException(0, "no viewport size", "Page.getLayoutMetrics")
 }
 
-/** Move over (follow a trajectory according to the rhythm, stop for a while), press, hold for a while, and lift; what you see on the page is a trusted mouse click (pointerType mouse). */
+/** Move over (pause along a certain trajectory in rhythm), press, hold for a while, lift; The page shows a trusted mouse click (pointerType mouse). */
 suspend fun InputTrack.mouseClick(x: Double, y: Double) {
     approach(x, y)
     pause(pacing.dwell())
@@ -202,10 +202,10 @@ suspend fun InputTrack.mouseClick(x: Double, y: Double) {
     mouse("mouseReleased", x, y, "left", 0, 1)
 }
 
-/** Only move the mouse (rhythmically along a trajectory): trigger mouseover/mouseenter and CSS :hover. */
+/** Move the mouse only (following a tempo along a trajectory): trigger mouseover/mouseenter and CSS :hover. */
 suspend fun InputTrack.mouseMove(x: Double, y: Double) = approach(x, y)
 
-/** The pointer moves from the last position (I don’t know, just somewhere nearby) to (x, y), and the last shot falls exactly on the target. */
+/** The pointer moves from the previous position (unknown to somewhere nearby) to (x, y), and the last shot lands exactly on the target. */
 private suspend fun InputTrack.approach(x: Double, y: Double) {
     val from = session.pointer ?: pacing.origin(x, y)
     val points = pacing.path(from, x to y)
@@ -216,8 +216,8 @@ private suspend fun InputTrack.approach(x: Double, y: Double) {
 }
 
 /**
- * Move the pointer to (x, y) and then turn the wheel to scroll [distance] CSS pixels one grid after another (positive means downward), pausing between grids.
- * Only for the label being displayed (see beginning of file).
+ * After moving the pointer to (x, y), turn the scroll wheel and scroll [distance] CSS pixels (facing down) one by one, pausing between cells.
+ * Only for the currently displayed tag (see beginning of the file).
  */
 suspend fun InputTrack.mouseWheel(x: Double, y: Double, distance: Double) {
     approach(x, y)
@@ -228,8 +228,8 @@ suspend fun InputTrack.mouseWheel(x: Double, y: Double, distance: Double) {
 }
 
 /**
- * The pointer does not move, turn the scroll wheel at its current position (I don’t know where it is at ([x], [y])), and scroll [distance] CSS pixels one by one (positive means downward).
- * Use it to scroll when staying: no mouse movement or hovering. Only used for the label being displayed (see beginning of file).
+ * The pointer remains stationary, and at its current position (unknown, just ([[x], [[y])), scroll the [2]]] CSS pixels (facing down) one by one.
+ * When paused, use it for a quick roll: no mouse movement, no hover. Only for the currently displayed tag (see beginning of the file).
  */
 suspend fun InputTrack.wheelInPlace(x: Double, y: Double, distance: Double) {
     val (px, py) = session.pointer ?: (x to y)
@@ -240,9 +240,9 @@ suspend fun InputTrack.wheelInPlace(x: Double, y: Double, distance: Double) {
 }
 
 /**
- * Hold down the left button and drag from the starting point to the end point in [steps] steps. Drags written by pointer events (slider, drag sort) receive movement directly;
- * When the page uses HTML native draggable, first let the browser hand over dragging to us (setInterceptDrags),
- * After getting the drag data, add dragEnter/dragOver/drop at the end point. Returns whether native drag and drop is gone.
+ * Hold down the left mouse button and drag [steps] steps from the start to the end. Dragging (slider, drag sorting) written by pointer events directly receives the move;
+ * When using HTML native drag-and-drop (draggable) on a page, the browser first lets us handle dragging (setInterceptDrags).
+ * After obtaining the drag data, add dragEnter/dragOver/drop at the endpoint. Returns whether native drag-and-drop was enabled.
  */
 suspend fun InputTrack.mouseDrag(fromX: Double, fromY: Double, toX: Double, toY: Double, steps: Int, stepDelayMs: Long = 16): Boolean = coroutineScope {
     val intercept = runCatching { query("Input.setInterceptDrags", buildJsonObject { put("enabled", true) }) }.isSuccess
@@ -272,7 +272,7 @@ suspend fun InputTrack.mouseDrag(fromX: Double, fromY: Double, toX: Double, toY:
     }
 }
 
-/** Press the key combination once: the modifier keys are pressed in sequence, the main key is pressed to lift, and the modifier keys are lifted in reverse order. Use keyDown (with text) for the key to produce words, and rawKeyDown for the rest. */
+/** Press the key combination once: press the modifier keys in sequence, the primary key presses up, and the modifier keys lift in reverse order. The key that outputs the word uses keyDown (with text), while the others use rawKeyDown. */
 suspend fun InputTrack.pressCombo(combo: KeyCombo) {
     var held = 0
     for (m in combo.modifiers) {
@@ -293,9 +293,9 @@ suspend fun InputTrack.pressCombo(combo: KeyCombo) {
 }
 
 /**
- * Typing: When rhythmic, type letters, numbers, and spaces one by one (capital letters with Shift), with different key intervals; other words (punctuation, Chinese, line breaks)
- * Submit the entire paragraph to the focus, just like input method submission. There is no rhythm, or the text is longer than [InputPacing.Limits.maxKeyedChars] and the entire paragraph is given focus (like pasting).
- * Enter will not be pressed due to line breaks in the text.
+ * Typing: When rhythmic, type letters, numbers, and spaces one by one (uppercase letters with Shift), with varying key spacing; Other characters (punctuation, Chinese, line breaks)
+ * Deliver entire segments to the focus, like an input method submission. If there is no rhythm or text longer than [InputPacing.Limits.maxKeyedChars], the entire paragraph is handed over to the focus (like pasting).
+ * You won't press Enter just because of a line break in the text.
  */
 suspend fun InputTrack.typeText(text: String) {
     if (!pacing.paced || text.length > pacing.limits.maxKeyedChars) return insertText(text)
@@ -320,7 +320,7 @@ suspend fun InputTrack.typeText(text: String) {
     }
 }
 
-/** How to segment when typing: type the [keyed] section one by one, and submit the rest of the entire section. */
+/** How to type segments: [keyed] typed one by one, and submit the rest as a whole. */
 object TypingRuns {
     data class Run(val text: String, val keyed: Boolean)
 
@@ -344,28 +344,28 @@ object TypingRuns {
     }
 }
 
-/** Give the entire text to the current focus (trigger the input event the same as input method submission). */
+/** Assign the entire text paragraph to the current focus (triggering the input event just like input method submission). */
 suspend fun InputTrack.insertText(text: String) {
     effect("Input.insertText", buildJsonObject { put("text", text) })
 }
 
-// ---------- Native drop-down box ----------
+// ---------- Native Dropdown ----------
 
 data class SelectOption(val text: String, val value: String, val disabled: Boolean)
 
 sealed interface SelectOutcome {
-    /** [byScript]: The keyboard is not selected, and the script sets the value and resends input/change (not a trusted event). */
+    /** [byScript]: Keyboard not selected, instead set the value by script and send input/change (not a trusted event). */
     data class Selected(val index: Int, val text: String, val changed: Boolean, val byScript: Boolean) : SelectOutcome
     data object NotASelect : SelectOutcome
     data object Disabled : SelectOutcome
     data class NoSuchOption(val available: List<String>) : SelectOutcome
     data class OptionDisabled(val text: String) : SelectOutcome
-    /** Neither the keyboard nor the script made it select this item. */
+    /** Neither the keyboard nor the script allowed it to select this item. */
     data class NotApplied(val text: String) : SelectOutcome
 }
 
 object SelectMatch {
-    /** First press the value to be completely equal, then press the display text (remove blanks) to be equal, and finally be case-insensitive; neither is null. */
+    /** First, press value to be exactly equal, then press display text (remove spaces) to equal, and finally case insensitive; None of them are null. */
     fun indexOf(options: List<SelectOption>, wanted: String): Int? {
         val w = wanted.trim()
         options.indexOfFirst { it.value == wanted }.takeIf { it >= 0 }?.let { return it }
@@ -395,10 +395,10 @@ private fun callResult(r: JsonObject): JsonObject {
 }
 
 /**
- * Select an item in the native drop-down box at (x, y). Method: Find the node by coordinates (DOM.getNodeForLocation, penetrate shadow and iframe),
- * Find select up; after focusing, use the direction keys to move to the target item one by one, and read back the current item each time you press it.
- * The arrow keys are trusted keyboard events. The page frame sees the real input/change, and the system selection box will not pop up.
- * Only use scripts to set values and reissue input/change when the arrow keys cannot be reached (buttons and multi-select boxes are blocked on the page). Focus, key press, and script setting are all events that change the page.
+ * Select an item in the native dropdown at (x, y). Method: Find the node by coordinates (DOM.getNodeForLocation, pass through shadow and iframe),
+ * Go up and find select; After focusing, use the arrow keys to move to the target item one by one, and each press restores the current item.
+ * The arrow keys are trusted keyboard events; the page frame shows real input/change, and the system selection box does not pop up.
+ * Only when the arrow keys cannot move (the page blocks keys or multi-selection boxes) do you set the value with a script and send input/change. Focus, keystrokes, and script settings all count as page modification events.
  */
 suspend fun InputTrack.selectOptionAt(x: Double, y: Double, wanted: String): SelectOutcome {
     runCatching { query("DOM.enable") }
@@ -435,7 +435,7 @@ suspend fun InputTrack.selectOptionAt(x: Double, y: Double, wanted: String): Sel
             effect("DOM.focus", buildJsonObject { put("objectId", selectId) })
             var at = start
             var presses = 0
-            // Every time you press back; no more (page stops) presses, no more than the number of options
+            // Read back each time; If you press it but don't move (the page blocks the key), don't press again. The total number of attempts does not exceed the number of options
             while (at != target && presses <= options.size) {
                 pressCombo(KeyCombo(emptyList(), CdpKeys.named(if (at < target) "ArrowDown" else "ArrowUp")!!))
                 presses++

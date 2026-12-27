@@ -5,20 +5,20 @@ import java.net.URI
 import java.net.URLDecoder
 import com.wangzan101.ultronpro.core.net.UrlHost
 
-/** The page wants to jump to the link of the App; [packageName] can only be parsed from the link and is a legal package name. */
+/** The page wants to jump to the app's link; [packageName] Only available when it can be resolved from a link and is a valid package name. */
 data class ExternalLink(val url: String, val packageName: String?)
 
-/** URL rules: what can be opened, which are links to jump to the app, and whether the two addresses are the same site. */
+/** URL rules: what can be opened, which links are jump apps, and whether the two addresses are the same site. */
 object WebUrlPolicy {
-    /** Browser’s own protocol: neither navigation nor app jumping. */
+    /** Browser protocol: Neither navigation nor app hopping. */
     private val BROWSER_SCHEMES = setOf("http", "https", "file", "content", "javascript", "data", "about", "blob")
 
     private val SCHEME_RE = Regex("^[A-Za-z][A-Za-z0-9+.-]*$")
 
-    /** Number type protocol: The number is behind the colon, and the numbers are not "host: port" either. */
+    /** Number-based protocol: After the colon is the number, all numbers (tel:10086) and not the "host:port." */
     private val NUMBER_SCHEMES = setOf("tel", "sms", "smsto", "mms", "mmsto", "callto", "fax", "wtai")
 
-    /** The web address of the app store (host, path prefix): the purpose of opening them is to install or open apps. */
+    /** App store web address (host, path prefix): Open them to install or open the app. */
     private val STORE_PAGES = listOf(
         "play.google.com" to "/store/apps",
         "market.android.com" to "/details",
@@ -26,7 +26,7 @@ object WebUrlPolicy {
         "itunes.apple.com" to "/",
     )
 
-    /** null = can be opened; otherwise it is an invalid_arguments description given to the model. */
+    /** null = can be opened; Otherwise, it is a invalid_arguments description for the model. */
     fun checkNavigable(url: String): String? {
         val u = url.trim()
         if (u.isEmpty()) return "the URL is empty"
@@ -37,7 +37,7 @@ object WebUrlPolicy {
         return null
     }
 
-    /** intent:, custom protocol, app store link (including store web page) → link to jump to App; the protocol between ordinary web pages and the browser itself is null. */
+    /** intent:, custom agreement, app store link (including store webpage) → Jump to app link; The standard web page and browser protocol are null. */
     fun external(url: String): ExternalLink? {
         val u = url.trim()
         val scheme = scheme(u) ?: return null
@@ -59,8 +59,8 @@ object WebUrlPolicy {
     }
 
     /**
-     * The link to jump to the App does not have the webpage to be changed when the App is connected: S.browser_fallback_url given by the website in intent: only recognizes http(s), if not, it is null.
-     * There is no web address for the app store: if you open it in the browser, it will be recognized as a jumping app.
+     * When the app link is not available, the webpage you go to: intent: the S.browser_fallback_url given by the website; Only http(s) is recognized, no null.
+     * The app store's web address is missing: opening it in a browser will be mistaken for app jumps.
      */
     fun fallbackUrl(link: ExternalLink): String? {
         val u = link.url.trim()
@@ -75,16 +75,16 @@ object WebUrlPolicy {
 
     private val WEB_SCHEMES = setOf("http", "https")
 
-    /** Lowercase ASCII domain name (internationalized domain name converted to xn-- form), remove the port and the www. at the beginning; if not parsed, it will be null. */
+    /** Lowercase ASCII domain names (internationalized domains converted to xn-- format), removing the port and the starting 'www.'; Parses not to null. */
     fun host(url: String): String? = UrlHost.of(url)
 
-    /** Whether the two addresses are the same site, see [UrlHost.sameSite]. */
+    /** Whether the two addresses are the same site is at [UrlHost.sameSite]. */
     fun sameSite(a: String, b: String): Boolean = UrlHost.sameSite(a, b)
 
-    /** Registerable domain name, see [UrlHost.registrable]. */
+    /** You can register domain names, see [UrlHost.registrable]. */
     fun registrable(host: String): String? = UrlHost.registrable(host)
 
-    /** Same source: the protocol, host name, and port are all the same (the default port is completed according to the protocol). */
+    /** Same source: protocol, hostname, and port are all the same (default port is completed according to protocol). */
     fun sameOrigin(a: String, b: String): Boolean {
         val oa = origin(a) ?: return false
         return oa == origin(b)
@@ -106,7 +106,7 @@ object WebUrlPolicy {
         return p.takeIf(PACKAGE_NAME_RE::matches)
     }
 
-    /** The agreement name (lowcase); "example.com:8080" "localhost:3000" does not count as a protocol. */
+    /** Protocol name (lowercase); "example.com:8080" and "localhost:3000" without written protocols do not count. */
     private fun scheme(url: String): String? {
         val i = url.indexOf(':')
         if (i <= 0) return null

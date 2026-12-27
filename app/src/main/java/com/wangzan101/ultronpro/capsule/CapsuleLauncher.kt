@@ -8,21 +8,21 @@ import com.wangzan101.ultronpro.settings.RecommendedTask
 import com.wangzan101.ultronpro.settings.TaskTemplate
 
 /**
- * After clicking on the capsule, four fixed entrances can be placed in the sector; [Saved] is a common task, and [MiniApp] is a small application (both numbers are in [LaunchSlot.taskId]).
+ * After clicking on the capsule, four fixed entrances can be placed in the sector; [Saved] is a common task, [MiniApp] is a small application (the numbers are all in [LaunchSlot.taskId]).
  * Only add later: the saved writing method is recognized by name, and the old writing method can still be read back.
  */
 enum class LaunchEntry { AskScreen, Talk, Type, Favorites, NewChat, VoiceCall, Teach, OpenUltronPro, Saved, MiniApp;
-    /** This slot must be numbered ([LaunchSlot.taskId]): common tasks and small applications. */
+    /** This box should be numbered ([LaunchSlot.taskId]): common tasks and small applications. */
     val hasId: Boolean get() = this == Saved || this == MiniApp
 }
 
-/** Click on a common task: [Send] to send it directly, [Fill] to fill in the blanks to be filled in the card before sending. */
+/** Clicked on a common task: [Send] to send it directly, [Fill] to fill in the blanks in the card before sending. */
 enum class SavedAction { Send, Fill }
 
 /**
- * Fill in the blank of a common task in the card. The rules are the same as the TaskFillDialog on the dialogue page: [fields] is the item to be filled in the prompt word, up to
- * [TaskTemplate.MAX_FIELDS] (nothing is allowed when [tooMany] is used); [values] and [fields] correspond one to one.
- * Only when every item is filled in (only spaces are not counted) will there be [text], which is the filled-in prompt word and will not be sent with `{{…}}`; otherwise it will be null and the send key cannot be clicked.
+ * Fill in the blank of a common task in the card. The rules are the same as the TaskFillDialog on the dialogue page: [fields] is the item to be filled in the prompt word, the most
+ * [TaskTemplate.MAX_FIELDS] (nothing is allowed when [tooMany]); [values] and [fields] correspond one to one.
+ * Only when every item is filled in (only blanks are not counted) will there be [text], which is the filled-in prompt word and will not be sent with `{{…}}`; otherwise it will be null and the send button cannot be clicked.
  */
 data class SavedFill(val task: RecommendedTask, val values: List<String> = List(shownFields(task).size) { "" }) {
     val fields: List<String> get() = shownFields(task)
@@ -34,32 +34,32 @@ data class SavedFill(val task: RecommendedTask, val values: List<String> = List(
 
 private fun shownFields(task: RecommendedTask) = TaskTemplate.fields(task.prompt).take(TaskTemplate.MAX_FIELDS)
 
-/** Fixed one of the four cells: when [entry] is [LaunchEntry.Saved], [taskId] is the number of the common task, when it is [LaunchEntry.MiniApp], it is the number of the mini application, and the rest are null. */
+/** Fixed one of the four cells: When [entry] is [LaunchEntry.Saved], [taskId] is the number of the common task, when it is [LaunchEntry.MiniApp], it is the number of the small application, and the rest are null. */
 data class LaunchSlot(val entry: LaunchEntry, val taskId: String? = null)
 
-/** What's the long capsule doing: [Talk] presses to talk; [Ignore] does nothing ( "Long-click-act"); [Tap] does the same thing as usual (when it's not supposed to talk). */
+/** What to do if you press and hold the capsule: [Talk] Press and hold to speak; [Ignore] Do nothing (turn off "Long press and hold the capsule to speak"); [Tap] Treat it as a click (when you can't speak in the first place). */
 enum class CapsuleLongPress { Talk, Ignore, Tap }
 
 /** A button in the fan shape, from top to bottom: status entrance (only available when something happens), unseen results, fixed four grids, and hidden. */
 sealed interface ArcItem {
-    /** The thing the capsule is talking about at the moment: [title] is the title of that thing, [count] is only available when [CapsuleKind.Notice] (the number of reminders that have not been read yet). See [CapsuleLauncher.statusLabel] for the text. */
+    /** The thing the capsule is talking about at the moment: [title] is the title of that thing, [count] only exists when [CapsuleKind.Notice] (the number of reminders that have not been read yet). See [CapsuleLauncher.statusLabel] for text. */
     data class Status(val kind: CapsuleKind, val title: String?, val count: Int = 0) : ArcItem
 
     /**
      * The one that has been completed and has not been seen yet (see [CapsuleModel.unseen]): the capsule has returned to another state (idle, running a new one) and is still there,
-     * The card that opened the [conversationId] conversation. [kind] was finished. / stopped, and the word and the icon were the same as the "see results" at the "state entrance."
+     * Click on the card to open [conversationId] that conversation. [kind] It means Done / Not Done / Stopped. The words and icons are the same as the "View Result" of the status entry.
      */
     data class Result(val kind: CapsuleKind, val title: String?, val conversationId: String) : ArcItem {
         val status: Status get() = Status(kind, title)
     }
 
-    /** Fixed one of the four cells; [label] is the word next to the button that people can see (use its title for common tasks). */
+    /** One of the four fixed cells; [label] is the word next to the button that people can see (use its title for common tasks). */
     data class Slot(val slot: LaunchSlot, val label: String) : ArcItem
 
-    /** Is this the "Question this Screen" grid: only this is the size of the grid that is going to be on the regional cut-off, and no other entry points. */
+    /** Is it the "Ask this screen" box: Only by long pressing this box can you enter the area to take a screenshot, and there are no other entrances. */
     fun isAskScreen(): Boolean = this is Slot && slot.entry == LaunchEntry.AskScreen
 
-    /** Collect the capsule. It cannot be changed or deleted. */
+    /** Put away the capsule. It cannot be changed or deleted. */
     data object Hide : ArcItem
 }
 
@@ -67,18 +67,18 @@ sealed interface ArcItem {
  * The pure logic of the fan-shaped entrance: how to save the fixed four spaces, which buttons to spell at this moment, and which dialogue the fixed four spaces are sent to. Does not read disk.
  */
 object CapsuleLauncher {
-    /** The four boxes when it has not been set and cannot be read: ask this screen, speak, type, and common tasks. */
+    /** The four boxes when it has not been set up or cannot be read: ask this screen, speak, type, and commonly used tasks. */
     val DEFAULT: List<LaunchSlot> = listOf(LaunchEntry.AskScreen, LaunchEntry.Talk, LaunchEntry.Type, LaunchEntry.Favorites).map { LaunchSlot(it) }
 
     private const val SLOTS = 4
 
-    /** Read back the saved four cells (see [format] for the format); if it cannot be read, it is not four, or there are duplicates, it will be returned to [DEFAULT] in full, and not in half. */
+    /** Read back the saved four cells (see [format] for the format); if it cannot be read, it is not four, or there are duplicates, it will be returned to [DEFAULT] in full, not half. */
     fun parse(raw: String?): List<LaunchSlot> {
         val slots = raw?.split(',')?.map { slot(it) ?: return DEFAULT } ?: return DEFAULT
         return if (slots.size == SLOTS && slots.distinct().size == SLOTS) slots else DEFAULT
     }
 
-    /** Save As `AskScreen,Talk,Type,Saved:<Numbering>`;The one with the little app is... `MiniApp:<Numbering>`。 */
+    /** Save as 'AskScreen,Talk,Type,Saved:<Number>'; the small application cell is 'MiniApp:<Number>'. */
     fun format(slots: List<LaunchSlot>): String =
         slots.joinToString(",") { if (it.entry.hasId) "${it.entry.name}:${it.taskId}" else it.entry.name }
 
@@ -94,8 +94,8 @@ object CapsuleLauncher {
     }
 
     /**
-     * The screen's "What's the Capacitor doing?": the capsule flashes a line, it opens ULTRON-PRO, and the fan is the extension entrance
-     * When an urgent matter is handed over to you, you should still start to look at it.
+     * "What does clicking on the capsule do" read on the screen: there is a sentence flashing on the capsule, when you click it to open ULTRON-PRO, it opens ULTRON-PRO; the fan-shaped shape ([opensArc]) is the expansion entrance;
+     * When an urgent matter is handed over to you, you should still look at it in detail.
      */
     fun tapLabel(kind: CapsuleKind, noteOpensUltronPro: Boolean): String = when {
         noteOpensUltronPro -> tr(R.string.capsule_voice_open)
@@ -103,14 +103,14 @@ object CapsuleLauncher {
         else -> tr(R.string.capsule_expand)
     }
 
-    /** The microscope is not fanned: an emergency, App has been handed over to you to open the card as usual. */
+    /** Can't get out of the sector when clicking the capsule: If there is an emergency and the app has been handed over to you, just unfold the card directly as usual. */
     fun opensArc(kind: CapsuleKind): Boolean = !kind.needsYou && kind != CapsuleKind.HandedOver
 
     /**
-     * Buttons in the sector at this moment: status entry ([CapsuleKind.Idle] is absent; [CapsuleKind.Notice] is accompanied by the number of unseen items) + unseen results ([unseen],
-     * Capsule does not repeat when it refers to that item at the moment) + four cells ([resolve]) + hide.
-     * [canTalk] is off when it's false (no voice).
-     * [miniApps] is a small application (numbered name) that is now available; for null, it means that it is not read yet, that the small application is left in the box, and that is used in the "small application" box.
+     * The buttons in the sector at this moment: status entry (none when [CapsuleKind.Idle]; with the number of unread items when [CapsuleKind.Notice]) + unread results ([unseen],
+     * The capsule is referring to that item at the moment (not repeated) + four grids ([resolve]) + hidden.
+     * "Speak" is removed when [canTalk] is false (voice is not turned on).
+     * [miniApps] is the current small application (number → name); if it is null, it means that it has not been read yet. Leave the small application box as it is and use "small application" to find out.
      */
     fun items(view: CapsuleView.Shown, statusTitle: String?, slots: List<LaunchSlot>, saved: List<RecommendedTask>, canTalk: Boolean,
               miniApps: Map<String, String>? = null, unseen: List<CardRun> = emptyList()): List<ArcItem> {
@@ -132,10 +132,10 @@ object CapsuleLauncher {
     fun oneLineTitle(goal: String): String? = goal.replace(Regex("\\s+"), " ").trim().takeIf { it.isNotEmpty() }
 
     /**
-     * What is the actual four grids at the moment (same length as [slots]): the slot in which the frequently used tasks that have been swapped in has been deleted, replaced by the first default entry ([DEFAULT]) that is not in the four grids,
-     * The defaults are that the other entrances ([EXTRA]) are not run over by the other ones, and many of them are not broken into; [canTalk] is not replaced by "talking" for false.
-     * The line on the settings page states what it has been replaced with, and this will be used as the calculation. The same applies to small applications: [miniApps] is read (not null) and is deleted if it is not in it;
-     * Don't touch it until you read it.
+     * What is the actual space in the four cells at the moment (same length as [slots]): the space in which the frequently used tasks have been deleted is replaced by the first default entry that is not in the four cells ([DEFAULT]),
+     * The default ones are all there and then use other entrances ([EXTRA]), which will not conflict with other grids, and there will be more than one grid; when [canTalk] is false, it will not be replaced by the unused "talk".
+     * The line on the settings page states what it has been replaced with, so that's what counts. The same applies to the grid of small applications: [miniApps] is read (not null) and is deleted if it is not in it;
+     * Don't move it until you read it.
      */
     fun resolve(slots: List<LaunchSlot>, saved: List<RecommendedTask>, canTalk: Boolean, miniApps: Map<String, String>? = null): List<LaunchSlot> {
         fun gone(slot: LaunchSlot) = when (slot.entry) {
@@ -151,8 +151,8 @@ object CapsuleLauncher {
     }
 
     /**
-     * The four grids saved when the small application [appId] is deleted: the grid with it is replaced by [resolve]. The deleted grid will be replaced by the entrance (it is not the default entrance of the four grids, then use other entrances);
-     * The other grids will not move and will return to their original state if they are not nailed.
+     * The four grids saved when the mini application [appId] is deleted: the grid pinned to it is replaced by [resolve]. The deleted grid will be replaced by the entrance (it is not the default entrance of the four grids, and then use other entrances);
+     * The other grids will not move and will return to their original state when not nailed.
      */
     fun unpin(slots: List<LaunchSlot>, appId: String, canTalk: Boolean): List<LaunchSlot> {
         val mine = LaunchSlot(LaunchEntry.MiniApp, appId)
@@ -164,7 +164,7 @@ object CapsuleLauncher {
         }
     }
 
-    /** Words next to the status entry:Watch the progress, watch the results.(I got it. / It didn't work out. / It stopped.), check the backstage page, and check the alarms. No task name is available(Space)It's not that paragraph. */
+    /** The words next to the status entry: Check the progress, check the results (completed/not completed/stopped), check the background web page, and check the reminders. If you can't get the task name (blank), don't include that paragraph. */
     fun statusLabel(item: ArcItem.Status): String {
         val title = item.title?.takeIf { it.isNotBlank() }
         fun progress() = if (title == null) tr(R.string.capsule_arc_progress_untitled) else tr(R.string.capsule_arc_progress, title)
@@ -177,63 +177,63 @@ object CapsuleLauncher {
             CapsuleKind.Cancelled -> result(R.string.capsule_stopped)
             CapsuleKind.KeptPage -> tr(R.string.capsule_arc_kept_page)
             CapsuleKind.Notice -> trPlural(R.plurals.capsule_arc_notices, item.count)
-            // Urgent, no fan in hand, no status when free: no way to get here, as you can see
+            // Urgent matter, no sector will appear when it is handed over to you ([opensArc]), and there will be no status entry when idle ([items]): If you can't get here, just follow the progress.
             CapsuleKind.HandedOver, CapsuleKind.NeedTakeover, CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer,
             CapsuleKind.NeedStep, CapsuleKind.Idle -> progress()
         }
     }
 
-    /** When the fan shape is opened, the capsule becomes a point where it is about to unfold the card directly (urgent matter, handed over to your hand): the fan shape is folded, not covering the matter. */
+    /** When the fan shape is open, the capsule becomes like a point where it is about to unfold the card directly (urgent matter, hand it to you): the fan shape is folded, not covering that thing. */
     fun closesOnChange(open: Boolean, kind: CapsuleKind): Boolean = open && !opensArc(kind)
 
-    /** Fixed four spaces to which dialogue is sent: open a new dialogue when there is a task that has not yet ended, and do not insert that thing; otherwise, it is the one followed by the idle card ([idle]). */
+    /** Fixed four boxes are sent to which dialogue: open a new dialogue when there is a task that has not yet ended, and do not insert that thing; otherwise, it is the one following the free card ([idle]). */
     fun target(runs: List<CardRun>, idle: CardView.Chat): CardView.Chat = busyTarget(runs) ?: idle
 
-    /** You don’t need to read the disk to know who to send it to: if there is a task that has not yet ended, it is a new conversation (see [target]); otherwise, it is null, and the one following the free card must be read first. */
+    /** You don't need to read the disk to know who to send it to: if there is a task that has not yet ended, it is a new conversation (see [target]); otherwise it is null, and the one following the free card must be read first. */
     fun busyTarget(runs: List<CardRun>): CardView.Chat? =
         if (runs.any { it.kind.active }) CardView.Chat(null, fresh = true) else null
 
-    /** After clicking the entrance and waiting for the disk to be read, this does not count: it does not count if the capsule is gone ([kind] is null), it becomes an emergency, or it is handed over to you (no fan-shaped appearance). */
+    /** When you click on the entry and wait for the disk to be read, it doesn't count: the capsule is gone ([kind] is null), it becomes an emergency, or it is handed over to you (it doesn't look like a fan). */
     fun keepsLaunch(kind: CapsuleKind?): Boolean = kind != null && opensArc(kind)
 
-    /** What to do when a common task is clicked: If it is marked to be filled in ([RecommendedTask.fillIn]), and if there are really gaps to be filled in the prompt word, fill it in first, otherwise it will be sent directly (the same as the selection method on the dialogue page). */
+    /** What to do when a common task is clicked: If it is marked to be filled in ([RecommendedTask.fillIn]), fill it in first if there are really blanks to be filled in the prompt word, otherwise it will be sent directly (same as the selection method on the dialogue page). */
     fun savedAction(task: RecommendedTask): SavedAction =
         if (task.fillIn && TaskTemplate.fields(task.prompt).isNotEmpty()) SavedAction.Fill else SavedAction.Send
 
-    /** Entrances that can be changed into the fixed four grids and are not among the default four (common tasks are counted separately, see [candidates]). */
+    /** Entrances that can be changed into a fixed four grids but are not among the default four (common tasks are not counted, see [candidates]). */
     private val EXTRA = listOf(LaunchEntry.NewChat, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenUltronPro).map { LaunchSlot(it) }
 
     /**
      * What can be changed when clicking on a grid in the settings: new conversation, voice call, teaching ULTRON-PRO, opening ULTRON-PRO, each common task ([saved]), the default four is not in the fourth grid at the moment.
-     * Those already in the four cells (including the dotted cell) are not listed, and replacing them will not collide with other cells.
+     * The ones already in the four cells (including the dotted cell) are not listed, and they will not collide with other cells if they are replaced.
      */
     fun candidates(slots: List<LaunchSlot>, saved: List<RecommendedTask>): List<LaunchSlot> =
         (EXTRA + saved.map { LaunchSlot(LaunchEntry.Saved, it.id) } + DEFAULT).filter { it !in slots }.distinct()
 
-    /** Replace [index] cell with [slot]. When [slot] is already in a special cell and [index] is not in four cells, it will be returned as it is: the four saved ones will always be unique (otherwise [parse] will return to the default). */
+    /** Replace the [index] cell with [slot]. When [slot] is already in the special cell and [index] is not in the fourth cell, it will be returned as it is: there will always be four unique ones saved (otherwise [parse] will be returned to the default). */
     fun replace(slots: List<LaunchSlot>, index: Int, slot: LaunchSlot): List<LaunchSlot> {
         if (index !in slots.indices || slots.withIndex().any { (i, s) -> i != index && s == slot }) return slots
         return slots.toMutableList().also { it[index] = slot }
     }
 
-    /** A number in the settings list(Drag Sorting With),It's the same writing as it's left.,For example, `Type`、`Saved:<Numbering>`、`MiniApp:<Numbering>`;Four without repeating.,No. */
+    /** The number of a cell in the settings list (for drag sorting) is the same as the saved one, for example 'Type', 'Saved:<Number>', 'MiniApp:<Number>`; the four cells are not repeated, and the numbers are not repeated. */
     fun key(slot: LaunchSlot): String = format(listOf(slot))
 
-    /** Rearrange the four grids according to the order of dragging [keys] (see [key]); if [keys] is not an arrangement of these four grids, return it as it is. */
+    /** Rearrange the four grids according to the order of dragging [keys] (see [key]); if [keys] is not an arrangement of these four grids, it will return as it is. */
     fun reorder(slots: List<LaunchSlot>, keys: List<String>): List<LaunchSlot> {
         val byKey = slots.associateBy(::key)
         if (keys.size != slots.size || keys.toSet() != byKey.keys) return slots
         return keys.map(byKey::getValue)
     }
 
-    /** What do you do with the capsule: do it when you can't talk ([canTalk] for false); watch if you can talk, you can't talk with the capsule and do nothing. */
+    /** What to do by long pressing the capsule: When you can't speak ([canTalk] is false), you still press it; when you can speak, see whether "Long press the capsule to speak directly" is turned on ([holdToTalk]), or turn it off and do nothing. */
     fun longPress(canTalk: Boolean, holdToTalk: Boolean): CapsuleLongPress = when {
         !canTalk -> CapsuleLongPress.Tap
         holdToTalk -> CapsuleLongPress.Talk
         else -> CapsuleLongPress.Ignore
     }
 
-    /** Fixed the name of an entry in four grids (common to settings pages and sectors); [LaunchEntry.Saved] If you want to use the title of that common task, here is just a brief introduction. */
+    /** Fixed the name of an entrance in the four grids (common to setting pages and sectors); [LaunchEntry.Saved] If you want to use the title of that common task, here is just a brief introduction. */
     fun label(entry: LaunchEntry): String = when (entry) {
         LaunchEntry.AskScreen -> tr(R.string.capsule_arc_ask_screen)
         LaunchEntry.Talk -> tr(R.string.capsule_arc_talk)
@@ -243,9 +243,9 @@ object CapsuleLauncher {
         LaunchEntry.VoiceCall -> tr(R.string.capsule_arc_voice_call)
         LaunchEntry.Teach -> tr(R.string.capsule_arc_teach)
         LaunchEntry.OpenUltronPro -> tr(R.string.capsule_arc_open_ultronpro)
-        // The usual task type uses the task title, see [items]; come here and show the caller without the title
+        // Use the task title in the commonly used task box, see [items]; when you get here, it means that the caller did not bring a title.
         LaunchEntry.Saved -> tr(R.string.recommendations_title)
-        // The little app's using his name. See [items]; use this when the name is not read yet
+        // Use its name in the small application box, see [items]; use this when the name has not been read yet
         LaunchEntry.MiniApp -> tr(R.string.miniapp_flag_title)
     }
 }

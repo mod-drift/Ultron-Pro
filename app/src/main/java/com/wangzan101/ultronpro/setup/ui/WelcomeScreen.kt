@@ -42,7 +42,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 
-/** The first step to get started: Explain clearly what ULTRON-PRO is, what types of things it can do, two things to do before starting, and the approximate time. */
+/** Step one: Clearly explain what ULTRON-PRO is, what types of tasks it can do, two things to do before starting, and approximate time. */
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
     val c = UltronProTheme.colors
@@ -94,7 +94,7 @@ private fun Feature(icon: ImageVector, title: String, body: String, first: Boole
 
 private val LogoShape = RoundedCornerShape(UltronProRadius.Bubble)
 
-/** The text of the welcome page. */
+/** Text on the welcome page. */
 object WelcomeCopy {
     val TITLE: String get() = tr(R.string.welcome_title)
     val LEAD: String get() = tr(R.string.welcome_lead)

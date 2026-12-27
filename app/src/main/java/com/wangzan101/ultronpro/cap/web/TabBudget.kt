@@ -1,15 +1,15 @@
 package com.wangzan101.ultronpro.cap.web
 
 /**
- * The upper limit of web page tags shared by all tasks in the process (up to [max] globally): each task has a tag pool, and each pool is added as [Member].
- * The same clock that you recently used is more useless than the longest mission you've ever had. The members' methods are on the main line.
+ * The maximum number of web tags shared by all tasks in a process (up to [max] globally): Each task has one tag pool, and each pool is added as [Member].
+ * "Recently used" uses the same clock here, and across missions, you can see who hasn't used it the longest. All member methods are elevated to the main thread.
  */
 class TabBudget(val max: Int = DEFAULT_MAX) {
     interface Member {
         fun tabCount(): Int
-        /** The tag that has been unused for the longest time and can be closed (number, last used time); locked (under takeover) and [except] are not counted. None is null. */
+        /** The tag that has been unused for the longest and can be closed (number, the most recent moment used); Locked (in process) and [except] do not count. Not null. */
         fun oldestSpare(except: String?): Pair<String, Long>?
-        /** The government has been trying to stop the government’s efforts to stop the government’s policy of banning the government’s policy of banning the government. */
+        /** Because the global limit is disabled (triggering the "limit" event). */
         fun evictForBudget(tabId: String)
     }
 
@@ -30,7 +30,7 @@ class TabBudget(val max: Int = DEFAULT_MAX) {
 
     fun full(): Boolean = total() >= max
 
-    /** Close the tab that has been unused for the longest time among all tasks and can be closed; if there is no one that can be closed, false is returned. */
+    /** Turn off the tag in all tasks that you haven't used for the longest and can be closed; Returns false with no closures. */
     fun evictOldest(except: String?): Boolean {
         val victim = snapshot().mapNotNull { m -> m.oldestSpare(except)?.let { m to it } }.minByOrNull { it.second.second } ?: return false
         victim.first.evictForBudget(victim.second.first)

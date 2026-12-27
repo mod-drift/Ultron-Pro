@@ -23,7 +23,7 @@ internal const val HTML_PREVIEW_ORIGIN = "https://appassets.androidplatform.net"
 internal class HtmlPreviewSession(
     context: Context,
     val preview: ExportPreview.Html,
-    /** Called once when the page is loaded (when exporting PDF, you have to wait until it is typeset and then hand it over to the system for printing). */
+    /** Adjust it once when the page is loaded (when exporting a PDF, you have to wait until it is typeset and then hand it over to the system for printing). */
     private val onLoaded: ((WebView) -> Unit)? = null,
 ) {
     private var loaded = false
@@ -96,7 +96,7 @@ internal class HtmlPreviewWebView(context: Context) : WebView(context) {
     }
 }
 
-/** Only expose ordinary files in the root directory of this temporary staging; neither the normalized path nor the link target can cross the boundary. */
+/** Only ordinary files in the temporary root directory are exposed; neither the normalized path nor the link target can cross the boundary. */
 internal fun htmlPreviewAssetLoader(context: Context, directory: File): WebViewAssetLoader {
     val root = directory.canonicalFile
     val rootPath = root.toPath()

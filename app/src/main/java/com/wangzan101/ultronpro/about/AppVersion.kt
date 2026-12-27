@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.about
 
 /**
- * Version numbers are compared, according to the custom of "main ... submersible ... revise[-pre-publishing][+build]": the initial v is removed, the number is proportionally (when missing 0), and the number is not as much as the 0
- * When the numbers are the same, the official version is newer than the one with the pre-release suffix. When both have suffixes, the ratio is based on the dotted segments (numbers are in size, text is in dictionary order, and the number field is sorted before the text field).
- * Construction suffixes (after +) are not included in the comparison.
+ * For version number comparison, click 'Main.' Next. Revise the habit of [-pre-release][+build]": remove the initial 'v', compare the number segments one by one (if missing, use 0),
+ * When numbers are the same, the official version is compared to new ones with pre-release suffixes; when both have suffixes, the segment ratio is divided by dots (numbers by size, text by dictionary order, and number segments are placed before the text segments).
+ * Constructing suffixes (after +) do not participate in comparisons.
  */
 object AppVersion {
     fun normalize(v: String): String = v.trim().removePrefix("v").removePrefix("V").trim()

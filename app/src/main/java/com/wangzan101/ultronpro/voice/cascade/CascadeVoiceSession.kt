@@ -73,19 +73,19 @@ class CascadeVoiceSession internal constructor(
     private val maxFailures: Int = 3,
     meter: ConversationMeter? = null,
     /**
-     * The amount of late-timed circuit echoes: within this long period of really playing the voice of ULTRON-PRO, the voices heard are still judged by "ULTRON-PRO is still saying" (no new words, break the threshold to keep up).
+     * The amount of late arrival of line echo: so long after the actual sound of ULTRON-PRO has finished broadcasting, the sound heard is still judged as "ULTRON-PRO is still speaking" (no new words and interruption threshold are still raised).
      * Only used for judgment input; still press [audibleUntil] for interruption, ending waiting, and opening remarks.
      */
     private val echoTailMs: Long = 0L,
-    /** So long after the backsliding, it's just a much louder, much longer sound (detector strict threshold) and no longer completely deaf. */
+    /** After the echo tail has passed so long, only louder and longer sounds (the detector's strict threshold) are recognized, and no longer completely ignored. */
     private val strictTailMs: Long = 0L,
     /** Loudness needed to open / keep a turn; null keeps the detector's defaults (tuned for a handset mic). */
     listenLevels: UtteranceDetector.Levels? = null,
-    /** Read aloud while composing; return to [speak] when an error occurs and no sound is produced. null is the synthesis of the whole sentence. */
+    /** Read aloud while composing; return [speak] when an error occurs and no sound is produced. null is the synthesis of the whole sentence. */
     private val speakStream: ((String) -> Flow<PcmAudioOut>)? = null,
     /** In each round, it is first asked if it wants to do as it is prepared; it is closed by the party that built it. */
     private val planner: TurnPlanner? = null,
-    /** The model returns with one of the opening sentences and does not speak at all (focus rule: not). */
+    /** When the model's reply begins with one of these, do not say the entire sentence (focus rule: do not continue this sentence). */
     private val ignoreMarks: List<String> = emptyList(),
 ) : CallRealtimeSession {
     /** Synthesized speech: 16-bit mono PCM at [sampleRate]. */
@@ -103,7 +103,7 @@ class CascadeVoiceSession internal constructor(
         UtteranceDetector(silenceMs, INPUT_RATE, minStart = listenLevels.start, minKeep = listenLevels.keep,
             relativeKeep = listenLevels.relativeKeep, minFloor = listenLevels.minFloor)
     else UtteranceDetector(silenceMs, INPUT_RATE)
-    /** First synthesize the sentences (press [pieces] to cut through) and take them away during playback; repeat the sentences that failed to be synthesized next time. */
+    /** Synthesize the sentence first (press [pieces] to cut through) and take it away when playing; the sentence that failed to be synthesized will be repeated next time. */
     private val prepared = ConcurrentHashMap<String, Deferred<PcmAudioOut>>()
     @Volatile private var closed = false
     @Volatile private var muted = false
@@ -114,20 +114,20 @@ class CascadeVoiceSession internal constructor(
     private var turnSerial = 0
     private val turns = Channel<Pair<Int, CompletableDeferred<Heard>>>(Channel.UNLIMITED)
     private var held = ""
-    /** The number of words that the user started but has not yet finished: if there are such words, it means that the user is talking or has just finished speaking but has not yet replied. */
+    /** The number of words that users started but haven’t finished thinking yet: If there are words like this, it means that the user is talking or has just finished talking but has not yet replied. */
     private var unheard = 0
 
     // Speaking state.
     @Volatile private var reply: Job? = null
     /**
-     * The response to the opening statement (and farewell): the other side always says "Hello" and is not interrupted by it when the opening statement is not heard;
-     * ULTRON-PRO doesn’t interrupt it when it thinks of a reply, but queues up behind it and says: All the sounds have been sent, and it’s the same when the sound has not finished playing.
-     * Only stop when the opening remarks are already being played and the other party interrupts. guarded by lock
+     * This reply to the opening statement (and farewell): always say "hello" first when the other party picks up the conversation, so as not to be interrupted by it before the opening statement is made;
+     * ULTRON-PRO doesn't interrupt it when it thinks of a reply, but queues up behind it and says: All the sounds have been sent, and it's the same when the sound has not finished playing.
+     * It only stops when the opening remarks are already in progress and the other party interrupts. guarded by lock
      */
     private var greeting: Job? = null
     // Keep cancelled replies until they finish, even if a replacement is itself interrupted while waiting.
     private val replyJobs = mutableSetOf<Job>() // guarded by lock
-    // The backstage news and the respective end-overs: the answers are over and the users are not speaking; the line-up user plugs are not missing. guarded 1KT lock
+    // The background messages waiting to be said and their respective closing callbacks: the user's turn comes after the reply in hand is finished and the user is not talking; the users who are waiting in line do not miss the opportunity to interrupt. guarded by lock
     private val notices = ArrayDeque<Pair<String, (Boolean) -> Unit>>()
     @Volatile private var audibleUntil = 0L
     private val failures = AtomicInteger(0)
@@ -187,7 +187,7 @@ class CascadeVoiceSession internal constructor(
         pieces(text).forEach(::prepare)
     }
 
-    /** Synthesize [piece] in the background first; there is already a piece being synthesized or it will not be synthesized after it is synthesized. Return to the new beginning. */
+    /** Synthesize [piece] first in the background; there is already one copy being synthesized or it will not be synthesized after it is synthesized. Return to the new beginning. */
     private fun prepare(piece: String): Deferred<PcmAudioOut>? {
         val old = prepared[piece]
         if (old != null && !(old.isCompleted && (old.isCancelled || old.getCompletionExceptionOrNull() != null))) return null
@@ -222,7 +222,7 @@ class CascadeVoiceSession internal constructor(
         return true
     }
 
-    /** The standard call report is originally recorded in the model history and returned by the model itself (see [DeskBrain.notice]). It is not a reminder to follow the same path. */
+    /** The report of a standard call is originally recorded in the model history and answered by the model itself (see [DeskBrain.notice]). It is not a reminder to follow the same path. */
     override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean = sendNotice(text, ended)
 
     override fun sendUserText(text: String): Boolean {
@@ -242,7 +242,7 @@ class CascadeVoiceSession internal constructor(
             notices.toList().also { notices.clear() }
         }
         scope.cancel()
-        // I'm not gonna tell you what's wrong with you. I'm not gonna tell you what's wrong
+        // Information that is not yet shared must also be explained: Even if it is not revealed, the caller will take another route.
         unspoken.forEach { (_, ended) -> ended(false) }
         pendingTools.values.forEach { it.cancel() }
         out.trySend(VolcRealtimeEvent.Closed)
@@ -313,7 +313,7 @@ class CascadeVoiceSession internal constructor(
             val stop = try {
                 think(result, current)
             } finally {
-                // That's all
+                // I have finished thinking about this sentence (the reply has already started, or I did not hear it clearly): If the user is not talking at the moment, it is the turn of the queued message
                 synchronized(lock) {
                     unheard--
                     nextNotice()
@@ -332,7 +332,7 @@ class CascadeVoiceSession internal constructor(
             }
             is Heard.Text -> {
                 failures.set(0)
-                // Only the result of the identification of the point(") does not count
+                // Recognition results with only punctuation (".") are not counted as a sentence
                 val own = result.text.takeIf { t -> t.any(Char::isLetterOrDigit) }.orEmpty()
                 val text = listOf(held, own).filter { it.isNotBlank() }.joinToString(" ")
                 when {
@@ -358,7 +358,7 @@ class CascadeVoiceSession internal constructor(
         return gate.spoken.toString()
     }
 
-    /** The planner sets out how to respond: silently, directly prepared, or pre-packing the model. The planner makes a mistake and does what it wants. */
+    /** The planner first determines how to respond to this sentence: silently, directly saying "ready", or adding a sentence first and then giving it to the model to think about. Planner errors are handled as expected. */
     private suspend fun planned(p: TurnPlanner, text: String, ctx: ReplyContext) {
         val turn = try {
             p.turn(text)
@@ -384,8 +384,8 @@ class CascadeVoiceSession internal constructor(
     }
 
     /**
-     * Put a few words on the model, see if it starts with a "no-relay" mark: it's just the whole sentence, not the usual.
-     * The mark is the beginning of a whole sentence, so only look at the first few words after removing the leading blanks.
+     * Suppress a few words of the model's reply first, and see if there is a "no answer" mark at the beginning: if so, leave the whole sentence intact; if not, just post it as usual.
+     * The mark is the beginning of a whole sentence, so just look at the first few words after removing the leading blanks.
      */
     private class IgnoreGate(private val marks: List<String>, private val inner: ReplyContext) : ReplyContext {
         private val head = StringBuilder()
@@ -403,7 +403,7 @@ class CascadeVoiceSession internal constructor(
             if (marks.any { t.startsWith(it) }) ignored = true else pass(head.toString())
         }
 
-        /** The reply has not yet been decided after writing (the whole sentence only has the first half of the mark or is blank): treated as no answer. */
+        /** The reply has not yet been decided after writing (the whole sentence only has the first half of the mark or is blank): treat it as a no answer. */
         fun finish() {
             decided = true
         }
@@ -438,14 +438,14 @@ class CascadeVoiceSession internal constructor(
 
     private fun isAudible(): Boolean = audibleUntil > clock()
 
-    /** Enter the judgement: It is still sound or just in the [echoTailMs] (lines bring back the ULTRON-PRO's own voice later). */
+    /** Used for input judgment: still making sound, or just finished playing within [echoTailMs] (the line transmits ULTRON-PRO's own voice back later). */
     private fun echoing(): Boolean = audibleUntil > 0L && audibleUntil + echoTailMs > clock()
 
     override val tracksPlayback: Boolean get() = true
 
     /**
-     * The player reports that there are still [ms] milliseconds of sound that is not actually played: [audibleUntil] Based on the sent time, bridge queuing, pipes and phone playback tracks will make the actual playback later than it is.
-     * Press the report to push back. [audibleUntil] is 0 when interrupted (or has not yet made a sound), and the return at this time comes from before clearing and is not accepted.
+     * The player reports that there are still [ms] milliseconds of sound that is not actually played: [audibleUntil] Based on the length of transmission, bridge queuing, pipes and phone playback tracks will make the actual playback later than it is.
+     * Press return to push back. When interrupted (or no sound has been made) [audibleUntil] is 0. The reward at this time comes from before clearing and is not accepted.
      */
     override fun playbackPending(ms: Long) {
         synchronized(lock) {
@@ -456,21 +456,21 @@ class CascadeVoiceSession internal constructor(
 
     /**
      * Stops the current reply; the bridge is told so it drops audio already queued.
-     * The first one is a new one (see [greeting]): [byUser] opens up for the other and the opening is already on the air; ULTRON-PRO's own new response keeps opening
-     * The show will not stop until the opening credits are finished. Called under [lock].
+     * Exception for opening remarks (see [greeting]): [byUser] speaks for the other party and stops when the opening remarks are already playing; ULTRON-PRO's own new reply will not stop opening remarks.
+     * It doesn't stop until the opening credits are finished. Called under [lock].
      */
     private fun interrupt(byUser: Boolean) {
         val opening = greeting?.takeIf { it.isActive }
         if (opening != null && (!byUser || !isAudible())) {
-            // Keep your opening remarks and drop the unspeakable replies that are behind it
+            // Keep the opening line and remove only the replies that are queued behind it and have not yet been spoken.
             reply?.takeIf { it !== opening }?.cancel()
             reply = opening
             return
         }
-        // The response to the opening statement is over and the voice is still on the air: the new response goes back and says, "I don't know what's going on."
+        // The reply to the opening statement has ended, and the sent voice has not yet been played: a new reply will follow, and the opening statement that has not yet been played cannot be cleared.
         if (!byUser && reply != null && reply === greeting && isAudible()) return
         greeting = null
-        // reply, pointing to that reply, will stop the opening statement
+        // When there is a reply lined up after the opening statement, reply points to that reply, and the opening statement must be stopped together.
         opening?.cancel()
         val job = reply ?: return
         reply = null
@@ -480,8 +480,8 @@ class CascadeVoiceSession internal constructor(
     }
 
     /**
-     *Send the next background message when you are not replying and the user is not talking (not in the middle of the sentence or just finished but not yet replied);
-     * Otherwise, just wait (the reply is over and the user will call again when he has finished thinking about this sentence). Called under [lock].
+     * Send the next background message when you are not replying and the user is not talking (not in the middle of the sentence or just finished but not yet replied);
+     * Otherwise, just wait (the user will call again when the reply is over and the user has finished thinking about this sentence). Called under [lock].
      */
     private fun nextNotice() {
         if (closed || reply?.isActive == true || detector.inSpeech || unheard > 0) return
@@ -504,7 +504,7 @@ class CascadeVoiceSession internal constructor(
                 previous.forEach { it.join() }
                 try {
                     speakReply(block)
-                    // If you have to tell me you're not done, the sound that's been scheduled is finished; the interruption is still not done
+                    // To explain what is unfinished, wait until the sound that has been expelled is actually finished; if the paragraph is interrupted by an interruption, it will still be considered unfinished.
                     if (ended != null) while (isAudible()) delay(chunkMs.toLong())
                     spoken = true
                 } catch (e: CancellationException) {
@@ -529,9 +529,9 @@ class CascadeVoiceSession internal constructor(
         val pieces = Channel<String>(Channel.UNLIMITED)
         val splitter = SentenceSplitter()
         val player = launch { play(pieces) }
-        // Fluid reading: This is the first sentence that is not ready for play() to be played by synthesizing, and the next sentence is to be consolidated in the back and the next sentence is ready
+        // During streaming reading: the first unprepared sentence of this reply is left to play() to be synthesized and broadcast at the same time. The following sentences will be synthesized in the background as soon as they arrive, and they will be ready when it is the turn.
         var streamTaken = false
-        // This part is back to the synthesis of the backstage; the unshowed part of the response was cancelled when interrupted and not left in the cache
+        // This reply is synthesized by itself in the background; any reply that has not been played when it is interrupted will be canceled and will not remain in the cache.
         val mine = mutableListOf<Pair<String, Deferred<PcmAudioOut>>>()
         suspend fun enqueue(piece: String) {
             if (speakStream != null && !prepared.containsKey(piece)) {
@@ -572,7 +572,7 @@ class CascadeVoiceSession internal constructor(
 
     private suspend fun play(pieces: Channel<String>) {
         var started = false
-        /** Send a piece of sound; [first] is the first piece of this sentence, and then the text of this sentence is sent. */
+        /** Send a piece of sound; [first] is the first piece of this sentence, and then the text of this sentence is produced. */
         suspend fun send(pcm: ByteArray, piece: String, first: Boolean) {
             if (pcm.isEmpty()) return
             if (!started) {
@@ -595,7 +595,7 @@ class CascadeVoiceSession internal constructor(
         for (piece in pieces) {
             val ready = preparedSpeech(piece)
             if (ready == null && speakStream != null && !prepared.containsKey(piece)) {
-                // Synthetics; the whole sentence is returned before the sound of the mistake
+                // Play while composing; when an error occurs, the entire sentence will be synthesized before the sound is made, and the rest of the sentence will be skipped after the sound has been made.
                 var any = false
                 try {
                     speakStream.invoke(piece).collect { part ->
@@ -630,7 +630,7 @@ class CascadeVoiceSession internal constructor(
         }
     }
 
-    /** Take away the sentence that was synthesized first; if it is not available, canceled or the synthesis failed, it will be null (the failed sentence will also be removed from the cache and will be repeated next time). */
+    /** Take away the sentence that was synthesized first; if it does not exist, is canceled or the synthesis fails, it will be null (the failed sentence will also be removed from the cache and will be repeated next time). */
     private suspend fun preparedSpeech(piece: String): PcmAudioOut? {
         val d = prepared[piece] ?: return null
         return try {
@@ -660,7 +660,7 @@ class CascadeVoiceSession internal constructor(
         const val OUTPUT_RATE = 24_000
         private const val FRAME = INPUT_RATE / 50
 
-        /** A paragraph is cut into sentences according to reading; the cache synthesized first is accessed according to it, and it matches the one cut out by [speakReply]. */
+        /** A paragraph is cut into sentences according to reading; the cache that has been synthesized first is accessed according to it, and it matches the one cut out by [speakReply]. */
         internal fun pieces(text: String): List<String> {
             val splitter = SentenceSplitter()
             return splitter.push(text) + listOfNotNull(splitter.flush())

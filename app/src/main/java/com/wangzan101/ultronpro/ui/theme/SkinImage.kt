@@ -36,21 +36,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Background picture: A picture selected by the user from the photo album, stored in the App private directory `files/skin/background.webp`.
- * When importing, reduce the size of the image and re-encode it according to the screen. The EXIF (shooting location, time, etc.) of the original image is not brought in; the main color on the image is taken out by the way (see [SkinAccent]).
- * How to display (mask, blur, position, accent color and non-image) in [SkinSpec].
+ * Background image: An image selected by the user from the album, which contains the app's private directory `files/skin/background.webp`.
+ * When importing, shrink the screen and re-encode it; the original image's EXIF (location, time, etc.) will not be imported; Also take out the main color on the diagram (see [SkinAccent]).
+ * How to display (mask, blur, position, accent color, or image quality) is in [SkinSpec].
  */
 object SkinImage {
     private const val DIR = "skin"
     private const val FILE = "background.webp"
 
-    /** Blurring is achieved by first shrinking the image to a very small size and then enlarging it: the long side is reduced to this many pixels. Android 11 can also be used, regardless of display time. */
+    /** Blur is reduced to a very small size before zooming in: the long side shrinks to that many pixels. It works on Android 11 and doesn't count for display. */
     private const val LIGHT_BLUR_SIDE = 120
     private const val STRONG_BLUR_SIDE = 48
 
     private fun file(context: Context) = File(File(context.filesDir, DIR), FILE)
 
-    /** Read the image, shrink it to no larger than the long side of the screen, save it, and after success, update it to a new version so that the interface can be replaced on the spot. If it cannot be read, it returns false, and the original value remains unchanged. */
+    /** Read the image, zoom it out to no longer than the long edge of the screen, save, and after success, switch to a new version so the interface can be refreshed on the spot. Cannot read and returns false, the original remains unchanged. */
     suspend fun import(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         val metrics = context.resources.displayMetrics
         val maxSide = max(metrics.widthPixels, metrics.heightPixels)
@@ -83,12 +83,12 @@ object SkinImage {
             return@withContext false
         }
         val flags = FeatureFlags.get(context)
-        // New maps begin with center; mask, blur, and do not color with pictures follow the previous selection
+        // The new image starts centering; Mask, blur, and color matching images are the same as last time
         flags.setSkin(flags.skin().copy(version = System.currentTimeMillis(), focus = 0f, hue = hue))
         true
     }
 
-    /** Change back to solid color background and delete the saved image. */
+    /** Replace it with a solid color background and delete the saved image. */
     fun clear(context: Context) {
         val flags = FeatureFlags.get(context)
         flags.setSkin(flags.skin().copy(version = 0L, hue = null))
@@ -96,7 +96,7 @@ object SkinImage {
         cached = null
     }
 
-    /** Only one copy of the decoded image (according to version and blur level) is left in the process, which is shared by all pages. */
+    /** Only one decoded image (by version and ambiguity) is left in the process, shared across pages. */
     @Volatile private var cached: Pair<Pair<Long, SkinBlur>, ImageBitmap>? = null
 
     fun cachedFor(version: Long, blur: SkinBlur): ImageBitmap? = cached?.takeIf { it.first == version to blur }?.second
@@ -113,7 +113,7 @@ object SkinImage {
         return shown.asImageBitmap().also { cached = (version to blur) to it }
     }
 
-    /** Shrink half and half until the long side does not exceed [side], which is smoother than shrinking in one step. Zooming back in will result in a soft blur. */
+    /** Shrinking halfway to the long edge does not exceed [side], which is smoother than shrinking in one step; when magnified back, it becomes a soft blur. */
     private fun shrink(src: Bitmap, side: Int): Bitmap {
         var b = src
         while (max(b.width, b.height) > side) {
@@ -132,27 +132,27 @@ object SkinImage {
 }
 
 /**
- * Page background (picture + mask). Draw it at the bottom of the page ([com.wangzan101.ultronpro.ui.components.PageBackground]);
- * For the top bar and the fade under the input field that are to block the scrolling content, draw it again at the same position so that it looks like it is connected to the bottom of the page.
+ * Page background (image + mask). Draw it at the bottom of the page ([com.wangzan101.ultronpro.ui.components.PageBackground]);
+ * Draw the facade below the top bar and input bar, which blocks scrolling content, and repeat it in the same spot, making it look like it connects seamlessly with the bottom of the page.
  */
 @Stable
 class SkinBackdrop(image: ImageBitmap) {
-    // Switch these values when dragging sliders, and do not recreate objects: keep the good size of the page, and the image is not flashing
+    // When dragging the slider, only change these values; do not recreate the object: keep the measured page positions, and the screen will not flicker
     var image by mutableStateOf(image)
     var focus by mutableStateOf(0f)
     var scrim by mutableStateOf(Color.Transparent)
 
-    /** The position and size of the page bottom in the window are determined by the page bottom. */
+    /** The position and size of the page bottom in the window should be measured by the page bottom. */
     var pageOrigin by mutableStateOf(Offset.Zero)
     var pageSize by mutableStateOf(IntSize.Zero)
 
-    /** Draw the piece corresponding to the page background in [scope]; [origin] is the position of this piece in the window. */
+    /** Draw the area corresponding to the page background in [scope]; [origin] is the position of this area in the window. */
     fun draw(scope: DrawScope, origin: Offset) = with(scope) {
         val pw = pageSize.width.toFloat()
         val ph = pageSize.height.toFloat()
         clipRect {
             if (pw > 0f && ph > 0f) {
-                // And pictures are covered with pages(Cut the extra part.)Same position,Centre left/ right,Up and down. focus
+                // Position the image to fill the page (crop out the extra parts), centered left and right, and press focus up and down
                 val scale = max(pw / image.width, ph / image.height)
                 val dw = image.width * scale
                 val dh = image.height * scale
@@ -169,10 +169,10 @@ class SkinBackdrop(image: ImageBitmap) {
     }
 }
 
-/** It is used when there is a background image at the bottom of the page; the top bar and fade-out decide whether to draw a solid color or a background based on this. */
+/** If there is a background image at the bottom of the page, it is used; Top bars and fading can be used to decide whether to paint solid colors or backgrounds. */
 val LocalSkinBackdrop = staticCompositionLocalOf<SkinBackdrop?> { null }
 
-/** How to display the background image in settings. Change it on the spot without rebuilding the interface. */
+/** How to display background images in settings. Change it on the spot, don't recreate the interface. */
 @Composable
 fun appearanceSkin(): SkinSpec {
     val context = LocalContext.current
@@ -181,7 +181,7 @@ fun appearanceSkin(): SkinSpec {
     return spec
 }
 
-/** The current page background; null when there is no background image (or the image cannot be read). */
+/** The current page background; If no background image is set (or the image cannot be read), it is null. */
 @Composable
 fun rememberSkinBackdrop(): SkinBackdrop? {
     val context = LocalContext.current
@@ -192,14 +192,14 @@ fun rememberSkinBackdrop(): SkinBackdrop? {
     val bg = UltronProTheme.colors.bg
     val img = image ?: return null
     val backdrop = remember { SkinBackdrop(img) }
-    // These values are only read when painting, and then change them directly when combining
+    // These values are only read when drawing, and swapped directly when combined
     backdrop.image = img
     backdrop.focus = spec.focus
     backdrop.scrim = bg.copy(alpha = spec.scrim / 100f)
     return backdrop
 }
 
-// WEBP_LOSSY is only available since Android 11; the old WEBP in earlier systems is lossy compression when the quality is lower than 100
+// WEBP_LOSSY only available starting from Android 11; In earlier systems, older WEBP was lossy compression when quality was below 100
 internal fun lossyWebp(): Bitmap.CompressFormat =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY
     else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP

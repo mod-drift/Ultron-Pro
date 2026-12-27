@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicLong
 
-/** Workspace file to open: conversation number + sandbox path. */
+/** Workspace file to open: session number + sandbox path. */
 data class SelfFileRequest(val conversationId: String, val path: String, val name: String?)
 
 /** A self-UI request: open a page, or open a file. */
@@ -23,7 +23,7 @@ data class SelfUiRequest(
 )
 
 /**
- * Self-UI request within the process. The task is run in the service, and the interface is in MainActivity; both sides are in the same process.
+ * Self-UI requests within the process. The task is run in the service, and the interface is in MainActivity; both sides are in the same process.
  * Use StateFlow to leave a copy of the request, and it can still be processed when the interface comes back. Imitation [com.wangzan101.ultronpro.memory.MemoryRuntime.openRequest].
  */
 class SelfUi {
@@ -51,7 +51,7 @@ class SelfUi {
     }
 }
 
-/** Extra brought back after clicking on the background notification. */
+/** Extras brought back after clicking on the background notification. */
 internal object SelfIntents {
     const val EXTRA_SCREEN = "ultronpro_self_screen"
     const val EXTRA_FILE = "ultronpro_self_file"

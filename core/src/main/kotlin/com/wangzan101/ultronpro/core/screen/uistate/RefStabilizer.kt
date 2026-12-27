@@ -4,8 +4,8 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * A screen shown to the model: the ref of [elements] has been replaced by the model number, and [snapshotId] is the prefix of this screen plus the serial number ("p1", "w2"...);
- * [port] is a snapshot of the port as it is, [toPort] is the model number → port number.
+ * A screen shown to the model: [elements] The ref has been replaced by the model number, and [snapshotId] is the prefix plus number ("p1", "w2"...) of this screen;
+ * [port] is a snapshot of the port as is, and [toPort] is the model number → port number.
  */
 data class ModelSnapshot(
     val snapshotId: String,
@@ -13,7 +13,7 @@ data class ModelSnapshot(
     val elements: List<UiElement>,
     val toPort: Map<String, String>,
 ) {
-    /** Replaced with a snapshot of the model number; it is used for irreversible determination and coordinate conversion. */
+    /** Replaced with a model numbered snapshot; It is used for irreversibility determination and coordinate conversion. */
     val screen: ScreenSnapshot by lazy {
         val refs = toPort.entries.associate { (model, original) -> original to model }
         port.copy(
@@ -24,50 +24,50 @@ data class ModelSnapshot(
     }
 }
 
-/** The reason why the number cannot be parsed; [wire] `cause` written into the tool result. */
+/** Reasons why the number cannot be parsed; [[wire] Write the `cause` to the tool result. */
 enum class StaleCause(val wire: String) {
-    /** snapshotId was not sent by this screen, or it is too old and I don’t remember it. */
+    /** The snapshotId wasn't sent by this screen, or it's too old to remember. */
     SnapshotUnknown("snapshot_unknown"),
-    /** The number is only available after the given screen: the new number is assigned the old snapshotId. */
+    /** The number only appears after the screen is given: the new number is paired with the old snapshotId. */
     RefNotInSnapshot("ref_not_in_snapshot"),
-    /** The number is not in the latest screen: the element is missing, or the number is written incorrectly. */
+    /** If the number is not on the latest screen: the element is missing or the number is incorrectly written. */
     RefRetired("ref_retired"),
-    /** The number is still there, but the element has moved farther away from the screen seen by the model. */
+    /** The numbers remain, but the elements have shifted farther from the screen seen from the model. */
     ElementMoved("element_moved"),
 }
 
 sealed interface Resolved {
-    /** [relocated]: The model gives the snapshotId of the old screen, and the number still refers to the same element in the latest screen. */
+    /** [relocated]: The model gives the snapshotId of the old screen, and the number in the latest screen still refers to the same element. */
     data class Current(val portRef: String, val portSnapshotId: String, val relocated: Boolean) : Resolved
     data class Stale(val cause: StaleCause) : Resolved
 }
 
-/** Inherit the maximum center displacement allowed by the old number: this ratio of the short side of the screen (consistent with the upper limit of port retrieval). */
+/** Retain the maximum center displacement allowed by the old numbering: the ratio of the screen short edge (consistent with the upper limit for port recovery). */
 const val STABLE_REF_MAX_SHIFT = RELOCATE_MAX_SHIFT
 
-/** The old snapshotId can be translated up to several screens ago; earlier ones will be treated as expired. */
+/** The old snapshotId can be translated from at most several screens ago; Earlier cases are treated as expired. */
 private const val KEEP_CENTERS = 20
 
 /**
- * Stable element numbers across reading screens. The port number is only valid within one screen read; here, the unchanged elements in two adjacent screens are kept with the same model number.
- * The port number is translated back during operation, and the port is still responsible for expiration judgment and retrieval.
+ * Number of stable elements on cross-read screens. Port numbers are only valid during a single screen read; Here, the elements in adjacent screens that remain unchanged keep the same model number,
+ * During the action, the port number is translated back to the original port, and the port remains responsible for checking and recovering expired data.
  *
- * The conditions for inheriting the old number are no wider than the port retrieval ([relocate]): the key (role + name + resource ID) is unique in both the old and new screens,
- * The front-end App has not changed, the previous named element (context) in the traversal sequence is the same, or the entire page has not moved and it is still in place,
- * The center displacement does not exceed the [STABLE_REF_MAX_SHIFT] of the short side; the elements in the list (falling in a scrollable container) must not scroll or move.
- * The same name (one row of "Concerning") that you repeat in the list always has a new number: the same position after the scroll is already another line.
- * It is not possible to identify whether the elements without names or resource IDs are the same, so they will be given new numbers. The numbered tasks increase monotonically, and retired ones are no longer reused.
+ * The condition for retaining the old number is not as good as port recovery ([relocate]) width: the key (role + name + resource ID) is unique in both the old and new screens,
+ * The frontend app hasn't changed, the previous named element (context) in the traversal order is the same, or the entire page hasn't moved and it's still in place,
+ * Center displacement does not exceed the short side [STABLE_REF_MAX_SHIFT]; Elements in the list (placed in scrollable containers) must not scroll or move.
+ * Repeated elements with the same name in the list (a row of "Follow") always receive a new number: after scrolling, the same position is already on another row.
+ * Elements without names or resource IDs can't be recognized as the same and take new numbers. Numbered tasks increase monotonically, and retired tasks are no longer reused.
  *
- * snapshotId is [prefix] plus serial number: each screen has a prefix. You can know which screen it is by looking at the number.
+ * snapshotId is [prefix] plus a serial number: each screen has a prefix, so you can tell which screen it belongs to by the number.
  */
 class RefStabilizer(private val prefix: String = "s") {
     private var nextRef = 1
     private var count = 0
     var latest: ModelSnapshot? = null
         private set
-    /** On which screen each number in the latest screen appears for the first time; once the number disappears from a certain screen, it will not appear again, so it exists continuously in [born, latest screen]. */
+    /** On the latest screen, at which screen does each number first appear? Once a number disappears from a screen, it will no longer appear, so it continues to exist in [born, latest screen]. */
     private var born = mapOf<String, Int>()
-    /** Recent [KEEP_CENTERS] The center of each model number in the screen; the old snapshotId limits the cumulative displacement when translating. */
+    /** The center of each model number in the recent [KEEP_CENTERS] screen; Old snapshotId limits cumulative offset during translation. */
     private val centers = LinkedHashMap<Int, Map<String, Pair<Int, Int>>>()
 
     fun next(port: ScreenSnapshot): ModelSnapshot {
@@ -85,7 +85,7 @@ class RefStabilizer(private val prefix: String = "s") {
             val k = key(e)
             val old = prevByKey[k]?.singleOrNull()?.takeIf { (j, _) ->
                 identifiable(e) && newCount[k] == 1 && relocate(before[j], before, after, shortSide) == Relocation.Found(i) &&
-                    // List entry will be reused: only if the page is not rolling and it is the same as the one in place
+                    // List items are reused: only the page hasn't rolled and is still in place for it to be considered the same
                     (!(before[j].inList || after[i].inList) || (still && shift(before[j], after[i]) <= shortSide * SAME_SPOT_SHIFT))
             }?.value
             val ref = old?.ref ?: "@e${nextRef++}"
@@ -104,14 +104,14 @@ class RefStabilizer(private val prefix: String = "s") {
         val n = snapshotId.removePrefix(prefix).takeIf { snapshotId.startsWith(prefix) }?.toIntOrNull()
             ?: return Resolved.Stale(StaleCause.SnapshotUnknown)
         if (n < 1 || n > count) return Resolved.Stale(StaleCause.SnapshotUnknown)
-        // The old screen was not even kept the number of the original snapshot_unknown, and the unknown / was not misreported as ref_retired.
+        // The screen is too old, not even showing which serial numbers were at the time: report snapshot_unknown first, don't mistakenly report unknown/retired numbers as ref_retired.
         if (n != count && n !in centers) return Resolved.Stale(StaleCause.SnapshotUnknown)
-        // It's a really good number on that screen. The model is spelled in the wrong combination
+        // The numbers really match those on that screen, and the mismatched models are not overlooked
         val from = born[ref] ?: return Resolved.Stale(StaleCause.RefRetired)
         if (from > n) return Resolved.Stale(StaleCause.RefNotInSnapshot)
         val portRef = cur.toPort[ref] ?: return Resolved.Stale(StaleCause.RefRetired)
         if (n != count) {
-            // It's not moving between screens, it's probably moving away from screens: starting with the screens that the models see
+            // The distance between each screen is not shifted, and the cumulative distance may have shifted away: counting from the screen the model sees
             val then = centers[n]?.get(ref) ?: return Resolved.Stale(StaleCause.SnapshotUnknown)
             val now = centers[count]?.get(ref) ?: return Resolved.Stale(StaleCause.SnapshotUnknown)
             val limit = min(cur.port.width, cur.port.height) * STABLE_REF_MAX_SHIFT
@@ -128,8 +128,8 @@ class RefStabilizer(private val prefix: String = "s") {
         hypot((a.centerX - b.centerX).toDouble(), (a.centerY - b.centerY).toDouble())
 
     /**
-     * The same characteristics as when port reading: the context is the previous named element in the traversal order;
-     * Those whose center falls within the range of other scrollable elements are counted in the list (there is no parent-child relationship in the port snapshot, so it is inferred based on the range).
+     * The same characteristics as port read: context is the first named element in the traversal order;
+     * Areas with centers within other scrollable element ranges are counted in the list (there is no parent-child relationship in port snapshots, inferred by range).
      */
     private fun locators(s: ScreenSnapshot): List<ElementLocator> {
         val panes = s.elements.filter { it.scrollable && it.bounds.size == 4 }

@@ -32,7 +32,7 @@ import com.wangzan101.ultronpro.settings.ui.models.ModelSetupViewModel.ProbeOutc
 import com.wangzan101.ultronpro.settings.ui.models.ModelSetupViewModel.Companion.PROBE_TIMEOUT_MS
 import com.wangzan101.ultronpro.settings.ui.models.ModelSetupViewModel.Companion.MAX_NAME
 
-// Model settings: Add service provider forms, test retention and model detection
+// Model Settings: Add provider forms, test save, and model detection
 fun ModelSetupViewModel.openForm() = _state.update { it.copy(formOpen = true) }
 
 fun ModelSetupViewModel.closeForm() {
@@ -40,7 +40,7 @@ fun ModelSetupViewModel.closeForm() {
     _state.update { it.copy(formOpen = false, saved = null, form = AddForm.of(ProviderPresets.all.first())) }
 }
 
-/** "Custom address": or this one, with the current address changed (transit, agent). */
+/** "Custom Address": Still this one, starting from the current address (transit, proxy). */
 fun ModelSetupViewModel.useCustomUrl() = edit { it.copy(customUrl = true, noList = false) }
 
 fun ModelSetupViewModel.selectPreset(label: String) {
@@ -50,7 +50,7 @@ fun ModelSetupViewModel.selectPreset(label: String) {
     edit { AddForm.of(p).copy(apiKey = form.apiKey, keyNotice = form.keyNotice) }
 }
 
-// Changed interface type or address, last time no model was listed, renumbered
+// If you change the interface type or address, the last instance of 'no model listed' doesn't count and needs to be relisted
 fun ModelSetupViewModel.setKind(kind: ProviderConfig.Kind) = edit { it.copy(kind = kind, noList = false) }
 
 fun ModelSetupViewModel.setBaseUrl(url: String) = edit { it.copy(baseUrl = url, noList = false) }
@@ -70,7 +70,7 @@ fun ModelSetupViewModel.setAccountId(input: String) {
     setBaseUrl(newUrl)
 }
 
-/** Paste or change word by word Key: remove zero-width; newline and other characters that cannot fit into the request header, leave them as they are and mark them immediately. */
+/** Paste or change word by word Key: Remove zero width; Leave line breaks and other characters that cannot fit into the request header as they are and mark them immediately. */
 fun ModelSetupViewModel.setApiKey(key: String) {
     val accepted = ApiKeyText.accept(key)
     edit { it.copy(apiKey = accepted.text, keyNotice = accepted.notice) }
@@ -78,10 +78,10 @@ fun ModelSetupViewModel.setApiKey(key: String) {
 
 fun ModelSetupViewModel.setModel(model: String) = edit { it.copy(model = model) }
 
-/** "Manually fill in model name": display the model name column when opening; clean it when closing (the column has been there since the model was not listed). */
+/** "Manually fill in model name": When opened, displays a field for model name; When folding, clear out the filled items (the column remains when the model is not listed). */
 fun ModelSetupViewModel.setManual(on: Boolean) = edit { it.copy(manual = on, model = if (on || it.noList) it.model else "") }
 
-// Intersect by character (code points), not by emoji in half
+// Cut by character (code point), do not cut the emoji in half
 fun ModelSetupViewModel.setName(name: String) = edit {
     val n = name.codePointCount(0, name.length)
     it.copy(name = if (n <= MAX_NAME) name else name.substring(0, name.offsetByCodePoints(0, MAX_NAME)))
@@ -89,24 +89,24 @@ fun ModelSetupViewModel.setName(name: String) = edit {
 
 fun ModelSetupViewModel.setNickname(nickname: String) = edit { it.copy(nickname = nicknameInput(nickname)) }
 
-/** When entering comments, truncate them by characters (code points) to [Provider.MAX_NICKNAME]; only use them when the beginning and end are blank (see [Provider.cleanNickname]). */
+/** When entering remarks, crop them by characters (code points) to [Provider.MAX_NICKNAME]; Only go when the beginning and end are blank (see [Provider.cleanNickname]). */
 internal fun nicknameInput(text: String): String {
     val n = text.codePointCount(0, text.length)
     return if (n <= Provider.MAX_NICKNAME) text else text.substring(0, text.offsetByCodePoints(0, Provider.MAX_NICKNAME))
 }
 
-/** The connection information has changed: the ongoing test and the last failure reason are invalid. */
+/** Connection information has changed: ongoing tests and previous failure reasons are voided. */
 internal fun ModelSetupViewModel.edit(change: (AddForm) -> AddForm) {
     testJob?.cancel()
     _state.update { it.copy(form = change(it.form).copy(test = ListState.Idle)) }
 }
 
 /**
- * Test and save: Save the service provider and list after the model is listed. When the list cannot be listed (no list is provided, the list interface reports an error, the list is empty):
- * If the model name is not filled in, please fill it in by hand; if it is filled in by hand, try to call the filled one. If it passes, it will still be saved (if it fails, tell the reason and it will not be saved). You can also [saveWithoutTest] to save it first.
- * When there is already a main model, only the model will be listed and no dialogue request will be sent. When there is no main model yet (first time starting, first company), pick a candidate: use it if you fill in the model name by hand.
- * Otherwise, press [ModelOptions.defaultMain], and you will no longer be able to use the first dialogue model (the one marked TTS does not count); let it call the tool once (see [verifyMain]),
- * The master model was adopted; the variable master model was not stored by the service provider, explaining the reasons and giving the portal to the "select master model" ([ModelSetupUi.pickToProbe]).
+ * Test and save: Once the column model is derived, save the service provider and the list. When the list does not appear (no list provided, list interface error, list is empty):
+ * If you don't fill in the model name, ask the user to fill it in manually; If you fill it in manually, try calling the one you filled in. If it passes, save it as usual (if you don't get the reason, don't save), or you can save it first [saveWithoutTest].
+ * When a master model already exists, only the model is listed without sending a conversation request. If you don't have a main model yet (first time using it, first company), pick a candidate: if you have filled in the model name, use it,
+ * Otherwise, press [ModelOptions.defaultMain]; if that fails, use the first dialogue model (those marked as TTS do not count); Let it call the tool once (see [verifyMain]),
+ * Passing through as the main model; If the service provider does not approve, the main model is still saved and undecided, explaining the reasons and providing an entry point for "selecting the main model" ([ModelSetupUi.pickToProbe]).
  */
 fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
     val f = _state.value.form
@@ -121,8 +121,8 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
         val models = (listed as? ModelListResult.Ok)?.models.orEmpty()
         val fromCatalog = (listed as? ModelListResult.Ok)?.fromCatalog == true
         if (models.isNotEmpty()) progress { TestProgress(listed = models.size, fromCatalog = fromCatalog) }
-        // No models are available: lists, list interfaces are not available, lists are empty, and they are empty. The names are not entered on the list
-        // This one is stored as it is (any server column model can be added manually if it fails); unfilled is stopped here for user to fill it in hand
+        // Model cannot be listed: No list provided, list interface error, list appears empty, everyone is treated equally. If you manually fill in the model name, it won't get stuck on the list,
+        // Try calling the one you filled in directly; if successful, save it as usual (any service provider column model failure can be added manually); If you haven't filled it out, please fill it out here by hand
         var typedProbe: ProbeOutcome? = null
         if (models.isEmpty()) {
             if (typed.isEmpty()) {
@@ -158,7 +158,7 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
         }
         var note: String? = null
         if (!store.roles.value.hasMain && typedProbe != null) {
-            // The one that was filled in when the model was not available: the one that was called was the main model, not the second
+            // When the model cannot be listed, the manual one I just tried: if you can call the tool, treat it as the main model and don't try again
             if (typedProbe == ProbeOutcome.Passed) {
                 val options = ModelOptions.ofProvider(saved, store.list())
                 withContext(io) { store.provider(saved.id)?.let { use(ModelRole.Main, it, typed, options) } }
@@ -167,7 +167,7 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
             }
         } else if (!store.roles.value.hasMain) {
             val options = ModelOptions.ofProvider(saved, store.list())
-            // Hand-written list of ULTRON-PROs that cannot be transferred without it
+            // If the manual list states that ULTRON-PRO cannot be adjusted (not in options), I won't try it
             val candidate = typed.takeIf { t -> t.isNotBlank() && (models.none { it.id == t } || options.any { it.id == t }) }
                 ?: ModelOptions.defaultMain(options, f.familyTokens) ?: options.firstOrNull()?.id
             if (candidate != null) {
@@ -182,7 +182,7 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
         }
         _state.update {
             snapshot(it.copy(
-                // Filling in the Key page to see which models are stored; other forms are collected as they were
+                // Fill in the Key page and keep it to show which models have been saved; Put the form away as usual elsewhere
                 form = if (stay) it.form.copy(test = ListState.Idle, progress = null) else AddForm.of(ProviderPresets.all.first()),
                 formOpen = stay, saved = if (stay) SavedProvider(saved.id, fromCatalog) else null,
                 probeNote = note, pickToProbe = saved.id.takeIf { note != null },
@@ -195,13 +195,13 @@ private fun ModelSetupViewModel.progress(change: (TestProgress?) -> TestProgress
     _state.update { it.copy(form = it.form.copy(progress = change(it.form.progress))) }
 
 /**
- * Do not test, save directly: only save the service provider according to the filled interface type, address and Key, do not list the model, do not try to call (see [AddForm.canSaveUntested]).
- * The one saved has [Provider.savedUntested], and the service provider page provides an entrance to refresh the directory.
+ * No testing, save directly: save the service provider only by the interface type, address, and key you entered, without listing the model or attempting to call it (see [AddForm.canSaveUntested]).
+ * The saved store with [Provider.savedUntested], the service provider page provides an entry to refresh the directory.
  *
- * When the model name ([AddForm.typedModel]) is filled in by hand, it will only be recorded as hand-filled - it will not be lost if it is not in the list, or the model cannot be listed here, and the list will be refreshed.
+ * When you manually fill in the model name ([AddForm.typedModel]), only record it as manual filling—if it is not in the list or if this model cannot be listed, refreshing the list will not cause it to be lost.
  *
- * List parameters give an empty list ( "listed but none") instead of the "no model" thing like null: and [Provider.savedUntested]
- * Let’s distinguish the two situations clearly - there is really no list, or I didn’t list it this time.
+ * The list parameter gives an empty list ("listed, but none found") instead of null: so the "no model listed" is the same as [Provider.savedUntested]
+ * Clearly distinguishing two scenarios together—whether there really is no list, or is it not listed this time?
  */
 fun ModelSetupViewModel.saveWithoutTest() {
     val f = _state.value.form
@@ -235,8 +235,8 @@ fun ModelSetupViewModel.saveWithoutTest() {
 }
 
 /**
- * Take the Key and put it into the request header: collect it again (remove the zero width), and remove the leading and trailing blanks. The line break does not fit into the header.
- * If it also contains characters that cannot be placed in the header, it is null, and the caller cannot send a request or save it.
+ * Put the key into the request header: collect again (remove zero width), remove the trailing space. Line breaks don't fit in the head.
+ * If there are also characters that cannot be placed in the header, it is null; the caller cannot make requests or save.
  */
 internal fun ModelSetupViewModel.headerKey(raw: String): String? {
     val accepted = ApiKeyText.accept(raw)
@@ -247,12 +247,12 @@ internal fun ModelSetupViewModel.headerKey(raw: String): String? {
     return if (parsed.isNotEmpty() && parsed.all { ApiKeyText.isHeaderLegal(it) }) key else null
 }
 
-/** The Key on the form cannot be put into the request header: marked red, stopped on the form, and no request is sent. */
+/** If the key on the form cannot fit into the request header, it will be marked in red, the request will remain on the form, and the request will not be sent. */
 internal fun ModelSetupViewModel.rejectKey() {
     _state.update { it.copy(form = it.form.copy(keyNotice = ApiKeyText.Notice.IllegalCharacters, test = ListState.Idle)) }
 }
 
-/** Column model. The header value still allows OkHttp to receive a failure result when it is thrown, and prevents exceptions from escaping from the coroutine and killing the process. The original text without the header in the message. */
+/** Column model. The header still causes OkHttp to fail to harvest the result when throwing, preventing exceptions from escaping coroutines and disabling the process. The original text in the message without a lead. */
 internal suspend fun ModelSetupViewModel.listSafely(block: suspend () -> ModelListResult): ModelListResult = try {
     withContext(io) { block() }
 } catch (e: CancellationException) {
@@ -268,16 +268,16 @@ internal fun ModelSetupViewModel.listFailure(e: Exception): ModelListResult.Fail
 
 internal fun ModelSetupViewModel.listMessage(r: ModelListResult.Failed): String = ModelsCopy.listFailure(r)
 
-/** A sentence to be read when failure occurs outside the column model. When the header value is illegal, the original exception text (which may include the Key) will not be exposed. */
+/** A sentence showing failure outside the column model. If the header value is invalid, do not expose the original exception text (possibly including Key). */
 internal fun ModelSetupViewModel.listFailureText(e: Exception): String = when (e) {
     is ModelError.IllegalHeader, is IllegalArgumentException -> tr(R.string.model_key_illegal_chars)
     else -> e.message.orEmpty()
 }
 
 /**
- * Let [model] call the tool once and follow the same model building path as the real task (the request header and session number are the same): the Key is wrong, the request header required by the service provider is missing,
- * The model name is wrong and the model does not call the tool. It is exposed here without waiting for the first task. If it exceeds [PROBE_TIMEOUT_MS], it will not be counted as a failure, and the error report from the server will be left as it is;
- * If the model cannot be found, explain which one it is, and an example of the model name for this type of interface [exampleKind].
+ * Let [model] call the tool once, and follow the same model-building path as the real task (both request header and session ID are the same): Key is incorrect, missing the request header required by the service provider,
+ * If the model name is wrong or the model doesn't know how to call tools, this will be revealed right here without waiting for the first task. If the error exceeds [PROBE_TIMEOUT_MS] and no backcalculation fails, the server's error is recorded as is;
+ * Specify which model it is when the model cannot be found, and examples of model names for interfaces like [exampleKind].
  */
 internal suspend fun ModelSetupViewModel.probeModel(
     kind: ProviderConfig.Kind, baseUrl: String, key: String?, sessionHeader: String?,
@@ -305,7 +305,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
             is ModelError.ModelNotFound -> ProbeOutcome.Failed(
                 tr(R.string.model_probe_not_found, model, ModelSetupCopy.modelExample(exampleKind)),
             )
-            // The problem with the agency part: It’s impossible to say it’s an agent, not a model or a service provider.
+            // The issue with the proxy section: Calling it a proxy means you can't say it is a model or service provider
             is ModelError.Proxy -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, proxyReason(e)))
             is ModelError.IllegalHeader -> ProbeOutcome.Failed(tr(R.string.model_key_illegal_chars))
             else -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, e.message.orEmpty()))
@@ -314,7 +314,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
 }
 
 /**
- * Try calling [model] in the connected service provider: use the saved Key and request header, and can be based on the existing configuration or default.
+ * Trial call [model] from the connected service provider: using the stored Key and request header, the capability is configured or preset.
  */
 internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String): ProbeOutcome {
     val stored = store.provider(p.id)
@@ -330,12 +330,12 @@ internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String):
 }
 
 /**
- * Check before setting up the main model: let [model] call the tool once. If it only responds and does not call the tool, it will not pass (the main model must be able to call the tool).
- * [Provider.verifiedModels] only indicates that it has been responded to, and is not used as a basis for skipping; it is already the main model and will no longer be tested.
- * Recorded as verified when passed. Returns the reason for failure, if passed is null.
+ * Gatekeeping before the main model: have [model] call the tool once; if it only replies and does not call the tool, it also fails (the master model must know how to call the tool).
+ * [Provider.verifiedModels] Only states that a reply has been made, not as a basis for skipping; The main model is no longer tested.
+ * Approval is recorded as verified. Returns the reason for failure, with null as the pass.
  */
 internal suspend fun ModelSetupViewModel.verifyMain(p: Provider, model: String): String? {
-    // verifiedModels only shows that the reply has been made (transliteration and reply without tool are also counted), but cannot prove that the tool will be called; only the main model will not be tested anymore
+    // verifiedModels only indicates that a reply has been made (transcribing or no tool reply counts), and cannot prove that the tool will be called; Only those already the main model are no longer tested
     if (store.isMainModel(p.id, model)) return null
     return when (val outcome = probeSaved(p, model)) {
         ProbeOutcome.Passed -> {
@@ -348,8 +348,8 @@ internal suspend fun ModelSetupViewModel.verifyMain(p: Provider, model: String):
 }
 
 /**
- * Select the model name filled in by hand on the page, and try to call this one first when viewing pictures, lightweight and backup (go to [verifyMain] for the main model): If you fill it in manually, it will be exposed here, without waiting for the task to fail.
- * Only talking back and not using tools will be considered as a failure, except for looking at pictures (you don’t rely on tools for looking at pictures). It will be counted as verified if it passes (including those who only reply and look at pictures). Returns the reason for failure, if passed is null.
+ * Select the model name you manually filled in on the page, and first try calling this one for Viewing, Lightweight, and Redundancy (main model moves [verifyMain]): If you fill in a mistake, it will be exposed here, so you don't wait for the task to fail.
+ * Simply replying without using tools counts as failing; image viewing is an exception (image viewing without tools). Passing (including only recalls) is recorded as verified. Returns the reason for failure, with null as the pass.
  */
 internal suspend fun ModelSetupViewModel.verifyTyped(p: Provider, model: String, role: ModelRole): String? =
     when (val outcome = probeSaved(p, model)) {

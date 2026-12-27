@@ -24,8 +24,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Device state: Whether the main screen is not operational (screw or lock) and whether the Agent App task has been moved to the main screen by the user.
- * The system will discard the injections after they are out, so the switch is also handled by the "lockscreen".
+ * Device status: whether the home screen is inoperable (screen off or locked), and whether the Agent's App task has been moved to the home screen by the user.
+ * The system will discard the injected touches after the screen is turned off, so the screen is also treated as "lock screen" when the screen is turned off.
  */
 class DeviceStateWatcher(
     context: Context,
@@ -39,7 +39,7 @@ class DeviceStateWatcher(
     private val lock = LockState({ LockState.Reading(mainScreen.on, keyguard.isKeyguardLocked, keyguard.isDeviceLocked) }, scope)
     val locked: StateFlow<Boolean> = lock.locked
 
-    // The state itself is read from the system every time, not in the order of broadcasting
+    // Only broadcast is used as a signal "it's time to take another look". The status itself is read from the system every time and does not rely on broadcast order inference.
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             lock.refresh()
@@ -57,15 +57,15 @@ class DeviceStateWatcher(
         } else {
             appContext.registerReceiver(receiver, filter)
         }
-        lock.refresh() // Changes before and after registration
+        lock.refresh() // Changes between before and after registration
     }
 
-    /** Other display groups (the virtual screen of ULTRON-PRO, the side screen) were awake, and the main screen was destroyed without SCREEN_OFF, and the main screen was replaced by a change in its own state. */
+    /** If the main screen of other display groups (ULTRON-PRO's virtual screen and secondary screen) is turned off when awake, there is no SCREEN_OFF. You can make up for it by looking at the status changes of the main screen. */
     private val unwatchMain = mainScreen.watch { lock.refresh() }
 
     /**
-     * Poll the top task of the two screens: [taskId] is not at the top of the virtual screen but is at the top of the main screen, which means it was moved by the user.
-     * Each time you move, it is only once, and then it's moved back. This round is skipped when the query failed (shell is disconnected).
+     * Poll the top task of the two screens: [taskId] If it is not on the top of the virtual screen but on the top of the main screen, it means it has been moved by the user.
+     * Each "move" is only sent once, and it will be sent again after it is moved back. This round is skipped if the query fails (the shell is disconnected).
      */
     fun taskMovedAway(displayId: Int, taskId: Int): Flow<Unit> = flow {
         var away = false
@@ -100,20 +100,20 @@ class DeviceStateWatcher(
 
 /**
  * Whether the home screen is inoperable (screen off or locked). The broadcast comes and is read again; but when unlocking, the system sends USER_PRESENT first,
- * [android.app.KeyguardManager.isKeyguardLocked] will not change until the lock interface is actually back
- * There will be no radio broadcasts after that. So if anyone is watching this state and last read is "locked" (which is also one of the locks), they will be able to get a better picture of the situation
- * Reread [DeviceStateWatcher.POLL_MS] every time until unlocked. Also reread when the screen is off: SCREEN_ON / USER_PRESENT
- * The leak is on part ROM, and if nothing happens after the radio is out of the loop, the mission will be stopped forever "when you unlock your cell phone" (#638).
+ * [android.app.KeyguardManager.isKeyguardLocked] You have to wait until the lock screen interface really disappears. What you read at this moment is still "locked".
+ * There will be no further broadcasts. So as long as someone is looking at this status, and the last read was "locked" (turning off the screen is also a type of locked),
+ * Just reread every [DeviceStateWatcher.POLL_MS] until it is unlocked. Also reread when the screen is off: SCREEN_ON / USER_PRESENT
+ * It will be missed on some ROMs. If you just wait for the broadcast, no event will trigger rereading after the screen is turned on and unlocked, and the task will always stop at "Waiting for you to unlock the phone" (#638).
  * The polling criterion uses [Reading.locked] (= screen off or deviceLocked) instead of keyguardLocked: the lock screen interface on some ROMs
  * Exit before the device is unlocked (keyguardLocked has changed to false, deviceLocked is still true). If you only look at keyguardLocked, polling will stop in advance.
- * The mission was stuck in #590T1KT #627.
+ * The task is stuck at "Waiting for you to unlock the phone" (#590 / #627).
  */
 internal class LockState(private val read: () -> Reading, scope: CoroutineScope) {
     data class Reading(val interactive: Boolean, val keyguardLocked: Boolean, val deviceLocked: Boolean) {
         /**
          * Use [android.app.KeyguardManager.isDeviceLocked] to determine the lock screen (whether the device is really locked by PIN/pattern/password),
          * instead of [android.app.KeyguardManager.isKeyguardLocked]. The latter will still report true after some ROMs (such as HyperOS) are unlocked.
-         * The mission was stopped until you unlocked your cell phone (#590). The slide unlock (without proof) was not "locked" and the mission could slip itself.
+         * As a result, the task has been stuck at "Waiting for you to unlock the phone" (#590). Sliding to unlock (without credentials) does not count as "locking", and the task can slide open by itself.
          * [keyguardLocked] is still reserved and is only used to determine whether the lock screen interface is still exiting (whether to continue polling and rereading).
          */
         val locked get() = !interactive || deviceLocked
@@ -132,7 +132,7 @@ internal class LockState(private val read: () -> Reading, scope: CoroutineScope)
         scope.launch {
             _locked.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { watched ->
                 if (watched) {
-                    refresh() // Subscriptions are reread from the beginning, so do not allow the unsealed old value (leaked bright screen /) to live for an additional round of queries
+                    refresh() // Re-read once at the beginning of the subscription, and do not let the old values that have been stopped (missed screen lights/unlocks) live for one more polling cycle
                     while (watched) {
                         delay(DeviceStateWatcher.POLL_MS)
                         if (last.locked) refresh()

@@ -37,7 +37,7 @@ import com.wangzan101.ultronpro.ui.openInSystemBrowser
 import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-/** Settings › MCP Server › Guided Connection: Only present fields declared by default, Connection/Authorization/Confirmation Package/Success/Failure by [McpConnectorState]. */
+/** Settings › MCP Server › Booted Connection: Only fields with preset declarations are presented. Connect/authorize/acknowledge package/success/failure press [McpConnectorState]. */
 @Composable
 fun McpConnectScreen(
     connector: McpConnectorState,

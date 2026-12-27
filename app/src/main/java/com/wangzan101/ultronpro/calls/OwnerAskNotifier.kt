@@ -12,10 +12,10 @@ import com.wangzan101.ultronpro.task.TaskService
 import com.wangzan101.ultronpro.ui.MainActivity
 
 /**
- * Ask the host for instructions on the phone: Questions are registered in [questions] (write into the conversation to which this call belongs [conversationId]),
- * At the same time, send a notification with a direct reply (RemoteInput, standard API) in the request channel ([CallNotifications.OWNER_ASK_CHANNEL], high importance, will pop up).
- * The host replies in the session or in the notification, whichever comes first counts; the other side is immediately invalidated (the notification is removed).
- * The channel is closed: the question still enters the conversation (that line reminds you to open it), and the caller tells the other party to reply back; it is not sent even if there is no conversation.
+ * Call the owner for instructions: the problem is registered in [questions] (write into the session to which this call belongs [conversationId]),
+ * At the same time, a notification with a direct reply (RemoteInput, standard API) is sent to the request channel ([CallNotifications.OWNER_ASK_CHANNEL], high importance, will pop up).
+ * The owner replies in the session or in the notification, whichever comes first counts; the other side is immediately invalidated (the notification is removed).
+ * The channel is closed: the question still enters the conversation (the line reminds you to open it), and the caller tells the other party to reply back; it is not sent even if there is no conversation.
  */
 internal class OwnerAskNotifier(
     private val context: Context,
@@ -25,7 +25,7 @@ internal class OwnerAskNotifier(
     private var token: String? = null
 
     override fun ask(question: String, onReply: (String) -> Unit): OwnerReach {
-        // And then again, the old one is changed
+        // Asked again: replace the old one quietly (the line with the new question will be written into the conversation)
         token?.let {
             questions.cancel(it)
             dismiss(context)
@@ -43,7 +43,7 @@ internal class OwnerAskNotifier(
         return OwnerReach.Unreachable
     }
 
-    /** The call was closed: the questions that have not been answered were withdrawn, and the session was completed with a line "repeated" and the notification was withdrawn. */
+    /** End of the call: Questions that have not yet been answered will be removed. Add a line "Withdrawn" to the conversation and the notification will be removed as well. */
     override fun cancel() {
         val id = token ?: return
         token = null
@@ -56,10 +56,10 @@ internal class OwnerAskNotifier(
         const val EXTRA_TOKEN = "owner_ask_token"
         const val EXTRA_CONVERSATION = "owner_ask_conversation"
         const val ACTION_REPLY = "com.wangzan101.ultronpro.calls.OWNER_REPLY"
-        /** The notification number is also the request code of two PendingIntents; the foreground notification on background standby during the call is still there and cannot have the same number as it ([CallStandbyService]). */
+        /** The notification number is also the request code of two PendingIntents; the foreground notification on standby in the background during the call is still there and cannot have the same number as it ([CallStandbyService]). */
         internal const val NOTIFICATION_ID = 90_121
 
-        /** There is a reply in the notification: If it is correct, please give it to the person who asked the question; an empty reply will not count, and it will be sent again as it is for the owner to refill (the system is waiting for this notification to be updated, otherwise the reply box will keep spinning). */
+        /** There was a reply in the notice: If it is correct, please hand it over to the person who asked the question; empty replies will not count, and will be sent again as is for the owner to refill (the system is waiting for this notification to be updated, otherwise the reply box will keep spinning). */
         fun deliver(context: Context, questions: OwnerQuestions, token: String?, reply: String?, conversationId: String?) {
             if (token == null) return
             if (questions.answer(token, reply.orEmpty())) return
@@ -82,9 +82,9 @@ internal class OwnerAskNotifier(
                 .addRemoteInput(input)
                 .setAllowGeneratedReplies(false)
                 .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY)
-            // The screen is locked and the other one's still waiting on the phone
+            // You can reply directly even if the screen is locked, while the other party is still waiting on the phone.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) action.setAuthenticationRequired(false)
-            // Click: enter a session with a session of one ' s own (also return there) and enter a AI phone page without a session
+            // Click to open: If there is a conversation, go to the conversation (you can also reply there), if not, go to the AI phone page
             val open = if (conversationId != null) TaskService.openApp(context, conversationId)
             else PendingIntent.getActivity(context, NOTIFICATION_ID, Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

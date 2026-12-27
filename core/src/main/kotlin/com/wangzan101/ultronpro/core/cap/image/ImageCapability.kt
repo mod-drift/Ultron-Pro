@@ -8,7 +8,7 @@ import com.wangzan101.ultronpro.core.prompt.Prompts
 import com.wangzan101.ultronpro.core.tool.AgentTool
 import com.wangzan101.ultronpro.core.tool.ToolContext
 
-/** Picture capabilities: generate, modify pictures, and save photo albums. If the image model is not configured, the entire capability will not be installed, and the tools will not be sent to the model. */
+/** Image capabilities: generate, edit, and save to photo albums. If you don't configure the image model, the entire capability won't be installed, and the tools won't be provided to the model. */
 const val IMAGE = "image"
 
 internal class ImageCapability(
@@ -34,7 +34,7 @@ internal class ImageCapability(
         ctx[KEY] = this
     }
 
-    /** This task has generated the number of sheets that / is to generate; the tool is to be refused directly when the ceiling is exceeded without spending the services provider's money. */
+    /** Number of sheets generated or to be generated for this task; If the limit is exceeded, the tool directly refuses to spend the service provider's money. */
     @Synchronized fun reserve(count: Int): Boolean {
         if (count < 1 || used + count > maxPerTask) return false
         used += count

@@ -21,7 +21,7 @@ data class VendorField(
 )
 
 /**
- * A text service provider account and this voice account are the same Key: the address of the chat account is [host] (the path starts with [pathPrefix]),
+ * A text service provider account and this voice account have the same Key: the address of the chat account is [host] (the path starts with [pathPrefix]),
  * When the interface type is in [kinds], the voice model of this company is directly used by that account (see [ProviderVoiceOffers]).
  * [variant] is the corresponding service id in this voice account (vendors with regions rely on it to distinguish regions); null is the manufacturer id.
  */
@@ -60,10 +60,10 @@ data class VoiceVendor(
     val legacyIds: List<String> = emptyList(),
     /** The vendor's built-in models as they would be under [serviceId]; region-bound vendors derive the region from the id. */
     private val builtins: ((String) -> List<VoiceModel>)? = null,
-    /** The account address of the text service provider with the same key as this voice service; empty means there is no universal account on the text side. */
+    /** The account address of the text service provider with the same key as this voice; empty means there is no general account on the text side. */
     val chatAccounts: List<ChatAccountLink> = emptyList(),
 ) {
-    /** [provider] The home voice model that can be directly used by the Key of this chat account (hung under [serviceId]); if it does not match, it is empty. */
+    /** [provider] This chat account's Key can directly use the home voice model (hung under [serviceId]); if it does not match, it will be empty. */
     fun chatModels(provider: Provider, serviceId: String): List<VoiceModel> {
         val link = chatAccounts.firstOrNull { it.matches(provider) } ?: return emptyList()
         return models(link.variant ?: id).map { it.copy(serviceId = serviceId) }
@@ -103,7 +103,7 @@ object VoiceVendors {
     const val MIMO_BASE = "https://api.xiaomimimo.com/v1"
     const val MIMO_TTS = "mimo-v2.5-tts"
 
-    // Default model for preset and chat account generation ([ProviderVoiceOffers]), defined here only
+    // Default model shared by default and chat account derivation ([ProviderVoiceOffers]), only defined here
     const val OPENAI_STT = "gpt-transcribe"
     const val OPENAI_TTS = OpenAiCallProtocol.SPEECH_MODEL
     const val OPENAI_REALTIME = "gpt-realtime-2.1"
@@ -111,7 +111,7 @@ object VoiceVendors {
     val GEMINI_TTS = listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS")
 
     /** MiMo TTS built-in voices; `mimo_default` is Bingtang on the China cluster and Mia elsewhere. */
-    val MIMO_VOICES = listOf("mimo_default", "Sugar", "Molly", "Soda", "White Tunnel", "Mia", "Chloe", "Milo", "Dean")
+    val MIMO_VOICES = listOf("mimo_default", "\u51b0\u7cd6", "\u8309\u8389", "\u82cf\u6253", "\u767d\u6866", "Mia", "Chloe", "Milo", "Dean")
     const val MINIMAX_CN = "https://api.minimaxi.com/v1/t2a_v2"
     const val MINIMAX_INTL = "https://api.minimax.io/v1/t2a_v2"
     const val QWEN_TTS_BEIJING = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
@@ -153,7 +153,7 @@ object VoiceVendors {
     private fun volcModels(service: String) = listOf(
         stt(service, VoicePresets.VOLC_STT_MODEL, "Doubao Streaming ASR 2.0",
             SttBinding(SttProtocol.DoubaoStreaming, resourceId = DoubaoProtocol.DURATION)),
-        // Sound List Update with app (VolcVoices), not written in archive
+        // The sound list is updated with the app (VolcVoices) and is not written to the archive.
         tts(service, VOLC_TTS_RESOURCE, "Doubao TTS 2.0",
             TtsBinding(TtsProtocol.VolcSpeech, VOLC_TTS_ENDPOINT, region = VOLC_TTS_RESOURCE, voice = "zh_female_vv_uranus_bigtts")),
         tts(service, "seed-tts-1.0", "Doubao TTS 1.0",
@@ -181,11 +181,11 @@ object VoiceVendors {
             }
             VoicePresetPlan(owned(VoicePresets.VOLC_SERVICE, "Volcano Engine"), credentials, volcModels(VoicePresets.VOLC_SERVICE))
         },
-        // The resource for the soy bag synthesis is the model
+        // The resource ID of Doubao synthesis is the model ID. The hand-filled model must bring its own
         retarget = { m -> m.tts?.let { m.copy(tts = it.copy(region = m.id)) } ?: m },
         legacyIds = listOf("stt-doubao"),
         builtins = ::volcModels,
-        // The Key from the volcano ark and the Key from the soybag voice console are two sets that can't be borrowed
+        // The Key of Volcano Ark (text) and the Key of Doubao Voice Console are two sets and cannot be borrowed.
     )
 
     // ---- Alibaba Cloud Bailian ----
@@ -199,7 +199,7 @@ object VoiceVendors {
         TtsBinding(TtsProtocol.BailianQwenTts, if (region == BailianRegion.Singapore) QWEN_TTS_SINGAPORE else QWEN_TTS_BEIJING,
             voice = "Cherry"))
 
-    // Refinement Token Plan (subscribe package, sk-sp- Key): only one-time recognition and a volume of Key equal interface shape; flow recognition and synthesis interface differ and are not given
+    // Bailian Token Plan (subscription package, sk-sp-Key): only one-time recognition and volume-based Key have the same interface shape; streaming recognition and synthesis interfaces are different and will not be given
     private fun tokenPlanModels(service: String) = listOf(
         stt(service, TOKEN_PLAN_ASR, "Qwen-Audio ASR Flash", SttBinding(SttProtocol.BailianQwenAsr, TOKEN_PLAN_BASE)),
     )
@@ -228,7 +228,7 @@ object VoiceVendors {
                 else -> bailianModels(id, if (id.endsWith(REGION_SINGAPORE)) BailianRegion.Singapore else BailianRegion.Beijing, "")
             }
         },
-        // The text account of the DashScope Key, the same Token Plan, can be used for the voice of this family
+        // Text accounts of Tongyi Qianwen (pay-as-you-go DashScope Key) and Bailian Token Plan can use the same Key to use their voice services
         chatAccounts = listOf(
             ChatAccountLink("dashscope.aliyuncs.com", variant = "bailian:$REGION_BEIJING"),
             ChatAccountLink("dashscope-intl.aliyuncs.com", variant = "bailian:$REGION_SINGAPORE"),
@@ -286,7 +286,7 @@ object VoiceVendors {
             }
     }
 
-    // The system's voice is "model: name." The talking model that comes out of it is replaced by its own prefix
+    // The system timbre is written as "model:name", and the derived speech model is replaced with its own prefix
     private val siliconFlow = keyOnly("siliconflow", "SiliconFlow", VendorModelLists.siliconFlow(SILICONFLOW_BASE),
         chatAccounts = listOf(ChatAccountLink("api.siliconflow.cn")), retarget = { m ->
         m.tts?.takeIf { it.voices.all { v -> !v.startsWith("${m.id}:") } }?.let { b ->
@@ -302,7 +302,7 @@ object VoiceVendors {
         )
     }
 
-    // The Key of Coding Plan(/api/coding/…) only covers the programming package, not including voice
+    // The Key of Coding Plan (/api/coding/…) only covers the programming package and does not include voice
     private val zhipu = keyOnly("zhipu", "Zhipu", chatAccounts = listOf(ChatAccountLink("open.bigmodel.cn", pathPrefix = "/api/paas/"))) { s ->
         val voices = listOf("tongtong", "chuichui", "xiaochen", "jam", "kazi", "douji", "luodo")
         listOf(
@@ -320,7 +320,7 @@ object VoiceVendors {
             TtsBinding(TtsProtocol.OpenAiSpeech, GROQ_BASE, voice = voices.first(), voices = voices))
     }
 
-    // The synthesizing of the MiMo is to be read by chat/completions: in the assistant message, with base64 in the reply
+    // Xiaomi MiMo's synthesis chat/completions: the words to be read are placed in the assistant message, and the base64 wav is included in the reply.
     private val mimo = keyOnly("mimo", "Xiaomi MiMo", chatAccounts = listOf(ChatAccountLink("api.xiaomimimo.com"))) { s ->
         listOf(tts(s, MIMO_TTS, "MiMo V2.5 TTS",
             TtsBinding(TtsProtocol.ChatCompletionsAudio, MIMO_BASE, voice = MIMO_VOICES.first(), voices = MIMO_VOICES)))
@@ -406,7 +406,7 @@ object VoiceVendors {
         },
     )
 
-    // SecretId/SecretKey, Azure, ElevenLabs, Deepgram: Text Service does not have the same account number for Key, not declaring chatAccounts
+    // Tencent Cloud (SecretId/SecretKey), iFlytek, Azure, ElevenLabs, Deepgram: The text service provider does not have accounts with the same Key and does not declare chatAccounts
 
     /** Display order: domestic first, then global. */
     val all: List<VoiceVendor> = listOf(

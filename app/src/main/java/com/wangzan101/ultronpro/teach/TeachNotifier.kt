@@ -11,7 +11,7 @@ import com.wangzan101.ultronpro.R
 import com.wangzan101.ultronpro.i18n.tr
 import com.wangzan101.ultronpro.core.learn.teach.TeachPhase
 
-/** Persistent notification when collecting or pausing. Without this notification, it is not considered watching; if the process is gone, it will not be picked again by itself. */
+/** Resident notifications when collecting or pausing. Without this notice, it doesn't count as reading; Once the process is gone, it won't collect it on its own. */
 object TeachNotifier {
     const val PAUSE = "com.wangzan101.ultronpro.teach.PAUSE"
     const val RESUME = "com.wangzan101.ultronpro.teach.RESUME"
@@ -20,7 +20,7 @@ object TeachNotifier {
     private const val CHANNEL = "teach"
     private const val ID = 7
 
-    /** Notifications are just additional reminders. Failure (e.g. no notification permission) does not affect collection; collection relies on [TeachChip]. */
+    /** Notifications are just additional reminders. Failure (e.g., lack of notification permissions) does not affect collection; Collection depends on [TeachChip]. */
     fun tryShow(context: Context, phase: TeachPhase) {
         runCatching { show(context, phase) }
     }

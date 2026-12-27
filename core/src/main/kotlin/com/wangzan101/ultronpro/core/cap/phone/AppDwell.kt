@@ -9,11 +9,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
- * Press [AppPacing] to pause in the App during a task: write down each action to change the screen ([after]), and make up for the insufficient time before the next one ([before]).
- * [tempo] gives this App the actual rhythm by package name ([AppTempo]; "Fast" App doesn't remember and wait), which [capped] says limits the speed of the App view (screen count, upper limit).
- * When [idle] is given, the scope allows this time, and the caller hands over the screen port (the next action is not based on the position on the screen), stay and gently scroll a few times according to its arrangement ([ScreenPort.idleScroll]).
- * App that limits browsing speed. In this task, the screen change reaches the upper limit. [before] No longer wait, throw [PageLimitReached] (the same result as the web page page_limit);
- * If the user interrupts during the stay ([waitOrSteer]), [DwellInterrupted] is thrown: the caller does not perform this action, and the part that is not stopped will be made up next time.
+ * In a task, press [AppPacing] in the app to pause: record each screen change action ([after]), and make up for the time left before the next one ([before]).
+ * [tempo] Give the actual pace of the app based on the package name ([AppTempo]; "Fast" apps are neither remembered nor equal), [capped] which apps limit browsing speed (screen count, cap).
+ * When [idle], this time the range is allowed, and the caller has submitted the screen port (the next action does not follow the position on the screen), the dweller gently rolls a few times according to its arrangement ([ScreenPort.idleScroll]).
+ * Apps that limit browsing speed in this task have reached the limit for screen switching, [before] no longer waiting, toss [PageLimitReached] (same result as webpage page_limit);
+ * During the pause, the user interrupts ([waitOrSteer]), throws [DwellInterrupted]: the caller does not perform this action, and the incomplete pause will be made up next time.
  */
 internal class AppDwell(
     private val pacing: AppPacing,
@@ -23,10 +23,10 @@ internal class AppDwell(
     private val clock: () -> Long = System::currentTimeMillis,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    /** How long did it stop, and rolled a few times during the stay. */
+    /** How long did it pause? During the pause, it gently rolled a few times. */
     class Dwelt(val waitMs: Long, val idleScrolls: Int)
 
-    /** The screen is not exactly where the model is. */
+    /** After a brief scroll in the pause, call it (the position of the screen in the model's hand is no longer accurate). */
     var onIdleScroll: () -> Unit = {}
 
     private val tempos = HashMap<String?, AppTempo>()
@@ -34,7 +34,7 @@ internal class AppDwell(
 
     val paced: Boolean get() = pacing.paced
 
-    /** Completed an action to change the screen in [app]: [newScreen] changed to a new screen, [counts] counts the number of screens entered (see [AppPacing.noteAction]). */
+    /** After completing a screen modification action in [[app]: [newScreen] switched to a new screen, and [counts] counts as screens counted (see [AppPacing.noteAction]). */
     fun after(app: String?, newScreen: Boolean, counts: Boolean = newScreen) {
         if (!paced) return
         val t = tempoOf(app)
@@ -43,8 +43,8 @@ internal class AppDwell(
     }
 
     /**
-     * Before making the next action to change the screen in [app]: make up for it if it has not stopped enough. [textChars] is the number of words on this screen at the moment (press the new screen to add the reading time).
-     * "Fast" App does not range and does not look at the ceiling. [gate] first looks at the ceiling of the number of screens, and then throws it. [port] gives the time-suspending a few strokes.
+     * Before making the next screen change in [app]: if not enough, make up for it. [textChars] is the number of characters on this screen at this moment (the time it takes to add to the new screen).
+     * "Fast" apps neither wait nor check limits. [gate] first check the screen limit, then discard [PageLimitReached]. [port] When you give it to Shizheng, you can gently roll a few times.
      */
     suspend fun before(app: String?, textChars: Int, gate: Boolean, port: ScreenPort? = null): Dwelt {
         if (!paced) return Dwelt(0, 0)
@@ -60,20 +60,20 @@ internal class AppDwell(
         return Dwelt(wait, scrolls)
     }
 
-    /** The user answered: The number of screens for each App is recalculated. */
+    /** User replied: The number of screens for each app is recalculated. */
     fun userAnswered() = pacing.userAnswered()
 
-    /** When the external action in [app] is completed; when [done] (done), this App no longer sets an upper limit on the number of screens. */
+    /** Completing the outward action in [app]; [done] (Once completed), the app no longer has a screen limit. */
     fun outwardEnd(app: String, done: Boolean) {
         if (done) pacing.outwardDone(app)
     }
 
-    /** Stop [ms] milliseconds; it will not stop after the user interrupts, throw [DwellInterrupted]. */
+    /** Stop [ms] milliseconds; Once the user interrupts, it will not stop and will be tossed [DwellInterrupted]. */
     private suspend fun pause(ms: Long) {
         waitOrSteer { sleep(ms) } ?: throw DwellInterrupted()
     }
 
-    /** Pause [wait] milliseconds, during which time press [plan] and scroll lightly a few times; if the port says it is not convenient to scroll (pop-up box, input method, focus) at this time, it will stop scrolling, and it is still enough. Go back and roll a few times. */
+    /** Pause [wait] milliseconds, then press [plan] to gently roll a few times in between; The port said it's not convenient to scroll (pop-ups, input methods, focus), so it stopped scrolling and still stopped as usual. Went back and rolled a few times. */
     private suspend fun idleWait(port: ScreenPort, plan: IdleScroll, wait: Long): Int {
         val start = clock()
         var done = 0

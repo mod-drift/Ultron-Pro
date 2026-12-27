@@ -47,9 +47,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * "Letting AI use ULTRON-PRO": other AIs use ULTRON-PRO via MCP. The road is by default remote connection (Tailscale), USB, Wi-Fi, and self-built gateways are collected in "other connections"
- * One page at a time (see ConnectAiPages): The home page says whether it can be connected and what the address is; the connected AI, connecting a new AI, and other connection methods are each on one page.
- * Here, the status of McpRuntime is read as a page snapshot and the button is connected back to McpRuntime. Even the method and authentication are not changed. Refresh is still only on this page, once every two seconds.
+ * "Let AI use ULTRON-PRO": Other AIs using ULTRON-PRO through MCP. The default is remote connection (Tailscale), while USB, Wi-Fi, and custom gateways are categorized under "Other Connection Methods."
+ * One page per floor (see ConnectAiPages): The homepage says whether it can be connected and what the address is; Connected AI, new AI, and other connection methods each move forward.
+ * Here, the state of McpRuntime is read as a page snapshot, the button is reconnected to McpRuntime, and even the method and authentication are not changed. Refresh is still only on this page, every two seconds.
  */
 @Composable
 fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((String) -> Unit)? = null) {
@@ -58,7 +58,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
     val conversationStore = remember { (context.applicationContext as com.wangzan101.ultronpro.UltronProApp).conversations }
     var conversations by remember { mutableStateOf<List<com.wangzan101.ultronpro.chat.ConversationSummary>>(emptyList()) }
     LaunchedEffect(Unit) {
-        // Other AI conversations: new ones come in when it's on the page
+        // Conversations from other AIs: when this page is open, new ones will also come in
         while (true) {
             conversations = withContext(Dispatchers.IO) {
                 runCatching { externalConversations(conversationStore.list(includeArchived = true)) }.getOrDefault(conversations)
@@ -79,13 +79,13 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
     val remoteOn = remember(tailscaleConfig, relayConfig) { runtime.remoteOn }
     val state by runtime.state.collectAsState()
     var addresses by remember { mutableStateOf<List<String>>(emptyList()) }
-    // Copy the token brought out next time: copy the connection description, request header, configuration, command line token and write it down (one for each AI), and then replace it with a new one.
+    // Next time copying the token you brought out: copy connection description, request header, configuration, command line token, note it down (one AI token), then replace it with a new one to keep ready
     var token by remember { mutableStateOf(runtime.tokenClients.newToken()) }
     fun issue(source: String) { val t = token; token = runtime.tokenClients.newToken(); scope.launch(Dispatchers.IO) { runtime.issueToken(t, source) } }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var editingPort by remember { mutableStateOf(false) }
-    // Clicked "Loging in Tailscale" and is still waiting to log on the site: Opens the browser for users as soon as the site arrives
+    // Click "Log in to Tailscale" and still wait for the login URL: once the URL arrives, it opens the browser for the user
     var openLogin by rememberSaveable { mutableStateOf(false) }
     var stack by rememberSaveable { mutableStateOf(listOf(ConnectPage.Home.name)) }
     val page = ConnectPage.valueOf(stack.last())
@@ -120,8 +120,8 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
         relayPaired = relayConfig.paired, relayEnabled = relayConfig.enabled, relayState = relayState,
         publicBase = publicBase, clients = clients, tokenClients = tokenClients, code = code, conversations = conversations.size,
         conversationList = conversations, selected = selected)
-    // The "Send it in the conversation" paragraph was given once: the token was given to it, not to let it go halfway back.
-    // Even this public address (with other phone lines on the computer); when you do not open the remote token to Wi-Fi / for private VPN
+    // The "send it in conversation" section explains giving it all at once: the token must be given anyway, not to be asked halfway through the chain.
+    // When remotely ready, specify the public network address of the device (if the computer is plugged into another phone, don't use a data cable); When remote is not enabled, the token is used for Wi-Fi / private VPN
     val t = token
     val hint = when {
         ui0.remoteReady && publicBase != null -> " " + stringResource(R.string.mcp_cli_remote_hint, publicBase, t)
@@ -161,7 +161,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
     if (editingPort) PortDialog(current = ui.port, onPick = { runtime.setPort(it); editingPort = false }, onDismiss = { editingPort = false })
 }
 
-/** One page: title, return, and content of this page. The self-built gateway page requires McpRuntime, which is given by [gateway]. */
+/** Page 1: title, returns, and the content of this page. The custom gateway page requires McpRuntime, provided by [gateway]. */
 @Composable
 internal fun ConnectAiPage(page: ConnectPage, ui: ConnectAiUi, actions: ConnectActions, busy: Boolean = false,
     onBack: () -> Unit, gateway: @Composable () -> Unit = {}) {
@@ -180,7 +180,7 @@ internal fun ConnectAiPage(page: ConnectPage, ui: ConnectAiUi, actions: ConnectA
     }
 }
 
-/** Editing of the listening port: The default is 8765 as a shortcut item, and other ports are filled in the input box (1024–65535). */
+/** Editing the listening port: default is 8765 as one shortcut, other ports are entered in the input box (1024–65535). */
 @Composable
 private fun PortDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     var custom by remember { mutableStateOf(if (current != McpSettings.DEFAULT_PORT) current.toString() else "") }

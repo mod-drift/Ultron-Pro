@@ -31,18 +31,18 @@ internal object MiniAppGroup {
     val tools: List<AgentTool> = listOf(MiniAppOpen, MiniAppQuery, MiniAppRun, MiniAppUndo, MiniAppSave)
 }
 
-/** When reading a file in a package, a maximum of so many tokens are given, and any excess tokens are truncated and explained. */
+/** When reading a file inside a package, the maximum number of tokens is given; truncate and specify if exceeded. */
 private const val FILE_MAX_TOKENS = 8_000
-/** ForUltronPro intercepts so many words in the opening index and list (Design Draft §10.2). */
+/** In the opening index and list, forUltronPro captures so many words (Design Draft §10.2). */
 private const val FOR_ULTRONPRO_CHARS = 60
 
 private const val ID_DESC = "Mini app id, e.g. ledger-3f9a (from miniapp_open without id)."
 
-/** List all, read business cards, read a file; entry, expand this group after calling. */
+/** List everything, read business cards, read a file; Entry, then call and expand this group. */
 internal object MiniAppOpen : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppOpen
-    override val label = "Open small applications"
+    override val label = "Open the mini app"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -89,8 +89,8 @@ internal object MiniAppOpen : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = (o["id"] as? JsonPrimitive)?.content
 
     /**
-     * One row for a small application: id · name · forUltronPro (truncated) · number of rows in each table.
-     * The imported tag written by others, the name and forUltronPro are moved below and marked as untrustworthy (Design Draft §4).
+     * A small application, one line: id · Name · forUltronPro (truncated)· Each indicates the number of rows.
+     * Labels written by others as imported, and the name and forUltronPro are moved below with an untrusted label (Design Draft §4).
      */
     private fun line(app: IndexApp): String {
         val forUltronPro = app.forUltronPro.takeIf { it.isNotBlank() }?.let { if (it.length > FOR_ULTRONPRO_CHARS) it.takeWhole(FOR_ULTRONPRO_CHARS) + "…" else it }
@@ -100,11 +100,11 @@ internal object MiniAppOpen : AgentTool {
             Untrusted.wrap(listOfNotNull(app.name, forUltronPro).joinToString(" · "), "miniapp:${app.id}")
     }
 
-    /** For a small application written by others, the original text of its business card and file will be marked as untrustworthy; its original text will be given as it is. */
+    /** For small apps written by others, their business cards and original documents are marked as untrusted; Give it to me as it is. */
     private fun foreign(cap: MiniAppCapability, id: String, text: String): String =
         if (cap.foreign(id)) Untrusted.wrap(text, "miniapp:$id") else text
 
-    /** When exceeding [FILE_MAX_TOKENS], cut off the previous section that can be accommodated (without splitting the proxy pair). */
+    /** When exceeding [FILE_MAX_TOKENS], cut the previous section that can be placed (do not split the proxy pair). */
     private fun clip(text: String): String {
         val tokens = TokenEstimate.of(text)
         if (tokens <= FILE_MAX_TOKENS) return text
@@ -115,11 +115,11 @@ internal object MiniAppOpen : AgentTool {
     }
 }
 
-/** Runs the declared query/aggregate action, or a read-only SQL; the result is an untrusted compact table. */
+/** Run a declaration query/aggregate action, or a read-only SQL message; The result is an unreliable compact form. */
 internal object MiniAppQuery : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppQuery
-    override val label = "Check out the apps"
+    override val label = "Check for small apps"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -153,11 +153,11 @@ internal object MiniAppQuery : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = (o["id"] as? JsonPrimitive)?.content
 }
 
-/** Run a declared action; return the undo number if written. */
+/** Run a statement action; Written return undo number. */
 internal object MiniAppRun : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppRun
-    override val label = "Use a small app"
+    override val label = "Use small apps"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -185,11 +185,11 @@ internal object MiniAppRun : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = target(o)
 }
 
-/** Cancel a batch according to the cancellation number; the cancellation itself is also a batch. */
+/** Revoke a batch according to the cancellation number; The revocation itself is also a batch. */
 internal object MiniAppUndo : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppUndo
-    override val label = "Undo changes in small applications"
+    override val label = "Undo changes in the mini app"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -213,11 +213,11 @@ internal object MiniAppUndo : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? = target(o)
 }
 
-/** Create a new small application, or save a new version of the existing one (Design Draft §11); the data source is not provided in Run. */
+/** Create a new mini-app, or save a new version of an existing one (Design Draft §11); The data source is not provided in the Run. */
 internal object MiniAppSave : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppSave
-    override val label = "Save small applications"
+    override val label = "Save the app"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -240,7 +240,7 @@ internal object MiniAppSave : AgentTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val cap = ctx[MiniAppCapability.KEY]!!
-        // §11.3: confirmDestructive counts only when the preservation of the data to be deleted is denied and the user has responded; not on the list without asking, and as such
+        // Design Draft §11.3: confirmDestructive only counts when the data to be deleted is rejected and the user has responded afterward; Not counting those who brought without asking, they refused as usual
         val claimed = a.bool("confirmDestructive", false)
         val agreed = claimed && cap.lossAgreed()
         val req = SaveRequest(
@@ -254,7 +254,7 @@ internal object MiniAppSave : AgentTool {
             conversationId = cap.spec.threadId,
         )
         val r = cap.port.save(req)
-        // The result is a ultronpro_miniapp_save shared with MCP; only this is a memory of what's going on in this mission
+        // The result looks shared with the MCP ultronpro_miniapp_save ([MiniAppResults.save]); Here, I will only record the events from this mission
         val result = ToolExecution(MiniAppResults.save(r, cap.port, claimed))
         return when (r) {
             is SaveOutcome.Saved -> result.committing().also {
@@ -269,31 +269,31 @@ internal object MiniAppSave : AgentTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? =
         target(o) ?: (r.content["id"] as? JsonPrimitive)?.content
 
-    /** Each item of files is read according to [FileChange]; if the wrong field name or type is written, the number is specified. */
+    /** Each item in files is read as [FileChange]; When the field name or type is incorrect, the item is called by the dot. */
     private fun fileChanges(arr: JsonArray): List<FileChange> = arr.mapIndexed { i, e ->
         try {
             MiniAppJson.decodeFromJsonElement(FileChange.serializer(), e)
         } catch (x: IllegalArgumentException) {
-            // SerializationException is also IllegalArgumentException
+            // SerializationException is also an IllegalArgumentException
             throw ArgError("files", "item $i: " + (x.message?.lineSequence()?.first() ?: "cannot be read"))
         }
     }
 }
 
-// ---- Shared by several tools ----
+// ---- Multiple tools shared ----
 
-/** The data source Run only recognizes its own small application. */
+/** The data source Run only recognizes its own small app. */
 private fun outOfScope(cap: MiniAppCapability, id: String): ToolExecution? =
     cap.spec.miniappScope?.takeIf { it != id }?.let { scope ->
         fail("miniapp_out_of_scope", Feedback.format("miniapp.out_of_scope", "scope" to scope, "id" to id))
     }
 
-/** The appearance of the writing and query results to the model (the same appearance as MCP, see [MiniAppResults]). */
-/** Changes are finalized only when they are recorded or revoked into a batch ([ActionResult.Wrote]); reading, rejection, and suspension do not count. */
+/** The results of writing and querying the model look (identical to MCP, see [MiniAppResults]). */
+/** Only when a batch is added or reverted ([ActionResult.Wrote]) is the change considered final; Reading, rejection, and suspension do not count. */
 private fun outcome(cap: MiniAppCapability, id: String, r: ActionResult): ToolExecution =
     ToolExecution(MiniAppResults.outcome(id, r, { cap.nameOf(id) }, untrusted(id)), committed = r is ActionResult.Wrote)
 
-/** Compact form, including untrusted flags with provenance. */
+/** Compact forms, untrusted labels for bag in-and-out. */
 private fun rows(id: String, r: ActionResult.Rows): ToolExecution = ToolExecution(MiniAppResults.rows(r, null, untrusted(id)))
 
 private fun untrusted(id: String): (String) -> String = { Untrusted.wrap(it, "miniapp:$id") }

@@ -16,11 +16,11 @@ import com.wangzan101.ultronpro.settings.DecisionSettings
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Connect the prepared lines of the character phone to the model of this phone. */
+/** Connect the prepared lines for the character phone to the model of the phone. */
 internal object PersonaCalls {
     /**
-     * Planner for standard calls with outgoing tasks: Use the thinking model of the phone to write lines (the gears are the same as those of the phone), and use the decision-making service to select sentences.
-     * If the decision-making service is not configured or the thinking model cannot be built, it will be null, and the call will be processed as usual.
+     * A planner for standard calls with outgoing tasks: writing lines using the phone's thinking model (the gears are the same as the phone), and sentence selection using the decision-making service.
+     * If the decision service is not configured or the thinking model cannot be built, it will be null, and the call will be processed as usual.
      */
     fun planner(context: Context, cfg: CallPersonaConfig, brief: CallTaskBrief): CallPlanner? {
         val app = context.applicationContext

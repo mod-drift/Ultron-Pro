@@ -20,7 +20,7 @@ internal class Back(f: ScreenFamily) : ScreenTool(f, "back") {
     override val verb = Verb.Back
     override val batchable = true
     override val routable = f.routable
-    override val label = "Back"
+    override val label = "Return"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val reportsEffect = true
@@ -30,12 +30,12 @@ internal class Back(f: ScreenFamily) : ScreenTool(f, "back") {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.action(ctx.screen.back())
 }
 
-/** Keys (Enter and Confirm keys may be submitted, but they must be pressed to determine whether they are irreversible). */
+/** Press the key (Enter or confirm may be submitted; if you hit the target, it will be considered irreversible). */
 internal class PressKey(f: ScreenFamily) : ScreenTool(f, "press_key") {
     override val verb = Verb.PressKey
     override val batchable = true
     override val routable = f.routable
-    override val label = "Button"
+    override val label = "Press the key"
     override val risk = Risk.External
     override val gateTarget = GateTarget.Key
     override val showsScreenAfter = true

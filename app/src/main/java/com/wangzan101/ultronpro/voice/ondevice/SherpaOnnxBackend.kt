@@ -14,9 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * sherpa-onnx offline recognizer (`OfflineRecognizer`, AAR with APK, only with arm64-v8a).
- * The `family` in the list determines which model configuration is configured, and the file is filled in the configuration according to `role`; then add a model that is supported by sherpa-onnx,
- * Add a branch each in [FAMILIES] and [modelConfig].
+ * sherpa-onnx offline recognizer (`OfflineRecognizer`, AAR shipped with APK, only arm64-v8a).
+ * `family` in the list determines which model configuration to configure, and the file fills in the configuration according to `role`; then select a model that is supported by sherpa-onnx,
+ * Add a branch each to [FAMILIES] and [modelConfig].
  */
 class SherpaOnnxBackend : OnDeviceSttBackend {
     override val id = ID
@@ -32,7 +32,7 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
             throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "voice pack ${pack.entry.id} is missing ${it.name}")
         }
         val config = OfflineRecognizerConfig(featConfig = FeatureConfig(sampleRate = Wav.RATE, featureDim = 80), modelConfig = model)
-        // Return empty finger (require throw IllegalArgumentException) when the original side cannot get the model, and hand it to OnDeviceEngines for file damage
+        // When the native side cannot get the model, it only returns a null pointer (require throws an IllegalArgumentException), which is handed over to OnDeviceEngines and recorded as file damage.
         val bias = pack.entry.files.firstOrNull { it.vocabBias != null }
         val script = bias?.let { Script(File(pack.dir, it.name), it.vocabBias!!, pack.file("tokens")) }
         return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family, script)
@@ -105,7 +105,7 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
         private const val DOLPHIN = "dolphin"
         private val FAMILIES = setOf(SENSE_VOICE, WHISPER, DOLPHIN)
 
-        /** According to family, fill in the files in the package (by role) into the model configuration; leave the language blank first (automatic), and then specify it each time it is recognized. */
+        /** Press family to fill in the files in the package (by role) into the model configuration; leave the language blank (automatic) first, and then specify it each time it is recognized. */
         internal fun modelConfig(pack: InstalledVoicePack, options: EngineOptions): OfflineModelConfig {
             fun path(role: String) = pack.file(role).path
             val m = OfflineModelConfig(tokens = path("tokens"), numThreads = options.threads)

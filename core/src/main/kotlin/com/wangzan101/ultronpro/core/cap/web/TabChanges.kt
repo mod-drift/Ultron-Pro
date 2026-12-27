@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.core.cap.web
 
 /**
- * Before and after a web page action, if there is any change in the label of this task (the page opens a new window, the page closes itself, the old label is closed to make room for it), write a prompt to the model.
- * The web tool only works on the current label: if the current label has been changed and the model does not know it, it will think that there is no response after clicking it, or it will continue on the wrong page.
+ * Before and after a webpage action, what changes occur in the tags of this task (the page opens a new window, the page closes itself, or the old tag is closed to make space), written as a prompt for the model.
+ * Web tools only affect the current tag: if the current tag is changed and the model doesn't know, it will think clicking it didn't respond or will continue on the wrong page.
  */
 object TabChanges {
-    /** [actedOn] is the tag where this action is located; [reason] gives the reason for the closed tag (see tag pool). No changes is null. */
+    /** [actedOn] is the tag for this action; [reason] Give the reason for the tag being closed (see tag pool). No change to null. */
     fun describe(before: List<TabInfo>, after: List<TabInfo>, actedOn: String, reason: (String) -> String?): String? {
         val was = before.mapTo(HashSet()) { it.tabId }
         val now = after.associateBy { it.tabId }

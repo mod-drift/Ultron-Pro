@@ -16,14 +16,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Reminder dialogue: When the user clicks on the reminder, ULTRON-PRO writes the selected notifications as his own message and puts them in (see how to write the message)
- * [com.wangzan101.ultronpro.core.proactive.NoticeTalk]; How to recognize and treat that round [NoticeTurn]).
+ * Reminder Dialogue: When users open reminders, ULTRON-PRO writes the selected notifications as their own messages (see how to write messages).
+ * [com.wangzan101.ultronpro.core.proactive.NoticeTalk]; How to recognize and treat that round depends on [NoticeTurn]).
  *
- * - One per day: Open it again on the same day and write it in the same conversation; after one day or the conversation is deleted by the user, open a new one.
- *   "Today is which" is written in [ProactivePrefs.hintTalk] (only talking to id and days).
- * - Write it down as "the conversation of the user at the moment": the card that is hanging the window goes on, the user goes back to the card and the mission runs in this conversation;
- * When you return to ULTRON-PRO, you will see the same dialogue, so you can continue talking.
- * - The title and text of the notification are not written until this moment (the conversation file is not encrypted like other conversations): reminders that have not been clicked will not be written.
+ * - One per day: Open it again on the same day and write it in the same conversation; After a day, or if the conversation is deleted by a user, a new one is created.
+ *   "Which one is today" is recorded in [ProactivePrefs.hintTalk] (only the conversation ID and day).
+ * - After writing, set it to 'the conversation the user is currently in' in: the floating window card picks up the message, the user replies in the card, and the task runs within that conversation;
+ *   Back in ULTRON-PRO, you see the same conversation, which can continue.
+ * - The notification title and body are only finalized at this moment (conversation file, like other conversations, unencrypted): don't write reminders if you haven't clicked them.
  */
 class NoticeTalks(
     private val store: ConversationStore,
@@ -33,20 +33,20 @@ class NoticeTalks(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /**
-     * The message to be written and the title to be used when opening a new conversation. [shown] is the number of messages actually listed (the first few of the messages handed to it):
-     *Only these are marked as viewed. A message that cannot be listed cannot be counted as viewed - the user has not seen them, but the number of reminders has been reset to zero, and they can no longer be seen.
+     * The message you want to write, and the title you use when starting a new conversation. [shown] is the number of messages actually listed (the first few of the ones handed to it):
+     * Only these few items are marked as viewed. If a message can't be listed, you can't count it as a view—if the user doesn't see it, the reminder number is zero, and you won't see it again.
      */
     class Draft(val message: String, val title: String, val shown: Int)
 
     private val lock = Mutex()
 
     /**
-     * Users have called: handing over to [draft] the unreadable items (new ones before) into today's reminder dialogue, which are recorded as being written.
-     * Return the id of that conversation. [draft] For null (nothing to write): write nothing and return the reminder dialogue that exists today (nothing is null).
+     * The user clicked on the reminder: sent the few messages from [board] that haven't been viewed yet (new ones first) to [draft] to write a message, and put it in today's reminder conversation. These messages are marked as viewed.
+     * Returns the ID of that conversation. [draft] Gives null (nothing to write): Writes nothing, returns a reminder dialog that exists today (none is null).
      *
-     * Only do one at a time: click twice, click both entries at the same time, the latter one will have to wait until the previous one is finished and will be recorded as seen, so the same items will not be written twice.
-     * Only those items listed in the message will be recorded as viewed ([Draft.shown]; new ones during the writing process, and messages that cannot be listed will not be counted - click again to continue listing).
-     * Write the dialogue file on [io]; if it cannot be written, it will be thrown as usual, and those few items will not be counted as read.
+     * Only do one at a time: tap twice, click both entrances simultaneously, and wait for the previous one to finish writing and count as viewing, so you won't write the same items twice.
+     * Only count the items listed in the message as viewed ([Draft.shown]; New arrivals during writing or messages that can't be listed don't count—click again to continue listing).
+     * Write the conversation file on [io]; If you can't write it, just throw it out as usual; those few points don't count as being read.
      */
     suspend fun open(board: NoticeHints, nowMs: Long, draft: (List<NoticeHint>) -> Draft?): String? = lock.withLock {
         val fresh = board.state.value.list.filter { !it.seen }
@@ -57,20 +57,20 @@ class NoticeTalks(
         }.also { board.markSeen(fresh.take(shown)) }
     }
 
-    /** Today’s reminder dialogue; those that have not been opened, were already yesterday, or have been deleted are null. */
+    /** Today's reminder conversation; If it's never opened, it's already yesterday, or deleted is null. */
     @Synchronized fun today(nowMs: Long): String? =
         prefs.hintTalk?.takeIf { (id, day) -> day == dayOf(nowMs) && store.turns(id).isNotEmpty() }?.first
 
     /**
-     * Write [message] as a reminder of a round of ULTRON-PRO in the conversation (if there is no user), and set this conversation as the current conversation; [title] is only used when opening a new conversation.
-     * Returns the conversation id. If it cannot be written, it will be thrown as usual, and it is decided by the caller (those reminders are not counted as seen).
+     * Write [message] as a round of ULTRON-PRO in the reminder dialog (if there is no user), and set this conversation as the current conversation; [title] Only used when starting a new conversation.
+     * Returns the conversation ID. If you can't write it, just throw it out as usual, up to the caller (those reminders aren't considered viewed).
      */
     @Synchronized fun post(message: String, title: String, nowMs: Long): String {
         val existing = today(nowMs)
         val id = existing ?: store.newConversation()
         store.append(id, Turn("", message, "succeeded", runId = NoticeTurn.RUN_PREFIX + newId()))
         if (existing == null) {
-            // If you don't have a user in the first round, you can't get a title
+            // If there are no users in the first round, you can't create a title (automatic naming only looks at conversations without a turn): write your own
             store.setTitle(id, title)
             prefs.hintTalk = id to dayOf(nowMs)
         }

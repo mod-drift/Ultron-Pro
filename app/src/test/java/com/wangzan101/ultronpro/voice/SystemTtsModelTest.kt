@@ -331,7 +331,7 @@ class SystemTtsModelTest {
     }
 
     @Test
-    fun `an engine that dies mid-synthesis times out, deletes the temp wav and is released`() = runTest {
+    fun `an engine that dies mid-synthesis times out deletes the temp wav and is released`() = runTest {
         val engine = FakeEngine().apply { neverComplete = true }
 
         val error = runCatching { model(engine).synthesize(TtsRequest("hello")) }.exceptionOrNull()

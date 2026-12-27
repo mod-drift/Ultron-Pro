@@ -65,7 +65,7 @@ data class CallRecord(
     val audioReport: CallAudioReport? = null,
     val summary: CallSummary? = null,
     val summaryStatus: SummaryStatus = SummaryStatus.NOT_REQUESTED,
-    /** The call audio was interrupted midway (bridging failed), see [CallAudioConflicts.oneWay]. */
+    /** The call audio was cut off midway (bridging failed), see [CallAudioConflicts.oneWay]. */
     val audioFailed: Boolean = false,
     /** The code and parameters of the ending, the interface takes the current language according to it; there is no old record, only Chinese [result]. */
     val resultText: CallText? = null,
@@ -192,7 +192,7 @@ internal class CallHistory(private val storage: Storage, internal val recordings
     suspend fun delete(id: String): Result =
         edit(id, onSaved = { recordings?.delete(id) }) { records -> records.filterNot { it.id == id } }
 
-    /** Only delete the recording of this call and keep the call history. */
+    /** Only the recording of this call will be deleted and the call history will remain. */
     suspend fun deleteRecording(id: String) = withContext(Dispatchers.IO) { recordings?.delete(id) }
 
     // Explicit clearing can also remove an unreadable encrypted history.

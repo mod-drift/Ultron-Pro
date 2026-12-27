@@ -3,17 +3,17 @@ package com.wangzan101.ultronpro.core.remote
 import com.wangzan101.ultronpro.core.agent.TaskState
 
 /**
- * Read-only entry to be used by the web console. Separate from [RemoteTasks]: the task entry only recognizes tasks handed over by the computer.
- * What you see here are the conversations and running tasks on the phone, which are read from the existing conversation storage and task center on the App side without saving a new copy.
+ * The read-only entry point to use for the web console. Separate from [RemoteTasks]: task entry only recognizes tasks submitted by the computer,
+ * What you see here are conversations and ongoing tasks on the phone, which the app reads from the existing conversation storage and task center, without saving a separate copy.
  */
 interface RemoteCompanion {
-    /** The most recent conversations are listed first; conversations without content are not listed. */
+    /** Recent conversations come first; Dialogues without content are not listed. */
     fun conversations(limit: Int): List<RemoteConversation>
 
-    /** The turn of a dialogue; returns null if the dialogue does not exist. If [from] is less than 0, take the last segment. */
+    /** A round of dialogue; Dialogue does not exist, returns null. [from] takes the last paragraph when less than 0. */
     fun conversation(id: String, from: Int, limit: Int): RemoteConversationPage?
 
-    /** Tasks currently running, queued, or waiting for the user, including those initiated on the mobile phone. */
+    /** At this moment, users are running, queuing, or other tasks, including those initiated on the phone. */
     fun running(): List<RemoteRunning>
 
     companion object {
@@ -21,10 +21,10 @@ interface RemoteCompanion {
         const val MAX_LIST = 50
         const val DEFAULT_PAGE = 8
         const val MAX_PAGE = 10
-        /** The turn-out page of from is used to indicate "take the last paragraph". */
+        /** In a turn pagination, the from represents 'to take the last paragraph.' */
         const val TAIL = -1
-        // One page can have up to 10 rounds, and the total upper limit of each round is about 35 KB (estimated based on CJK of 3 bytes/UTF-16 unit),
-        // The entire page is left in the relay monolith of 1K2KT; the cut-off field is marked by truncated.
+        // Up to 10 rounds per page, with a total limit of about 35 KB per round (estimated CJK for 3 bytes/UTF-16 cell),
+        // The entire page remains within 1 MiB per relay frame; Truncated fields are marked by truncated.
         const val MAX_USER_TEXT = 2_000
         const val MAX_OUTCOME = 4_000
         const val MAX_NOTE = 500
@@ -53,7 +53,7 @@ data class RemoteConversationPage(
     val turns: List<RemoteTurn>,
 )
 
-/** One round of dialogue; overly long fields are truncated and marked [truncated]. */
+/** A round of dialogue; Extra-long fields are truncated and marked [truncated]. */
 data class RemoteTurn(
     val index: Int,
     val userText: String,
@@ -65,7 +65,7 @@ data class RemoteTurn(
     val truncated: Boolean = false,
 )
 
-/** A running task, the status follows [RemoteStatus]. */
+/** A task in progress, with status continuing from [RemoteStatus]. */
 data class RemoteRunning(
     val conversationId: String,
     val goal: String,
@@ -79,7 +79,7 @@ data class RemoteRunning(
     val truncated: Boolean = false,
 )
 
-/** Keep the surrogate pair when truncating the text (emoji will not be cut into half), and add an ellipsis at the end if it is cut. */
+/** When truncating text, hold the proxy pair (emojis won't be cut in half); if you truncate it, add an ellipsis at the end. */
 object RemoteText {
     data class Clipped(val text: String, val truncated: Boolean)
 
@@ -92,8 +92,8 @@ object RemoteText {
 }
 
 /**
- * Convert the task status on the mobile phone to the console. Pure function, placed in core:App, only provides the conversation number, target and current status.
- * How to read the status and how much to truncate are all in one place. The Web client and other clients in the future will not have different opinions.
+ * Translate the task status on your phone into the console version. Pure functions, placed in core:App, only provide the conversation number, target, and current state,
+ * How to read the state and how much to truncate is limited to this point; the web side and future clients won't have their own interpretations.
  */
 object RemoteRunningView {
     fun of(conversationId: String, goal: String, state: TaskState, runId: String? = null): RemoteRunning {

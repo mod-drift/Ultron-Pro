@@ -19,7 +19,7 @@ data class VoicePackFile(
 @Serializable
 data class VoicePackLicense(val name: String, val file: String, val attribution: String)
 
-/** A downloadable offline voice recognition package. [backend] + [family] determines which recognition engine loads it. */
+/** A downloadable offline speech recognition package. [backend] + [family] determines which recognition engine loads it. */
 @Serializable
 data class VoicePackEntry(
     val id: String,
@@ -39,16 +39,16 @@ data class VoicePackEntry(
 
 /**
  * The voice package list that comes with the APK (`assets/voice-models/catalog.json`). Only the engines and model families recognized by the current version are left.
- * The extra packages and fields in the new version of the list will not affect parsing.
+ * The additional packages and fields in the new version of the list will not affect parsing.
  */
 class VoicePackCatalog(val release: String, val packs: List<VoicePackEntry>) {
 
     fun entry(id: String): VoicePackEntry? = packs.firstOrNull { it.id == id }
 
-    /** Address on the posting page: The files in Release are stored in the "package KK1KT file name". Download first. */
+    /** Address on the release page: Files in Release are stored in tiles according to "package id--file name". Download here first. */
     fun releaseUrl(entry: VoicePackEntry, file: VoicePackFile): String = release + entry.id + "--" + file.name
 
-    /** Upstream original address: The file is used when it is taken with its absolute address, otherwise the package is upstream with the file name. Release returns here when it is unavailable. */
+    /** Upstream original address: Use it when the file has its own absolute address, otherwise it is the upstream directory of the package plus the file name. Release Return here if you can't get it. */
     fun upstreamUrl(entry: VoicePackEntry, file: VoicePackFile): String = file.url ?: (entry.upstream + file.name)
 
     @Serializable
@@ -61,9 +61,9 @@ class VoicePackCatalog(val release: String, val packs: List<VoicePackEntry>) {
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * Parse list; [supported] Determine whether a certain engine/model family can currently run, and packages that cannot run are not listed.
+         * Parse list; [supported] Determines whether a certain engine/model family can currently run, and packages that cannot run are not listed.
          * When the package id or a file name is not a safe single-segment name ([isSafeName]), the package will not be listed: the id and file name will be spelled directly.
-         * Installation directory and download, import and write path; only hide this package, other packages can be used as usual.
+         * The installation directory and the path for downloading and importing; only this one package is hidden, other packages can be used as usual.
          * The manifest is sent together with the APK. If the structure version does not match, it is a packaging error and [IllegalStateException] will be thrown directly.
          */
         fun parse(json: String, supported: (backend: String, family: String) -> Boolean): VoicePackCatalog {

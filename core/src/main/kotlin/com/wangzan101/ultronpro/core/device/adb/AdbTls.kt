@@ -12,14 +12,14 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509ExtendedTrustManager
 
-/** TLS export key (RFC 8446 §7.5). The JDK does not have a public interface, it is provided by the platform: `SSLSockets.exportKeyingMaterial` on Android. */
+/** TLS export key (RFC 8446 §7.5). The JDK does not have a public interface; it is provided by the platform: on Android it is `SSLSockets.exportKeyingMaterial`. */
 fun interface KeyingMaterialExporter {
     fun export(socket: SSLSocket, label: String, length: Int): ByteArray
 }
 
 /**
- * adb: Both parties present their own signed certificates and unread the certificate chain.
- * The identity is bound by SPAKE2 to the export key when pairing; the connection is made by the device compared to the public key in our certificate. Only the address of the machine is attached.
+ * TLS 1.3 used by adb: Both sides present self-signed certificates and do not verify the booklink with each other.
+ * During pairing, the identity is bound by SPAKE2 to the export key; When connecting, the device compares the public key in our certificate. Only connect to the local machine's own address.
  */
 class AdbTls(
     val identity: AdbIdentity,
@@ -32,7 +32,7 @@ class AdbTls(
         ctx
     }
 
-    /** Creates a new TCP connection and completes the TLS handshake using the [target] checked by the caller; does not re-resolve the hostname. */
+    /** Create a new TCP connection and complete the TLS handshake using the caller's verified [target]; Do not reresolve hostname. */
     fun connect(target: InetSocketAddress, timeoutMs: Int): SSLSocket {
         val plain = Socket()
         try {
@@ -46,7 +46,7 @@ class AdbTls(
         return wrap(plain, target, client = true)
     }
 
-    /** Perform TLS handshake on existing connection; [client] = false is only used for fake servers in tests. */
+    /** Perform a TLS handshake on an existing connection; [client] = false is only used for fake servers in tests. */
     fun wrap(plain: Socket, target: InetSocketAddress, client: Boolean): SSLSocket {
         val host = target.address?.hostAddress ?: throw IllegalArgumentException("ADB address must be resolved")
         val s = context.socketFactory.createSocket(plain, host, target.port, true) as SSLSocket

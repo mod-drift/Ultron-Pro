@@ -13,21 +13,21 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Check the latest version from one source.[source] It's a mirror prefix.(Empty string means straight chain GitHub),The full request address is `source + Official address`。
+ * Look up the latest version from a source. [source] is the mirror prefix (an empty string indicates direct connection to GitHub), and the full request address is 'source + official address'.
  *
- * Ask GitHub API first (the most complete information, with update description, size and summary); if the image does not support the API, return to the release page:
- * Get the latest tag from the jump or page of `/releases/latest`, and then read the APK file name and SHA-256 from `/releases/expanded_assets/<tag>`.
- * If both methods fail, even if the source is not found, use [UpdateChecker] to change the next source.
+ * First, ask about the GitHub API (the most comprehensive information, including update notes, size, and summary); If the image does not support the API, it will be reverted to the release page:
+ * Get the latest tag from the `/releases/latest` redirects or pages, then reads the APK filename and SHA-256 from `/releases/expanded_assets/<tag>`.
+ * If neither of these points works, even if this source isn't found, replace it with [UpdateChecker] and the next source.
  *
- * The request uses the asynchronous interface of OkHttp, and the response body remains cancelable during reading.
+ * Requests use OkHttp's asynchronous interface, and the response body remains cancelable during read.
  */
 internal object UpdateProbe {
     private const val MAX_METADATA_BYTES = 2L * 1024 * 1024
 
-    /** The latest version link in the release page. The `releases/tag/' + ...` spliced ​​out in the script will not match. */
+    /** The latest version link on the release page. The `releases/tag/' + ...` concatenated in the script will not match. */
     private val TAG = Regex("""releases/tag/([A-Za-z0-9._+-]+)""")
 
-    /** The APK file name in the attachment line; only the file name is taken, and the download address is based on the official warehouse. */
+    /** APK file name in the attachment line; Only select the file name, and the download link must be unified according to the official repository. */
     private val APK = Regex("""releases/download/[^"'\s<>]+?/([^"'/\s<>]+\.apk)""", RegexOption.IGNORE_CASE)
 
     private val DIGEST = Regex("""sha256:[0-9a-fA-F]{64}""")
@@ -61,8 +61,8 @@ internal object UpdateProbe {
                 null
             }?.let { return it }
         }
-        // API has given a clear response (for example, restricted flow 403): GitHub is a go, this time it's not found, not a single page.
-        // The mirrored 403 is usually just "not acting API" and is also on a trial release page.
+        // When connecting directly, the API already gave a clear response (for example, traffic limit 403): GitHub works, but this time I just couldn't find it, so I won't try to open the webpage again.
+        // Mirrored 403s usually only "do not proxy the API" and still try publishing pages.
         if (source.isEmpty() && apiFailure is HttpFailure) return null
 
         val base = releasesUrl.trimEnd('/')
@@ -88,7 +88,7 @@ internal object UpdateProbe {
 
     private val testClient by lazy { UpdateChecker.defaultClient() }
 
-    /** For "test mirror": whole test time and re-use the client. */
+    /** For "test images": the entire test is timed out and the client is reused. */
     // ULTRON-PRO release endpoints are provided by UltronProLinks for compatibility with existing update flows.
     suspend fun test(
         prefix: String,
@@ -107,8 +107,8 @@ internal object UpdateProbe {
     }
 
     /**
-     * Latest tag: Some images jump to `/releases/latest` as is, with the tag in `Location`;
-     * Some mirrors can be followed to the end by themselves, return to the release page of 200, and then search from the page. Recognize both.
+     * Latest tag: Some images redirect `/releases/latest` as-is, and `Location` already have tags;
+     * Some mirrors follow it to the end, return to the 200 posting page, and then search within the page. Recognize both.
      */
     private suspend fun latestTag(client: OkHttpClient, url: String, userAgent: String): String? {
         val noRedirect = client.newBuilder().followRedirects(false).build()
@@ -134,7 +134,7 @@ internal object UpdateProbe {
         }
     }
 
-    /** Known lengths can be rejected in advance, and the actual read limit also covers the chunked and decompressed response. */
+    /** Given length, you can reject in advance, and the actual read limit covers the response after chunking and decompression. */
     private fun Response.readMetadata(): String {
         val metadata = body ?: throw IOException("empty body")
         if (metadata.contentLength() > MAX_METADATA_BYTES || metadata.source().request(MAX_METADATA_BYTES + 1)) {
@@ -164,8 +164,8 @@ internal object UpdateProbe {
         }
 
     /**
-     * Read an attachment to each row of APK: from the GitHub attachment list page, with download paths and `sha256:...` in the row.
-     * If the structure of the web page changes, return to the full text to find the file name (there is no summary at this time, and the signature will still be verified before installation).
+     * Reading the APK from GitHub's attachment list webpage: one attachment per line, with download path and `sha256:...` inside the row.
+     * If the webpage structure changes, return to the full text to find the file name (no summary at this point, but the signature will still be checked before installation).
      */
     private fun parseAssets(html: String, tag: String, base: String): List<Releases.ReleaseAsset> {
         val byName = LinkedHashMap<String, String?>()

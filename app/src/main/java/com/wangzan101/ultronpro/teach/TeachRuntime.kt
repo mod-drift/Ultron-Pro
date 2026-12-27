@@ -46,20 +46,20 @@ enum class TeachNotice { Busy, NoAccessibility, NeedGoal, SecretGoal, DraftFaile
 data class TeachUi(
     val session: TeachSession? = null,
     val notice: TeachNotice? = null,
-    /** The words that have not yet been sent in the input box are only pre-filled and will not be started by themselves. */
+    /** Words not yet sent in the input box are only prefilled and will not start automatically. */
     val hint: String? = null,
-    /** Skills organized and waiting for users to accept them. */
+    /** Organize and wait for users to accept skills. */
     val draft: PersonalSkill? = null,
-    /** Manual steps that are collapsed and not written into skills are only used for summary page instructions. */
+    /** Manual steps that were folded or not included in the skill were only used for summary page explanations. */
     val folded: List<String> = emptyList(),
-    /** There is no model configured this time, and the skills are organized by local rules. */
+    /** This time, no model was configured; skills were organized according to local rules. */
     val basic: Boolean = false,
     val acceptedName: String? = null,
 )
 
 /**
- * Demonstration session. Only [TeachPhase.Recording] will receive events.
- * When the process starts up, if it was stopped at collecting or paused last time, it will be changed to stopped and the collection will not continue.
+ * Demonstration session. Only [TeachPhase.Recording] will accept events.
+ * When starting a process, if it stopped at collection or paused last time, it will be changed to stopped and no further mining will resume.
  */
 class TeachRuntime(
     private val app: Context,
@@ -70,7 +70,7 @@ class TeachRuntime(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = Any()
     private var session: TeachSession? = null
-    /** The time being sorted out; it will be invalidated when the user discards or starts a new demonstration, and late results are not allowed to be written again. */
+    /** The time I was organizing them; If a user discards or starts a new demo, it becomes void; late results cannot be rewritten. */
     private var work: Job? = null
     private var draft: PersonalSkill? = null
     private var folded: List<String> = emptyList()
@@ -152,7 +152,7 @@ class TeachRuntime(
             files.save(session!!)
             publish(null)
         }
-        // The tip is only prefilled: the target is already in place. Don't take it to the next entrance
+        // Prompt for prefill only: This time's goal has already started, don't use it to guess the next entrance
         _ui.value = _ui.value.copy(hint = null)
         TeachNotifier.tryShow(app, TeachPhase.Recording)
         (app.applicationContext as? UltronProApp)?.capsule?.yieldToTeaching()
@@ -186,7 +186,7 @@ class TeachRuntime(
         return null
     }
 
-    /** Finished: Enter the sorting process immediately, no need for the user to click Generate again. */
+    /** Done: Immediately start organizing, no need for users to click generate. */
     fun end() {
         chip.hide()
         val snapshot = synchronized(lock) {
@@ -202,7 +202,7 @@ class TeachRuntime(
         launchWork(snapshot)
     }
 
-    /** After the sorting fails or no operation is seen, sort it again. */
+    /** If cleaning fails or you don't see the operation, try again. */
     fun retry() {
         val snapshot = synchronized(lock) {
             val cur = session ?: return
@@ -216,7 +216,7 @@ class TeachRuntime(
         launchWork(snapshot)
     }
 
-    /** The user accepts the summary after reading it: the skill is enabled (for trial) only at this time. */
+    /** After reading the summary, users accept it: only then will the skill be activated (trial). */
     fun accept(): TeachNotice? {
         val cur = synchronized(lock) { session } ?: return null
         val id = cur.draftId ?: return fail(TeachNotice.DraftFailed)
@@ -250,7 +250,7 @@ class TeachRuntime(
         if (rejected != null) skills().reject(rejected)
     }
 
-    /** Draft rejected, deleted, or accepted: the track is no longer needed. */
+    /** Drafts rejected, deleted, or accepted: Trajectories are no longer needed. */
     fun forget(skill: PersonalSkill) {
         val traceId = synchronized(lock) { session?.id ?: files.load()?.id } ?: return
         if (!TeachSkill.retiresTrace(skill, traceId)) return
@@ -294,13 +294,13 @@ class TeachRuntime(
         if (outcome == TeachSummary.Outcome.Failed) failDraft(snapshot, TeachNotice.DraftFailed)
     }
 
-    /** This is still not the demonstration: the user has discarded or started a new one, and the late sorting results cannot be written again. */
+    /** Is this still the case: the user has already abandoned or started a new one, and the late cleaning result cannot be written again. */
     private fun isCurrent(snapshot: TeachSession): Boolean = synchronized(lock) {
         val cur = session
         cur?.id == snapshot.id && cur.phase == TeachPhase.Drafting
     }
 
-    /** The draft has been written last time and the session has not had time to be placed: just make up for the session and do not write it again. */
+    /** The draft was completed last time, but the session was not completed in time: only the session was supplemented, never written again. */
     private fun adoptDraft(snapshot: TeachSession, route: TeachRoute, draftId: String, result: TeachDraft.Result) {
         synchronized(lock) {
             val cur = session ?: return
@@ -310,8 +310,8 @@ class TeachRuntime(
     }
 
     /**
-     * Write to be confirmed, and record the draft number into the session. The check and write disks are in the same lock, and the discard side also takes this lock:
-     * No one on either side can get in the middle, and no unclaimed draft will appear after the user discards it.
+     * Write it to be confirmed and record the draft number in the session. Check and write the disk in the same lock; discard the other side and also use this lock as well:
+     * Neither side can step in the middle; after users discard it, no unclaimed draft will appear.
      */
     private fun commitDraft(snapshot: TeachSession, route: TeachRoute, draftId: String, result: TeachDraft.Result): Boolean =
         synchronized(lock) {
@@ -336,7 +336,7 @@ class TeachRuntime(
         publish(null)
     }
 
-    /** Organize once. The last run was invalidated before it was finished (the user clicked Reorganize again), and only the last run was recognized. */
+    /** Organize once. The last time was voided before finishing (the user clicked reorganize again), and only the last time was recognized. */
     private fun launchWork(snapshot: TeachSession) {
         work?.cancel()
         work = scope.launch {
@@ -350,7 +350,7 @@ class TeachRuntime(
         }
     }
 
-    /** The draft has been saved and the session has not had time to be placed: retrieve it according to the track number and do not generate it repeatedly. */
+    /** Draft already saved but session not yet executed: retrieved by trajectory number, no duplicate generation. */
     private suspend fun restoreDraft(snapshot: TeachSession) {
         val found = try {
             withContext(Dispatchers.IO) {
@@ -391,7 +391,7 @@ class TeachRuntime(
             val cur = session
             if (cur?.id != snapshot.id || cur.phase != TeachPhase.Drafting) return
             session = cur.copy(phase = TeachPhase.Reviewing, updatedAt = System.currentTimeMillis())
-            // The failure of writing the disk also brings out the page "Unable to write a draft, can re-enter" and can't be thrown back and take the process away
+            // Even if the disk fails, you must provide the page that "failed to draft and can be redone," and cannot throw it back to take the process away
             runCatching { files.save(session!!) }
             publish(notice)
         }
@@ -423,7 +423,7 @@ class TeachRuntime(
 
     private fun interrupt() = loseWatch()
 
-    /** The floating layer or barrier is gone: stop collecting and leave the reason. No more records. */
+    /** Floating or barrier-free gone: stop collecting and leave the cause. No more recording. */
     private fun loseWatch() {
         chip.hide()
         val stopped = synchronized(lock) {

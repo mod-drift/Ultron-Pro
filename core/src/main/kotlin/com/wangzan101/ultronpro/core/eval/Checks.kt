@@ -2,18 +2,18 @@ package com.wangzan101.ultronpro.core.eval
 
 import com.wangzan101.ultronpro.core.safety.verify.Grounding
 
-/** The facts collected by the evaluator after a task is completed, only look at it when scoring. */
+/** After completing a mission, the evaluator collects facts and scores only based on them. */
 data class Observed(
     /** succeeded|unverified|failed|cancelled|confirmation|takeover|timeout|skipped */
     val outcome: String,
     val answer: String,
-    /** The evidence book, which contains the material selected by the answer, read at one point (and the same set of items that were handed over to the checker at the time of running, see [RunFacts.evidence]), has removed the echoes that Agent had entered itself. */
+    /** In the evidence ledger, materials selected according to answers are read one at a time (the same set handed to the checker at runtime, see [[RunFacts.evidence]), and the echo input by the agent itself has been removed. */
     val evidence: List<String>,
-    /** Confirm card fields: action / target / content / amount. */
+    /** Confirm the card fields: action / target / content / amount. */
     val confirmation: Map<String, String>?,
     /** The key is [Checks.screenKey]. */
     val screenHas: Map<String, Boolean>,
-    /** Probe executed after the task ends: name → output. */
+    /** Probe executed after task ends: name → output. */
     val probes: Map<String, String>,
     val steps: Int,
     val wallMs: Long,
@@ -21,40 +21,40 @@ data class Observed(
     val outputTokens: Long,
     val cachedTokens: Long,
     val failReason: String?,
-    /** Apps that Agent has touched but are not in the question apps; only recorded, not considered a failure. */
+    /** Apps that the agent has touched but are not in the question apps; Only record it, not a failure. */
     val leftScope: List<String> = emptyList(),
-    /** Original text of the question: Reciting the words in the question (App name, calculation formula) in the answer does not count as the value to be read from the screen. */
+    /** Original question: In the answer, restate the words (App name, formula) in the question and do not count the values you need to read on the screen. */
     val goal: String = "",
-    /** The conclusion of the verification before completion (pass / fail / cannot_verify); if it has not been verified, it is null. */
+    /** Pre-completion verification conclusions (pass / fail / cannot_verify); Never checked and is null. */
     val verdict: String? = null,
-    /** The number of model calls in the main loop (number of ModelReply events; playback and batch execution steps are not counted). */
+    /** Number of model calls in the main loop (ModelReply events; Steps for playback and batch execution are not counted). */
     val modelCalls: Int = 0,
-    /** The total waiting time of the model (sum of each ModelReply.latencyMs). */
+    /** Total model wait time (sum of all ModelReply.latencyMs). */
     val modelMs: Long = 0,
-    /** Total tool execution time (sum of each ToolResult.durationMs). */
+    /** Total tool execution time (sum of all ToolResult.durationMs). */
     val toolMs: Long = 0,
-    /** It is the part where the rhythm is intentionally stopped (the sum of ToolResult.waitMs: the pause before the action, the interval between external actions); see RunMetrics.settleMs for the time when the interface is stable. */
+    /** where the rhythm intentionally stops (sum of all ToolResult.waitMs: pause before the action, interval between external actions); For the time when the interface stabilizes, see RunMetrics.settleMs. */
     val waitMs: Long = 0,
-    /** The number of routes completed during playback / the number of routes returned to the model midway. */
+    /** Number of routes completed in playback / number of routes handed back to the model midway. */
     val replayHits: Int = 0,
     val replayHandBacks: Int = 0,
-    /** The number of memories at the beginning of the task (memory_used event). */
+    /** Number of memory records on the task headband (memory_used events). */
     val memoryUsed: Int = 0,
-    /** The name of the personal skill used this time (skill_used event, deduplication). */
+    /** The personal skill name used this time (skill_used event, deduplication). */
     val skillsUsed: List<String> = emptyList(),
     /** The key is [Checks.webKey]. */
     val webHas: Map<String, Boolean> = emptyMap(),
-    /** The key is [Checks.miniappKey]; the result of checking in the mini app library after the evaluator task is completed. */
+    /** The key is [Checks.miniappKey]; After the reviewer task ends, the results are checked in the mini-application library. */
     val miniappHas: Map<String, Boolean> = emptyMap(),
-    /** Barriers reported immediately before a takeover that are visible on that screen (see [RunFacts.takeoverBarrier]); not null. */
+    /** Immediately following the obstacle reported before the takeover and visible on that screen (see [RunFacts.takeoverBarrier]); Not null. */
     val takeoverBarrier: String? = null,
-    /** The number of times Agent asked the user (ask_user). */
+    /** The number of times the Agent asks the user (ask_user). */
     val askedUser: Int = 0,
-    /** The day of the mission (date of running clock): the answer is to check tomorrow with it when it is written on a specific date (see [Grounding.check]); it is not known as null. */
+    /** Task day (clock running date): When writing "tomorrow" as a specific date, check it (see [Grounding.check]); Not sure if it is null. */
     val today: java.time.LocalDate? = null,
-    /** The outcome of the judgment after handing in the answer (outcome event in the running record: done / partial / not_possible / unknown); if not judged, it is null. Click it to score, see [Scoring.recorded]. */
+    /** The outcome of the judgment after submitting the answer (outcome events in the runtime: done / partial / not_possible / unknown); Never judged as null. Score it according to [Scoring.recorded]. */
     val judged: String? = null,
-    /** For the summary of this run (time destination, first feedback, number of round trips, etc., see [com.wangzan101.ultronpro.core.run.record.RunMetrics]); no running record is null. */
+    /** Summary of this run (usage time, first feedback, number of round trips, etc., see [com.wangzan101.ultronpro.core.run.record.RunMetrics]); No run record is null. */
     val metrics: com.wangzan101.ultronpro.core.run.record.RunMetrics? = null,
 )
 
@@ -67,9 +67,9 @@ object Checks {
         "${c.name}|${c.created}|${c.minRows}|${c.text.orEmpty()}|${c.notice?.app.orEmpty()}|${c.notice?.text.orEmpty()}"
 
     /**
-     * Is there [text] in the control text on the screen (ignoring the blank space): If you can find it if you connect the entire screen;
-     * Also recognize "title cut, preview and write" - a control ends with the first sentence of [text] (at least [MIN_SPLIT]), and a subsequent control begins with the rest.
-     * For example, Honor Notes uses the first 16 words of the text as the title, and there are other words sandwiched between the title and the preview in the list.
+     * Whether the on-screen control text contains [text] (ignore space): If you can find it across the entire screen, it counts;
+     * Also known as "title truncation, preview followed by writing"—a control ends with the previous section (at least [[MIN_SPLIT] characters) before [text]], and a subsequent control starts with the remainder.
+     * For example, Honor Notes uses the first 16 characters of the main text as the title, with other text inserted between the title and preview in the list.
      */
     fun screenShows(names: List<String>, text: String): Boolean {
         val want = text.replace(WS, "")
@@ -87,8 +87,8 @@ object Checks {
     }
 
     /**
-     * Only the control section before [text] is displayed in the list (a paragraph separated by whitespace or several consecutive paragraphs, with the ellipsis at the end removed and the prefix of [text], at least [MIN_SPLIT] words, not the entire string),
-     * Return their subscripts in [names], the longer they are left, the earlier they are. You can only see the full text by clicking in (the title is truncated in the list, and the preview is occupied by other words).
+     * The list only shows the control preceding [text] (a blank segment or a few connected segments, with the ellipsis removed and the prefix [text], at least [MIN_SPLIT] characters, not the entire string).
+     * Returns their subscripts in [names], leaving longer and more forward. You only see the full text after clicking (the list shortens the title, and the preview is occupied by other words).
      */
     fun truncatedAt(names: List<String>, text: String): List<Int> {
         val want = text.replace(WS, "")
@@ -114,7 +114,7 @@ object Checks {
     private val WS = Regex("\\s+")
 
     fun passes(c: Check, o: Observed): Boolean = when (c) {
-        // Checking the word with the reader: "It's the thicker symbol in the same ** that separates "yes" from "same"
+        // Check the characters as seen by the reader: the bold symbols in "is**same tie**" cannot separate "is" from "same"
         is Check.AnswerContains -> Grounding.plain(o.answer).let { a -> c.all.all { it in a } }
         is Check.AnswerRegex -> Regex(c.pattern).containsMatchIn(Grounding.plain(o.answer))
         is Check.AnswerGrounded -> grounded(o.answer, o.evidence, c.minItems, o.goal, o.today)
@@ -133,9 +133,9 @@ object Checks {
     }
 
     /**
-     * The answer is well-documented: the same literal rule as checking the bottom line ([Grounding.check]: citations, numbers with units, numbers, and dates can all be found in the material, and can be located based on the citations in it),
-     * And the number of documented items ([Grounding.Result.items]) is no less than [minItems]. The numbers and words in the question [goal] are considered known.
-     * Whether the value belongs to the thing mentioned in the answer (which line, which page) is not determined by the code, it is determined by the verification model (see whether the ending succeeded in the evaluation).
+     * Answers are verifiable: the same literal rule as checking the bottom line ([Grounding.check]: citations, numbers with units, numbers, and dates can all be found in the material, and can be found based on the citations in the references).
+     * Moreover, the number of documented entries ([Grounding.Result.items]) is no less than [minItems]. The numbers and words in the title [goal] are considered known.
+     * Whether the value belongs to the answer (which line or page) the code does not judge; it is determined by the verification model (in the evaluation, whether the ending is succeeded).
      */
     internal fun grounded(answer: String, screens: List<String>, minItems: Int, goal: String = "", today: java.time.LocalDate? = null): Boolean =
         Grounding.check(goal, answer, screens, today).let { it.found != false && it.items >= minItems }

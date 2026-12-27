@@ -12,24 +12,24 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The ending of executing the entrance in one action. */
+/** One action completes the execution entrance. */
 sealed interface ActionOutcome {
-    /** Guard conclusion before execution. */
+    /** Guard conclusions before execution. */
     val before: List<GuardVerdict>
 
     /**
-     * Not implemented. [code]:guard_stopped / confirmation_required / confirmation_mismatch / confirmation_declined /
+     * No execution was taken. [code]:guard_stopped / confirmation_required / confirmation_mismatch / confirmation_declined /
      * approval_unavailable / target_unresolved / own_app。
-     * [content] is the result handed over to the caller this time (script sub-steps and model steps are returned according to it; batch and playback are explained by [code]).
+     * [content] is the result passed to the caller (script substep, model step by step; Batch and playback are described as [code].
      */
     data class Refused(
         val code: String, val content: JsonObject, override val before: List<GuardVerdict>, val hit: Irreversible? = null,
     ) : ActionOutcome
 
     /**
-     * Implemented. [exec] is the end result (a single-step model may have been replaced by a single user or verification returned); [after] is the post-implementation guard conclusion
-     * (The sub-step conclusions of the page script are ranked first); [content] is the content handed to the model and recorded in the running record.
-     * [shotId], [picture]: [Frames.Caller] is the picture left to the caller; [seen] is the screen read after the action when recording the route anchor point (not read as null).
+     * It was carried out. [exec] is the final result (the model step may have been replaced by waiting for the user or the result was returned by verification); [after] is the guardian's conclusion after execution
+     * (The substep conclusion of the page script is placed first); [content] is the content handed to the model and also recorded in the runtime.
+     * [shotId], [[picture]]: The image left for the caller when [Frames.Caller] is used; [seen] is the screen read after the action when recording route anchor points (not read as null).
      */
     data class Ran(
         val exec: ToolExecution, override val before: List<GuardVerdict>, val after: List<GuardVerdict>, val content: JsonObject,
@@ -42,14 +42,14 @@ sealed interface ActionOutcome {
     data class Cancelled(override val before: List<GuardVerdict>) : ActionOutcome
 }
 
-/** The result of this call to the caller: if it is executed, it is the execution result, if it is not executed, it is a rejection statement. */
+/** This call results for the caller: executing is the execution result; failure is a rejection explanation. */
 fun ActionOutcome.execution(): ToolExecution = when (this) {
     is ActionOutcome.Ran -> exec
     is ActionOutcome.Refused -> ToolExecution(content)
     is ActionOutcome.Cancelled -> ToolExecution(buildJsonObject { put("ok", false); put("error", "cancelled"); put("executed", false) })
 }
 
-/** Instructions given to the caller when stopped, written as the source says. */
+/** The explanation handed to the caller when stopped, written according to the source. */
 internal object Refusals {
     const val SINGLE_USE = "One approval lets through only the next matching action, and that action uses it up whether it succeeds or not."
     const val OWN_APP = "own_app"
@@ -57,7 +57,7 @@ internal object Refusals {
         "with item as the product (variant, quantity), amount as the amount due shown on screen, and address as the delivery address."
 
     fun content(code: String, style: RefusalStyle, before: List<GuardVerdict>, hit: Irreversible?, reason: String?): JsonObject = when (style) {
-        // The model is closed when the guard calls it off. No instructions
+        // The task ends when the model is stopped by a guard in a single step, so no explanation is needed
         RefusalStyle.Model -> if (code == "approval_unavailable") notRun(code,
             "This step spends money (or cannot be done for a task started from here), and this run cannot collect the user's approval: " +
                 "payments are approved only on the phone. The action was not run. Do not retry it in this run; " +
@@ -83,7 +83,7 @@ internal object Refusals {
         RefusalStyle.Code -> notRun(code, code)
     }
 
-    /** The step that requires user consent (not on the screen, the tool states that it requires: dialing, reset and clear), but no one was asked when running this time. */
+    /** The step required for user consent (not on the screen, the tool states it asks: dial-up, reset and clear), but this time it ran but couldn't ask the user. */
     fun unavailable(): JsonObject = buildJsonObject {
         put("ok", false); put("error", "approval_unavailable"); put("message", Feedback["approval.unavailable"])
         put("executed", false); put("recoverable", false); put("counts_as_failure", false)

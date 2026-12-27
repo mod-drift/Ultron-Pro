@@ -14,11 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The records of the mobile phone operation capabilities and the results of the previous automatic recovery.
+ * Records of the "phone operation" abilities, as well as the results of the last automatic recovery on startup. The startup broadcast and settings page are viewed in the same process.
  *
- * Each of the two boolean values: the original key (e.g. `accessibility`) is "valid" and has the same meaning as before (previously only true was written after the successful command);
- * `<Keys>_declined` Remember "User turn off" with your own hand. The old version only has the previous key:It says, false I can't tell if it hasn't moved or turned off.,
- * Always treat it as untouched - if the new key does not exist, it has not been turned off, so there is no need to perform additional migrations when upgrading. These items will be opened by default when the connection is available.
+ * Two boolean values for each term: the original key (e.g., `accessibility`) is marked as "Effective," with the same meaning as before (previously only written true after a successful command);
+ * '<Key>_declined' Record "User turned off by hand." The old version only had the previous key: if it says false, it can't tell if it hasn't been moved or turned off,
+ * Treat it as untouched—if the new key doesn't exist, it means it hasn't been disabled, so upgrading doesn't require migration. These items will be enabled by default when the connection is available.
  */
 class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentStore {
     private val _consent = MutableStateFlow(read())
@@ -28,15 +28,15 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
     val lastRestore: StateFlow<RestoreOutcome?> = _lastRestore.asStateFlow()
 
     private val _lastA11yLoss = MutableStateFlow(readLoss())
-    /** The last time ULTRON-PRO was started it was found that the accessibility service was removed or not bound (for diagnostic information). */
+    /** The last time ULTRON-PRO started, accessibility services were removed or unbound (for diagnostic information). */
     val lastA11yLoss: StateFlow<A11yLossRecord?> = _lastA11yLoss.asStateFlow()
 
-    /** ULTRON-PRO ' s accessibility service was connected: it was not connected to the problem when it was launched, and it was not set. */
+    /** ULTRON-PRO's accessibility service is connected: only if it doesn't connect at startup does it count; if it was never set up, it doesn't count. */
     var accessibilitySeen: Boolean
         get() = prefs.getBoolean(A11Y_SEEN, false)
         set(v) { if (v != accessibilitySeen) prefs.edit().putBoolean(A11Y_SEEN, v).apply() }
 
-    /** The user has personally turned off the accessibility service of ULTRON-PRO in the system settings: no more writing will be done for him until he turns it on again (see [AccessibilityRepair]). */
+    /** The user manually disabled ULTRON-PRO's accessibility service in the system settings: it no longer writes back to them until they turn it back on themselves (see [AccessibilityRepair]). */
     val accessibilityUserOff = object : AccessibilityRepair.UserOffStore {
         override var value: Boolean
             get() = prefs.getBoolean(A11Y_USER_OFF, false)
@@ -64,7 +64,7 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
             if (restoreChanged) remove(LAST_RESTORE)
         }.commit()
         _consent.value = consent
-        // Once it's reopened or turned off, the old starter doesn't make sense
+        // After reopening or closing the device, the old boot results no longer indicate the problem
         if (restoreChanged) _lastRestore.value = null
     }
 
@@ -75,7 +75,7 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
 
     private fun read() = RecoveryConsent(
         applied = KEYS.filter { (_, key) -> prefs.getBoolean(key, false) }.keys,
-        // There are no more switches in the setup: always, and the ones that were turned off were handled
+        // These switches no longer appear in the settings: all are required, and those previously turned off manually are handled as needed
         declined = emptySet(),
     )
 
@@ -97,7 +97,7 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
         private const val A11Y_LOSS = "a11y_loss"
         private const val A11Y_LOSS_AT = "a11y_loss_at"
 
-        /** The read-write preference file in the product (created by [com.wangzan101.ultronpro.cap.phone.PhoneServices]). */
+        /** The preferred read/write file in the product (created by [com.wangzan101.ultronpro.cap.phone.PhoneServices]. */
         fun prefs(context: Context): SharedPreferences = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 }

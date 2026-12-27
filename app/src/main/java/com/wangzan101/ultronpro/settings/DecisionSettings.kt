@@ -31,7 +31,7 @@ class DecisionSettings(
     private val dir: File,
     private val cipher: KeyCipher,
     private val usage: UsageSink = UsageSink { _, _ -> },
-    /** When borrowing the Gemini service provider key pool: a single, rejected account for the next one; the unfilled (self-filled Key) is null. */
+    /** When borrowing the Gemini service provider's key pool: one is taken now, rejected for the next one; If the key is not connected to the pool (the key you fill in) is null. */
     private val geminiKeyRotation: () -> ProviderKeyRotation? = { null },
     private val geminiKeyProvider: () -> String? = { null },
 ) {
@@ -73,7 +73,7 @@ class DecisionSettings(
         try {
             AtomicFiles.write(file, cipher.encrypt(bytes), durable = false, temp = tmp)
             mutable.value = next
-            // The server re-saved the same as Key: replaced Key is no longer on the hanger, new additions start from use
+            // Just like when the service provider saves a new key: the replaced key is no longer idle, and the new one starts from being available
             KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, KeyPoolManager.shared.parseKeys(key))
         } finally { bytes.fill(0); tmp.delete() }
     }
@@ -89,7 +89,7 @@ class DecisionSettings(
 
     /**
      * Unsaved synthetic probes use the same client and accounting, without enabling the service.
-     * Both decision-making models are built here, covered with [PageValues.rendering]: the small application page fills in the target value and wraps it into untrusted data before sending it out, the same as [buildModel].
+     * Both decision models are built here, wrapped with [PageValues.rendering]: the app's page envelops the target value as untrusted data before sending it, just like [buildModel].
      */
     internal fun testModel(config: DecisionConfig, apiKey: String): DecisionModel = PageValues.rendering(adapter(config, apiKey))
 
@@ -104,8 +104,8 @@ class DecisionSettings(
         require(valid(normalized, resolvedKey)) { "Invalid decision model configuration" }
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
-        // The Keys that you fill in yourself may be the number of comma /s that connect: only one of them is sent, by pool, by two agreements;
-        // This pool and the service provider’s pool are the same booking (restricted, successfully restored, re-enabled on the settings page)
+        // The keys you fill in yourself may also be several commas or semicolons combined: only one is issued, rotated by pool, and the two protocols are the same;
+        // This pool uses the same accounting system as the provider's pool (marked as rejected, successfully restored, and can be re-enabled in the settings page). Google didn't fill it out itself and borrowed Gemini's key pool
         val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
         val key = explicitKeys.firstOrNull() ?: resolvedKey
         val pool = when {
@@ -130,8 +130,8 @@ class DecisionSettings(
     }
 
     /**
-     * The Key filled out by itself is made into a single pool, which is the same as the service provider ' s pool: one is taken and rejected (429 cooled, 401/403 depleted) and replaced with another, and is restored to service with success;
-     * If there is no one available in the pool, it will fall back to the first position and report the error truthfully.
+     * Fill in your own key into a separate pool, using the same accounting system as the provider's pool: take one hand, if rejected (429 cooldown, 401/403 exhausted), replace with the next, and if successful, regain usability;
+     * If there is nothing usable in the pool, return to the first hand and report the error truthfully.
      */
     private fun explicitKeyRotation(keys: List<String>): ProviderKeyRotation {
         KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, keys)
@@ -141,16 +141,16 @@ class DecisionSettings(
         )
     }
 
-    /** Save the keys filled in by yourself (list one by one when there are several); it is empty when borrowing the Gemini service provider key. */
+    /** Saved keys you fill in (list each hand one by one); Empty when borrowing Gemini service provider keys. */
     fun explicitKeys(): List<String> = KeyPoolManager.shared.parseKeys(apiKey())
 
     /**
-     * The Keys you filled in have been rejected by the upstream (401/403) and will no longer participate in the rotation in this run. They are from the same source as the service provider details ([KeyPoolManager.rejected]);
-     * The details of the service provider that was rejected when borrowing the Gemini service provider key are marked in the details.
+     * The keys I filled in were rejected by upstream (401/403), and the rounds no longer participating in rotation in this run share the same source as the service provider's details ([KeyPoolManager.rejected]);
+     * When borrowing Gemini service provider keys, the refusal is marked in the service provider's details.
      */
     val rejectedKeys: Flow<Set<String>> = KeyPoolManager.shared.rejected.map { it[EXPLICIT_KEY_POOL].orEmpty() }
 
-    /** The same is true of the "re-enabled" details of the service provider that was denied re-entry in the Key that you filled in. */
+    /** Re-participate in rotation for those previously rejected in the keys you entered, just like the "Re-activate" option in the service provider's details. */
     fun reactivateKeys() = KeyPoolManager.shared.reactivate(EXPLICIT_KEY_POOL)
 
     private fun read(): Pair<DecisionConfig, String>? {

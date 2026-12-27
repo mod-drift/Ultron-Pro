@@ -16,8 +16,8 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /**
- * The only entry for installed plugins and enabled status. See `PluginInstaller` for disk layout:
- * `files/plugins/<id>/` is the package content, `files/plugins/registry.json` only stores installation information and start and stop switches.
+ * The only entry point for installed plugins and enabled status. See `PluginInstaller` for disk layout:
+ * `files/plugins/<id>/` is the package content, `files/plugins/registry.json` only contains installation information and start/stop switches.
  * When starting, reconcile according to the manifest in the directory, and records that disappear from the directory will be automatically discarded.
  */
 class PluginRegistry(
@@ -36,14 +36,14 @@ class PluginRegistry(
 
     private val skills = PluginSkillsProvider({ _plugins.value }, root, log)
 
-    /** Read-only source for the skill directory: each time the current read start and stop status is searched. */
+    /** Read-only source for the skill catalog: the read start and stop status of each search. */
     val skillsProvider: PluginSkills get() = skills
 
     init {
         reload()
     }
 
-    /** One copy is fixed at the beginning of the task. The activation/deactivation in this task will take effect from the next task. */
+    /** One copy is fixed at the beginning of the mission, and the activation/deactivation in this mission will take effect from the next mission. */
     fun skillsSnapshot(): PluginSkills = skills.snapshot()
 
     fun enabledPlugins(): List<PluginRecord> = _plugins.value.filter { it.enabled }
@@ -57,7 +57,7 @@ class PluginRegistry(
             .getOrNull()
     }
 
-    /** Tool specification for enabling plugins(Name encoded `plugin_<idGo ahead.>_<Toolname>`);Script directory is a plugin directory. */
+    /** Tool specification for enabling plug-ins (name spelled 'plugin_<ID goes to the dot>_<Tool name>'); the script directory is the plug-in directory. */
     fun toolSpecs(): List<PluginToolSpec> = enabledPlugins().flatMap { record ->
         val m = manifest(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
         val dir = pluginDir(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
@@ -74,7 +74,7 @@ class PluginRegistry(
         }.distinctBy { it.name }
     }
 
-    /** Re-scan directory reconciliation; called during startup and after installation. */
+    /** Re-scan directory reconciliation; called at startup and after installation. */
     fun reload() = synchronized(lock) {
         root.mkdirs()
         val stored = readRegistry()
@@ -88,7 +88,7 @@ class PluginRegistry(
             val manifest = runCatching { PluginManifest.parse(File(dir, PluginInstaller.MANIFEST).readText()) }
                 .onFailure { log("could not read ${dir.name}/manifest.json", it) }
                 .getOrNull() ?: continue
-            // The directory name must be consistent with manifest id to avoid reading data from other plugins
+            // The directory name must be consistent with the manifest id to avoid reading data from other plug-ins.
             if (manifest.id != dir.name) {
                 log("ignoring ${dir.name}: manifest id is ${manifest.id}", null)
                 continue
@@ -111,7 +111,7 @@ class PluginRegistry(
         if (next != stored) writeRegistry(next)
     }
 
-    /** The installer successfully changes the directory and registers it; upgrading with the same ID retains the original enabled status and installation time. */
+    /** The installer successfully changes the directory and registers it; the same id upgrade retains the original activation status and installation time. */
     fun install(record: PluginRecord) = synchronized(lock) {
         val old = _plugins.value.firstOrNull { it.id == record.id }
         val merged = record.copy(
@@ -129,7 +129,7 @@ class PluginRegistry(
         writeRegistry(next)
     }
 
-    /** Delete the plug-in directory and registry entries; user conversations/memories are not affected. */
+    /** Delete plug-in directories and registry entries; user sessions/memories are not affected. */
     fun uninstall(id: String): Boolean = synchronized(lock) {
         if (!PluginManifest.ID.matches(id)) return@synchronized false
         val next = _plugins.value.filter { it.id != id }
@@ -166,7 +166,7 @@ class PluginRegistry(
     }
 }
 
-/** The risk level declared by the plug-in tool (the string in the manifest) is mapped to the [Risk] of the core; those that are not recognized are counted as read-only. */
+/** The risk level declared by the plug-in tool (the string in the manifest) is mapped to the core's [Risk]; those that are not recognized are counted as read-only. */
 private fun String?.toRisk(): Risk = when (this?.lowercase()) {
     "write" -> Risk.Write
     "external" -> Risk.External

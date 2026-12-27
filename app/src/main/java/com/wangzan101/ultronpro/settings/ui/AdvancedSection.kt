@@ -58,8 +58,8 @@ import com.wangzan101.ultronpro.chat.ui.ChatCopy
 import com.wangzan101.ultronpro.memory.ui.Link
 
 /**
- * Copywriting for Settings › Files and Computing Environment (pure function, easy for testing). The runtime environment is an implementation detail that is invisible to the user (product decisions):
- * The only word for "script" "process files" "run environment" is "scripts" and does not appear to include technical terms such as sandboxes, Linux, PRoot, Alpine.
+ * Setup › Files and Computing Environment copy (pure functions, easy to test). The runtime environment is invisible to users regarding implementation details (product decisions):
+ * Literally, it only says "script," "file processing," and "runtime environment," without technical terms like sandbox, Linux, PRoot, Alpine, etc.
  */
 object SandboxCopy {
     val NETWORK_TITLE: String get() = tr(R.string.sandbox_network)
@@ -72,13 +72,13 @@ object SandboxCopy {
 
     fun clearBody(w: WorkspaceUsage): String = tr(R.string.sandbox_usage_clear_body, workspaceTitle(w))
 
-    /** The name of the row in the workspace: the project workspace is marked as shared by the project; the title is used for ordinary conversations, and the deleted ones are marked. */
+    /** Name of the line in the workspace: Project workspace indicates project sharing; For regular conversations, use a title; if deleted, state it clearly. */
     fun workspaceTitle(w: WorkspaceUsage): String {
         val name = w.title?.let(ChatCopy::plainTitle)?.takeIf(String::isNotBlank) ?: tr(R.string.sandbox_usage_deleted_chat)
         return if (w.projectId != null) "${tr(R.string.chat_project_shared)} · $name" else name
     }
 
-    /** Several items in the used space are listed separately; the total is written to the right of the group name, and the workspaces of each conversation are in another group. */
+    /** Several items listed separately in the used space; Totals are written to the right of the group name, and each dialogue workspace is grouped separately. */
     fun usageRows(u: SandboxUsage): List<Pair<String, Long>> = listOf(
         tr(R.string.sandbox_usage_runtime) to u.runtime,
         tr(R.string.sandbox_usage_skills) to u.skills,
@@ -86,11 +86,11 @@ object SandboxCopy {
 
     fun total(u: SandboxUsage): String = tr(R.string.sandbox_usage_total_value, size(u.total))
 
-    /** The number of bytes is written in human-readable units; if it is rounded to 1024, it is written according to the previous level (the writing method is consistent with the attachment size). */
+    /** Byte counts are written in units that people can understand; If rounding results in 1024, write according to the previous file (same as attachment size). */
     fun size(bytes: Long): String = when {
-        // MB leaves one decimal place, 1023.95 MiB and above will be written as 1024.0
+        // MB is rounded to one decimal place; starting from 1023.95 MiB, it will be written as 1024.0
         bytes >= (1L shl 30) - (1L shl 20) / 20 -> "%.1f GB".format(Locale.ROOT, bytes.toDouble() / (1L shl 30))
-        // KB does not leave decimals, starting from 1023.5 KiB will be written as 1024
+        // KB is empty; starting from 1023.5 KiB, it is written as 1024
         bytes >= (1L shl 20) - 512 -> "%.1f MB".format(Locale.ROOT, bytes.toDouble() / (1L shl 20))
         bytes >= 1L shl 10 -> "%.0f KB".format(Locale.ROOT, bytes.toDouble() / (1L shl 10))
         else -> "$bytes B"
@@ -99,7 +99,7 @@ object SandboxCopy {
     val RESET_TITLE: String get() = tr(R.string.sandbox_reset_title)
     val RESET_BODY: String get() = tr(R.string.sandbox_reset_body)
 
-    /** Under "Replace the operating environment" is a line: what happens when you are normally in preparation or when you are not prepared to do so. */
+    /** The line below "Reset Environment": Explain how things will usually be, and honestly state when preparing or failing. */
     fun resetSubtitle(s: SandboxStatus): String = when (s) {
         is SandboxStatus.Installing -> tr(R.string.runtime_preparing)
         is SandboxStatus.Broken -> tr(R.string.sandbox_broken, s.reason)
@@ -108,8 +108,8 @@ object SandboxCopy {
 }
 
 /**
- * The text of the "Figure and Calculating Environment" page, which follows the real state: the web switch reads and writes [SandboxState]; the agent changes in advanced and other pages, and does not repeat it here;
- * Read the used space in the background when entering the page, clean up [SandboxUsageReader] (the dialogue with tasks running is unclear); immediately prepare again in the background after resetting.
+ * Connect the real-state "Files and Computing Environment" page content: network switch read/write [SandboxState]; The proxy is unified in Advanced and other pages for modification, so it is not displayed repeatedly;
+ * When entering a page using space, read it once in the background and clean up [SandboxUsageReader] (dialogue with ongoing tasks is unclear); After resetting, immediately re-prepare in the background.
  */
 @Composable
 fun AdvancedSettings() {
@@ -165,7 +165,7 @@ fun AdvancedSettings() {
     )
 }
 
-/** The file and calculation environment page content is not available for testing. The unsupported whole group of devices is not shown. */
+/** The stateless "Files and Computing Environment" page content makes testing easier. Unsupported devices are not displayed as a whole. */
 @Composable
 fun AdvancedSection(
     status: SandboxStatus,
@@ -173,7 +173,7 @@ fun AdvancedSection(
     isolationIssue: Boolean,
     onNetworkChange: (Boolean) -> Unit,
     onReset: () -> Unit,
-    /** Used space; it is null if it has not been read yet (this group will not be displayed yet). */
+    /** Occupied space; Not yet read as null (this group will not be displayed yet). */
     usage: SandboxUsage? = null,
     onOpenTerminal: (WorkspaceUsage) -> Unit = {},
     onClearWorkspace: (WorkspaceUsage) -> Unit = {},
@@ -184,7 +184,7 @@ fun AdvancedSection(
     var clearing by remember { mutableStateOf<WorkspaceUsage?>(null) }
     var clearingAll by remember { mutableStateOf(false) }
 
-    // From top to bottom: commonly used switches → how much space they occupy → resets that are rarely used and will delete things
+    // Top to bottom: commonly used switches → How much space they occupy → Rarely used, deletive resets
     GroupCard {
         ListRow(
             UltronProIcons.Link, SandboxCopy.NETWORK_TITLE, SandboxCopy.NETWORK_SUBTITLE, first = true,
@@ -251,8 +251,8 @@ private fun Note(text: String, color: Color) {
 }
 
 /**
- * Used space: The total is written on the right side of the group name, and the operating environment and skills are below; the workspaces of each dialogue are grouped into another group (larger first),
- * Click a line to pop up what it can do (open terminal, clean up; dialogues with tasks running cannot be cleared), and the last line clears all workspaces.
+ * Spaces used: write the total to the right of the group name, followed by the runtime environment and skills; Each dialogue workspace is grouped separately (larger ones first),
+ * A line pops up what it can do (open the terminal, clean up; Dialogues with running tasks cannot be cleared), and the last line clears all workspaces.
  */
 @Composable
 private fun UsageGroup(

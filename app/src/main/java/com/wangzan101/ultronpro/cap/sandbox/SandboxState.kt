@@ -24,11 +24,11 @@ import java.nio.file.LinkOption
 enum class InstallStep { Check, Extract, Configure, Skills, Done }
 
 /**
- * Sandbox status. The installation progress is recorded in `files/sandbox/state.json` (the entire directory will be deleted during reset);
- * The networking switch is a user setting, recorded in `files/sandbox-settings.json`, and will be retained after reset.
+ * Sandbox status. Installation progress is recorded at `files/sandbox/state.json` (deleted along with the entire directory during reset);
+ * The network switch is user-set, recorded in `files/sandbox-settings.json`, retained after resetting.
  *
- * Only when /bin/sh is "completed" in the log and the root file system is in place; every one of them (including the process being killed in installation) is Broken
- * Continue from the recorded step next time.
+ * Only if the record is "Done to" and the root filesystem contains /bin/sh is considered ready; Halfway through installation (including processes being killed during installation), it is always Broken,
+ * Next time, continue from the step you recorded.
  */
 class SandboxState internal constructor(
     private val dirs: SandboxDirs,
@@ -40,18 +40,18 @@ class SandboxState internal constructor(
     )
 
     private val recordFile get() = File(dirs.root, "state.json")
-    /** Packages to be reinstalled after changing to a new operating environment (blank separated), commands in the sandbox cannot be touched. */
+    /** After switching to the new runtime environment, packages to be reinstalled (separated by space) cannot be accessed in the sandbox. */
     internal val pendingPackageRestore get() = File(dirs.root, "apk-restore")
     private var installing: SandboxStatus.Installing? = null
     private val _status = MutableStateFlow(read())
     val status: StateFlow<SandboxStatus> = _status.asStateFlow()
 
-    /** "Access to sandboxing" with default open (local custom: open boxes to network without manual opening in settings). */
+    /** "Allow sandbox to connect to the internet," enabled by default (local custom: connect immediately upon opening the box, no need to manually enable it in settings). */
     var networkAllowed: Boolean
         get() = settings()["networkAllowed"]?.jsonPrimitive?.booleanOrNull ?: true
         set(value) { putSetting("networkAllowed", JsonPrimitive(value)); refresh() }
 
-    /** The reason why the network disconnection filter cannot be installed (obtained from the launcher self-test); the installation is not blocked, but the command will be rejected when the network is disconnected. */
+    /** Causes of the disconnect filter not being installed (starter self-test); Installation is not blocked, but commands will be rejected if the network is disconnected. */
     val isolationIssue: String? get() = record()["isolationIssue"]?.jsonPrimitive?.contentOrNull
 
     val installedVersion: String? get() = record()["version"]?.jsonPrimitive?.contentOrNull
@@ -60,7 +60,7 @@ class SandboxState internal constructor(
     fun completedStep(): InstallStep? =
         record()["completedStep"]?.jsonPrimitive?.contentOrNull?.let { n -> InstallStep.entries.firstOrNull { it.name == n } }
 
-    /** Write down "Full to [s]" and clear out the last failure; write the version and finish the last time on Done. */
+    /** Record "Completed to [s]" and clear the reason for the previous failure; Write the version and completion time when Done. */
     @Synchronized
     fun markStep(s: InstallStep) = markStep(s, null)
 
@@ -98,14 +98,14 @@ class SandboxState internal constructor(
         writeJson(recordFile, JsonObject(r))
     }
 
-    /** Reset begins: the record is deleted, the "reset" shown, and half of the killings are not ready. */
+    /** Reset start: first delete the installation record and display "Reset." If you delete halfway and are killed, it will no longer show "Ready." */
     @Synchronized
     internal fun resetting() {
         Files.deleteIfExists(recordFile.toPath())
         installing(tr(R.string.sandbox_resetting), 0)
     }
 
-    /** Installation or reset ends (regardless of success or failure): Cancel the ongoing status and recalculate according to the record. */
+    /** Installation or reset completed (regardless of success): Remove the ongoing state and recalculate as recorded. */
     @Synchronized
     internal fun cleared() {
         installing = null
@@ -121,7 +121,7 @@ class SandboxState internal constructor(
         val r = record()
         val step = r["completedStep"]?.jsonPrimitive?.contentOrNull
         val broken = r["broken"]?.jsonPrimitive?.contentOrNull
-        // /bin/sh means the absolute link to /bin/busybox, which cannot be deciphered on host: read only the link itself
+        // Alpine's /bin/sh points to an absolute link to /bin/busybox, which cannot be resolved on the host: only the link itself is considered
         val hasShell = Files.exists(File(dirs.rootfs, "bin/sh").toPath(), LinkOption.NOFOLLOW_LINKS)
         return when {
             step == InstallStep.Done.name && hasShell -> SandboxStatus.Ready(network = networkAllowed)
@@ -139,16 +139,16 @@ class SandboxState internal constructor(
     private fun putSetting(key: String, value: JsonPrimitive) = writeJson(settingsFile, JsonObject(settings() + (key to value)))
 
     companion object {
-        /** The copy in the process (given by the App): the status of the installation service update. The settings page and the Agent see the same copy. */
+        /** The one in the process (provided by the app): the status of the installation service update; the settings page and the agent see the same version. */
         fun get(context: Context): SandboxState = SandboxOwner.of(context).sandboxState
 
         private fun readJson(f: File): Map<String, JsonElement> =
             runCatching { Json.parseToJsonElement(f.readText()).jsonObject }.getOrNull() ?: emptyMap()
 
-        /** Write the temporary file first and then rename it. If it is killed in the middle of writing, no bad files will be left. */
+        /** Write temporary files first, then rename them; if you get killed halfway through, you won't leave a bad file. */
         private fun writeJson(f: File, o: JsonObject) {
             f.parentFile?.mkdirs()
-            // Change name after landing: Old or new records when power is out or killed
+            // After the market was traded, the name was changed: when power went out or was killed, it was either an old record or a new record
             AtomicFiles.write(f, o.toString(), durable = true)
         }
     }

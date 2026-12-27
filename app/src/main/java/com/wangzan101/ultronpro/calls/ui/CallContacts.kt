@@ -96,14 +96,14 @@ internal fun rememberCallContacts(loadRows: Boolean = true): CallContacts {
     return result
 }
 
-/** A number selected from the system number selector. [number] The numbers that have been regulated according to the outbound dialing rules and cannot be dialed (short numbers, emergency numbers, and extensions) are null; [raw] is the original. */
+/** A number selected from the system number selector. [number] Numbers that cannot be dialed (short numbers, emergency numbers, extensions) that have been regulated according to outbound dialing rules are null; [raw] are as is. */
 internal data class PickedPhone(val name: String, val raw: String, val number: String?) {
     override fun toString() = "PickedPhone(dialable=${number != null})"
 }
 
 /**
- * Returns the "Open System Number Selector". The Selector only temporarily gives the read permission to the selected article to ULTRON-PRO, without the address booking permission
- * When the contact has multiple numbers, the selector allows the user to choose one. Callback when selected [onPicked]; no callback when cancelled; callback null when there is no selector on the phone.
+ * Return to "Open System Number Selector". The selector only temporarily gives the read permission to the selected item to ULTRON-PRO, and does not require address book permission;
+ * When a contact has multiple numbers, the selector allows the user to pick one. Callback when selected [onPicked]; no callback when cancelled; callback null when there is no selector on the phone.
  */
 @Composable
 internal fun rememberPhoneContactPicker(onPicked: (PickedPhone?) -> Unit): () -> Unit {

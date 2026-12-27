@@ -16,8 +16,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Project Group: A group of conversations that share the same sandbox workspace.
- * v1 only retains the core identity, name and timestamp; more configurations (default personality, project description) will be added to JSON as optional fields later.
+ * Project grouping: A group of conversations sharing the same sandbox workspace.
+ * v1 only retains the core identifier, name, and timestamp; Additional configurations (default personality, project description) can be added later to JSON by optional fields.
  */
 @Serializable
 data class Project(
@@ -31,8 +31,8 @@ data class Project(
 private data class ProjectFile(val version: Int = 1, val projects: List<Project> = emptyList())
 
 /**
- * Item List:`files/projects/projects-v1.json`Atom writing, with a version number,Save the original file when you can't read it. `.bad-<Time>` and as empty list.
- * A copy of the same process is given by [com.wangzan101.ultronpro.UltronProApp].
+ * Project list: 'files/projects/projects-v1.json'. Write with the version number. If unreadable, save the original file as '.bad-<Time>' and leave it empty.
+ * One copy for the same process, given by [com.wangzan101.ultronpro.UltronProApp].
  */
 class ProjectStore(
     private val dir: File,
@@ -109,7 +109,7 @@ class ProjectStore(
                 .filter { isValidId(it.id) && it.name.isNotBlank() }
                 .distinctBy { it.id }
         }.getOrElse {
-            // Keep the old files that you can't read, don't be covered by the next time they're saved
+            // Keep old files you can't understand—don't overwrite them next time you save them
             runCatching { AtomicFiles.quarantine(file, AtomicFiles.Quarantine.RenameBad, now = clock(), dedupe = false) }
             emptyList()
         }

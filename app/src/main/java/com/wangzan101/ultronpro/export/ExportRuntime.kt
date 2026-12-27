@@ -110,7 +110,7 @@ class ExportRuntime(private val context: Context) {
 }
 
 /**
- * Android-agnostic export handler to facilitate validating snapshots, assets and cancellation semantics with the same real code.
+ * Android-agnostic export handler that facilitates validating snapshots, assets, and cancellation semantics with the same real code.
  * After the temporary save is successful, the HTML preview directory will only be owned by the returned [ExportPreview.Html].
  */
 internal class ExportProcessor(
@@ -118,7 +118,7 @@ internal class ExportProcessor(
     private val appVersion: String,
     private val language: String,
     private val cacheDir: File,
-    /** Format number → backend. */
+    /** formatNumber → backend. */
     private val backends: Map<String, ExportBackend> = defaultBackends(labels),
 ) {
     suspend fun export(
@@ -183,7 +183,7 @@ internal class ExportProcessor(
             handedOff = true
             return result
         } finally {
-            // withContext must also clear the undelivered HTML directory when canceling the boundary and discarding the return value.
+            // withContext must also clear the undelivered HTML directory when canceling the bounds and discarding the return value.
             if (!handedOff) staging.deleteRecursively()
         }
     }

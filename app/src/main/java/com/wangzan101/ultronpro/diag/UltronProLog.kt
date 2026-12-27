@@ -9,10 +9,10 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * In-process ring log: warnings and errors are entered into logcat as usual, while keeping the most recent [CAPACITY] entries in memory; periodically, when crashing, when receiving diagnostic information or exporting records
- * Dropped into `files/logs/recent.log`. When the process starts up, rename the last recent.log to previous.log so that the period before the crash can be retained.
- * Warnings and errors in the App are passed here ([w] / [e], the parameters are the same as `Log.w` / `Log.e`), and `android.util.Log.w/e` (LogRuleTest guarded) is not directly called;
- * `Log.i` / `Log.d` only enter logcat, not here.
+ * Circular logs within the process: warnings and errors enter logcat as usual, while leaving the most recent [CAPACITY] in memory; Periodically, during crashes, when receiving diagnostic information or exporting records
+ * Down to `files/logs/recent.log`. When the process starts, rename the last recent.log to previous.log, so you can keep the pre-crash segment.
+ * Warnings and errors in the app are handled here ([w] / [[e], parameters are the same as `Log.w` / [`Log.e`), and you don't directly set `android.util.Log.w/e` (LogRuleTest is protected);
+ * `Log.i` / [`Log.d` Only enter logcat, not here.
  */
 object UltronProLog {
     const val CAPACITY = 300
@@ -29,12 +29,12 @@ object UltronProLog {
     @Volatile private var dirty = false
 
     internal var clock: () -> Long = System::currentTimeMillis
-    /** Transfer to logcat as it is; when running a single test on the computer, android.util.Log is unavailable and swallowed. */
+    /** Transfer to logcat as-is; When running a single test on a computer, android.util.Log is unavailable, so I swallowed it. */
     internal var logcat: (level: Char, tag: String, msg: String, tr: Throwable?) -> Unit = { level, tag, msg, tr ->
         runCatching { if (level == 'E') Log.e(tag, msg, tr) else Log.w(tag, msg, tr) }
     }
 
-    /** Adjust once when the process starts up: set the directory and leave the recent.log of the previous process as previous.log. */
+    /** Adjust once when the process starts: set the directory and keep the recent.log of the previous process as previous.log. */
     fun init(filesDir: File) {
         val d = File(filesDir, DIR)
         dir = d
@@ -65,10 +65,10 @@ object UltronProLog {
         }
     }
 
-    /** These strips in memory, the oldest ones first. */
+    /** The old entries in memory come first. */
     fun recent(): List<String> = synchronized(ring) { ring.toList() }
 
-    /** If there are new ones, write them to files/logs/recent.log; return to the log directory ([init] is null yet). */
+    /** If there are new ones, write them to files/logs/recent.log; Return to the log directory (not yet [init] is null). */
     fun flush(): File? {
         val d = dir ?: return null
         val text = synchronized(ring) {
@@ -84,8 +84,8 @@ object UltronProLog {
     }
 
     /**
-     * Grab a logcat with a ULTRON-PRO warning and error (Anjo only allowed App to read its own log), write to files/logs/logcat.txt.
-     * Log calls that have not been changed to [w]/[e] are also included. Returns null if not read.
+     * Grab a logcat for ULTRON-PRO's own warnings and errors (Android only lets the app read its own logs), and write it to files/logs/logcat.txt.
+     * The Log calls that haven't been changed to [w]/[e] are also included. Cannot read returns null.
      */
     fun snapshotLogcat(): File? {
         val d = dir ?: return null
@@ -98,7 +98,7 @@ object UltronProLog {
         }.getOrNull()
     }
 
-    /** The log files of disk placement (included in recent, previous, and logcat). */
+    /** Log files for the order (found in Recent, Previous, Logcat). */
     fun files(): List<File> {
         val d = dir ?: return emptyList()
         return listOf(RECENT, PREVIOUS, LOGCAT).map { File(d, it) }.filter { it.isFile }

@@ -51,7 +51,7 @@ internal fun ExpiryPreset.expiresAt(nowMs: Long, zone: ZoneId = ZoneId.systemDef
     ExpiryPreset.TwoHours -> nowMs + 2 * 60 * 60 * 1_000L
 }
 
-/** Which presets are the saved validity period; the custom time (including the " two hours" selected earlier) does not correspond to any one and is preserved as it is. */
+/** The saved validity period corresponds to which default; the custom time (including the "two hours" selected earlier) does not correspond to any one and will be retained as it is when saving. */
 internal fun expiryPresetOf(expiresAtMs: Long?, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): ExpiryPreset? =
     listOf(ExpiryPreset.Forever, ExpiryPreset.Tonight).firstOrNull { it.expiresAt(nowMs, zone) == expiresAtMs }
 
@@ -185,7 +185,7 @@ private fun RuleCard(rule: CallInstruction, onToggle: (Boolean) -> Unit, onEdit:
     }
 }
 
-/** The list of the hours of the session is available on the following page: */
+/** Expiration time line: if it is not expired, it will be a clock icon, if it is expired, it will be replaced by an "expired" capsule. Rule cards and editing pop-ups are shared. */
 @Composable
 private fun ExpiryLine(expiresAtMs: Long, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors

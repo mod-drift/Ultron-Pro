@@ -24,9 +24,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 
 /**
- * By default, when the digital assistant is called out, the front-end interface structure ([AssistState], one for each Activity) and screenshots handed over by the system are organized into the same type as capsule screenshots [CapturedScreen]:
- * The screen is compiled into JPEG, and the words on the screen are read from the interface structure (the password box is not closed, and the position is changed to the center point of 0-999); when there are no words in the structure, it returns to the barrier-free reading tree and character recognition.
- * The screenshot is null (page screens, user has turned "use screen" off" in the system). Only App is recorded. No sign of App, which is ULTRON-PRO when it is already in the system.
+ * By default, when the digital assistant is called, the system provides the front-end interface structure ([AssistState], one Activity copy) and screenshots, organized into the same format as the capsule screenshot [CapturedScreen]:
+ * The image is compiled into JPEG, and the text on the screen is read from the interface structure (password boxes are not accepted, and the position is changed to the center point of 0–999); If there are no characters in the structure, it returns to unobstructed reading trees and recognizing characters.
+ * Screenshots are null (page screenshot protection, user has disabled "Use Screenshot" in the system), only the app is recorded, no screenshots allowed. If the frontend app is not recognized or the foreend is ULTRON-PRO itself, it is null.
  */
 internal object AssistScreen {
     private const val TAG = "UltronProAssistScreen"
@@ -45,7 +45,7 @@ internal object AssistScreen {
         fun blocked() = CapturedScreen(null, UserScreen("", now, pkg, label, blocked = true), sources)
         bitmap ?: return@withContext blocked()
         val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
-        // Andre 12, the window of the old blocker was black
+        // Before Android 12, screenshot protection windows showed black when screenshotted
         if (BitmapImageOps.isMostlyBlack(jpeg)) return@withContext blocked()
         val texts = states.flatMap { s -> s.assistStructure?.let(::texts).orEmpty() }
         var (lines, fromOcr) = AssistScreenText.lines(texts, bitmap.width, bitmap.height)
@@ -64,11 +64,11 @@ internal object AssistScreen {
         CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines, fromOcr = fromOcr), sources)
     }
 
-    /** Which App does this share belong to: Activity in the interface structure. If there is no structure, look at the package name attached by the system. */
+    /** Which app does this belong to: Activity in the interface structure; if there is no structure, check the package name attached by the system. */
     private fun packageOf(s: AssistState): String? =
         s.assistStructure?.activityComponent?.packageName ?: s.assistData?.getString(Intent.EXTRA_ASSIST_PACKAGE)
 
-    /** For visible words in the interface structure, the position is changed to screen pixels: the position of the window on the screen, plus the position of the parent view layer by layer, minus the distance they scrolled. */
+    /** Visible text in the interface structure is replaced by screen pixels: the window position on the screen, plus the positions of the parent views, minus the distance they have rolled through. */
     fun texts(structure: AssistStructure): List<AssistText> {
         val out = ArrayList<AssistText>()
         for (i in 0 until structure.windowNodeCount) {

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What a self-check looks like at this moment: [results] Press the order of [SelfCheck], one for each item. */
+/** Self-check current state: [results] In the order of [SelfCheck], one item per item. */
 data class SelfCheckState(
     val phase: Phase = Phase.Idle,
     val results: List<CheckResult> = SelfCheck.entries.map { CheckResult(it) },
@@ -20,14 +20,14 @@ data class SelfCheckState(
 
     fun of(check: SelfCheck): CheckResult = results[check.ordinal]
 
-    /** After the run is completed or canceled: a report can be issued. */
+    /** Run or canceled: You can generate a report. */
     val ended: Boolean get() = phase == Phase.Done || phase == Phase.Cancelled
 }
 
 /**
- * Run through each item of [SelfCheck] in order: skip the first item if it is not passed and write down which item is missing; each item has its own time limit, and the total time limit for the whole time [budgetMs],
- * After time runs out, the rest will be recorded as skipped. If an error occurs, it will be recorded as failure, and subsequent items will not be interrupted. Regardless of running completion, error or cancellation, [SelfCheckPort.release] is finally called.
- * [state] gives the progress at any time, and the interface follows the drawing. An instance only runs once.
+ * Complete each item in [SelfCheck] in order: skip the item you want to pass first and specify which item is missing; Each item has its own time limit, and the entire session has a total time limit [[budgetMs]],
+ * When time runs out, the rest are marked as skipped. If an error occurs, mark it as a failure and do not interrupt the following items. Whether it's finished, made a mistake, or canceled, the final adjustment is always [SelfCheckPort.release].
+ * [state] Progress is provided at any time, and the interface follows the drawing. Each instance runs only once.
  */
 class SelfCheckRunner(
     private val port: SelfCheckPort,
@@ -70,7 +70,7 @@ class SelfCheckRunner(
             withTimeoutOrNull(limit) { if (c == SelfCheck.DEVICE) device() else port.check(c) }
                 ?: CheckOutcome.fail("timed out after ${seconds(limit)} s", Advice.TimedOut)
         } catch (e: TimeoutCancellationException) {
-            // The port has reached its own deadline
+            // The port has reached its own time limit (not because this self-test was canceled).
             CheckOutcome.fail("timed out inside the check", Advice.TimedOut)
         } catch (e: CancellationException) {
             throw e
@@ -92,7 +92,7 @@ class SelfCheckRunner(
         _state.value = s.copy(results = s.results.map { if (it.check == r.check) r else it })
     }
 
-    /** End: Anything that has not yet been concluded (what is running when canceling and what follows) will be recorded as skipped. */
+    /** End: Entries that have not yet been concluded (both those running and those behind at the time of cancellation) are marked as skipped. */
     private fun finish(phase: SelfCheckState.Phase, start: Long) {
         val s = _state.value
         _state.value = s.copy(
@@ -103,14 +103,14 @@ class SelfCheckRunner(
     }
 
     companion object {
-        /** The total time limit of the entire self-test: the total time limit of each item is longer than this, which is far from being used up under normal circumstances. */
+        /** Total time limit for the entire self-check: the total time limit for each item is longer than this, and under normal circumstances it cannot be fully used. */
         const val TOTAL_BUDGET_MS = 90_000L
 
         private fun seconds(ms: Long) = (ms + 999) / 1000
 
         /**
-         * The "equipment" item: Anzor 12's mobile phone is not working; the environment is not working on the road to help
-         * Without wireless debugging, it can only be started with a computer, which is partially available.
+         * "Device" item: Phones running Android 12 or below cannot operate it; In this environment, there is no way to build an assistant and cannot use it;
+         * Without wireless debugging, you can only start it on a computer, which is considered partially usable.
          */
         fun judgeDevice(f: DeviceFacts): CheckOutcome {
             val detail = "Android ${f.androidRelease} (SDK ${f.sdk}), ${f.abis.firstOrNull() ?: "unknown ABI"}" +

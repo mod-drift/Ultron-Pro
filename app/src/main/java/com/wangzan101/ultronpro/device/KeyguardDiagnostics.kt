@@ -18,7 +18,7 @@ internal object KeyguardDiagnostics {
     ): String = "window[index=$index,focused=$focused,password_nodes=$passwordNodes,digits=$digits," +
         "pad_keys=$padKeys,pin_layout=$pinLayout]"
 
-    /** The list is taken from the supporting page and the size of the lists: the "unrecognised list of windows" "the screen is wrong" "the active window is not SystemUI". */
+    /** Which list the credential page is taken from, and the size of each list: distinguish "the entire window list is empty" "the screen number is wrong" "the active window is not SystemUI". */
     fun source(source: String, displayIds: List<Int>, legacyWindows: Int, activeRootPackage: CharSequence?): String =
         "keyguard_source[source=$source,display_ids=${displayIds.joinToString("/").ifEmpty { "none" }}," +
             "legacy_windows=$legacyWindows,active_root=${activeRootPackage?.let(::name) ?: "none"}]"

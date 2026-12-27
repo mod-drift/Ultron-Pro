@@ -9,28 +9,28 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** The alarms are blocked: the guards have reported several "calculated" alarms; each word has been lost several times in every place (App or website). */
+/** Bookkeeping for stuck reminders: The guard has reported several "stuck" alerts; Each paragraph has been successfully typed several times in each place (app or website). */
 internal data class StuckState(val warnings: Int = 0, val typed: Map<String, Int> = emptyMap())
 
 /**
- * The fact that an action (one step, or a substep in the batch) is given to the alarm is contained: the conclusion of the guard (the image remains unchanged after moving, it remains unnew, the page is not changed) and the result is that the person who is in the car is not in the same position to read it again and again
- * The plain text successfully entered this time ([StuckAdvice.typedText], not input or the password box is null), where it was at that time.
+ * An action (a single step or a sub-step in a comment) is given to the fact of the stuck reminder: the guard's conclusion (repeated reading when the screen does not change, the new state, or the page remains unchanged).
+ * The plaintext entered successfully this time ([StuckAdvice.typedText], not entered or the password box is null), where it was at that time.
  */
 internal data class StuckInput(val verdicts: List<GuardVerdict>, val typed: String?, val place: String?, val progressed: Boolean = false)
 
 /**
- * Advice given to the model when stuck (put in the advice field of the tool result): the stuck class reminds you to give up after searching for suggestions for the second time;
- * When I typed the same paragraph again in the same place (repeatedly searching for the same things with different words, and couldn’t see it through the guard window), I said I had already typed it several times.
- * The single step and the sub-steps in the batch are performed in the same set. Pure function.
+ * Suggestions given to the model when stuck (put in the advice field in the tool results): Stuck class reminders from the second time onward, after searching all suggestions, they should be honestly abandoned;
+ * If you lose the same passage in the same place again (repeatedly searching for the same items with different words, the guard's window can't tell), you say you've lost several times.
+ * The single step follows the same set as the sub-steps in the batch. Pure function.
  */
 internal object StuckAdvice {
     private val STUCK_CODES = setOf(GuardCode.NoProgress, GuardCode.NoNewState, GuardCode.ReadLoop)
 
-    /** Returns the subsequent accounting and suggestions to be given (null if not). */
+    /** Returns the subsequent accounting and recommendations to be given (not null). */
     fun next(s: StuckState, input: StuckInput): Pair<StuckState, String?> {
         val warnings = (if (input.progressed) 0 else s.warnings) + input.verdicts.count { it.severity == Severity.Warn && it.code in STUCK_CODES }
         var typed = if (input.progressed) emptyMap() else s.typed
-        // Counting by "Current Place + Text": Searching for the same word in other Apps is not a duplicate
+        // Count by "Current Location + Text": Searching for the same word in other apps does not count as duplicates
         val again = input.typed?.let { t ->
             val key = "${input.place}\u0000$t"
             val n = (typed[key] ?: 0) + 1
@@ -44,8 +44,8 @@ internal object StuckAdvice {
     }
 
     /**
-     * Text entered successfully (leave the initial blank, empty); not entered, failed, or the port did not say "not password box" explicitly as null:
-     * The original text will be included in the prompt, and the tool results will be recorded in the operation record.
+     * Text successfully entered this time (remove the first and last spaces; blanks do not count); If not input, failed, or the port does not explicitly state "not password box", it is null:
+     * The prompt will include the original text, and the tool's results will be recorded in the runtime.
      */
     fun typedText(verb: Verb?, args: JsonObject, content: JsonObject?): String? {
         if (verb != Verb.TypeText || content?.get("ok") != JsonPrimitive(true) || content["secret"] != JsonPrimitive(false)) return null

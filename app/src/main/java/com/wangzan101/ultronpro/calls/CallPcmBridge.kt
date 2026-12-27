@@ -40,16 +40,16 @@ internal class CallPcmBridge(
         playedOutputFrames: suspend () -> Long = { 0L },
         /**
          * The number of frames actually played by the playback track in the epoch segment (cleared +2 for each pair, the same count as [CallFarewellFence]);
-         * It is null when the segment number does not match (cleared or rebuilt midway) or the playhead is not fresh. Used for sessions whose playback progress needs to be calibrated ([CallRealtimeSession.tracksPlayback]).
+         * It is null when the segment number does not match (cleared or rebuilt midway) or the playhead is not fresh. Use ([CallRealtimeSession.tracksPlayback]) for sessions whose playback progress is to be calibrated.
          */
         playedFramesInEpoch: (suspend (epoch: Long) -> Long?)? = null,
         awaitFarewellDrain: suspend (CallFarewellFence) -> Boolean = { false },
         commitFarewell: () -> Boolean = { false },
         sendDtmf: suspend (String) -> CallDtmfResult = { CallDtmfResult.rejected("unavailable", it.length) },
         onStage: (CallVoiceStage) -> Unit = {},
-        /** Tools other than dialing keys are handed over to the phone front desk ([PhoneDesk.execute]); they are unsupported when there is no front desk. */
+        /** Tools other than dialing keys are left to the telephone front desk ([PhoneDesk.execute]); they are unsupported when there is no front desk. */
         desk: (suspend (String, JsonObject) -> JsonObject)? = null,
-        /** When the user turns on call recording: copy the frames sent by the other party and the blocks actually written by the AI to the uplink (#820). */
+        /** When the user turns on call recording: a copy of the frame sent by the other party and a copy of the block actually written by the AI to the uplink are copied (#820). */
         recorder: CallRecorder? = null,
     ): Unit = coroutineScope {
         var stage = CallVoiceStage.Listening
@@ -59,7 +59,7 @@ internal class CallPcmBridge(
         val farewell = CallFarewellPlayback()
         val finished = CompletableDeferred<Unit>()
         var toolJob: Job? = null
-        // Bytes and clearing numbers handed to play since the last clearance; zero bytes before paragraph numbers change when emptying, and progress round calls are accepted only after the number is consistent
+        // The number of bytes given to playback since the last clear and the clear segment number; when clearing, first reset the byte number to zero and then change the segment number. The segment number before and after the progress polling is consistent before it is accepted.
         val outputSent = AtomicLong()
         val outputEpoch = AtomicLong()
         var farewellWaiter: Job? = null
@@ -120,7 +120,7 @@ internal class CallPcmBridge(
                     }
                 }
             }
-            // Every 100 ms voice that's out, there's not much left to tell; once it's over, it stops, and new voices are reported
+            // When the sent sound has not finished playing, the session will be notified every 100ms of how much is left to be played; it will stop after playing once and continue reporting when there is new sound.
             val progress = playedFramesInEpoch?.takeIf { session.tracksPlayback }?.let { played ->
                 launch {
                     var drained = 0L
@@ -209,7 +209,7 @@ internal class CallPcmBridge(
                                 cancelFarewellWaiter()
                                 farewell.cancelCandidate()
                                 if (callToolRoute(event.name) == CallToolRoute.Desk) {
-                                    // The front desk tools return immediately (please ask the owner to wait for a response) and also to run sideways without the sound
+                                    // The front desk tool returns immediately (please ask the owner for instructions and does not wait for a reply), and also puts it aside and runs without blocking the audio.
                                     launch {
                                         val result = try {
                                             desk?.invoke(event.name, event.arguments) ?: buildJsonObject { put("status", "unsupported") }
@@ -276,7 +276,7 @@ internal class CallPcmBridge(
     }
 }
 
-/** Who gives the tools for model adjustment during the call: The bridge presses the dialing button himself, and the rest (asking the owner, making up names or names that do not belong to the phone) are handed over to the phone receptionist. */
+/** Who gives the tool of model adjustment during the call: the dial button is pressed by the bridge himself, and the rest (asking the owner, making up or names that do not belong to the phone) are handed over to the telephone receptionist. */
 internal enum class CallToolRoute { Dtmf, Desk }
 
 internal fun callToolRoute(name: String): CallToolRoute =
@@ -361,16 +361,16 @@ internal class CallPlaybackQueue(capacityBytes: Int = MAX_PENDING_BYTES) {
     companion object {
         private const val BYTES_PER_SECOND = VolcRealtimeClient.OUTPUT_SAMPLE_RATE * 2
         const val WRITE_BYTES = BYTES_PER_SECOND / 50
-        // The cloud is generated in real time at 24kHz, and the playback must keep up. AudioTrack for certain phones (see #695) would die/rebuild repeatedly,
-        // The low-speed and consumption phase lags behind generation; the 8 is too small to make this recoverable device 's shaking 'overstretch'.
-        // Easing to 20 seconds to absorb the cumulative gap while maintaining a hard cap: the real card still returns the system without causing unlimited delay in the audio.
+        // The cloud is generated in real time at 24kHz, and playback must keep up. AudioTrack for certain phones (see #695) would die/rebuild repeatedly,
+        // The playback thread is underloaded, and the consumption phase lags behind the generation; 8 seconds is too small, and the recoverable device jitter will be upgraded to "backlog overrun".
+        // Relax to 20 seconds to absorb the cumulative gap, while retaining a hard cap: real lags will still be handed back to the system, and the audio will not be delayed indefinitely.
         const val MAX_PENDING_BYTES = BYTES_PER_SECOND * 20
     }
 }
 
 /**
- * Two-way audio is set: the voice of the other side was heard and the opening remarks were sent out or the other side was heard.
- * The opening remarks are made late when the other side comes in and says, "Listen, think, say" more often than the dog should be; the phone is spoken.
+ * Two-way audio is considered complete: the other party's voice has been received, and the opening remarks have been sent out, or what the other party said has been heard.
+ * When the other party starts talking as soon as he picks up the call, his opening remarks will be delayed. Waiting for a round of "listening, thinking, speaking" often exceeds the 7 seconds of the watchdog; if you can hear the other party's words, it means the call is connected.
  */
 internal fun callAudioHasStarted(greeting: String, downBytes: Long, upBytes: Long, heardOther: Boolean = false): Boolean =
     downBytes > 0 && (greeting.isBlank() || upBytes > 0 || heardOther)

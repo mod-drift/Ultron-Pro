@@ -50,34 +50,34 @@ import com.wangzan101.ultronpro.settings.ProviderStore.Companion.PROBE_MAX_TOKEN
 import com.wangzan101.ultronpro.settings.ProviderStore.Companion.adapterFor
 import com.wangzan101.ultronpro.settings.ProviderStore.Companion.get
 
-// Service provider storage: active mission measurement, search site, voice and image model, detection and column model
+// Service provider storage: active task metering, search grounding, voice and image models, detection and column models
 /**
- * Model used for active abilities: lightweight model, main model is used when not available; the usage is recorded under the name [UsagePurpose.Proactive].
- * Only the active capacity ' s own daily budget (see [ProactiveBudget]) is checked before each request, and neither does it represent the daily budget of the service provider.
+ * Models for active capabilities: lightweight models, and main models when not available; Usage is recorded under [UsagePurpose.Proactive].
+ * Before each request, only the proactive capability checks its own daily budget (see [ProactiveBudget]); if not checked, it does not occupy the service provider's daily budget.
  */
 fun ProviderStore.proactiveModel(session: ModelSession = ModelSession.fresh(), call: ProactiveCall = ProactiveCall.Triage): ChatModel? =
     proactiveTargeted(call, session)?.model
 
-/** [proactiveModel] The service provider and model that will actually be used (also lightweight first, then the main model); no model is built, no Key is read. The interface asks the user to confirm accordingly. */
+/** [proactiveModel] Actual service providers and models used (also lightweight first, then main models); No model creation, no key read. Users are asked to confirm the interface accordingly. */
 fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_, cfg) -> targetOf(cfg) }
 
 /**
- * The active capability model (same as [proactiveModel]), together with the service provider and model corresponding to the configuration used to build it: both come from the same read configuration.
- * Check the target for approval before sending the request. If the model is changed in the middle, the notification text will not be sent to the one that has not agreed.
- * [call] is what kind of request to send this time: the upper limit of the reply is determined by it (see [ProactiveModelSetup]). There is no default value: if you leave it out, the long reply types will secretly use the short upper limit.
+ * The model of active capability (same as [proactiveModel]), along with the service provider and model corresponding to the configuration used to build it: both come from the same one-time read configuration.
+ * Before sending a request, check for consent on this target; even if you switch models midway, the notification text won't be sent to the one who hasn't consented.
+ * [call] Which kind of request should be sent this time: the reply limit will follow it (see [ProactiveModelSetup]). No default value: If you miss it, the ones with long recovery will quietly use the short cap.
  */
 fun ProviderStore.proactiveTargeted(call: ProactiveCall, session: ModelSession = ModelSession.fresh()): TargetedModel? =
     proactiveConfig()?.let { (role, cfg) ->
         TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, { checkProactiveBudget() }, call, { _, started -> checkProactiveRetry(started) }))
     }
 
-/** The configuration used for the active ability and its purpose: lightweight model, use the main model when not available. Read configuration only once. */
+/** The configuration for active capabilities and its purpose: lightweight model, and when not available, use the main model. Read configuration only once. */
 internal fun ProviderStore.proactiveConfig(): Pair<ModelRole, ProviderConfig>? =
     configFor(ModelRole.Light)?.let { ModelRole.Light to it } ?: configFor(ModelRole.Main)?.let { ModelRole.Main to it }
 
 internal fun ProviderStore.targetOf(cfg: ProviderConfig) = TriageTarget(cfg.providerId, provider(cfg.providerId)?.name ?: cfg.name, cfg.model)
 
-/** Use [cfg] (the configuration taken out by pressing [role]) to build a model and set up the measurement. [effortOverride] is the thinking gear of each member of the group. */
+/** Build the model using [cfg] (the configuration retrieved according to [[role]) and set the metering. [effortOverride] is the thinking level of each group member. */
 internal fun ProviderStore.meteredWith(
     cfg: ProviderConfig, role: ModelRole, session: ModelSession, purpose: UsagePurpose, beforeCall: (UsageSource) -> Unit,
     call: ProactiveCall = ProactiveCall.Triage,
@@ -98,7 +98,7 @@ internal fun ProviderStore.meteredWith(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     ))
     val roleEffort = if (useRoleEffort) effortOverride ?: _roles.value.reasoningEffort(role) else effortOverride
-    // Active ability: Consider taking the lowest level specified by the service provider; set an upper limit for the two requests with short responses (see ProactiveModelSetup)
+    // Proactive ability: Think to the lowest level specified by the service provider; The two types of requests with short replies have separate limits (see ProactiveModelSetup)
     val (effort, cap) = if (purpose == UsagePurpose.Proactive) {
         ProactiveModelSetup.of(adapterFor(cfg, listed?.endpoint).first, ReasoningOptions.of(cfg, listed), roleEffort, call)
     } else roleEffort to null
@@ -111,14 +111,14 @@ internal fun ProviderStore.meteredWith(
 }
 
 /**
- * The active ability call only checks its own daily budget: the entire hard upper limit (Token upper limit, and the upper limit of the number of requests calculated following it, see [ProactiveBudget.check]).
- * Only part of it is used for judgment, that is [com.wangzan101.ultronpro.proactive.TriageRunner]. Stop yourself first, not here.
+ * Active ability calls only check its own daily budget: the entire hard limit (Token limit, and the maximum number of requests calculated by it, see [ProactiveBudget.check]).
+ * Determine only part of it, which is [com.wangzan101.ultronpro.proactive.TriageRunner] stopping first, not here.
  */
 internal fun ProviderStore.checkProactiveBudget() = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
 
 /**
- * Before sending another request in the same call: [started] that have been sent in this call have not been recorded in the ledger, add them and check again.
- * Otherwise, when there is only the last quota left, compatible retries in one call will push the upper limit.
+ * Before sending another request in the same call: the [started] that have already been sent this call have not yet been recorded in the ledger, plus check again.
+ * Otherwise, when only the last quota remains, compatibility retries in one call will push the limit over the number of attempts.
  */
 internal fun ProviderStore.checkProactiveRetry(started: Int) =
     ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls() + started)
@@ -127,18 +127,18 @@ internal fun ProviderStore.checkProactiveRetry(started: Int) =
 fun ProviderStore.geminiDeveloperApiKey(): String? = synchronized(this) { geminiDeveloperKey()?.second }
 
 /**
- * When the decision-making model does not fill in a separate Key, it borrows the key pool of the Gemini service provider: take one now, and replace it with the next one if it is rejected.
- * Which one to borrow is determined by the same place as [geminiDeveloperApiKey]; if there is no available Gemini service provider, it is null.
+ * When the decision model does not fill in a separate key, it borrows the Gemini provider's key pool: one is taken now, the next is replaced if rejected.
+ * Which company to borrow from is decided at the same place as [geminiDeveloperApiKey]; No available Gemini service providers are null.
  */
 fun ProviderStore.geminiDeveloperKeyRotation(): ProviderKeyRotation? =
     synchronized(this) { geminiDeveloperKey()?.first }?.let(::keyRotation)
 
 /**
- * Borrow which key from which Gemini service provider: If the main model is Gemini, use it, otherwise go to the first one in order.
- * When there are multiple Keys stored (comma, semicolon, newline connected, settings page and paste may be written in these ways), only take one from the pool.
- * Do not send the entire string as a handful; null if not available.
- * The one taken out should also look like a real Key (without spaces, tabs, etc.): it is the entire string that was not separated when pasted.
- * One of them cannot be used as a single dispatch, and this family is not.
+ * Borrow the key from which Gemini service provider: use the main model provider if it's Gemini; otherwise, find the first one in order.
+ * When storing multiple keys (commas, semicolons, line breaks together; settings pages and pasting can be these styles), only one is selected from the pool,
+ * Don't treat the whole string as a single handful; No available for null.
+ * The one you take out should look like a real Key (without spaces or tabs): it's a whole string that wasn't separated when pasting,
+ * You can't treat half of it as a single shipment, and this family doesn't need it.
  */
 private fun ProviderStore.geminiDeveloperKey(): Pair<String, String>? {
     fun stored(providerId: String): String? =
@@ -200,8 +200,8 @@ fun ProviderStore.googleGroundingSearch(session: ModelSession = ModelSession.fre
     }
 
 /**
- * Sound model: The address, key, and request header are taken from this service provider; the measurement of the conversation model is not included (the reading usage is separately recorded by the caller).
- * It is null when the service provider does not exist or the address is illegal. Synthesis is slower than a sentence, and the read timeout is set to 120 seconds.
+ * Sound model: address, key, request header for this service provider; No dialogue model metrics are applied (reading usage is recorded separately by the caller).
+ * Null if the service provider does not exist or the address is invalid. Synthesis is slower than a sentence, and the read timeout is set to 120 seconds.
  */
 fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): TtsModel? {
     val p = provider(choice.providerId) ?: return null
@@ -209,7 +209,7 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
     if (p.baseUrl.trim().toHttpUrlOrNull() == null) return null
     val client = modelHttp.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()
     val header = headers(p.sessionHeader, ModelSession.fresh())
-    // The service provider kept more Key than one in the current pool, and was denied the right account for the next one
+    // When the service provider stores multiple keys, each time they combine one from the cash pool and the rejection (429/401/403) is recorded and exchanged for the next one
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     return when (choice.protocol) {
@@ -222,20 +222,20 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
 }
 
 /**
- * Can this service provider produce pictures? When you can identify which one ([Vendors.of]) it is, please look at the service provider list: only if it is written on the list that it can produce pictures (a company that can only chat will not be regarded as being able to produce pictures);
- * Unrecognized custom addresses (transit, self-created) can be forwarded to the image, and the interface says OpenAI / Gemini is still available for users to choose.
+ * Can this service provider provide images? When identifying a company ([Vendors.of]), follow the service provider's list: only if the list states 'image output' (a company that can only chat will not be considered capable of producing images);
+ * Unrecognized custom addresses (relay, self-created) may be forwarded to the image, and the interface says OpenAI/Gemini will continue to let users choose as usual.
  */
 fun Provider.canGenerateImages(): Boolean = Vendors.of(this)?.let { it.imageFor(this) != null }
     ?: (kind == ProviderConfig.Kind.OpenAiCompat || kind == ProviderConfig.Kind.Gemini || kind == ProviderConfig.Kind.OpenAiResponses)
 
-/** What interface does a service provider have to use to map out: the type of interface that the service provider lists; the custom address for Gemini to go to Gemini images; the rest to go to OpenAI Images? */
+/** Which interface does an existing provider use when issuing images: the type specified in the provider's list; Custom addresses for Gemini go to Gemini Images, others to OpenAI Images. */
 fun Provider.imageProtocol(): ImageProtocol = Vendors.of(this)?.imageFor(this)?.protocol
     ?: if (kind == ProviderConfig.Kind.Gemini) ImageProtocol.GeminiImage else ImageProtocol.OpenAiImages
 
 /**
- * Model for image generation. [choice] When pointing to the service added by the user on the picture page, the address and Key are taken from that service ([settings]);
- * Otherwise, get the added service provider (address, Key, request header). The measurement of the conversation model is not included (the image usage is separately recorded by the caller).
- * It is null when the service or model is missing and the service provider cannot produce the drawing. The image is slower than a sentence, and the read timeout is set to 180 seconds.
+ * The model used for image generation. [choice] When pointing to a service added by the user on the image page, select the address and key for which service ([[settings]);
+ * Otherwise, retrieve the added service provider (address, Key, request header). Do not apply dialogic model metrics (image usage is recorded separately by the caller).
+ * Null when the service or model is missing or the service provider cannot produce the drawing. The image is slower than a sentence, with a readout time set to 180 seconds.
  */
 fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilities, settings: ImageModelSettings? = null): ImageModel? {
     if (choice.model.isBlank()) return null
@@ -251,7 +251,7 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
     }
     val p = provider(choice.providerId)?.takeIf { it.canGenerateImages() } ?: return null
     val header = headers(p.sessionHeader, ModelSession.fresh())
-    // The service provider has more than one Key in the current pool, and has been denied a check-in; the whole series of Keys is never sent as a single
+    // When the service provider holds multiple keys, each time one is generated from the cash withdrawal pool, and if rejected (429/401/403), the account is recorded and the next one is exchanged; A string of keys is never sent out as a single hand
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     return when (p.imageProtocol()) {
@@ -265,10 +265,10 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
 }
 
 /**
- * Model for video generation: Only build if you choose a service that can generate videos ([VideoProviders.resolve] is Ready).
- * The added service provider will get its address, Key, and request header; the service added on the video page will get the address and Key stored in [settings].
- *Protocol and model capabilities are determined by the selected [com.wangzan101.ultronpro.core.model.VideoBackend].
- * Does not apply to the measurement of dialogue models. It is null when there is no Key or the Key contains characters that cannot be put into the request header. Submission and polling are both short requests, and the results are downloaded separately.
+ * Model for video generation: Only build a service that can generate video ([VideoProviders.resolve] is Ready).
+ * Added service providers retrieve their address, key, and request header; Services added on the video page take the address and key stored in [settings].
+ * Protocol and model capabilities are determined by the selected [com.wangzan101.ultronpro.core.model.VideoBackend].
+ * Do not apply dialogue model metrics. No Key or if Key contains characters that cannot be placed in the request header are null. Both submission and polling are short requests, and the results are downloaded separately.
  */
 fun ProviderStore.videoModel(choice: VideoChoice?, settings: VideoSettings? = null): VideoModel? {
     val ready = VideoProviders.resolve(choice, providers.value, settings?.state?.value?.services.orEmpty())
@@ -284,10 +284,10 @@ fun ProviderStore.videoModel(choice: VideoChoice?, settings: VideoSettings? = nu
 }
 
 /**
- * After the user confirms the specified model for testing, [model] is built according to the adapter and request header of the real task,
- * Take a parameterless tool ([PROBE_TOOL]) and ask it to be called; the reply is limited to a short time (protocol allows, see [buildModel]).
- * The tool call returned is [ProbeResult.ToolCalled], and the only response is [ProbeResult.NoToolCall]. If the request fails, the server error will be returned as is.
- * Unmeasured: These tokens do not belong to any purpose. Use a new session number that does not belong to any conversation. Timeouts are managed by the caller.
+ * After the user confirms testing the specified model, they build [model] according to the adapter and request header for the real task,
+ * Bring a parameter-free tool ([PROBE_TOOL]), ask it to call it; Replies are limited to very short (if the agreement allows, see [buildModel]).
+ * The tool call was returned as [ProbeResult.ToolCalled], only the reply was [ProbeResult.NoToolCall], and the request failed with the server's error returned as is.
+ * Unmeasurable: These tokens are not used for any purpose. The session number is new and does not belong to any conversation. Timeout is handled by the calling square tube.
  */
 suspend fun ProviderStore.probe(
     kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String?,
@@ -310,21 +310,21 @@ suspend fun ProviderStore.probe(
     }
 }
 
-/** This model was last listed by the service provider (individually specified interfaces, stated thinking methods, etc.); check it every time you build a model, and use the new one if it is re-listed. */
+/** The most recent model listed by the service provider (specifically specified interfaces, clearly stated ways of thinking, etc.); Each time a model is created, it is checked on the spot; if relisted, the new one is used. */
 internal fun ProviderStore.listedOf(cfg: ProviderConfig): ListedModel? =
     provider(cfg.providerId)?.models?.firstOrNull { it.id == cfg.model }
 
-/** Lists the available models for this service provider (see [ModelCatalog]); does not belong to any conversation, declares the session header with a new session number. */
+/** List the available models for this provider (see [ModelCatalog]); If it does not belong to any conversation, the conversation header is declared with a new session number. */
 suspend fun ProviderStore.listModels(kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null): ModelListResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val listed = modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh()))
-    // This one does not provide a list, or it does not: using the list of the models that are built in. Key is not right, cannot be connected to such failures, and does not cover it with the list
+    // This company does not provide a list, or the list is empty: use the built-in model list from this company. Failures like 'Key Miss' or 'Unable to Connect' are honest, without overwriting the list
     val noList = (listed as? ModelListResult.Failed)?.reason == ListFailure.NotSupported || (listed as? ModelListResult.Ok)?.models?.isEmpty() == true
     if (!noList) return listed
     return com.wangzan101.ultronpro.core.model.ModelFacts.listed(baseUrl)?.let { ModelListResult.Ok(it, fromCatalog = true) } ?: listed
 }
 
-/** Relist a model of the connected service provider: use the saved Key; use the access token for subscription login (replace with a new one if it is about to expire). */
+/** Relist a model of an already connected service provider: using the stored Key; Use access tokens for subscription login (replace them with new ones when they are about to expire). */
 suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
     if (p.kind != ProviderConfig.Kind.ChatGpt && p.kind != ProviderConfig.Kind.Xai) {
         val key = activeApiKey(p.id) ?: providerKeys(p.id).firstOrNull()

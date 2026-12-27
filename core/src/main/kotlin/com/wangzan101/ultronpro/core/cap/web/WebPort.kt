@@ -9,11 +9,11 @@ import com.wangzan101.ultronpro.core.screen.uistate.PageDialog
 data class TabInfo(val tabId: String, val url: String, val title: String, val current: Boolean)
 
 /**
- * [externalLink]: The page will jump to App (intent:/custom protocol/app store), there is no jump.
- * [settled]: When there are DevTools, it is true when the network is idle and the page is quiet after loading, and it is false when the upper limit is not quiet; it is null when there is no DevTools.
- * [netError]: The error code given by the browser when the main document is not opened (such as net::ERR_NAME_NOT_RESOLVED); if it is opened, it is null.
- * [upgradedFrom]: The original http URL when trying again using https after plaintext http is rejected.
- * [download]: The URL is actually a file. This time it is opened and turned into a download; its download record.
+ * [externalLink]: The page should jump to the App (intent:/custom protocol/app store), no jump.
+ * [settled]: When DevTools is available, after loading, if the network is idle and the page is quiet, it is true; if the cap is not quiet, it is false; No DevTools is null.
+ * [netError]: Error code provided by the browser when the main document is not opened (e.g., net::ERR_NAME_NOT_RESOLVED); Enabled as null.
+ * [upgradedFrom]: The original HTTP URL when retrying with HTTPS after plaintext HTTP is rejected.
+ * [download]: The URL is actually a file, but this time opening it turns into downloading; Its download history.
  */
 data class NavResult(
     val tab: TabInfo,
@@ -25,13 +25,13 @@ data class NavResult(
     val netError: String? = null,
     val upgradedFrom: String? = null,
     val download: DownloadInfo? = null,
-    /** The loading page pops up and is still waiting for a reply (the loading wait stops when it appears). */
+    /** The loading page popped up and was waiting for a reply (loading stopped when it appeared). */
     val dialog: PageDialog? = null,
 )
 
 /**
- * A paragraph of the whole page text; [links] and [images] are (text or description, address); [nextOffset] is the starting point of the next paragraph, and it is null after reading.
- * [quality] is the quality signal of reading the page (available when pressing [PageRead] to read); [netError] is the error code given by the browser when opening the URL in the background tag fails.
+ * A paragraph of the entire main page; [links], [[images] is (text or description, address); [nextOffset] is the starting point of the next paragraph, reading as null.
+ * [quality] is the quality signal for reading pages (read by [PageRead]); [netError] is an error code given by the browser when the URL fails to open in the backend tab.
  */
 data class PageText(
     val url: String,
@@ -45,12 +45,12 @@ data class PageText(
     val netError: String? = null,
 )
 
-/** [file] Path to Sandbox /workspace/downloads/<Name>;[status] Yes done|failed|running。 */
+/** [file] is the sandbox path /workspace/downloads<Name>/; [status] is done|failed|running. */
 data class DownloadInfo(val file: String, val bytes: Long, val mime: String?, val status: String, val error: String?)
 
 /**
- * Result of web_keep_open: When [keep] is true, this page ([tabId], [url], [title], site [host]) will remain in the background and continue to run after the task is completed.
- * At most [hours] hours; [replaces] is another page of the site left at the moment (it will be closed when the task ends), not null. When [keep] is false, the remaining pages in this task are cancelled.
+ * web_keep_open result: When [keep] is true, this page ([tabId], [[url], [title], and site [[host]) remains in the background and continues running after the task ends,
+ * Up to [hours] hours; [replaces] is the site on another page left at this moment (it will be closed at the end of the task), not null. [keep] revokes the retention page in this task when set to false.
  */
 data class KeepOpenResult(
     val keep: Boolean,
@@ -62,24 +62,24 @@ data class KeepOpenResult(
     val replaces: String? = null,
 )
 
-/** The current tab is the page the user is looking at in the ULTRON-PRO browser (borrowed): it is not closed with the task, and there is no need to keep it. */
+/** The current tag is the page the user is viewing in the ULTRON-PRO browser (borrowed): it doesn't follow the quest and doesn't need to be kept. */
 class WebTabIsUsers(val tabId: String) : Exception("tab $tabId is the user's own page")
 
-/** The result of web_site_mode: [host] The site of the current page, [mobile] Now use the mobile version, [reloaded] The current page has been reloaded according to the new version. */
+/** web_site_mode result: [host] site on the current page, [mobile] now on mobile, [reloaded] current page reloaded with the new version. */
 data class SiteModeResult(val host: String, val mobile: Boolean, val reloaded: Boolean)
 
 sealed interface EvalJs {
-    /** [json] is the result of desensitization and truncation; [fresh]: This time, a new world for reading tags is created, and the ones that previously existed in the state are gone. */
+    /** [json] is the result after desensitization and truncation; [fresh]: This time I created a new tag reading world; the ones that were previously in the state are gone. */
     data class Ok(val json: String, val truncated: Boolean, val fresh: Boolean = false) : EvalJs
 
     /**
-     * [error] is script_error|timeout|read_only (the script wants to change the page)|invalid_selector|blocked_network|blocked_navigation|
-     * limit_exceeded|network_error|too_large|navigated(page changed document)|devtools_unavailable|no_tab_open.
+     * [error] is script_error|timeout|read_only(script wants to modify the page)|invalid_selector|blocked_network|blocked_navigation|
+     * limit_exceeded|network_error|too_large|navigated (page has changed documentation)|devtools_unavailable|no_tab_open.
      */
     data class Failed(val error: String, val message: String) : EvalJs
 }
 
-/** The condition of web_wait_for; [wire] is the way it is written in the tool parameters. */
+/** web_wait_for conditions; [wire] is the way to write it in the tool parameters. */
 enum class WaitKind(val wire: String) {
     TEXT_PRESENT("text_present"), TEXT_ABSENT("text_absent"), NETWORK_IDLE("network_idle"), URL_CONTAINS("url_contains");
 
@@ -88,81 +88,81 @@ enum class WaitKind(val wire: String) {
     }
 }
 
-/** [met]: The condition is established within the time limit; [url] is the address at the end. */
+/** [met]: The condition is valid within the time limit; [url] is the address at the end. */
 data class WaitOutcome(val met: Boolean, val waitedMs: Long, val url: String?)
 
-/** There is no DevTools session for the current tag (the system does not support it and cannot be connected): the tool result to be recorded using the network is devtools_unavailable. */
+/** The current tag does not have a DevTools session (system not supported, cannot connect): the result of the tool to log via the network is devtools_unavailable. */
 class DevtoolsUnavailable : Exception("devtools unavailable")
 
-/** Web page tags: Add unique navigation, page reading, tags, download and upload to the same set of interfaces for mobile phone screen reading/operation. */
+/** Web Tags: On the same interface for screen reading/operation on mobile phones, add unique web navigation, page reading, tags, downloads, and uploads. */
 interface WebPort : ScreenPort {
     suspend fun navigate(url: String, newTab: Boolean): NavResult
-    /** [scrollLazy]: Trigger the scrolling of lazy loading content before reading (the page will move); it is false when verifying and collecting evidence, and it will only read without scrolling. */
+    /** [scrollLazy]: Before reading, the lazy loading content is triggered once (the page will move); False during verification and forensic collection, read-only, no roll-up. */
     suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean = true): PageText
 
     /**
-     * The reading method of web_read_page: with quality signal, folded list block; [PageRead.url] is opened in the temporary background tag when given, closed after reading, and the current tag is not moved.
-     * When background reading is not supported, [UnsupportedOperationException] is thrown for url.
+     * web_read_page reading: with mass signal, collapsible list blocks; [PageRead.url] When enabled, open it in the temporary background tab and close it after reading, leaving the current tab untouched.
+     * Background read time does not support URL throwing [UnsupportedOperationException].
      */
     suspend fun read(req: PageRead): PageText =
         if (req.url == null) readPage(req.maxChars, req.offset, req.lazy) else throw UnsupportedOperationException("background reads are not available")
     /**
-     * Read script: Run KK0KL, upper limit [timeoutMs], in the world of reading on the current real page of the label;
-     * [args] are the parameters of the site command (args in the script). Several calls on the same document with the same tag share state.
-     * If DevTools cannot be used, it will be reported as devtools_unavailable and other methods will not be returned.
+     * Read script: Run read-only in the read world of the current tag's real page [script] (see [ReadScriptProtocol]), upper limit [timeoutMs];
+     * [args] is a parameter of the site command (args in the script). Multiple calls to shared state on the same label and the same document.
+     * DevTools cannot use the Times devtools_unavailable and does not revert other methods.
      */
     suspend fun evaluate(script: String, timeoutMs: Long, args: JsonObject? = null): EvalJs
     suspend fun tabs(): List<TabInfo>
     suspend fun switchTab(tabId: String): TabInfo?
     suspend fun closeTab(tabId: String): Boolean
-    /** [UnsupportedOperationException] is thrown when the download function is not connected, and the tool result is downloads_unavailable. */
+    /** Before the download function is connected, throw [UnsupportedOperationException], and the tool result is downloads_unavailable. */
     suspend fun downloads(): List<DownloadInfo>
     suspend fun upload(ref: String, snapshotId: String, paths: List<String>): ActionResult
     suspend fun historyBack(): ActionResult
     /**
-     * The site of the current label changes to the mobile version or desktop version of the web page (default desktop version), remembers by site, and reloads the current page.
-     * If the web page is not opened, it is null; if it is not supported, [UnsupportedOperationException] will be thrown.
+     * Change the site to the current tab to the mobile or desktop version (default desktop version), remember by site, and reload the current page.
+     * Unopened webpages are null; Time-throwing [UnsupportedOperationException] is not supported.
      */
     suspend fun setSiteMode(mobile: Boolean): SiteModeResult? = throw UnsupportedOperationException("site mode is not available")
 
     /**
-     * After the task ends, leave the current label and continue running (when [keep] is false, cancel the remaining page in this task). By default, all tabs are closed at the end of the task; the remaining page will be
-     * [KeepOpenResult.hours] hours, with only one page left in the world. The unopened web page is null; currently the tag is to be thrown [WebTabIsUsers] when the user has its own page;
-     * Throws [UnsupportedOperationException] when not supported.
+     * After the task ends, the current tag is left and the task continues running (if [keep] is false, the page in this task is revoked). By default, all tags are turned off at the end of a task; The page left behind is at most preserved
+     * [KeepOpenResult.hours] hours, leaving only one page globally. Unopened webpages are null; The current tag is tossed when the user's own page is [WebTabIsUsers];
+     * Time-throwing [UnsupportedOperationException] is not supported.
      */
     suspend fun keepOpen(keep: Boolean, reason: String): KeepOpenResult? = throw UnsupportedOperationException("keeping a page open is not available")
 
-    /** The version used by the current label at the moment: `mobile` or `desktop`; if there is no open web page or it is not known, it is null. */
+    /** The version used by the current tag: `mobile` or `desktop`; Unopened webpage or unknown to null. */
     suspend fun siteMode(): String? = null
 
     /**
-     * Runs KK0KL, `ultronpro.*` callback from [bridge] back to ULTRON-PRO; cap [timeoutMs] in the world of isolation on the current label real page.
-     * If DevTools cannot be used, it will be reported as devtools_unavailable and other methods will not be returned.
+     * In the isolated world of the current tagged real page, run [code] (async function body), and the call of `ultronpro.*` returns to ULTRON-PRO via [bridge]; Upper limit [timeoutMs].
+     * DevTools cannot use the Times devtools_unavailable and does not revert other methods.
      */
     suspend fun runScript(code: String, timeoutMs: Long, bridge: ScriptBridge): ScriptRun =
         ScriptRun.Failed(DEVTOOLS_UNAVAILABLE, "Page scripts need the page's DevTools connection, which is not available here.")
 
-    // web_interact: An action that requires a DevTools session; returns devtools_unavailable when the connection is not available, and does not pretend to do it.
+    // web_interact: actions requiring a DevTools session; If you can't connect, return to devtools_unavailable and stop pretending
     suspend fun hover(at: WebPoint): ActionResult = ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
     suspend fun drag(from: WebPoint, to: WebPoint, steps: Int): ActionResult = ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
-    /** Select an item in the native drop-down box; [option] is the display text or value of the option. */
+    /** Select one from the native dropdown box; [option] is the display text or value of the option. */
     suspend fun selectOption(ref: String, snapshotId: String, option: String): ActionResult = ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
-    /** Page box to answer the second-rate response to the current tab (see [PageDialogs]); [text] only for input frames. No bullet box to no_dialog. */
+    /** Respond to the page pop-up on the current tag waiting for replies (see [PageDialogs]); [text] Only pop-ups are given to input boxes. No pop-up no_dialog. */
     suspend fun answerDialog(accept: Boolean, text: String?): ActionResult = ActionResult.Failed(NO_DIALOG)
-    /** Press the key combination once for the current focus. */
+    /** Press the key combination once on the current focus. */
     suspend fun pressCombo(combo: KeyCombo): ActionResult = ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
-    /** The XHR/fetch response recorded by the current tag (without body), old one first. [DevtoolsUnavailable] is thrown when there are no DevTools. */
+    /** The XHR/fetch response recorded in the current tag (without body), with the old one coming first. Throw [DevtoolsUnavailable] when DevTools is not available. */
     suspend fun captures(urlContains: String?, method: String?, sinceLastAction: Boolean): List<CapturedResponse> = throw DevtoolsUnavailable()
 
-    /** Get a response, bring it if you can get the body (JSON/text, not too big); if not in the record, it will be null. [DevtoolsUnavailable] is thrown when there are no DevTools. */
+    /** Take a response, and include it when you can take the body text (JSON/text, not too large); Not null in the record. Throw [DevtoolsUnavailable] when DevTools is not available. */
     suspend fun capture(id: String): CapturedResponse? = throw DevtoolsUnavailable()
 
-    /** Wait until [kind] is established, at most [timeoutMs]. Depending on the network conditions, [DevtoolsUnavailable] will be thrown when there is no DevTools. */
+    /** and [kind] is established, up to [timeoutMs]. Depends on network conditions; throw [DevtoolsUnavailable] without DevTools. */
     suspend fun waitFor(kind: WaitKind, value: String?, timeoutMs: Long): WaitOutcome = throw DevtoolsUnavailable()
 
 }
 
-/** The landing point of web_interact: reading screen number, or view pixel coordinates. */
+/** web_interact Landing point: Reading screen number or view pixel coordinates. */
 sealed interface WebPoint {
     data class Ref(val ref: String, val snapshotId: String) : WebPoint
     data class Xy(val x: Int, val y: Int) : WebPoint
@@ -170,14 +170,14 @@ sealed interface WebPoint {
 
 const val DEVTOOLS_UNAVAILABLE = "devtools_unavailable"
 const val NO_DIALOG = "no_dialog"
-/** There is a pop-up box on the page waiting for a reply: do not do any other actions, reply first. */
+/** There was a pop-up on the page waiting for a reply: "Do nothing else, reply first." */
 const val DIALOG_OPEN = "dialog_open"
 
-/** The current label is being handed over to the user for processing (taking over); use this method to report non-ActionResult, and the tool result is handed_over. */
+/** The current tag is being handed over to the user for processing (taking over); Returns a non-ActionResult method with it, and the tool result is handed_over. */
 class WebTabHandedOver(val tabId: String) : Exception("tab $tabId is with the user")
 
-/** The page pop-up box on the current label is hanging (the page is stopped): Use this method to read the page and open the URL. The tool result is dialog_open. */
+/** The current tab has a pop-up hanging (page freezes): To read the page and open a URL, use it to report it. The tool result is dialog_open. */
 class WebDialogOpen(val tabId: String) : Exception("tab $tabId has a page dialog open")
 
-/** The rendering process of the label collapses (or is systematically recycled), the tag is destroyed; the return of non-ActionResult methods is reported using it, and the tool result is tab_crashed. */
+/** The tag's rendering process crashed (or was reclaimed by the system), and the tag has been destroyed; Returns a non-ActionResult method with it, and the tool result is tab_crashed. */
 class WebTabCrashed(val tabId: String) : Exception("tab $tabId crashed")

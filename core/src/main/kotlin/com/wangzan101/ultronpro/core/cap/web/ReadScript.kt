@@ -12,32 +12,32 @@ import java.net.URI
 
 const val READ_SCRIPT_DEFAULT_TIMEOUT_MS = 10_000
 const val READ_SCRIPT_MAX_TIMEOUT_MS = 30_000
-/** The maximum length of time to wait for a sleep. */
+/** How long can you wait for a single sleep? */
 const val READ_SLEEP_MAX_MS = 5_000
 
 /**
- * Read scripts (web_evaluate_js, site commands): Run in a segregated world within the current label master frame, see real DOM, but do not touch the original.
- * - The model code is compiled according to the web_script method: the names on the global object of this world are all covered as parameters, leaving only pure ECMAScript built-in and a few names given below.
+ * Approach to reading scripts (web_evaluate_js, site commands): Run in an isolated world of the current tag main framework, where you can see the real DOM but not the original.
+ * - Model code is compiled as web_script: the names on the global objects of this world are masked as parameters, leaving only the built-in ECMAScript and the names provided below
  *   (document、window、location、fetch、state、args、sleep、getComputedStyle、URL、URLSearchParams)。
- * - The given page objects are all wrapped: read attributes are read as they are (the read objects are wrapped one layer further), writing, deleting, defining attributes, and changing prototypes all report read_only;
- * Only registered read-only methods (search, read attributes, volume position, and iteration) can be called. Others (point, focus, submit, change DOM, window opening, jump) all report read_only.
- * The native function only gets the original, and the model always gets the package; the built-in objects that the model can encounter are frozen first, and the global name is set to read-only. They cannot be changed to intercept the original or replace the function used for checking.
- * - The value of input boxes such as passwords, hidden fields, and bank cards is read as `***` (the verification code box is read as usual), and only [SECRET_FIELD_PROPS] on the interface of the input box itself can be read;
- * The same applies to same-origin iframe, shadow root, and template (use native getters to identify nodes, not instanceof). innerHTML is a type that codes on a copy that does not belong to any window and does not run the page code;
- * When there is a secret textarea with words in the outer element, the textContent class is also fetched from the copy. The child text node of the secret textarea and the value attribute node of the secret input box are read as `***`,
- * Even if you leave the page after getting it.
- * It is not possible to select elements based on the value attribute (the value can be guessed bit by bit). The selector must first be restored according to CSS rules and then judged ([SelectorPolicy]).
- * The selector and attribute name parameters are first changed to strings and only changed once: the one checked is the one handed to the browser.
- * - Read the script without touching the network: fetch will report blocked_network([NETWORK_MESSAGE]); XMLHttpRequest, sendBeacon, WebSocket, EventSource,
- * New Image() is a type of packaged call and structure that also reports blocked_network; creating elements and changing src/href is originally changing the page (read_only). You can only read what is already on the page.
- * - state is an object that remains in the reading world of this tag: it is shared by several reading scripts on the same page; it disappears when the page changes and the document is changed.
- * Bottom line (on the DevTools event): If the script makes any network request or the main frame jumps when running, the script reading will end with an error.
+ * - All page objects provided are wrapped: read attributes as read (enclosing an additional layer of objects read), write, delete, define attributes, and modify prototypes all report read_only;
+ *   Functions can only be tuned by registered read-only methods (lookup, read properties, quantity position, iteration); other functions (clicking, focusing, submitting, modifying DOM, opening windows, jumping) are read_only.
+ *   Native functions only get the original; the model always gets the wrapper; Built-in objects the model can encounter are frozen first, global names set to read-only, and they cannot be changed to cut originals or replace functions needed for checking.
+ * - Values in input fields such as passwords, hidden fields, and bank cards read as `***` (CAPTCHA boxes read normally), while only [SECRET_FIELD_PROPS] on the input box interface can be read;
+ *   Same applies to iframes, shadow roots, and templates (recognize nodes with native getter, not instanceof). innerHTML is used to code copies that do not belong to any window, without running page code;
+ *   When the outer element contains a secret textarea with words, a type like textContent is also taken on the copy. The child text node of the secret textarea and the value attribute node of the secret input box read as `***`,
+ *   After getting it, it also leaves the page.
+ *   If selecting elements by value attribute doesn't work (it can guess the value bit by bit), the selector first restores according to CSS rules before checking ([SelectorPolicy]).
+ *   The selector and property name parameters are first converted to strings, only once: the one being checked is the one passed to the browser.
+ * - Read scripts without touching the network: fetch calls report blocked_network([NETWORK_MESSAGE]); XMLHttpRequest、sendBeacon、WebSocket、EventSource、
+ *   The new Image() type is also called and constructed by wrapping blocked_network; Creating elements and modifying src/href is essentially editing the page (read_only). Only what the page already has can be read.
+ * - state is the object that remains in the reading world for this tag: multiple read scripts on the same page are shared; If the page changes, the document disappears.
+ * Catch (in DevTools events): Any network request made by the script, or the main framework jumping while running, caused the script read to end with an error.
  */
 object ReadScriptProtocol {
-    /** Instructions for reading scripts when you want to use the network. */
+    /** Instructions for reading scripts when trying to use the network. */
     const val NETWORK_MESSAGE = "network access is not allowed in read scripts; use web_capture to read what the page loaded"
 
-    /** The name of the page function and constructor that can send requests: when called after packaging, the constructor will report blocked_network (not just read_only), and explain clearly why. */
+    /** Names of page functions and constructors that can send requests: Wrapped calls, constructed time blocked_network (not just read_only), clearly explaining why. */
     val NETWORK_NAMES = listOf(
         "fetch", "sendBeacon", "XMLHttpRequest", "WebSocket", "EventSource", "Image", "Audio", "Request",
         "Worker", "SharedWorker", "RTCPeerConnection", "importScripts",
@@ -48,12 +48,12 @@ object ReadScriptProtocol {
     const val PRELUDE_URL = "ultronpro-read-prelude.js"
     const val MASK = PageScriptProtocol.SECRET_MASK
 
-    /** The names that can be used in the model code other than the pure ECMAScript built-in ones are also the order in which parameters are passed. */
+    /** In the model code, besides the built-in ECMAScript, the names that can be used are also the order of passing parameters. */
     val PROVIDED = listOf("document", "window", "location", "fetch", "state", "args", "sleep", "getComputedStyle", "URL", "URLSearchParams")
 
     /**
-     * A read-only method that can be called via packaging, by interface. Skip that cannot be found on the prototype (WebView differs in different system versions).
-     * The interface with Symbol.iterator additionally releases its iterator.
+     * Read-only methods that can be called via packaging are based on interfaces. Skips not found on the prototype (WebView varies by system version).
+     * An interface with Symbol.iterator also allows its iterator to be allowed.
      */
     val READ_METHODS: Map<String, List<String>> = linkedMapOf(
         "Node" to listOf("contains", "hasChildNodes", "getRootNode", "compareDocumentPosition", "isEqualNode", "isSameNode", "lookupPrefix", "lookupNamespaceURI", "isDefaultNamespace"),
@@ -86,13 +86,13 @@ object ReadScriptProtocol {
     /** Read-only methods on the global object itself. */
     val GLOBAL_READ_METHODS = listOf("getComputedStyle", "matchMedia")
 
-    /** Unreadable attributes: Cookie, local storage (login credentials are always in there). */
+    /** Attributes that cannot be read: Cookies, local storage (login credentials are often included). */
     val DENIED_PROPS = listOf("cookie", "localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore", "credentials", "serviceWorker", "clipboard", "openDatabase")
 
     /**
-     * The attributes that can be read on the own interface (HTMLInputElement, HTMLTextAreaElement) of the secret input box (password box, hidden field, bank card, etc.): the page settings are set and do not change with the filled content.
-     * Other properties on the interface are read as `***`: valueAsNumber, valueAsDate, selectionStart / selectionEnd, textLength, validity, validationMessage,
-     * As well as new ones added after the browser; methods are still packaged, whether they can be adjusted is controlled by [READ_METHODS]. Value, textContent are a type of other types, depending on whether there is a value for `***` or empty.
+     * Secret input boxes (password boxes, hidden fields, bank cards, etc.) and their own interfaces (HTMLInputElement, HTMLTextAreaElement) can be read aloud: predetermined settings on the page and do not change based on the content you enter.
+     * Other properties on the interface read `***`: valueAsNumber, valueAsDate, selectionStart / selectionEnd, textLength, validity, validationMessage,
+     * and newly added browsers; The method is still packaged as before, and whether it can be adjusted through [READ_METHODS] management. For the value and textContent classes, assign values to `***` or empty.
      */
     val SECRET_FIELD_PROPS = listOf(
         "type", "name", "form", "labels", "list", "placeholder", "autocomplete", "disabled", "readOnly", "required", "willValidate",
@@ -100,17 +100,17 @@ object ReadScriptProtocol {
         "formAction", "formEnctype", "formMethod", "formNoValidate", "formTarget",
     )
 
-    /** The built-in objects (together with prototypes) that are first frozen and then handed over to the model, and the global names are also set to read-only: the model cannot change them, so it cannot intercept the originals passed in the package and cannot replace the functions used for checking. */
+    /** Freeze the built-in objects (including prototypes) before handing them over to the model, and set the global names to read-only: the model cannot modify them, so it cannot intercept the original parts passed in the package or replace the functions needed for checking. */
     private val FROZEN = PageScriptProtocol.ALLOWED_GLOBALS.filter { it !in setOf("undefined", "NaN", "Infinity") } + listOf("URL", "URLSearchParams")
 
-    /** Model code 1 lines, and several lines of source code (`(async function anonymous(…`, `) {`, `'use strict';`, `return (` or empty lines) are compiled. */
+    /** Before line 1 of the model code, there are a few lines left in the compiled source code (`(async function anonymous(…`, [`) {`, `'use strict';`, `return (`, or blank lines). */
     private const val LINE_OFFSET = 4
 
     private fun js(v: Collection<String>): String = v.joinToString(",", "[", "]") { JsonPrimitive(it).toString() }
 
     private fun jsMap(m: Map<String, List<String>>): String = m.entries.joinToString(",", "{", "}") { (k, v) -> JsonPrimitive(k).toString() + ":" + js(v) }
 
-    /** Load the pre-script for reading the world: freeze built-in objects, register callable methods, define packaging, `__ultronproReadRun` and `__ultronproReadStop`. Pretend and pretend not to do anything. */
+    /** Pre-loading scripts for loading the read world: freeze built-in objects, register modulated methods, define wrappers, `__ultronproReadRun` and [`__ultronproReadStop`. Pretending to be done then pretending not to do anything. */
     val PRELUDE: String = """
 (() => {
   'use strict';
@@ -130,7 +130,7 @@ object ReadScriptProtocol {
   const NETWORK = new Set(${js(NETWORK_NAMES)});
   const offline = () => { throw fail('blocked_network', ${JsonPrimitive(NETWORK_MESSAGE)}); };
 
-  //, block string as coded path (run in global domain), call in the stack API
+  // \u628a\u5b57\u7b26\u4e32\u5f53\u4ee3\u7801\u8dd1\u7684\u8def(\u4f1a\u5728\u5168\u5c40\u4f5c\u7528\u57df\u91cc\u8dd1)\u3001\u8c03\u7528\u6808 API \u5c01\u6389
   const unavailable = function () { throw fail('read_only', 'running code from strings is not available'); };
   const fnKinds = [function () {}, async function () {}, function* () {}, async function* () {}];
   for (const f of fnKinds) fixed(getProto(f), 'constructor', unavailable);
@@ -138,15 +138,15 @@ object ReadScriptProtocol {
   fixed(G, 'Function', unavailable);
   fixed(G.Error, 'prepareStackTrace', undefined);
 
-  The internal object that the // freezes the model touches
+  // \u51bb\u4f4f\u6a21\u578b\u78b0\u5f97\u5230\u7684\u5185\u7f6e\u5bf9\u8c61
   const ice = (x) => { if (x && (typeof x === 'object' || typeof x === 'function')) { try { freeze(x); } catch (e) {} } };
-  // The global name is also set to read-only: otherwise the model code rewriting String will invalidate the following check, and the same will be true for subsequent read scripts running in this world.
+  // \u5168\u5c40\u540d\u4e5f\u8bbe\u6210\u53ea\u8bfb:\u4e0d\u7136\u6a21\u578b\u4ee3\u7801\u6539\u5199 String \u5c31\u80fd\u8ba9\u4e0b\u9762\u7684\u68c0\u67e5\u5931\u6548,\u4e4b\u540e\u5728\u8fd9\u4e2a\u4e16\u754c\u91cc\u8dd1\u7684\u8bfb\u811a\u672c\u4e5f\u4e00\u6837
   for (const n of ${js(FROZEN)}) { const v = G[n]; ice(v); if (v && typeof v === 'function') ice(v.prototype); if (v !== undefined) fixed(G, n, v); }
   for (const f of fnKinds) ice(getProto(f));
   const arrayIter = getProto([][Symbol.iterator]());
   for (const p of [arrayIter, getProto(arrayIter), getProto(new Map().entries()), getProto(new Set().values()), getProto(''[Symbol.iterator]())]) ice(p);
 
-  // Primary function to be packaged for call
+  // \u80fd\u7ecf\u5305\u88c5\u8c03\u7528\u7684\u539f\u751f\u51fd\u6570
   const SAFE = new WeakSet();
   const READ = ${jsMap(READ_METHODS)};
   for (const iface of keysOf(READ)) {
@@ -161,7 +161,7 @@ object ReadScriptProtocol {
   for (const k of ['toString', 'valueOf']) { const d = getDesc(loc, k); if (d && typeof d.value === 'function') SAFE.add(d.value); }
   for (const f of [Array.prototype.values, Array.prototype.keys, Array.prototype.entries, Array.prototype.forEach, arrayIter.next,
     O.prototype.toString, O.prototype.toLocaleString, O.prototype.valueOf, O.prototype.hasOwnProperty, O.prototype.propertyIsEnumerable]) SAFE.add(f);
-  // The first parameter is the selector; the first parameter is the attribute name
+  // \u7b2c\u4e00\u4e2a\u53c2\u6570\u662f\u9009\u62e9\u5668\u7684;\u7b2c\u51e0\u4e2a\u53c2\u6570\u662f\u5c5e\u6027\u540d\u7684
   const SELECTORS = new WeakSet();
   for (const iface of ['Element', 'Document', 'DocumentFragment']) {
     const p = G[iface] && G[iface].prototype;
@@ -171,15 +171,15 @@ object ReadScriptProtocol {
   for (const [k, i] of [['getAttribute', 0], ['getAttributeNS', 1]]) { const d = Elem && getDesc(Elem.prototype, k); if (d && typeof d.value === 'function') ATTRS.set(d.value, i); }
 ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
 
-  //Input boxes that do not read values: password boxes, hidden fields, autocomplete marked passwords, bank cards (the verification code box is read as usual)
+  // \u4e0d\u8bfb\u503c\u7684\u8f93\u5165\u6846:\u5bc6\u7801\u6846\u3001\u9690\u85cf\u5b57\u6bb5,autocomplete \u6807\u7740\u5bc6\u7801\u3001\u94f6\u884c\u5361\u7684(\u9a8c\u8bc1\u7801\u6846\u7167\u5e38\u8bfb)
   const SECRET_AC = new Set(${js(PageScriptProtocol.SECRET_AUTOCOMPLETE)});
   const SECRET_TYPES = new Set(${js(PageScriptProtocol.SECRET_INPUT_TYPES)});
-  // Node is a native getter, not using a instanceof: congener, the node in iframe belongs to a set of interfaces of that frame, which instanceof does not recognize, and is also a native getter
+  // \u8282\u70b9\u662f\u54ea\u79cd\u7528\u539f\u751f getter \u8bfb,\u4e0d\u7528 instanceof:\u540c\u6e90 iframe \u91cc\u7684\u8282\u70b9\u5c5e\u4e8e\u90a3\u4e2a\u6846\u67b6\u81ea\u5df1\u7684\u4e00\u5957\u63a5\u53e3,instanceof \u8ba4\u4e0d\u51fa,\u539f\u751f getter \u7167\u6837\u8ba4
   const getterOf = (C, k) => { const d = C && getDesc(C.prototype, k); return d && d.get; };
   const nodeTypeOf = getterOf(G.Node, 'nodeType'), localNameOf = getterOf(Elem, 'localName'), shadowHostOf = getterOf(G.ShadowRoot, 'host');
   const native = (g, x) => { if (!g || x === null || typeof x !== 'object') return undefined; try { return apply(g, x, []); } catch (e) { return undefined; } };
-  // type recorded by object (the same object type will not change): the properties are mostly read with first recognition of the type, not with the object of the node (collective, rectangle, style)
-  // The native getter of nodeType throws an error every time, and the same object is only recognized once.
+  // \u8282\u70b9\u7c7b\u578b\u6309\u5bf9\u8c61\u8bb0\u4e0b\u6765(\u540c\u4e00\u4e2a\u5bf9\u8c61\u7684\u7c7b\u578b\u4e0d\u4f1a\u53d8):\u8bfb\u5c5e\u6027\u524d\u591a\u534a\u8981\u5148\u8ba4\u4e00\u6b21\u7c7b\u578b,\u4e0d\u662f\u8282\u70b9\u7684\u5bf9\u8c61(\u96c6\u5408\u3001\u77e9\u5f62\u3001\u6837\u5f0f\u4e00\u7c7b)\u4e0a
+  // nodeType \u7684\u539f\u751f getter \u6bcf\u6b21\u90fd\u629b\u9519,\u540c\u4e00\u4e2a\u5bf9\u8c61\u53ea\u8ba4\u4e00\u6b21
   const kinds = new WeakMap();
   const typeOf = (x) => {
     if (x === null || typeof x !== 'object') return undefined;
@@ -196,7 +196,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     const ac = el.getAttribute('autocomplete');
     return !!ac && ac.toLowerCase().split(/\s+/).some((t) => SECRET_AC.has(t));
   };
-  // was a secret input box (e.g. "Show password" changed type to text) and it was always counted as a secret: from reading the world and starting with reading it
+  // \u66fe\u7ecf\u662f\u79d8\u5bc6\u8f93\u5165\u6846\u7684(\u5982\u300c\u663e\u793a\u5bc6\u7801\u300d\u628a type \u6539\u6210 text)\u4e5f\u4e00\u76f4\u6309\u79d8\u5bc6\u7b97:\u4ece\u8bfb\u53d6\u4e16\u754c\u5efa\u8d77\u65f6\u8d77\u76ef\u7740
   const wasSecret = new WeakSet();
   const markIn = (root) => { try { if (secretNow(root)) wasSecret.add(root); for (const x of root.querySelectorAll('input, textarea')) if (secretNow(x)) wasSecret.add(x); } catch (e) {} };
   try {
@@ -209,12 +209,12 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
   markIn(doc);
   const secret = (el) => secretNow(el) || (!!el && typeof el === 'object' && wasSecret.has(el));
   const SECRET_TEXT = new Set(['value', 'defaultValue', 'textContent', 'innerText', 'outerText', 'innerHTML', 'nodeValue']);
-  // Secret input box properties on its interface: only page-set, non-variant readings, and other (including newly added reading interfaces later on in the browser) are ***
+  // \u79d8\u5bc6\u8f93\u5165\u6846\u81ea\u5df1\u63a5\u53e3\u4e0a\u7684\u5c5e\u6027:\u53ea\u6709\u9875\u9762\u5b9a\u597d\u3001\u4e0d\u968f\u5185\u5bb9\u53d8\u7684\u7167\u8bfb,\u522b\u7684(\u542b\u6d4f\u89c8\u5668\u4ee5\u540e\u65b0\u52a0\u7684\u8bfb\u503c\u63a5\u53e3)\u90fd\u662f ***
   const FIELD_SAFE = new Set(${js(SECRET_FIELD_PROPS)});
   const fieldApi = (el, k) => { const tag = tagOf(el); return !!((tag === 'input' && Input && getDesc(Input.prototype, k)) || (tag === 'textarea' && Area && getDesc(Area.prototype, k))); };
-  // innerHTML / outerHTML will write the input box: the content of the template will also be written, but querySelectorAll cannot find it, so go and find it separately.
-  The original // and the copy are listed in the same order. No recurs (template can fit many layers); only template of HTML has content (no element with the same name in SVG);
-  // Finds Original Method (as does querySelectorAll control in the form)
+  // innerHTML / outerHTML \u4f1a\u5199\u51fa\u7684\u8f93\u5165\u6846:template \u7684\u5185\u5bb9\u4e5f\u4f1a\u5199\u51fa\u6765,\u4f46 querySelectorAll \u627e\u4e0d\u8fdb\u53bb,\u53e6\u5916\u8fdb\u53bb\u627e\u3002
+  // \u539f\u4ef6\u548c\u526f\u672c\u6309\u540c\u4e00\u4e2a\u6b21\u5e8f\u5217\u51fa\u6765\u3002\u4e0d\u9012\u5f52(template \u80fd\u5957\u5f88\u591a\u5c42);\u53ea\u6709 HTML \u7684 template \u6709\u5185\u5bb9(SVG \u91cc\u540c\u540d\u7684\u5143\u7d20\u6ca1\u6709);
+  // \u67e5\u627e\u7528\u539f\u751f\u65b9\u6cd5(\u8868\u5355\u91cc\u6709\u53eb querySelectorAll \u7684\u63a7\u4ef6\u4e5f\u7167\u6837\u627e)
   const contentOf = getterOf(G.HTMLTemplateElement, 'content');
   const QSA = { 1: Elem && Elem.prototype.querySelectorAll, 9: G.Document && G.Document.prototype.querySelectorAll, 11: G.DocumentFragment && G.DocumentFragment.prototype.querySelectorAll };
   const fields = (node, out) => {
@@ -227,11 +227,11 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     }
     return out;
   };
-  When // HTML has a secret input box, click on the copy and then fetch it. Which box types the original (the copy does not have a record of a "secret input box") and the box in the same position in the copy.
-  // copies are placed in an empty document (built once and then used): The custom element is not constructed, the page code is not run, and the resource is not loaded. ShadowRoot cannot copy, and places its subpoint in a div.
-  // is written in two different formats and pages, without affecting the numbering: noscript content is transposed; XHTML page is written in HTML
+  // HTML \u91cc\u5e26\u7740\u79d8\u5bc6\u8f93\u5165\u6846\u7684 value \u65f6,\u6539\u5728\u526f\u672c\u4e0a\u6253\u7801\u518d\u53d6\u3002\u54ea\u4e2a\u6846\u6253\u7801\u770b\u539f\u4ef6(\u526f\u672c\u6ca1\u6709\u300c\u66fe\u7ecf\u662f\u79d8\u5bc6\u8f93\u5165\u6846\u300d\u7684\u8bb0\u5f55),\u526f\u672c\u91cc\u540c\u4e00\u4f4d\u7f6e\u7684\u6846\u6253\u7801\u3002
+  // \u526f\u672c\u653e\u5728\u4e00\u4efd\u4e0d\u5c5e\u4e8e\u4efb\u4f55\u7a97\u53e3\u7684\u7a7a\u6587\u6863\u91cc(\u5efa\u4e00\u6b21,\u4ee5\u540e\u63a5\u7740\u7528):\u81ea\u5b9a\u4e49\u5143\u7d20\u4e0d\u6784\u9020,\u9875\u9762\u4ee3\u7801\u4e0d\u8dd1,\u8d44\u6e90\u4e0d\u52a0\u8f7d\u3002ShadowRoot \u4e0d\u80fd\u590d\u5236,\u628a\u5b83\u7684\u5b50\u8282\u70b9\u653e\u8fdb\u4e00\u4e2a div\u3002
+  // \u8fd9\u6837\u5199\u51fa\u6765\u7684\u683c\u5f0f\u548c\u9875\u9762\u81ea\u5df1\u7684\u6709\u4e24\u5904\u4e0d\u540c,\u4e0d\u5f71\u54cd\u6253\u7801:noscript \u91cc\u7684\u5185\u5bb9\u4f1a\u8f6c\u4e49;XHTML \u9875\u9762\u5199\u6210 HTML \u7684\u683c\u5f0f
   let inert = null;
-  //: a copy of the coded v; a null when there is no secret input box in v, a copy and the original is MASK when the original is not matched
+  // \u6253\u597d\u7801\u7684\u526f\u672c;v \u91cc\u6ca1\u6709\u79d8\u5bc6\u8f93\u5165\u6846\u65f6\u4e3a null,\u526f\u672c\u548c\u539f\u4ef6\u5bf9\u4e0d\u4e0a\u65f6\u4e3a MASK
   const masked = (v) => {
     const root = typeOf(v) !== 1;
     const orig = fields(v, root ? [] : [v]);
@@ -252,14 +252,14 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     return c;
   };
   const html = (v, k) => { const c = masked(v); return c === null ? rget(v, k, v) : c === MASK ? MASK : rget(c, k, c); };
-  The word in the // secret is its original value (and is here when the page returns the initial value of the typed text). The outer element, the shadow root, can be brought out;
-  // unrendered innerText too (at this time innerText is textContent); textarea is also released innerText when it is in option
-  // (option is written according to its text); a. The text of option, the label and value of option, and the value and defaultValue of output are also calculated according to the text of descendants.
-  // These are recoded on a copy. The other elements that are republished are innerText without textarea words
+  // \u79d8\u5bc6 textarea \u91cc\u7684\u5b57\u5c31\u662f\u5b83\u7684\u521d\u59cb\u503c(\u9875\u9762\u628a\u6253\u8fdb\u53bb\u7684\u5b57\u5199\u56de\u521d\u59cb\u503c\u65f6\u4e5f\u5728\u8fd9\u91cc)\u3002\u5916\u5c42\u5143\u7d20\u3001shadow root \u7684 textContent \u5e26\u5f97\u51fa\u6765;
+  // \u6ca1\u6e32\u67d3\u51fa\u6765\u7684\u5916\u5c42\u5143\u7d20\u7684 innerText \u4e5f\u662f(\u8fd9\u65f6 innerText \u5c31\u662f textContent);textarea \u5728 option \u91cc\u65f6,\u6e32\u67d3\u51fa\u6765\u7684 innerText \u4e5f\u5e26
+  // (option \u6309\u5b83\u7684 text \u5199\u51fa\u6765);a\u3001option \u7684 text,option \u7684 label\u3001value,output \u7684 value\u3001defaultValue \u4e5f\u6309\u5b50\u5b59\u7684\u6587\u5b57\u7b97\u3002
+  // \u8fd9\u51e0\u6837\u6539\u5728\u526f\u672c\u4e0a\u6253\u7801\u518d\u53d6\u3002\u6e32\u67d3\u51fa\u6765\u7684\u522b\u7684\u5143\u7d20\u7684 innerText \u4e0d\u542b textarea \u91cc\u7684\u5b57,\u7167\u539f\u6837\u7ed9
   const textOf = getterOf(G.Node, 'textContent'), parentOf = getterOf(G.Node, 'parentNode'), closest = Elem && Elem.prototype.closest;
-  // may be a constructor, __proto__
+  // \u7528 Map:\u5c5e\u6027\u540d\u53ef\u4ee5\u662f constructor\u3001__proto__ \u4e00\u7c7b
   const DESC = new Map([['text', new Set(['a', 'option'])], ['label', new Set(['option'])], ['value', new Set(['option', 'output'])], ['defaultValue', new Set(['output'])]]);
-  // The secret textarea with words in v: if there is no word, it is 0, if it is 1, if it is in option, it is 2
+  // v \u91cc\u5e26\u5b57\u7684\u79d8\u5bc6 textarea:\u6ca1\u6709\u4e3a 0,\u6709\u4e3a 1,\u6709\u5728 option \u91cc\u7684\u4e3a 2
   const areasIn = (v) => {
     const find = QSA[typeOf(v)];
     let hit = 0;
@@ -274,10 +274,10 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     const c = masked(v);
     return c === null ? x : c === MASK ? MASK : DESC.has(k) ? rget(c, k, c) : native(textOf, c);
   };
-  // has taken the secret text node and has been counted as secret: the secret textarea subtext node (XML page may also be a CDATA section, which is also a text node and is also counted in value),
-  // Secret input box value properties node. The page replaces the word textarea (the initial value of the typed text) and removes the value properties, the old node is removed from the document and the word is still on it.
-  // is also recorded in which box: the frame is not secret when given to the model, it becomes secret, it is written in the same node, node is not in that box anymore (separated from the document or moved to the
-  //, in other elements) press that box
+  // \u62ff\u5230\u8fc7\u7684\u79d8\u5bc6\u6587\u5b57\u8282\u70b9\u8bb0\u4e0b\u6765,\u4e4b\u540e\u4e00\u76f4\u6309\u79d8\u5bc6\u7b97:\u79d8\u5bc6 textarea \u7684\u5b50\u6587\u672c\u8282\u70b9(XML \u9875\u9762\u91cc\u4e5f\u53ef\u80fd\u662f CDATA \u6bb5,\u5b83\u4e5f\u662f\u6587\u672c\u8282\u70b9,\u4e5f\u7b97\u5728\u503c\u91cc)\u3001
+  // \u79d8\u5bc6\u8f93\u5165\u6846\u7684 value \u5c5e\u6027\u8282\u70b9\u3002\u9875\u9762\u6362\u6389 textarea \u7684\u5b57(\u628a\u6253\u8fdb\u53bb\u7684\u5b57\u5199\u56de\u521d\u59cb\u503c)\u3001\u5220\u6389 value \u5c5e\u6027\u65f6,\u65e7\u8282\u70b9\u8131\u79bb\u6587\u6863,\u5b57\u8fd8\u5728\u4e0a\u9762\u3002
+  // \u8282\u70b9\u5728\u54ea\u4e2a\u6846\u91cc\u4e5f\u8bb0\u4e0b:\u4ea4\u7ed9\u6a21\u578b\u65f6\u6846\u8fd8\u4e0d\u662f\u79d8\u5bc6\u7684,\u540e\u6765\u53d8\u6210\u79d8\u5bc6\u3001\u5b57\u5199\u8fdb\u540c\u4e00\u4e2a\u8282\u70b9\u3001\u8282\u70b9\u5df2\u4e0d\u5728\u90a3\u4e2a\u6846\u91cc(\u8131\u79bb\u4e86\u6587\u6863\u6216\u88ab\u632a\u5230
+  // \u522b\u7684\u5143\u7d20\u91cc)\u65f6,\u6309\u90a3\u4e2a\u6846\u7b97
   const held = new WeakSet(), ownerOf = new WeakMap();
   const HELD_TEXT = new Set(['data', 'nodeValue', 'textContent', 'wholeText', 'length', 'value']);
   const substringData = G.CharacterData && G.CharacterData.prototype.substringData;
@@ -304,7 +304,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
       const tags = DESC.get(k);
       if (tags !== undefined) {
         const tag = tagOf(v);
-        // The value of select is the value of the option selected on the page (it may not be the one selected in the copy)
+        // select \u7684 value \u662f\u9875\u9762\u4e0a\u9009\u4e2d\u7684\u90a3\u4e2a option \u7684 value(\u526f\u672c\u91cc\u9009\u4e2d\u7684\u4e0d\u4e00\u5b9a\u662f\u5b83)
         if (tag === 'select' && k === 'value' && areasIn(v)) { const i = rget(v, 'selectedIndex', v); return i < 0 ? '' : readProp(rget(v, 'options', v)[i], k); }
         if (tags.has(tag)) return text(v, k);
       }
@@ -312,7 +312,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     return rget(v, k, v);
   };
 
-  // Packaging: The model only has packaging in its hand and the original is given only to the original function
+  // \u5305\u88c5:\u6a21\u578b\u624b\u91cc\u53ea\u6709\u5305\u88c5,\u539f\u4ef6\u53ea\u4ea4\u7ed9\u539f\u751f\u51fd\u6570
   const toProxy = new WeakMap(), toReal = new WeakMap();
   const wrap = (v, depth) => {
     if (v === null || (typeof v !== 'object' && typeof v !== 'function')) return v;
@@ -334,9 +334,9 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
   const toNative = (a) => {
     if (a === null || (typeof a !== 'object' && typeof a !== 'function')) return a;
     const r = toReal.get(a);
-    // function is delivered as it is: whoever transfers it will have to be checked
+    // \u5305\u88c5\u8fc7\u7684\u51fd\u6570\u539f\u6837\u4ea4\u51fa\u53bb:\u8c01\u8c03\u5b83\u90fd\u8fd8\u8981\u8fc7\u68c0\u67e5
     if (r !== undefined) return typeof r === 'function' ? a : r;
-    // model itself echoes: something from the original function to it is packaged first
+    // \u6a21\u578b\u81ea\u5df1\u7684\u56de\u8c03:\u539f\u751f\u51fd\u6570\u4f20\u7ed9\u5b83\u7684\u4e1c\u897f\u5148\u5305\u88c5
     if (typeof a === 'function') return function () { const xs = []; for (let i = 0; i < arguments.length; i++) xs.push(wrap(arguments[i])); return toNative(apply(a, undefined, xs)); };
     return a;
   };
@@ -347,7 +347,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     if (f === substringData && holds(t)) return MASK;
     const args = [];
     for (const x of xs) args.push(toNative(x));
-    // Selector, attribute name first becomes string, only once: the object's toString is different, and the check must be the one that is given to the browser
+    // \u9009\u62e9\u5668\u3001\u5c5e\u6027\u540d\u5148\u53d8\u6210\u5b57\u7b26\u4e32\u3001\u53ea\u53d8\u4e00\u6b21:\u5bf9\u8c61\u7684 toString \u6bcf\u6b21\u53ef\u4ee5\u7ed9\u4e0d\u4e00\u6837\u7684,\u68c0\u67e5\u7684\u5fc5\u987b\u5c31\u662f\u4ea4\u7ed9\u6d4f\u89c8\u5668\u7684\u90a3\u4e00\u4e2a
     if (SELECTORS.has(f) && args.length) {
       args[0] = String(args[0]);
       if (selectsByValue(args[0])) throw fail('invalid_selector', 'selecting by the value attribute is not allowed; read the value property instead');
@@ -358,7 +358,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     return wrap(apply(f, t, args));
   };
   const changing = () => deny('changing the page');
-  The // function is packaged with a custom-set function: it can be used by new (only when construct is walking, why not), without its own prototype (without prejudice to proxy constraints)
+  // \u51fd\u6570\u7684\u5305\u88c5\u7528\u4e00\u4e2a\u7ed1\u5b9a\u8fc7\u7684\u666e\u901a\u51fd\u6570\u5f53\u5e95\u5b50:\u80fd\u88ab new(\u624d\u8d70\u5f97\u5230 construct,\u62a5\u6e05\u695a\u4e3a\u4ec0\u4e48\u4e0d\u884c),\u53c8\u6ca1\u6709\u81ea\u5df1\u7684 prototype(\u4e0d\u788d\u4ee3\u7406\u7684\u7ea6\u675f)
   const makeProxy = (v) => new Proxy(typeof v === 'function' ? apply(fnBind, function () {}, [undefined]) : {}, {
     get: (_, k) => wrap(readProp(v, k)),
     set: changing, defineProperty: changing, deleteProperty: changing, setPrototypeOf: changing, preventExtensions: changing,
@@ -374,7 +374,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     construct: () => { if (typeof v === 'function' && NETWORK.has(nameOf(v))) offline(); deny('creating page objects'); },
   });
 
-  The name that the // model code can use: pure ECMAScript built-in + PROVIDED, with the rest of the global name covered
+  // \u6a21\u578b\u4ee3\u7801\u80fd\u7528\u7684\u540d\u5b57:\u7eaf ECMAScript \u5185\u7f6e + PROVIDED,\u5176\u4f59\u5168\u5c40\u540d\u90fd\u906e\u4f4f
   const PROVIDED = ${js(PROVIDED)};
   const ALLOWED = new Set(${js(PageScriptProtocol.ALLOWED_GLOBALS)}.concat(PROVIDED));
   const RESERVED = new Set(${js(PageScriptProtocol.RESERVED)});
@@ -401,7 +401,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
   fixed(G, '__ultronproReadRun', (code, args, lim) => {
     const gen = ++generation;
     const live = () => { if (gen !== generation) throw fail('script_ended', 'the script was stopped'); };
-    //Do not touch the network: want the data behind the page and read the response received by the page (web_capture)
+    // \u4e0d\u78b0\u7f51\u7edc:\u8981\u9875\u9762\u80cc\u540e\u7684\u6570\u636e,\u8bfb\u9875\u9762\u81ea\u5df1\u6536\u5230\u7684\u54cd\u5e94(web_capture)
     const pageFetch = () => { live(); offline(); };
     const sleep = (ms) => { live(); return new Promise((done) => timer(done, Math.max(0, Math.min(Number(ms) || 0, lim.sleepMs)))); };
     let fn;
@@ -434,18 +434,18 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
 //# sourceURL=$PRELUDE_URL
 """.trimStart()
 
-    /** Run the expression of the reading script once (evaluate in the reading world, wait for Promise, and return by value). [args] are the parameters for the site command. */
+    /** Run the script expression (evaluate in the read world, wait for Promise, and return by value). [args] is a parameter of the site command. */
     fun run(code: String, args: JsonObject?, resultChars: Int): String =
         "globalThis.__ultronproReadRun(${JsonPrimitive(code)}, ${args ?: "null"}, " +
             "{resultChars: $resultChars, sleepMs: $READ_SLEEP_MAX_MS})"
 
-    /** After the time limit is reached, all sleep after the script that is still running will fail. */
+    /** When the time limit is reached, any sleeping scripts that are still running fail. */
     const val STOP = "globalThis.__ultronproReadStop && globalThis.__ultronproReadStop()"
 
-    /** Returns the source of the page (location.origin) when the world is loaded, otherwise it is null. */
+    /** When the read world is installed, it returns the source of the page (location.origin) without installing null. */
     const val PROBE = "typeof globalThis.__ultronproReadRun === 'function' ? String(location.origin) : null"
 
-    /** There is a reading script or its pre-script in the initiating call stack (including the asynchronous parent chain). */
+    /** The initiating call stack (including the asynchronous parent chain) contains the read script or its pre-script. */
     fun fromScript(params: JsonObject): Boolean {
         var stack = (params["initiator"] as? JsonObject)?.get("stack") as? JsonObject
         var depth = 0
@@ -460,8 +460,8 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     private val SCRIPT_URLS = setOf(SOURCE_URL, PRELUDE_URL)
 
     /**
-     * Bottom line: `Network.requestWillBeSent` is a description returned when a request is made by the reading script (or its pre-script): Reading the script does not touch the network, and any request will not work.
-     * If the script is not read, null is sent.
+     * Bottom line: `Network.requestWillBeSent` is the return when reading a request from a script (or its preceding script). Note: Read the script without touching the network; neither request works.
+     * Not read script, sent as null.
      */
     fun requestViolation(params: JsonObject): String? {
         if (!fromScript(params)) return null
@@ -471,7 +471,7 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
         return "the script sent a $method request (${url.take(200)}); $NETWORK_MESSAGE"
     }
 
-    /** `scheme://host[:port]`, the default port is not written; if it cannot be read, it will be null. */
+    /** `scheme://host[:port]`, default port not written; Cannot be read as null. */
     fun originOf(url: String): String? {
         val u = runCatching { URI(url) }.getOrNull() ?: return null
         val scheme = u.scheme?.lowercase() ?: return null
@@ -481,8 +481,8 @@ ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
     }
 
     /**
-     * `__ultronproReadRun` object returned by value → result. The result is first masked according to the rules of the web page data (fields based on the name, JWT, long and complex strings, Key), and then cut off to [EVAL_RESULT_MAX_CHARS].
-     * [fresh]: This time a new reading world is created (the previous ones stored in the state are gone).
+     * `__ultronproReadRun` Object → result returned by value. The result is first anxious according to the webpage data rules (credential name field, JWT, long and complex string, Key), then cropped to [EVAL_RESULT_MAX_CHARS].
+     * [fresh]: This time I created a new read world (all the previous state stored in the state is gone).
      */
     fun result(value: JsonObject?, fresh: Boolean): EvalJs {
         value ?: return EvalJs.Failed("script_error", "the script produced no readable result")

@@ -64,9 +64,9 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import kotlinx.coroutines.flow.first
 
 /**
- * Steps in the middle of the job (old above): High by content, top by [max]. The latest step is left below when you cannot leave it, the old ones are cut off, the top is faded, and the earlier ones are rolled up;
- * When a new step comes, follow it down when it is already at the bottom, and do not pull it back when you scroll up (same as [ThreadList]).
- * [tags] corresponds to [steps]: where is that step ( "webpage" "App" ) written as a small label in front of the step; it is not null.
+ * Steps in the work (oldest on top): According to the highest content, up to [max] highest. When you can't put it down, keep the latest step at the bottom, cut off the old ones at the top, and fade them out at the top. Scroll up to see earlier ones;
+ * When a new step is taken, it is at the bottom before moving down, and it is not pulled back when it is turned up (same as [ThreadList]).
+ * [tags] and [steps] have a one-to-one correspondence: where is that step ("Webpage" "App"), written as a small label in front of the step; if not, it is null.
  */
 @Composable
 internal fun Steps(steps: List<String>, max: Dp, tags: List<String?> = emptyList()) {
@@ -90,13 +90,13 @@ internal fun Steps(steps: List<String>, max: Dp, tags: List<String?> = emptyList
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
-                // There is an earlier step above: top fade out
+                // There is an earlier step above: top fade
                 if (state.canScrollForward) drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = fade), blendMode = BlendMode.DstIn)
             },
         state = state,
         reverseLayout = true,
     ) {
-        // key: has a new step in the way of looking up, and the steps that it looks at are still there
+        // Use the serial number from old to new as the key: when you turn up and look up, a new step comes, and the steps you looked at stay in the same place.
         items(steps.size, key = { steps.lastIndex - it }) { j ->
             val i = steps.lastIndex - j
             val current = j == 0

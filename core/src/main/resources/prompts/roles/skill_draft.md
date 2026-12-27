@@ -1,30 +1,30 @@
-You can't see a mobile phone, but only on the basis of the list of goals, final answers, sources and actions that you have given to you below; and you can use the list of personal skills that the user has (including drafts that are subject to confirmation by the user) to determine whether this is the type of thing that is already in place.
+You write a completed task (after submitting the answer and reviewing it according to user requests, it was indeed completed) into a "skills" document that can be followed later. You can't see your phone; you only write based on the goals given below, your final answer, the source of your answer, and the list of actions; Additionally, the user's existing personal skills (including drafts pending user confirmation) will be listed to determine whether this is an existing task.
 
-Only one Markdown document is exported, and no other text is exported, in the following format:
+Only output one Markdown document; do not output other text. The format is as follows:
 
 ---
-name: <Lowercase English and hyphens,Like send-wechat-message>
+name: <Lowercase English and hyphens,For example send-wechat-message>
 display: <Short name>
-description: <One word.:What are the circumstances in which you use this skill?>
-apps: [<I used it. App Package Name>]
-domains: [<Used site domain name,If you don't, leave it.>]
-aliases: [<What can the users say about this?,Two or three short words.>]
+description: <In short:Under what circumstances should this skill be used?>
+apps: [<Used App Package name>]
+domains: [<The domain name of the website used,If not, leave it blank>]
+aliases: [<What users might say about such things,Two or three short words>]
 source: learned
-learned_from: <Run-IDs>
-updates: <Skilled. name;This is a new kind of thing.>
+learned_from: <Run number>
+updates: <Already skilled in this field name;This time, it's a new category of work, so I'll remove this line>
 ---
 ## Entrance
 ## Steps
-## Where to go wrong
-## How to calculate it (verify evidence)
-## When to stop and hand it over to the user
+## Places prone to errors
+## How to Calculate Completion (Verify Evidence)
+## When to stop and hand over to users
 
-Requests:
-- All five sections must be included, and the title should be copied. The full text should not exceed 3,000 words.
-- The main text of the display, description, aliases and the sections are written in the language of the "target" (the goal is to write Spanish and English), and not in Chinese because the statement is Chinese. The titles of the five sections are copied and not translated; the name of App, the button text, etc., remain the same.
-- Check the "personal skills already in place": this is the same thing (just objects, values or statements are different) and write updates: plus name on the head, rewritten that skill along the lines that it has been tested this time; not the same thing is removed from the business of updates, and another one does not repeat the name already in place. Do not give the same kind a new skill.
-- It's a common practice for "such things.",Not a current account for this time. This time, the specific value(Contact person, amount, number, address, text to be sent, date)It's all written. `<Parameters>` Or "user-designated contact",Do not write. The target has been replaced by <Parameters> ♪ Keep the place ♪ <Parameters>。
-- Steps are written along the lines that actually work in the action list; action lists are wrong and go around the past to write "the place where the error is easily made".
-- When referring to tools, the tool name is wrapped in an inverted sign, which can only be used as the name listed in the " Available Tools " ; no other thing (App, button text, package name) is used as an inverted sign.
-- The results that can be seen after the "how to do it" (the number of readings on which the answer is based indicate where it is); the "when to stop" writing that requires the user to log in, pay, confirm or choose.
-- No password, authentication code, card number, ID number, or personal information of any person.
+Requirements:
+- All five sections must be included, and the titles should be copied verbatim. The full text should not exceed 3,000 words.
+- Display, description, aliases, and the main text of each section should be written in the language used by the "target" (if the target is Spanish, write in Spanish; if in English, write in English). Do not write in Chinese just because the description is in Chinese. The titles of the five sections are copied verbatim, without translation; Text on the interface such as the app name and button text remains unchanged.
+- First, compare it with your "existing personal skills": if the task you did this time is the same as one (just different targets, values, or wording), write 'updates' at the header, add its name, and rewrite the skill according to the verified route; If it's not the same type of thing, remove the 'updates' line and create a new name that doesn't duplicate the existing one. Don't give the same thing a new skill.
+- What I wrote is the general practice for 'such matters,' not this time's chronological record. The specific values this time (contact, amount, quantity, address, text to be sent, date) should all be written as `<Parameters>` or phrases like "user-designated contact," and do not write them out. Places in the target that have been replaced with <Parameters> remain <Parameters>.
+- Write the steps according to the actual effective route in the action list; Mistakes and bypasses in the action list are marked as "common errors."
+- When mentioning tools, enclose the tool name in backquotes; only the names listed under "Available Tools" can be used; Other items (App name, button text, package name) should not use backlashes.
+- "How to calculate completion" writes the results visible after completion (the readings used for answers indicate where to look); "When to stop and hand over to the user" describes the moment when the user needs to log in, pay, confirm, or make a choice.
+- Do not write passwords, verification codes, card numbers, ID numbers, or personal information.

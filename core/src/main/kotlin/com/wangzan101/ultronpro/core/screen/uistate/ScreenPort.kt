@@ -13,27 +13,27 @@ const val DOUBLE_TAP_UNSUPPORTED = "double_tap_unsupported"
 
 const val LONG_PRESS_UNSUPPORTED = "long_press_unsupported"
 
-/** The interval between two hits: short enough to be recognized as double-click (Anzor's double-click time limit is 300 ms). */
+/** The interval between two taps: only if it's short enough will it be recognized as a double tap (Android double-click time limit is 300 milliseconds). */
 const val DOUBLE_TAP_GAP_MS = 120L
 
-/** The default duration of the swipe gesture. */
+/** Default duration of the swipe gesture. */
 const val DEFAULT_SWIPE_MS = 400L
 
-/** Conversion to tap is reciprocal: n = round(p*999/(size-1)), sandwiched between 0–999. */
+/** The conversion with tap is inverse: n = round(p*999/(size-1)), sandwiched between 0–999. */
 fun normalize(p: Int, size: Int): Int {
     if (size <= 1) return 0
     return min(999, max(0, (p * 999.0 / (size - 1)).roundToInt()))
 }
 
 /**
- * An element on the screen. ref is in the shape of "@e3"; center is a pixel (used internally in the port, and is changed to 0-999 before being handed to the model); bounds is [l,t,r,b], which has been normalized to 0-999.
- * [hint]: What is displayed in the input box is the prompt/preset word (name is it), not the content that has been entered.
- * [focused]: There is input focus (carriage return and space act on it).
+ * An element on the screen. ref is like "@e3"; center is the pixel (used internally on the port, replaced with 0–999 before handing over to the model); bounds are [l,t,r,b], normalized to 0–999.
+ * [hint]: The input box displays the prompt/prefix (name is it), not the content already entered.
+ * [focused]: Input focus (Enter, space applied to it).
  * [secret]: Password box.
- * [placeholder]: The prompt of the input box itself (it is still there after typing, regardless of the [name] displayed at the moment); if not, it is null.
- * [searchField]: Controls are search boxes by their own semantics (type=search on the web page, role=searchbox, return keys are marked for search; Andre's search box controls).
- * [states]: The control is in the true state at the moment (the name in [UiStates]: selected, hooked, expanded, pressed, unavailable); when judging the action effect, you can see it by flipping the switch.
- * [href]: The target of the web page link (only the path from the same source as the current page, starting with /); null if the mobile phone is not a link.
+ * [placeholder]: the input box's own prompt (it remains after typing, unrelated to the [name] displayed at this moment); Not null.
+ * [searchField]: The control is a search box according to its own meaning (for web pages, type=search, role=searchbox, and the Enter key is marked as search; Android search box controls).
+ * [states]: The control is currently in the real state (in [UiStates], the name is: selected, checked, expanded, pressed, disabled); When judging action effects, you can see it with just a toggle of the switch.
+ * [href]: The target of the webpage link (only paths from the same source as the current page, starting with /); Phones and those not linked are null.
  */
 data class UiElement(
     val ref: String,
@@ -48,21 +48,21 @@ data class UiElement(
     val scrollable: Boolean,
     val hint: Boolean = false,
     val focused: Boolean = false,
-    /** The shortcut keys declared for this control on the web page (aria-keyshortcuts, accesskey replaced by Alt+key), written in the same way as the key of web_interact. */
+    /** On a webpage, the shortcut keys declared for this control (aria-keyshortcuts, accesskey replaced with Alt+) are written the same way as the key in web_interact. */
     val keyShortcuts: List<String> = emptyList(),
     val secret: Boolean = false,
     val placeholder: String? = null,
     val searchField: Boolean = false,
     val states: Set<String> = emptySet(),
     val href: String? = null,
-    /** Can only be long-pressed (press and hold to bring up the list line of the menu): It can be used as the target of long-pressed. It often does not respond when clicked, so it is not considered [clickable]. */
+    /** Can only be long-pressed (the menu bar opens after holding): can serve as a long-press target, but often no response when tapped, so it doesn't count as [clickable]. */
     val longClickable: Boolean = false,
 ) {
     /** Unnamed and non-interactive nodes have no information about the model. */
     val meaningful: Boolean get() = name.isNotBlank() || clickable || editable || scrollable
 }
 
-/** The name of the control state, shared by mobile phones and web pages. */
+/** The name of the control state, shared between mobile and web pages. */
 object UiStates {
     const val CHECKED = "checked"
     const val SELECTED = "selected"
@@ -73,14 +73,14 @@ object UiStates {
 }
 
 /**
- * [changedDuringRead]: The interface before and after reading this list is inconsistent (the page is moving by itself), and the list may not match the screen.
- * [protected]: There is a clear basis to determine that the current page is protected by the system against screenshots and the screen cannot be seen.
- * [captureError]: The screen cannot be used as the current content, but there is no basis to assert that it is anti-capture; the value is a general error code.
- * At this time, the read accessibility elements can still be used, and black frames or old frames cannot be handed over to the visual model.
- * [hasWindow]: There is an App window on the screen (it does not matter whether the root node is readable or not); when it is false and there are no elements, the screen is truly empty.
- * [web]: Page information when reading the web page; empty when reading the screen on the mobile phone.
- * [unreadableApp]: When the window content (safe window, startup screen, displayed elsewhere) cannot be read, but the port knows which App is in the foreground according to the focus window or the top task,
- * Its package name; null when read or not known. When it is there, "no element" does not mean "no App " .
+ * [changedDuringRead]: The interface before and after reading this list is inconsistent (the page moves on its own), so the list may not match the screen.
+ * [protected]: There is clear evidence that the current page is protected by system anti-screenshot and cannot be viewed.
+ * [captureError]: The screen cannot be used as current content, but there is no basis to assert it is screenshot-proof; The value is a generic error code.
+ * At this point, the readable barrier-free elements can still be used, and black frames or old frames cannot be handed over to the visual model.
+ * [hasWindow]: There is an App window on the screen (whether the root node can read or not counts); A true blank screen is only when false and no elements exist.
+ * [web]: Page information when reading the webpage; The phone is empty when reading the screen.
+ * [unreadableApp]: Cannot read window content (security window, startup screen, displayed elsewhere), but when the port knows which frontend app is by the focus window or the topmost task,
+ * Its package name; Null when readable or unknown. When it is present, "no element" does not mean "no app opened."
  */
 data class ScreenSnapshot(
     val snapshotId: String,
@@ -93,29 +93,29 @@ data class ScreenSnapshot(
     val hasWindow: Boolean = true,
     val web: WebInfo? = null,
     val unreadableApp: String? = null,
-    /** The complete visible level of the mobile accessibility window; web pages and test ports may not be provided. */
+    /** Complete visibility levels of mobile accessibility windows; Web pages and test ports may not be provided. */
     val windows: List<UiWindowTree> = emptyList(),
-    /** The last action is not taken until the user screen has been moved back to App (see [OpenedElsewhere]); it is not. */
+    /** After the previous action, the app opens on the user's home screen and reads the app just moved back to this screen (see [OpenedElsewhere]); Not null. */
     val opened: OpenedElsewhere? = null,
-    /** Screen unavailable but not confirmed anti-capture; see [captureError] description above. */
+    /** The screen is unavailable but not verified as anti-screenshot; See the explanation above [captureError]. */
     val captureError: String? = null,
 )
 
 /**
- * Move one. App Here we go. UltronPro outside screen, on the main screen of the user(App Not from yourself. UltronPro Open it on the screen page,The system was on the main screen.)。
- * [packageName] That App (when the system asks which one to open, it asks for the package where the window is located), [app] its display name.
- * [pulledBack]: The screen has been moved to the top of ULTRON-PRO; it remains on the main screen of the user (the one that the user is using, or the system is asking the user).
- * [inProfile]: When two copies of this App are installed (avatar, work profile), which one is opened, [MAIN_PROFILE] the original one, [OTHER_PROFILE] the other one; if only one copy is installed or cannot be seen, it is null.
- * [picker]: The system is asking which window to open (the same App is open with two, several Apps, etc.). It never moves: leave the user to choose on his screen
- * Select the previous task and wait; [app] is the name of the App you asked (if you recognize it).
- * [closed]: The user closed the question and nothing was opened. [byUser]: The selected App requires the user to handle it manually. After the user has finished processing it on their own screen, they click to continue.
- * [needsUser]: The pop-up windows that appear on the home screen require users to handle them personally (login verification, account confirmation, payment confirmation, etc.), and leave them on the home screen for them to click.
+ * The action opens an app outside the ULTRON-PRO screen and onto the user's home screen (the app is not opened from the page itself on the ULTRON-PRO screen; the system places it on the home screen).
+ * [packageName] The app (the package where the system asks which window to open when asked which one is opened), [app] its display name.
+ * [pulledBack]: Moved to the ULTRON-PRO screen, at the top; When set to false, it remains untouched on the user's home screen (the app the user is currently using, or the system is asking for it).
+ * [inProfile]: When this app installed two copies (alternate account and work profile), which one was opened? [MAIN_PROFILE] the original one, [[OTHER_PROFILE] the other; Only one copy is loaded or not clearly null.
+ * [picker]: The window that opens is asking "Which one to open with?" (two copies of the same app, multiple apps can be opened, etc.). It never moves: leaving it to users to choose on their own screen,
+ * Choose to stop the task before and wait; [app] is the name of the app you asked about (when recognized).
+ * [closed]: The user has closed that question and nothing has been opened. [byUser]: The selected app must be handled by the user themselves. After finishing on their own screen, the user clicks to continue.
+ * [needsUser]: Pop-ups appear on the main screen asking users to handle them manually (login verification, account confirmation, payment confirmation, etc.), leaving them on the screen to tap them.
  */
 data class OpenedElsewhere(
     val packageName: String, val app: String?, val pulledBack: Boolean, val inProfile: String? = null, val picker: Boolean = false,
     val closed: Boolean = false, val byUser: Boolean = false, val needsUser: Boolean = false,
 ) {
-    /** It is also on the user's main screen (the user is using it, or the system is asking the user). */
+    /** At this moment, it is still on the user's home screen (either the user is using it or the system is asking for it). */
     val onUserScreen: Boolean get() = !pulledBack && !closed && !byUser
 
     fun toJson(): JsonObject = buildJsonObject {
@@ -136,18 +136,18 @@ data class OpenedElsewhere(
     }
 }
 
-/** Interface events received from the virtual screen of the current task; notification events can come from the entire device. */
+/** Interface events received from the virtual screen of the current task; Notification events can come from the entire device. */
 data class ScreenEvent(val type: String, val packageName: String?, val text: String?)
 
-/** Open-screen "jump" orientation search results(See [ScreenPort.skipScan]):Top App Package, Press Text / Controls id Only a few commands;[width]/[height] It's screen pixels. */
+/** Targeted search results for 'Skip' in the splash screen (see [ScreenPort.skipScan]): packages in the top App window, a few controls hit by text/control ID; [width]/[[height] are screen pixels. */
 data class SkipScan(val packageName: String?, val nodes: List<SkipNode>, val width: Int, val height: Int)
 
-/** A hit control: [bounds] 0–999, [centerX]/[centerY] pixels; [key] returns [ScreenPort.clickSkip]. */
+/** A hit control: [bounds] 0–999, [centerX]/[centerY] pixels; [key] Return [ScreenPort.clickSkip]. */
 data class SkipNode(val key: Int, val text: String, val id: String?, val bounds: List<Int>, val centerX: Int, val centerY: Int)
 
 /**
- * Remember each and every one. App A trigger "jump" button that was lit id(Full `Package Name:id/Name`),Next time, press it.,One hit.
- * It is just a small table used by the program, and does not include App knowledge and prompt words; the closest point is ranked first.
+ * Remember the control ID of the 'Skip' button that has been clicked off in each app (full 'package name: id/name'), and next time you open it, click it to check—it'll hit the mark in one go.
+ * Only small spreadsheets for programming, without app knowledge or prompts; Front row in the nearest point.
  */
 interface SplashMemory {
     fun ids(pkg: String): List<String>
@@ -159,30 +159,30 @@ interface SplashMemory {
     }
 }
 
-/** The line of text read by native OCR from the current screen image, the boundary uses the same 0–999 coordinates as the accessible element; [confidence] is the 0–1 confidence given by the recognition, if not null. */
+/** The native OCR reads text lines from the current screen image, with boundaries using the same 0–999 coordinates as accessibility elements; [confidence] is the confidence level given by the identification, not null. */
 data class VisibleTextLine(val text: String, val bounds: List<Int>, val confidence: Float? = null)
 
-/** The result of a built-in helper executing a command as the Android shell. */
+/** The result of the built-in assistant executing commands as an Android shell. */
 data class SystemCommandResult(val exitCode: Int, val output: String)
 
-/** Read back the verification result of the input box after input; if it cannot be read back (password box, node cannot be read), it will be UNKNOWN. */
+/** After input, read back the verification result from the input box; Cannot read back (password box, node not read) is UNKNOWN. */
 enum class Verification(val wire: String) { MATCH("match"), MISMATCH("mismatch"), UNKNOWN("unknown") }
 
 sealed interface ActionResult {
     /**
-     * The action has been issued. The remaining fields are facts verified by the port afterwards, null/false means not verified or not applicable:
-     * [changed] Whether the interface changes before and after the action; [appSwitched] The current package name when the foreground is no longer the target App;
-     * [relocated] The number has expired and will be executed after retrieval in the new interface according to the characteristics of the original element. [relocatedTo] is the current name of the retrieved element;
-     * [switchedByTarget] The new frontend is opened by the target App in its own task (such as sharing to another App), not external interruption; [verification] Enter the readback result;
-     * [hint] The port’s additional explanation of this result (for example, why it cannot be verified) will be forwarded to the model as is;
-     * [secret] The input target is the password box (the original text will not be recorded in the running record accordingly);
-     * [settled] When the web page has DevTools, it is true when the network is idle and the page is quiet after the action, if it has not quieted down until the upper limit, it is false, and the rest is null;
-     * [coveredBy] When the opened App is already on top, but the window of another package is covered on it (permission pop-up window, account selector), that package;
-     * [chooser], after opening App, asks "which one is open" (the same App has two sets of the same, etc.), before App is in the front desk;
-     * This move by [opened] has enabled a App to be on the user's main screen (see [OpenedElsewhere]);
-     * [inProfile] Which one was opened when there were two copies of the App that just arrived at the front desk (see [OpenedElsewhere.inProfile]): After the system asks which one to open,
-     * Report every time when the target App has listed another profile, or wants another profile; [profileUser] is the user number that belongs to the profile on the screen at the moment,
-     * [requestedUser] is the user requested when opening (the original copy requested is null).
+     * Action has been issued. The remaining fields are facts the port verified afterward; null/false means it was not verified or not applicable:
+     * [changed] Whether the interface changes before and after the action; [appSwitched] Current package name when the foreend is no longer the target app;
+     * [relocated] The number has expired. After retrieving the original element's characteristics in a new interface, execute [relocatedTo] is the current name of the recovered element;
+     * [switchedByTarget] The new frontend is opened by the target app within its own tasks (such as sharing to another app), not by external interruptions; [verification] Enter the readback result;
+     * [hint] Port provides supplementary explanations of the results (such as why verification fails), and forwards them to the model as-is;
+     * [secret] The target entered is the password box (the original text is not recorded in the runtime log);
+     * [settled] When a webpage has DevTools and the action waits until the network is idle and the page is quiet, it is true; if it has not quieted down at the limit, it is false; otherwise, it is null;
+     * [coveredBy] When the app is already at the top, but the window of another package is overlaid above it (permission popup, account selector);
+     * [chooser] After opening the app, the system first asks "Which one to open" (e.g., two copies installed on the same app). Before choosing, the app hasn't reached the frontend;
+     * [opened] This action opens an app on the user's home screen (see [OpenedElsewhere]);
+     * [[inProfile] When I first arrived at the front end, I installed two copies of the app and opened which one it opened. (See [OpenedElsewhere.inProfile]): After the system asked which one to open,
+     * And if the target app lists another copy or wants another one, it reports it every time; [profileUser] is the user ID currently displayed on the screen,
+     * [requestedUser] is the user required when opening (the original version is null).
      */
     data class Ok(
         val changed: Boolean? = null,
@@ -202,47 +202,47 @@ sealed interface ActionResult {
         val requestedUser: Int? = null,
     ) : ActionResult
 
-    /** Reason is "ref_expired" when the reference has expired. [hint] is a supplementary description of the port (such as what is covering the target), appended as it is to the error description. */
+    /** When the reference has expired, reason is "ref_expired". [hint] is a supplementary description of the port (such as what covers the target), appended as is after the error description. */
     data class Failed(val reason: String, val hint: String? = null) : ActionResult
 }
 
-/** When the app is opened, the app is being used by another task (the same app can only be on one screen at the same time). */
+/** When you open the app, it is currently being used by another task (the same app can only be on one screen at the same time). */
 const val APP_IN_USE_BY_OTHER_TASK = "app_in_use_by_other_task"
 
-/** Result of [ScreenPort.awaitAppFree]. */
+/** [ScreenPort.awaitAppFree] result. */
 enum class AppWait {
-    /** Let go and you can open it. */
+    /** Let go, you can open it now. */
     Free,
-    /** Wait until the time limit is still occupied. */
+    /** When the time limit is still occupied. */
     TimedOut,
-    /** The task occupying it is waiting for the App in the hand of this task: no one can wait if you wait, there is no waiting. */
+    /** The app in the hands of the task is waiting for it: if you keep waiting, no one will get it, not wait. */
     WouldDeadlock,
-    /** This port does not compete with other tasks for App, there is nothing to wait for. */
+    /** This port doesn't compete with other tasks for apps, so there's nothing to wait for. */
     Unsupported,
 }
 
-/** The only entrance for Agent to observe and operate the mobile phone screen, implemented by the Android module. */
+/** The Agent is the only entry point to observe and operate the phone screen, implemented by the Android module. */
 interface ScreenPort {
     val appAccess: com.wangzan101.ultronpro.core.device.access.AppAccessPolicy get() = com.wangzan101.ultronpro.core.device.access.AppAccessPolicy.ALLOW
 
-    /** Only checks the window ownership and does not read the screen content. Available if the screen is empty; rejected if there is a window but its ownership is unknown. */
+    /** Only verify window ownership; do not read screen content. Empty screens are usable; Reject windows with unknown ownership. */
     suspend fun checkAppAccess() {}
 
     suspend fun snapshot(): ScreenSnapshot
 
-    /** Read a screen without registering a number (ref in the model ' s hand is not affected); is not subject to reversible determination. */
+    /** Read one screen without registering the number (refs in the model's hands are not affected); Irreversible determination is used. */
     suspend fun peek(): ScreenSnapshot = snapshot()
     suspend fun screenshotPng(): ByteArray?
-    /** Optional native text recognition; null means the current screen is unreadable or the port does not have OCR. */
+    /** Optional native text recognition; null means the current screen is unreadable or the port has no OCR. */
     suspend fun readVisibleText(): List<VisibleTextLine>? = null
     suspend fun tapRef(ref: String, snapshotId: String): ActionResult
     suspend fun tapXY(x: Int, y: Int): ActionResult
-    /** Double-click (the interval between two clicks is within the time limit for the system to recognize double-click); unsupported ports report double_tap_unsupported. */
+    /** Double-click (the interval between two clicks is within the system's time limit for double-clicking); Unsupported ports report double_tap_unsupported. */
     suspend fun doubleTapRef(ref: String, snapshotId: String): ActionResult = ActionResult.Failed(DOUBLE_TAP_UNSUPPORTED)
     suspend fun doubleTapXY(x: Int, y: Int): ActionResult = ActionResult.Failed(DOUBLE_TAP_UNSUPPORTED)
     /**
-     * Long press: Press and hold [holdMs] on the target for milliseconds and then raise your hand, used to open the menu control only when long pressed.
-     * If the control has its own long press action, it will be sent. If not, just press and hold in the center of the control; unsupported ports report long_press_unsupported.
+     * Long press: Press and hold [holdMs] on the target for milliseconds then raise your hand, used to open menus only when long-pressed.
+     * If a control has its own long-press action, it will be triggered; if not, it will be held in place at the center of the control; Unsupported port report long_press_unsupported.
      */
     suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult = ActionResult.Failed(LONG_PRESS_UNSUPPORTED)
     suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult = ActionResult.Failed(LONG_PRESS_UNSUPPORTED)
@@ -250,165 +250,165 @@ interface ScreenPort {
     suspend fun clearText(ref: String?, snapshotId: String?): ActionResult
 
     /**
-     * Type into the input box at this point ([x], [y] is pixels): click it first, then click on the input box with focus and type as usual. If the input box cannot be seen in the tree, paste it through the clipboard.
-     * Check the words on the screen before and after typing; after pasting, the points before and after have not changed to point_not_typed (that point is probably not an input box, or has not received focus).
-     * By default, click first and then press the focus to type, without checking that point.
+     * Type into the input box at this point ([x], [[y] is the pixel): click it first, and when the input box holding the focus appears, type as usual. If you can't see the input box in the tree, paste it from the clipboard,
+     * Compare the characters on the screen before and after typing; After pasting, the point before and after the paste does not change to point_not_typed (that point is probably not an input box or the focus is missing).
+     * By default, tap first and then press focus to type, without checking that point.
      */
     suspend fun typeAt(x: Int, y: Int, text: String): ActionResult =
         tapXY(x, y).let { if (it is ActionResult.Ok) typeText(null, null, text) else it }
 
-    /** Clear the input box at this point, the method is the same as [typeAt]. */
+    /** Clear the input box at this point, following the same method as [typeAt]. */
     suspend fun clearAt(x: Int, y: Int): ActionResult =
         tapXY(x, y).let { if (it is ActionResult.Ok) clearText(null, null) else it }
     suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult
     suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long = DEFAULT_SWIPE_MS): ActionResult
 
     /**
-     * When staying, scroll gently ([fraction] screens or viewport heights, right down) without clicking anything. The same native input as scrolling down the web page, without moving the pointer;
-     * The mobile phone slowly draws a small section on the scrollable content that takes up half of the screen. Do not scroll when it is inconvenient to scroll (there is a pop-up box, the input method is open, the input box has the focus, and no scrollable content is visible).
-     * Returns false; rolled to true. The default is not to roll.
+     * While pausing it, gently scroll ([fraction] screen or viewport height, exactly downward), without tapping anything. Native input on the webpage is the same as scrolling down, without moving the pointer;
+     * The phone slowly carved a small section of scrollable content that took up most of the screen. If scrolling is inconvenient now (with pop-ups, input methods on, input boxes holding focus, or scrollable content is not visible),
+     * Returns false; Rolled to true. By default, it does not roll.
      */
     suspend fun idleScroll(fraction: Double): Boolean = false
-    /** Multi-point gesture; each path is a sequence of pixels arranged in time, and all fingers move at the same time. */
+    /** Gestures with multiple points; Each path consists of pixels arranged in chronological order, with all fingers moving simultaneously. */
     suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = ActionResult.Failed("unsupported")
     suspend fun back(): ActionResult
     suspend fun pressKey(keyCode: Int): ActionResult
     suspend fun openApp(packageName: String, cold: Boolean = false): ActionResult
 
     /**
-     * Open the [packageName] installed in another user [userId] (for clones and work information, see [appCopies]); the rest are the same as [openApp].
-     * Copy_not_found fails when the user cannot use the copy or the App is not installed there. Unsupported ports return unsupported.
+     * Open the [packageName] (alternate accounts, work profiles, see [appCopies]) installed in another user [userId]); The rest are the same as [openApp].
+     * The user cannot use it, or the app is not installed there when it fails copy_not_found. Unsupported ports return unsupported.
      */
     suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean = false): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * When [packageName] (the one in another user [userId]; null is the original one) is being used by another task ([APP_IN_USE_BY_OTHER_TASK]),
-     * At most, wait for [timeoutMs] to release it. Just wait, don't open it: open it again when the caller is here. The task that's taking hold of it is waiting for the task itself
-     * App (one can wait for another) varies, and returns on-site to [AppWait.WouldDeadlock]. No other task is contested to App 's port to [AppWait.Unsupported].
+     * [packageName] (The other one in user [userId]; null is the original one) when it is being used by another task ([APP_IN_USE_BY_OTHER_TASK]),
+     * At most, wait [timeoutMs] until it releases. Just wait, don't open: wait until the caller opens it again. Taking on its task, I was waiting for it to be in my hands
+     * When the app (waiting for each other, no one can wait), it returns on the spot [AppWait.WouldDeadlock]. Do not compete with other tasks for the app's port return [[AppWait.Unsupported].
      */
     suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait = AppWait.Unsupported
 
     /**
-     * Opens a link or an Android settings page on the screen of Agent (VIEW when [action] is null); [packageName] limits which App opens.
-     * Reasons for failure: link_unresolved (no App can be opened), invalid_link, app_in_use_by_user. Unsupported ports return unsupported.
+     * Open a link or Android settings page on the Agent's screen (press VIEW to open [[uri]] when [action] is null); [packageName] Limit which app is enabled.
+     * Reasons for failure: link_unresolved (no app to open), invalid_link, app_in_use_by_user. Unsupported ports return unsupported.
      */
     suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * Shares a text to [packageName](ACTION_SEND text/plain), opens its share page on the screen of Agent; only open, does not send.
-     * This App fails cannot_share when there is no text sharing page; the rest is the same as [openApp] (screen creation, the user is using it, and the system asks which one to open). Unsupported ports return unsupported.
+     * Share a piece of text to [packageName](ACTION_SEND text/plain) and open its share page on the Agent's screen; Only open, no release.
+     * This app fails cannot_share when it does not accept pages that accept text sharing; The rest is the same as [openApp] (screen created, user is in use, system asks which one to open). Unsupported ports return unsupported.
      */
     suspend fun shareText(packageName: String, text: String): ActionResult = ActionResult.Failed("unsupported")
 
-    /** Whether this port can share audio; if not, the phone tool does not provide phone_share_audio. */
+    /** Can this port share audio? If not, the mobile tool does not provide phone_share_audio. */
     val canShareAudio: Boolean get() = false
 
     /**
-     * Share a piece of audio in the workspace with [packageName](ACTION_SEND + EXTRA_STREAM,content URI Allow each other to read),Yes. Agent . On the screen open its shared page;
-     * Only open, not issued. This app fails cannot_share when there is no audio sharing page; the unsupported port returns unsupported.
+     * Share a segment of audio from the workspace to [packageName](ACTION_SEND + EXTRA_STREAM, the content URI allows the recipient to read it), then open its share page on the Agent's screen;
+     * Only open, no release. This app fails cannot_share when there is no audio sharing page; Unsupported ports return unsupported.
      */
     suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
-    /** Whether this port can share pictures (ACTION_SEND + EXTRA_STREAM); if not, the phone tool does not provide phone_share_image. */
+    /** Can this port share images (ACTION_SEND + EXTRA_STREAM); If not, the mobile tool does not provide phone_share_image. */
     val canShareImage: Boolean get() = false
 
     /**
-     * Share a picture of the workspace with you. [packageName](ACTION_SEND + EXTRA_STREAM,content URI Allow each other to read),Yes. Agent . On the screen open its shared page;
-     * Only open, not issued. This app fails cannot_share when there is no page for image sharing; the unsupported port returns unsupported.
+     * Share an image from the workspace to [packageName] (ACTION_SEND + EXTRA_STREAM, the content URI allows the recipient to read it), then open its share page on the Agent's screen;
+     * Only open, no release. This app failed cannot_share when it did not have an image sharing page; Unsupported ports return unsupported.
      */
     suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
 
-    /** Whether this port can share videos; if not, the phone tool does not provide phone_share_video. */
+    /** Can this port share videos? If not, the mobile tool does not provide phone_share_video. */
     val canShareVideo: Boolean get() = false
 
     /**
-     * Share a video from the workspace with [packageName](ACTION_SEND + EXTRA_STREAM,content URI Allow each other to read),Yes. Agent Open share page on screen;
-     * Only open, not issued. This app fails cannot_share when there is no video sharing page; the unsupported port returns unsupported.
+     * Share a video from the workspace to [packageName](ACTION_SEND + EXTRA_STREAM, content URI allows the recipient to read), then open the share page on the Agent's screen;
+     * Only open, no release. This app fails cannot_share when there is no page for video sharing; Unsupported ports return unsupported.
      */
     suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult = ActionResult.Failed("unsupported")
 
     /**
-     * A system action through the Anjo Standard interface (see [SystemAction]): Check first for App access, not not_supported; hand it over on the screen of Agent
-     * (Create the screen when using it for the first time, and do not open it when the user is using the app on the home screen). Unsupported ports return unsupported.
+     * Perform a system action via the Android standard interface (see [SystemAction]): first check if an app is connected, if no not_supported is reported; If you have it, hand it over to it on the Agent's screen
+     * (The screen is created the first time the user is using the app on the home screen; do not open it when the user is using that app on the home screen.) Unsupported ports return unsupported.
      */
     suspend fun systemAction(action: SystemAction): SystemActionResult = SystemActionResult(ActionResult.Failed("unsupported"))
 
     /**
-     * Write a batch of schedules at once through the Android calendar provider without opening the calendar interface. The caller has completely verified all events;
-     * When permissions are insufficient, there is no writable calendar, or the writing result is uncertain, the corresponding failure reason will be returned, and the path will not be automatically changed for rewriting.
+     * The Android calendar provider writes a batch of events at a time without opening the calendar interface. The caller has fully verified all events;
+     * If permissions are insufficient, there is no writable calendar, or the write result is uncertain, the corresponding failure reason is returned; no automatic path rerouting is required.
      */
     suspend fun bulkCalendarInsert(events: List<SystemAction.AddCalendarEvent>): SystemActionResult =
         SystemActionResult(ActionResult.Failed(SystemActionResult.NOT_SUPPORTED))
 
     /**
-     * Turn the wheel with number [ref] (or an item in the wheel) to display [value]: Complete it in the port at once (enter if you can, scroll one grid if you can scroll without any obstacles,
-     * If you can't do it, just press one square high) and read it back every few times. Unsupported port report unsupported.
+     * Turn the scroll wheel (or any item in the scroll wheel) numbered [ref] to display [value]: Complete this in the port (input if possible, roll one grid at a time if possible,
+     * If none of these work, then drag it by one bar or more), read back every few times. Unsupported ports report unsupported.
      */
     suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         WheelOutcome(false, null, null, 0, "none", error = "unsupported")
-    /** Interface event count, only used to determine whether there are new events between two readings. Untraceable ports return null. */
+    /** Interface event counting is only used to check if there are new events between two readings. Untraceable port returns null. */
     suspend fun uiRevision(): Long? = null
     suspend fun waitStable(timeoutMs: Long): Boolean
     /**
-     * Wait for the next interface change of this screen, up to [timeoutMs]; wait until it returns true. The event-driven port wakes up when there are interface events (accessibility events, page changes),
-     * If the unsupported port wait time is full, false will be returned, and the caller will reread it at intervals.
+     * waiting for the next interface change on this screen, at most [timeoutMs]; Wait until it returns true. Event-driven ports wake up when there are interface events (accessibility events, page changes),
+     * Unsupported ports return false when the time limit is reached, and the caller rereads them at intervals.
      */
     suspend fun awaitChange(timeoutMs: Long): Boolean { delay(timeoutMs.coerceAtLeast(0)); return false }
-    /** Wait for event-driven interface conditions; condition: appear/disappear/activity/stable. */
+    /** Wait for event-driven interface conditions; condition: appear/disappear/activity/stable。 */
     suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean = false
-    /** Listen to virtual screen interface events or global notifications; only subscribe during the call. */
+    /** Monitor interface events on virtual screens or global notifications; Subscribe only during the call. */
     suspend fun nextEvent(kind: String, packageName: String?, timeoutMs: Long): ScreenEvent? = null
-    /** Continuously collect events over a period of time; a single subscription will not miss changes between two events. */
+    /** Continuously collecting events over a period of time; A single subscription does not miss changes between two events. */
     suspend fun watchEvents(kind: String, packageName: String?, durationMs: Long, maxEvents: Int): List<ScreenEvent> =
         listOfNotNull(nextEvent(kind, packageName, durationMs))
-    /** Execute the command directly via the shell assistant held by the task. */
+    /** Execute commands directly through the shell assistant held by the task. */
     suspend fun systemCommand(command: String): SystemCommandResult? = null
-    suspend fun listApps(): List<Pair<String, String>> // Package Name, Display Name
+    suspend fun listApps(): List<Pair<String, String>> // Package name, display name
 
-    /** Apps that are also installed in another user of this phone (avatar, work profile, etc.): package name → the names of those users. Empty if not found or not supported. */
+    /** Apps installed in another user of this phone (alternate accounts, work profiles, etc.): Package Name → Names of those users. Empty if not found or unsupported. */
     suspend fun otherProfiles(): Map<String, List<String>> = emptyMap()
 
-    /** Another App that can be opened (installed in another user such as a clone or work profile, see [AppCopies] for rules); empty if it cannot be found or is not supported. */
+    /** Another app that can be opened (installed in another user account such as alternate accounts or work profiles; rules see [AppCopies]); Empty if not found or unsupported. */
     suspend fun appCopies(): List<AppCopy> = emptyList()
 
     /**
-     * What to do with this app when the task ends (see [AfterTaskMarks]): Just write it down and do nothing at the moment. Unsupported ports (no destination at the end of the task) are null.
+     * What to do with this app at the end of the task (see [AfterTaskMarks]): Just write it down, don't touch anything at this moment. Unsupported ports (without retention or removal at the end of the task) are null.
      */
     val afterTask: AfterTaskMarks? get() = null
 
-    /** Connecting App on the user main screen to the TV1KT screen and continuing; unsupported port report unsupported. */
+    /** Connect the app currently open on the user's home screen to the Agent's screen and continue working; Unsupported ports report unsupported. */
     suspend fun takeUserApp(): ActionResult = ActionResult.Failed("unsupported")
 
-    /** Moves the current App on the Agent screen to the top of the user screen (return to the user). */
+    /** Move the app currently in use on the Agent screen to the top of the user's home screen (return it to the user). */
     suspend fun presentToUser(): ActionResult = ActionResult.Failed("unsupported")
 
-    /** Screen diagnosis; null when the port is not supported, rough judgment by the caller based on the element list. */
+    /** Screen diagnostics; If a port is unsupported, it is null, roughly determined by the caller based on the element list. */
     suspend fun checkScreen(): ScreenCheck? = null
 
-    /** Whether the current page is protected by the system against screenshots. */
+    /** Whether the current page is protected by system screenshot protection. */
     suspend fun isProtected(): Boolean = false
 
     /**
-     * Directed search for open-screen advertisements: let the system use the word "jumping /K2KT" and common advertising controls for id in the App process, only transmitting a few of their messages and not reading the whole tree (and fast).
-     * When [thorough] is false, only the most common words are searched (the App needs to answer each word, and it is busy when it is first started).
-     * [ids] is the remembered button id (see [SplashMemory]). It is checked first in each round. If it is hit in this round, it will no longer be looked up. Unsupported ports are null.
+     * Targeted search for splash screen ads: have the system search within the app process by clicking words like "skip" and common ad control IDs, returning only a few hits without reading the entire tree (large pages are faster).
+     * [thorough] is false, only the most common words are searched (each query requires the app to answer once; it is busy when it first starts).
+     * [ids] is the button ID to remember (see [SplashMemory]), which is checked first in each round. If the current round is hit, the character search is stopped. Unsupported ports are null.
      */
     suspend fun skipScan(thorough: Boolean = true, ids: List<String> = emptyList()): SkipScan? = null
 
-    /** Skip button for each app remembered on this phone; nothing is remembered for unsupported ports. */
+    /** Skip buttons for all the apps remembered on this phone; Forget unsupported ports. */
     val splashMemory: SplashMemory get() = SplashMemory.None
 
-    /** The top App window contains the number of words or points of controls, counting to [cap], and stops: "Open screen page / normal page" is used. Large pages are taken individually, slowly (seconds) and not on the fast path. */
+    /** At the top of the app window, there are text or clickable controls; count to [cap] and then stop: used for "splash screen page / normal page". Large pages should be picked up one by one, slow (at the second level), and not placed on paths that require speed. */
     suspend fun pageContent(cap: Int): Int? = null
 
-    /** Click [skipScan] The last [key] given: Make a barrier-free click on the control (or the upper layer that can be clicked), and you can no longer make gestures in the center. */
+    /** Tap [skipScan] The most recent given [[key]: Send an accessibility click to a control (or a clickable upper layer); if not, gesture again in the center. */
     suspend fun clickSkip(key: Int): Boolean = false
 
-    /** Tap quickly on ([x], [y]) without waiting for the effect to be checked (click the skip button a second time, be quick); default to [tapXY]. */
+    /** Quickly tap ([[x],[y]) to check the effect (skip the button and tap the second time, so be quick); Default is [tapXY]. */
     suspend fun tapSkip(x: Int, y: Int): Boolean = tapXY(x, y) is ActionResult.Ok
 
-    /** This signal indicates that the on-screen interface has changed (content, page, window). It is just a reminder, without content; there is no signal for unsupported ports. */
+    /** This on-screen interface signals (content, page, window) have changed, serving as a reminder without content; Unsupported ports have no signal. */
     fun uiChanges(): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow()
 
-    /** The brightness grid (for the effects of the interpretation action, see [FrameGrid.sample]); without the image, and without the support of the port, is null. Cheap: unencoded pictures. */
+    /** At this moment, the image is reduced to a brightness grid (used to judge motion effects, see [FrameGrid.sample]); Null when no screen or port unsupported. Cheap: No encoding of images. */
     suspend fun frameGrid(): FrameGrid? = null
 }

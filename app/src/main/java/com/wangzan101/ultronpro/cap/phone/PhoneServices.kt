@@ -12,17 +12,17 @@ import com.wangzan101.ultronpro.core.device.shell.BuiltinShellControl
 import com.wangzan101.ultronpro.settings.RecoverySettings
 
 /**
- * The services of mobile phone capabilities in the ULTRON-PRO process are created by the App and given by the [Owner]: built-in assistant (handover, pairing and watchdog,
- * Autorestore with authorization, task and start to restore shared shell connection, pairing process, "go set" hint.
- * The helper process (HelperMain, ShellService) runs under the shell identity, does not have an App object, and does not pass here.
+ * The phone's capabilities are provided within the ULTRON-PRO process, created by the app and provided by [Owner]: built-in assistant (handover and placement, pairing and watchdog,
+ * Automatic recovery and authorization), the shell connection shared by tasks and startup recovery, the pairing process, and the "Go to Settings" prompt.
+ * Assistant processes (HelperMain, ShellService) run under the shell identity and do not have an App object, so it does not go through here.
  */
 class PhoneServices(context: Context) {
     private val app = context.applicationContext
 
-    /** The assistant hands over the Binder placement point: the assistant only recognizes one placement point in a process. */
+    /** Assistant hands over the binder's landing point: The assistant only recognizes one landing point within a process. */
     val hub = HelperHub(app)
 
-    /** Pairing, adbd startup assistant, watchdog. */
+    /** Pairing, adbd to become assistants and watchdogs. */
     val shellManager = BuiltinShellManager(app, hub) { recoverySettings.consent.value }
 
     /** The built-in assistant itself (status, pairing, retry, unpairing). */
@@ -31,19 +31,19 @@ class PhoneServices(context: Context) {
     /** Automatic recovery and authorization switch settings. */
     val recoverySettings: RecoverySettings by lazy { RecoverySettings(RecoverySettings.prefs(app)) }
 
-    /** Automatic recovery and those authorization switches. */
+    /** Automatically restore those authorized switches. */
     val recovery: BuiltinShellRecovery by lazy { BuiltinShellRecovery(app, shellManager.commandRunner, recoverySettings, shellControl) }
 
-    /** The shell connection shared by the task and startup recovery. */
+    /** The shell connection shared by the task and the startup recovery. */
     val sharedShell = SharedShell { BuiltinShellConnection(hub) { shellManager.need() } }
 
-    /** The whole process of pairing. */
+    /** The entire process of a single pairing. */
     val pairing: PairingCoordinator by lazy { PairingCoordinator(app, shellControl) }
 
-    /** Prompt when the task requires the use of mobile phone or assistant but is not running. */
+    /** Tasks are required on the phone, but the assistant does not prompt during operation. */
     val setupPrompt = PhoneSetupPrompt(app)
 
-    /** Gives the Application in the process. */
+    /** Give the application in the process. */
     interface Owner {
         val phone: PhoneServices
     }

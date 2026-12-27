@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Long press the camera button: After reaching the point, it is counted as a long press, and letting go is no longer counted as a short press. */
+/** Long press the camera button: after reaching the point, it will be counted as a long press, and then releasing it will no longer count as a short press. */
 internal class CameraPress(private val slopPx: Float) {
     enum class Phase { Idle, Down, Long, Drag }
     enum class Release { Click, Ignore }
@@ -40,7 +40,7 @@ internal class CameraPress(private val slopPx: Float) {
     }
 }
 
-/** Frame selection example: draw a corner diagonally, pause for about a second, and then fade out. Only play this once. */
+/** Example of frame selection: draw a corner diagonally, pause for about a second, and then fade out. Only play this once. */
 internal object HintMotion {
     const val DRAW_MS = 900L
     const val PAUSE_MS = 1000L
@@ -90,14 +90,14 @@ internal data class HintFrame(
 /** Mosaic is a first-level coding. Within the marks are boxes, circles and arrows. Smudge is no longer available. */
 internal enum class RegionTool { Mosaic, Box, Oval, Smear, Arrow, Text }
 
-/** Mark the pop-up box: box, circle, arrow. No smearing. */
+/** Mark the pop-up boxes: boxes, circles, arrows. No smearing. */
 internal val editorMarkTools = listOf(RegionTool.Box, RegionTool.Oval, RegionTool.Arrow)
 
 internal enum class RegionStage { Hint, Idle, Dragging, Selected, Editing }
 
 /**
- * There is only cancellation before box selection and during dragging. Only after letting go can you redraw, edit, and finish.
- * Edit to mosaic, mark, text, undo, and complete; mark and then pop up boxes, circles, and arrows.
+ * There is only cancellation before frame selection and during dragging. Only after letting go can you redraw, edit, and finish.
+ * Edit into mosaic, mark, text, undo, and complete; mark and then pop up boxes, circles, and arrows.
  */
 internal enum class RegionChrome { None, Actions, Tools }
 
@@ -112,7 +112,7 @@ internal sealed class RegionMark {
     data class Label(val text: String, val bounds: PxRect, val fontPx: Float = bounds.height * 0.85f) : RegionMark()
 }
 
-/** [tool] If it is empty, the selection is drawn; if the tool is present, the selection is marked. */
+/** If [tool] is empty, the selection is drawn; if the tool is present, the selection is marked. */
 internal data class RegionDrag(
     val tool: RegionTool?,
     val handle: BoxHandle,
@@ -146,13 +146,13 @@ internal data class EditorModel(
     }
 }
 
-/** The constituency used to confirm it is not large enough to be given, nor will it be quietly magnified. */
+/** The selection used for confirmation. If it's not big enough, we won't give it to you, and we won't quietly enlarge the constituency. */
 internal fun confirmedCrop(model: EditorModel, minPx: Int = MIN_CONFIRM): PxRect? =
     model.selection?.takeIf { model.canConfirm(minPx) }
 
 internal data class RegionEdit(val crop: PxRect, val marks: List<RegionMark>)
 
-/** After completion, put it into the drawing to be published, cancel and return to the original draft. Neither route is sent. */
+/** When finished, put it into the drawing for publication, cancel and return to the original draft. Neither route is sent. */
 internal enum class RegionDelivery { Restore, Pending }
 
 internal fun regionDelivery(edit: RegionEdit?): RegionDelivery {
@@ -162,8 +162,8 @@ internal fun regionDelivery(edit: RegionEdit?): RegionDelivery {
 }
 
 /**
- * The words already in the card and the screenshots to be sent: Cancel and leave them as they are, and confirm that only the new selection will be replaced.
- * If [screenToken] is null, it means there is no picture to be sent; a non-null replacement value means replacing it with this one.
+ * The words already in the card and the screenshot to be sent: Cancel and leave them as they are, and confirm that only the new selection will be replaced.
+ * [screenToken] is null, which means there is no picture to be sent; a non-null replacement value means replacing it with this one.
  */
 internal data class RegionInputState(val draft: String, val open: Boolean, val screenToken: String?)
 
@@ -172,8 +172,8 @@ internal fun regionInputAfter(previous: RegionInputState, replacement: String?):
 
 /**
  * How to hang up the conversation after taking a screenshot of the area.
- * The video is a video of the video of the video, which shows the video of the video, and the video of the video, which shows the video of the video, and the video of the video
- * When canceling, nothing is hung, the card is not opened, and the fan is not reopened. Camera in typing card: always stay in the current card, cancel and restore existing input.
+ * Fan-shaped "Ask this screen" long press ([fromAskScreen]): Only after confirmation will the [launchTarget] card be opened and the selection selected;
+ * Cancel without hanging anything, without opening the card, or reopening the fan. The camera in the typing card: always stay in the current card, cancel and restore the existing input.
  */
 internal enum class RegionCaptureAttach { RestoreCard, StageOnCard, OpenTarget, None }
 
@@ -189,7 +189,7 @@ internal fun regionCaptureFinish(
 }
 
 /**
- * Interaction after freezing. The sample animation will only be played once when entering. It will stop when you click your finger. It will not be played again if it is redrawn.
+ * Interaction after freezing. The sample animation will only be played once when entering, it will stop when you click your finger, and it will not be played again if it is redrawn.
  * The bottom operation will not appear until the selection is released.
  */
 internal data class RegionFlow(
@@ -199,7 +199,7 @@ internal data class RegionFlow(
     val markMenu: Boolean = false,
     val hintConsumed: Boolean = false,
     val history: List<List<RegionMark>> = emptyList(),
-    /** The currently selected shape has been taken a snapshot of the "before change" before you are selected. */
+    /** The currently selected shape has already taken a "before" snapshot. Continue dragging within the same selection without recording another step. */
     val reshaping: Boolean = false,
     /** Mosaic brush thickness, 0 is the thinnest, 1 is the thickest. */
     val brush: Float = 0.5f,
@@ -223,7 +223,7 @@ internal data class RegionFlow(
         return copy(stage = RegionStage.Idle, hintConsumed = true)
     }
 
-    /** When the system turns off the animation, it will stop at the blank mask layer without replaying. */
+    /** When the system turns off the animation, it will stop directly on the blank mask layer without replaying. */
     fun skipHint(): RegionFlow =
         if (stage == RegionStage.Hint) copy(stage = RegionStage.Idle, hintConsumed = true) else this
 
@@ -265,7 +265,7 @@ internal data class RegionFlow(
         model = model.copy(selection = null, marks = emptyList(), drag = null, editing = null, selected = null),
     )
 
-    /** Leave the full screen frozen and only edit this selection. This editing starts with an empty annotation, and the default is mosaic. */
+    /** Leave the full screen frozen and edit only this selection. This editing starts with an empty annotation, and the default is mosaic. */
     fun edit(): RegionFlow =
         if (stage != RegionStage.Selected && stage != RegionStage.Editing) this
         else copy(
@@ -277,7 +277,7 @@ internal data class RegionFlow(
             model = if (stage == RegionStage.Editing) model else model.copy(marks = emptyList(), drag = null, editing = null, selected = null),
         )
 
-    /** Discard this edited annotation and return to the box selection result. Take screenshots without exiting the area, and do not replay the examples. */
+    /** Discard the annotation edited this time and return to the box selection result. Take screenshots without exiting the area, and do not replay the examples. */
     fun discardEdit(): RegionFlow =
         if (stage != RegionStage.Editing) this
         else copy(
@@ -289,7 +289,7 @@ internal data class RegionFlow(
             model = model.copy(marks = emptyList(), drag = null, editing = null, selected = null),
         )
 
-    /** Undo one step: write down once, or move/resize the entire section in the same selection. */
+    /** Undo a step: write down once, or move/resize the entire section in the same selection. */
     fun undo(): RegionFlow {
         if (stage != RegionStage.Editing || history.isEmpty()) return this
         return copy(
@@ -342,7 +342,7 @@ internal data class RegionFlow(
         return copy(model = model.copy(marks = marks))
     }
 
-    /** Annotation to use when done. Empty text boxes will not enter the image. */
+    /** Notation to use when finished. Empty text boxes will not enter the image. */
     fun exportMarks(): List<RegionMark> {
         val settled = if (stage == RegionStage.Editing) endTyping() else this
         return settled.model.marks.filter { it !is RegionMark.Label || it.text.isNotBlank() }
@@ -402,7 +402,7 @@ internal data class RegionFlow(
         } == true
         val settled = endTyping()
         val selection = settled.model.selection ?: return settled.copy(markMenu = false)
-        // Selected label first hand: the handle of the text box is above the top of the frame and falls outside the constituency when it approaches the top of the electoral district
+        // The selected annotation recognizes the handle first: the moving handle of the text frame is above the top of the frame, and falls outside the selection when it is close to the top edge of the selection.
         settled.model.selected?.let { index ->
             val mark = settled.model.marks.getOrNull(index) ?: return@let
             val handle = hitMark(mark, map, vx, vy, handlePx) ?: return@let
@@ -434,7 +434,7 @@ internal data class RegionFlow(
         )
     }
 
-    /** The empty box being entered is discarded directly, and the step recorded for it is cancelled. If there are words, just turn off the input method. */
+    /** Just throw away the empty box you are typing in, and undo the step you recorded for it. If there are words, just turn off the input method. */
     private fun endTyping(): RegionFlow {
         val index = model.editing ?: return this
         val label = model.marks.getOrNull(index) as? RegionMark.Label
@@ -594,7 +594,7 @@ internal fun brushRadius(fraction: Float, crop: PxRect): Float {
 
 internal data class ArrowHead(val tipX: Float, val tipY: Float, val leftX: Float, val leftY: Float, val rightX: Float, val rightY: Float)
 
-/** The triangular arrowhead at the end point of the arrowhead. The bottom two points are away from the arrow shaft to avoid drawing a straight line. */
+/** Triangular arrowhead at the end point of the arrow. The bottom two points are away from the arrow shaft to avoid drawing a straight line. */
 internal fun arrowHead(x1: Float, y1: Float, x2: Float, y2: Float, length: Float = 28f): ArrowHead? {
     val dx = x2 - x1
     val dy = y2 - y1
@@ -709,13 +709,13 @@ internal fun hitBox(sel: PxRect, map: FrameMap, vx: Float, vy: Float, handlePx: 
     return BoxHandle.Create
 }
 
-/** The font size is an attribute of the text itself and does not change with the frame height. Preview and export read the same number. */
+/** The font size is a property of the text itself and does not change with the frame height. Preview and export read the same number. */
 internal fun labelFontPx(label: RegionMark.Label): Float = label.fontPx.coerceAtLeast(1f)
 
 internal fun charWidth(ch: Char, font: Float): Float =
     if (ch == '\n') 0f else if (ch.code >= CJK_START) font else font * 0.55f
 
-/** Wrap lines by word width. When the frame and font size are enlarged by the same ratio, the wrapping position remains unchanged. */
+/** Wrap lines according to word width. When the frame and font size are enlarged by the same ratio, the wrapping position remains unchanged. */
 internal fun wrapText(text: String, fontPx: Float, innerWidth: Float): List<String> {
     if (text.isEmpty()) return emptyList()
     val limit = innerWidth.coerceAtLeast(1f)
@@ -746,7 +746,7 @@ internal fun wrapText(text: String, fontPx: Float, innerWidth: Float): List<Stri
 internal data class LabelRun(val text: String, val x: Float, val baseline: Float)
 
 /**
- * Typesetting of text in the box. The lines outside the frame are not returned; the line next to the lower edge is still returned, and is cut according to the frame when drawing.
+ * Typography of text in box. The lines outside the frame are not returned; the line next to the lower edge is still returned, and is cut according to the frame when drawing.
  * This result is used for editing preview and finished export.
  */
 internal fun layoutLabel(text: String, fontPx: Float, bounds: PxRect): List<LabelRun> {
@@ -765,7 +765,7 @@ internal fun layoutLabel(text: String, fontPx: Float, bounds: PxRect): List<Labe
 internal fun layoutLabel(label: RegionMark.Label): List<LabelRun> =
     layoutLabel(label.text, labelFontPx(label), label.bounds)
 
-/** Move the handle above the top of the box and away from the anchor point at the top midpoint. */
+/** Move the handle above the top of the box, away from the anchor point at the top midpoint. */
 internal fun labelGrip(view: ViewRect, handlePx: Float): Pair<Float, Float> {
     val cx = (view.l + view.r) / 2f
     return cx to (view.t - handlePx * 1.8f)
@@ -822,7 +822,7 @@ private fun transformLabel(base: RegionMark.Label, drag: RegionDrag, x: Float, y
     }
 }
 
-/** The corner point scales the font size and box in the same proportion, and the existing line breaks remain unchanged. */
+/** The corner points scale the font size and box in the same proportion, and existing line breaks remain unchanged. */
 private fun scaleLabel(base: RegionMark.Label, handle: BoxHandle, x: Float, y: Float, limit: PxRect): RegionMark.Label {
     val origin = base.bounds
     val anchorLeft = handle == BoxHandle.NE || handle == BoxHandle.SE
@@ -920,10 +920,10 @@ private fun pathLength(points: List<Pair<Float, Float>>): Float {
     return total
 }
 
-/** If the short side of the selection is smaller than it, it cannot be completed to avoid cutting out an empty image; no more cuts will be made in order to reach it. */
+/** The short side of the selection cannot be completed if it is smaller than it, so as to avoid cutting out an empty image; you will not cut too much in order to reach it. */
 internal const val MIN_CONFIRM = 8
 
-/** The newly drawn selection must be at least this far short side on the screen to be considered complete. */
+/** The newly drawn selection must be at least this long on the short side of the screen to be considered complete. */
 internal const val MIN_SELECTION_VIEW = 36f
 
 private const val MIN_MARK = 8

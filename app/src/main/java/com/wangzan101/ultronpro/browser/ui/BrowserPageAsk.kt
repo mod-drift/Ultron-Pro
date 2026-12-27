@@ -123,7 +123,7 @@ import com.wangzan101.ultronpro.settings.ui.models.Page
 import com.wangzan101.ultronpro.settings.ui.models.pick
 import com.wangzan101.ultronpro.ui.ToolLabels
 
-/** The blogger says that the part of the browser page that "questions ULTRON-PRO" is a fixed term. */
+/** The usual phrase on the browser page under "Ask ULTRON-PRO." */
 object PageAskCopy {
     val HINT: String get() = tr(R.string.browser_ask_hint)
     val FROM_PAGE: String get() = tr(R.string.browser_ask_from_page)
@@ -141,15 +141,15 @@ object PageAskCopy {
     fun continuing(title: String): String = tr(R.string.browser_ask_continuing, title)
 }
 
-/** The conversation name in the top sentence when continuing the chat: remove the web page description and quotation, only take the first line, cut it to [TITLE_MAX] units if it is too long, and do not cut a character in half. */
+/** When continuing to chat, the dialogue name at the top of the sentence says: remove webpage descriptions and references, only take the first line, and if it becomes too long, truncate to [TITLE_MAX] units, without cutting a character in half. */
 internal fun pageAskTitle(raw: String?): String = ChatCopy.plainTitle(AttachedPage.words(raw.orEmpty())).takeWhole(TITLE_MAX)
 
 /**
- * Ask about the status of ULTRON-PRO on this page on the browser page: which conversation follows this page ([conversationId], the same page or the same website that has been asked recently, see [PageConversations];
- * When the new conversation was selected, [fresh], the bottom piece was open, the words in the input box and the selected text on the tape; the task at this point in the conversation ([run], [card])
- * And the back and forth of dialogue ([thread], the same arrangement as the dialogue cards of the suspended capsule).
- * The first sentence sent out carries the description of this page ([AttachedPage]), and the page is lent to the task ([UserBrowser.lend]); what the task says while running is an interjection (when answering a question, it is an answer),
- * All existing entrances to task services are used. Only used on the main thread.
+ * On the browser page, ask about ULTRON-PRO's status on this page: which conversation is followed on this page ([conversationId], or recent questions on the same page or website, see [PageConversations];
+ * When "New Dialogue" is selected, [fresh]), the bottom section is open or not ([open]), the text in the input box and the selected text on the label; The task in that dialogue at this moment ([[run], [[card])
+ * Back-and-forth dialogue ([thread], same arrangement as the dialogue cards for the Floating Capsule).
+ * The first sentence sent includes the description of this page ([AttachedPage]), and the page is lent to that task ([UserBrowser.lend]); When running a task, what is said is a interruption (when answering a question, it is an answer).
+ * All use the existing entry points for task services. Only used on the main thread.
  */
 @Stable
 class PageChat(private val context: Context, private val browser: UserBrowser, private val scope: CoroutineScope) {
@@ -161,17 +161,17 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
 
     var conversationId by mutableStateOf<String?>(null)
         private set
-    /** The next line of the conversation is the title of the line "and then..." */
+    /** The title of the next conversation (for the line "Followed by ..."). */
     var title by mutableStateOf<String?>(null)
         private set
-    /** This is the last time that the dialogue has been asked (this is the one that started or was taken on) and it is not "Continue to the new conversation." */
+    /** This page has already asked (this conversation started or continues on this page), and the phrase "Continue · New Dialogue." */
     var started by mutableStateOf(false)
         private set
     var fresh by mutableStateOf(false)
     var open by mutableStateOf(false)
     var draft by mutableStateOf("")
     var selection by mutableStateOf<String?>(null)
-    /** The text selection menu "Question ULTRON-PRO" is ordered: the input box should have a focus (plus one per input). */
+    /** Click "Ask ULTRON-PRO" in the text selection menu: the input box should focus (increment one each time). */
     var focusAsk by mutableIntStateOf(0)
         private set
 
@@ -179,7 +179,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         private set
     var thread by mutableStateOf<ChatThread?>(null)
         private set
-    /** The steps of this event ( "Webpage" "App") are the same as those of [CardContent.Working]. */
+    /** Where is the step for that event at this moment ("webpage", "app"), corresponding one-to-one to the step in [CardContent.Working]. */
     var stepTags by mutableStateOf<List<String?>>(emptyList())
         private set
     private var run: TaskRun? = null
@@ -194,7 +194,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
     val mode: PageAskMode get() = PageAskModel.mode(state?.takeIf { it.isActive() }, open)
     val target: String? get() = if (fresh) null else conversationId
 
-    /** One page (or one page): The dialogue that follows is not yet outdated on this page. */
+    /** Open a page (or switch to a new page): If you haven't asked on this page yet, click this page to find the next conversation. */
     fun onPage(url: String?) {
         if (url == null) {
             reset()
@@ -208,7 +208,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         }
     }
 
-    /** The page is closed: nothing is returned. */
+    /** Page closed: Back to nothing. */
     private fun reset() {
         started = false
         fresh = false
@@ -217,13 +217,13 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         follow(null, null)
     }
 
-    /** The selected text requires ULTRON-PRO: bring it, and the input box takes focus. */
+    /** For the selected text, ask ULTRON-PRO: Bring it on, input box to focus. */
     fun askAbout(text: String) {
         selection = AttachedPage.clip(text)
         focusAsk++
     }
 
-    /** Emit the words in the input box: that thing is interrupted when running (it is an answer when asking you), otherwise it starts on this page (brings the page description, borrows the page). */
+    /** Send the message in the input box: 'That matter is interrupted when running (answered when asked), otherwise starts on this page (with page description, borrow page). */
     fun send() {
         val words = draft.trim()
         val sel = selection
@@ -232,7 +232,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             if (words.isEmpty() && sel == null) return
             if (live.state.value is TaskState.WaitingInput) TaskService.answer(context, words.ifEmpty { sel.orEmpty() }, live.key)
             else {
-                // The box contains the newly selected words: the same as the beginning, as the page is at the moment
+                // Insert the newly selected words: write the page description as at the beginning (this page looks like it at this moment)
                 val text = sel?.let { browser.pageInfo()?.let { p -> AttachedPage.compose(p.copy(selection = it), words) } } ?: words
                 TaskService.start(context, text, live.conversationId, messageId = UUID.randomUUID().toString())
             }
@@ -255,7 +255,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         follow(id, title.takeIf { id == conversationId })
     }
 
-    /** Change to follow the conversation [id]: read the turns it recorded and stare at its current task. */
+    /** Switch to following the dialogue [id]]: Read the turn it recorded and focus on its current task. */
     private fun follow(id: String?, title: String?) {
         this.title = title
         if (id == conversationId && watching != null) return
@@ -290,7 +290,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             val r = pair?.first
             if (r != null) run = r
             val c = pair?.second ?: card?.run?.takeIf { !it.state.isActive() } ?: run?.let { gone ->
-                // The task has been removed from the list: keep it in its last state and wait for this round to be recorded in the dialogue
+                // The task has been removed from the list: keep it in its final state, and record it in the dialogue this round
                 CapsuleRun(gone.key, gone.conversationId, gone.state.value, Takeover.Stage.None, gone.shownGoal, exchange, runId = gone.runId.value)
             }
             val next = c?.let(model::cardRunOf)
@@ -309,7 +309,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         return ChatViewModel.reduce(before.copy(activities = acts), s, ::appLabel, toolLabels::label).also { exchange = it }
     }
 
-    // Where is every step? The event was "Web site"... it was a page, it was a package name, App
+    // Where is each step: The activity target at that step is "website..." means webpage, and if it's the package name, it means app
     private fun tagsOf(c: CardRun?): List<String?> {
         val ex = c?.run?.exchange ?: return emptyList()
         val content = CapsuleCards.content(c) as? CardContent.Working ?: return emptyList()
@@ -350,7 +350,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
 
     private fun appLabel(pkg: String): String = appLabels.getOrPut(pkg) { ConfirmationNotifier.appLabel(context, pkg) }
 
-    /** Buttons on panels and small cards: all take the existing action of the task service, with the number of that thing. */
+    /** Panels and buttons on small cards: all perform the task service action, with the item number. */
     val actions = object : CardActions {
         override fun collapse() { open = false }
         override fun stop(runKey: String) = TaskService.cancel(context, runKey)
@@ -379,7 +379,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         override fun dropScreen() = Unit
     }
 
-    /** For interface testing: directly display [card] and [thread] (dialog [id]) without any tasks. */
+    /** For interface testing: without following any tasks, directly display [[card] and [[thread] (dialogue [[id]). */
     @androidx.annotation.VisibleForTesting
     internal fun show(id: String?, card: CardRun?, thread: ChatThread?) {
         watching?.cancel()
@@ -391,26 +391,26 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         lastState = card?.run?.state
     }
 
-    /** The government has also been able to provide information on the situation in the country. */
+    /** Return the handover page ("Handled"). */
     fun handBack() {
         val r = run ?: return
         TaskService.handBack(context, waitKey = r.takeover?.waitKey, runKey = r.key)
     }
 
-    /** The user touched the page with his own hands. */
+    /** Users touch the page with their own hands. */
     fun touched() = browser.userTouched()
 
     private companion object {
         const val TAG = "UltronProPageChat"
-        /** The object on the screen of the website in the running record is written as "Web site." <Domain Name>」。 */
-        const val SITE_PREFIX = "Website "
+        /** The object on the web page in the running record is written as "website <domain name>". */
+        const val SITE_PREFIX = "website "
     }
 }
 
 /**
- * Web View Container: [onTouch] is told as soon as you press your finger. Only real touches from the window pass through here; ULTRON-PRO own input (DevTools mouse keyboard goes directly to the page)
- * Native touches are sent directly to the web view) without passing through it, so their actions will not be regarded as user operations.
- * The text selection menu of the web page contains a "Question ULTRON-PRO" ([onAsk]), which reads the selected word first, and which is then read out the done menu that it is to close.
+ * Web view container: Taps the finger to tell [onTouch]. Only real touches sent through the window will pass through here; ULTRON-PRO's own input (DevTools' mouse and keyboard directly enter the page,
+ * native touch sends directly to the web view) without passing through it, so it does not treat your actions as if you were the user.
+ * In the webpage's text selection menu, add an option to "Ask ULTRON-PRO" ([[onAsk]), click to read the selected words first, then switch to the done option after reading to close the menu.
  */
 class PageFrame(context: Context, private val onTouch: () -> Unit, private val onAsk: (done: () -> Unit) -> Unit) : FrameLayout(context) {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -424,12 +424,12 @@ class PageFrame(context: Context, private val onTouch: () -> Unit, private val o
     private inner class AskCallback(private val inner: ActionMode.Callback) : ActionMode.Callback2() {
         override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onCreateActionMode(mode, menu).also { if (it) addAsk(menu) }
 
-        // The menu is empty when the core is ready: after the queue is finished, then add
+        // When the web kernel prepares menus, they will be cleared and rearranged: add more after they are done
         override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onPrepareActionMode(mode, menu).also { addAsk(menu) }
 
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
             if (item.itemId != ASK_ID) return inner.onActionItemClicked(mode, item)
-            // Close menu after reading the selected word (the selected word may be cancelled at close)
+            // Load the selected words before closing the menu (the selected words may be canceled when folded)
             onAsk { mode.finish() }
             return true
         }
@@ -451,8 +451,8 @@ class PageFrame(context: Context, private val onTouch: () -> Unit, private val o
 }
 
 /**
- * The ones that are covered on the web page (in the Box area): the light around the work; you do it on the page, and the ULTRON-PRO is suspended with a "go ahead" on top;
- * The dialogue panel ([PagePanel]) at the bottom half when the panel is open, and the small card ([PageCard]) at the bottom when the thing is closed and the thing is not over yet. The usual input bar is not here (under the web page).
+ * The items placed on the webpage (placed in the box in the webpage area): the polished edges around the work while working; When you do something on the page, when ULTRON-PRO pauses, you click "Continue";
+ * When the panel is open, the lower half of the dialogue panel ([[PagePanel]) is collected, and when the matter is not yet over, the bottom card is held ([[PageCard]). The usual input bar is not here (at the bottom of the webpage).
  */
 @Composable
 fun BoxScope.PageAskOverlay(chat: PageChat, site: String, pageTitle: String) {
@@ -468,10 +468,10 @@ fun BoxScope.PageAskOverlay(chat: PageChat, site: String, pageTitle: String) {
     }
 }
 
-/** The height ratio of the dialog panel to the web page area: the web page exposed above is the page where ULTRON-PRO is operating. */
+/** The height ratio of the dialog panel to the web page area: the webpage shown above is the page where ULTRON-PRO operates. */
 private const val PANEL_SHARE = 0.58f
 
-/** A lavender light border around the page: ULTRON-PRO is working on this page. Does not block touch. */
+/** A pale purple edge around the pages: ULTRON-PRO is working on this page. Do not block touch. */
 @Composable
 fun PageGlow(modifier: Modifier = Modifier) {
     Box(
@@ -490,12 +490,12 @@ fun PageGlow(modifier: Modifier = Modifier) {
 }
 
 private const val GLOW_LAYERS = 4
-/** The color of the edge of ULTRON-PRO when working on the page (lavender, separate from the color of the page itself). */
+/** The color of the ULTRON-PRO edges when working on the page (light purple, which is separate from the page's own color). */
 private val GlowColor = Color(0xFF7B5CFF)
 
 /**
- * The entry box for the "Question ULTRON-PRO..." at the bottom of the normal browser page has a line "Continue with..." New dialogue" at the end of the page
- * Select the "Selected Text" and x above when asking for text.
+ * The bar at the bottom of the browser page: "✦ Ask ULTRON-PRO..." input box; On this page, when continuing the conversation, the line above says, "Then "..." · "New Dialogue";
+ * When selecting text, the above "Selected text" and ×.
  */
 @Composable
 fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
@@ -524,13 +524,13 @@ fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
 
 private const val TITLE_MAX = 16
 
-/** The words "new conversation" in the card, "and then last talk" (the same word as the suspension capsule). */
+/** The phrases "new dialogue" and "continuing from last chat" on the card (same wording as the floating capsule). */
 private object CardCopyText {
     val NEW_CHAT: String get() = tr(R.string.chat_new)
     val CONTINUE_LAST: String get() = tr(R.string.card_continue_last)
 }
 
-/** The selected text on the input box: a light color bar, × without it on the right. */
+/** Selected text above the input box: a light strip, with the right × not included. */
 @Composable
 private fun SelectionChip(text: String, onRemove: () -> Unit) {
     val c = UltronProTheme.colors
@@ -551,7 +551,7 @@ private fun SelectionChip(text: String, onRemove: () -> Unit) {
     }
 }
 
-/** Input box: ✦ on the left, after writing a word (or with a selected word), the right is for sending; when there is [stop], there is always a stop key on the right. */
+/** Input box: Left ✦, written (or with a selected word), right side sends; When [stop] is present, there is always a stop button on the right. */
 @Composable
 private fun AskField(chat: PageChat, hint: String, stop: (() -> Unit)?) {
     val c = UltronProTheme.colors
@@ -590,10 +590,10 @@ private val PanelShape = UltronProShapes.SheetTop
 private val CardShape = UltronProShapes.Card
 
 /**
- * Half-screen dialogue panel: covered in the second half of the page, where the page appears, is the page that ULTRON-PRO is working on. The top is the website name, "From this page, page title" and "Page title"
- * Open in chats and closes; in the middle is the back and back of this conversation (the same set of lines as the dialogue card for suspended capsules); and below is the step, marking the step on the web page or on App;
- * The buttons you want to click (answer options, agree, take over, continue) are fixed at the bottom; the bottom is the input box: what you say when running is to interrupt (stop button on the right), when ULTRON-PRO asks you, it is to answer,
- * And then, on this page, you ask. The page is "worked out" when you have it.
+ * Half-screen dialog panel: Placed on the lower half of the webpage, the page displayed above is the page ULTRON-PRO is currently working on. At the top is the website name, "Starting from this page · Page Title",
+ * "Open in chat" and collapse; The middle is the back-and-forth of this dialogue (arranged in the same way as the Floating Capsule dialogue cards); Below are the steps in the work, indicating whether the step is on the webpage or the app;
+ * The buttons you want to click (answer options, agree, take over, continue) are fixed below; At the bottom is the input box: when running, you interject (right stop button); when ULTRON-PRO asks you, it responds,
+ * After finishing, continue asking on this page. When the page is in your hands (in handover), it is "handled."
  */
 @Composable
 fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifier = Modifier) {
@@ -634,7 +634,7 @@ fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifie
             ) { Icon(UltronProIcons.Close, null, Modifier.size(17.dp), tint = c.ink3) }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
-        // The steps are right below the last line of the conversation, as long as the dialogue page, and not presses the bottom of the panel
+        // The steps immediately follow the last item in the back-and-forth dialogue ("Website · Under the "Work" line, just like the talk page, it extends downward, without pressing down to the bottom of the panel
         val steps: (@Composable () -> Unit)? = if (content is CardContent.Working && content.steps.isNotEmpty()) {
             { Box(Modifier.padding(bottom = 6.dp)) { Steps(content.steps, StepsMax, chat.stepTags) } }
         } else null
@@ -666,7 +666,7 @@ fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifie
 private val StepsMax = 132.dp
 
 /**
- * The panel closes the bottom card: what is going on at this point, and then clicks on it. You pause on the page and write "Paused" and "Continue."
+ * When the panel is closed, the small card at the bottom asks: What is that thing doing right now? Click to expand. When you pause your hand on the page, write "Paused" and "Continued."
  */
 @Composable
 fun PageCard(chat: PageChat, modifier: Modifier = Modifier) {
@@ -693,7 +693,7 @@ fun PageCard(chat: PageChat, modifier: Modifier = Modifier) {
     }
 }
 
-/** You do it on the page, and ULTRON-PRO stops, and you top it up, "You're on, ULTRON-PRO has been suspended." */
+/** When you are working on the page and ULTRON-PRO stops, the message that appears on top: "You are operating, ULTRON-PRO is paused · Continue." */
 @Composable
 fun PausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -712,7 +712,7 @@ fun PausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** The sentence on the dialogue page is on the browser page, which is asked one page: a small "web site" on the bubble, and the word is the word that follows with the selected word. */
+/** The sentence on the talk page was asked on a browser page pointing to a page: a small piece of 'web page · When the selected text is included, the text below is the same passage. */
 @Composable
 internal fun SentPage(page: AttachedPage.Page, maxWidth: androidx.compose.ui.unit.Dp) {
     val c = UltronProTheme.colors

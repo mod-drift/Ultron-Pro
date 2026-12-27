@@ -13,15 +13,15 @@ class VoiceCallConversationTest {
     @get:Rule val tmp = TemporaryFolder()
     private val parents = mapOf("task-1" to "main")
 
-    @Test fun `The chat page is open to a regular session.,Get on with it.`() {
+    @Test fun `The chat page is open to a regular session Get on with it`() {
         assertEquals("main", VoiceCallConversation.pick("main", parents::get) { error("It shouldn't be new") })
     }
 
-    @Test fun `Chat pages in the desk assignment sessions,Get back to his reception.,The previous call was still in.`() {
+    @Test fun `Chat pages in the desk assignment sessions Get back to his reception The previous call was still in`() {
         assertEquals("main", VoiceCallConversation.pick("task-1", parents::get) { error("It shouldn't be new") })
     }
 
-    @Test fun `Chat page is a blank new dialogue,Take the next one.,And the chat pages are on this.,Next time, it's still it.`() {
+    @Test fun `Chat page is a blank new dialogue Take the next one And the chat pages are on this Next time it's still it`() {
         var showing: String? = null
         val claim = { "fresh".also { showing = it } }
         val first = VoiceCallConversation.pick(showing, parents::get, claim)
@@ -30,7 +30,7 @@ class VoiceCallConversationTest {
         assertEquals(first, VoiceCallConversation.pick(showing, parents::get) { error("We shouldn't start new again") })
     }
 
-    @Test fun `Father's conversation was deleted and the conversation started in the retention dialogue.,I'm not talking to you.`() {
+    @Test fun `Father's conversation was deleted and the conversation started in the retention dialogue I'm not talking to you`() {
         val store = ConversationStore(tmp.newFolder())
         store.setDeskParent("child", "parent")
         // When the first round of fatherly dialogue is not set, the task assigned to this process remains with the father

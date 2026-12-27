@@ -17,14 +17,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * A manual demonstration.。Only [TeachPhase.Recording] Take the incident.。
- * [Ready] The user has read the instructions.、Not yet.「Start demonstration.」。
+ * One manual demonstration. Only accept events at [TeachPhase.Recording].
+ * [Ready] means the user has read the instructions but has not yet clicked "Start Demonstration."
  */
 @Serializable
 enum class TeachPhase {
     Idle, Ready, Recording, Paused, Reviewing, Drafting, Interrupted, Saved;
 
-    /** Watching user operations，Or stop and watch.。No other mission at this time.。 */
+    /** Watching user actions while watching, or pausing to continue viewing. Do not start a new task at this time. */
     fun blocksTasks(): Boolean = this == Recording || this == Paused
 
     fun collects(): Boolean = this == Recording
@@ -36,8 +36,8 @@ enum class TeachEventKind { Click, LongClick, Text, Scroll, Window }
 enum class TeachKind { Click, LongClick, Type, Scroll, Window }
 
 /**
- * I'm gonna take a copy of it from the scene.。 [text] Only in the memory is used to determine whether or not you're sensitive.，Do not save in the step。
- * [displayId] 0 is the user main screen。
+ * Accessible callback was copied on the spot. [text] is only used in memory to determine sensitivity; it is not saved in the steps.
+ * [displayId] 0 is the user's home screen.
  */
 data class TeachObservation(
     val atMs: Long,
@@ -77,15 +77,15 @@ data class TeachSession(
     val truncated: Boolean = false,
     val draftId: String? = null,
     val updatedAt: Long = 0L,
-    /** Skills names for users when they are collected。This field is not available at the old session。 */
+    /** The skill name to be displayed to the user after accepting. This field is not present in the old session. */
     val acceptedName: String? = null,
-    /** The text was written in a model.（false It's organized according to the rules.）；This field is not available at the old session。 */
+    /** When organizing, the main text is written by the model (false means organizing according to local rules); This field is not present in the old session. */
     val byModel: Boolean? = null,
 ) {
     fun step(id: Int): TeachStep? = steps.find { it.id == id }
 }
 
-/** User main screen。Other screens.（Tasks on Virtual Screen）I don't remember.。 */
+/** User home screen. Other screens (virtual screens) are not recorded. */
 const val TEACH_MAIN_DISPLAY = 0
 
 private const val MAX_STEPS = 24
@@ -97,7 +97,7 @@ private val GENERIC_CLASS = setOf(
     "FrameLayout", "LinearLayout", "RelativeLayout", "View", "ViewGroup", "DecorView", "PopupDecorView",
 )
 
-/** Could the target be a demonstration topic?。Sensitive content is directly rejected.，No Crash。 */
+/** Can the goal be used as a demonstration topic? Sensitive content is directly rejected, no trading is taken. */
 fun teachGoalAccepted(goal: String): Boolean {
     val t = goal.trim()
     return t.isNotEmpty() && t.length <= 200 && SensitiveFilter.hit(t) == null
@@ -105,7 +105,7 @@ fun teachGoalAccepted(goal: String): Boolean {
 
 object TeachTrace {
     /**
-     * Not collecting.、Not Main Screen、Yes. UltronPro Personal Interface、Or no bag name.：Return as You are，No new steps。
+     * Not in the process of acquisition, not on the main screen, on ULTRON-PRO's own interface, or without package name: return as-is, no new steps added.
      */
     fun reduce(session: TeachSession, event: TeachObservation, ownPackage: String): TeachSession {
         if (!session.phase.collects()) return session
@@ -136,7 +136,7 @@ object TeachTrace {
     fun remove(session: TeachSession, id: Int): TeachSession =
         session.copy(steps = session.steps.filterNot { it.id == id })
 
-    /** Old versions may store event content marked as sensitive as nodes labels or windows。 */
+    /** Older versions may store event content marked as sensitive as node tags or windows. */
     fun redactStored(session: TeachSession): TeachSession = session.copy(steps = session.steps.map { step ->
         if (!step.sensitiveOmitted) step else {
             val insufficient = step.kind != TeachKind.Scroll
@@ -145,7 +145,7 @@ object TeachTrace {
         }
     })
 
-    /** The revisions or notes are sensitive and they are not changed.、No Crash。Empty means removed。 */
+    /** If there is sensitive content in the corrections or explanations, no changes or trading will be made. Blank indicates clearing. */
     fun annotate(session: TeachSession, id: Int, correction: String?, explanation: String?): TeachEdit {
         val step = session.step(id) ?: return TeachEdit.Missing
         val nextCorrection = cleanNote(correction)
@@ -244,41 +244,41 @@ private fun specificClass(className: String?): String? {
     return simple
 }
 
-/** Word for models and drafts in Chinese，Original text without input，And no coordinates.。 */
+/** A sentence in Chinese for the model and draft, without the original input text or coordinates. */
 fun teachLine(step: TeachStep): String {
-    val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "Unknown Interface" }
+    val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "Unknown interface" }
     val target = step.nodeName ?: step.viewId
     val observed = when (step.kind) {
-        TeachKind.Click -> if (target != null) "I'm lighting.「$target」" else "I've been lighting.，No reliable interface node"
-        TeachKind.LongClick -> if (target != null) "It's long.「$target」" else "It was a long push.，No reliable interface node"
+        TeachKind.Click -> if (target != null) "I clicked on \"$target\"" else "I clicked once, but there was no reliable interface node"
+        TeachKind.LongClick -> if (target != null) "Long press \"$target\"" else "I long-pressed once, but there was no reliable interface node"
         TeachKind.Type -> when {
-            step.sensitiveOmitted -> "Enter content at protected input position（Unsaved）"
-            target != null -> "Yes.「$target」Text is entered（Text not saved）"
-            else -> "Text entered in input position without name（Text not saved）"
+            step.sensitiveOmitted -> "Content entered in a protected input location (not saved)"
+            target != null -> "Text entered in \"$target\" (text not saved)"
+            else -> "Text entered in an unnamed input field (text not saved)"
         }
         TeachKind.Scroll -> "Scroll"
-        TeachKind.Window -> if (step.window != null) "Cut「${step.window}」" else "Switch interface，No reliable window information"
+        TeachKind.Window -> if (step.window != null) "Cut to \"${step.window}\"" else "The interface has been switched, but there is no reliable window information"
     }
     val place = if (step.kind == TeachKind.Window) step.packageName.orEmpty() else where
     return buildString {
-        append("[Observe] ").append(observed)
+        append("[Observed] ").append(observed)
         if (place.isNotBlank() && step.kind != TeachKind.Window) append("（").append(place).append("）")
         if (step.kind == TeachKind.Window && place.isNotBlank()) append("（").append(place).append("）")
-        if (step.insufficient) append("。Insufficient information，Could not close temporary folder: %s")
-        step.correction?.let { append("。[You're changing it to] ").append(it) }
-        step.explanation?.let { append("。[You explained it.] ").append(it) }
+        if (step.insufficient) append("。 Insufficient information, cannot be written as coordinate operations")
+        step.correction?.let { append("。 [You changed it to] ").append(it) }
+        step.explanation?.let { append("。 [What you explained] ").append(it) }
     }
 }
 
 object TeachSkill {
     const val SOURCE = "demonstrated"
     const val PREFIX = "teach:"
-    const val NOT_TRIAL_RUN = "UltronPro It's not a successful run.。"
-    const val NOT_ABSENT = "This is the entrance where the demonstration never took place.，That's not the basis for not having that entrance.。"
-    const val STOP_IF_UNMATCHED = "When the entry or prefix is not visible on the current interface，Stop using this skill.，Use normal viewing and questioning instead。"
-    /** The model is added to the text when it reads the model skills in the trial.。 */
+    const val NOT_TRIAL_RUN = "ULTRON-PRO has not yet successfully completed its trial run."
+    const val NOT_ABSENT = "The entrance not reached in this demonstration should not be considered nonexistent on that basis."
+    const val STOP_IF_UNMATCHED = "If the current interface cannot see the entry points or prerequisites, stop using this skill and switch to normal viewing and inquiry."
+    /** When the model reads the demonstration skills in the trial, it is added before the main text. */
     const val USE_NOTE =
-        "[Demonstrated, not trial-run. UltronPro has not successfully replayed this. " +
+        "[Demonstrated, not trial-run. ULTRON-PRO has not successfully replayed this. " +
             "Apply it only when the current screen matches the entrance and preconditions written below. " +
             "If they do not match, stop using this skill and explore or ask. " +
             "An entrance that was not used in the demonstration is not evidence that it does not exist.]"
@@ -292,7 +292,7 @@ object TeachSkill {
         return FrontMatter.parse(skill.markdown).first["source"] == SOURCE
     }
 
-    /** Only the source is a demonstration.、And track numbers match.，We'll delete that trail after the audit.。The other skill is not to touch it.。 */
+    /** Only if the source is a demonstration and the trajectory number matches will the trajectory be deleted after review is completed. Don't touch other skills. */
     fun retiresTrace(skill: PersonalSkill, traceId: String): Boolean =
         isDemonstrated(skill) && sessionId(skill.learnedFrom) == traceId
 
@@ -300,8 +300,8 @@ object TeachSkill {
 }
 
 /**
- * A visible control without notice permission must be available when collecting or suspending，It can be suspended or terminated.。
- * You can't start without the control.；The controls disappear and the collection stops.。
+ * When collecting or pausing, there must be a visible control that does not rely on notification permissions, which can pause or end.
+ * If you can't add controls, you can't start; If the control disappears midway, the collection stops.
  */
 object TeachWatch {
     fun allowsCollecting(controlVisible: Boolean): Boolean = controlVisible
@@ -312,65 +312,65 @@ object TeachWatch {
     }
 }
 
-/** Dissensitization summary of the model sent，Or a draft that's directly from this machine.。 */
+/** An anxious summary sent to the model, or a draft directly organized by the machine. */
 object TeachDraft {
-    /** The skills that you've been able to pull out.，And whether it's a model or not.（You're just doing what you're supposed to do.）。 */
+    /** The skills you organize, and whether they were written by the model (if not, organize them according to the local rules). */
     data class Result(val skill: PersonalSkill, val byModel: Boolean)
 
     fun request(session: TeachSession, route: TeachRoute): String = buildString {
-        appendLine("Objective:${plain(session.goal)}")
-        appendLine("This is the same manual folding route.。Back to Desktop、Find Icon、The only thing that opens a browser like this is a man doing something that's been omitted.。")
+        appendLine("Target: ${plain(session.goal)}")
+        appendLine("This is the route after the same manual demonstration of folding. Returning to the desktop, finding icons, opening browsers—actions that only happen because of human activity—have been skipped.")
         route.apps.forEach { app ->
-            appendLine("App: ${app.label}(${app.packageName})${if (app.browser) "，It's the default browser for this phone." else ""}")
+            appendLine("App: ${app.label}(${app.packageName})${if (app.browser) " (this phone's default browser)" else ""}")
         }
-        if (route.folded.isNotEmpty()) appendLine("Pressed UltronPro I'm not sure I'm gonna be able to get through this.:${route.folded.joinToString("；")}")
-        appendLine("Collapse rules:")
-        appendLine("- Back to Desktop、Find Icon、Light it up. App It's just people doing it.:UltronPro Open it directly. App,Do not write desktops and icons。")
-        appendLine("- Open Browser、Point Address Bar、Input、Point Search:Written「Open it directly. <Link>」or「Yes. <Site> Search」;Links and keywords are provided by request when used,No stored in the demonstration。")
-        appendLine("- Point Input Box、Input、Submit:Synth One Step「Input <Contents> and submit」。")
-        appendLine("- Only the entry point for the real decision.、Specific buttons、Options、The sentence and the conditions of cessation;Wait、Repeat Scroll、Unmeaning return unwritten。")
-        appendLine("The text entered was not saved。Do not make coordinates.、Password、Authentication code or payment content。")
-        appendLine("Every step comes from the same demonstration.。The source is only observed.、You changed it.、You explained it.。The entry without writing cannot be assumed to exist.。")
-        if (session.truncated) appendLine("More steps.，Only keep the previous ${session.steps.size} Step。")
+        if (route.folded.isNotEmpty()) appendLine("Omitted according to ULTRON-PRO's direct capability: ${route.folded.joinToString("；")}")
+        appendLine("Organizing rules:")
+        appendLine("- Returning to the desktop, finding icons, and opening apps are all done by the person: ULTRON-PRO opens the app directly, without writing the desktop or icons.")
+        appendLine("- Open the browser, click the address bar, enter, then search: write as \"directly open <link>\" or \"search in <site> \"; Links and keywords are provided upon request during use and are not saved in the demo.")
+        appendLine("- Click the input box, input, submit: combine the first step by \"enter <content> and submit.\"")
+        appendLine("- Only the entry points, specific buttons, options, criteria, and stop conditions that determine the outcome are depicted; Waiting, repeated scrolling, meaningless returns without writing.")
+        appendLine("The entered text was not saved. Do not fabricate coordinates, passwords, verification codes, or payment details.")
+        appendLine("Every step comes from the same demonstration. Sources are only what you observe, what you modify, or what you explain. An entry not written cannot be inferred as nonexistent.")
+        if (session.truncated) appendLine("There are many steps, and only the previous ${session.steps.size} step is retained.")
         route.steps.forEachIndexed { i, step -> appendLine("${i + 1}. ${step.text}") }
-        if (session.steps.none { it.needsClarification }) appendLine("No additional user-described steps required。")
+        if (session.steps.none { it.needsClarification }) appendLine("No steps requiring additional user explanation.")
     }
 
     fun assemble(session: TeachSession, route: TeachRoute, name: String): String {
         val apps = route.apps.map { it.packageName }.distinct().take(8).joinToString(", ") { "\"$it\"" }
         val explained = session.steps.mapNotNull { it.explanation }
         val body = buildString {
-            appendLine("## The entrance.")
-            appendLine("Application：${plain(session.goal)}")
+            appendLine("## Entrance")
+            appendLine("Applicable to: ${plain(session.goal)}")
             val first = route.apps.firstOrNull()
-            if (first != null) appendLine("UltronPro Open it directly. ${first.label}（${first.packageName}）。Just put the current conditions on this real interface.。")
-            else appendLine("This time, it's not available. App The entrance.。Just put the current conditions on this real interface.。")
-            explained.forEach { appendLine("[You explained it.] $it") }
-            appendLine("It's only three sources.：Observed、You explained it.、And what's shown as speculation.。This is a model.，No other speculation.。")
+            if (first != null) appendLine("ULTRON-PRO opens directly ${first.label}([${first.packageName}). Only the interface that actually appeared this time was set to the default condition.")
+            else appendLine("This time, no available app entry was left behind. Only the interface that actually appeared this time was set to the default condition.")
+            explained.forEach { appendLine("[What you explained] $it") }
+            appendLine("There are only three types of sources: observed, described by you, and marked as speculative. This report was organized by the machine according to the demonstration route and did not provide further speculation.")
             appendLine("## Steps")
-            if (route.steps.isEmpty()) appendLine("（There's no visible step left.）")
+            if (route.steps.isEmpty()) appendLine("(No steps left to watch)")
             route.steps.forEachIndexed { i, step -> appendLine("${i + 1}. ${step.text}") }
-            appendLine("These are the entry leads and the operational strategy.，Not a Coordinate Macro。")
+            appendLine("These are entry clues and operational strategies, not coordinate macros.")
             appendLine(TeachSkill.NOT_ABSENT)
-            appendLine("## It's a place where you can make mistakes.")
+            appendLine("## Places prone to errors")
             val thin = session.steps.filter { it.insufficient }
-            if (thin.isEmpty()) appendLine("This time, the steps left behind are all interface names or windows.。")
-            else appendLine("Yes. ${thin.size} Insufficiency of step information，Can not re-letter as clicking on a coordinates。")
-            if (session.truncated) appendLine("The operation in the back didn't leave the article behind.。")
+            if (thin.isEmpty()) appendLine("The steps left this time all have interface names or windows.")
+            else appendLine("There is insufficient ${thin.size} step information, so it cannot be rewritten as clicking a specific coordinate.")
+            if (session.truncated) appendLine("The subsequent actions were not left one by one.")
             appendLine(TeachSkill.NOT_ABSENT)
-            appendLine("## How do you get it done?(Verification of evidence)")
+            appendLine("## How to Calculate Completion (Verify Evidence)")
             val last = session.steps.lastOrNull()
-            if (last != null) appendLine("[Observe] Stop at the end of the demonstration. ${last.packageName.orEmpty()} ${last.window.orEmpty()}。")
+            if (last != null) appendLine("[\u89c2\u5bdf\u5230] \u793a\u8303\u7ed3\u675f\u65f6\u505c\u5728 ${last.packageName.orEmpty()} ${last.window.orEmpty()}\u3002")
             appendLine(TeachSkill.NOT_TRIAL_RUN)
-            appendLine("## When to stop, give it to the user.")
+            appendLine("## When to stop and hand over to users")
             appendLine(TeachSkill.STOP_IF_UNMATCHED)
-            appendLine("In respect of payments、Stop at sending or lower order to the user。")
+            appendLine("Involves pausing to hand over to the user during payment, sending, or ordering.")
         }
         val md = buildString {
             appendLine("---")
             appendLine("name: $name")
-            appendLine("display: ${yaml(session.goal.ifBlank { "Demonstration" }.take(24))}")
-            appendLine("description: ${yaml(session.goal.ifBlank { "Access and practices from a manual demonstration" }.take(80))}")
+            appendLine("display: ${yaml(session.goal.ifBlank { "demo" }.take(24))}")
+            appendLine("description: ${yaml(session.goal.ifBlank { "entry points and steps recorded from a manual demo" }.take(80))}")
             appendLine("apps: [$apps]")
             appendLine("aliases: []")
             appendLine("source: ${TeachSkill.SOURCE}")
@@ -381,24 +381,24 @@ object TeachDraft {
         return ensureCaveats(md)
     }
 
-    /** And the model text adds three sentences.，And forced out.，Avoid writing the unreached entrance as non-existent or claiming successful run-off.。 */
+    /** The model draft also includes these three sentences and enforces citations to avoid writing unreached entrances as nonexistent or claiming the test run was successful. */
     fun ensureCaveats(md: String): String {
         var text = md
-        if (TeachSkill.NOT_ABSENT !in text) text = insertBefore(text, "How do you get it done?", TeachSkill.NOT_ABSENT)
-        if (TeachSkill.NOT_TRIAL_RUN !in text) text = insertBefore(text, "When to stop, give it to the user.", TeachSkill.NOT_TRIAL_RUN)
+        if (TeachSkill.NOT_ABSENT !in text) text = insertBefore(text, "How is it considered successful?", TeachSkill.NOT_ABSENT)
+        if (TeachSkill.NOT_TRIAL_RUN !in text) text = insertBefore(text, "When to stop and hand it over to the user", TeachSkill.NOT_TRIAL_RUN)
         if (TeachSkill.STOP_IF_UNMATCHED !in text) text = text.trimEnd() + "\n" + TeachSkill.STOP_IF_UNMATCHED
         return text
     }
 
     fun acceptsModel(md: String): Boolean {
-        if ("It's a test run." in md && TeachSkill.NOT_TRIAL_RUN !in md) return false
+        if ("The trial run was successful" in md && TeachSkill.NOT_TRIAL_RUN !in md) return false
         if (SensitiveFilter.hit(md) != null) return false
         return true
     }
 
     /**
-     * Give it the dissensitization summary if you have a model.；When scripts are not available or models are not available，The one that we put together on this machine.。
-     * Return skills are always pending confirmation.，And it's marked from the demonstration.；[Result.byModel] It's a model to tell us if the body is written.。
+     * If you have a model, first submit the desensitization summary; If the draft is unavailable or there is no model, use the version organized by the local machine.
+     * Returned skills are always pending confirmation and marked as from demonstrations; [Result.byModel] This indicates whether the main text was written by a model this time.
      */
     suspend fun draft(
         session: TeachSession,
@@ -413,7 +413,7 @@ object TeachDraft {
         if (route.steps.none { it.kind != null } || !teachGoalAccepted(session.goal)) return null
         val fromModel = model?.let { ask(it, session, route) }?.let { raw ->
             val body = PersonalSkills.withoutField(SkillDrafter.stripFence(raw), "updates")
-            // 「It's a test run.」Check the prototype draft.:We'll fill in the source tips and check them out.,That's what's been covered.,I'll never find out.。
+            // To "successfully test run," you need to check the original model draft: first add the source prompt before checking, but that sentence gets overwritten and can never be found.
             if (!acceptsModel(body)) return@let null
             val caveated = ensureCaveats(body)
             caveated.takeIf { SkillDrafter.validate(caveated, toolNames, scriptTool, runnableScripts) == null }
@@ -483,7 +483,7 @@ object TeachCodec {
     fun decode(text: String): TeachSession = json.decodeFromString(TeachSession.serializer(), text)
 }
 
-/** Only allowed for confirmation.，Direct Enabled。 */
+/** Only allow placement pending confirmation; direct activation is not allowed. */
 object TeachPublish {
     fun toPending(store: PersonalSkills, id: String, skill: PersonalSkill) {
         require(skill.status == SkillStatus.pending) { "demonstrated skill must stay pending" }

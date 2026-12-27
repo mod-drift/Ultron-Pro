@@ -73,19 +73,19 @@ import com.wangzan101.ultronpro.ui.components.PageBackground
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Browser page (sidebar "browser"): The page that does not open is the starting page ([BrowserStart]: search box, common website, recently opened)
- * It is a web page ([BrowserPageBar]+ web page + [BrowserToolbar], "more" is [BrowserMoreSheet]).
- * The page is under "Question ULTRON-PRO" ([PageAskBar]): Asking this page, this page is lent to the task as its current web tab; a dialogue panel is blocked in the second half of the web page while working
- * ([PagePanel]) A light around the page ([PageGlow]); as soon as you touch the page ULTRON-PRO, you pause and the panel is set to form a small card ([PageCard]), top of which is the "[PausedBanner]".
- * When selecting text on a web page, the text selection menu contains an additional "Question ULTRON-PRO" and the selected word is in. Status is in [PageChat].
- * The system return button first goes back in the web page. If it cannot go back to the start page, press it again on the start page to go back to where you came in.
- * The web view is placed in the process ([UserBrowser]) and continues to be used when the screen is turned; it is closed when leaving this page (not turning the screen, and there is no browser page elsewhere).
+ * Browser page (sidebar "Browser"): The start page when not open ([BrowserStart]: search box, frequently used websites, recently opened),
+ * When opened, it is a webpage ([BrowserPageBar] + webpage + [[BrowserToolbar], "more" is [BrowserMoreSheet]).
+ * At the bottom of the webpage is "Ask ULTRON-PRO" ([PageAskBar]): Ask this page, which lends the task as its current web tag; When working, the bottom half of the webpage is covered with a dialog panel
+ * ([PagePanel]), with a glossy edge around the page ([PageGlow]); When you touch the ULTRON-PRO page, it pauses, the panel closes into a small card ([PageCard]), and a "Continue" ([PausedBanner]) appears at the top.
+ * When selecting text on a webpage, the text selection menu adds an option called "Ask ULTRON-PRO," and the selected text is brought in. Status is [PageChat].
+ * The system back button first rewinds within the webpage; if you can't, you can return to the start page. Press the back button on the start page to return to where you came from.
+ * Placing the web view in the process ([UserBrowser]) and continuing to use it during screen rotation; Close this page when leaving (not a screen rotation or browser page anywhere else).
  */
 @Composable
 fun BrowserScreen(
     browser: UserBrowser,
     onBack: () -> Unit,
-    /** True when opening a link from elsewhere: When this page returns to the end, close the tab and return to the original page without stopping on the browser homepage. */
+    /** True when opened from links elsewhere: this page closes the tab and returns to the original page, continuously appearing on the browser's homepage. */
     returnOnClose: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -144,10 +144,10 @@ fun BrowserScreen(
     val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     val scope = rememberCoroutineScope()
     val chat = remember(browser) { PageChat(context.applicationContext, browser, scope) }
-    // Changed page (not asking the old question on this page) to re-engineer the conversation; turned off the page and back to nothing
+    // Change a page (if you haven't asked this one yet), then relocate to the next conversation; Closing the webpage and returning to nothing
     val pageUrl = page?.url
     LaunchedEffect(pageUrl) { chat.onPage(pageUrl) }
-    // System Selector retains the original request ID before returning. New request ends with the original selection.
+    // Before the system selector returns, it retains the original request ID and only pops up after the original selector finishes.
     LaunchedEffect(filePick, filePickerId) {
         val request = filePick ?: return@LaunchedEffect
         if (filePickerId != null || request.started || browser.filePick.value?.id != request.id) return@LaunchedEffect
@@ -158,8 +158,8 @@ fun BrowserScreen(
         if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pickFiles.launch(types) else pickFile.launch(types)
     }
 
-    // This browser page: register when you come in, bring the page view back to the front desk (with two examples on the interface on the visible one)
-    // Return on departure; last exit (not switch) with the tag and only take the view off
+    // This browser page: register when entering, bring the webpage view to the front end (if there are two instances on the interface, hang it on the visible one).
+    // Return upon departure; The last exit (not screen rotation) label is kept, only the view is removed
     val place = remember(browser, activity) { browser.newHost(activity ?: context.applicationContext) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(browser, place, lifecycle) {
@@ -188,7 +188,7 @@ fun BrowserScreen(
             LaunchedEffect(Unit) { moreOpen = false }
             BrowserStart(
                 sites = favorites, recent = recent, face = face,
-                // Same walk as the system returns key: turn off the blank tab on the start page before leaving, and no blank tag will be left in the tab panel
+                // The same method as the system back key: close the empty tag on the start page before leaving, and the tab panel will not leave a blank label
                 onBack = { if (!browser.systemBack(closeTab = false)) onBack() },
                 onSubmit = { input -> browser.submit(input)?.let(toast) },
                 onOpenUrl = { url -> browser.open(url)?.let(toast) },
@@ -232,7 +232,7 @@ fun BrowserScreen(
                 if (loginBanner) LoginBanner(desktop = p.desktop, onDone = browser::confirmLogin)
                 val mode = chat.mode
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    // Web view is placed in this container by UserBrowser (and the same label is changed); the finger is pressed to tell the borrowing task, and the menu is "Question ULTRON-PRO" when selecting text
+                    // Web views are placed into this container by UserBrowser (the same container is placed when the tags are changed); Press the button to indicate the task on the page. When selecting text, the menu shows "Ask ULTRON-PRO"
                     AndroidView(
                         factory = { ctx ->
                             PageFrame(ctx, onTouch = chat::touched, onAsk = { done ->
@@ -430,7 +430,7 @@ private fun mediaPermissionText(resources: Array<String>): String = when {
     else -> tr(R.string.browser_permission_microphone)
 }
 
-/** Change the file type given by the web page to MIME recognized by the system selector; check the system table for the extension, if not, use all types. */
+/** The file type provided by the webpage is replaced with MIME recognized by the system selector; Extensions look up system tables; if none exist, use all types. */
 private fun chooserMimeTypes(params: WebChromeClient.FileChooserParams): Array<String> =
     ChooserMimeTypes.of(params.acceptTypes.toList()) { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }.toTypedArray()
 
@@ -450,7 +450,7 @@ private fun WebPermissionDialog(site: String, what: String, onAllow: () -> Unit,
     )
 }
 
-/** The website wants to open the App: to which App (or to the app store) is to be handed over to the system by the user point "opening". */
+/** To open an app on a webpage: specify which app it is (or go to the app store). The user clicks "Open" before handing it over to the system. */
 @Composable
 private fun AppLinkDialog(ask: AppLinkAsk, onOpen: () -> Unit, onCancel: () -> Unit) {
     UltronProDialog(
@@ -462,7 +462,7 @@ private fun AppLinkDialog(ask: AppLinkAsk, onOpen: () -> Unit, onCancel: () -> U
     )
 }
 
-/** System sharing panel: URL, title as theme. The reason is returned when it cannot be opened. */
+/** System sharing panel: URL and title as theme. Return the reason when it cannot open. */
 private fun share(context: Context, url: String, title: String): String? {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
     if (title.isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TITLE, title)
@@ -474,7 +474,7 @@ private fun share(context: Context, url: String, title: String): String? {
     }
 }
 
-/** Let the system default browser open. The reason is returned when it cannot be opened. */
+/** Let the system's default browser open it. Return the reason when it cannot open. */
 private fun openOutside(context: Context, url: String): String? = try {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
     null
@@ -482,7 +482,7 @@ private fun openOutside(context: Context, url: String): String? = try {
     tr(R.string.browser_no_other_browser)
 }
 
-/** Page Blast: The hint is good only; confirmation and exit page has Cancel; input box with an input box. */
+/** Page pop-up box: only "Good" prompt; The confirmation and exit pages have a "Cancel"; Input box pop-up includes an input box. */
 @Composable
 private fun PageDialogBox(d: PageDialog, answer: (Boolean, String?) -> Unit) {
     var input by remember(d) { mutableStateOf(d.defaultText.orEmpty()) }

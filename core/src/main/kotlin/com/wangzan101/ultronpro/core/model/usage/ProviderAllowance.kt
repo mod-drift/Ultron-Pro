@@ -27,7 +27,7 @@ data class AllowanceMoney(val amount: BigDecimal, val currency: String)
 sealed interface ProviderAllowance {
     data class Balance(val amounts: List<AllowanceMoney>) : ProviderAllowance
 
-    /** remaining is null indicating that this Key does not have a spending limit configured. */
+    /** If 'remaining' is null, it means this key does not have an expense cap. */
     data class KeyLimit(val remaining: AllowanceMoney?, val reset: ResetPeriod? = null) : ProviderAllowance
 }
 

@@ -8,18 +8,18 @@ import com.wangzan101.ultronpro.core.cap.web.ExternalLink
 import com.wangzan101.ultronpro.core.cap.web.WebUrlPolicy
 
 /**
- * What about the connection to the App that jumps in the user browser (intent:, weixin://, tel:, mailto:, app store link) and is then sorted by the general Android Intent:
- * There is an App link → Ask the user if they want to open it; No → The website gives an alternative URL and open it in this tab; The link states the package name → Ask if they want to go to the app store; None → Tell the user that it cannot be opened.
- * The Agent label does not go here (still does not jump, tell the model).
+ * What to do if app links (such as intent:, weixin:// or other custom protocols appear in the user's browser, tel:, mailto:, app store links), parse according to the common Android intent:
+ * An app connects to → and asks if the user wants to open it; If there is no → site providing an alternate URL, open it in this tab; The link clearly states the package name→ and asks if you want to go to the app store; None of the → tell the user that it cannot be opened.
+ * Agent tags don't go here (as usual, just tell the model).
  */
 internal object AppLinks {
-    /** What to do. */
+    /** What needs to be done. */
     sealed interface Plan {
-        /** Ask the user if he wants to open it by [appName] (null = more than one App can be connected, the system allows the user to choose); [store] means going to the app store to install. */
+        /** Ask the user whether to let [appName] (null = more than one app can connect, the system lets the user choose); [store] To install it from an app store. */
         class Ask(val intent: Intent, val appName: String?, val store: Boolean) : Plan
-        /** Open the alternative URL provided by the website in this tab. */
+        /** Open the alternate URL provided by the website in this tab. */
         class Fallback(val url: String) : Plan
-        /** It can't be opened. */
+        /** Won't open. */
         data object None : Plan
     }
 
@@ -34,8 +34,8 @@ internal object AppLinks {
     }
 
     /**
-     * The system Intent corresponding to the link. intent: parse according to system rules, and remove specified components and selectors according to common browser practices (webpages can only find apps based on the purpose of the link);
-     * Change the web address of the app store to market:// (otherwise it will be picked up by the browser itself); press VIEW to open the rest.
+     * Link the corresponding system Intent. intent: Parses according to system rules, and removes specified components and selectors as per the browser's usual practice (webpages can only find apps based on the purpose of links);
+     * Change the app store's web address to market:// (otherwise the browser will automatically pick it up); Press VIEW to open the rest.
      */
     private fun intentOf(link: ExternalLink): Intent? {
         val u = link.url.trim()
@@ -49,7 +49,7 @@ internal object AppLinks {
         return intent.addCategory(Intent.CATEGORY_BROWSABLE)
     }
 
-    /** Apps that can receive [intent] (not counting ULTRON-PRO itself): if there is not one, it is null; if there is only one, it is its name, if there is more than one, it is an empty string. */
+    /** Apps that can connect [intent] (excluding ULTRON-PRO itself): not null; Only one time is its name; more than one time is an empty string. */
     private fun handlers(context: Context, intent: Intent): String? {
         val pm = context.packageManager
         val apps = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)

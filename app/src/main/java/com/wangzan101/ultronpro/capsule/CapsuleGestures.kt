@@ -12,10 +12,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.capsule.CapsuleController.Companion.TAG
 
-// Capsule: Click, expand and close and card moves
+// Capsule: click, expand, collapse and card actions
 /**
- * Click on a pill or capsule (real touch is the same as screen reading, not double-click): when a sentence is flashing, only process that sentence (if it says you want to open ULTRON-PRO, open it, otherwise close it);
- * It starts with a fan "talk" and starts with a sound; it closes when it is open; it can start with a fan, and it's urgent that App is handed over to you, and it's going to go straight to you.
+ * Click on a pill or capsule (real touch is the same as screen reading, not double-clicking): when a sentence is flashing, only process that sentence (if it says you want to open ULTRON-PRO, open it, otherwise close it);
+ * Start by "speaking" in the fan shape and speak immediately while you are still listening; close the fan shape when it is open; expand the fan shape immediately when you can make a fan shape; if there is an emergency and the app has been handed over to you, just expand the card as usual.
  */
 internal fun CapsuleController.tapCapsule() {
     val n = note
@@ -24,17 +24,17 @@ internal fun CapsuleController.tapCapsule() {
         if (n.opensUltronPro) open(null)
         return
     }
-    // We're blocking it; we've ordered a sector to the card entrance, the card's still out
+    // Taking a screenshot; I clicked on the fan to go to the entrance of the card, but the card has not yet come out (the capsule is left open, and I can only click on it to read the screen): this does not count.
     if (capturing || launching) return
     val v = view ?: return
-    // No fingers to talk like that
+    // There is no kind of talking without finger pressing (fan-shaped "talking", screen-reading "talking"): clicking the capsule means "sending", and does not wait for it to finish listening.
     if (talk.active && !talk.byTouch && !talk.released) {
         toggleTalk()
         return
     }
     when {
-        // (a) Defensive: the window that is hidden in the sector, the window that is covered in the sector (see [ArcFrame.cover]), does not really touch it;
-        // The other way around is to close it up when it comes here. One is coming back and it's just re-opening
+        // Defensive: When the fan-shaped window is open, the window of the star is hidden, and the fan-shaped window covers its area (see [ArcFrame.cover]), and the real touch point cannot be here;
+        // The other way (reading the screen) will still close it when you reach this point. When it is being folded, one has returned. Click it to re-expand it.
         arcOpen && !arcClosing -> closeArc()
         CapsuleLauncher.opensArc(v.kind) -> openArc()
         else -> expand()
@@ -43,16 +43,16 @@ internal fun CapsuleController.tapCapsule() {
 
 /**
  * Expand the card (the idle icon is an idle card). Each time it is expanded, the idle card is reread according to which conversation the user is in at the moment, without taking the last copy.
- * If the disk needs to be read first and then expanded (reminder, idle), the [Job] will be returned. When the job is completed, the card will have been expanded; if it is expanded immediately, null will be returned.
+ * If the disk needs to be read first before expanding (reminder, idle), it returns [Job], and the card has been expanded when it is completed; if it is expanded immediately, null is returned.
  */
 internal fun CapsuleController.expand(): Job? {
     val v = view ?: return null
-    // The one you should see at this point, not the one you were given the last time you were in the fan entrance
+    // What is expanded is the one that should be seen at the moment (progress, results, urgent matters), not the one designated last time at the fan-shaped entrance.
     pinned = null
     savedList = false
     savedFill = null
-    // It is worth recalling that the selected notifications were entered in today ' s reminder dialogue (a message from ULTRON-PRO, not a model), which became the current dialogue;
-    // And then you start the card as if you were free. And then the card goes on. And then you do it without writing
+    // It is worth reminding: when you click on it, write the selected notifications into today's reminder conversation (a message from ULTRON-PRO, do not adjust the model), and that conversation becomes the current conversation;
+    // Expand the card again just like when you are free, and the next card will be it. Even if it is not written (an error occurred), it will be unfolded as usual. Send screen, press and hold to talk the same as when idle
     if (v.kind == CapsuleKind.Notice) {
         return scope.launch {
             com.wangzan101.ultronpro.proactive.NoticeHintList.openTalk(context)
@@ -75,8 +75,8 @@ internal fun CapsuleController.expand(): Job? {
 }
 
 /**
- * Expand the card: first note the position of the one at the moment, and the card will grow from there. The fan shape and the card are not open at the same time: close the fan shape directly when it is still there (including being folded),
- * Do not leave out the 180ms fan-shaped window of the activation effect that presses on the card and swallows the point at the overlap.
+ * Expand the card: first note the position of the one at the moment, and the card will grow from there. The fan and the card are not open at the same time: close the fan directly when it is still there (including being folded),
+ * There is no need to close the 180ms fan-shaped window of the activation effect that presses on the card and swallows the click at the overlap.
  */
 internal fun CapsuleController.open() {
     if (arcOpen) closeArc(instant = true)
@@ -86,13 +86,13 @@ internal fun CapsuleController.open() {
     syncWindowVisibility()
 }
 
-/** Return to the ULTRON-PRO dialogue (the same entrance as the click notification). */
+/** Go back to the ULTRON-PRO dialog (the same entry as the notification point). */
 internal fun CapsuleController.open(conversationId: String?) {
     runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
         .onFailure { UltronProLog.w(TAG, "could not open ULTRON-PRO from capsule", it) }
 }
 
-/** ULTRON-PRO is "ULTRON-PRO" for "ULTRON-PRO"; [hint] is a target with the past (words not sent in the card input box), not always with. */
+/** Open the "Teach ULTRON-PRO" of ULTRON-PRO; [hint] is to bring the past target (words that are not issued in the card input box), and it will not be brought when there is none. */
 internal fun CapsuleController.openTeach(hint: String? = null) {
     val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.ultronpro.ui.MainActivity.EXTRA_OPEN_TEACH, true)
     if (hint != null) intent.putExtra(com.wangzan101.ultronpro.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
@@ -121,7 +121,7 @@ internal fun CapsuleController.outside() {
 }
 
 /**
- * Hide the normally displayed welt: take the same path as when idle, first clear the last active time and then [fade] start and close the animation.
+ * To hide the normally displayed welt: take the same path as when idle, first clear the time of the last activity and then [fade] start and close the animation.
  * After playing, use [finishTuck] to move the window and [commitTuck] to change the semicircle; no additional animation will be created.
  */
 internal fun CapsuleController.tuckAtEdge() {
@@ -131,12 +131,12 @@ internal fun CapsuleController.tuckAtEdge() {
 
 internal fun CapsuleController.freshChat(fresh: Boolean) {
     idle = idle?.copy(fresh = fresh)
-    // The one that's specified at the fan entrance can be replaced by a new conversation
+    // The one designated by the fan-shaped entrance (which continues the user's conversation at the moment) can also be changed to a new conversation and then back again.
     pinned = pinned?.copy(fresh = fresh)
     refresh()
 }
 
-/** Close the card: The input box is immediately closed (the focus is returned to the app below), and the card is really closed only after it is retracted to that position ([closed]); it is closed directly when the animation is turned off. */
+/** Collapse the card: The input box is immediately collapsed (the focus is returned to the app below), and the card is actually collapsed only after it is retracted to that position ([closed]); it is collapsed directly when the animation is turned off. */
 internal fun CapsuleController.collapse() {
     if (capturing || !expanded) return
     closeInput()
@@ -156,7 +156,7 @@ internal fun CapsuleController.closed() {
     refresh()
 }
 
-/** The origin of card scaling: the side where the one is docked, and the height is the position of the center of that one on the card (take the upper and lower sides when it exceeds the card). */
+/** The origin of the card scaling: the side where the card is docked, and the height is the position of the center of the card on the card (take the upper and lower sides when it exceeds the card). */
 internal fun CapsuleController.cardOrigin(size: Size): TransformOrigin {
     val y = if (size.height > 0f) ((anchorY - cardTop) / size.height).coerceIn(0f, 1f) else 0f
     return TransformOrigin(if (dock.side == DockSide.Right) 1f else 0f, y)

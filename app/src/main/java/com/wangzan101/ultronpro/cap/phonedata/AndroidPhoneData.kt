@@ -9,9 +9,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /**
- * App-side implementation of mobile phone data tool. Each type of data first goes through [ShellBroker.ensure] to fill in the missing permissions (the built-in assistant will grant it once and then no longer go through it),
- * Walk through the Anjory standard interface; those not written in the standard interface (non-default text message App, system settings, switches, App management) are changed to assistant as shell.
- * When the permission cannot be granted, it is still called. If it cannot be obtained, a SecurityException will be thrown, and the tool will report permission_missing: the original path through the interface is not affected.
+ * App-side implementation of mobile data tools. Each type of data first has missing permissions added by [ShellBroker.ensure] (the built-in assistant grants it once and no longer goes through it afterward),
+ * Then use Android's standard interface; For standard interfaces that cannot be written (such as non-default SMS apps, system settings, switches, and app management), the assistant handles them as shells.
+ * If permission is not granted, it is still called; if not, throw a SecurityException. The tool reports permission_missing: the original path through the interface is unaffected.
  */
 class AndroidPhoneData(
     context: Context,
@@ -51,7 +51,7 @@ class AndroidPhoneData(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
-            // Authorization may have just been withdrawn by the system or users (the record "refilled" previously is outdated): unbelief record added and tried again; still not done as reported
+            // The authorization may have just been reclaimed by the system or user (the previously "supplemented" record is outdated): if you don't believe the record will be refilled and tried again; If it still doesn't work, then report truthfully
             if (access == Access.None || !shell.ensure(access, recheck = true)) throw e
             ensureActive()
             block()
@@ -104,15 +104,15 @@ class AndroidPhoneData(
 
     override suspend fun sendSms(to: String, text: String, sim: String?): JsonObject = run("sms_send") { comms.send(to, text, sim) }
 
-    /** The uri and display name of an item in the photo album have the same permission as reading media; an exception will be thrown if it cannot be found. */
+    /** The URI and display name of an item in the album have the same permission as the media reading license; No exception found. */
     suspend fun mediaSource(id: String): Pair<android.net.Uri, String> = withContext(Dispatchers.IO) {
         shell.ensure(Access.Media)
         device.mediaSource(id) ?: throw IllegalArgumentException("No media item $id; use an id from phone_data_read kind=media.")
     }
 
-    /** The built-in assistant completes it once when connected ([PhoneDataAutoGrant]): returns the permission that has not been granted. */
+    /** Built-in assistant is completed once when connected ([PhoneDataAutoGrant]): Returns permissions not granted. */
     suspend fun grantAll(): List<String> = withContext(Dispatchers.IO) { shell.ensureAll() }
 
-    /** The settings page displays: whether each group has full permissions. */
+    /** The settings page shows: whether each group already has full permissions. */
     fun status(): Map<String, Boolean> = Access.entries.filter { it != Access.None }.associate { a -> a.name to shell.permissionsOf(a).all(shell::has) }
 }

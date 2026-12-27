@@ -18,9 +18,9 @@ import com.wangzan101.ultronpro.settings.ChatGptSignInFailureRecord
 import java.net.URI
 
 /**
- * The state you read at the moment of copying the diagnosis information. Only the type, type, state of each cell phone operation, type and address of the model,
- * Endings of recent runs; do not include keys, logins, chat content, mission objectives, and screen content, nor IP, port, and Wi-Fi names.
- * Several items on the boot page are directly the input [setup] of the boot page (the steps calculated by the same state machine), and do not need to be calculated again.
+ * The state read at the moment of "Copy Diagnostic Information." Only place the items needed for troubleshooting: version, model, status of each step of phone operation, model interface type and address,
+ * The outcomes of the most recent runs; No keys, logins, chat content, task objectives, or screen content, nor IP, port, or Wi-Fi name.
+ * The items on the bootstrap page are directly input [setup] (steps calculated by the same state machine), without being calculated again.
  */
 data class DiagnosticsSnapshot(
     val generatedAtMs: Long,
@@ -32,18 +32,18 @@ data class DiagnosticsSnapshot(
     val models: Models,
     val runs: List<Run>,
     val update: Update,
-    /** Speech to text: What is selected, and the mobile phone has built-in recognition; if the old caller does not provide it, this paragraph will not be written. */
+    /** Voice-to-text: what was selected, whether the phone has built-in recognition; If the old call is not provided, this section is not written. */
     val speech: Speech? = null,
-    /** The latest crash record (the one recorded by ULTRON-PRO itself and the exit recorded by the system), the new one first. */
+    /** Recent crash records (both recorded by ULTRON-PRO itself and system exits), with new crashes ahead. */
     val crashes: List<Crash> = emptyList(),
-    /** When the process started this time, was it automatically pulled up because of consecutive crashes? */
+    /** When the process started this time, was it automatically pulled up because it was repeatedly crashed and skipped? */
     val crashLoop: Boolean = false,
-    /** The most recent warnings and errors in the ring log (oldest first). */
+    /** Recent warnings and errors in the circular log (old ones first). */
     val recentLog: List<String> = emptyList(),
-    /** The cold start time of this process (each step on the main thread); if the old calling point is not provided, this paragraph will not be written. */
+    /** The cold start time of this process (at each step on the main thread); If the old call is not provided, this section is not written. */
     val startup: com.wangzan101.ultronpro.diag.StartupReport? = null,
 ) {
-    /** A crash: time, category (crash, anr, native, lowmemory), which process, one-line title (exception class name and message). */
+    /** One crash: time, class (crash, anr, native, lowmemory), which process, one line title (exception class name and message). */
     data class Crash(val atMs: Long, val kind: String, val process: String, val headline: String)
 
     data class App(val versionName: String, val build: String, val installer: String?, val language: String)
@@ -54,55 +54,55 @@ data class DiagnosticsSnapshot(
         val androidRelease: String,
         val sdk: Int,
         val abis: List<String>,
-        /** The status of the sandbox (running environment): write the reason when it is not supported. */
+        /** Sandbox (runtime environment) status: write the reason if unsupported. */
         val sandbox: String,
-        /** For system skin and version, see [com.wangzan101.ultronpro.core.device.DeviceProfile.rom]. */
+        /** System skins and versions, see [com.wangzan101.ultronpro.core.device.DeviceProfile.rom]. */
         val rom: String? = null,
     )
 
     data class Phone(
         val accessibility: AccessibilityState,
-        /** System settings for "wire debugging" that item; this item cannot be read as null. */
+        /** The "Wireless Debugging" option in system settings; This item cannot be read as null. */
         val wirelessDebuggingSetting: Boolean?,
         val connect: ConnectCandidates?,
-        /** The existing pairing code notification channels in the system (id to the most important level); none of them are empty. Whether it is available is subject to [SetupInputs.pairingChannel]. */
+        /** Already have matching codes in the system to notify the channel (ID to critical level); Not a single one was built into emptiness. Whether it can be used as the basis for [SetupInputs.pairingChannel]. */
         val pairingChannels: Map<String, Int>,
         val attentionChannelImportance: Int?,
         val wifiConnected: Boolean?,
-        /** The original text of the latest pairing or connection failure (desensitized when rendering). */
+        /** The original text of the most recent pairing or connection failure (render masked). */
         val lastError: String?,
         /**
-         * Apps in another user (available copies, work data): the built-in assistant determines the user of each copy (number, tag, type, data group, excluding name) and how many other copies can be opened;
-         * If the assistant is not connected or cannot be asked, it is null.
+         * Apps (alternate accounts, work profiles) within another user: built-in assistants determine each user (number, tag, type, data group, excluding name) and how many other files can be opened;
+         * The assistant is not connected or cannot ask for null.
          */
         val appCopies: String? = null,
-        /** The status of the paired key in this process (unused, read back, new, unreadable and reasons); if not read, it is null. */
+        /** The status of the paired key in this process (unused, read-back, new, unable to read, and the reason); Cannot read as null. */
         val adbKey: String? = null,
-        /** When the latest task in this process ends, how many Apps are left or closed on the ULTRON-PRO screen (only the number, not the package name); the ones that have not been passed are null. */
+        /** At the end of the most recent task in this process, several apps on the ULTRON-PRO screen were left or closed (only counted, package names not listed); It has not been null. */
         val appsAfterTask: String? = null,
-        /** The fixed stage reached by the latest startup assistant; this time the process has not been started yet, which is null. */
+        /** The fixed stage of the recently launched assistant; This process has not been started to null. */
         val helperLaunchStage: String? = null,
-        /** The Binder handover for this startup attempt is rejected; NotShell only has a fixed caller category and no specific UID. */
+        /** The Binder handover refusal in this initiation attempt; NotShell only has a fixed caller class and no specific UID. */
         val helperHandoffRejection: String? = null,
-        /** The status of the built-in assistant injecting keystrokes ([com.wangzan101.ultronpro.core.device.shell.KeyInjection.diagnostics]); if the old caller does not provide it, it will not be written. */
+        /** Status of the built-in assistant injecting keys ([com.wangzan101.ultronpro.core.device.shell.KeyInjection.diagnostics]); If the old call is not given, then no writing is given. */
         val keyInjection: String? = null,
     )
 
     data class Recovery(
         val consent: RecoveryConsent,
         val writeSecureSettings: Boolean,
-        /** Whether ULTRON-PRO is unrestricted in system battery optimization; null if not read. */
+        /** Is ULTRON-PRO unrestricted in system battery optimization? Cannot read as null. */
         val ignoringBatteryOptimizations: Boolean?,
         val lastRestore: String?,
-        /** Record of built-in assistant pulling up ULTRON-PRO after it is killed (assistant handover time comes); not null. */
+        /** Record of the built-in assistant pulling ULTRON-PRO back after it was killed (assistant handover report); Not null. */
         val helperRestores: HelperRestoreReport? = null,
-        /** The last time ULTRON-PRO was started it was found that the accessibility service was removed or not bound; if not, it is null. */
+        /** The last time ULTRON-PRO was launched, accessibility services were removed or unlinked; Not null. */
         val lastA11yLoss: A11yLossRecord? = null,
-        /** Several items that were not successfully opened automatically and the reasons given by the system. */
+        /** Auto opening failed several times and the reasons given by the system. */
         val autoFailures: Map<RecoveryCapability, String> = emptyMap(),
-        /** The result of the last automatic restart of the accessibility service; null if not tried. */
+        /** Results of the last automatic reboot of accessibility services; Never tried to set it to null. */
         val lastRepair: RepairOutcome? = null,
-        /** The reason why wireless debugging is stopped for the user and the instructions given by the system; if not stopped, it is null. */
+        /** Enable wireless debugging for the user and explain why the system stops working; No stops are null. */
         val autoOnBlocked: String? = null,
     )
 
@@ -112,26 +112,26 @@ data class DiagnosticsSnapshot(
         val vision: RoleModel?,
         val light: RoleModel?,
         val chatGptSignedIn: Boolean,
-        /** The latest login using ChatGPT failed since this run (indicating that it has been desensitized); if not, it is null. */
+        /** The most recent attempt since this run failed to log in with ChatGPT (indicating it has been anxious); Not null. */
         val chatGptLastFailure: ChatGptSignInFailureRecord? = null,
-        /** The latest account login (xAI) login failed; if not, it is null. */
+        /** Account login (xAI): Last login failed; Not null. */
         val accountLastFailure: ChatGptSignInFailureRecord? = null,
     )
 
-    /** A service provider: interface type, address (only the host name is taken), and several models listed (null if not listed). */
+    /** A service provider: interface type, address (hostname only), several models listed (not listed as null). */
     data class Provider(val kind: String, val baseUrl: String, val listedModels: Int?)
 
     data class RoleModel(val model: String, val baseUrl: String)
 
-    /** One run: start time, ending, failure category (not the original words), number of steps taken, model used. */
+    /** One run: start time, ending, failure category (not the original word), steps taken, model used. */
     data class Run(val startedAtMs: Long, val outcome: String, val failKind: String?, val judged: String?, val steps: Int, val model: String?)
 
     data class Update(val status: String, val latest: String?, val available: String?)
 
     /**
-     * [choice] is the choice of users (auto, system, off, or the service provider model "Simulation @ Address"); [systemAvailable], [onDevice] is the ability of the system to use the technology to create a new technology
-     * [silent] is recorded as not responding; [remembered] is the recognition service that passed the roll call test; [services] is the recognition service registered on the mobile phone, one line for each
-     * (Whether the application in which it is located has recording permission); [defaultService] is the default recognition service set by the system (it is null if it is not set or cannot be read).
+     * [choice] is the user's choice (auto, system, off, or the service provider model "model @ address"); [systemAvailable], [[onDevice] are systematically described abilities,
+     * [silent] is recorded as not responding; [remembered] is the recognition service for those who passed the roll call test; [services] is the identification service registered on the phone, each line per line
+     * (Check whether the app it is running has recording permissions); [defaultService] is the default recognition service set by the system (if not set, it will be null).
      */
     data class Speech(
         val choice: String,
@@ -144,9 +144,9 @@ data class DiagnosticsSnapshot(
     )
 }
 
-/** Write [DiagnosticsSnapshot] as a piece of plain text: the segment order is fixed, the English key is used, and it is easy to read when sent to WeChat or GitHub. Finally, go through the entire section again for desensitization. */
+/** Write [DiagnosticsSnapshot] as a plain text paragraph: fixed paragraph order, English keys, easy to read on WeChat or GitHub. Finally, the entire segment is desensitized once more. */
 object Diagnostics {
-    const val HEADER = "UltronPro Diagnostic information / UltronPro diagnostics"
+    const val HEADER = "ULTRON-PRO diagnostic information / ULTRON-PRO diagnostics"
 
     fun render(s: DiagnosticsSnapshot): String = sanitize(buildString {
         appendLine(HEADER)
@@ -332,14 +332,14 @@ object Diagnostics {
 
     private fun role(r: DiagnosticsSnapshot.RoleModel) = "${r.model} @ ${host(r.baseUrl)}"
 
-    /** Only the host name is left in the address (there may be other things in the path and query); if it cannot be parsed, it will not be written. */
+    /** Address only the hostname (path, query may contain other things); If you can't parse it, don't write it. */
     fun host(url: String): String = runCatching { URI(url.trim()).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "(unparsed host)"
 
     private fun onOff(b: Boolean) = if (b) "on" else "off"
 
     private fun yes(b: Boolean) = if (b) "yes" else "no"
 
-    /** The order of importance of the notification channel, by system: 0 level, 1 lowest, 2 low, 3 default, 4 high. */
+    /** The importance of notification channels is determined by system values: 0 off, 1 lowest, 2 low, 3 default, 4 high. */
     private fun importance(i: Int?) = when (i) {
         null -> "not created"
         0 -> "off"
@@ -364,13 +364,13 @@ object Diagnostics {
     private const val MAX_LOG_LINE = 600
 
     private val IP = Regex("""\b\d{1,3}(\.\d{1,3}){3}\b(:\d{1,5})?""")
-    /** Full (at least five paragraphs) or with an abbreviation "::"; 12:30:05 in time does not count. */
+    /** Full form (at least five paragraphs) or abbreviations with "::"; 12:30:05 in time does not count. */
     private val IPV6 = Regex("""\[?(?:\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b|[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f])(?:%\w+)?\]?(:\d{1,5})?""")
     private val PORT = Regex("""(?i)\bport\s*[=:]?\s*\d{2,5}\b""")
     private val EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
     private val SECRET_PAIR = Regex("""(?i)\b(api[_-]?key|key|token|secret|password|passwd|authorization|cookie)\b(\s*[=:]\s*)\S+""")
 
-    /** Last: IP (with port), IPv6, port number, mailbox, and a `name = value' like a certificate, then LD0KL. */
+    /** The last pass: IP (with port), IPv6, port number, email, credential-like "name=value," then handed over to [Redactor] (Key, JWT, a long and complex string). */
     fun sanitize(text: String): String {
         var out = IP.replace(text, "<ip>")
         out = IPV6.replace(out, "<ip>")

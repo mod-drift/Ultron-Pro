@@ -15,15 +15,15 @@ import com.wangzan101.ultronpro.ui.theme.UltronProIcons
 import kotlin.random.Random
 
 /**
- * An example in an empty dialogue: Click to fill in the prompt word [task] into the input box, and write the title of [task] on the capsule; [icon] is a small gray line icon.
- * [scene] is used to stagger the same type; [promoId] is not empty and is promotion. After clicking, it will no longer be ranked first.
+ * An example from an empty dialogue: click to enter the prompt [task] into the input box, and write the title [task] on the capsule; [icon] is a small gray line icon.
+ * [scene] Used to stagger out peers; [promoId] What is not empty is generalization; after clicking, it will no longer be placed at the front.
  */
 internal data class Idea(val task: RecommendedTask, val icon: ImageVector, val scene: String? = null, val promoId: String? = null)
 
-/** Empty conversations can contain at most a few examples. */
+/** Empty dialogue can include up to a few examples. */
 internal const val EMPTY_IDEAS = 3
 
-/** Example of the fillup when the case library is not available: Text + What system action does it use to find App, any Android cell phone? No use of App is found. */
+/** Example of filling in when the case library is insufficient: text + what kind of system action to use to find the app that connects it; every Android phone has it. If you can't find the app, don't use it. */
 private class Seed(val id: String, val text: Int, val intent: () -> Intent, val icon: ImageVector)
 
 private val seeds = listOf(
@@ -38,7 +38,7 @@ private val seeds = listOf(
     Seed("meeting", R.string.chat_idea_meeting, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR) }, UltronProIcons.Calendar),
 )
 
-/** The promotions clicked by the user are recorded here and will no longer be ranked at the top in the future. */
+/** Promotions clicked by users are recorded here; they will no longer be listed at the top in the future. */
 internal object PromoSeen {
     private const val PREFS = "chat_empty_state"
     private const val KEY = "promos_done"
@@ -50,8 +50,8 @@ internal object PromoSeen {
 }
 
 /**
- * Example of arranging empty dialogues: Promotions that have not been clicked are first; the remaining positions are randomly selected from the case library, and each scene is as different as possible;
- * If the case library is not enough (those apps are not installed on the phone), use examples of system actions to supplement it.
+ * Example of an empty conversation: promote untapped ones first; The remaining spots are randomly selected from the case library, with each scene as different as possible;
+ * If the case library isn't enough (those apps aren't installed on the phone), then use system action examples to make up for it.
  */
 internal fun pickIdeas(promos: List<Idea>, library: List<Idea>, random: Random, filler: () -> List<Idea>): List<Idea> {
     val out = promos.take(EMPTY_IDEAS).toMutableList()
@@ -66,7 +66,7 @@ internal fun pickIdeas(promos: List<Idea>, library: List<Idea>, random: Random, 
     return out
 }
 
-/** Read PackageManager and call it on the background thread. */
+/** Read PackageManager and place it in the background thread to call. */
 internal fun loadEmptyIdeas(context: Context, random: Random): List<Idea> {
     val pm = context.packageManager
     fun installed(pkg: String) = runCatching { pm.getApplicationInfo(pkg, 0); true }.getOrDefault(false)
@@ -75,7 +75,7 @@ internal fun loadEmptyIdeas(context: Context, random: Random): List<Idea> {
             .map { it.activityInfo.packageName }.firstOrNull { it != "android" && !isOwn(context, it) }
     }.getOrNull()
 
-    // Promotion: Focus on the Chinese interface with a little red book and a short-term chat with a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a little bit of a bit of a little bit of a bit of a little bit of a bit of a bit of a little bit of a bit of a bit of a bit of a little bit of a bit of a bit of a little bit of a little bit of a bit of a little bit of a little bit of a bit of a little bit of a little bit of
+    // Promotion: Follow bloggers with Xiaohongshu installed on the Chinese interface, and WeChat installed in summary group chats; GitHub stars and sharing can be done on any phone
     val zh = uiLocale().language == "zh"
     val seen = PromoSeen.all(context)
     val promos = ChatCopy.promos.mapIndexedNotNull { i, p ->
@@ -100,7 +100,7 @@ internal fun loadEmptyIdeas(context: Context, random: Random): List<Idea> {
     }
 }
 
-/** ULTRON-PRO itself (as well as the development version and beta version) is not included in the sample App. */
+/** ULTRON-PRO itself (as well as the development and beta versions) does not count as an example app. */
 private fun isOwn(context: Context, pkg: String) = pkg == context.packageName || pkg.startsWith("com.wangzan101.ultronpro")
 
 private fun promoIcon(kind: ChatCopy.ExampleKind): ImageVector = when (kind) {
@@ -112,7 +112,7 @@ private fun promoIcon(kind: ChatCopy.ExampleKind): ImageVector = when (kind) {
     ChatCopy.ExampleKind.Schedule -> UltronProIcons.Calendar
 }
 
-/** Scenario → icon of the case library. */
+/** Scene → icon in the case library. */
 internal fun sceneIcon(scene: String): ImageVector = when (scene) {
     "food" -> UltronProIcons.Cup
     "shop" -> UltronProIcons.Bag

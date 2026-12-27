@@ -7,8 +7,8 @@ import com.wangzan101.ultronpro.core.run.record.RunEvent
 import com.wangzan101.ultronpro.core.tool.PACKAGE_NAME_RE
 
 /**
- * Compress the events of a run into a cross-session summary. Pure function, no model required: [label] replaces the tool name with the interface, [appLabel] replaces the package name with the app name.
- * Fragmented tasks that only read the screen a few times and did not perform any actions are not recorded ([record] returns null). Apps store package names and websites store host names, which are stable facts and can be filtered and traced according to them.
+ * Compress a single run event into a cross-session summary. Pure function, no model requested: [label] replace the tool name with the interface description, [appLabel] replace the package name with the app name.
+ * Fragment tasks that only read a few screens and do no action are not remembered ([record] returns null). Storing package names in apps and hosting names on websites is a stable fact, and filtering and tracing them can be done according to them.
  */
 object TaskMemoryRecorder {
 
@@ -21,7 +21,7 @@ object TaskMemoryRecorder {
         appLabel: (String) -> String = { it },
     ): TaskMemory? {
         val acts = events.filterIsInstance<RunEvent.Activity>()
-        // No action was made. Or just a glimpse of it: no memory
+        // No actions have been performed (control actions have been excluded during recording), or they just glanced at it briefly: not memorized
         if (acts.none { it.kind != "observe" } && acts.size < 2) return null
 
         val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
@@ -31,9 +31,9 @@ object TaskMemoryRecorder {
         var lastObserve: String? = null
         for (a in acts.sortedBy { it.step }) {
             val what = listOfNotNull(label(a.label), where(a.target, appLabel), a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
-            val tags = listOfNotNull("Out of the house".takeIf { a.outward && !a.failed }, "It didn't work".takeIf { a.failed })
-            val line = "${a.step} Step $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
-            // One line in the same place
+            val tags = listOfNotNull("Issued to the public".takeIf { a.outward && !a.failed }, "It didn't work".takeIf { a.failed })
+            val line = "Step [${a.step} $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
+            // Read the same passage consecutively but record one line
             if (a.kind == "observe" && line == lastObserve) continue
             lastObserve = if (a.kind == "observe") line else null
             steps += TaskMemoryStep(a.atMs, line.clip(LABEL_MAX), readByStep[a.step].orEmpty().clip(DETAIL_MAX))
@@ -42,7 +42,7 @@ object TaskMemoryRecorder {
 
         return TaskMemory(
             id = id,
-            // Save as it is (softmark of small application page values, see PageValues): TaskMemoryIndex by word search
+            // Store as is (keep the tags for the app's page values, see PageValues): When searching by word, TaskMemoryIndex compares the original characters by itself
             goal = goal.clip(GOAL_MAX),
             conclusion = conclusion(events).clip(CONCLUSION_MAX),
             apps = apps(events, acts),
@@ -53,29 +53,29 @@ object TaskMemoryRecorder {
     }
 
     /**
-     * The words "finished" are not answered or justified. Most of the answers are rewritten by the words "failed"
-     * (For those who have read the notice, see [com.wangzan101.ultronpro.core.proactive.NoticeRuns]): The summary will be searched for in future tasks, and this paragraph will not be retained.
+     * Just the word 'ending' ('accomplished', 'completed', 'failed'...) without any answer or reason. Most replies in the answer are tasks that relay what others have written
+     * (If you have read the notification, see [com.wangzan101.ultronpro.core.proactive.NoticeRuns]): The summary will be found by future tasks, and that paragraph will not be left behind.
      */
     fun outcome(events: List<RunEvent>): String = conclusion(events, text = false)
 
-    /** One-sentence conclusion: first look at the ending of handing in the answer and then judging, not the ending of returning to the task itself. When [text] is false, only the ending word is left. */
+    /** One-sentence conclusion: first look at the ending where you answer and then judge, not the ending where you return to the task itself. If [text] is false, only the ending word is left. */
     private fun conclusion(events: List<RunEvent>, text: Boolean = true): String {
         events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.let { j ->
             val word = when (j.outcome) {
-                "done" -> "done"
-                "partial" -> "only partially done"
-                "not_possible" -> "not possible"
+                "done" -> "Completed"
+                "partial" -> "Only part of it was completed"
+                "not_possible" -> "Failed to accomplish it"
                 else -> ""
             }
             return listOf(word, j.reason.takeIf { text }.orEmpty()).filter { it.isNotBlank() }.joinToString("：")
         }
         events.filterIsInstance<RunEvent.TaskEnded>().lastOrNull()?.let { e ->
             val word = when (e.outcome) {
-                "succeeded" -> "completed"
-                "unverified" -> "Completed (not verified)"
-                "failed" -> "failed"
-                "cancelled" -> "cancelled"
-                "error" -> "error"
+                "succeeded" -> "Done"
+                "unverified" -> "Completed (unverified)"
+                "failed" -> "Failed"
+                "cancelled" -> "Canceled"
+                "error" -> "Error"
                 else -> ""
             }
             return listOf(word, e.answerOrReason.takeIf { text }.orEmpty()).filter { it.isNotBlank() }.joinToString("：")
@@ -93,7 +93,7 @@ object TaskMemoryRecorder {
             events.filterIsInstance<RunEvent.Observed>().mapNotNull { it.place?.takeIf { p -> p.kind == PlaceKind.Site }?.name })
             .distinct().take(SITE_MAX)
 
-    /** The user's description of the event is "Web Domain Name" with only domain names, with the package name changed to App, and other (website, query words) original; the empty is null. */
+    /** The description for the event target: "Website Domain Name" only retains the domain name, the package name is changed to the App name, and everything else (URL, query keyword) remains the same; Empty is null. */
     private fun where(target: String?, appLabel: (String) -> String): String? = target?.let {
         when {
             it.isBlank() -> null
@@ -103,8 +103,8 @@ object TaskMemoryRecorder {
         }
     }
 
-    /** The object on the screen of the website in the running record is written as "Web site." <Domain Name>」。 */
-    private const val SITE_PREFIX = "Website "
+    /** The object on the web page in the running record is written as "website <domain name>". */
+    private const val SITE_PREFIX = "website "
 
     private const val GOAL_MAX = 120
     private const val CONCLUSION_MAX = 200

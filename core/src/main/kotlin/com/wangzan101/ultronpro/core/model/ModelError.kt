@@ -3,104 +3,104 @@ package com.wangzan101.ultronpro.core.model
 import com.wangzan101.ultronpro.core.net.ProxyFailure
 
 sealed class ModelError(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class Auth : ModelError("API Key invalid or not authorized")
+    class Auth : ModelError("API Key is invalid or lacks permission")
     /**
-     * The value of the request header contains characters rejected by OkHttp (newline, other control characters, non-ASCII). Thrown before calling `header()`,
-     * Avoid [IllegalArgumentException] to kill the process when constructing Request. The original text without a header in the message avoids entering the Key into the log.
-     * [header] is just the name of the header.
+     * The value in the request header contains characters rejected by OkHttp (line breaks, other control characters, non-ASCII). Thrown before calling `header()`,
+     * Avoid dismissing the process when constructing a Request [IllegalArgumentException]. The original text in the message doesn't lead the way, so you don't accidentally get Key into the log.
+     * [header] is just the name of a head.
      */
-    class IllegalHeader(val header: String) : ModelError("The request header contains unserviceable characters")
-    class QuotaExceeded : ModelError("Amount used out")
+    class IllegalHeader(val header: String) : ModelError("The request header contains unusable characters")
+    class QuotaExceeded : ModelError("The quota has been exhausted")
     /**
-     * The reported usage of the active capability today (local calendar day, totaled by all service providers) reaches its own budget; no request is issued.
-     * When [byCalls] is true, it is the upper limit of the number of requests, [limit] and [used] are the times; otherwise it is Token.
-     * It will only appear in background calls of active capabilities. The caller should stop quietly and not prompt the user as a failure of the task. See [com.wangzan101.ultronpro.core.model.usage.ProactiveBudget].
+     * Active capabilities today (local calendar days, total by providers) reported usage reaching their own budget; No requests were made.
+     * When [byCalls] is true, it reaches the upper limit of the number of requests, [limit], [[used] is the number of requests; Otherwise, it is a token.
+     * It only appears in the background calls of active capabilities, and the caller should quietly stop and not treat it as a failed user task. See [com.wangzan101.ultronpro.core.model.usage.ProactiveBudget].
      */
-    class ProactiveBudgetExceeded(val limit: Long, val used: Long, val byCalls: Boolean = false) : ModelError("The budget for the initiative is running out today")
-    class RateLimited(val retryAfterMs: Long?) : ModelError("Requesting too often. Please try again later")
-    class ContextTooLong : ModelError("Dialogue content beyond the context of the model")
+    class ProactiveBudgetExceeded(val limit: Long, val used: Long, val byCalls: Boolean = false) : ModelError("Proactive capabilities have exhausted today's budget")
+    class RateLimited(val retryAfterMs: Long?) : ModelError("Requests are too frequent, please try again later")
+    class ContextTooLong : ModelError("Conversation content exceeds the model's context length")
     /**
-     * The service provider does not have this model (or the address is wrong and the requested interface does not exist); [model] is the requested model name, and is empty if it is not known.
-     * [detail] is the original text (truncated) in the JSON error report on the server side, if not empty: the gateway and transit service will also use 404 to indicate other situations (for example, its upstream model is not available at the moment),
-     * You can tell which one it is by reading the original words.
+     * The service provider does not have this model (or the address is incorrect, and the requested interface does not exist); [model] is the requested model name, which is null when unknown.
+     * [detail] is the original (truncated) in the server-side JSON error report, not empty: gateway and relay services will use 404 to describe other situations (for example, their upstream model is unavailable at this time),
+     * You can tell which one is by reading the original words.
      */
     class ModelNotFound(val model: String = "", val detail: String = "") :
-        ModelError(if (model.isEmpty()) "No model found" else "No model \"$model\" found")
+        ModelError(if (model.isEmpty()) "The model cannot be found" else "Model \"$model\" not found")
     /**
-     * The service provider has this model, but this account cannot be used (no activation, no permissions, no purchase); [detail] is the original words of the server (truncated), if not, it is empty.
-     * It's not working. See [ModelAccessErrors].
-     * [status] is the HTTP status returned by the upstream (I don’t know if it is 0): 429 means that the account has a limit of zero on this model, 403 means that the account has not been activated or has no permissions.
-     * Both of these are calculated based on the account. It may be enough to change to another Key from the same service provider (maybe another account), see [keyRejectionOf].
+     * The service provider has this model, but the account cannot be used (not activated, no permissions, not purchased); [detail] is the server's original speech (truncated), not null.
+     * You have to switch to a different model or activate it in the service provider's backend; retrying won't help. See [ModelAccessErrors].
+     * [status] is the HTTP status returned upstream (unknown to 0): 429 means this account has zero limits on this model, 403 means the account is not enabled or has no permissions.
+     * Both are calculated by account; possibly using another key from the same service provider (possibly a different account) might work, see [keyRejectionOf].
      */
     class ModelNotAvailable(val model: String = "", val detail: String = "", val status: Int = 0) :
-        ModelError(if (model.isEmpty()) "This account doesn't use the model" else "This account doesn't use the model \"$model.\"")
-    /** The server clearly states that this model does not support calling tools (requests with tools are rejected). ULTRON-PRO relies on tools to work, it cannot be used as a master model. */
+        ModelError(if (model.isEmpty()) "This account cannot use this model (not activated or not authorized)." else "This account cannot use the model \"$model\" (not activated or not authorized).")
+    /** The server explicitly states that this model does not support tool calls (requests with tools are denied). ULTRON-PRO relies on tools to get the job done; it can't be the main model. */
     class ToolsUnsupported(val model: String = "") :
-        ModelError(if (model.isEmpty()) "The model does not support call tools" else "Model $model does not support caller")
+        ModelError(if (model.isEmpty()) "This model does not support invoking tools" else "Model \"$model\" does not support invoking tools")
     class Network(cause: Throwable? = null) : ModelError("Network connection failed", cause)
     /**
-     * When using an online proxy, an error occurs on the proxy side (the proxy cannot be connected, or the proxy rejects the account and password), which is not a problem with the service provider. See [com.wangzan101.ultronpro.core.net.NetProxy].
+     * When using a network proxy, the error in the proxy section (unable to connect to the proxy or the proxy rejecting account and password) is not the service provider's fault. See [com.wangzan101.ultronpro.core.net.NetProxy].
      */
     class Proxy(val failure: ProxyFailure, cause: Throwable? = null) : ModelError(
         when (failure) {
-            ProxyFailure.Unreachable -> "I can't get a network agent"
-            ProxyFailure.AuthFailed -> "Network agent rejected account number or password"
+            ProxyFailure.Unreachable -> "Unable to connect to the network proxy"
+            ProxyFailure.AuthFailed -> "The network proxy rejected the account or password"
         },
         cause,
     )
     /**
-     * The connection is closed before the streaming reply ends (there is no end mark and no end reason): most likely the gateway, agent idle timeout or network switching on the way cuts off the connection.
-     * If the reply is incomplete and cannot be used, it is usually enough to resend the same request; it has nothing to do with the interface configuration.
+     * The streaming reply is closed before it finishes (no end marker or reason for ending), usually due to a gateway, agent idle timeout, or network switch interrupting the connection.
+     * If the reply is incomplete or unusable, resending the same request usually works; Unrelated to interface configuration.
      */
-    class StreamCut : ModelError("The connection was broken before the answer was completed")
-    /** [detail] Keep the original error message of the service provider: the classification is returned to Server for switching, and the original message is used for diagnosis scenarios such as connection detection (MK-1 Batch 2). */
+    class StreamCut : ModelError("Before the reply was finished, the connection was disconnected")
+    /** [detail] Preserve the service provider's error reporting original speech: classify under Server for switching, and refer the original voice to connection detection and other diagnostic scenarios (MK-1, Batch 2). */
     class Server(val status: Int, val detail: String? = null) : ModelError(
-        "Error in model service (HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.take(200) } ?: ""),
+        "Model service error (HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.take(200) } ?: ""),
     )
-    class ContentRefused : ModelError("Model refuses to process this content")
-    /** The server explicitly rejects the thinking intensity parameter: retain the original words of the server, guide the gear change, and cannot mistakenly report it as an address or interface error. */
-    class ReasoningEffortRejected(val detail: String) : ModelError("Models don't accept the thought intensity of the selection")
-    class ServiceTierRejected(val detail: String) : ModelError("OpenAI does not accept the response speed selected")
-    /** The quota of the ChatGPT package for other apps has reached the upper limit: do not try again, wait for the quota to be restored or change the model. */
-    class ChatGptLimitReached : ModelError("ChatGPT. We're out of the line")
-    /** This ChatGPT account cannot use the package quota in other apps (package does not match, region or account policy does not allow): do not retry. */
+    class ContentRefused : ModelError("The model refuses to process this content")
+    /** The server explicitly refuses to think with intensity parameters: keep the server's original speech, guide the switch to a new level, and do not mistakenly report it as an address or interface error. */
+    class ReasoningEffortRejected(val detail: String) : ModelError("The model does not accept the chosen intensity of thought")
+    class ServiceTierRejected(val detail: String) : ModelError("OpenAI does not accept the selected response speed")
+    /** The quota for other apps in the ChatGPT package has reached its limit: no retrys, waiting for the quota to be restored or model switched. */
+    class ChatGptLimitReached : ModelError("ChatGPT has run out of credit")
+    /** This ChatGPT account cannot be used within other apps using the package limit (plan incompatibility, region or account policy not allowed): no retry. */
     class ChatGptNotEligible(val detail: String = "") :
-        ModelError(if (detail.isEmpty()) "This account cannot be used in other App lines" else "This account cannot be used in other App lines: $detail")
-    /** The login has expired (the new token was refused, or the user disconnected the app from the account), you need to log in again. [account] Which company you are logged in to (name on the interface). */
-    class SignInExpired(val account: String = "ChatGPT") : ModelError("Login is invalid. Please re-enter")
+        ModelError(if (detail.isEmpty()) "This account cannot use ChatGPT credit in other apps" else "This account cannot use ChatGPT in other apps: $detail")
+    /** If login is invalid (renewed token denied, or user disconnects from the app in their account), you need to log in again. [account] is the login of which company (the name on the interface). */
+    class SignInExpired(val account: String = "ChatGPT") : ModelError("Login has expired. Please log in again")
     /**
-     * The interface that is logged in with an account (such as xAI) returns HTTP 403: The login is successful, but this subscription level cannot adjust this interface. Do not retry;
-     * Use this API Key instead. [account] is which company, [detail] is the original words from the server (truncated), if not empty.
+     * The interface logged in with an account (such as xAI) returns to HTTP 403: login was successful, but the subscription level cannot be adjusted to this interface. No retrying;
+     * You need to switch to this company's API Key. [account] is which company? [[detail] is the server's original phrase (truncated), not empty.
      */
     class AccountPlanNotAllowed(val account: String, val detail: String = "") :
-        ModelError("Your ${account} subscription is not available on this interface")
+        ModelError("Your ${account} subscription tier cannot use this interface")
     /**
-     * Answer the question. [inStream] is broken in the flow of the response. (The frame is not valid JSON, the successful response is not content, the tool calls the stream missing name or number):
-     * Occasional bad frames and empty streams caused by the relay or service provider are temporary like [StreamCut]. It is usually fine to resend the same request. Retry the same path and switch to backup when the retries are exhausted.
-     * (see [ModelErrors.streamFault]). The entire response does not conform to the format (not streaming, or is not an event stream at all) and is deterministic and will not be retried.
+     * The reply is hard to understand. [inStream] If the stream really fails during reply (frame is not valid JSON, successful response but no content, tool call stream missing name or number):
+     * Occasional bad frames or empty traffic from the relay or service provider are just as temporary. Resending the same request usually does, retrying the same path and retrying once exhausted is replaced with backup
+     * (See [ModelErrors.streamFault]) If the entire reply format does not match (non-streamed or not event flow at all), it is deterministic and does not retry.
      */
     class BadResponse(val detail: String = "", cause: Throwable? = null, val inStream: Boolean = false) :
-        ModelError(if (detail.isEmpty()) "Model returns undecipherable content" else "Model returns undeconstructable content: $detail", cause) {
-        /** The same error is recorded as occurring during streaming. */
+        ModelError(if (detail.isEmpty()) "The model returned content that could not be parsed" else "The model returned unresolved content: $detail", cause) {
+        /** The same error is recorded as egressing during the flow equation. */
         fun inStream(): BadResponse = if (inStream) this else BadResponse(detail, cause, inStream = true)
     }
     /**
-     * The entire main model chain has been tried and all failed (MK-1 batch 2): [primary] is the initial error of the main model, and the failure statement is based on it;
-     * [entries] Remember each model (name, errors it made) in order of attempts, with the main model itself being the first. Task/daily budget errors do not include this layer and are handed over as is.
+     * The entire main model chain has been tried and all failed. (MK-1 Batch 2): [primary] is the original error of the main model, and the failure narrative is mainly attributed to it;
+     * [entries] Remember each model in the order of attempts (name, mistakes it made), with the main model itself being the first one. Task/Daily Budget errors do not cover this layer; hand them over as-is.
      */
     class ChainFailed(val primary: ModelError, val entries: List<Pair<String, ModelError>>) :
         ModelError(primary.message.orEmpty())
 
-    /** There are no available members in the model group: all disabled, ability incompatible, cooldown or quota. [detail] Indicate which category it is, without content. */
+    /** No available members in the model group: all disabled, capability mismatch, cooldown, or limit. [detail] Specify which category it is, excluding content. */
     class GroupUnavailable(val group: String = "", val detail: String = "") :
-        ModelError(if (detail.isEmpty()) "Model Group \"$group\" has no available model" else "Model group \"$group\" has no model available: KK1KT")
+        ModelError(if (detail.isEmpty()) "Model group \"$group\" has no available models" else "Model group \"$group\" has no available models: $detail")
 
-    /** All members in the model group have reached the limit. */
+    /** All members in the model group have reached the quota. */
     class GroupExhausted(val group: String = "", val detail: String = "") :
-        ModelError(if (detail.isEmpty()) "The model group \"$group\" has reached the limit" else "The model group \"$group\" has reached its limit:")
+        ModelError(if (detail.isEmpty()) "All models in the model group \"$group\" have reached the quota" else "All models in the model group \"$group\" have reached the limit: $detail")
 }
 
-/** Common judgment of error classification: which errors are temporary, it may be better to send the same request later. */
+/** Common judgment of error classification: which errors are temporary; it might be better to send the same request later. */
 object ModelErrors {
     fun transient(e: Throwable): Boolean = when (e) {
         is ModelError.RateLimited, is ModelError.Network -> true
@@ -111,8 +111,8 @@ object ModelErrors {
     }
 
     /**
-     * This time the streaming reply itself is broken: it is disconnected on the way ([ModelError.StreamCut]), or unreadable content is received on the way ([ModelError.BadResponse.inStream]).
-     * Retry, backup, and circuit breaker treat these two as the same category.
+     * This time, the stream reply itself is broken: it disconnects midway ([ModelError.StreamCut]), or it receives unreadable content ([ModelError.BadResponse.inStream]).
+     * Retrying, swapping for backup, and circuit breaker all treat these two as the same category.
      */
     fun streamFault(e: Throwable): Boolean = e is ModelError.StreamCut || (e is ModelError.BadResponse && e.inStream)
 }

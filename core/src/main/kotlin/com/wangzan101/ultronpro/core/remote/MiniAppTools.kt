@@ -27,11 +27,11 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * The computer can directly use small applications through MCP (Design Draft §13): list, query, and run actions without going through the model.
- * The results are the same as miniapp_* ([MiniAppResults]), except that the table does not contain untrusted tags, and the imported tags are judged by the computer itself.
- * The programming assistant on the computer can also write small applications: reading and writing (built-in skills miniapp-authoring original text), opening, saving (same saver as miniapp_save,
- * The same check and incremental version), import the entire .ultronproapp (same path as the import page [install], if it is null, there is no such tool).
- * The port is fetched immediately every time it is called, without caching.
+ * Computers use small applications directly via MCP (Design Draft §13): list, query, run actions without using models.
+ * The result looks the same as miniapp_* ([MiniAppResults]), except the table does not include untrusted tags; the imported flag is imported, and the computer side judges it by itself.
+ * Programming assistants on your computer can also write small applications: Reading and Writing (built-in skill miniapp-authoring), Opening, Save (and miniapp_save in the same saver,
+ * Same check and incremental version), import the entire .ultronproapp (same path as the import page [install], this tool is not available when null).
+ * Ports are fetched on the spot each time they are called, without caching.
  */
 internal class MiniAppTools(
     private val port: MiniAppPort,
@@ -111,7 +111,7 @@ internal class MiniAppTools(
                 val action = string(args, "action", MAX_ACTION)
                 val sql = string(args, "sql", MAX_SQL)
                 if ((action == null) == (sql == null)) throw RemoteToolError("Give either action or sql")
-                // Like miniapp_query: Line not to app; small application not found is rejected by no_app
+                // Same as miniapp_query: Row without app name; The mini-app not found is no_app rejected
                 when (val r = port.query(id, action, sql, params(args), forModel = true)) {
                     is ActionResult.Rows -> MiniAppResults.rows(r, null) { it }
                     is ActionResult.Rejected -> MiniAppResults.rejected(id, r)
@@ -129,8 +129,8 @@ internal class MiniAppTools(
     }
 
     /**
-     * Writing method: the text of the built-in skill miniapp-authoring (removing the header) and each example listed in it (the entire miniapp_save parameter),
-     * The previous paragraph explains which MCP tool the tool name on the mobile phone in the skill should be replaced with. Read resources now every time.
+     * Usage: The main text of the built-in skill miniapp-authoring (removing the head) and each example it lists (full miniapp_save parameters),
+     * The previous paragraph explains which MCP tool the tool name on the phone in the skill is changed. Resources are read every time.
      */
     private fun authoring(): JsonObject {
         val guide = resource("$SKILL_DIR/SKILL.md").replace(FRONT_MATTER, "").trim()
@@ -149,7 +149,7 @@ internal class MiniAppTools(
         }
     }
 
-    /** The same as miniapp_open with id: business card or a file; the file is full text (the computer can fit it), and the imported label is imported. */
+    /** Just like when miniapp_open has an ID: a business card or a file; The file is full text (can be placed on the computer), and the imported label is imported. */
     private fun open(id: String, file: String?): JsonObject {
         val imported = port.list().firstOrNull { it.id == id }?.foreign ?: return MiniAppResults.noApp(id)
         if (file == null) {
@@ -161,8 +161,8 @@ internal class MiniAppTools(
     }
 
     /**
-     * The same saver and the same result appearance as miniapp_save on the mobile phone ([MiniAppResults.save]). The computer user answers there,
-     * confirmDestructive is passed on; the newly created dialogue is not bound, and the source is created by yourself.
+     * Same saver and same result appearance as the miniapp_save on the phone ([MiniAppResults.save]). The computer user responded over there,
+     * confirmDestructive; Newly created unbound dialogues are sourced from your own creation.
      */
     private suspend fun save(args: JsonObject): JsonObject {
         val req = SaveRequest(
@@ -178,7 +178,7 @@ internal class MiniAppTools(
         return MiniAppResults.save(port.save(req), port)
     }
 
-    /** Read the package ([MiniAppPackage.read], the same as the import page) → [install]; the result is the same as the save, and then the number of lines copied in or why the data is not used. */
+    /** Read package ([MiniAppPackage.read], same as import page)→ [install]; Save the results and add the number of rows or data you copied in, or why they weren't used. */
     private suspend fun importPackage(args: JsonObject): JsonObject {
         val install = install ?: throw RemoteToolError("Unknown mini app tool")
         val text = required(args, "package", Int.MAX_VALUE)
@@ -200,7 +200,7 @@ internal class MiniAppTools(
         }
     }
 
-    /** Each item of files is read according to [FileChange]; if the wrong field name or type is written, the number is specified (same as miniapp_save). */
+    /** Each item in files is read as [FileChange]; When the field name or type is incorrect, the number of items (same as miniapp_save) is used. */
     private fun fileChanges(arr: JsonArray): List<FileChange> = arr.mapIndexed { i, e ->
         try {
             MiniAppJson.decodeFromJsonElement(FileChange.serializer(), e)
@@ -234,7 +234,7 @@ internal class MiniAppTools(
         else -> throw RemoteToolError("$key must be true or false")
     }
 
-    /** Each small application is one item; dialogue binding and improvement suggestions are the responsibility of this machine and will not be given. */
+    /** One small application; Dialogue binding and improvement suggestions are the local machine's responsibility and are not provided. */
     private fun list(): JsonObject {
         val apps = port.list()
         return buildJsonObject {
@@ -257,7 +257,7 @@ internal class MiniAppTools(
         }
     }
 
-    /** The writing result indicates which small application was written; every time it is listed, the id cannot be found. */
+    /** Write in the results which mini app it was written; Every time I list, I can't find the ID. */
     private fun nameOf(id: String): String = port.list().firstOrNull { it.id == id }?.name ?: id
 
     private fun params(args: JsonObject): JsonObject = when (val v = args["params"]) {
@@ -285,7 +285,7 @@ internal class MiniAppTools(
         const val OPEN = "ultronpro_miniapp_open"
         const val SAVE = "ultronpro_miniapp_save"
         const val IMPORT = "ultronpro_miniapp_import"
-        /** Write the source record mcp (_source in §6.3 of the design draft). */
+        /** Write the source as MCP (_source in Design Draft §6.3). */
         const val SOURCE = "mcp"
         private const val MAX_ID = 80
         private const val MAX_ACTION = 40
@@ -295,7 +295,7 @@ internal class MiniAppTools(
         private const val MAX_ITEMS = 200
         private const val SKILL_DIR = "skills/miniapp-authoring"
         private val FRONT_MATTER = Regex("\\A---\\n.*?\\n---\\n", RegexOption.DOT_MATCHES_ALL)
-        /** Examples listed in the skill text (AuthoringExamplesTest checks that each example is listed there). */
+        /** Examples listed in the skill body (AuthoringExamplesTest checks each example listed there). */
         private val EXAMPLE = Regex("examples/([a-z0-9-]+)\\.json")
 
         private fun resource(path: String): String =

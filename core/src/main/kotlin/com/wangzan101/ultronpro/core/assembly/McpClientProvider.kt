@@ -18,7 +18,7 @@ internal class McpClientProvider(private val connection: McpConnection) : Capabi
     }
 }
 
-/** If the directory or capability construction fails, only this server will be removed; the error will be left in the prompt to prevent it from bringing down other capabilities. */
+/** If directory or capability construction fails, only remove this server; Errors remain in the prompt, so they don't drag down other abilities. */
 private class McpFailedCapability(
     override val id: String,
     private val serverId: String,

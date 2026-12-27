@@ -49,19 +49,19 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Read notifications › Read which App: to search on, and "Read" below the "other App" groups, ticking the App icons, names and circles for each line.
- * The list is set when the group is clicked into this page: Click on a row to only switch the check. The row will stay in place (click back immediately if you make a mistake), and it will be re-grouped next time you come in.
- * The name "Read" is "All Cancel" to the right, only the group (research is the only one that can be searched); a group cancelled at a time will delete what it has learned, and ask first.
- * The other App is not selected: all the Apps are ticked, all the notifications are sent to the model, and no one really wants to do this.
- * [apps] is an optional App (package name → name). It is null before it is read out. The list is not drawn to avoid flashing the package name on the screen.
+ * Read notifications › Which apps to read: Search above, then "Reading" and "Other Apps" below, with each row of app icons, names, and circles checked.
+ * Grouping is set by the list when entering this page: clicking a row only toggles checks, this row stays in place (if you click the wrong one, immediately click back), and regroup the next time you enter.
+ * To the right of the "Reading" group name is "Cancel All," focusing only on the group in front of you (only what is found when searching); Canceling an entire group at once will erase what you learned from them, so ask first.
+ * "Other apps" don't allow full selection: just check all apps and all notifications will be sent to the model—no one really wants that.
+ * [apps] is an optional app (package name → name). Before reading it, it is null, so the list is not drawn for now to avoid flashing the package name on screen.
  */
 @Composable
 internal fun ProactiveAppsScreen(
     apps: List<Pair<String, String>>?,
     allowed: Set<String>,
-    /** The user has not changed the automatic selection when it is opened, and says, "Reading" */
+    /** Automatically selected when opened, unchanged by the user: Say a sentence under "Reading". */
     auto: Boolean,
-    /** The list cannot be read / the changes are not saved: say this at the top of the page. */
+    /** List not read / Changes not saved: Say a sentence at the top of the page. */
     unreadable: Boolean,
     unsaved: Boolean,
     onReading: (String, Boolean) -> Unit,
@@ -69,7 +69,7 @@ internal fun ProactiveAppsScreen(
 ) {
     BackHandler(onBack = onBack)
     var search by rememberSaveable { mutableStateOf("") }
-    // Grouping by List when in; then ticking and canceling
+    // Grouping by the list of entries; After that, check and cancel without moving the position
     val reading = rememberSaveable { ArrayList(allowed) }.toSet()
     var confirmOff by remember { mutableStateOf<List<String>?>(null) }
     val state = rememberLazyListState()
@@ -117,7 +117,7 @@ internal fun ProactiveAppsScreen(
     }
 }
 
-/** A group: group name (the right side is the operation of this group) and each App in a card; if there is no one, the entire group will not be displayed. */
+/** A set: the group name (the actions for this group on the right) and various apps on a card; If none are missing, the entire group will not be displayed. */
 private fun androidx.compose.foundation.lazy.LazyListScope.section(
     id: String, title: String, rows: List<Pair<String, String>>,
     action: String?, onAction: () -> Unit,
@@ -143,7 +143,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     }
 }
 
-/** An App: icon, name, circle check; click on the entire row to switch. */
+/** One app: icon, name, circle checkbox; Click the whole line to switch with one click. */
 @Composable
 private fun AppPickRow(pkg: String, name: String, on: Boolean, first: Boolean, onChange: (Boolean) -> Unit) {
     val c = UltronProTheme.colors
@@ -166,7 +166,7 @@ private fun AppPickRow(pkg: String, name: String, on: Boolean, first: Boolean, o
     }
 }
 
-/** Multi-selected circles: If selected, it will be a solid black background with a white check mark, if not selected, it will be an open circle. */
+/** Multi-selected circles: if selected, it is a solid black background with a white checkmark; if not selected, it is a hollow circle. */
 @Composable
 private fun CheckCircle(on: Boolean) {
     val c = UltronProTheme.colors

@@ -14,14 +14,14 @@ import kotlin.coroutines.CoroutineContext
  */
 data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0)
 
-/** Progress of a batch deletion: [total] items in total, [done] items have been processed, and [failed] items have not been deleted. */
+/** Progress of batch deletion: [total] items in total, [done] items have been processed, of which [failed] items have not been deleted. */
 data class DeleteBatch(val total: Int, val done: Int, val failed: Int) {
-    /** All have been processed (regardless of success or failure). */
+    /** All processed (regardless of success or failure). */
     val finished: Boolean get() = done >= total
 }
 
 /**
- * Delete a conversation: stop its running and queued tasks and wait for it to end (the round saved at the end is also within the scope of deletion),
+ * To delete a conversation: stop its running and queued tasks and wait for it to end (the round saved at the end is also within the scope of deletion),
  * Then delete the conversation record, and then clean up its workspace (attachments, screens sent by users, files written by tasks).
  * The scheduled task has its own management page and will not be deleted along with the historical dialogue; the next time it is triggered, the result will be left again under the original dialogue number.
  * Running records (for running statistics) are global and will not be deleted.
@@ -34,11 +34,11 @@ class ConversationDeleter(
     private val cancelTasks: (conversationId: String) -> Unit,
     /** The number of the scheduled task tied to this conversation; only used for prompts before deletion, the plan itself is retained. */
     private val schedulesOf: (conversationId: String) -> List<String>,
-    /** Delete the workspace for this conversation. */
+    /** Delete this conversation's workspace. */
     private val deleteWorkspace: suspend (conversationId: String) -> Unit,
     /** After stopping a task, you can wait this long for it to finish at most; delete it after that. */
     private val stopWaitMs: Long = 15_000,
-    /** Where to do reading and writing of scheduled tasks and conversation records. */
+    /** Where to read and write timed tasks and conversation records. */
     private val io: CoroutineContext = Dispatchers.IO,
     private val forgetRemoteTasks: (String) -> Unit = {},
     private val isSharedWorkspace: (String) -> Boolean = { store.projectId(it) != null },

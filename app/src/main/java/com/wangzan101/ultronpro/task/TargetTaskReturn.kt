@@ -22,7 +22,7 @@ internal suspend fun restoreTargetApp(
         if (display >= 0) {
             if (display == agentDisplay || (fromMainOnly && display != Display.DEFAULT_DISPLAY)) return true
             if (moveBack(app.taskId)) return true
-            // The app may be restarted right between querying and moving. Only search by package name if the old task has indeed disappeared.
+            // The app may restart just in between viewing and moving. Only search by package name if the old task has indeed disappeared.
             val after = shell.displayOfTask(app.taskId)
             if (after >= 0) return after == agentDisplay
         }

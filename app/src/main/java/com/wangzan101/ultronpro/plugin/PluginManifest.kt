@@ -24,8 +24,8 @@ data class PluginManifest(
     val promptTransform: String? = null,
 ) {
     /**
-     * Check manifest; returns problem code (empty indicates pass). fail closed: only accepts skill-only plugins
-     * Installation is denied for any permission, tool, page or setting. [currentAppVersion] is used for `minApp` comparison.
+     * Verify the manifest; return the problem code (empty means passed). P1a's fail closed: only accepts plug-ins with only skills.
+     * Any permission, tool, page or setting is denied installation. [currentAppVersion] is used for `minApp` comparison.
      */
     fun validate(currentAppVersion: String = BuildConfig.VERSION_NAME): List<String> = buildList {
         if (schema != SCHEMA) add(ERR_SCHEMA)
@@ -48,7 +48,7 @@ data class PluginManifest(
         val seen = mutableSetOf<String>()
         for (s in skills) {
             if (!SKILL_NAME.matches(s.name) || !seen.add(s.name)) add(ERR_SKILL)
-            // The skills catalogue can only be in the bag. skills/<name>,Not permitted .., absolute path or alias
+            // The skills directory can only be skills/<name> in the package, .., absolute paths or aliases are not allowed.
             if (s.path != "skills/${s.name}" || s.path.contains("..")) add(ERR_SKILL_PATH)
         }
     }
@@ -127,7 +127,7 @@ internal object SemVer {
 
     fun isValid(version: String): Boolean = RE.matches(version)
 
-    /** -1/0/1; Construction metadata does not participate in comparison, and the pre-release version is lower than the official version of the same version. */
+    /** -1/0/1; Build metadata is not included in the comparison, and the pre-release version is lower than the official version of the same version. */
     fun compare(a: String, b: String): Int {
         val (ac, ap) = parts(a) ?: return a.compareTo(b)
         val (bc, bp) = parts(b) ?: return a.compareTo(b)
@@ -162,10 +162,10 @@ internal object SemVer {
     private fun Int.sign(): Int = if (this < 0) -1 else if (this > 0) 1 else 0
 }
 
-/** A whitelist of permissions that plug-in scripts can currently declare; anything not here will be rejected for installation. */
+/** A whitelist of permissions that plug-in scripts can currently declare; anything not listed here will be rejected for installation. */
 private val ALLOWED_PLUGIN_PERMISSIONS = setOf("run-scripts", "rewrite-prompt")
 
-/** The script path must fall within the plug-in package and be `.sh`: non-empty, ending with `.sh`, non-absolute path, no backslash, not containing `..` or empty section. */
+/** The script path must fall within the plug-in package and be `.sh`: non-empty, ending with `.sh`, non-absolute path, no backslash, not containing `..` or empty segments. */
 private fun validScriptPath(p: String?): Boolean =
     p != null && p.endsWith(".sh") && !p.startsWith("/") && !p.contains('\\') &&
         p.split('/').none { it == ".." || it.isEmpty() }

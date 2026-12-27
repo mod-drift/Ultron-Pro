@@ -45,9 +45,9 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * An item in the menu of the mini application page. Version, data source, change record, export, put on desktop, pin to capsule, delete (Design Draft §8.1)
- * The subsequent tasks are added to the menu list of [com.wangzan101.ultronpro.miniapp.MiniAppActivity] respectively; if there is no item, it will not be displayed ⋯.
- * When [destructive] is true (delete) text and icons are in error red.
+ * An item in the menu of the mini-application page. Version, data source, change record, export, put on desktop, pin to capsule, delete (Design Draft §8.1)
+ * Subsequent tasks are added to the menu list of [com.wangzan101.ultronpro.miniapp.MiniAppActivity] respectively; if there is no item, it will not be displayed ⋯.
+ * When [destructive] is true (delete) the text and icon are in error red.
  */
 data class MiniAppMenuItem(
     val label: String,
@@ -58,8 +58,8 @@ data class MiniAppMenuItem(
 )
 
 /**
- * Outer frame of small application page (design draft) §8.1、§11.5: The top bar is the name, "Question." UltronProThe blogger says that the government is not a party to the law.
- * The proposed improvements are to be seen in the context of a ULTRON-PRO proposal:... with "good" "no"; the following is the page.
+ * The outer frame of the small application page (design draft §8.1, §11.5): the top column is the name, "Ask ULTRON-PRO", "Change" and menu;
+ * Suggestions for improvements to be looked at are "ULTRON-PRO Suggestions:..." with "OK" and "No"; below is the page.
  */
 @Composable
 fun MiniAppScaffold(

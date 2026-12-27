@@ -27,22 +27,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** App-level only instance: Settings page is shared with certified MCPs, without going through models, screen tools, or run records. */
+/** App-level only instance: Settings pages are shared with certified MCPs without going through models, screen tools, or run logging. */
 class AndroidDeviceAccess(context: Context, helper: () -> IUltronProShell?) {
     val settings = DeviceAccessSettings(File(context.filesDir, "settings"), KeystoreKeyCipher("ultronpro-device-access"))
     val access = DeviceAccess(AndroidDeviceAccessPort(context, helper), settings)
 }
 
 /**
- * Entering credentials on the lock screen (reading the credentials page, directional injection into SystemUI) requires the trusted virtual screen and screen-by-screen barrier-free windows that are only available since Android 13.
- * In earlier systems, when a PIN or password is set to lock the screen, the screen lock cannot run automatically; if the screen is slid to unlock or no lock screen is set, it will be dismissed as usual. The settings page is displayed as it is here.
+ * To enter credentials on the lock screen (read the credentials page, direct injection into SystemUI), you need a trusted virtual screen and a screen-by-screen barrier-free window that are only available since Android 13.
+ * In earlier systems, when a PIN or password is set to lock the screen, the screen lock cannot run automatically; when sliding to unlock or no lock screen is set, it will still be dismissed. The settings page is displayed as it is here.
  */
 object CredentialUnlock {
     fun supported(sdk: Int = Build.VERSION.SDK_INT): Boolean = sdk >= Build.VERSION_CODES.TIRAMISU
 }
 
 internal class AndroidDeviceAccessPort(context: Context, private val helper: () -> IUltronProShell?) : DeviceAccessPort {
-    /** The lock screen and the supporting page are on the main screen: "lighted" and not any display group. */
+    /** The lock screen and credentials page are both on the home screen: "On" to see the home screen, not any display group. */
     private val mainScreen = MainScreen(context)
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val user = context.getSystemService(UserManager::class.java)
@@ -57,9 +57,9 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
 
     /**
      * The lock screen panel can directly display the credentials page through accessible actions: the scroll up/forward action of the AOSP lock screen panel (`notification_panel`) is
-     * showPrimaryBouncer, pulls out the password page, "Standers only" page without screens, and doesn't touch it
-     * The system will reject directed touches). Search in all readable SystemUI lock screen windows, not just the focused window: just wait for the fingerprint cover to take away the focus
-     *The panel is still underneath. Credential keystrokes are still thrown by the assistant only to SystemUI.
+     * showPrimaryBouncer, directly pulls out the password page, without going through the "Only waiting for fingerprint" page of the under-screen fingerprint, and without touching the injection (dynamic wallpapers also accept touch
+     * The system rejects directed touches). Search in all readable SystemUI lock screen windows, not just the focused window: just wait for the fingerprint cover to take away the focus
+     * The panel is still below. Credential keystrokes are still thrown by the assistant only to SystemUI.
      */
     override suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean =
         withContext(Dispatchers.IO) {
@@ -70,7 +70,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             var last = false
             while (!last) {
                 if (!authorized() || !active()) return@withContext false
-                // Panel in focus window first when screen is lighted (lock screen is ready); panel in focus window not recognized when point or screen is already on
+                // When the screen is just turned on, wait for the panel in the focus window (the lock screen is ready); wait until the screen is already on or the panel is not in the focus window.
                 last = SystemClock.elapsedRealtime() >= deadline
                 val panel = runCatching { lockscreenPanel(service, focusedOnly = !last) }.getOrNull()
                 if (panel != null) {
@@ -83,7 +83,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             false
         }
 
-    /** SystemUI is the only lock screen panel that is visible, available, and has scroll or forward scroll actions in the lock screen window, as well as the action to be sent. */
+    /** SystemUI is the only lock screen panel that is visible, available, and has scroll or forward scroll actions in the lock screen window, as well as the actions to be taken. */
     private fun lockscreenPanel(service: ScreenAccessibility, focusedOnly: Boolean): Pair<AccessibilityNodeInfo, Int>? {
         val panels = keyguardRoots(service).roots.filter { !focusedOnly || it.focused }.flatMap { keyguardRoot ->
             keyguardRoot.root.findAccessibilityNodeInfosByViewId(NOTIFICATION_PANEL).orEmpty().filter { node ->
@@ -97,7 +97,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         return node to action
     }
 
-    /** Already displays a recognized credential input field (password box or full numeric keypad), regardless of type. Read only, not focused. */
+    /** A recognized credential input field (password box or full numeric keypad) is already displayed, regardless of type. Read only, not focused. */
     override suspend fun credentialShowing(): Boolean = withContext(Dispatchers.IO) {
         scanCredentialFields()?.targets?.isNotEmpty() == true
     }
@@ -107,9 +107,9 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * When slides and remains a biometric priority page without a proof frame, the largest non-digital target (a big button such as "Clock with password") is the largest in point SystemUI.
-     * The only small text links such as "cancellation" of "emergency calls" are excluded; they are not eligible for content.
-     * Directed click first; when rejected by the system (no event dropped), click on the same node without any obstacles, instead of clicking twice.
+     * When the biometric priority page is still on after swiping up and there is no credential box, click the largest non-numeric object in SystemUI once (a large button such as "Unlock with Password").
+     * Only large-area targets are recognized, and small text links such as "Cancel" and "Emergency Call" are excluded; those that do not meet the conditions will not be clicked.
+     * First use directional clicks; when rejected by the system (no events are dropped), use barrier-free clicks on the same node instead of clicking twice.
      */
     override suspend fun revealCredentialFallback(): Boolean = withContext(Dispatchers.IO) {
         if (!CredentialUnlock.supported()) return@withContext false
@@ -139,7 +139,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             if (index != null) {
                 val (cx, cy) = KeyguardReveal.center(candidates[index].bounds)
                 if (runCatching { helper()?.revealDeviceCredentialTap(cx, cy) == true }.getOrDefault(false)) return@withContext true
-                // Directed click denied (lock screen syncs touch to dynamic wallpaper, etc.), and no event was thrown: to click on the same target with barrier-free access
+                // Directed clicks are rejected (the lock screen synchronizes touch to dynamic wallpapers, etc., and no event is sent out): Use barrier-free clicks on the same target instead.
                 return@withContext mainScreen.on && keyguard.isKeyguardLocked && keyguard.isDeviceLocked &&
                     runCatching { nodes[index].performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)
             }
@@ -149,10 +149,10 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
 
     /**
      * Only recognize the unique password box with matching type in the main screen SystemUI. SIM PIN/Unrecognized page is not attempted.
-     * When there is no password node, a complete and consistent layout of the numeric keyboard can be used as a PIN input target; ordinary password and pattern pages are not downgraded.
-     * Credential buttons must only be cast to the SystemUI window, relying on directional injection starting from Android 13; earlier systems will report that they are not supported before occupying the space, leaving no pause.
-     * When the input box does not get the focus, first ask it to focus. If it fails, click it again; the pure numeric keyboard does not click the container and only accepts the focused SystemUI window.
-     * The same scan retains the diagnosis, excluding on-screen text.
+     * When there is no password node, a complete and consistent layout of the numeric keypad can be used as a PIN input target; ordinary password and pattern pages are not degraded.
+     * Credential buttons must only be cast to the SystemUI window, relying on directional injection starting from Android 13; earlier systems reported that they are not supported before occupying the space, leaving no pause.
+     * When the input box does not get focus, first ask it to focus, and if it fails, click it again; the pure numeric keyboard does not click on the container, and only accepts the focused SystemUI window.
+     * The same scan retains the diagnosis, without the on-screen text.
      */
     override suspend fun probeCredential(kind: CredentialKind): CredentialProbe? = withContext(Dispatchers.IO) {
         val scan = scanCredentialFields() ?: return@withContext null
@@ -168,7 +168,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
 
     private data class CredentialTarget(val node: AccessibilityNodeInfo?, val window: KeyguardRoot, val kind: CredentialKind)
 
-    /** A readable copy of SystemUI lock screen content. When you return to the root node of the active window, you may not be able to get the window object, and the scope and focus are calculated based on the root node. */
+    /** A readable copy of the SystemUI lock screen. When you return to the root node of the active window, you may not be able to get the window object, and the scope and focus are calculated based on the root node. */
     private class KeyguardRoot(val window: AccessibilityWindowInfo?, val root: AccessibilityNodeInfo) {
         val bounds: Rect = Rect().also { if (window != null) window.getBoundsInScreen(it) else root.getBoundsInScreen(it) }
         val focused: Boolean get() = window?.isFocused ?: false
@@ -277,7 +277,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             }
             if (pinLayout) pinPads += CredentialTarget(null, window, CredentialKind.Pin)
         }
-        // Use the original path when there is a password node, even if it cannot be identified and cannot be guessed; no pure number PIN page is considered until then.
+        // When there is a password node, the original path is used, even if it cannot be recognized, no guessing is performed; only when there is no password node, a purely numeric PIN page is considered.
         val targets = if (passwordNodes == 0) pinPads else fields
         return CredentialScan(targets, diagnostics.take(MAX_DIAGNOSTICS))
     }
@@ -292,12 +292,12 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         }
     }
 
-    /** The key pressed was rejected by the system when inputting just now (the assistant is missing INJECT_EVENTS, see [KeyInjection]); when the assistant cannot be asked, it is treated as not being rejected. */
+    /** The keystroke you just entered was rejected by the system (the assistant is missing INJECT_EVENTS, see [KeyInjection]); when you cannot ask the assistant, it is treated as not being rejected. */
     override suspend fun keysRefused(): Boolean = withContext(Dispatchers.IO) {
         runCatching { helper()?.keyInjectState() }.getOrNull() == KeyInjection.DENIED
     }
 
-    /** When the credential box has been entered, it will be deleted according to the existing length; the empty box (the most common, and also the biometric priority page) will not be deleted to avoid empty boxes. DEL closes the password page. */
+    /** When the credentials box has been entered, it will be deleted according to the existing length; the empty box (the most common, and also the biometric priority page) will not be deleted to avoid empty boxes DEL to close the password page. */
     private fun residualClear(kind: CredentialKind): Int {
         val target = scanCredentialFields()?.targets?.singleOrNull { it.kind == kind } ?: return 0
         val node = target.node ?: return 0
@@ -308,7 +308,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     private companion object {
         const val TAG = "UltronProDeviceAccess"
         const val NOTIFICATION_PANEL = "${SystemPackages.SYSTEM_UI}:id/notification_panel"
-        /** The AOSP lock screen panel adjusts showPrimaryBouncer; for both actions, scroll up first. */
+        /** The AOSP lock screen panel adjusts showPrimaryBouncer; to give priority to scrolling for both actions. */
         val PANEL_ACTIONS = listOf(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.id)
         const val PANEL_WAIT_MS = 750L

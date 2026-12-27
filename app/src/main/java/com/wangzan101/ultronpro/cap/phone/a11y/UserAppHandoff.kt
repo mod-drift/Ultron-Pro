@@ -11,14 +11,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * The App: that is on the user screen by default moved its entire task onto the screen of ULTRON-PRO and then did it (stopped on the user page and did not reopen);
- * Turn back on the ULTRON-PRO screen as usual. Open the same App (as before). After moving the [present] back to the user's screen, put it above.
+ * Apps currently open on the user's screen: by default, the entire task is moved into the ULTRON-PRO screen to continue (stays on the user's page, not reopened);
+ * When unable to move, revert and open the same app on the ULTRON-PRO screen as usual (as before). After finishing, move [present] back to the user's screen and place it at the top.
  */
 internal class UserAppHandoff(private val screen: AndroidScreen) {
-    /** Task taken over from user screen; [present] only moves it. */
+    /** Tasks taken from the user screen; [present] Just move it. */
     @Volatile private var adopted: Int = -1
 
-    /** Only recognize the current default desktop: Apps such as settings are also hung on HOME (the bottom page of the boot pocket), and they will be regarded as the desktop when they are all listed. */
+    /** Only the current default desktop is recognized: apps like Settings are also labeled as HOME (boot bottom page), and listing them all treats them as desktops. */
     private fun launchers(): Set<String> = setOfNotNull(
         screen.a11y.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName,
@@ -38,7 +38,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val moved = runCatching { shell.moveTask(task, id) }.getOrDefault(false)
         if (!moved) {
-            // Unable to move (systems are not allowed, task just lost): Back to today's practice, open the same App on the TV screen
+            // Can't move (system won't allow it, task just disappeared): Revert to today's method and open the same app on the ULTRON-PRO screen
             return@withContext when (val r = screen.openApp(pkg, false)) {
                 is ActionResult.Ok -> r.copy(hint = "Could not take over the user's own window, so $pkg was opened fresh on ULTRON-PRO's screen; it may not be on the page the user was on.")
                 else -> r
@@ -58,7 +58,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val target = screen._target.value
         val task = target?.taskId?.takeIf { it >= 0 } ?: adopted.takeIf { it >= 0 }
             ?: return@withContext ActionResult.Failed(NOTHING_TO_PRESENT, "No app is open on ULTRON-PRO's screen to hand over.")
-        // Put down the target before the guards who took it away pull it back
+        // First, let go of the target to prevent the guard who "moved the target" from pulling it back
         screen._target.value = null
         screen.targetPackage = null
         if (!runCatching { screen.shell.moveTask(task, Display.DEFAULT_DISPLAY) }.getOrDefault(false)) {

@@ -2,30 +2,30 @@ package com.wangzan101.ultronpro.core.screen.uistate
 
 
 /**
- * A screen.(Cell phones, web pages...)A set of verbs for the same name:Name is... `<id>_<verbs>`,Parameter Structure Same,Description is given separately from the permitted value.
- * One copy will be given for each ability with a screen; when the port is not connected, the tool will still be registered (you can find it by name), but it will not be provided.
+ * One type of screen (mobile phone, web......) A set of verb tools with the same name: the name is '<id>_<Verb>', the parameter structure is the same, and the specified and allowed values are given separately.
+ * Those with screens are given one each; When no port is connected, the tool still registers (by name), but it is not provided.
  */
 class ScreenFamily(
-    /** The id of the ability is also the prefix of the name of this set of tools. */
+    /** The ID of the capability, which is also the prefix for the name of this set of tools. */
     val id: String,
-    /** The prefix for reading the screen number of this screen; when the number cannot be recognized as to which screen it belongs to, press it. */
+    /** This screen reads the prefix of the screen number; If the number cannot identify which screen it belongs to, use it to judge. */
     val snapshotPrefix: String,
-    /** The screen results show the fields "where" in the text. */
+    /** The screen reading results show the field "Where it is." */
     val placeKey: String = APP_PLACE,
-    /** press_key keys that can be pressed; null is not limited. */
+    /** press_key Keys that can be pressed; null is unlimited. */
     val keys: Set<Int>? = null,
-    /** [keys] Description given to the model when not allowed. */
+    /** [keys] Explanation given to the model when not allowed. */
     val keysHint: String? = null,
-    /** The experience path records its actions and replays them. */
+    /** Experience the route, memorize its movements, and replay them. */
     val routable: Boolean = false,
-    /** The result in this set is a text tool, which can be adjusted by `ultronpro phone` in the sandbox. */
+    /** The result in this set is a text-based tool, and the `ultronpro phone` in the sandbox can be modulated. */
     val sandboxCallable: Boolean = false,
-    /** The verbs are described in one of the screens (prompts/tools/<id>_K3KT.md) and the rest in a common template. */
+    /** Descriptions of these verbs are provided in the screen's own version (prompts/tools/<id>_<Verb>.md), while the rest use shared templates. */
     val ownPrompts: Set<String> = emptySet(),
-    /** Instructions for the model when nothing is opened on this screen (feedback button). */
+    /** Instructions (feedback keys) given to the model when nothing is turned on on this screen. */
     val emptyHint: String = "empty_screen",
 ) {
-    /** The name of the tool in this set that performs the [base] action. */
+    /** The tool name for performing the [base] action in this set. */
     fun tool(base: String) = "${id}_$base"
 
     companion object {
@@ -37,28 +37,28 @@ class ScreenFamily(
 /** A screen connected to the port, provided by the screen capability. */
 class Surface(
     val family: ScreenFamily,
-    /** The screen reading and actions of this screen pass through it. */
+    /** The screen reads and moves through it. */
     val screen: ScreenPort,
-    /** Confirm how to write the declared app field on this screen: if not, throw ArgError, if yes, return the standard writing method. */
+    /** How to write the app field for confirmation on this screen: No, throw ArgError; if yes, return it in the standard format. */
     val declaredTarget: (String) -> String,
-    /** Confirm what the declared app field is written on this screen (used in the tool parameter description). */
+    /** Confirm what the app field for declaration is written on this screen (used in the tool parameter description). */
     val targetNote: String,
-    /** The current version of this screen written in the running status (such as the mobile version or computer version of the web page); if not, it is null. */
+    /** The current version of the screen written in the running state (e.g., mobile or desktop version of the webpage); Not null. */
     val mode: (suspend () -> String?)? = null,
 ) {
     val id: String get() = family.id
 }
 
 /**
- * Which screen is being operated: when a call is in progress, it is the screen it works on ([enter] to [leave]); when there is no call in progress, it is the screen that was last successfully operated, and when the task starts, it is the first screen.
- * Only used to take the default value where the screen is not named (confirmation, takeover, verification of evidence, etc. interface stability); no calls are forwarded. Calls can be nested (actions in page scripts).
+ * Which screen to operate on: during a single call, the one it is working on (from [enter] to [leave]); No call is made during the most recent successful operation; the first part is at the start of the task.
+ * Only used for areas where the screen does not require naming to set default values (confirm, takeover, evidence verification, etc. for stable interfaces); Do not forward any calls. Calls can be nested (actions in page scripts).
  */
 class SurfaceFocus(val surfaces: List<Surface>) {
     init {
         require(surfaces.isNotEmpty()) { "need at least one surface" }
     }
 
-    /** The screen that was last successfully operated. */
+    /** The screen I last successfully operated. */
     @Volatile private var settled: Surface = surfaces.first()
     private val acting = ArrayDeque<Surface>()
 
@@ -66,13 +66,13 @@ class SurfaceFocus(val surfaces: List<Surface>) {
 
     operator fun get(id: String): Surface? = surfaces.firstOrNull { it.id == id }
 
-    /** When a call is started, it will be used on the [id] screen; if it is not a screen or is not specified, the current screen will be used. */
+    /** One call starts and acts on the [id] screen; Not the screen or the current one used when not given. */
     fun enter(id: String?) {
         val s = id?.let(::get) ?: current
         synchronized(acting) { acting.addLast(s) }
     }
 
-    /** When the call ends; [succeeded], its screen becomes the most recently operated screen, and the failed one is not counted. */
+    /** That call ended; [succeeded] that screen becomes the most recent operation screen; failures do not count. */
     fun leave(succeeded: Boolean) {
         val s = synchronized(acting) { acting.removeLastOrNull() } ?: return
         if (succeeded) settled = s

@@ -1,15 +1,15 @@
 package com.wangzan101.ultronpro.core.device.shell
 
-/** The pairing code and port read from the system pairing window; null if not read or ambiguous. */
+/** Pairing codes and ports read from the system pairing window; If not read or ambiguous, it is null. */
 data class PairingScreenReading(val code: String?, val port: Int?)
 
-/** Use the read code to pair; when [port] is empty, use the found pairing port. */
+/** Pairing is done using the code received; Use the found paired port when [port] is empty. */
 data class PairingAttempt(val code: String, val port: Int?)
 
 /**
- * Recognizes the pairing code and "IP: port" from all text in a window. Reads only text, not control id, interface language or some layout:
- * The logarithmic is the exact text of the 6 bits (the middle is available in the slot); the port takes the number of the colon in the "IPv4: port" or "[IPv6]:port".
- * If two different codes or ports appear in the same window, just treat it as if it has not been read, and would rather return it to the user to fill it in manually.
+ * Recognize the pairing code and "IP: port" from all the text in a window. Look only at the appearance of the text, without relying on control IDs, interface language, or any layout:
+ * The matching code is exactly 6 digits of the entire text (with spaces in between); Ports are taken from the colon in "IPv4: Port" or "[IPv6]: Port".
+ * If two different codes or ports appear in the same window, it is pretended not to be read; it is better to send them back and have the user fill them in manually.
  */
 object PairingScreen {
     private val CODE = Regex("""\d{6}""")
@@ -31,8 +31,8 @@ object PairingScreen {
     }
 
     /**
-     * Should I use the read code to pair? There is a code, there is a port (read on the screen, or the pairing window has been found), this code has not been tried,
-     * And the assistant is waiting for pairing (not in pairing, not ready). If the code is incorrect, the same code will not be tried again, and a new code will be replaced in the pairing window.
+     * Should you use the code you read to pair: code, port (read on screen, or find pairing window), haven't tried this code,
+     * And the assistant is waiting to be paired (not in pairing, not already done). If the code is incorrect, the same code will not be tried again; wait for the pairing window to switch to a new code.
      */
     fun attempt(
         reading: PairingScreenReading,

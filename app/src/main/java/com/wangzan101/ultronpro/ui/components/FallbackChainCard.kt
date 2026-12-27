@@ -60,17 +60,17 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.launch
 
-/** An item in the backup chain: [name] is the model name (mono-width display), [detail] is which company/service it belongs to; [missing] becomes dimmed when it is true. */
+/** An item in the backup chain: [name] is the model name (displayed in equal width), [detail] is which company/service it belongs to; [missing] fades when set to true. */
 data class FallbackChainItem(val name: String, val detail: String = "", val missing: Boolean = false)
 
 /**
- * The main model, "K0KT, ➔, KK1KT..." is a folded card: the dialogue model's backup chain and voice support chain.
- * Click a row to change the model, move up/down/remove on the right (click area 48dp), there are these three actions on the row when reading the screen; confirm before removing.
- * The test label is `[tagPrefix]-<bit>`、`-up`、`-down`、`-remove`,The "Add" at the end is `[tagPrefix]-<Chain length>`。
+ * "Main Model ➔ Redundancy 1 ➔ Redundancy 2 ..." This collapsible card: the redundancy chain for the dialogue model is shared with the voice redundant chain.
+ * Click a line to change the model, move the right side up/down/remove (tap and press area 48dp). When reading the screen on the row, these three actions are available; Confirm removal first.
+ * The test tags are '[tagPrefix]-<Position>', ['-up', '-down', '-remove'], and the final "add" is '[tagPrefix]-<Chain length>'.
  *
- * @param title Card title (usually `model_fallback_chain_title` with the character name).
- * @param removeBody confirms the removal body, and the parameter is the name of the model to be removed.
- * @param footer The description under the card when it is expanded and has backup.
+ * @param title Card title (usually `model_fallback_chain_title` overlaid with the character's name).
+ * @param removeBody confirms the body to be removed, with the parameter being the name of the model to be removed.
+ * @param Footer expands with instructions below the card when redundant is available.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -229,7 +229,7 @@ fun FallbackChainCard(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onPick(slot) }
-                            // Read screen: Move up, down, and remove without looking for the right buttons one by one in this line
+                            // Screen Reading: On this line, you can move up, down, or remove without having to find the small buttons on the right one by one
                             .semantics {
                                 customActions = listOfNotNull(
                                     CustomAccessibilityAction(moveUp) { onMove(slot, slot - 1); true }.takeIf { canUp },
@@ -250,7 +250,7 @@ fun FallbackChainCard(
                             Modifier.weight(1f).padding(vertical = 7.dp),
                         )
                         Row {
-                            // There's only one backup that has no room to move
+                            // With only one backup option, there is nowhere to move, so it doesn't take up space
                             if (fallbacks.size > 1) {
                                 ChainIconButton(
                                     UltronProIcons.Up, stringResource(R.string.model_fallback_move_up_desc, slot + 1), canUp,
@@ -322,7 +322,7 @@ fun FallbackChainCard(
     }
 }
 
-/** Left half of the line: Serial Block + "Main model / readiness #n" + Model name + Source. */
+/** Left half of a line: serial number block + "Master/Backup #n" + model name + source. */
 @Composable
 private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: FallbackChainItem, modifier: Modifier) {
     val c = UltronProTheme.colors
@@ -364,7 +364,7 @@ private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: Fal
     }
 }
 
-/** Reduce the icon button on the right side of a row: the click area is 48dp, the icon is 16dp; it becomes faded and cannot be clicked when it cannot be used. */
+/** Icon button on the right side of the backup line: Tap area 48dp, icon 16dp; When not in use, it fades and cannot be tapped. */
 @Composable
 private fun ChainIconButton(
     icon: ImageVector,

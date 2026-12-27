@@ -42,12 +42,12 @@ class TelegramStore(
     private val credentials = File(dir, "account.enc")
     private val stateFile = File(dir, "state.json")
     @Volatile private var account: TelegramAccount? = readAccount()
-    /** The switch of @ULTRON-PRO in the group; the owner is the bound Telegram user. */
+    /** The @ULTRON-PRO switch in the group; The owner is the Telegram user bound to. */
     val groups = ChannelGroups(File(dir, "group_policy.json")) { account?.ownerUserId?.toString() }
     private var state = readState()
 
     init {
-        // Unlock to UCC, old single channel authorization file no longer used
+        // Unlocking is now managed by the unified switch of "Mobile Operation", and the old single-channel authorization file is no longer used.
         runCatching { File(dir, "unlock.json").delete() }
     }
 
@@ -77,13 +77,13 @@ class TelegramStore(
 
     @Synchronized fun setEnabled(value: Boolean) {
         val next = state.copy(enabled = value)
-        // It's effective in memory when it's closed, and the drop-off is stopped immediately
+        // When closed, it takes effect in memory first; if the order fails, reception and unlocking will stop immediately
         if (!value) state = next
         saveState(next)
         state = next
     }
 
-    /** Only the bound owner is in his own private chat thread, group messages are not counted. */
+    /** Only bound owners can be found in their private chat threads; group messages do not count. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
         val ownerId = current.ownerUserId.toString()
@@ -96,7 +96,7 @@ class TelegramStore(
 
     @Synchronized internal fun bufferedAlbumUpdates(): List<TelegramUpdate> = state.bufferedAlbumUpdates
 
-    /** When the album spans two pages, first place the received part together with the offset, and then confirm this page with Telegram. */
+    /** When spreading the album pages, first place the received part together with the offset, then confirm the page with Telegram. */
     @Synchronized internal fun savePoll(offset: Long, albums: List<TelegramUpdate>, expectedAccount: TelegramAccount) {
         if (account != expectedAccount || !state.enabled) return
         val next = state.copy(offset = maxOf(state.offset, offset), bufferedAlbumUpdates = albums)
@@ -141,7 +141,7 @@ class TelegramStore(
         expectedAccount: TelegramAccount? = null,
         requireMatchingAsk: Boolean? = null,
         sourceImages: List<SavedTelegramImage>? = null,
-        // Numbering of the remaining entries in the same album: this article is processed and no more tasks will be performed when the update is reissued
+        // The numbers of the remaining entries in the same album: Together with this one, they are marked as processed; when updating or reposting, no additional tasks will be assigned to each
         alsoHandled: List<String> = emptyList(),
     ): Boolean {
         if (expectedAccount != null && !accepts(peer, expectedAccount)) return false

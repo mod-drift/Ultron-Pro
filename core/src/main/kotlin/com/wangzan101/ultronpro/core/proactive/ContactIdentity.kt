@@ -3,89 +3,89 @@ package com.wangzan101.ultronpro.core.proactive
 import com.wangzan101.ultronpro.core.learn.memory.SensitiveFilter
 
 /**
- * What is the contact status? [Title]; [KeyAndTitle] is kept to identify the previous id (the list of contacts that are stored, "not recorded") calculated on it.
+ * How to calculate the contact person's identity. Use [Title]; [KeyAndTitle] Keep it so you can recognize the IDs previously calculated by it (saved contacts, lists of "no longer recorded").
  *
- * Why not use the notification key: The key is determined by the app that sends the notification, and is not guaranteed to be one per session. I have seen both on the real machine: some apps have a fixed key per session;
- * The notification IDs of some apps are added upwards, and the same group will be another button after a while. I don’t know what kind of app I haven’t tested, so I don’t use it to identify the session.
+ * Why not use the notification button: The key is set by the notification app itself, so you can't guarantee one session per session. On real devices, I see both: some apps have one session and one fixed key;
+ * Some apps have notification IDs that move upward, and after a while, another button appears for the same group. I can't know which app I haven't tested before, so I don't use it to make a difference.
  */
 enum class ContactIdStrategy(val prefix: String) {
     /**
-     * Only view session names (currently used): Those with the same name in the same App are the same contact. The name is the session name given by the notification, with the number of unread items removed.
-     * (Group chats with conversation style use the conversation name given by the system, see [NoticeShapes]).
-     * Price: Two conversations with the same name in the same App will be merged into one; strangers who change their nickname to be the same as a contact will also be merged.
-     * The price of a contact is acceptable. The user changes the other's note name and starts as a new contact.
+     * Only look at the session name (currently used): If the name is the same in the same app, it means the same contact. The name is the session name given by the notification, with the number of unread messages removed
+     * (Group chats with session styles use a system-provided session name, see [NoticeShapes]).
+     * Trade-off: Two sessions with exactly the same name in the same app merge into one; Strangers who change their nickname to match a contact will also be merged in.
+     * Contacts only bring their names and relationships into tasks, without message content, so this price is acceptable. If a user changes the other person's note, they treat it as a new contact and start over.
      */
     Title("t"),
-    /** See both key and session name (used before): as soon as the key is changed, it becomes another contact, see above. */
+    /** Check both the key and the conversation name (used before): the key changes to another contact, see above. */
     KeyAndTitle("b"),
 }
 
 /**
- * The identity of the contact is calculated by ourselves, not named by the model: only three things (package name, notification key, title) are used, a pure function.
- * The id is the first few hexadecimal digits of SHA-256 (the same method as [NoticeDedup.idOf]), with the letter of the policy in front: there is no name in the id, and the key cannot be deduced.
- * The old id (including "no more records") that was used to change strategy would not be hit by a new one.
+ * We calculate the contact's identity ourselves, not by the model: only the package name, notification key, and title—a pure function.
+ * id is SHA-256, taking the first few hexadecimal bits (same method as [NoticeDedup.idOf]), prefixed with the letter of the strategy: id has no name and cannot be reversed,
+ * When changing strategies, old IDs (including those in "No longer recorded") will not clash with the new ones.
  *
- * Known limits: each member of the group does not remember alone, and one group is a "group" type of contact
- * (a way of writing other than the number of unread items recognized here) App will still split a session: one type will be added to the other ([withoutUnreadCount]).
+ * Known limitations: members in group chats are not individually recorded; each group is a "group" type of contact. No system conversation style is used, and the title includes something that can change
+ * (The notation beyond the unread count recognized here) will still split a session: when it sees one type, add another ([withoutUnreadCount]).
  */
 object ContactIdentity {
-    /** The calculated identity; [name] is the display name that can be given by this notification (cleaned, passed the sensitive information level), and is null if it cannot be given. */
+    /** The identity calculated from the calculations; [name] is the display name that this notification can give (cleaned or passed sensitive information checkpoints); if not provided, it is null. */
     data class Identity(val id: String, val name: String?)
 
-    // True: some App is entitled "Call names (2 new messages)" and the number of numbers changes. More bars are written as "99+" and "99 more."
-    private val UNREAD_COUNT = Regex("\\s*[(（]\\s*[0-9]+\\+?\\s*Article(?:Above)?New Message\\s*[)）]$")
-    // Previously recognized (no "99+"): used to recalculate former id, cannot be changed
-    private val LEGACY_UNREAD_COUNT = Regex("\\s*[(（]\\s*[0-9]+\\s*Article(?:Above)?New Message\\s*[)）]$")
+    // On the real device: some apps have titles like "Group Name (2 new messages)", and the title changes as soon as the number of messages changes. If there are too many entries, it will be written as "99+" or "99 or more."
+    private val UNREAD_COUNT = Regex("\\s*[(\uff08]\\s*[0-9]+\\+?\\s*\u6761(?:\u4ee5\u4e0a)?\u65b0\u6d88\u606f\\s*[)\uff09]$")
+    // Previous recognition (without '99+'): only used to recalculate previous IDs, cannot be changed
+    private val LEGACY_UNREAD_COUNT = Regex("\\s*[(\uff08]\\s*[0-9]+\\s*\u6761(?:\u4ee5\u4e0a)?\u65b0\u6d88\u606f\\s*[)\uff09]$")
 
     /**
-     * Remove the unreaded entries at the end of the title (the phrase "(2 new messages)"): it is not part of the name. If you do not, every more session becomes another contact without reading it
-     * The number of days that will never be saved, the number of bars that the user will delete will be changed. Only the end of the message will be left, the brackets and the numbers will remain in the name.
+     * Remove the number of unread messages at the end of the title (like "(2 new messages)"): it is not part of the name. If you don't remove it, every unread entry in the same conversation becomes another contact,
+     * If you never save enough days, the deleted ones will be refreshed and restored. Only recognize the ending with "A New Message," leaving the parentheses and numbers elsewhere in the name untouched.
      */
     internal fun withoutUnreadCount(cleanTitle: String): String = UNREAD_COUNT.replace(cleanTitle, "")
 
     /**
-     * Session name: Clean, remove the number of unread items at the end, and cut off to [LearnTuning.CONTACT_NAME_MAX]. Both display name and identity come from this string——
-     * The saved contact only has the display name, and the same identity as the new notification must be calculated from it (this is used when merging previous entries, see [ContactPool.adoptIdentities]).
+     * Session name: clean, remove unread lines at the end, intercept [LearnTuning.CONTACT_NAME_MAX]. Both the display name and identity come from this one string—
+     * The stored contact only has a display name, which must be able to calculate the same identity as the new notification (this is what you rely on when merging previous entries, see [ContactPool.adoptIdentities]).
      */
     internal fun conversationName(title: String): String =
         NoticeFilter.cap(withoutUnreadCount(NoticeFilter.clean(title, 1_000)), LearnTuning.CONTACT_NAME_MAX).trim()
 
-    // Real-time: some App sessions end with a number in brackets. The same group changes in a few minutes
-    private val TRAILING_COUNT = Regex("\\s*[(（]\\s*[0-9][0-9,，.]*\\+?\\s*[)）]$")
+    // On real devices: some apps end session names with numbers in parentheses ("Group Name (1,234)"), and the same group count changes after a while
+    private val TRAILING_COUNT = Regex("\\s*[(\uff08]\\s*[0-9][0-9,\uff0c.]*\\+?\\s*[)\uff09]$")
 
     /**
-     * Recognize the name used for the conversation: clean it like [conversationName], remove the number of unread entries, remove the number in the closing brackets, and then truncate it; the comparison is case-insensitive, full and half-width, and blank.
-     * The number remains in the display (which may be part of the name, "2"), but without a session: if you take it, the same group becomes another contact.
-     * The cost of the project is that it will be a combination of "Project Groups (2)" and "Project Groups (3)".
-     * Count first, then truncate: On the other hand, when the name plus the number just exceeds the upper limit, the brackets will be cut off in half and it will be unrecognizable. Once the number changes, it will still be another contact.
-     * The stored display name is truncated with the number first: when the name and the number do not exceed the upper limit, the calculation from it is the same as the calculation from the notification; the same is true for the name itself that exceeds the upper limit.
-     * (The cutout is the beginning of the same paragraph). Only the one in the middle (the name is not exceeded, only the number is added) is different: the brackets in the display name are cut off in half. This kind of entry was saved in the past
-     * When changing identities, do not go to the new notification, keep it until it is forgotten.
+     * Name for recognizing conversations: just like [conversationName], clean and remove the number of unread lines, then remove the numbers in the closing parentheses, and finally truncate; Comparison is case-indiscriminate, full-width half-width, and blank.
+     * That number stays in the display name (it might be part of the name, "Project Group (2)"), but you don't use it to split the conversation: if you recognize it with it, the count becomes another contact within the same group.
+     * Price: "Programme (2)" and "Programme (3)" will be merged into one.
+     * Count first, then truncate: Conversely, if the name plus the number just exceeds the limit, half of the parentheses are cut off and you won't recognize it. When the count changes, it's still another contact.
+     * The stored display name is truncated with that number in mind: if neither the name nor that number exceeds the limit, the value calculated from it is the same as the one calculated from the notification; The same applies if the name itself exceeds the limit
+     * (The excerpt is the beginning of the same paragraph.) Only the ones sandwiched in the middle (names not exceeding, only exceeding by adding numbers) differ: the parentheses in the display name are cut off in half. This kind of entry I saved before
+     * When changing identities, it doesn't go to the new notification; it stays on until it fades.
      */
     internal fun identityName(title: String): String {
         val full = withoutUnreadCount(NoticeFilter.clean(title, 1_000))
         return TopicPool.normalize(NoticeFilter.cap(TRAILING_COUNT.replace(full, ""), LearnTuning.CONTACT_NAME_MAX).trim())
     }
 
-    /** If the identity cannot be calculated (the session name is empty under the session name policy), it is null. */
+    /** Cannot calculate the identity (depending on the session name policy, the session name is empty) is null. */
     fun of(packageName: String, key: String, title: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Identity? {
         val name = displayName(title)
         val material = when (strategy) {
             ContactIdStrategy.Title -> identityName(title).ifEmpty { return null }
-            // The old algorithm was in its original form: the id calculated by it still exists on the "no more records" list
+            // The previous algorithm remained: the IDs calculated by it were still listed as "no longer recorded."
             ContactIdStrategy.KeyAndTitle -> key + "\n" +
                 TopicPool.normalize(LEGACY_UNREAD_COUNT.replace(NoticeFilter.clean(title, LearnTuning.TITLE_MAX), "")).ifEmpty { return null }
         }
         return Identity(strategy.prefix + NoticeDedup.idOf("contact\u0000$packageName\u0000$material"), name)
     }
 
-    /** Which ID of a saved contact should be pressed by [strategy]: only the display name is available, so it can only be calculated for strategies that only look at the session name. */
+    /** A stored contact should be [strategy] with which ID:only display name is available, so it can only be calculated for the session name-only strategy. */
     internal fun ofStored(packageName: String, name: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): String? =
         if (strategy == ContactIdStrategy.Title) of(packageName, "", name, strategy)?.id else null
 
     /**
-     * Display name: Clean according to the notification text, cut to [LearnTuning.CONTACT_NAME_MAX]. Empty is null; cannot pass [SensitiveFilter]
-     * (login credentials) is also null (check the entire paragraph without truncation). The sender who only displays a phone number is still recorded, and the number is its name.
+     * Display name: Clean according to the notification text, cropping to [LearnTuning.CONTACT_NAME_MAX]. Empty is null; Cannot pass [SensitiveFilter].
+     * (Login credentials category) is also null (for searching entire segments that have not been truncated). If only the sender is shown as a phone number, remember the same number, and the number is their name.
      */
     fun displayName(title: String): String? {
         val full = withoutUnreadCount(NoticeFilter.clean(title, 1_000))

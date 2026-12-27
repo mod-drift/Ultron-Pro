@@ -17,7 +17,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Machine-readable export; block types and field names remain stable in English and do not change with the interface language. */
+/** Machine-readable export; Block types and field names remain stable in English, not changing with interface language. */
 class JsonExportBackend : ExportBackend {
     override val extension = "json"
 

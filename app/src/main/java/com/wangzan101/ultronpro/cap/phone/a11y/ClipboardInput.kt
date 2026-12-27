@@ -10,17 +10,17 @@ import com.wangzan101.ultronpro.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
 import com.wangzan101.ultronpro.cap.phone.shell.AsciiTextKeys
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService
 
-// Write an input box: Direct SET_TEXT, or pasted by clipboard after selecting the original content. Both are extensions on [AndroidScreen] and are packaged with it.
+// Writing into the input box: SET_TEXT directly, or select the original content and paste it from the clipboard. are extensions on [AndroidScreen] and are packaged together.
 
 /**
- * The editing area (contenteditable) in the web page only accepts real input: SET_TEXT only changes the words on the web page, and the editor cannot receive input events.
- * App is treated as inputless ( " finished " , exit without saving). This input box is then used to paste or press the deleted key.
+ * The webpage's editing area (contenteditable) only properly inputs: SET_TEXT only changes the text on the webpage; the editor does not receive the input event,
+ * The app will treat as if no input is made ("Done" is off, exit without saving). For these input boxes, select the original content and paste it or press the delete key.
  */
 internal fun AndroidScreen.inWebView(node: AccessibilityNodeInfo) = ancestorOrSelf(node) { it.className == WEB_VIEW } != null
 
 /**
- * Select the original content and paste it (or press the delete key to clear it). Returning null means that the clipboard is not safe to use and no text has been changed;
- * The remaining results are represented by [AsciiTextKeys] tristates. Do not delete or paste when the selection fails to avoid deleting just one character or inserting at the cursor.
+ * Select the original content and paste it (or press the delete key to clear it). Returning null means the clipboard is not safe to use and no text has been changed;
+ * The rest of the results are represented by the [AsciiTextKeys] tristate. If the selection fails, do not send delete or paste, avoiding deleting only one character or inserting it at the cursor.
  */
 internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String): Int? {
     if (!node.refresh() || !visibleInputTarget(node)) return AsciiTextKeys.NOT_SENT
@@ -43,9 +43,9 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     return withClipboardText(text) {
         if (!selectAll()) return@withClipboardText AsciiTextKeys.NOT_SENT
         if (!node.refresh() || !visibleInputTarget(node)) return@withClipboardText AsciiTextKeys.NOT_SENT
-        // Standard actions may also have produced effects when returning to false; unsettling, without re-offending shortcuts.
+        // Standard actions may already have effects when they return false; Press 'Unsure' to handle without resending shortcuts.
         if (!node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return@withClipboardText AsciiTextKeys.UNCONFIRMED
-        // The App reads the clipboard asynchronously: wait for the word to change and then restore it. Wait a while at most.
+        // The app reads the clipboard asynchronously: wait until the text changes, then restore it, at most a short wait
         val deadline = SystemClock.uptimeMillis() + PASTE_WAIT_MS
         while (SystemClock.uptimeMillis() < deadline) {
             if (node.refresh() && node.text?.toString().orEmpty() != before) break
@@ -55,7 +55,7 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     }
 }
 
-/** Hold the global clipboard lock and perform it synchronously; after setting, try to keep the bottom regardless of the result. Only after confirming that the recovery is completed, the holding mark and the encrypted bottom will be cleared. */
+/** Hold global clipboard lock and execute synchronously; After setting, try to keep records of the results as much as possible; only after confirming that recovery is complete will the holding marks and encryption be cleared. */
 internal fun AndroidScreen.withClipboardText(text: String, action: () -> Int): Int? {
     clipLock.lock()
     try {

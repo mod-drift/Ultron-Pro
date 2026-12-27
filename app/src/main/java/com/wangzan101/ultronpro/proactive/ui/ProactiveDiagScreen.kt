@@ -50,12 +50,12 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The maximum number of previous paragraphs of text displayed under each notification in the inbox preview. */
+/** Each notification in the inbox preview can display up to several paragraphs of previous text. */
 private const val HISTORY_SHOWN = 5
 
 /**
- * Developer options Read notification diagnosis: state of listening, today's count and usage, number of alarms, status of determination and summary, sum of App,
- * Recently received notifications and judgment results. Use it when troubleshooting problems, not on the read notification page.
+ * Developer Options › Read Notification Diagnostics: Listen status, today's counts and usage, number of feedback to remind you, status of judgments and inductions, induction counts for each app,
+ * Recent notifications and findings received. Used for troubleshooting, not on the read notification page.
  */
 @Composable
 fun ProactiveDiagScreen(onBack: () -> Unit) {
@@ -101,8 +101,8 @@ fun ProactiveDiagScreen(onBack: () -> Unit) {
 }
 
 /**
- * Diagnosis: the state of listening, today ' s count, the state of determination and summary, the failure to try again, the sum of each TK-0KT, the latest notifications received and the results of the determination.
- * For the sorting of questions, you do not normally look at them. The words of the notice are not shown in the count; the "recent notice" shows the ones that are still in the memory.
+ * Diagnostics: listen status, today's count, status of judgments and inductions, failed retrys, induction counts for each app, recent notifications, and judgment results.
+ * Use it for troubleshooting, not for everyday use. No notification text will be displayed in the count; "Recent notifications" show those still in memory.
  */
 @Composable
 private fun Diagnostics(
@@ -117,9 +117,9 @@ private fun Diagnostics(
     budgetOut: Boolean,
     allowed: Set<String>,
     contacts: List<ObservedContact>,
-    /** How many tokens and requests (and upper limit) were used today. */
+    /** How many tokens were used today, how many requests (and limits) were used? */
     usage: String,
-    /** Worth reminding: the number of items that have been read and processed without being read. */
+    /** Reminder: the number of messages you have seen and those you handled without looking. */
     hintFeedback: String,
     label: (String) -> String,
     timeFormat: java.text.DateFormat,
@@ -147,7 +147,7 @@ private fun Diagnostics(
                 else -> counts
             }
             ListRow(null, line, counts.takeIf { it != line && triage.status != TriageStatus.Sending })
-            // This is the entrance when you can't even stop: the ones that fail are not recorded
+            // If you can't connect and the system is stopped, also provide this entry: the batch is not recorded as failed (failure count is 0). If not given, users can only wait
             if (c.failed > 0 || triage.status == TriageStatus.Unreachable) {
                 ListRow(null, stringResource(R.string.proactive_triage_retry), onClick = { runtime.retryTriage() })
             }
@@ -166,7 +166,7 @@ private fun Diagnostics(
         }
     }
 
-    // How much each App sum (no name shown): a lot more contacts than names, indicating that the notification key is not a session
+    // How many does each app summarize (without showing names): Contacts far exceed names, indicating the notification key is not one for one session
     val counted = allowed.filterNot(NoticeFilter::isSelf).sortedBy { label(it).lowercase() }
     if (counted.isNotEmpty()) {
         GroupLabel(stringResource(R.string.proactive_learn_apps))
@@ -198,7 +198,7 @@ private fun Diagnostics(
                     style = UltronProType.Hint, color = UltronProTheme.colors.ink3,
                 )
                 if (r.title.isNotBlank()) Text(r.title, style = UltronProType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                // The words displayed before the same notification was reissued (last paragraph is the main text below, not repeat); only the most recent HISTORY_SHOWN paragraph is shown, and the number is given earlier)
+                // If the same notification was displayed before resending (the last paragraph is the body below, no duplicates); Only show the most recent HISTORY_SHOWN segments, and give the count for earlier ones
                 val earlier = inbox.history[r.key].orEmpty().dropLast(1)
                 if (earlier.size > HISTORY_SHOWN) {
                     Text(stringResource(R.string.proactive_history_more, earlier.size - HISTORY_SHOWN), style = UltronProType.Hint, color = UltronProTheme.colors.ink3)
@@ -217,9 +217,9 @@ private fun Diagnostics(
 }
 
 /**
- * The judgment label of a notification: judgment · reason (or built-in explanation); if it fails, it is said to have failed; if it has not yet been judged, there is no label. Reasons are displayed as plain text.
- * After a sentence (or a failure) is new (in case of cooling, or in case of cooling) and after the last result, as usual, "there is a new element, to be judged later."
- * (Place it in front of the reason. If the reason is too long, it will not be cut off).
+ * Notification Determination Tag: Judgment · Reason (or built-in explanation); Failure is called failure; Those who haven't been judged yet have no labels. Reasons are displayed in plain text.
+ * If a new content is added after a judgment (or failed), the previous result is displayed as usual, followed by a sentence like "New content will be judged later."
+ * (Put before the reason; if the reason is too long, it won't be the one that gets cut.)
  */
 @Composable
 private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String? {
@@ -235,7 +235,7 @@ private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String
     return verdictLabel((any as TriageMark.Done).verdict, null)
 }
 
-/** Judgment · [hint] (if any) · Reason (or built-in explanation). */
+/** Judgment · [hint] (If any) Reason (or built-in explanation). */
 @Composable
 private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     val decision = stringResource(when (v.decision) {
@@ -251,5 +251,5 @@ private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     return listOfNotNull(decision, hint, why.takeIf { it.isNotBlank() }).joinToString(" · ")
 }
 
-/** Display full numbers to avoid compact formatting from rounding the budget to another value. */
+/** Display full numbers to avoid a compact format that rounds the budget to another value. */
 private fun tokenBudgetNumber(value: Long): String = java.text.NumberFormat.getIntegerInstance().format(value)

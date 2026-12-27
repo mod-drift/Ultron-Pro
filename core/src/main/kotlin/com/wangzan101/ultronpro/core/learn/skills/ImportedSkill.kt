@@ -3,32 +3,32 @@ package com.wangzan101.ultronpro.core.learn.skills
 import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 
 /**
- * A copy of the information read out by SKILL.md (other companies’ standard format, but also ULTRON-PRO’s own). The original text remains unchanged: missing names and descriptions will be filled in during reading according to the rules.
- * The same set of rules is used as [SkillDiscovery] when imported, so the saved original text will be read the same.
+ * A SKILL.md (other standard formats, also recognized as ULTRON-PRO's own) reads the information. Original text unchanged: missing names or descriptions should be supplemented according to the rules when reading,
+ * The same set of rules used for import [SkillDiscovery] is used, so the saved original text is consistent no matter how you read it.
  */
 data class SkillMeta(
     val name: String?,
     val display: String?,
-    /** Description: `description` (alias summary, desc), if not, take the first paragraph of the text. */
+    /** Description: `description` (aliases summary, desc). If not available, take the first paragraph of the main text. */
     val description: String,
-    /** `when_to_use` for Claude (alias triggers, use_when), which is then followed by the description when indexing. */
+    /** Claude's `when_to_use` (aliases triggers, use_when) is indexed after the description. */
     val whenToUse: String?,
     val license: String?,
     val compatibility: String?,
     val allowedTools: List<String>,
-    /** The original text indicates that it can only be called manually (`disable-model-invocation: true`). */
+    /** The original text marked it as only manual (`disable-model-invocation: true`). */
     val manualOnly: Boolean,
     val argumentHint: String?,
-    /** Declare the MCP server to be used (Composio’s `requires.mcp`, `metadata.requires.mcp`, `mcp`). */
+    /** Declare the MCP server to use (Composio's `requires.mcp`, [`metadata.requires.mcp`, [`mcp`]. */
     val mcp: List<String>,
     val aliases: List<String>,
     val body: String,
     val hadHeader: Boolean,
-    /** The header is not legal YAML and is read according to line-by-line rules. */
+    /** The header is not a valid YAML; it is read according to the line-by-line rule. */
     val lenient: Boolean,
     val fields: Map<String, Any?>,
 ) {
-    /** A sentence used to enter the index and select skills for the model: description followed by when to use it. */
+    /** Enter the index and use it to select skills for the model: describe when to use it after the description. */
     val summary: String get() = listOfNotNull(description.takeIf { it.isNotBlank() }, whenToUse).joinToString(" ")
 
     companion object {
@@ -57,7 +57,7 @@ data class SkillMeta(
             )
         }
 
-        /** The first paragraph of the text (skip the title and code blocks), up to 300 words. */
+        /** The first paragraph of the main text (skipping the title and code blocks), up to 300 words. */
         fun firstParagraph(body: String): String {
             val para = StringBuilder()
             var fence = false
@@ -74,14 +74,14 @@ data class SkillMeta(
     }
 }
 
-/** Add the note before the text when reading the imported standard skills, and replace the hard-coded paths from other sources with the paths in the sandbox (the original text remains unchanged, only changed when it is handed over to the model). */
+/** Add a note before the main text when importing standard skills, and replace the hardened other paths with sandbox paths (the original text remains unchanged, only changed when handing over to the model). */
 object ImportedSkillNote {
     const val DIR = "imported"
 
-    /** The skills directory in the sandbox, such as `/opt/ultronpro/skills/imported/pdf`. */
+    /** The skill directory in the sandbox, such as `/opt/ultronpro/skills/imported/pdf`. */
     fun sandboxDir(name: String) = "${SandboxPaths.SKILLS}/$DIR/$name"
 
-    /** The source of run_bundled_script. */
+    /** run_bundled_script source. */
     fun scriptSource(name: String) = "$DIR/$name"
 
     fun note(name: String, meta: SkillMeta, origin: SkillOrigin?, sandbox: Boolean): String = buildString {
@@ -98,10 +98,10 @@ object ImportedSkillNote {
         if (meta.compatibility != null) appendLine("(Stated requirements: ${meta.compatibility.take(300)})")
     }.trimEnd()
 
-    /** One way of writing includes the precedence of another duration: `{{baseDir}}` is replaced before `{baseDir}`. */
+    /** One way of writing includes the other length before it: `{{baseDir}}` is replaced before [`{baseDir}`. */
     private val PLACEHOLDERS = listOf("\${CLAUDE_SKILL_DIR}", "\$CLAUDE_SKILL_DIR", "\${CLAUDE_PLUGIN_ROOT}", "\$CLAUDE_PLUGIN_ROOT", "{{baseDir}}", "{baseDir}", "\${SKILL_DIR}")
 
-    /** The hard-coded skill directory in the text is replaced with the path in the sandbox. */
+    /** The skill directory written in the main text was replaced with the sandbox path. */
     fun resolvePaths(body: String, name: String, originalName: String?): String {
         val dir = sandboxDir(name)
         var out = PLACEHOLDERS.fold(body) { t, p -> t.replace(p, dir) }

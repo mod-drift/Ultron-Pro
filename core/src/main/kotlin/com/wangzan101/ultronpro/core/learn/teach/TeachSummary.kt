@@ -4,28 +4,28 @@ import com.wangzan101.ultronpro.core.learn.skills.PersonalSkill
 import kotlinx.coroutines.CancellationException
 
 /**
- * One-time arrangement: sort out skills and write them in for confirmation.
+ * One-time organized arrangement: organize skills and write them down to be confirmed.
  *
- * If the user abandons this demonstration during the summary period, or has started a new demonstration, he will not write anything - the draft that the model has returned cannot be placed in the pending confirmation.
- * Otherwise, an unclaimed draft will appear in the skill list. The write disk itself is checked again by the caller in the same lock session,
- * Two [current] tests here just showed "no more going down" earlier.
+ * If a user discards this demonstration during the summary period or has already started a new one, they write nothing—the draft that has already returned from the model cannot be placed in the pending confirmation list.
+ * Otherwise, an unclaimed draft will appear in the skill list. The disk itself is verified again by the caller within the same lock,
+ * The two [current] checks here only detect "no need to go further" a bit earlier (model calls are also an expense).
  */
 object TeachSummary {
     sealed interface Outcome {
-        /** The draft has been written to be confirmed; [byModel] indicates whether the text was written by a model. */
+        /** The draft was written to be pending confirmation; [byModel] Indicates whether the main text was written by the model. */
         data class Drafted(val draftId: String, val skill: PersonalSkill, val byModel: Boolean) : Outcome
 
-        /** This demonstration is still there, but no usable draft has been compiled. */
+        /** This demonstration is still there, but no practical draft has been organized. */
         data object Failed : Outcome
 
-        /** The session has been discarded or replaced with a new one, and nothing has been written. */
+        /** The session has been discarded or replaced with a new one, with nothing written down. */
         data object Abandoned : Outcome
     }
 
     /**
-     * @param current Is this still a demonstration?
-     * @param build Leave it to the model or local machine for sorting
-     * @param store is written to be confirmed and recorded in the session; false must be returned when the session is no longer this time
+     * @param current is still this demonstration
+     * @param Build is left to the model or local organization
+     * @param store writes to be confirmed and records it in the session; False must be returned when the session is no longer this time
      * @param newId The number of the new draft
      */
     suspend fun run(

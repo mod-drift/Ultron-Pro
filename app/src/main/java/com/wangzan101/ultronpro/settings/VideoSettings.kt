@@ -18,15 +18,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * The video service and model selected by the user; [providerId] is the added service provider id, or [VideoService.id] added on the video page.
- * [backendId] is [com.wangzan101.ultronpro.core.model.VideoBackend.id]: When the service provider's address was changed, and no longer said such an agreement, it was a good idea to be able to get a job
- * [VideoProviders.resolve] is recognized and does not send the request to the wrong place.
+ * The video service and model selected by the user; [providerId] is the added service provider ID, or the [VideoService.id] added to the video page.
+ * [backendId] is [com.wangzan101.ultronpro.core.model.VideoBackend.id]: When the service provider's address is later changed and this kind of agreement is no longer mentioned,
+ * [VideoProviders.resolve] Recognize it, don't send the request to the wrong place.
  */
 data class VideoChoice(val providerId: String, val model: String, val backendId: String)
 
 /**
- * Services added only for videos: Services and transfer stations that only do videos. The address does not have to be official, the protocol is selected by the user in the form ([backendId]).
- * If you do not enter the dialogue service provider list, the Key will be encrypted and stored separately.
+ * Services added only for video: services and transfer stations that only do video. The address does not have to be official; the agreement is selected by the user in the form ([backendId]).
+ * Do not enter the chat service provider list; keys are encrypted and stored separately.
  */
 data class VideoService(val id: String, val name: String, val baseUrl: String, val backendId: String) {
     companion object {
@@ -35,9 +35,9 @@ data class VideoService(val id: String, val name: String, val baseUrl: String, v
 }
 
 /**
- * Video generation settings: video_generate is provided by selecting service, filling in model; [choice] is "no" for null.
- * Time, scale, clarity from ULTRON-PRO to the tool every time it is delivered to the user, using the bottom value here when it is not mentioned (the tool is returned to the value it supports when the model does not support);
- * Maximum of [MAX_PER_TASK] per task. These are no longer settings.
+ * Video generation settings: Select service and fill in the model to provide video_generate; [choice] is null means "not used."
+ * Duration, scale, and clarity are transmitted to the tool by ULTRON-PRO each time as per the user's request. If not, the safety net value is used (if the model is unsupported, the tool falls back to the value it supports);
+ * Each task can have up to [MAX_PER_TASK] tasks. These are no longer just settings.
  */
 data class VideoSettingsState(
     val choice: VideoChoice? = null,
@@ -63,7 +63,7 @@ class VideoSettings(private val prefs: SharedPreferences, cipher: KeyCipher? = n
 
     fun service(id: String): VideoService? = _state.value.services.firstOrNull { it.id == id }
 
-    /** Add a new video service and select it; [model] uses the model name already filled in on the page. */
+    /** Add a new video service and select it; [model] Continue to use the model name already filled in on the page. */
     fun addService(name: String, baseUrl: String, key: String?, backendId: String, model: String): VideoService {
         val service = VideoService(VideoService.ID_PREFIX + UUID.randomUUID(), name, baseUrl, backendId)
         keys.set(service.id, key)
@@ -110,7 +110,7 @@ class VideoSettings(private val prefs: SharedPreferences, cipher: KeyCipher? = n
     private fun decode(obj: JsonObject): VideoSettingsState {
         fun str(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
         val providerId = str(obj, "providerId")
-        // Do you recognize this agreement, the service provider, or not?
+        // Whether you recognize this agreement and whether the service provider is still accurate is left to [VideoProviders.resolve]; Read it as is here
         val backendId = str(obj, "protocol")
         val choice = if (providerId.isNullOrBlank() || backendId.isNullOrBlank()) null
         else VideoChoice(providerId, str(obj, "model").orEmpty(), backendId)
@@ -126,7 +126,7 @@ class VideoSettings(private val prefs: SharedPreferences, cipher: KeyCipher? = n
 
     companion object {
         private const val KEY = "video_settings"
-        /** JSON for "service to id → Key" with a backup to decrypt and reencrypt the [com.wangzan101.ultronpro.backup.BackupPrefs] registration item by item. */
+        /** The JSON of the "Service ID → Key ciphertext" is decrypted and re-encrypted item by item according to the registration of [com.wangzan101.ultronpro.backup.BackupPrefs]. */
         internal const val KEYS_KEY = "video_service_keys"
 
         fun get(context: Context) = VideoSettings(

@@ -24,9 +24,9 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 /**
- * OpenAI Images compatible interfaces (`/images/generations` and `/images/edits`).
- * The result recognizes both `b64_json` and `url`: some service providers default to returning the link, and the link is downloaded in the process according to the same [http], and is not handed over to the WebView/webpage.
- * Capabilities (size, whether the picture can be changed, how many pictures can be taken at a time) are filled in by the caller based on actual measurements, not guesswork based on the model name.
+ * OpenAI Images compatible interfaces (`/images/generations` and [`/images/edits`).
+ * The result recognizes both `b64_json` and `url`: Some service providers default to backlinks, downloading the link in the process under the same [http] without handing it over to WebView/webpage.
+ * Capabilities (dimensions, whether the drawing can be modified, how many sheets at a time) are filled in by the caller based on actual measurements, not by model name.
  */
 class OpenAiImagesModel(
     baseUrl: String,
@@ -34,10 +34,10 @@ class OpenAiImagesModel(
     private val model: String,
     override val capabilities: ImageCapabilities,
     private val http: OkHttpClient,
-    /** The headers carried by each request (client ID, service provider session number, etc., see [ClientHeaders]); the Key header is added here. */
+    /** Each request is accompanied by a header (client ID, service provider session number, etc., see [ClientHeaders]); The Key's head is added here by itself. */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** The result of each key is handed over to the key pool for accounting: if it is rejected (429/401/403), it will bring the HTTP status code, and if it is used successfully, it will be reported (see [KeyLedger]). */
+    /** Each key result is submitted to the key pool for accounting: rejected (429/401/403) with HTTP status code, and a successful notification (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : ImageModel {
     override val name: String get() = model
@@ -106,7 +106,7 @@ class OpenAiImagesModel(
             .build()
     }
 
-    /** The size of OpenAI is ticked; standard 3 is in the first step. The ratio does not exist in the model capability in the table. */
+    /** OpenAI's size enumeration; Standard Level 3. Scale isn't in the surface of the model's capabilities. */
     private fun openAiSize(aspect: ImageAspect): String? = when (aspect) {
         ImageAspect.Square -> "1024x1024"
         ImageAspect.Portrait -> "1024x1536"
@@ -136,7 +136,7 @@ class OpenAiImagesModel(
 
     private suspend fun downloadImage(url: String, revisedPrompt: String?): GeneratedImage = downloadImageUrl(http, url, revisedPrompt)
 
-    /** The usage caliber reported by the service provider is not exactly the same: OpenAI uses input/output_tokens, and compatible services sometimes use prompt/completion_tokens. */
+    /** Service providers report usage metrics that are not exactly the same: OpenAI uses input/output_tokens, while compatible services sometimes use prompt/completion_tokens. */
     private fun usageOf(el: JsonObject?): Usage? {
         val u = el ?: return null
         fun n(vararg keys: String): Int? = keys.firstNotNullOfOrNull { (u[it] as? JsonPrimitive)?.intOrNull }

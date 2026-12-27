@@ -79,13 +79,13 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.ui.theme.UltronProRadius
 import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 
-/** Display a response in Markdown; streaming draft previews with temporarily closed syntax. */
+/** Press Markdown to display a paragraph of response; Stream drafts preview with temporarily closed syntax. */
 private val LocalReportStyle = staticCompositionLocalOf { false }
 
 /**
- * Search the page for words to be marked in Markdown: the hit words are marked [soft].
- * [focus] points to the [focusIndex] (by object); the rest of the hits is unaffected.
- * For null, as usual, so the conversation shows that answers do not take a bit more effort.
+ * Search for words to be marked in Markdown within the page: all hit words are marked with [soft].
+ * [focus] The [focusIndex] position in the text pointed to (recognized by the object itself) is marked [[strong]; The rest of the hits are unaffected.
+ * When null, it's the same as usual, so the dialogue shows no extra effort to reply.
  */
 internal class FindHighlight(
     val query: String,
@@ -98,24 +98,24 @@ internal class FindHighlight(
 internal val LocalFindHighlight = compositionLocalOf<FindHighlight?> { null }
 
 /**
- * The typesetting style of Markdown in a certain interface; if not provided, it will be the default style that is common everywhere.
- * Use this for answers on the chat page: text is dark gray, bold and solid black, titles are not enlarged, list highlights are light, and quotes are light-colored bottom blocks instead of vertical lines.
+ * The layout preferences of Markdown in a certain interface; If not provided, it is the default form commonly used everywhere.
+ * For chat page answers, use it: main text is dark gray, bold pure black, heading is not enlarged, list points are light, and citations are light background blocks instead of vertical lines.
  */
 @Immutable
 data class MarkdownLook(
-    /** The distance between segments (dp). */
+    /** Distance between segments (dp). */
     val gap: Int = 8,
-    /** The title is about the same size as the text, only distinguished by bold. */
+    /** The title is about the same size as the main text, distinguished only by bold. */
     val flatHeadings: Boolean = false,
-    /** Text color: If given, it will replace the main text color given by the caller. */
+    /** Body color: If given, replace the main text color given by the caller. */
     val bodyInk: Color = Color.Unspecified,
-    /** The color of bold text. */
+    /** Color of bolded text. */
     val strongInk: Color = Color.Unspecified,
-    /** Color of list points and serial numbers. */
+    /** List of points and the color of the serial number. */
     val markerInk: Color = Color.Unspecified,
-    /** The referenced background color; if given, it will be painted as a light-colored bottom block without drawing a vertical line on the left. */
+    /** Background color of the reference; If you do, draw it as a light-colored base block and don't draw the vertical line on the left. */
     val quoteFill: Color = Color.Unspecified,
-    /** The background color of inline code. */
+    /** Background color of inline code. */
     val codeFill: Color = Color.Unspecified,
 )
 
@@ -133,7 +133,7 @@ fun MarkdownText(markdown: String, style: TextStyle, modifier: Modifier = Modifi
 
 @Composable
 internal fun MarkdownDocument(markdown: String, streaming: Boolean = false, reportStyle: Boolean = false, content: @Composable (List<MdBlock>) -> Unit) {
-    // Streaming footage is frequently updated and is deciphered in the back; the frame is reserved for new footage to avoid the main thread, Carden and text flashing.
+    // Stream fragments update frequently and are parsed in the background; Preserve the previous frame until a new clip is ready to avoid main thread stuttering and text flashes.
     val colors = UltronProTheme.colors
     val look = LocalMarkdownLook.current
     val styles = remember(colors, reportStyle, look) {
@@ -152,7 +152,7 @@ internal fun MarkdownDocument(markdown: String, streaming: Boolean = false, repo
     val uriHandler = remember(context) {
         object : UriHandler {
             override fun openUri(uri: String) {
-                // Web links to inline browser
+                // Webpage links to the built-in browser
                 if ((uri.startsWith("https://", true) || uri.startsWith("http://", true)) && InAppLinks.open?.invoke(uri) == true) return
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -174,13 +174,13 @@ internal fun MarkdownBlocks(blocks: List<MdBlock>, style: TextStyle, modifier: M
     }
 }
 
-/** A single block of Markdown: used for lazy loading in blocks (file viewing page). The style in the block is the same as [MarkdownText]. */
+/** A separate Markdown: used for places where you want to load it by block (file view page), with the style inside the block matching [MarkdownText]. */
 @Composable
 internal fun MarkdownBlock(b: MdBlock, style: TextStyle) {
     Block(b, style, depth = 0)
 }
 
-/** The bottom colour of the hit; the deeper color of the space, so that one can see where the next jumps. */
+/** Hit marks the background color; [FindHighlight.focus] That spot uses a darker color, so people can immediately see where the 'next spot' jumps to. */
 private fun CharSequence.withFind(find: FindHighlight?): AnnotatedString {
     val base = this as? AnnotatedString ?: AnnotatedString(toString())
     if (find == null || find.query.isEmpty()) return base
@@ -195,7 +195,7 @@ private fun CharSequence.withFind(find: FindHighlight?): AnnotatedString {
     }
 }
 
-// CJK ideograms, kana. Punctuation points (full-width symbols such as, .: and so on) are not counted, and the spacing is only between words.
+// CJK ideographs, kana. Punctuation (, . :equal full-width symbols) are not counted; the spacing is only between characters.
 private fun isCjkLetter(cp: Int) =
     cp in 0x3040..0x30FF || cp in 0x3400..0x4DBF || cp in 0x4E00..0x9FFF ||
         cp in 0xF900..0xFAFF || cp in 0x20000..0x3FFFF
@@ -203,8 +203,8 @@ private fun isCjkLetter(cp: Int) =
 private val TextStyle.justified: Boolean get() = textAlign == TextAlign.Justify
 
 /**
- * The position within the line that can be spread: between two adjacent Chinese characters (or kana), return the interval of the previous character.
- * There should be no spacing next to punctuation marks, Latin letters, and numbers—those are the places that should not be widened in typesetting.
+ * Positions that can be spread within a line: between two adjacent kanji (or kana), returning the interval of the previous character.
+ * Punctuation, Latin letters, and numbers are left unfolded—those are the least desirable areas in layout.
  */
 internal fun cjkGapRanges(text: String, start: Int, end: Int): List<IntRange> {
     val out = ArrayList<IntRange>()
@@ -220,19 +220,19 @@ internal fun cjkGapRanges(text: String, start: Int, end: Int): List<IntRange> {
 }
 
 /**
- * Chinese characters are aligned at both ends.
+ * Chinese alignment at both ends.
  *
- * Why not use `TextAlign.Justify`: Before Android 35, it only pulled the spaces between words, and there were no spaces in the entire Chinese line.
- * The ends of the lines are still uneven, only the line with English between them has been forcibly opened.
+ * Why not use `TextAlign.Justify`: Before Android 35, it only pulled spaces between words; the entire Chinese line had no spaces,
+ * The end of the line was still uneven, with only the line containing English being forcibly stretched apart.
  *
- * Method: First measure the same width, find out how far each line is from the right side, and spread the remainder to the character spacing of adjacent Chinese characters in this line;
- * Let [Text] be typeset with the same width. The copy itself remains unchanged (no characters are inserted, no line breaks are added), and selection, copying, searching, and reading aloud are not affected.
+ * Method: First, measure the same width, then find how much difference each line is from the right side, and spread the margin over the spacing between adjacent characters in that line;
+ * Then have [Text] format with the same width. The copy itself remains unchanged (no inserting characters or adding line breaks); selection, copying, searching, and reading aloud remain unaffected.
  */
 @Composable
 private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val dense = LocalDensity.current
-    // The width is taken from the text's own layout: BoxWithConstraints cannot be packaged, the reference block is high in content Row, and the subassembly cannot be measured in intrinsic.
+    // Width is determined from the text's own layout: BoxWithConstraints cannot be enclosed; outside the reference block are rows with the highest content volume, subgroups cannot be intrinsic.
     var widthPx by remember { mutableIntStateOf(0) }
     val spaced = remember(text, style, widthPx, measurer) {
         if (widthPx <= 0) return@remember text
@@ -249,16 +249,16 @@ private fun JustifiedText(text: AnnotatedString, style: TextStyle, modifier: Mod
         val plain = text.text
         val out = AnnotatedString.Builder(text)
         for (line in 0 until probe.lineCount - 1) {
-            // Last line unstuck: as in the paragraph in the book, the last line stays natural in length
+            // The last line does not pull: Just like the paragraphs in the book, the last line maintains its natural length
             val start = probe.getLineStart(line)
             val end = probe.getLineEnd(line, visibleEnd = true)
             val used = probe.getLineRight(line) - probe.getLineLeft(line)
-            // Keep 10% of the amount, so you don't have to round the end of the line to the next line
+            // Leave a 10% margin to avoid rounding and pushing the last words of the line onto the next line
             val slack = (widthPx - used) * 0.9f
             if (slack < 0.5f) continue
             val gaps = cjkGapRanges(plain, start, end)
             if (gaps.isEmpty()) continue
-            // Every place has a maximum of 0.25. It's too wide to look good
+            // Each section can be up to 0.25 characters; if it's too wide, it looks worse
             val em = (slack / gaps.size / fontPx).coerceAtMost(0.25f)
             if (em <= 0f) continue
             gaps.forEach { out.addStyle(SpanStyle(letterSpacing = em.em), it.first, it.last + 1) }
@@ -291,7 +291,7 @@ private fun Block(b: MdBlock, style: TextStyle, depth: Int) {
                 lineHeight = if (look.flatHeadings) style.lineHeight
                     else when (b.level) { 1 -> 25.sp; 2 -> 23.sp; else -> style.lineHeight },
                 fontWeight = if (LocalReportStyle.current) FontWeight.Bold else FontWeight.SemiBold,
-                // Keep the title left: the two-end alignment will fill the title of more than two rows, and the title should not be held open
+                // Keep the title left-aligned: Aligning both ends will also stretch headings of two or more lines to the max, so the headline shouldn't be stretched open
                 textAlign = TextAlign.Start,
             ),
         )
@@ -321,14 +321,14 @@ private fun Block(b: MdBlock, style: TextStyle, depth: Int) {
     }
 }
 
-/** Table: Each column takes the widest cell in the column (there is an upper limit, if it exceeds the line break), each row takes the highest cell in the row; the entire table can be slid left or right. */
+/** Table: Each column takes the widest cell of the column (with an upper limit, if the line breaks are exceeded), and the highest cell of the row takes the highest column; The entire watch can be swiped left or right. */
 @Composable
 private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
     val report = LocalReportStyle.current
     val find = LocalFindHighlight.current
     val cols = t.header.size
     if (cols == 0) return
-    // Cells are left-clicked: Table column width is already fixed, alignment between ends only fills short sentences
+    // Cells are left-aligned: table column widths are fixed, and aligning both ends will only make the short sentence fuller
     val cellStyle = style.copy(fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Start)
     val rows = listOf(t.header) + t.rows
     Box(Modifier.then(if (report) Modifier.clip(UltronProShapes.Card).background(UltronProTheme.colors.surface) else Modifier)
@@ -360,7 +360,7 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
                 widths[c] = maxOf(widths[c], m.maxIntrinsicWidth(Constraints.Infinity).coerceIn(minCol, maxCol))
             }
             val heights = measurables.chunked(cols).map { row -> row.withIndex().maxOf { (c, m) -> m.minIntrinsicHeight(widths[c]) } }
-            // The same size in the same line. The border is aligned with the bottom of the surface
+            // Cells in the same row should be the same height, so the border and header background color will align
             val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixed(widths[i % cols], heights[i / cols])) }
             layout(widths.sum(), heights.sum()) {
                 var y = 0
@@ -377,7 +377,7 @@ private fun TableBlock(t: MdBlock.Table, style: TextStyle) {
     }
 }
 
-/** Block: A light-size top bar at the top (left display language label, right " Copy / copied " button) and a horizontal scrolling display of the code body below. */
+/** Code block: A lightweight top bar at the top (language tags on the left, "Copy/Copied" button on the right), scrolling horizontally below to display the code body. */
 @Composable
 private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
     val c = UltronProTheme.colors
@@ -394,7 +394,7 @@ private fun CodeBlock(b: MdBlock.Code, style: TextStyle) {
     val shape = UltronProShapes.Tile
     val language = b.language
     Column(Modifier.fillMaxWidth().clip(shape).background(c.fill)) {
-        // When you are wrapping SelectionContainer (e.g. " Select Text " mode or personal assistant reply), the topbar label and button do not engage in drag-checking.
+        // When enclosing a SelectionContainer (such as in "Select Text" mode or personal assistant answers), top bar labels and buttons do not participate in dragging.
         DisableSelection {
             Row(
                 Modifier.fillMaxWidth().padding(start = 11.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),

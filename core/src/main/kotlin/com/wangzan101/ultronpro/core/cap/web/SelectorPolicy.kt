@@ -1,24 +1,24 @@
 package com.wangzan101.ultronpro.core.cap.web
 
 /**
- * The CSS selector handed to the page cannot select elements according to the value attribute: `input[value^="h"]` Try one by one to guess the value of the password box and hidden field.
- * If you only look at the literals, you will miss something, so first follow the rules of CSS reading selector to restore it to the way it is seen by the browser and then search: remove the comments and unescaping (`v\61 lue` is value),
- * Remove the entire paragraph in quotation marks (the attribute name is not written in quotation marks, and comment marks and `[value` in quotation marks do not count); the attribute name can be preceded by a namespace (`*|value`, `|value`).
- * It is better to recognize more when restoring: the escaped square brackets (class name `.\5b value`) are also counted as selecting by value.
- * Anything with `url(` will be counted as value selection: url( without quotation marks after it is a mark up to `)`. The comment marks and quotation marks inside neither start a comment nor a string.
- * The above restoration does not match; `:is()` only discards the incorrectly written item, and the following `[value` will still take effect. It is not used in the selector.
- * The ultronpro.query of web_script is searched in Kotlin ([selectsByValue]); the search method of the read-only script is called in the page, using the JS version of the same set of rules ([JS]).
+ * CSS selectors assigned to the page cannot select elements by the value attribute: `input[value^="h"]` Try each person one by one, guessing the values of the password box or hidden fields.
+ * Just looking at the literal word can make it slip through, so first follow the CSS selector rules to restore it to what the browser sees, then search: remove comments, unwrap escape (`v\61 lue` is value),
+ * Remove entire paragraphs in quotation marks (attribute names are not written in quotation marks, and note marks and `[value` inside quotes do not count); Attribute names can include namespaces ([`*|value`, `|value`).
+ * When reconstructing, it's better to recognize more: the extracted square brackets (class name `.\5b value`) are also counted as selected by value.
+ * Entries with `url(` are always counted as values selected: url (when not followed by quotes, the end of the note is a symbol up to `)`, where the comment marks and quotes neither start the comment nor start the string,
+ * The above reconstruction does not match; `:is()` only discards the miswritten item; the following `[value` still takes effect. It wasn't originally used in the selector.
+ * web_script's ultronpro.query in Kotlin ([selectsByValue]); The lookup method for the read-only script is called on the page, using the same set of JS versions ([JS]).
  */
 object SelectorPolicy {
     fun selectsByValue(selector: String): Boolean = plain(selector).let { URL_FUNCTION.containsMatchIn(it) || BY_VALUE.containsMatchIn(it) }
 
-    /** `[`, optional namespace, value, no longer followed by the words in the name. Only CSS whitespace (spaces, tabs, line breaks) is recognized, which is the same as the JS version. */
+    /** `[`, optional namespaces, value, and no longer follow the characters in the name. Only CSS whitespace (spaces, tabs, line breaks) is recognized, consistent with the JS version. */
     private val BY_VALUE = Regex("""\[[ \t\n]*(?:[^ \t\n\[\]|]*[ \t\n]*\|[ \t\n]*)?value(?![\w\x{80}-\x{10FFFF}-])""", RegexOption.IGNORE_CASE)
 
-    /** After restoration, `url(`(the name can be escaped and spelled out): CSS starts a url mark here. */
+    /** After restore, `url(` appears (the name can be spelled from escape): CSS starts with a URL marker here. */
     private val URL_FUNCTION = Regex("""url\(""", RegexOption.IGNORE_CASE)
 
-    /** Restore according to CSS pronunciation: line breaks are first unified into \n; comments are changed into a space; the entire paragraph in quotation marks is changed into `""`; converted into the word it represents. */
+    /** Restore according to CSS reading: first unify line breaks as \n; Replace the comment with a space; Replace entire paragraphs in quotation marks with `""`; Escape is replaced with the word it represents. */
     internal fun plain(selector: String): String {
         val s = selector.replace("\r\n", "\n").replace('\r', '\n').replace('\u000C', '\n')
         val out = StringBuilder()
@@ -33,7 +33,7 @@ object SelectorPolicy {
                 }
                 c == '"' || c == '\'' -> {
                     i++
-                    // In quotation marks: The re-bars and line breaks are continued and other conversions are regularly eaten; the untransformed line changes leave the word to rest (supplied by browsers)
+                    // In quotation marks: backslash plus a newline is continuation, other escapes are still consumed as usual; If there's no escape, let the paragraph end here (the browser does the same).
                     while (i < s.length && s[i] != c && s[i] != '\n') {
                         i = when {
                             s[i] != '\\' -> i + 1
@@ -55,7 +55,7 @@ object SelectorPolicy {
         return out.toString()
     }
 
-    /** Backslash at [i]: return the escaped word and the next position. 1–6 hexadecimal digits (the following space counts as an escape), otherwise the next word itself. */
+    /** [i] is the backslash: returns the escaped word and the next position. 1–6 bits hexadecimal (the following space counts as the escape), otherwise it is the next character itself. */
     private fun escape(s: String, i: Int): Pair<String, Int> {
         if (i + 1 >= s.length) return "\uFFFD" to s.length
         var j = i + 1
@@ -71,7 +71,7 @@ object SelectorPolicy {
 
     private fun Char.isHex() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
-    /** JS Version:Define in Page `selectsByValue(Selector String)`,And a line of the top line. */
+    /** JS version: Define 'selectsByValue(selector string)' on the page, corresponding to each line above. */
     val JS: String = """
   const selectsByValue = (() => {
     const HEX = /^[0-9a-fA-F]${'$'}/;

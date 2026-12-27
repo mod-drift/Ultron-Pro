@@ -8,9 +8,9 @@ import java.net.URLEncoder
 import java.util.UUID
 
 /**
- * A search engine: the start page and address bar display the name ([displayName]), and the search term is replaced by the search URL ([searchUrl]),
- * Read the search word back from the web site ([queryOf], used to display the search word in the "Recently Open" and address bar).
- * The built-in ones are [SearchEngine], and the ones added by users are [CustomSearchEngine].
+ * A search engine: the homepage and address bar display the name ([[displayName]), and the search term is replaced with the search URL ([[searchUrl]),
+ * Then read back the search term from the URL ([queryOf], used to display the search term in the "Recently Opened" and address bars).
+ * The built-in ones are [SearchEngine], and the user adds [CustomSearchEngine].
  */
 sealed interface SearchEngineSpec {
     val id: String
@@ -18,22 +18,22 @@ sealed interface SearchEngineSpec {
 
     fun searchUrl(query: String): String
 
-    /** The search term is used when the URL is the search results page of this engine, otherwise it is null. */
+    /** If the URL is the search word on the engine's search results page, it is considered 'search'; otherwise, it is null. */
     fun queryOf(url: String): String?
 
     companion object {
-        /** The URL is the search result page of which engine in [engines] and what it is searching for; neither is null. Only decode once. */
+        /** The URL is the search results page of which engine in [engines] and what it is searching for; None of them are null. Decode only once. */
         fun match(url: String, engines: List<SearchEngineSpec>): Pair<SearchEngineSpec, String>? =
             engines.firstNotNullOfOrNull { e -> e.queryOf(url)?.let { e to it } }
 
-        /** The URL is the search result page of which engine in [engines]; neither is null. */
+        /** The website is the search results page of which engine in [engines] it is; None of them are null. */
         fun of(url: String, engines: List<SearchEngineSpec>): SearchEngineSpec? = match(url, engines)?.first
     }
 }
 
 /**
- * Built-in search engine. Each one is just a prefix: the search URL is the prefix plus the encoded word, and in turn, you can identify what you are searching for from the URL.
- * The name is taken from the interface: the brand name is written in most languages, and the short is written as "Accessable" and "Google" as "100 degrees".
+ * Built-in search engine. Each is just a prefix: the search URL is the prefix plus encoding word, and in turn, the URL recognizes what is being searched.
+ * Names are chosen according to interface language: most brand names are written in various languages, with simplified Chinese spelling out "Bing," "Google," and "Baidu."
  */
 enum class SearchEngine(override val id: String, private val nameRes: Int, private val prefix: String) : SearchEngineSpec {
     Bing("bing", R.string.browser_engine_bing, "https://www.bing.com/search?q="),
@@ -57,9 +57,9 @@ enum class SearchEngine(override val id: String, private val nameRes: Int, priva
 }
 
 /**
- * Users add search engines: a web site template with [PLACEHOLDER] representing search words, such as `https://example.com/search?q=%s`.
- * The template must have exactly one placeholder; the generated URL starts with the first half of the template, followed (if any) by the second half of the template.
- * When reading back the search term from the URL, if the second half is empty, it will be retrieved until `&` or `#`, otherwise it will be retrieved until the position where the second half appears.
+ * Search engine added by the user: a URL template using [PLACEHOLDER] to represent search terms, such as `[[[1]]]]]]`.
+ * The template must have exactly one placeholder; The generated URL starts with the first half of the template, and the latter half (if available) is the second half of the template.
+ * When reading back a search term from a website, if the latter half is empty, it will be taken up to `&` or `#`; otherwise, it will be retrieved until the position where the latter half appears.
  */
 @ConsistentCopyVisibility
 data class CustomSearchEngine private constructor(
@@ -86,7 +86,7 @@ data class CustomSearchEngine private constructor(
         return decode(raw)
     }
 
-    /** The position where the second half of the template appears: it must be followed by the end, `&` or `#` to avoid truncation when the search term happens to contain this paragraph. */
+    /** The latter half of the template appears at the end, `&`, or [`#`, to avoid mistakes when this segment appears in the search term. */
     private fun suffixStart(rest: String): Int? {
         var from = 0
         while (true) {
@@ -101,11 +101,11 @@ data class CustomSearchEngine private constructor(
     companion object {
         const val PLACEHOLDER = "%s"
 
-        /** Create a name and URL entered by the user; it is null when the name is empty, the URL is not http(s), or it is not exactly a placeholder. */
+        /** Create one based on the user's entered name and URL; Null when the name is empty, the URL is not http(s), or not exactly a placeholder. */
         fun create(name: String, template: String): CustomSearchEngine? =
             create("custom:" + UUID.randomUUID(), name, template)
 
-        /** Restore from the saved content; null when it is illegal (old version, file is modified). */
+        /** Restoring stored content; If invalid (old version, corrupted file), it is null. */
         internal fun create(id: String, name: String, template: String): CustomSearchEngine? {
             val n = name.trim()
             val t = template.trim()

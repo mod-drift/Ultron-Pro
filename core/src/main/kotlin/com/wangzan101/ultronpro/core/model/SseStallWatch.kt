@@ -3,13 +3,13 @@ package com.wangzan101.ultronpro.core.model
 import java.net.SocketTimeoutException
 
 /**
- * The read timeout for streaming replies is based on data, making up for a stall that the socket read timeout cannot handle (see [HttpSupport.stream]).
- * The read timeout of the socket only depends on whether bytes arrive: the server (or gateway on the way) regularly sends SSE comments to keep alive while waiting for the upstream. If bytes keep coming, it will never trigger.
- * Record here the time of the latest `data:` line with content; compare it with other lines (comments, blank lines, event / id / retry, events with blank data) later.
- * If [limitMs] is exceeded, the same exception as the socket read timeout will be reported, and the caller will handle it according to the network timeout (retry, switch to backup).
- * [limitMs] takes twice as much reading time out as it does: the gateway will also survive during model thinking (OpenRouter notes are to keep the client out of time)
- * The inference model that has been thought about for a long time cannot be used through this kind of gateway. When the read timeout is 0 (not set), [limitMs] is also 0 and is not checked.
- * Pure logic: The time is given by [now] (monotone, milliseconds), and is changed to a fixed value in the test.
+ * The read timeout of stream replies is calculated based on data, and the socket read timeout is added to a type of stall that cannot be managed (see [HttpSupport.stream]).
+ * The socket read timeout depends on whether bytes arrive: the server (or gateway in transit) waits upstream to periodically send SSE comments to keep bytes alive. If bytes keep coming, it will never trigger.
+ * Here, record the most recent line with content `data:` moment; Then compare with other lines (comments, blank lines, event / id / retry, events with blank data),
+ * If it exceeds [limitMs], both the report and socket read timeout will be reported and handled by the caller according to network timeout (retry, swap for backup).
+ * [limitMs] Take double read timeout instead of one: the gateway will stay alive during model thinking (OpenRouter's notes are designed to prevent clients from timeouting),
+ * Such gateways cannot be used with long-thought reasoning models. When the readout is 0 (not set), [limitMs] is also 0, so no check.
+ * Pure logic: the moment is given by [now] (monotoni, milliseconds), and in testing, it is replaced with a fixed value.
  */
 internal class SseStallWatch(
     readTimeoutMs: Long,
@@ -19,12 +19,12 @@ internal class SseStallWatch(
     private val readTimeoutSec = readTimeoutMs / 1000
     private var lastDataAt = now()
 
-    /** Called after reading a line of `data:` with content. */
+    /** Turn after reading a line with content `data:`. */
     fun onData() {
         lastDataAt = now()
     }
 
-    /** After reading a row that is not data, call: if [limitMs] has been exceeded since the previous row of data, the exception to be thrown will be returned, otherwise null. */
+    /** Reads a row that is not data: Returns an exception to be thrown if the previous row has exceeded [limitMs]; otherwise, it is null. */
     fun stalled(): SocketTimeoutException? {
         if (limitMs <= 0) return null
         val withoutDataMs = now() - lastDataAt
@@ -35,7 +35,7 @@ internal class SseStallWatch(
     }
 
     private companion object {
-        /** Keep-alive rows can wait up to several times the read timeout. */
+        /** The survival line can hold out the wait several times the reading timeout. */
         const val KEEP_ALIVE_PATIENCE = 2L
     }
 }

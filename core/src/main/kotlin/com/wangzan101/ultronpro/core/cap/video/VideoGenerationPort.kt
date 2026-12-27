@@ -12,7 +12,7 @@ class VideoTake(
     val poster: ByteArray? = null,
 )
 
-/** Generate a request once; firstFramePath is the workspace path, which is read into bytes by the App side and handed to the model. */
+/** Generate a request once; firstFramePath is the workspace path, read by the App side into bytes and passed to the model. */
 class VideoGenerationRequest(
     val prompt: String,
     val durationSec: Int,
@@ -22,16 +22,16 @@ class VideoGenerationRequest(
 )
 
 /**
- * App-side implementation of generation capabilities: adjust VideoModel, download to the workspace, and extract a frame as the cover; the progress is reported to the task card by the port itself.
- * The port does not recognize the service provider: which one and what protocol is determined by [com.wangzan101.ultronpro.core.model.VideoBackend].
+ * App-side implementation of generation capabilities: adjusting VideoModel, downloading to workspace, selecting a frame as cover; Progress is reported by the port itself to the task card.
+ * Port does not recognize the service provider: which provider and which protocol are determined by [com.wangzan101.ultronpro.core.model.VideoBackend].
  */
 interface VideoGenerationPort {
     val modelName: String
     val capabilities: VideoCapabilities
 
     /**
-     * Submit, wait until it can be downloaded, and save it into the workspace. Failure throws ModelError/VideoModelError/VideoError.
-     * Each step of the task is also reported to [onStage]: the tool knows that the service provider has accepted it (starts billing) according to [VideoJobStage.Submitted], and the credit will not be refunded if it fails after that.
+     * Submit, wait until downloadable, and save to the workspace. Failed to throw ModelError/VideoModelError/VideoError.
+     * Each time the task progresses, it is reported to [onStage]: The tool knows [VideoJobStage.Submitted] that the service provider has accepted (started billing), and if it fails afterward, the credit will not be refunded.
      */
     suspend fun generate(request: VideoGenerationRequest, onStage: suspend (VideoJobStage) -> Unit = {}): VideoTake
 }

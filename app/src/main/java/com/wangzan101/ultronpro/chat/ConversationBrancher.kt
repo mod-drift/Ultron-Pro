@@ -28,17 +28,17 @@ data class BranchCopyResult(
     val missingHistoryFiles: List<String> = emptyList(),
 )
 
-/** When asked again, the result of each requested attachment in this copy. */
+/** When asked again, the results of each requested attachment in this replication. */
 enum class RetryAttachmentStatus { COPIED, MISSING, OVER_LIMIT, FAILED }
 
 data class RetryAttachmentResult(val path: String, val status: RetryAttachmentStatus, val sizeBytes: Long? = null)
 
-/** Copy the workspace of the source conversation when branching (user attachments inbox/ and generated audio, pictures, videos out/audio, out/images, out/video); Phase 2 is injected by the conversation view. */
+/** When branching, the workspace of the source conversation is copied (user attachments inbox/ and generated audio, images, videos out/audio, out/images, out/video); Phase 2 is injected by the conversation view. */
 interface BranchWorkspace {
     /**
      * Copy the inbox/ of the source conversation workspace and the generated audio, pictures, and videos (out/audio, out/images, out/video); create the target workspace if it does not exist.
-     * The four directories are copied separately, and [maxBytes] is counted separately; directories that have no source and directories that failed to be copied are not counted and do not affect other directories; the return value is the total of the results of other directories.
-     * Return null when the source and target are the same workspace, the source workspace/sandbox is unavailable, and there are no results in the four directories; the existing directories of the target are not overwritten, and each record is skipped = 1.
+     * The four directories are copied separately, and [maxBytes] are counted separately; directories that do not have the source and directories that have failed to be copied are not counted and do not affect other directories; the return value is the total of the results of the other directories.
+     * If the source and target are the same workspace, the source workspace/sandbox is unavailable, and there are no results in the four directories, null is returned; the existing directories of the target are not overwritten, and each record is skipped = 1.
      */
     suspend fun copyInbox(
         sourceId: String,
@@ -54,12 +54,12 @@ interface BranchWorkspace {
         maxBytes: Long = DEFAULT_MAX_BYTES,
     ): List<RetryAttachmentResult> = paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.FAILED) }
 
-    /** Checks whether the file in the target workspace is still safe to read before sending. COPIED means currently readable. */
+    /** Checks whether the file in the destination workspace is still safe to read before sending. COPIED means currently readable. */
     suspend fun checkInboxAttachments(targetId: String, paths: List<String>): List<RetryAttachmentResult> =
         paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.FAILED) }
 
     companion object {
-        /** The default byte upper limit for branches (one copy for each directory) and re-asking (the total amount of one copy). */
+        /** Default byte limit for branching (each directory counts as one copy) and re-asking (total amount copied at one time). */
         const val DEFAULT_MAX_BYTES = 200L * 1024 * 1024
     }
 }
@@ -79,7 +79,7 @@ class AndroidBranchWorkspace(
                 if (src == dst) return@withContext null
                 val srcDir = dirs.workspace(src)
                 val dstDir = dirs.workspace(dst)
-                // Copy each of the four directories: the one whose source failed or failed returns null without affecting the remaining
+                // The four directories are copied separately: the one with no source or the copy failed returns null, which does not affect the other ones.
                 val results = listOfNotNull(
                     copyInboxTree(srcDir, dstDir, maxBytes),
                     copyGeneratedAudioTree(srcDir, dstDir, maxBytes),
@@ -112,7 +112,7 @@ class AndroidBranchWorkspace(
 
     /**
      * Copy all files in the source workspace inbox/, the rules and upper limit are the same as [copyInboxForRetry]; return the results of each file (sorted by name in the same directory).
-     * Do not copy when the source and target are the same workspace, just check whether these files are now readable or not.
+     * No copying is done when the source and destination are the same workspace, only checking that these files are now readable and not readable.
      */
     suspend fun copyWholeInbox(
         sourceId: String,
@@ -155,7 +155,7 @@ internal fun checkRetryAttachments(workspace: File, paths: List<String>, gate: W
         }
     }
 
-/** [workspace] The sandbox path of all ordinary files under/inbox, sorted by name in the same directory; do not follow symbolic links. */
+/** The sandbox paths of all ordinary files under [workspace]/inbox, sorted by name in the same directory; do not follow symbolic links. */
 private fun inboxPaths(workspace: File, ensureActive: () -> Unit): List<String> {
     val all = mutableListOf<String>()
     fun collect(dir: File, prefix: String) {
@@ -172,7 +172,7 @@ private fun inboxPaths(workspace: File, ensureActive: () -> Unit): List<String> 
     return all
 }
 
-/** Copy the request item first, and then copy the remaining historical attachments; each target file is submitted independently, and if it fails, only the file created this time will be deleted. */
+/** The requested items are copied first, and then the remaining historical attachments are copied; each target file is submitted independently, and if it fails, only the file created this time is deleted. */
 internal fun copyRetryAttachments(
     source: File, target: File, paths: List<String>, maxBytes: Long, gate: WorkspaceFileGate,
     ensureActive: () -> Unit = {},
@@ -231,9 +231,9 @@ internal fun copyRetryAttachments(
 private class RetryLimitException : IOException()
 
 /**
- * Copy [source]/inbox to [target]/inbox: only accept ordinary files, do not follow symbolic links, the paths must still be in their respective directories after normalization;
+ * Copy [source]/inbox to [target]/inbox: only ordinary files will be collected, and symbolic links will not be followed. The paths must still be in their respective directories after normalization;
  * First copy to target/.inbox-tmp-<uuid>, and then change the name after everything is successful. If it exceeds [maxBytes], abort, delete the temporary directory, and return
- * `BranchCopyResult(copied = 0, truncated = true)`, no semi-finished products are left.
+ * `BranchCopyResult(copied = 0, truncated = true)`, leaving no semi-finished products.
  * If the source does not have an inbox, return null; if the target already has an inbox and does not overwrite it, return `BranchCopyResult(copied = 0, skipped = 1)`;
  * Also returns null if an error occurs during copying. Without taking the tree lock, the mobile phone can adjust it inside the lock.
  */
@@ -251,7 +251,7 @@ private fun copyTree(source: File, target: File, sub: String, maxBytes: Long, tm
     if (!target.isDirectory && !target.mkdirs()) return null
     val dest = File(target, sub)
     if (dest.exists() || Files.isSymbolicLink(dest.toPath())) return BranchCopyResult(copied = 0, skipped = 1)
-    // The new branch's workspace is not yet in the out/
+    // The workspace of the new branch has not been out/ yet. If it is not created first, the final name change will fail.
     dest.parentFile?.let { mkdirs(it.toPath()) }
     val tmp = File(target, "$tmpPrefix${UUID.randomUUID()}")
     if (!tmp.mkdirs()) return null
@@ -293,7 +293,7 @@ private fun copyTree(source: File, target: File, sub: String, maxBytes: Long, tm
                     bytes += written
                     copied++
                 }
-                // & Conduit, so on, so on, and so on, not copying anything that is not attached to the user
+                // Pipes, sockets and other things that do not exist in user attachments are not copied
                 else -> skipped++
             }
         }
@@ -322,7 +322,7 @@ internal fun copyGeneratedAudioTree(source: File, target: File, maxBytes: Long):
 internal fun copyGeneratedVideoTree(source: File, target: File, maxBytes: Long): BranchCopyResult? =
     copyTree(source, target, "out/video", maxBytes, ".video-tmp-")
 
-/** Copy a normal file, write at most [max] bytes; if it exceeds, return null (the temporary directory will be deleted entirely by the caller). */
+/** Copy an ordinary file, and write at most [max] bytes; if it exceeds, return null (the temporary directory will be deleted entirely by the caller). */
 private fun copyFile(source: File, dest: Path, max: Long): Long? {
     dest.parent?.let(::mkdirs)
     var total = 0L

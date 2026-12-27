@@ -7,12 +7,12 @@ import com.wangzan101.ultronpro.core.tool.refExpired
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The most recent [RECALL_KEEP] screen reads are for view_past_screens to review; no pictures are left on protected pages and payment pages. */
+/** Recently [RECALL_KEEP] second read screen, for view_past_screens review; Protected pages and payment pages do not retain images. */
 internal class Recall(val id: Int, val step: Int, val app: String?, val png: ByteArray?, val elementsText: String)
 
 /**
- * Screen numbers and review shared by several screens: screenshotId is counted upwards in a task, and view_past_screens can be found no matter which screen it is.
- * [step] is the wheel of this call ( "N Step" of the cycle) and looks back at step in the log.
+ * Screen numbers and playbacks shared across multiple screens: screenshotId counts up uniformly in a task, view_past_screens can be found on any screen.
+ * [step] is the round in which this call occurs (the "Nth step" of the loop). Looking back at the step in the record.
  */
 internal class Shots {
     var step = 0
@@ -28,8 +28,8 @@ internal class Shots {
     }
 
     /**
-     * Treat the screenshotId of the screen as snapshotId (this is often done when looking at pictures): the screen number is only used for review, not for clicking.
-     * The screen reading number is never a pure number. It is a mistake if it is a pure number and does not exceed the screen number that has been sent. Please tell the truth which one should be used.
+     * Treat the screenshotId of the image as a snapshotId (often when viewing the image): the frame number is only for viewing back, not for clicking.
+     * Screen reading numbers is never purely numeric; pure numbers that do not exceed the number of images already sent are this kind of error; Truthfully specify which one to use.
      */
     fun idAsSnapshot(o: JsonObject): ToolExecution? {
         val p = o["snapshotId"] as? JsonPrimitive ?: return null

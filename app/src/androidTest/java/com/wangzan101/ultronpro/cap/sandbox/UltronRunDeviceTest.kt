@@ -140,7 +140,7 @@ class UltronRunDeviceTest {
     fun prootWithoutLoaderIsRefused() {
         val r = run(launcher("--timeout", "20") + proot("/bin/true"), withLoader = false)
         assertEquals(r.output, 125, r.exitCode)
-        assertTrue(r.output, r.output.trim().lines().last().startsWith("ultronrun: PROOT_LOADER missing"))
+        assertTrue(r.output, r.output.trim().lines().last().startsWith("ULTRON:  PROOT_LOADER missing"))
     }
 
     private data class Result(val exitCode: Int, val output: String, val elapsedMs: Long)

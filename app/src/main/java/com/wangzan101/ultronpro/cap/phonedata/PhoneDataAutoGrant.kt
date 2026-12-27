@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * The "readable" text is true when the embedded assistant is connected (and is in the process of running) and it completes the data on the cell phone once and for all.
- * When a certain type of data is usually used, it is still necessary to first fill it in and then read it ([ShellBroker.ensure]). Here it is just done in advance; if it cannot be filled in, it is ignored and the original route through the interface is still used.
+ * Every time the built-in assistant connects (becomes running), it completes the phone's data permissions at once. The settings page says "can read directly" is the real thing.
+ * When using a certain type of data, it still supplements and reads it first ([ShellBroker.ensure]), but here it is done ahead of schedule; Ignoring what can't be fixed, the original path through the interface continues.
  */
 internal object PhoneDataAutoGrant {
     suspend fun watch(status: Flow<BuiltinShellStatus>, grant: suspend () -> Unit) {

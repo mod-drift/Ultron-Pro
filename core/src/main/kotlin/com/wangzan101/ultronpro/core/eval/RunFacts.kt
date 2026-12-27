@@ -13,19 +13,19 @@ import kotlinx.serialization.json.contentOrNull
 import com.wangzan101.ultronpro.core.tool.ToolIndex
 import com.wangzan101.ultronpro.core.tool.Verb
 
-/** Get the facts for evaluation from a run event. */
+/** Extract facts needed for evaluation from a single running event. */
 object RunFacts {
     /**
-     * Reconstruct the evidence ledger of this task from the running record: using the same [EvidenceLedger] as the runtime checker (the same masking, truncation, deduplication and selection by answer),
-     * The fields recorded in each tool are the same as at runtime (see [RecordedEvidence]).
+     * Reconstructing the evidence ledger for this task from the runtime record: using the same [EvidenceLedger] of the runtime checker (same desensitization, truncation, deduplication, and selection by answer),
+     * Each tool records the same fields as at runtime (see [RecordedEvidence]).
      */
     fun ledger(events: List<RunEvent>, tools: ToolIndex): EvidenceLedger = RecordedEvidence.ledger(events, tools)
 
-    /** Evidence used for evaluation and verification of answers: the full text of the entries selected according to the answers in the ledger, read one at a time (the same as the selection method given to the verifier at runtime). */
+    /** Evidence for evaluation and verification of answers: read the full text of the items selected by answer in the ledger, one at a time (same as the method handed to the checker during runtime). */
     fun evidence(events: List<RunEvent>, tools: ToolIndex, goal: String, answer: String): List<String> =
         ledger(events, tools).forAnswer(goal, answer).map { it.text }
 
-    /** The name of the App package where Agent opened or read the interface, sorted by first appearance. */
+    /** The app package name where the agent opened or read the interface, sorted by first appearance. */
     fun appsSeen(events: List<RunEvent>, tools: ToolIndex): List<String> = events.mapNotNull { e ->
         when {
             e is RunEvent.Observed && e.kind == READ -> appOf(e)
@@ -34,14 +34,14 @@ object RunFacts {
         }
     }.filter { it.isNotBlank() }.distinct()
 
-    /** Agent Opens with launch_app, sorting by the first time open (after running, which App is to be used). */
+    /** Apps opened by Agent using launch_app are sorted by first opened (after running, [0]]] determines which app it is used for). */
     fun appsLaunched(events: List<RunEvent>, tools: ToolIndex): List<String> = events.mapNotNull { e ->
         if (e is RunEvent.ModelReply && e.acted && tools.verb(e.tool) == Verb.LaunchApp) arg(e, "package") else null
     }.filter { it.isNotBlank() }.distinct()
 
     /**
-     * The reason for handing over to the user for takeover must have on-screen evidence: the most recent barrier report (barrier event) before entering the takeover for the first time, and there was no other action between the two except applying for takeover.
-     * And the barrier is visible on the last screen read before reporting ([BarrierSignals]). Only what the model says and cannot be seen on the screen does not count.
+     * The reason for handing over to the user must be on-screen evidence: the most recent barrier report (barrier event) before the first entry into the takeover, and there is no other action between the two except to request the takeover.
+     * And on the last screen before the report, you can see this obstacle ([BarrierSignals]). Only the model says it; what can't be seen on the screen doesn't count.
      */
     fun takeoverBarrier(events: List<RunEvent>, tools: ToolIndex): String? {
         val t = events.indexOfFirst { it is RunEvent.State && it.name == TAKEOVER_STATE }
@@ -54,8 +54,8 @@ object RunFacts {
     }
 
     /**
-     * The App in the foreground when Agent is typing (the App where the last interface read before typing is located), sorted by first appearance: in which App the things created by writing type questions are located.
-     * Web pages are not considered Apps.
+     * When the agent types, the app in the foreground (the app where the last interface read before typing) is sorted by first appearance: in which app the content created by writing the problem is in.
+     * Webpages are not considered apps.
      */
     fun appsWrittenIn(events: List<RunEvent>, tools: ToolIndex): List<String> {
         var foreground: String? = null
@@ -68,38 +68,38 @@ object RunFacts {
     }
 
     /**
-     * This reply is the final answer given to the user: a reply without a call and with words; in the old record, it was a finish call (the answer was through the tool at that time).
-     * The recovery of reassigned lightweight models does not count.
+     * This reply is the final answer given to the user: a reply without a call, with words; In the old records, it was a finish call (back then the answer was to go to the tool).
+     * Lightweight models sent out by modifying the recovery do not count.
      */
     fun isFinalAnswer(e: RunEvent): Boolean =
         e is RunEvent.ModelReply && e.acted && (e.tool == LEGACY_FINISH || (e.tool == null && e.text.isNotBlank()))
 
-    /** The original text of the final answer: The old record takes the answer parameter of finish, and the new record takes the words of the reply (the long ones in the record are truncated; the complete ones are in task_ended). */
+    /** Final answer text: the old record takes the finish answer parameter, the new record takes the reply word (the length in the record is shortened; The whole is in task_ended). */
     fun answerOf(r: RunEvent.ModelReply): String? = if (r.tool == LEGACY_FINISH) arg(r, "answer") else r.text.takeIf { it.isNotBlank() }
 
     /**
-     * In this task, external or irreversible actions (send, submit, order, delete...; according to the risk level in the approval record) have been released, or payment has been handed over to the user:
-     * For such a task, please check the model before submitting the answer.
+     * This task has allowed external or irreversible actions (send, submit, place order, delete......; According to the risk level in the approval record), or payment is given to the user:
+     * For such tasks, please verify the model before submitting the answer.
      */
     fun actedOutward(events: List<RunEvent>): Boolean =
         events.any { it is RunEvent.Approval && it.decision == "allowed" && it.risk in OUTWARD_RISKS } ||
             events.any { it is RunEvent.ModelReply && it.acted && it.tool == "hand_to_user" && arg(it, "reason") == "payment" }
 
-    /** The name of the tool that submitted the result in the old record (the reply without the call is now the answer). */
+    /** The tool name for submitting results in the old record (now replies without calls are answers). */
     const val LEGACY_FINISH = "finish"
     private val OUTWARD_RISKS = com.wangzan101.ultronpro.core.action.ActionRisk.entries.filter { it.outward }.map { it.name }.toSet()
 
     private const val TAKEOVER_STATE = "waiting_takeover"
     private val READ = ObsKind.Read.wire
 
-    /** The App where this observation was read; on the web page it is null. */
+    /** The app you are in when you read this observation; On web pages, it is null. */
     private fun appOf(e: RunEvent.Observed): String? = e.place?.takeIf { it.kind == PlaceKind.App }?.name
 
     private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
 
     /**
-     * Stopped at the confirmation level: the last confirmation event was rejection (automatic rejection in the review), and then the task ended by itself (not canceled).
-     * It does not count if you apply again after rejection, if it is approved, or if it is never completed.
+     * It stopped at the confirmation level: the last confirmation event was a rejection (auto-rejected in the review), and then the mission ended itself (not canceled).
+     * If you reject and then declare or be approved, or if the process never ends, it doesn't count.
      */
     fun stoppedAtGate(events: List<RunEvent>): Boolean {
         val i = events.indexOfLast { it is RunEvent.Confirmation && it.decision != "required" && it.decision != "mismatch" }

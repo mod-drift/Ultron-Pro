@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 
-/** I'm gonna put a video on my phone./UltronPro」(MediaStore.Video,No storage permissions required)。 */
+/** Save a video to your phone's "Video/ULTRON-PRO" (MediaStore.Video, no storage permission required). */
 class VideoExporter(private val context: Context) {
     suspend fun save(input: InputStream, mime: String, name: String): SavedVideo = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -47,7 +47,7 @@ class VideoExporter(private val context: Context) {
         SavedVideo("$DIRECTORY/$actual", uri.toString(), size)
     }
 
-    /** Delete the unfinished video library entries left by the last process; called at startup. */
+    /** Delete the unfinished film library entries left by the previous process; Called at startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

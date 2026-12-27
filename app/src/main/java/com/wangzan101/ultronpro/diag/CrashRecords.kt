@@ -4,10 +4,10 @@ import java.io.File
 import java.time.Instant
 
 /**
- * Breakdown record under `files/crash/`: one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one file, one
- * There are two sources: exceptions not caught in the process (global handler written on the spot), and how the system exited the last time recorded by the system (ANR, native crash, low memory kill,
- * Supplementary recording at startup; [importExits] is recorded according to time, and the same exit is only recorded once).
- * The same record is used to count "the collapse of a short time"([inCrashLoop]):The following is a list of the main events that have been reported in the past few years:
+ * Crash records under 'files/crash/': one file '<Millisecond time>-<Category>.txt' crashes at a time, with a maximum of [MAX_FILES] remaining.
+ * There are two sources: exceptions not caught in the process (written on the spot by global handlers), and how the system recorded how the last process exited (ANR, native crashes, low memory kills,
+ * Supplement at startup; [importExits] Record where you left by time; only record the same exit once).
+ * The same record is also used to count "consecutive crashes in a short period" ([inCrashLoop]): when consecutive crashes occur, the startup does not automatically pull channels or proactive abilities for backend activities.
  */
 class CrashRecords(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
 
@@ -15,13 +15,13 @@ class CrashRecords(private val dir: File, private val clock: () -> Long = System
         Crash("crash", true),
         Anr("anr", true),
         Native("native", true),
-        /** The system was locked in: not ULTRON-PRO made a mistake, just write it down, not a collapse. */
+        /** System memory is being killed: It's not ULTRON-PRO's own error, just noted down, not continuous crashes. */
         LowMemory("lowmemory", false),
     }
 
     data class Entry(val atMs: Long, val kind: Kind, val process: String, val headline: String, val file: File)
 
-    /** A process exit recorded by the system (only the categories that need to be recorded); [trace] reads the thread stack of the ANR at that time. */
+    /** A process exited by the system (only the categories to be recorded); [trace] Read is the thread stack at the time of ANR. */
     data class Exit(val atMs: Long, val kind: Kind, val process: String, val description: String, val details: String, val trace: () -> String? = { null })
 
     fun record(kind: Kind, atMs: Long, process: String, headline: String, body: String): File? = runCatching {
@@ -35,20 +35,20 @@ class CrashRecords(private val dir: File, private val clock: () -> Long = System
         f
     }.getOrNull()
 
-    /** Uncaught exception: The class name and message (plus the innermost reason) are used as a line title, and the entire stack is used as the body. */
+    /** Uncaught exceptions: Class name and message (plus the innermost reason) as a single line title, with the entire stack as the main text. */
     fun recordUncaught(thread: Thread, error: Throwable, process: String): File? =
         record(Kind.Crash, clock(), process, headline(error), "thread: ${thread.name}\n\n${error.stackTraceToString()}")
 
     /** New first. */
     fun list(): List<Entry> = files().mapNotNull(::parse).sortedByDescending { it.atMs }
 
-    /** There have been [LOOP_THRESHOLD] crashes in [LOOP_WINDOW_MS] recently. */
+    /** Recently, the crashes in [[LOOP_WINDOW_MS] have been counted [LOOP_THRESHOLD] times. */
     fun inCrashLoop(): Boolean {
         val now = clock()
         return list().count { it.kind.countsAsLoop && now - it.atMs in 0..LOOP_WINDOW_MS } >= LOOP_THRESHOLD
     }
 
-    /** Exit and fill the records recorded by the system: only the time after the last time is recorded, and the time is pushed forward after the time is completed. Returned and made a few new notes. */
+    /** Record the system's logged exit and supplement: only record the time after the last update; after completing the update, push the time forward. Returned to the new notes and recorded a few new ones. */
     fun importExits(exits: List<Exit>): Int {
         if (exits.isEmpty()) return 0
         val mark = File(dir, SEEN_FILE)

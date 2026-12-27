@@ -14,8 +14,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Exa search: `POST https://api.exa.ai/search`, `Authorization: Bearer`, request body `{"query","numResults","contents":{"highlights":true}}`.
- * Only highlights (snippets related to the query, no additional charge), not full-page text; use highlights for summary, otherwise summary or text.
+ * Exa search: 'POST [[[0]]],'Authorization: Bearer[',Request body '{"query","numResults","contents":{"highlights":true}}'.
+ * As long as you highlight (and query-related snippets, no extra charge), don't make the entire page text; Abstract takes highlights; if not available, takes summary or text.
  */
 class ExaSearch(
     apiKey: String,

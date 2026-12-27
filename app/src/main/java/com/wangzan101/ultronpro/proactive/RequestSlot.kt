@@ -1,20 +1,20 @@
 package com.wangzan101.ultronpro.proactive
 
 /**
- * The decision and summary of the shared "requesting slot": the only request from the front desk of the active capacity is one at a time.
+ * The "request bit" shared by judgment and induction: the backend request for the active capability is sent only once at a time.
  *
- * If both parties manage their own in-flight requests, they will each send one at the same time by chance: it will occupy an extra connection, and each will check its own budget. So whoever wants to send it should look at this seat first.
- * Whether it is occupied by the other party, just wait; after the other party has finished sending (or is canceled), the waiting person will be asked to read it again ([wakeOthers]) - nothing else will come to call.
- * No preemption: until all the items that are already being sent are sold out. After a request is sent, whose turn it is: Determination takes priority (the reminder is visible to the user) - after the decision is sent, first check if you still have any.
- * If you want to send it out, call it summary; after summarizing it, call it judgment first, and then look at yourself. When the seats are empty, both sides arrive at the same time, whoever sees it first will go first, there is no other order.
+ * If both sides manage their own in-transit requests, when the time comes, each will send one at the same time: one extra connection, and the budget is checked separately. So whoever wants to post should first look at this position
+ * Is it being occupied by the other party, and if you hold on, you wait; After the other party finishes sending (or is canceled), they will call the waiting person to watch again ([wakeOthers])—no other items will come to call.
+ * No Grabbing: Posts that are already being sent will be sent out until they are all gone. After a request is sent, who gets the turn: priority (reminders are visible to the user)—after sending it, check if you still have it
+ * What needs to be published is called induction; After summarizing and posting, first call judgment, then look at yourself. If both sides arrive at the point simultaneously when the seats are empty, the first to see the first player is the one who wins; there is no other line in order.
  *
- * Not thread-safe: they are all used on the ProactiveRuntime serial coroutine. When each is used alone (testing, or only one side is opened), each side has its own seat and is independent of each other.
+ * Not thread-safe: all used on the ProactiveRuntime serial coroutine. When each side is used independently (for testing or only opening one side), each side has its own position, unrelated to each other.
  */
 internal class RequestSlot {
     private var holder: Any? = null
     private val wakers = LinkedHashMap<Any, () -> Unit>()
 
-    /** The seat is occupied by someone else. */
+    /** The seat was taken by someone else. */
     fun heldByOther(who: Any): Boolean = holder != null && holder !== who
 
     fun take(who: Any) {
@@ -22,12 +22,12 @@ internal class RequestSlot {
         holder = who
     }
 
-    /** Let go (not stay still if you occupy it). */
+    /** Let go (not hold it for yourself). */
     fun release(who: Any) {
         if (holder === who) holder = null
     }
 
-    /** [wake]: After someone releases their seat, ask [who] to watch it again. */
+    /** [wake]: After someone releases their seat, they call [who] to look again. */
     fun listen(who: Any, wake: () -> Unit) {
         wakers[who] = wake
     }
@@ -36,7 +36,7 @@ internal class RequestSlot {
         wakers.remove(who)
     }
 
-    /** Ask everyone except [who] who is waiting to read it again. */
+    /** Tell everyone waiting except [who] to watch it again. */
     fun wakeOthers(who: Any) {
         wakers.filterKeys { it !== who }.values.toList().forEach { it() }
     }

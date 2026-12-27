@@ -21,23 +21,23 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.net.Authenticator as JavaAuthenticator
 import okhttp3.Authenticator as OkAuthenticator
 
-/** The mistakes made when using an online agent are separate from the mistakes made by the service provider. */
+/** Mistakes made during network proxy use are separated from those on the service provider's side. */
 enum class ProxyFailure {
-    /** Unable to connect to the proxy, or the proxy did not forward the request. */
+    /** Unable to connect to the agent, or the agent did not forward the request. */
     Unreachable,
-    /** The agent asked for an account password, but the one given was incorrect (or not given). */
+    /** The agent asked for the account password and gave it incorrectly (or didn't give it). */
     AuthFailed,
 }
 
 /**
- * ULTRON-PRO is a network proxy used for its own network connection (model adjustment, column model, account login and token exchange, downloading updates, built-in browser download).
- * [source] Give the currently stored proxy address each time (the empty string is not used); cache the parsing results according to the original text, and adjust [changed] after changing the settings.
+ * ULTRON-PRO's own network connection (model adjustment, column model, account login token exchange, update update, built-in browser download) is a network proxy.
+ * [source] Each time the proxy address stored at that moment is provided (no empty string is used); According to the original cache parsing result, the posttone setting [changed] was changed.
  *
- * - The OkHttp client built by [client] asks [selector] for each request: direct connection to the local machine and LAN address ([LocalHosts.bypassesProxy]), and other proxy;
- * Connect directly when there is no proxy or the proxy is not applicable ([ProxyAddress.forApp] is false). Streaming replies are still read piece by piece without buffering.
- * - The account and password of the HTTP proxy should be provided with `Proxy-Authorization` when requested by the proxy (and before establishing the tunnel); if the same request is rejected, it will not be retried.
- * - The account password of the SOCKS proxy can only be given to the one installed by [java.net.Authenticator] in the whole process: [installSocksAuth]
- * Only answer inquiries sent to the current SOCKS proxy (the host and port are both correct), and do not answer anything else.
+ * - The OkHttp client built by [[client] asks for [selector]: Local and LAN addresses ([[LocalHosts.bypassesProxy]) connect directly, others use proxies;
+ *   Direct connection when no agent is set or if the proxy is not applicable ([ProxyAddress.forApp] is false). Stream replies read each segment as usual, without buffering.
+ * - The HTTP proxy account password should be included when the proxy requests (and before building the tunnel); If the same request is ignored and rejected, no retry is given.
+ * - The SOCKS proxy account password can only be installed by one [java.net.Authenticator] throughout the entire process: [installSocksAuth].
+ *   Only respond to queries sent to the current SOCKS proxy (host and port match); nothing else is answered.
  */
 class NetProxy(private val source: () -> String) {
     private class Parsed(val raw: String, val address: ProxyAddress?)
@@ -45,7 +45,7 @@ class NetProxy(private val source: () -> String) {
     @Volatile private var parsed: Parsed? = null
     private val pools = CopyOnWriteArrayList<WeakReference<okhttp3.ConnectionPool>>()
 
-    /** This is the agent that ULTRON-PRO is going to walk with its own connection; is null if it is not set, written in the wrong or not applicable. */
+    /** At this moment, ULTRON-PRO's own connection is about to go through the agent; If not set, written incorrectly, or not applicable, it is null. */
     fun current(): ProxyAddress? {
         val raw = runCatching(source).getOrDefault("")
         parsed?.takeIf { it.raw == raw }?.let { return it.address }
@@ -54,7 +54,7 @@ class NetProxy(private val source: () -> String) {
         return address
     }
 
-    /** The proxy to connect to this host; the local machine and LAN address are directly connected (is null). */
+    /** Even the agent that this host is about to leave; Local and LAN addresses are directly connected (null). */
     fun proxyFor(host: String): ProxyAddress? = current()?.takeUnless { LocalHosts.bypassesProxy(host) }
 
     val selector: ProxySelector = Selector()
@@ -62,7 +62,7 @@ class NetProxy(private val source: () -> String) {
     val authenticator: OkAuthenticator = OkAuthenticator { route, response -> authenticate(route, response) }
 
     private fun authenticate(route: Route?, response: Response): Request? {
-        // The pass code was rejected: no more retrying, and the caller was given the "Agent's account number or password is wrong"
+        // Tried to bring the account password but was still refused: no retry, handed it over to the caller to report "the proxy account or password is incorrect"
         if (response.request.header(PROXY_AUTHORIZATION) != null) return null
         val proxy = current() ?: return null
         if (proxy.socks || !proxy.hasCredentials) return null
@@ -70,18 +70,18 @@ class NetProxy(private val source: () -> String) {
         return response.request.newBuilder().header(PROXY_AUTHORIZATION, Credentials.basic(proxy.user, proxy.password)).build()
     }
 
-    /** Press [builder] to build a client that uses the proxy settings here; its connection pool will clear idle connections when the settings are changed. */
+    /** Press [builder] to create a client that goes through the proxy settings here; Its connection pool will clear free connections when the settings are changed. */
     fun client(builder: OkHttpClient.Builder = OkHttpClient.Builder()): OkHttpClient =
         builder.proxySelector(selector).proxyAuthenticator(authenticator).build().also { pools += WeakReference(it.connectionPool) }
 
-    /** The settings have been changed: parse again, all idle connections are disconnected, and the next request will be connected according to the new settings (ongoing requests will still be completed). */
+    /** Settings changed: re-parsing, all idle connections disconnected, the next request was connected according to the new settings (ongoing requests continued as usual). */
     fun changed() {
         parsed = null
         pools.removeAll { it.get() == null }
         pools.forEach { it.get()?.evictAll() }
     }
 
-    /** SOCKS proxy account password: Only answer inquiries sent to the current SOCKS proxy. */
+    /** SOCKS agent account password: only answers queries sent to the current SOCKS agent. */
     val socksAuthenticator: JavaAuthenticator = object : JavaAuthenticator() {
         override fun getPasswordAuthentication(): PasswordAuthentication? =
             socksCredentials(requestingProtocol, requestingHost, requestingPort)
@@ -95,7 +95,7 @@ class NetProxy(private val source: () -> String) {
         return PasswordAuthentication(proxy.user, proxy.password.toCharArray())
     }
 
-    /** Install [socksAuthenticator] (one for the whole process); call it once when the App starts. */
+    /** Install [socksAuthenticator] (one for the entire process); Adjust once when the app starts. */
     fun installSocksAuth() = JavaAuthenticator.setDefault(socksAuthenticator)
 
     private inner class Selector : ProxySelector() {
@@ -112,22 +112,22 @@ class NetProxy(private val source: () -> String) {
     companion object {
         private const val PROXY_AUTHORIZATION = "Proxy-Authorization"
 
-        /** The one in the product: Connect [sharedSource] to the saved settings when the App starts. */
+        /** The one in the product: when the app starts, it connects [sharedSource] to the saved settings. */
         @Volatile var sharedSource: () -> String = { "" }
         val shared: NetProxy = NetProxy { sharedSource() }
 
-        /** The copy corresponding to the client created by [client]; other clients are null. */
+        /** The copy corresponding to the client created by [client]; Other clients are null. */
         fun of(http: OkHttpClient): NetProxy? = (http.proxySelector as? Selector)?.owner
 
-        /** Is this failure a problem with the proxy: [http] was disconnected from the proxy when connecting to [url], and the error was in the section of connecting to the proxy and passing the proxy. */
+        /** Is this failure a proxy issue? [http] Left the proxy when linking [[url], and the mistake lies in linking the proxy and passing the proxy section. */
         fun failure(http: OkHttpClient, url: HttpUrl, e: IOException): ProxyFailure? {
             of(http)?.proxyFor(url.host) ?: return null
             return classify(e)
         }
 
         /**
-         * Classification of network errors when using a proxy: The proxy rejected the account and password [ProxyFailure.AuthFailed]; unable to connect to the proxy (rejected connection, host not found, connection timeout),
-         * The proxy tunnel failed to be established, the SOCKS handshake was miscalculated [ProxyFailure.Unreachable]; problems such as interruption when reading the reply are not counted as proxy (null).
+         * Network error classification when using a proxy: the proxy rejects account and password calculations [[ProxyFailure.AuthFailed]; Unable to connect to the proxy (connection refused, host not found, connection timeout),
+         * Failed tunnel construction on behalf of the agent, SOCKS handshake error; Issues like interrupted replies when reading are not considered proxies (null).
          */
         fun classify(e: IOException): ProxyFailure? {
             val chain = generateSequence(e as Throwable) { it.cause }.take(6).toList()

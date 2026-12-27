@@ -10,7 +10,7 @@ class ProviderVoiceOffersTest {
     private fun provider(kind: ProviderConfig.Kind, baseUrl: String, id: String = "p1") =
         Provider(id = id, name = "Acct", kind = kind, baseUrl = baseUrl)
 
-    @Test fun `official openai account offers transcription, speech and realtime`() {
+    @Test fun `official openai account offers transcription speech and realtime`() {
         val offers = ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.OpenAiResponses, "https://api.openai.com/v1"))
         assertEquals(setOf(VoiceCapability.STT, VoiceCapability.TTS, VoiceCapability.REALTIME), offers.flatMap { it.capabilities }.toSet())
         assertTrue(offers.all { it.serviceId == "provider:p1" })

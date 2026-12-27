@@ -82,13 +82,13 @@ import com.wangzan101.ultronpro.settings.ui.models.pickSttModel
 
 /** Select an action on the page. */
 class SpeechPickActions(
-    /** "Calls are self-contained" or "no": effective on the spot and return. */
+    /** "Comes with your phone" or "No need": it will take effect on the spot and return. */
     val pick: (SpeechChoice) -> Unit = {},
-    /** Migrated directory model: only save references, no networking. */
+    /** Migrated directory model: only references are saved, no networking is required. */
     val pickRef: (VoiceModelRef) -> Unit = {},
     /** (Service provider id, model name): Try the transfer first, then select and return after it passes; both those clicked in the list and those filled in by hand go here. */
     val pickModel: (String, String) -> Unit = { _, _ -> },
-    /** Enter the setting page of bean bag streaming recognition. */
+    /** Enter the settings page of bean bag streaming recognition. */
     val openDoubao: () -> Unit = {},
     /** (API Key, App ID, Access Token, billing method): Encrypt the credentials and select them; not connected to the Internet. */
     val saveDoubao: (String, String, String, String) -> Unit = { _, _, _, _ -> },
@@ -96,14 +96,14 @@ class SpeechPickActions(
     val useDoubao: (String) -> Unit = {},
     val clearDoubao: () -> Unit = {},
     /** Enter the settings page of self-built Fun-ASR and Bailian. */
-    /** The project is based on a series of projects, including a series of projects, and a series of projects to promote the development of a new technology for the development of the Internet. */
+    /** Enter the settings page of "Qianwen Real-time Speech Recognition" (three tabs: self-built, Bailian Beijing, and Bailian Singapore). */
     val openFunAsr: () -> Unit = {},
-    /** Use the last one (self-built address, or a model of a certain area in Bailian), and select it on the spot. */
+    /** Use the same one as last time (a self-built address, or a model of a certain area in Bailian) and select it on the spot. */
     val useFunAsr: () -> Unit = {},
 )
 
 /**
- * Sets the › model › the voice-to-text: with a model state of your own, you can enter directly from elsewhere (e.g., "not yet able to enter the voice" in the input box).
+ * Settings › Model › Speech to Text: Bring a model status yourself, which can be entered directly from elsewhere (such as "Voice input not yet available" in the input box).
  * After selecting (the service provider model that comes with the phone, is not used, and passes the trial transfer), return to the page you entered.
  */
 @Composable
@@ -116,9 +116,9 @@ fun SpeechModelScreen(
     val settings = (context.applicationContext as? UltronProApp)?.speech
     val voiceModels = remember { VoiceModelEnvironment.get(context) }
     var doubaoConfigured by remember { mutableStateOf(settings?.hasDoubaoCredentials == true) }
-    // Setup page of bean bag folds on this page; return keys turn first
+    // The setting page of Doubao is stacked on this page; press the return key to close it first
     var doubaoOpen by remember { mutableStateOf(false) }
-    // Preserve content of three pages of "thousands of questions for real-time voice recognition"; reread after saving, deleting
+    // The saved content of the three tabs of "Qianwen Real-time Speech Recognition"; reread after saving or deleting
     fun funAsrSaved() = settings?.let { s ->
         FunAsrSaved(
             s.funAsrUrl, BailianRegion.entries.filter(s::hasBailianKey).toSet(),
@@ -130,7 +130,7 @@ fun SpeechModelScreen(
     var funAsrLast by remember { mutableStateOf(settings?.lastLive) }
     var funAsrOpen by remember { mutableStateOf(false) }
     var liveProbe by remember { mutableStateOf(LiveProbeUi()) }
-    // First go through the opening and ending once, and then save it; if it fails, leave the reason on the settings page.
+    // First, go through the opening and ending once, and then save if you pass; if you fail, leave the reason on the settings page.
     fun probeThen(protocol: com.wangzan101.ultronpro.voice.LiveAsrProtocol, url: String, headers: Map<String, String>, save: () -> Unit) {
         if (liveProbe.testing) return
         liveProbe = LiveProbeUi(testing = true)
@@ -165,7 +165,7 @@ fun SpeechModelScreen(
         pickRef = { vm.pickSttModel(it) },
         pickModel = { pid, model -> vm.pickSpeechModel(pid, model, onPicked = onBack) },
         openDoubao = { doubaoOpen = true },
-        // When you're done, go back to the voice-to-text page and see that it's chosen
+        // After saving, return to the speech-to-text page and see that it has been selected.
         saveDoubao = { key, appId, token, resource ->
             checkNotNull(settings).saveDoubao(DoubaoCredentials(key, appId, token), resource)
             doubaoConfigured = true
@@ -180,7 +180,7 @@ fun SpeechModelScreen(
             doubaoOpen = false
         },
         openFunAsr = { liveProbe = LiveProbeUi(); funAsrOpen = true },
-        // Follow the last one (self-built or refined in a specific area); cannot use the time settings
+        // Use the last one (self-built or a certain area of Bailian); the time setting page cannot be used
         useFunAsr = {
             when (val last = settings?.lastLive) {
                 is SpeechChoice.FunAsr -> { settings.saveFunAsr(last.url, last.language); vm.pickSpeech(settings.choice.value) }
@@ -225,7 +225,7 @@ fun SpeechModelScreen(
     }
 }
 
-/** The selection page is free, easy to test: the top note, "Cellphones are not needed", is shown below by the service provider. */
+/** The selection page without status is convenient for testing: the top paragraph states, "comes with the phone" and "does not need to be used", and the following is grouped by service provider for single selection. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SpeechModelContent(
@@ -235,8 +235,8 @@ fun SpeechModelContent(
     val c = UltronProTheme.colors
     val system = ui.systemSpeech
     val choice = ui.speech
-    // It's used without the old cell phone, so it's marked as "no"
-    // Do not mark the selection when not responding; rows can still click and remove the mark again
+    // When I didn’t select it, I had the phone that came with it and I was using it, so I marked it as selected even if I didn’t select it.
+    // When it is marked as unresponsive, it is not marked; the line can still be clicked. If you re-select it, clear the mark and try again.
     val systemSelected = system.usable && (choice == SpeechChoice.System || choice == SpeechChoice.Auto)
     Page(tr(R.string.role_speech), onBack) {
         PageIntro(tr(R.string.speech_hint))
@@ -270,7 +270,7 @@ fun SpeechModelContent(
             val p = g.provider
             val testing = ui.speechTesting == p.id
             GroupLabel(ModelsCopy.providerName(p))
-            // The hand-filled model is not in the list, and a line is marked to show which one is being used
+            // The model selected by hand is not in the list, and a line is added to mark it as selected, so that people can see which one is being used.
             val picked = (choice as? SpeechChoice.Provider)
                 ?.takeIf { it.providerId == p.id }?.model
             val rows = if (picked != null && picked !in g.models) g.models + picked else g.models
@@ -282,14 +282,14 @@ fun SpeechModelContent(
                         trailing = { CapabilityTag(tr(R.string.speech_tag_speech)) },
                     )
                 }
-                // Not in the list (incomplete list, or not given list)
+                // What is not in the list (the list is incomplete or this company does not provide a list) must be filled in by hand
                 Box(Modifier.testTag("speech-manual-${p.name}")) {
                     ManualModel(p, if (testing) ListState.Running else null, first = rows.isEmpty()) { actions.pickModel(p.id, it) }
                 }
             }
             when {
                 probe[p.id] != null -> {
-                    // The list is long off the screen, and it's lit like it's not working: it rolls out as it can see
+                    // The reason why the list is too long is that it falls outside the screen and there is no response when I click it: when it comes out, scroll until it is visible.
                     val why = probe.getValue(p.id)
                     val into = remember { BringIntoViewRequester() }
                     LaunchedEffect(why) { into.bringIntoView() }
@@ -303,8 +303,8 @@ fun SpeechModelContent(
 }
 
 /**
- * The group "Speaks While the Word" is: Bean Pack and "Show Your Voice" (Self-Construction Service, Beijing, Singapore, selected by page) are rows of each line.
- * No outdated point-line progressing settings page; set a later point circle with it (Fun-ASR following the previous one), and "set" to the right to modify or delete it.
+ * A group of "speech-and-transfer voice services": one line each for Doubao and "Qianwen Real-time Speech Recognition" (self-built service, Bailian Beijing, Bailian Singapore).
+ * If it is not set, click the settings page; after setting it, click the circle to use it (Fun-ASR uses the last one), and go to "Settings" on the right to change or delete it.
  * The credentials are stored separately from the chat service provider, the model is not listed, and there is no trial transfer.
  */
 @Composable
@@ -336,7 +336,7 @@ private fun planName(resource: String): Int =
     if (resource == DoubaoProtocol.CONCURRENT) R.string.speech_doubao_concurrent else R.string.speech_doubao_duration
 
 /**
- * Setting page of Doubao streaming recognition: fill in the credentials (API Key of the new version of the console, or App ID + Access Token of the old version), and select the billing method.
+ * The setting page of Doubao streaming recognition: fill in the credentials (API Key of the new version of the console, or App ID + Access Token of the old version), and select the billing method.
  * Save without connecting to the Internet; saved credentials will not be backfilled, and the input box will not enter a recoverable state. If you only change the billing method and do not refill the credentials, the existing credentials will be used.
  */
 @Composable

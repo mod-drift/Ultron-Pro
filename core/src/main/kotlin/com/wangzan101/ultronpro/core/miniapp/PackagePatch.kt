@@ -7,25 +7,25 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.nio.ByteBuffer
 
-/** Search and replace a file: [find] must appear exactly [expect] times (non-overlapping) in the current text, and replace them all with [replace]. */
+/** For a single lookup and replacement in a file: [find] must appear exactly [expect] times in the current text (not overlapping), and replace all of them with [replace]. */
 @Serializable
 data class FileEdit(val find: String, val replace: String, val expect: Int = 1)
 
-/** For changes to a file, choose one of three: [content] replace the entire file (if there is no file, create a new one), [edits] search and replace in order, [delete] delete. */
+/** For changes to a file, choose one of three: [content] Replace the entire file (create a new one if none exist), [[edits] Find and replace in order, and [delete] Delete. */
 @Serializable
 data class FileChange(val path: String, val content: String? = null, val edits: List<FileEdit> = emptyList(), val delete: Boolean = false)
 
 /**
- * ULTRON-PRO Incremental patches when iterating small apps: manifests use the add / replace / remove / move subset of JSON Patch (RFC 6902),
- * Files are replaced with find. They are all applied in order on the gradually modified content. If any part fails, the entire system will fail and no partial result will be given;
- * The failure message is in English, indicating the op number or the edit number of which file. Whether the path is safe is not checked here, leave it to [MiniAppStore.commit].
+ * Incremental patches when iterating ULTRON-PRO small applications: listing the add/replace/remove /move subset of JSON Patch (RFC 6902),
+ * Replace files with lookup. All are applied sequentially to the content gradually corrected, failing every single failure, with no half-time result;
+ * The failure message is in English, indicating which op or which file edit it is. Whether the path is safe is not checked here; leave it to [MiniAppStore.commit].
  */
 object PackagePatch {
     private val INDEX = Regex("0|[1-9][0-9]*")
 
     /**
-     * Apply [ops] to [base] in turn. The move between `/tables/<t>/columns/<c>` in the same table is recorded as [Rename],
-     * Migration relies on it to change column names instead of deleting and adding them; the same column has been renamed several times to form one, and changing it back to its original name means that it has not been changed.
+     * Apply [ops] sequentially to [base]. The move between `/tables/<t>/columns/<c>` in the same table is written as [Rename],
+     * Migration relies on it to rename the list, not delete and add again; If you rename the same column several times in a row to make one, reverting to the original name is equivalent to not changing at all.
      */
     fun manifest(base: JsonObject, ops: JsonArray): Result<Pair<JsonObject, List<Rename>>> {
         var doc: JsonElement = base
@@ -37,14 +37,14 @@ object PackagePatch {
                 return Result.failure(IllegalArgumentException("ops[$i]: ${e.message}"))
             }
         }
-        // The path is not root, so it must be the object
+        // The path cannot be a root, so the result must still be an object
         val out = doc as JsonObject
-        // Only old and new lists: the new additions do not change names
+        // Only keep the columns that exist in the old list and still exist in the new list: the newly added column renamed this time does not count as a renaming
         val kept = renames.filter { it.from in columnsOf(base, it.table) && it.to in columnsOf(out, it.table) }
         return Result.success(out to kept)
     }
 
-    /** Apply [changes] to [base] (path → file content) in sequence, and return the entire set of changed files. */
+    /** Apply [changes] sequentially to [base] (path → file content), returning the entire set of modified files. */
     fun files(base: Map<String, ByteArray>, changes: List<FileChange>): Result<Map<String, ByteArray>> {
         val out = LinkedHashMap(base)
         for (c in changes) {
@@ -84,7 +84,7 @@ object PackagePatch {
                 at("path") { edit(doc, path, 0) { node, key -> put(node, key, value, append = false) } }
             }
             "remove" -> {
-                // The deleted column (or the table where it is) is no longer the place of name change
+                // Deleted columns (or tables they are located in) are no longer considered renames
                 renames.removeAll { under(columnPath(it.table, it.to), path) }
                 at("path") { edit(doc, path, 0, ::drop) }
             }
@@ -105,7 +105,7 @@ object PackagePatch {
         }
     }
 
-    /** Remember a name change; [from] If it is a column that has been renamed this time, connect it to the original column. */
+    /** Record a name change; [from] If the column has already been renamed this time, connect it to the original line. */
     private fun rename(renames: MutableList<Rename>, table: String, from: String, to: String) {
         val prior = renames.indexOfFirst { it.table == table && it.to == from }
         if (prior < 0) {
@@ -116,7 +116,7 @@ object PackagePatch {
         if (origin != to) renames.add(prior, Rename(table, origin, to))
     }
 
-    /** Go along [tokens] to the [depth] layer, and give the last level to [leaf] for modification; if a level does not exist, throw out the path up to that level. */
+    /** Walk along [tokens] to the [depth] level, and hand over the last level to [leaf] for modification; If any level does not exist, throw a path up to that level. */
     private fun edit(node: JsonElement, tokens: List<String>, depth: Int, leaf: (JsonElement, String) -> JsonElement?): JsonElement {
         val key = tokens[depth]
         if (depth == tokens.lastIndex) return leaf(node, key) ?: throw Missing(tokens)
@@ -137,7 +137,7 @@ object PackagePatch {
         else -> null
     }
 
-    /** add ([append]) directly overwrites the existing key on the object, inserts it at that position in the array, and `-` is connected to the end; replace requires that item already exists. */
+    /** add([[append]) directly overrides the existing key on the object, inserting it at that position in the array, and [[0]]] is appended at the end; replace requires which item already exists. */
     private fun put(node: JsonElement, key: String, value: JsonElement, append: Boolean): JsonElement? = when (node) {
         is JsonObject -> if (append || key in node) JsonObject(node + (key to value)) else null
         is JsonArray -> {
@@ -153,10 +153,10 @@ object PackagePatch {
         else -> null
     }
 
-    /** Array subscript: decimal without leading zeros, and not exceeding [max]. */
+    /** Array index: decimal without leading zeros, and not exceeding [max]. */
     private fun index(token: String, max: Int): Int? = token.takeIf { INDEX.matches(it) }?.toIntOrNull()?.takeIf { it <= max }
 
-    /** JSON Pointer (RFC 6901): Must start with / (the entire document is not allowed to be modified), `~1` → `/`, `~0` → `~`. */
+    /** JSON Pointer (RFC 6901): Must start with / (do not modify the entire document), `~1` → `/`, [`~0` → `~`. */
     private fun pointer(text: String): List<String> {
         if (!text.startsWith("/")) fail("bad path ${JsonPrimitive(text)}")
         return text.substring(1).split("/").map { it.replace("~1", "/").replace("~0", "~") }
@@ -164,13 +164,13 @@ object PackagePatch {
 
     private fun encode(tokens: List<String>) = tokens.joinToString("") { "/" + it.replace("~", "~0").replace("/", "~1") }
 
-    /** `/tables/<t>/columns/<c>` → (t, c); other paths are null. */
+    /** `/tables/<t>/columns/<c>` → (t, c)； Other paths are null. */
     private fun columnOf(tokens: List<String>): Pair<String, String>? =
         if (tokens.size == 4 && tokens[0] == "tables" && tokens[2] == "columns") tokens[1] to tokens[3] else null
 
     private fun columnPath(table: String, column: String) = listOf("tables", table, "columns", column)
 
-    /** [tokens] is [prefix] itself or underneath it. */
+    /** [tokens] is [prefix] itself or beneath it. */
     private fun under(tokens: List<String>, prefix: List<String>) = tokens.size >= prefix.size && tokens.subList(0, prefix.size) == prefix
 
     private fun columnsOf(doc: JsonObject, table: String): Set<String> =
@@ -181,7 +181,7 @@ object PackagePatch {
     private inline fun <T> at(label: String, block: () -> T): T =
         try { block() } catch (e: Missing) { fail("$label ${encode(e.at)} not found") }
 
-    /** Strictly decode according to UTF-8, return null for bad bytes (no binary file search and replacement). */
+    /** Strictly decode according to UTF-8, and bad bytes return null (do not use binary files for lookup or substitution). */
     private fun utf8(bytes: ByteArray): String? = runCatching { Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString() }.getOrNull()
 
     private fun occurrences(text: String, find: String): Int {
@@ -200,6 +200,6 @@ object PackagePatch {
 
     private class Failure(message: String) : Exception(message, null, false, false)
 
-    /** Path [at] does not exist at this level. */
+    /** The path [at] level does not exist. */
     private class Missing(val at: List<String>) : Exception(null, null, false, false)
 }

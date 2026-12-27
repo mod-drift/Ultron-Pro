@@ -45,9 +45,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The self-recovered self-help of the built-in assistant and the ability to run. shell Command used [runner](Connected by Assistant or Matched;I don't have either.);
- * Capabilities and boot results are recorded in [settings]; [control] is the built-in assistant itself. Create a copy by [com.wangzan101.ultronpro.cap.phone.PhoneServices],
- * Start watching the connection by [start] when the App starts.
+ * Built-in assistant for automatic recovery and several other functions. To run the shell command, use [runner] (via assistant or a paired connection; If neither is available, it is not given);
+ * Ability and startup results are recorded at [settings]; [control] is the built-in assistant itself. Create one from [com.wangzan101.ultronpro.cap.phone.PhoneServices],
+ * When the app starts, [start] starts watching the connection.
  */
 class BuiltinShellRecovery(
     context: Context,
@@ -61,13 +61,13 @@ class BuiltinShellRecovery(
     private var started = false
 
     val permissions: RecoveryPermissions by lazy {
-        // The assistant is running (however) or twinning, and the order is the way
+        // Once the assistant is running (no matter how it was started) or paired, the command has a path
         RecoveryPermissions({ runner.takeIf { control.status.value == BuiltinShellStatus.Running || control.paired } }, settings, app.packageName)
     }
 
     /**
-     * The accessibility service does not automatically turn it on at runtime; the result ([AccessibilityRepair.last]) says something to the settings page.
-     * App has its own authorization to change the system settings ( "reactivate automatically") and does not have to wait for helpers; no helper.
+     * Accessibility services do not automatically turn on while running; The result ([AccessibilityRepair.last]) says a word to the settings page.
+     * If the app itself has permission to modify system settings (the "automatic recovery after restart" option), just write directly without waiting for the assistant; No assistant for the Talent Bureau.
      */
     val accessibilityRepair = AccessibilityRepair(
         restart = { gap -> if (canWriteSecure()) restartDirectly(gap) else permissions.restartAccessibility(gap) },
@@ -79,7 +79,7 @@ class BuiltinShellRecovery(
     private fun canWriteSecure() =
         app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    /** The same steps as [RecoveryPermissions.restartAccessibility], except that the app writes the system settings by itself: if it is not available, add it, if it is not bound, remove it and add it back. */
+    /** The same steps as [RecoveryPermissions.restartAccessibility], but the app writes the system settings itself: if not, add it; if it exists but it is not bound, remove it and add it back. */
     private suspend fun restartDirectly(gapMs: Long): PermissionResult = withContext(Dispatchers.IO) {
         val cr = app.contentResolver
         val me = PermissionCommands.accessibilityService(app.packageName)
@@ -94,7 +94,7 @@ class BuiltinShellRecovery(
                 write(AccessibilityList.without(current, me))
                 withContext(NonCancellable) {
                     delay(gapMs)
-                    // Write back the original list (with the total switch) when adding failed to prevent ULTRON-PRO from disappearing from the list; this time, you still report the failure by adding the back
+                    // If re-add fails, write back the original list (including the master switch) to prevent ULTRON-PRO from disappearing from the list; This time, the report was again restored as a failure
                     try {
                         write(AccessibilityList.with(read(), me))
                     } catch (e: Exception) {
@@ -114,9 +114,9 @@ class BuiltinShellRecovery(
     }
 
     /**
-     * Every time the assistant is running (just after pairing, restarting after being disconnected, already paired when the app is started, automatically restoring the connection after booting), it will be turned on by default.
-     * Users do not turn off the pieces. These roads end up in the same state, so they look here and not be split.
-     * Also watch the accessibility service: automatically open it when it is not running and there is a way to write system settings (the App itself has authorization or the assistant is running).
+     * Every time the assistant becomes running (just paired, restarts after disconnection, the app was paired when launched, or automatically reconnects on startup), I turn on the default,
+     * Fill in the items that users haven't closed or activated yet. These paths all end up in the same state, so I'll only look at them here and not adjust them separately.
+     * At the same time, look at accessibility services: when not running, and you can write system settings (such as the app itself authorized or the assistant running), it automatically opens it.
      */
     @Synchronized
     fun start() {
@@ -124,7 +124,7 @@ class BuiltinShellRecovery(
         started = true
         scope.launch { permissions.applyWhenRunning(control.status) }
         val service = accessibility
-        // Take a look at the start: the system removes the service from the list after being forced to stop, or delays in binding it; write down the diagnosis information
+        // A quick look at startup: after being forcibly stopped, the system will remove the service from the list, or it may remain in the list but remain unbound for a long time; Record it and provide diagnostic information
         val initial = service.value
         val seen = settings.accessibilitySeen
         scope.launch {
@@ -138,8 +138,8 @@ class BuiltinShellRecovery(
     }
 
     /**
-     * Whether the user has unlocked it after booting ([UserManager.isUserUnlocked]): If it is not unlocked, the accessibility service cannot be bound, and the automatic repair will not work;
-     * When receiving [Intent.ACTION_USER_UNLOCKED], read it again and let it be automatically repaired and then judged. One copy of the entire process.
+     * After booting, has the user unlocked it ([UserManager.isUserUnlocked]): Without unlocking, accessibility services cannot be linked to begin with, so auto-repair is temporarily unused;
+     * Reread once upon receiving [Intent.ACTION_USER_UNLOCKED] to allow automatic repair before judgment. The entire process is one copy.
      */
     private val userUnlocked: StateFlow<Boolean> by lazy {
         fun read() = runCatching { app.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull() != false
@@ -150,12 +150,12 @@ class BuiltinShellRecovery(
             val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             else app.registerReceiver(receiver, filter)
-            trySend(read()) // Changes before and after registration
+            trySend(read()) // Changes between before and after registration
             awaitClose { runCatching { app.unregisterReceiver(receiver) } }
         }.stateIn(scope, SharingStarted.Eagerly, read())
     }
 
-    /** Whether there is ULTRON-PRO in the system list (following the change of system settings) and whether the service instance is connected (following the connection and disconnection). One copy of the entire process. */
+    /** Check if ULTRON-PRO (which changes with system settings) and service instances are connected (connected and disconnected with the system list). The entire process is one copy. */
     val accessibility: StateFlow<A11yObservation> by lazy { serviceObservations() }
 
     private fun serviceObservations(): StateFlow<A11yObservation> {
@@ -174,10 +174,10 @@ class BuiltinShellRecovery(
             .stateIn(scope, SharingStarted.Eagerly, A11yObservation(enabled(), ScreenAccessibility.instance.value != null))
     }
 
-    /** Reopen wireless debugging and re-starting assistants when they turn on the machine and recommence it with the active "Auto-Renewal"; return to null when no action is required. */
+    /** After powering on, click the "Restart Recovery After Reboot" option to restart wireless debugging and restart the assistant; Returns null when no manual action is needed. */
     suspend fun restoreAfterBoot(): RestoreOutcome? {
-        // No match for a match (aides from a computer started with a USB): ULTRON-PRO can't start up on its own, can't debug the wireless;
-        // Start with root or Shizuku when ready, and do not debug the wireless
+        // Never paired (the assistant is connected via USB): ULTRON-PRO can't start the assistant on its own, so I don't do wireless debugging;
+        // When starting with root or when Shizuku is ready, do not perform wireless debugging
         if (!control.paired || control.rootStart || control.shizukuStart) return null
         val holds = app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         when (BootRestore.gate(Build.VERSION.SDK_INT, settings.consent.value, holds)) {
@@ -186,7 +186,7 @@ class BuiltinShellRecovery(
             BootRestore.Gate.Act -> Unit
         }
         val cr = app.contentResolver
-        // Capability test: Write rejected (with exception of / returning to false) or write back not 1, when the cell phone is not supported
+        // Capability check: If write is denied (throws exception/returns false) or writes but returns a read that is not 1, the phone is considered unsupported
         val written = DeveloperSettings.turnOnWirelessDebugging(cr) && DeveloperSettings.wirelessDebugging(cr)
         if (!written) return RestoreOutcome.SettingUnavailable.also(settings::recordRestore)
 
@@ -195,7 +195,7 @@ class BuiltinShellRecovery(
                 inputs = {
                     RecoveryInputs(
                         paired = control.paired,
-                        // When not on trusted Wi-Fi, the system will turn the switch back: reread each round, turn it back and stop
+                        // When not on a trusted Wi-Fi, the system flips the switch back: reload each cycle, and stops when it is turned back
                         wirelessDebugging = DeveloperSettings.wirelessDebugging(cr),
                         status = control.status.value,
                     )
@@ -208,7 +208,7 @@ class BuiltinShellRecovery(
     }
 
     private companion object {
-        /** About one minute after boot broadcast goAsync; leave a margin. */
+        /** About one minute after booting up goAsync broadcast; leaving some surplus in place. */
         const val BOOT_BUDGET_MS = 50_000L
     }
 }

@@ -10,7 +10,7 @@ import com.wangzan101.ultronpro.core.tool.*
 import com.wangzan101.ultronpro.core.trigger.normalizedCallNumber
 import kotlinx.serialization.json.*
 
-/** [ownerConversationId] is the conversation in which this operation is running: the outgoing call belongs to this task, and the front desk on the phone can see its status. */
+/** [ownerConversationId] is the conversation where this run is located: outgoing calls belong to this task, and the front desk on the phone can see its status. */
 internal class PhoneCallsCapability(
     val port: PhoneCallPort,
     val ownerConversationId: String? = null,
@@ -39,8 +39,8 @@ internal class PhoneCallsCapability(
         private const val MAX_TEMPLATE_LABEL = 40
 
         /**
-         * The call template saved by the user; this paragraph will not appear when there is none. When the user names a certain template, the model starts from the template task and changes it according to what the user said this time.
-         * Fill in task.goal. If the template has a category, fill in task.scene. The number will only be recognized by the one spoken by the user this time, or pre-stored in the template named by the user; dialing requires user confirmation as usual.
+         * Call templates saved by users; Not a single one of them failed to appear in this segment. When a user calls on a template, the model starts from the template task and modifies according to the user's instructions,
+         * Enter task.goal, and if the template has a category, enter task.scene. Numbers are only recognized as those the user says this time or saved in the template for the user's roll call; Dialing as usual requires user confirmation.
          */
         internal fun templatesSection(templates: List<PhoneCallTemplate>): String? {
             val list = templates.filter { it.name.isNotBlank() && it.task.isNotBlank() }.take(MAX_TEMPLATES)
@@ -82,7 +82,7 @@ private class CallAgentTool(
     override val offScreen = true
     override val risk = if (action == "state") Risk.Read else Risk.Write
     override val logged = action != "state"
-    override val label = when (action) { "state" -> "Call Status"; "dial" -> "Call"; "answer" -> "AI answer"; "hangup" -> "Hang up the phone"; else -> "Hand-over" }
+    override val label = when (action) { "state" -> "Call status"; "dial" -> "Make a call"; "answer" -> "AI answers"; "hangup" -> "Hang up the phone"; else -> "Manual takeover" }
     override val def = ToolDef("phone_call_$action", Prompts.tool("phone_call_$action"),
         when (action) {
             "dial" -> mapOf("number" to str("Explicitly requested telephone number. No emergency, USSD or MMI codes."),
@@ -104,23 +104,23 @@ private class CallAgentTool(
             when (action) {
                 "dial" -> {
                     val (number, simId, task) = dialArgs(a)
-                    // Users agreed in advance to this number in the plan: down to direct external movements without questioning; clearance records leave marks (both external movements)
+                    // Users have pre-agreed to this number in the plan: lower it to an external action and dial directly, no longer asking for it one by one; Approval records still leave traces (all external actions are recorded)
                     if (preauthorizedCallNumber != null && samePhoneNumber(number, preauthorizedCallNumber)) {
                         return ApprovalRisk(ActionRisk.External)
                     }
-                    // To Number ("All are allowed in this mission" ) by object, assigned to another number, as usual, SIM, write in
+                    // The target is a number ('Allowed within this task' is categorized by target and calls to other numbers as usual), and the SIM is written into the content
                     val content = buildString {
-                        append(label).append(' ').append(number).append("（SIM ").append(simId ?: "Auto select when only one is available").append('）')
+                        append(label).append(' ').append(number).append("（SIM ").append(simId ?: "Automatically selected when only one card is available").append('\uff09')
                         if (task != null) {
-                            append("\n's objective is:").append(task.goal)
-                            if (task.constraints.isNotEmpty()) append("\n This Border:").append(task.constraints)
-                            task.questions.forEachIndexed { index, question -> append("\n must ask ").append(index + 1).append("：").append(question) }
-                            if (task.context.isNotEmpty()) append("\n background:").append(task.context)
+                            append("\nThis Objective:").append(task.goal)
+                            if (task.constraints.isNotEmpty()) append("\nCurrent boundary:").append(task.constraints)
+                            task.questions.forEachIndexed { index, question -> append("\n Must ask ").append(index + 1).append("：").append(question) }
+                            if (task.context.isNotEmpty()) append("\nThis time's background:").append(task.context)
                         }
                     }
                     ConfirmationRequest(IrrevAction.other, number, content, null, capability)
                 }
-                // Answer, hang up and do no questions (check in the approval records); only the allocation is made for first inquiries
+                // Answering and hanging up are done as required (recorded in the approval record); Only when dialing out must you ask first
                 "answer", "hangup" -> return ApprovalRisk(ActionRisk.Irreversible)
                 else -> null
             }
@@ -145,7 +145,7 @@ private class CallAgentTool(
 
     private fun dialArgs(a: Args) = Triple(a.str("number", min = 3, max = 32)!!, a.str("simId", max = 200), parsePhoneCallTask(a.o[CALL_TASK_FIELD]))
     private fun callId(a: Args) = a.str(CALL_ID_FIELD, max = MAX_CALL_ID_LENGTH)!!
-    /** Only one number is recognized for pre-authorization: only if the two specifications are written exactly the same, and no fuzzy matching is based on the last number (other numbers with the same last number still need to be confirmed). */
+    /** Pre-authorization recognizes only one number: only if both sides have exactly the same standard writing method, and do not use the final digit for fuzzy matching (other numbers with the same ending must still be confirmed as usual). */
     private fun samePhoneNumber(a: String, b: String): Boolean {
         val na = normalizedCallNumber(a) ?: return false
         return na == normalizedCallNumber(b)

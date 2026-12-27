@@ -15,28 +15,28 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * Once. web_read_page What do you want?:[url] Yes null Read Current Tab,I've been given to read it in the temporary backstage label.;[unfold] The list block that was closed for real is also given in full.
- * (Sub-paragraph offset Press the same type. unfold Fine.)。
+ * What is needed for a single web_read_page: [url] reads the current tag for null, which is read in the temporary background tag; [unfold] When true, the stored list blocks are also given in full
+ * (The offset of a segment counts as the same unfold).
  */
 data class PageRead(
     val maxChars: Int,
     val offset: Int,
     val unfold: Boolean = false,
     val url: String? = null,
-    /** Roll it before you start the lazy load.、Wait for the text to stabilize.;at the time of verification false,Read-only Pages。 */
+    /** Scroll once before reading to trigger lazy loading, waiting for the main text to stabilize; False during verification and forensic collection, read-only without moving the page. */
     val lazy: Boolean = true,
 )
 
-/** Text read in the segment:[text] It's this part.,[nextOffset] It's the beginning of the next paragraph.,Read as null。 */
+/** The main text read in segments: [text] is this paragraph, [nextOffset] is the starting point of the next paragraph, and after reading, it is null. */
 data class PageSegment(val text: String, val nextOffset: Int?) {
-    /** There's a word after this.。 */
+    /** There are more words after this passage. */
     val truncated: Boolean get() = nextOffset != null
 }
 
 /**
- * The second part of the whole page.:From [PageRead.offset] Rise、Up to [PageRead.maxChars] individual UTF-16 Units。
- * And then the point falls between the agents.,The whole thing. emoji Leave the next one.——Or this part ends in half a character.、The next one starts with the other half.,It's both in a mess.,
- * And... nextOffset It's right in the middle.,None of them read it.。
+ * The paragraph you want this time in the main text of the entire page: starting from [PageRead.offset] and up to [PageRead.maxChars] UTF-16 units.
+ * When the cut point falls between a pair of proxies, it moves back one space, leaving the entire emoji for the next paragraph—otherwise, this segment ends with half a character and the next starts from the other half, and both paragraphs are garbled.
+ * and nextOffset is right in the middle; no segment can read the complete one.
  */
 fun PageRead.segment(text: String): PageSegment {
     val start = offset.coerceIn(0, text.length)
@@ -44,15 +44,15 @@ fun PageRead.segment(text: String): PageSegment {
     return PageSegment(text.substring(start, end), end.takeIf { it < text.length })
 }
 
-/** How about this page?:Is the text enough?、Do you want to log in first?、It's not rejected.、Is it mainly in the diagram?。[wire] It's a model.。 */
+/** How does this page read: Is the main text sufficient? Should I log in first? If it was rejected? Is the content mainly in the images? [wire] is the way to write for the model. */
 enum class ReadVerdict(val wire: String) {
     OK("ok"), THIN("thin"), NEEDS_SIGN_IN("needs_sign_in"), REFUSED("refused"), IMAGE_TEXT("image_text"),
 }
 
 /**
- * Mass signal for page reading:[chars] is the full page full text number(This time, as it was.),[textDensity] It's the proportion of text that's not linked.,
- * [cause] A brief statement of the basis of the decision;[published]/[updated] It's the time when the page itself says it.;[dialogs] It's an open dialogue.(Put it at the top of the text.),
- * [folded] It's a list of groups that are collected in one line.。
+ * Reading quality signal: [chars] is the total number of characters on the entire page (according to this folding method), [textDensity] is the proportion of non-link text in the main text,
+ * [cause] is a brief explanation of the basis for determination; [published]/[[updated] is the time declared by the page itself; [dialogs] is the number of open dialog boxes (placed at the very beginning of the main text),
+ * [folded] is the number of list blocks that are collapsed into a single row.
  */
 data class ReadQuality(
     val chars: Int,
@@ -66,54 +66,54 @@ data class ReadQuality(
 )
 
 /**
- * Read result of page script as a whole(page.js It's... digest)Here.:Decide which list blocks close、Spell the text.、Quality of determination、Select the time of the statement。
- * Page scripts are collected only by structure(The landmark role、Link ratio、Duplicate substructure、The location of the picture),The judgment is here.,Not by website。
- * This is the threshold for page scripts to select candidates for the block.([scriptOptions]),There's only one on both sides.。
+ * The full-page read result of the page script (page.js's digest) is here: decide which list blocks to fold, spell the main text, determine quality, and pick out the time for declarations.
+ * Page scripts are collected only by structure (landmark roles, link proportion, repeated substructures, image locations), and judgments are all here, not by website.
+ * The threshold for selecting candidate blocks in page scripts is also provided from here ([scriptOptions]), with only one copy on each side.
  */
 object PageDigest {
-    /** The text is shorter than it counts. thin。 */
+    /** The main text is shorter than it is considered thin. */
     const val THIN_CHARS = 200
-    /** Candidate Blocks:At least there's so many links.,The link text is at least that much.(Page script selects its candidate,We'll figure it out here.)。 */
+    /** Candidate block: at least this many links, with the link text accounting for at least this much (page scripts select candidates based on them, further detailed analysis here). */
     const val CANDIDATE_MIN_LINKS = 5
     const val CANDIDATE_LINK_SHARE = 0.5
-    /** Link text as a proportion of a piece of text here,It's a list of links.(Recommendations、Contents)。 */
+    /** The proportion of link text in a block of text up to this point is a list of links (recommendations, table of contents). */
     const val LINK_LIST_SHARE = 0.7
-    /** Sub-elements repeat the same structure(Card List)Time,The link ratio is enough.。 */
+    /** When child elements repeat the same structure (card list), the link proportion is sufficient here. */
     const val REPEATED_LINK_SHARE = 0.5
     const val MIN_REPEAT = 5
-    /** Landmarks(Navigation、Footer、Sidebar)At least that's how the link is.;Sidebar with Main Text、Read it from the footer.。 */
+    /** Landmark blocks (navigation, footer, sidebar) take up at least this many links before being removed; Sidebars and footers dominated by text. */
     const val LANDMARK_LINK_SHARE = 0.3
-    /** A list block is here in proportion to text other than the landmark,It's the text itself.(Contents Page、Search Result Page),Don't close it.。 */
+    /** A list block occupies a proportion of text other than landmarks; it is the main text itself (table of contents page, search results page) and does not collapse. */
     const val DOMINANT_SHARE = 0.4
-    /** You have to leave at least that much text behind.;If you don't, you can put it back from the biggest piece.。 */
+    /** After putting it away, at least this much text should be left behind; If it's not enough, start from the largest piece. */
     const val MIN_LEFT_SHARE = 0.1
-    /** Picture、The canvas covers the page start ratio here.,And the word is less.,Fine. image_text。 */
+    /** The proportion of images and canvas covering the beginning of the page ends here, and the text is few, which is image_text. */
     const val PICTURE_SHARE = 0.5
     const val PICTURE_MAX_CHARS = THIN_CHARS * 4
-    /** Less than this one.(CSS Pixels)The map doesn't count.:Icon、Head、Separator。 */
+    /** Images smaller than this side length (CSS pixels) do not count: icons, avatars, and separators. */
     const val MIN_PICTURE_PX = 48
-    /** Login Box(The one where the password box is.)..and the text is here as a proportion of the text.,This is the login page.。 */
+    /** The proportion of the text in the login box (the part where the password box is located) occupies the entire page. This page is the login page. */
     const val SIGN_IN_BOX_SHARE = 0.5
     private const val COVER_GRID = 64
     private const val PREVIEW_ITEMS = 6
     private const val PREVIEW_CHARS = 120
     private val LANDMARKS = setOf("navigation", "footer", "complementary")
 
-    /** Login Box、Title、These words appear in the dialogue box,And there's a password box.,We're gonna have to log in first.。We're gonna take the blanks off the match.、Case-neutral。 */
-    private val SIGN_IN_WORDS = listOf("Login", "Login", "Land.", "signin", "login", "logon", "Account", "Account number", "Password", "password")
+    /** If these words appear in the login box, title, or dialog box, and there is a password box, it means you need to log in first. Remove spaces and case insensitivity during comparison. */
+    private val SIGN_IN_WORDS = listOf("Log in", "Log in", "Landing", "signin", "login", "logon", "Account", "Account", "Password", "password")
 
-    /** Page Script digest Parameters for the(Candidature Block Threshold)。 */
+    /** Parameters of the page script digest (candidate block threshold). */
     val scriptOptions: String get() = """{"minLinks":$CANDIDATE_MIN_LINKS,"linkShare":$CANDIDATE_LINK_SHARE}"""
 
-    /** A link.:[group] It's the list block.(Not in the block. -1)。 */
+    /** A link: [group] is the list block it is located in (-1 if not in the block). */
     data class Link(val text: String, val url: String, val group: Int)
 
-    /** Text:One Line of Text,or a list block that can be closed。 */
+    /** A section of the main text: a line of text, or a collapseable list block. */
     sealed interface Part {
         data class Line(val text: String) : Part
         /**
-         * [kind] Yes navigation/footer/complementary(By the landmark)or links(List of recognized percentages by link);[lines] It's a piece of text.,
-         * [chars]/[linkChars] is the number of words in the block for all text and links,[repeat] It's the same number of sub-elements.,[links] It's the number of links in the block.。
+         * [kind] is navigation/footer/complementary (by landmark) or links (a list recognized by link proportion); [lines] is the text inside the block,
+         * [chars]/[[linkChars] is the total number of characters and link text in the block, [repeat] is the number of child elements of the same structure, and [links] is the number of links in the block.
          */
         data class Group(
             val kind: String, val label: String, val lines: List<String>,
@@ -124,26 +124,26 @@ object PageDigest {
         }
     }
 
-    /** Position of a chart on the page(Document Coordinates,CSS Pixels)。 */
+    /** The position of a diagram on the page (document coordinates, CSS pixels). */
     data class Box(val x: Int, val y: Int, val w: Int, val h: Int)
 
-    /** Page Signs for Determination(Both from Page Scripts)。 */
+    /** Page signs used for determination (all from page scripts). */
     data class Signals(
         val passwordFields: Int = 0,
-        /** Login Box(Password Box Up、The largest piece without the text.,Stop when you meet a form or dialogue box)Proportion of text in your own language to the entire page。 */
+        /** The login box (the largest part excluding the main text above the password box, stops when encountering forms or dialog boxes) accounts for the proportion of your text on the entire page. */
         val signInBoxShare: Double = 0.0,
-        /** Find the entry.:Text for login box、Page Title、dialogue box at the beginning。 */
+        /** Where to find the login word: the login box text, page title, and the beginning of the dialog box. */
         val signInText: List<String> = emptyList(),
-        /** Visible Text(Title、h1–h3、dialogue box at the beginning),For intercepting and determining.。 */
+        /** Text in prominent places (title, h1–h3, beginning of the dialog box) is used for interception determination. */
         val prominent: List<String> = emptyList(),
-        /** Area at the beginning of the page(Kwang, High)And the pictures inside.、Painter、Video。 */
+        /** The area at the beginning of the page (width, height) and the images, canvas, and videos inside. */
         val regionW: Int = 0,
         val regionH: Int = 0,
         val pictures: List<Box> = emptyList(),
         val frames: List<String> = emptyList(),
         val textChars: Int = 0,
         val linkChars: Int = 0,
-        /** Page Declaration Time:(Source, Original value [v]),Sources as follows: ld:datePublished、meta:article:published_time、itemprop:dateModified、time。 */
+        /** Time declared on the page: (source, original value), sources such as ld:datePublished, meta:article:published_time, itemprop:dateModified, time. */
         val dates: List<Pair<String, String>> = emptyList(),
     )
 
@@ -157,10 +157,10 @@ object PageDigest {
         val signals: Signals,
     )
 
-    /** Well, you know, you put it together.;[folded] It's a few bucks this time.。 */
+    /** The result of a well-assembled piece; [folded] This time, a few pieces were put away. */
     data class Rendered(val text: String, val links: List<Pair<String, String>>, val folded: Int)
 
-    // ---------- Parsing ----------
+    // ---------- Analysis----------
 
     fun parse(o: JsonObject): Digest {
         fun str(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
@@ -214,12 +214,12 @@ object PageDigest {
         )
     }
 
-    // ---------- Put it away. ----------
+    // ---------- Collapse ----------
 
     /**
-     * Which pieces are to be put away?(Press the block in [Digest.parts] Serial number in,Just a few pieces.)。If you have enough links to the plot, you can take it.;Link list is much more connected.,
-     * And not the big word outside the landmark.(That's the text itself.);The largest block is the link list、More than anything else, it's the text.,No, I'm not.;
-     * I can't get the rest of the text. [MIN_LEFT_SHARE] Put it back from the largest block.。
+     * Which blocks are to be stored (count by the block number in [Digest.parts]). Land block links are accepted as long as they are numerous; The link list takes up more of the link list,
+     * And it must not occupy the majority of text outside of landmarks (that is the main text itself); If the largest block is a list of links and contains more text than the block itself, it is the main text and is not accepted;
+     * Return from the largest block when the remaining text is less than [MIN_LEFT_SHARE].
      */
     fun foldSet(parts: List<Part>): Set<Int> {
         val groups = parts.filterIsInstance<Part.Group>()
@@ -234,7 +234,7 @@ object PageDigest {
             val wanted = if (g.landmark) g.linkShare >= LANDMARK_LINK_SHARE
             else (g.linkShare >= LINK_LIST_SHARE || (g.repeat >= MIN_REPEAT && g.linkShare >= REPEATED_LINK_SHARE)) &&
                 g.size() < outsideLandmarks * DOMINANT_SHARE
-            // If the largest block is the link list、More than anything else.,It's the text.(The landmarks are received by the page itself.)
+            // If the largest block is a list of links and contains more text than the text outside the block, it is the main text (landmarks are accepted according to the page's own statements).
             wanted && !(i == largest && !g.landmark && g.size() > free)
         }.toMutableSet()
         while (fold.isNotEmpty() && total - fold.sumOf { groups[it].size() } < total * MIN_LEFT_SHARE) {
@@ -243,7 +243,7 @@ object PageDigest {
         return fold
     }
 
-    /** Spelling Text:dialogue box at the top,The pieces are in one line.。The link forms are only visible.,Only once at the same address.。 */
+    /** Text Spelling: The dialog box is at the front, with each collapsed block occupying a separate line. As long as the link table is still visible, the same address is only left at once. */
     fun render(d: Digest, unfold: Boolean): Rendered {
         val folded = if (unfold) emptySet() else foldSet(d.parts)
         val lines = ArrayList<String>()
@@ -271,11 +271,11 @@ object PageDigest {
         return "<<collapsed $name · $count · $sample>>"
     }
 
-    // ---------- Decision ----------
+    // ---------- Judgment ----------
 
     /**
-     * How's the page going?。[check] It's a web-based barrier.(Use the visible text、Cross-source framework、HTTP It's a state-made thing.,See [barrierFacts]),
-     * [httpStatus] It's the main document. HTTP Error Status。First, you say no.,And then look at the login.,Let's see if it's a map.,Last word count.。
+     * Judge how well you read this page. [check] is a webpage obstacle judgment (using prominent text, cross-source frameworks, HTTP status, see [barrierFacts]),
+     * [httpStatus] is the HTTP error status of the main document. First, check the rejection, then the login, then check if it's an image, and finally check the word count.
      */
     fun verdict(chars: Int, s: Signals, check: ScreenCheck?, httpStatus: Int?): Pair<ReadVerdict, String?> {
         val reason = check?.takeoverReason
@@ -300,8 +300,8 @@ object PageDigest {
     }
 
     /**
-     * Proportion of Pages Covered by Charts at the beginning:Lay a grid over the area,What's the map of the grid center?;The overlapping images are counted only once.,
-     * %1 is less than [MIN_PICTURE_PX] Not really.。
+     * The proportion of images covered by images in the top area of the page: lay a grid on the area and count which image the center of the grid falls on; Overlapping charts only count once,
+     * Side lengths less than [MIN_PICTURE_PX] are not counted.
      */
     fun pictureShare(s: Signals): Double {
         val w = s.regionW
@@ -320,7 +320,7 @@ object PageDigest {
         return covered.toDouble() / (rows * cols)
     }
 
-    /** Here. [WebBarrier.classify] The facts:Only the words that are visible.(It's in the article.「Authentication Code」Not really.),Password Box Separated。 */
+    /** Facts about [WebBarrier.classify]: Only take prominent text (the article mentions "verification codes" doesn't count), password boxes are handled separately. */
     fun barrierFacts(d: Digest, httpStatus: Int?, host: String?): WebFacts = WebFacts(
         base = ScreenFacts(
             currentApp = host, hasWindow = true, readableElements = 1, changing = false, blackFrames = emptyList(),
@@ -329,18 +329,18 @@ object PageDigest {
         httpStatus = httpStatus, frameUrls = d.signals.frames, host = host,
     )
 
-    /** Proportion of text not linked to text in body,Two decimals;No words to 0。 */
+    /** The main text does not include the link text ratio, two decimal places; No word is 0. */
     fun density(s: Signals): Double {
         if (s.textChars <= 0) return 0.0
         val share = 1.0 - s.linkChars.coerceAtMost(s.textChars).toDouble() / s.textChars
         return Math.round(share * 100) / 100.0
     }
 
-    // ---------- Time ----------
+    // ---------- Time----------
 
     /**
-     * Page statements issued and updated:First, the structured statement.(JSON-LD,Again. meta,Again. itemprop),I'm looking at it in the text. <time>;
-     * Same group, by appearance。I'm not sure what I can read.。
+     * Page statement release and update times: first check the structured statement (JSON-LD, then meta, then itemprop), and finally check the main text ; <time>
+     * Within the same class, the order of appearance is observed. Skip values you can't understand.
      */
     fun dates(s: Signals): Pair<String?, String?> {
         fun rank(src: String) = when {
@@ -362,7 +362,7 @@ object PageDigest {
     private val UPDATED_HINTS = listOf("modified", "updated", "lastmod", "revised")
     private val PLAIN_DATE_KEYS = setOf("meta:date", "meta:dc.date")
 
-    /** Quality of page reading。 */
+    /** Quality of full-page read. */
     fun quality(d: Digest, r: Rendered, check: ScreenCheck?, httpStatus: Int?): ReadQuality {
         val (v, cause) = verdict(r.text.length, d.signals, check, httpStatus)
         val (pub, upd) = dates(d.signals)
@@ -371,8 +371,8 @@ object PageDigest {
 }
 
 /**
- * Read on page ISO-8601。Quantified session:Four years.、Month、Day,Sometimes.、min、sec(Dropped it in a few seconds.),
- * - Back in time. Z or ±Time[:min] It's the time zone.。Any symbol between the years and the days.(-、/、.、Day of the year)。I don't know the day or the day.、Value is not valid null。
+ * The time written on the page is read as ISO-8601. Extract the numeric segments in order: four digits for year, month, day, and possibly times, minutes, seconds (decimal seconds are omitted),
+ * The time zone is followed by Z or ± hours [:minutes]. Any symbol between year, month, and day works (-, /, . , year, month, day). If the date cannot be recognized and the value is invalid, null.
  */
 object DeclaredTime {
     private class Scan(val s: String) {
@@ -393,7 +393,7 @@ object DeclaredTime {
         sc.skipNonDigits()
         val year = sc.digits().takeIf { it.length == 4 }?.toInt() ?: return null
         val nums = ArrayList<Int>()
-        // Month、Day:Interval a separator
+        // Month, Day: One separator in between
         repeat(2) {
             val sep = sc.peek() ?: return null
             if (sep.isDigit() || sep.isWhitespace() && nums.isEmpty()) return null
@@ -403,7 +403,7 @@ object DeclaredTime {
         }
         val date = runCatching { LocalDate.of(year, nums[0], nums[1]) }.getOrNull() ?: return null
         if (sc.peek() == '\u65e5') sc.i++
-        // Time:T Or after the spaces Time:min[:sec]
+        // Time: T or after space: hour: minutes [:seconds]
         val tStart = sc.i
         if (sc.peek() == 'T' || sc.peek() == 't' || sc.peek() == ' ') sc.i++ else return date.toString()
         val hour = sc.digits().takeIf { it.length in 1..2 }?.toInt()
@@ -421,7 +421,7 @@ object DeclaredTime {
         return local + (zone(sc) ?: "")
     }
 
-    /** Z、+08:00、+0800、-05 This is the time zone.;No, I'm not. null。 */
+    /** Z, +08:00, +0800, -05 time zones; Not null. */
     private fun zone(sc: Scan): String? {
         while (sc.peek() == ' ') sc.i++
         val c = sc.peek() ?: return null

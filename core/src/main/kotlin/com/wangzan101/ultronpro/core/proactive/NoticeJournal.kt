@@ -3,11 +3,11 @@ package com.wangzan101.ultronpro.core.proactive
 import kotlinx.serialization.Serializable
 
 /**
- * A message message was received. [title] is the name of the session (person or group, or "call-in notice" or something), [sender] is the person who speaks in the group (no null)
- * [text] is that sentence. The text is written by other apps and other people.
+ * A received notification text. [title] is the conversation name (person, group, or "incoming notification"), [sender] is the person speaking in the group (if not, it's null),
+ * [text] is that sentence. The text is written by other apps or others.
  *
- * [keyId] is the hash of the notification key ([NoticeDedup.idOf], the original key cannot be deduced backwards), [sig] is the fingerprint of this content, [styled] says that it comes from a notification with session style:
- * The three items are used to recognize "the message of this notice has not been recorded" and to re-open it after it was deposited.
+ * [keyId] is the hash of the notification key ([NoticeDedup.idOf], the original key cannot be traced backwards), [sig] is the fingerprint of this segment, and [styled] says it comes from a conversation-style notification:
+ * These three items are only used to check "whether this part of this notice has been demerited," and after saving it, restarting it will also recognize it.
  */
 @Serializable
 data class NoticeEntry(
@@ -19,32 +19,32 @@ data class NoticeEntry(
     val keyId: String = "",
     val sig: Int = 0,
     val styled: Boolean = false,
-    /** This paragraph has been summarized in sections (Level 1, see [NoticeNotes]); if the summary is not successful, it will be considered as done and will not be posted again. */
+    /** This section has already been summarized in sections (Level 1, see [NoticeNotes]); If I can't summarize, I count it as done and won't post again. */
     val noted: Boolean = false,
-    /** Group chat (true), private chat (false), null if not visible (see [NoticeRecord.group]). */
+    /** Group chat (true) and private chat (false) are not visible as null (see [NoticeRecord.group]). */
     val group: Boolean? = null,
 )
 
 /**
- * How the notification log is saved: [sinceMs] is when this log was started, [entries] from old to new;
- * [cutMs] is the latest period of time that was squeezed out because the number of items was full (it is 0 if it has not been squeezed out).
+ * The appearance of the notification log: [sinceMs] This is when this one was first recorded, [entries] from old to new;
+ * [cutMs] is because the number of entries is full of the last period that was squeezed out (if not squeezed, it is 0).
  */
 @Serializable
 data class NoticeJournalData(val version: Int = 1, val sinceMs: Long, val entries: List<NoticeEntry> = emptyList(), val cutMs: Long = 0)
 
 /**
- * Notification log (0 level summarized in the message of the day): Each paragraph of the notification received is recorded by time (white list, filter, weight, washing, split).
- * Unlike [NoticeInbox], it's what you read here after you clicked and crossed the notice.
+ * Notification Log (Level 0 of the day's message summary): Each received notification text is recorded by time (it has been whitelisted, filtered, deduplicated, cleaned, and split).
+ * Unlike [NoticeInbox], when users open or check notifications, the message still appears — "What did you receive today" reads it.
  *
- * Pure logic, not thread-safe (used on the ProactiveRuntime serial coroutine). Whether to save to disk and when to save are decided by the caller ([data] gives the appearance of saving,
- * When it is returned during construction, it will continue from the last time). Notifications are not read while the screen is locked (only those left in the notification bar can be retrieved after unlocking), so [sinceMs] remember when this one was written,
- * The readers will be able to explain "from what point forward, possibly not fully".
+ * Pure logic, not thread-safe (used on the ProactiveRuntime serial coroutine). Whether to save or when to save is determined by the call ([data] to specify how to save it,
+ * When constructed, return it and continue from last time). During the lock screen, notifications are not read (after unlocking, only the notifications remain in the notification bar), so [sinceMs] remember when this one started being recorded,
+ * Readers must clearly explain "from what time it starts, possibly incomplete."
  *
- * Only keep the most recent [keepMs] ones ([expire]; no new notifications will come, but someone will adjust them), up to [capacity] items, and the oldest ones will be discarded when full.
+ * Only keep the nearest [keepMs] ([expire]; No new notices arrive, someone still needs to adjust), at most [capacity] entries, and when full, the oldest one is discarded.
  *
- * The same content in the same notification is only remembered once: notifications with conversational style will carry the previous messages every time they are resent, click (who said it, text, time) to confirm;
- * Other notifications (WeChat, QQ will resend the same notification for each sentence) will be recognized by conversation name, speaker, and text. The notification will not be remembered if it is the same as the previous one.
- * The recognition basis ([NoticeEntry.keyId], [NoticeEntry.sig]) is saved with the entry. After restarting, the same notification will not be remembered again if it is resent as it is.
+ * The same content in the same notification is recorded only once: notifications with session style are resent with the previous messages, identified by (who said, text, time);
+ * Other notifications (WeChat or QQ, resend the same notification every time you send a message) are identified by the session name, speaker, and body. If it's the same as the previous notification, don't remember it.
+ * The basis for recognition ([NoticeEntry.keyId], [NoticeEntry.sig]) is saved with the article, and after restarting, the same notification will not be resent as is.
  */
 class NoticeJournal(
     data: NoticeJournalData? = null,
@@ -54,19 +54,19 @@ class NoticeJournal(
 ) {
     private val entries = ArrayDeque<NoticeEntry>()
 
-    /** When does this start (first time, last time [clear] was built)? */
+    /** When did this one start (the first time it was built, or the last time [clear]). */
     var sinceMs: Long = data?.sinceMs ?: clock()
         private set
 
-    /** The latest period of time when the number of items is full and is squeezed out; if not squeezed out, it is 0. */
+    /** The number of entries filled the latest segment of the one squeezed out; If not squeezed out, it is zero. */
     private var cutMs: Long = data?.cutMs ?: 0L
 
-    /** Since when is this portion complete: the time when the record is started, after the number of entries is full and the old ones are squeezed out, that is, the ones that are squeezed out. */
+    /** When did this one become complete: the time when it started to be recorded, and when the entries were full, the old ones were squeezed out, and those that were removed were removed. */
     val completeSinceMs: Long get() = maxOf(sinceMs, cutMs)
 
     /**
-     * Check whether any of the copies read in have expired (already removed from the memory when they were created). If there are any, they are still in the file:
-     * If you want to save it, then you have to save it once, or then [expire] will never say "changed" again, and the expired original is in the file.
+     * Check if the incoming version has passed the retention period (which was removed from memory when created). Some of them are still kept in the file:
+     * Readers should save it immediately, otherwise [expire] will never say "there have been changes" again, and the expired original text will remain in the file.
      */
     val expiredOnLoad: Boolean
 
@@ -81,7 +81,7 @@ class NoticeJournal(
 
     fun data(): NoticeJournalData = NoticeJournalData(sinceMs = sinceMs, entries = entries.toList(), cutMs = cutMs)
 
-    /** Write down the new content in a cleaned and dismantled record. Go back and jot down a few paragraphs. */
+    /** Record the new content from a cleaned and dismantled record. Returned and wrote a few new passages. */
     fun add(record: NoticeRecord): Int {
         val keyId = NoticeDedup.idOf(record.key)
         var added = 0
@@ -90,11 +90,11 @@ class NoticeJournal(
             for (m in record.messages) {
                 if (m.text.isBlank()) continue
                 val sig = listOf(m.sender, m.text, m.atMs).hashCode()
-                // The fingerprints are only 32 bits, and the two different sentences will hit: they hit the original and they're the same
+                // Fingerprints are only 32 digits, and two different sentences will overlap: if you do, compare the original text again (the original text is in the log); only if it is exactly the same does it count as a demerit
                 if (seen.any { it.sig == sig && it.sender == m.sender && it.text == m.text }) continue
                 entries += NoticeEntry(
-                    // The message itself is filled out by App, which sends the notice: it is not sent out, and it is written later than the notice (in error, deliberately into the future), and it is written in the form of a notice
-                    // Otherwise, it will not pass the expiration date and will be counted to a certain day in the future.
+                    // The time the message itself is set by the notification app: if not, use the notification sending time; if it is later than the notification (incorrect or intentionally postponed to the future), it is also counted as notification.
+                    // Otherwise, it won't expire and will be counted to some future day
                     record.packageName, m.atMs.takeIf { NoticeDedup.trusted(it, record.postedAtMs) }?.coerceAtMost(record.postedAtMs) ?: record.postedAtMs, record.title, m.sender, m.text,
                     keyId = keyId, sig = sig, styled = true, group = record.group,
                 )
@@ -104,8 +104,8 @@ class NoticeJournal(
         } else if (record.title.isNotBlank() || record.text.isNotBlank()) {
             val sig = listOf(record.title, record.sender, record.text).hashCode()
             val last = entries.lastOrNull { !it.styled && it.keyId == keyId }
-            // Just like the last time this was notified.(Every time you retransmit the same note, App)The original is the same.(The fingerprints are only. 32 bit),
-            // And it's not long away: it's a new one more than half a day. Remember, it's not there that day
+            // If it's the same as the last notification, don't remember it (the app reposts the same notification as it is each time). "Same" means the original text must be exactly the same (fingerprints only have 32 digits),
+            // And not long after: if more than half a day has passed, it's a new one (the same message sent again the next day), which needs to be remembered, otherwise it won't be included in that day's summary
             val repeat = last != null && last.sig == sig && last.title == record.title && last.sender == record.sender &&
                 last.text == record.text && record.postedAtMs - last.atMs < LearnTuning.REPEAT_WINDOW_MS
             if (!repeat) {
@@ -122,26 +122,26 @@ class NoticeJournal(
         return added
     }
 
-    /** Between [fromMs] (inclusive) to [toMs] (exclusive), from oldest to newest. */
+    /** [fromMs] (including) to [toMs] (not included), from old to new. */
     fun between(fromMs: Long, toMs: Long): List<NoticeEntry> = entries.filter { it.atMs in fromMs until toMs }.sortedBy { it.atMs }
 
     /**
-     * The paragraph summary ([DigestNote]) is based on which notifications are written: it only records the App, session name and start and end time, but does not record which paragraphs it is - so what is given is
-     * Notifications of this App between [fromMs] to [toMs] (both inclusive); when [title] is not null, only the session (calculated from the title in the same way as when saving a sentence)
-     * For session name comparison, see [ContactIdentity.displayName]). There may be a few more paragraphs than were based on at the time (that were not quoted during the same period). From old to new.
+     * A paragraph summary ([DigestNote]) is written according to which notifications: it only records the app, session name, and start and end times, not which paragraphs it is—so it is provided
+     * This app provides notifications between [fromMs] and [toMs] (inclusive); [title] If not null, only the session (calculated from the title using the same method as when saving sentences).
+     * Compare the session names, see [ContactIdentity.displayName]). There may be several more paragraphs than the basis at the time (not cited during the same period). From old to new.
      */
     fun around(packageName: String, title: String?, fromMs: Long, toMs: Long): List<NoticeEntry> = entries
         .filter { it.packageName == packageName && it.atMs in fromMs..toMs && (title == null || ContactIdentity.displayName(it.title) == title) }
         .sortedBy { it.atMs }
 
-    // ---- What to use for segmented summary (level 1): What has not been summarized yet ----
+    // ---- Sectional Summary (Level 1) What to use: What have you not summarized yet----
 
-    /** There are a few paragraphs that have not been summarized yet. */
+    /** There are still a few sections that haven't been summarized. */
     val pendingCount: Int get() = entries.count { !it.noted }
 
     /**
-     * Which App should be summarized now: only look at [eligible] recognized Apps that have not been summarized yet; if enough [dueCount] segments have been accumulated, or the oldest segment has passed [dueAgeMs], it will be considered expired.
-     * When several are due, do the oldest one first. Null if not expired. Untimed: Asked by the caller when something happens.
+     * Which app should we summarize now: only look at the apps recognized by [eligible], which haven't been summarized yet; Accumulate enough [[dueCount] segments, or the oldest segment has passed [[dueAgeMs], which is considered due.
+     * When all the items expire, I use the oldest one first. Null if not expiring. No timer: The caller asks when something happens.
      */
     fun due(nowMs: Long, eligible: (String) -> Boolean, dueCount: Int, dueAgeMs: Long): String? = entries
         .filter { !it.noted && eligible(it.packageName) }
@@ -150,15 +150,15 @@ class NoticeJournal(
         .minByOrNull { (_, list) -> list.minOf { it.atMs } }
         ?.key
 
-    /** Is there anything between [fromMs] (inclusive) and [toMs] (exclusive) that has not been summarized (in the App recognized by [eligible]): If there is, the daily summary during this period will wait. */
+    /** [fromMs] Between (including) and [[toMs] (not included), are there any unsummarized apps (in the [eligible] app?): If so, the daily summary during this period is available first, etc. */
     fun hasPending(fromMs: Long, toMs: Long, eligible: (String) -> Boolean): Boolean =
         entries.any { !it.noted && it.atMs in fromMs until toMs && eligible(it.packageName) }
 
-    /** This App has not been summarized yet, from old to new, up to [limit] segments. */
+    /** This app hasn't summarized the latest segments from old to new, at most [limit]. */
     fun pending(packageName: String, limit: Int): List<NoticeEntry> =
         entries.filter { !it.noted && it.packageName == packageName }.sortedBy { it.atMs }.take(limit)
 
-    /** [done] These paragraphs have been summarized in sections (success or failure will not count). Returns true if there are changes. */
+    /** [done] These paragraphs have been summarized in sections (whether they are successful or not counts). Returns true with changes. */
     fun markNoted(done: List<NoticeEntry>): Boolean {
         if (done.isEmpty()) return false
         val ids = done.mapTo(HashSet()) { identity(it) }
@@ -175,26 +175,26 @@ class NoticeJournal(
 
     private fun identity(e: NoticeEntry) = listOf(e.packageName, e.keyId, e.sig, e.atMs, e.styled)
 
-    /** Remove those that have expired. Returns true if removed. Not only when new notifications come in: if there are no new notifications, expired ones will also be deleted. */
+    /** Remove those past the retention period. Returns true for those removed. Not only when new notifications arrive: no new notices, expiring ones must also be deleted. */
     fun expire(): Boolean = removeBefore(clock() - keepMs)
 
-    /** [beforeMs] Remove the previous ones (the day after the retention period and the summary has been completed). Returns true if removed. */
+    /** [beforeMs] Remove previous ones (after the retention period, on the day the summary has been completed). Returns true for those removed. */
     fun removeBefore(beforeMs: Long): Boolean = entries.removeAll { it.atMs < beforeMs }
 
-    /** When an App is no longer summarized (unchecked, disabled, not summarized from it, cleared), its records will be removed as well. Returns true if removed. */
+    /** When an app no longer aggregates (unchecked, disabled, not aggregated from it, erased), its records are removed as well. Returns true for those removed. */
     fun removePackages(keep: (String) -> Boolean): Boolean = entries.removeAll { !keep(it.packageName) }
 
     /**
-     * This key ([keyId] is the hash of the notification key) is actually a status display that is repeatedly resent (see [LiveUpdates]): it removes the segments recorded from [sinceMs] that have not been segmented.
-     * Earlier (previous normal notification on the same key) and already summarized immobility (the sentence has already been written, and the original text is left as a basis for it). Returns true if removed.
+     * This key ([keyId] is the hash of the notification key) is actually a repeatedly reposted state display (see [LiveUpdates]): it records from [sinceMs] and removes the segments that haven't been categorized yet.
+     * Earlier (previous normal notifications on the same key) and inert (sentences already written, original text reserved for reference). Returns true for those removed.
      */
     fun removeKey(keyId: String, sinceMs: Long, untilMs: Long = Long.MAX_VALUE): Boolean =
         entries.removeAll { it.keyId == keyId && !it.noted && it.atMs in sinceMs..untilMs }
 
-    /** The original notification text of which apps are now retained (only the package name, without content). */
+    /** Which apps are now keeping the original notification text (only the package name, no content). */
     fun packages(): Set<String> = entries.mapTo(LinkedHashSet()) { it.packageName }
 
-    /** Clear all and start recording again from now on. */
+    /** Clear them all and start memorizing from now on. */
     fun clear() {
         entries.clear()
         sinceMs = clock()

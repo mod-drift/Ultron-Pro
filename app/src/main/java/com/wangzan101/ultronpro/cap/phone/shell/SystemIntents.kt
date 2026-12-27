@@ -7,27 +7,27 @@ import android.provider.CalendarContract
 import com.wangzan101.ultronpro.core.screen.uistate.SystemAction
 
 /**
- * Android standard intent for system actions: set alarm clock, timer, open alarm clock list (AlarmClock), open pre-filled new schedule (CalendarContract insertion page).
- * First write [Spec] that has nothing to do with Android (direct comparison of single test), and then replace it with [Intent]. The built-in assistant only allows these types ([allowed]) and does not start any intent for ULTRON-PRO.
+ * The system operates standard Android intents: setting alarms, timers, opening the alarm list (AlarmClock), and opening a pre-filled new schedule (inserted page of CalendarContract).
+ * First, write it as [Spec] unrelated to Android (single test direct comparison), then switch to [Intent]. The built-in assistant only allows these types ([allowed]) and does not initiate arbitrary intents on behalf of ULTRON-PRO.
  */
 object SystemIntents {
-    /** The schedule insertion page is matched by type: specify the type directly, without relying on the calendar provider to check (checking it requires the visibility of the calendar). */
+    /** Schedule insertion page matches by type: directly specify the type, without relying on the calendar provider to check (it needs calendar visibility). */
     const val EVENTS_TYPE = "vnd.android.cursor.dir/event"
     const val EVENTS_URI = "content://${CalendarContract.AUTHORITY}/events"
 
-    /** KK0KT Compatibility Self-check Page: The built-in assistant, after recognizing this component, opens directly to the ULTRON-PRO screen without pressing [allowed]. */
+    /** ULTRON-PRO compatibility self-check page: The built-in assistant recognizes this component and opens it directly on the ULTRON-PRO screen as a shell, without pressing [allowed]. */
     const val OWN_PAGE_CLASS = "com.wangzan101.ultronpro.selfcheck.SelfCheckTargetActivity"
 
-    /** The main interface of ULTRON-PRO: The capability layer opens it by component name, and does not reference the interface layer class. */
+    /** Main interface of ULTRON-PRO: The capability layer opens it by component name, without referencing classes in the interface layer. */
     const val MAIN_PAGE_CLASS = "com.wangzan101.ultronpro.ui.MainActivity"
 
-    /** A page that can receive this intent; [system] is the app that comes with the system. */
+    /** A page that can accept this intent; [system] is a built-in system app. */
     data class Handler(val packageName: String, val className: String, val system: Boolean)
 
     /**
-     * Which one to hand over: there is only one and it is it; if the user sets the default ([defaultPackage], the package parsed by the system by default, not the selector), use the default;
-     * Otherwise select the system to bring it to yourself, and then order it. Specify the page: The action that is set in camera should not leave a selection box on the screen of ULTRON-PRO.
-     * If not, it is null (not supported, the model returns to the operation interface).
+     * Give it to whom: only one is it; If the user has set the default ([defaultPackage], the system parses packages according to default, not a selector), using the default one;
+     * Otherwise, first pick the system built-in one, then press the order. Directly specify that page: Quietly set actions shouldn't leave a "Which one" checkbox on the ULTRON-PRO screen.
+     * Not null (not supported, model rolls back to the interface).
      */
     fun choose(handlers: List<Handler>, defaultPackage: String?): Handler? =
         handlers.singleOrNull()
@@ -35,14 +35,14 @@ object SystemIntents {
             ?: handlers.firstOrNull { it.system }
             ?: handlers.firstOrNull()
 
-    /** The content of an intent: action, data and type, additional value (only Int, Long, Boolean, String, integer list). */
+    /** Contents of an intent: actions, data and types, additional values (only Int, Long, Boolean, String, integer list). */
     data class Spec(val action: String, val data: String? = null, val type: String? = null, val extras: Map<String, Any> = emptyMap())
 
     fun spec(a: SystemAction): Spec = when (a) {
         is SystemAction.SetAlarm -> Spec(AlarmClock.ACTION_SET_ALARM, extras = buildMap {
             put(AlarmClock.EXTRA_HOUR, a.hour)
             put(AlarmClock.EXTRA_MINUTES, a.minute)
-            //Interface without opening the clock: set it directly
+            // Interface without clock: Set it directly
             put(AlarmClock.EXTRA_SKIP_UI, true)
             a.label?.let { put(AlarmClock.EXTRA_MESSAGE, it) }
             if (a.days.isNotEmpty()) put(AlarmClock.EXTRA_DAYS, ArrayList(a.days))
@@ -64,7 +64,7 @@ object SystemIntents {
         })
     }
 
-    /** The built-in assistant only activates these types for ULTRON-PRO: actions are in the table, and only schedules can be inserted. */
+    /** The built-in assistant only starts these types for ULTRON-PRO: actions are in the table, and only the schedule can be inserted. */
     fun allowed(action: String?, data: String?): Boolean = when (action) {
         AlarmClock.ACTION_SET_ALARM, AlarmClock.ACTION_SET_TIMER, AlarmClock.ACTION_SHOW_ALARMS -> data == null
         Intent.ACTION_INSERT -> data == EVENTS_URI

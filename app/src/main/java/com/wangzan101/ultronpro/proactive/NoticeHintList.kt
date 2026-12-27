@@ -23,19 +23,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * The entry point for "remarkable" is that the number of bars on the capsule is taken from here; the number on the capsule, or the line on the active page, is written as a message from ULTRON-PRO in the conversation.
- * Do not adjust the model, do not trigger the click or reply that comes with the notification; the things after writing the conversation (the user replies, the task starts) are the same as other conversations.
+ * "Worth reminding" entry: the number of capsules is taken from here; Click the number on the capsule or the line on the active ability page, and write those messages as a ULTRON-PRO message in the conversation ([openTalk]).
+ * No model adjustment, no triggering notifications for clicks or replies built-in; What happens after entering a conversation (when the user replies and the task starts) is the same as in other conversations.
  */
 object NoticeHintList {
-    /** The number of bars that are not visible; the active switch is on 0, and does not build active capacity (see [FeatureFlags.proactiveChanges]). */
+    /** The number of videos I haven't seen yet; When the active ability switch is off, it is 0 and does not create active abilities (see [FeatureFlags.proactiveChanges]). No time, just changes with the changes. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun unseenCount(context: Context): Flow<Int> = FeatureFlags.get(context).proactiveChanges().flatMapLatest { on ->
         if (on) (context.applicationContext as UltronProApp).proactive.hints.map { it.unseen } else flowOf(0)
     }.distinctUntilChanged()
 
     /**
-     * The user clicked on the reminder: see [ProactiveRuntime.openHintTalk]. Returns the ID of the reminder conversation (set as the current conversation); if there is no openable conversation, it will be null if an error occurs.
-     * Only adjust where you can see the reminder (when the active ability is on).
+     * The user clicked the reminder: see [ProactiveRuntime.openHintTalk]. Returns the ID of the reminder conversation (set to current conversation); No openable ones, error set to null.
+     * Only adjust where you can see the prompt (at that time, the active ability is active).
      */
     suspend fun openTalk(context: Context): String? = try {
         (context.applicationContext as UltronProApp).proactive.openHintTalk()
@@ -50,8 +50,8 @@ object NoticeHintList {
 }
 
 /**
- * The line on the Active Capacity page (the capsule does not show the entrance to the alarm: the switch is not "always shown" or "in the ULTRON-PRO") "remarkable" (N)
- * The following two numbers are the number of items that have been viewed and those that have been processed without viewing; the click to open is the same reminder dialogue, opened in ULTRON-PRO.
+ * The line on the active capability page (the entry point when the capsule does not display the reminder: switch is not "Always Shown" or the person is inside ULTRON-PRO): "Worth reminding (N)",
+ * The following two numbers are the numbers of items that have been viewed and those processed without looking; Opening it opens the same reminder dialogue in ULTRON-PRO.
  */
 @Composable
 internal fun NoticeHintEntry(state: NoticeHints.State) {

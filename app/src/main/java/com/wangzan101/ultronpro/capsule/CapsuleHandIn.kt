@@ -5,10 +5,10 @@ import com.wangzan101.ultronpro.core.screen.user.CapturedScreen
 import kotlinx.coroutines.launch
 
 /**
- * The other sentence from the other side (the default digital assistant) is [words], which is the same as the current screen, KK0KL: which is sent to the "send screen" on the capsule, and the conversation in the card that [expand] will be opening
- * When free, continue the conversation the user is currently in (see [loadIdle]); then the card will follow that conversation to see the answer. When that card has no input box (requiring you to take over and agree),
+ * A sentence handed in from somewhere else (default digital assistant) [words] and the current screen [shot] (only text is sent when there is no word): Same as the "Send Screen" on the capsule, sending it to [expand] will expand the conversation in the card,
+ * When free, continue the conversation the user is currently in (see [loadIdle]); then the card follows that conversation to see the answer. When that card has no input box (requiring you to take over and agree),
  * Send the idle card to the next conversation. Even when the capsule is closed, it is still issued (which card to choose only depends on the task status, not whether the capsule is displayed or not).
- * If it is not sent during teaching, it will prompt a sentence and return false; after sending it, use this sentence to give it to whoever adjusts it [sent]. It is called in the main thread and runs in the coroutine of the capsule (it will not be interrupted when the assistant panel is closed).
+ * If it is not sent during teaching, it will prompt a sentence and return false; after sending it, use this sentence to hand it over to [sent]. Called in the main thread and run in the coroutine of the capsule (it will not be interrupted when the assistant panel is closed).
  */
 internal fun CapsuleController.handIn(shot: CapturedScreen?, words: String, sent: (CardInputKind) -> Unit): Boolean {
     if (sendBlocked()) return false

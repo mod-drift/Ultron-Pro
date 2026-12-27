@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.core.learn.teach
 
-/** A collapsed route step. [kind] is null to indicate the start/switching step of synthesis, not an operation in the demonstration. */
+/** A folded route step. [kind] means null indicates the startup/switch step of the synthesis, not a single operation in the demonstration. */
 data class RouteStep(val app: String?, val text: String, val kind: TeachKind?)
 
-/** The real App used in this demonstration. [browser] is judged by the caller by the default browser of the system, which is used only as a hint. */
+/** The app actually used in this demonstration. [browser] The caller judges according to the system's default browser and serves only as a prompt. */
 data class RouteApp(val packageName: String, val label: String, val browser: Boolean)
 
 data class TeachRoute(
@@ -12,11 +12,11 @@ data class TeachRoute(
     val folded: List<String>,
 ) {
     /**
-     * The first step in the process of making the "human operation" known as the "ULTRON-PRO practice" is to:
-     * Back to the desktop, find icons, and click on App, just to get people into App, and the skills are "starting / to return to <App>."
+     * The first step to definite 'human operations' is to organize them into the 'ULTRON-PRO approach':
+     * Returning to the desktop, finding icons, and opening apps are just to get people into the app. The skills section says "Start/Switch/Return<App>".
      *
-     * When the desktop is not recognized ([launcherPackages] is empty), the entire section is retained as it is, without deleting any steps by mistake.
-     * When the browser cannot be recognized, the character prompt will not be given and folding will not be affected.
+     * If the desktop is not recognized ([launcherPackages] is empty), the entire segment is kept as is, without accidentally deleting any steps.
+     * If the browser is not recognized, it simply does not give character prompts, so it does not affect folding.
      */
     companion object {
         fun fold(
@@ -40,7 +40,7 @@ data class TeachRoute(
                     viaLauncher = true
                     return@forEach
                 }
-                // The window itself is not an operation: it may be a negative screen, input method, system bomb layer, and it cannot be used as a App for this time.
+                // The window itself is not an operation: it could be a negative screen, input method, or system rebound, so you can't treat that package as the app you need this time.
                 if (step.kind == TeachKind.Window) return@forEach
                 if (pkg == null) {
                     out += RouteStep(null, teachLine(step), step.kind)
@@ -54,12 +54,12 @@ data class TeachRoute(
                     viaLauncher && pkg == previous ->
                         out += RouteStep(pkg, "Back to $name", null)
                     previous != null && pkg != previous ->
-                        out += RouteStep(pkg, (if (pkg in apps) "Back " else "Change ") + name, null)
+                        out += RouteStep(pkg, (if (pkg in apps) "Back to the source " else "Switched to use ") + name, null)
                 }
                 lastApp = pkg
                 viaLauncher = false
                 apps.getOrPut(pkg) { RouteApp(pkg, name, pkg in browserPackages) }
-                // Window switching is not an operation in itself: it is the result of the previous step or has already been expressed in a composite step.
+                // The window switch itself is not an operation: it is the result of the previous step or has already been expressed by the composite step.
                 if (step.kind != TeachKind.Window) out += RouteStep(pkg, teachLine(step), step.kind)
             }
             return TeachRoute(out, apps.values.toList(), folded)
@@ -83,15 +83,15 @@ data class TeachRoute(
         }
 
         /**
-         * The technical instructions are not intended to be package names or windows.
+         * It is only used to show people what was omitted and to provide a comparison with the model. Technical notes without package names or windows.
          */
         private fun foldLine(step: TeachStep): String {
             val target = step.nodeName ?: step.viewId
             return when (step.kind) {
-                TeachKind.Window -> step.window?.let { "Cut to \"$it.\"" } ?: "Switch interface"
-                TeachKind.Click -> target?.let { "I ordered \"$it.\"" } ?: "I've been lighting"
-                TeachKind.LongClick -> target?.let { "It's a long \"$it.\"" } ?: "It was a long push"
-                TeachKind.Type -> target?.let { "Entered text in $it" } ?: "Text is entered"
+                TeachKind.Window -> step.window?.let { "Cut to \"$it\"" } ?: "Switched interfaces"
+                TeachKind.Click -> target?.let { "I clicked on \"$it\"" } ?: "He clicked"
+                TeachKind.LongClick -> target?.let { "Long press \"$it\"" } ?: "Press and hold once"
+                TeachKind.Type -> target?.let { "Entered text in \"$it\"" } ?: "Text entered"
                 TeachKind.Scroll -> "Scroll"
             }
         }

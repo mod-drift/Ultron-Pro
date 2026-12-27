@@ -15,9 +15,9 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * The cross-session task summary is saved in `task_memory/task_memory.bin`, which is read and written by [cipher]; officially used `PlainData.codec("ultronpro-memory")` (plain text).
+ * Cross-session task summaries are stored as `task_memory/task_memory.bin`, read and written by [cipher]; formally used `PlainData.codec("ultronpro-memory")` (clear text).
  * The same method as the memory file: rename the temporary file atomically after writing it. If it cannot be opened (the key is lost) or the content is damaged, it will not be overwritten. Rename it and save it, and start from scratch.
- * This is the experience cache written by the machine. If it is broken, it will silently start from empty without popping up the prompt.
+ * This is the experience cache written by the machine. If it is broken, it will silently start from empty and no prompt will be displayed.
  */
 class TaskMemoryFile(
     dir: File,
@@ -37,7 +37,7 @@ class TaskMemoryFile(
         return try {
             json.decodeFromString(serializer, cipher.decrypt(bytes).toString(Charsets.UTF_8))
         } catch (e: Exception) {
-            // The fact that the key library is not available at once is not the same as the file is broken: throw it out, read it again next time, never save
+            // The temporary unavailability of the keystore does not mean that the file is broken: throw it, read it again next time, and never save it separately.
             if (e is UserNotAuthenticatedException || e is KeyStoreException || e is ProviderException) throw e
             moveAside()
             emptyList()
@@ -51,7 +51,7 @@ class TaskMemoryFile(
         AtomicFiles.write(file, bytes, durable = true, temp = tmp)
     }
 
-    /** " Clear All": delete task summary file (including the remaining bad file). Key reconstruction is done by the caller after the aliases are deleted. */
+    /** "Clear All": Delete task summary files (including saved bad files). Key reconstruction is done by the caller after deleting the alias. */
     @Synchronized
     fun wipe() {
         memDir.listFiles()?.forEach { it.delete() }

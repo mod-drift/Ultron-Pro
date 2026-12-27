@@ -45,12 +45,12 @@ import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** The most recent steps are listed when the cards are spread, and the earlier harvest line "N steps ahead" is read throughout the "see process". */
+/** When the card is unfolded, it lists up to this many recent steps, with an earlier harvest line showing "N steps ahead," and the entire process is "Review." */
 private const val CARD_STEPS_SHOWN = 6
 
 /**
- * Each thing sent by the front desk has a card under the round in which it is initiated (see [deskCardKey] for the row key), and [TaskCard] and [TaskDoneRow] for the drawing method.
- * Cards drawn by [DeskTaskView]: The steps are what the task actually does (see [deskActionSteps]), and the questions and buttons you want to handle are in the card ([DeskNeedCard] embedded).
+ * Each event sent by the front desk is shown on a card below the round it initiates (row key see [deskCardKey]), and the drawing method is shown in [[TaskCard], [[TaskDoneRow].
+ * Cards drawn by [DeskTaskView]: Steps are tasks actually done (see [deskActionSteps]), and when you need to handle them, the issues and buttons are embedded in the card ([DeskNeedCard]).
  */
 internal fun LazyListScope.deskTaskCards(
     cards: List<DeskTaskView>, highlightKey: String?, reduceMotion: Boolean, vm: ChatViewModel, onDetail: (String) -> Unit,
@@ -70,8 +70,8 @@ internal fun LazyListScope.deskTaskCards(
 private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean, vm: ChatViewModel, onDetail: (String) -> Unit) {
     val style = deskPhaseStyle(view)
     val needsYou = view.state == DeskTaskPhase.NeedsYou && view.need != null
-    // The second line is only for the moment: you're going to do what you're doing, line up, write the latest, and you're not doing anything "ready."
-    //Do not return to the original sentence (the bubble above is it). While waiting for your phone to be seated, click this to jump to the conversation occupying the phone.
+    // The second line only writes the present moment: what you are waiting for to do in the queue, write what you are waiting for, write what you are doing in line, write about what you recently did, and if you haven't done anything yet, write "Preparing to do it."
+    // Do not revert to the original statement (the bubble above is it). When waiting for the phone seat, tap this line to jump to the conversation occupied by the phone
     val line = when (view.state) {
         DeskTaskPhase.NeedsYou -> view.line ?: style.label
         DeskTaskPhase.Queued -> style.label
@@ -85,9 +85,9 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
 }
 
 /**
- * A card for a task in progress (it is the card sent by the front desk, or started directly without going through the front desk): when doing or queuing, it is the status point, name, the sentence at this moment and the time.
- * The last few steps are taken. [line] wrote the latest step for null, but has not written "in preparation" yet; [onLine] gave the time to move on.
- * Only the colours you have to handle are orange dots, orange sides, orange words, [need], which is a calinite problem and button. Stop "see process" below; [onDetail] is null without "see process"
+ * A card for an ongoing task (either sent by the front desk or started without going through the front desk): When doing or queuing, it shows the status point, name, current sentence, and time used,
+ * When there are steps, tap the card head to expand the most recent steps. [line] When null, write the most recent step; if not yet done, write "Preparing to begin"; [onLine] This sentence was given to Shi, which was acceptable.
+ * Only when you need to handle them with colors: orange dots, orange strokes, orange text, [need] are embedded issues and buttons in the card. Below, click "Stop" and "View Process"; [onDetail] does not provide a "view procedure" when it is null.
  */
 @Composable
 internal fun TaskCard(
@@ -126,13 +126,13 @@ internal fun TaskCard(
                 Text(
                     line ?: steps.lastOrNull()?.text ?: stringResource(R.string.desk_card_preparing),
                     Modifier.padding(top = 1.dp).then(onLine?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier),
-                    // This step is the original message of the mission
+                    // At this step, the task is written in the original text (both the app name and title are present), folding at most two lines
                     style = TrayText, color = if (waiting) c.warn else c.ink2,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             startedAt?.let { Text(ChatCopy.clock((now - it).coerceAtLeast(0L)), style = ClockText, color = c.ink3, maxLines = 1) }
-            // There's something to expand
+            // Only with steps can there be something to unfold
             if (steps.isNotEmpty()) Icon(UltronProIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) 90f else -90f), tint = c.ink3)
         }
         if (need != null) {
@@ -171,7 +171,7 @@ internal fun TaskCard(
     }
 }
 
-/** One of the ones that was finished was a gray line.:✓/✕ Name · End of story.,Right "See Process";Step, time in process page,Long names don't squeeze the ending. */
+/** Finished Harvest Gray Line: ✓/✕ Name · Ending, right side 'View Process'; The number of steps and time taken can be checked on the process page; long names won't overshadow the ending. */
 @Composable
 internal fun TaskDoneRow(title: String, phase: DeskTaskPhase, key: String, onDetail: (() -> Unit)?) {
     val c = UltronProTheme.colors
@@ -187,7 +187,7 @@ internal fun TaskDoneRow(title: String, phase: DeskTaskPhase, key: String, onDet
         Box(Modifier.size(18.dp).background(c.fill, CircleShape), contentAlignment = Alignment.Center) {
             Icon(if (ok) UltronProIcons.Check else UltronProIcons.Close, null, Modifier.size(11.dp), tint = c.ink2)
         }
-        // It's been too long. It's just a "end of the day."
+        // If the name is too long, just the name should be taken, " The ending is always there
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f, fill = false), style = TrayText, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(" · ${style.label}", style = TrayText, color = c.ink2, maxLines = 1)
@@ -197,8 +197,8 @@ internal fun TaskDoneRow(title: String, phase: DeskTaskPhase, key: String, onDet
 }
 
 /**
- * The actual things done by the task are listed in several steps on the card: use the chat page to ask and answer the same set of statements ([ChatReduce.rows], which is also the tool statement of the running process page),
- * Each step brings the start time of this step. Nothing has been done.
+ * List the actual tasks done on the card as several steps: use the chat page with a Q&A and the same explanation ([ChatReduce.rows], which is also the tool description on the process page).
+ * Each step starts with the start time of this step. Nothing is empty.
  */
 internal fun deskActionSteps(
     activities: List<RunEvent.Activity>, toolLabel: (String) -> String, appLabel: (String) -> String,
@@ -206,7 +206,7 @@ internal fun deskActionSteps(
     if (activities.isEmpty()) return emptyList()
     val startedAt = activities.groupBy { it.step }.mapValues { (_, list) -> list.first().atMs }
     val ex = Exchange("", emptyList(), ExchangeStatus.Working, live = true, activities = activities)
-    // Tools not recognized by ToolLabels will return the internal name unchanged.
+    // Tools unknown to ToolLabels will return the internal names as is.
     val rows = ChatReduce.rows(ex, { name -> toolLabel(name).takeUnless { it == name } ?: tr(R.string.confirm_other) }, appLabel)
     return rows.mapNotNull { row ->
         val failed = row.subtitle.isNotBlank()

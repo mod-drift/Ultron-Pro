@@ -29,7 +29,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProShapes
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** Enter supplementary messages (remaining after interruption) that are left above the column; you can start with the first item if you have no task. There is no "Guidance" arrow after you have left the chat. */
+/** Supplementary messages above the input bar (left after interruption); If there are no tasks, you can start from the first item. After the chat goes to the front end, there is no longer a "Guide" arrow. */
 @Composable
 fun FollowUpTray(
     items: List<QueuedFollowUp>,

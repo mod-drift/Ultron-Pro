@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.settings.ui
 
-/** The subpages that can be entered in the settings; [Home] is the settings home page, and [Advanced] only contains the entrance for expansion, troubleshooting, and debugging. */
+/** Subpages accessible in settings; [Home] is the homepage for setting up, and [Advanced] only holds the entry points for extension, troubleshooting, and debugging. */
 enum class SettingsPage { Home, Advanced, AppAccess, PhoneOps, MessagingChannels, Wechat, Telegram, Discord, Slack, AppPace, Capsule, CapsuleEntries, Language, Recommendations, Sandbox, Plugins, EnvVars, SelfCheck, ComputerAccess, McpServers, Root, Developer, DeviceDirectories, RunStats, Proactive, ProactiveDiag, Backup, WebSearch, Permissions }
 
 /**
- * One level above the subpage. The return button on the top bar and the system return key all follow this table. Don’t write them down on each sub-page——
- * If you write one set in each place, it will be missed. When you return, you will jump directly to the settings homepage. [Home] There is no previous level, return to yourself.
+ * The previous layer of the subpage. Use the top column return button and system return button to navigate through this table; don't record them separately on each subpage—
+ * If you write one set for each of the two places, you'll miss it, and when you go back, you'll be redirected directly to the settings homepage. [Home] No one went up, returned to themselves.
  */
 internal fun SettingsPage.parent(): SettingsPage = when (this) {
     SettingsPage.Home -> SettingsPage.Home
@@ -24,8 +24,8 @@ internal fun SettingsPage.parent(): SettingsPage = when (this) {
 }
 
 /**
- * Where to go by pressing return on this page: [entry] is the page opened directly from elsewhere (see openPage of SettingsScreen). Returning on it will leave the settings (null),
- * Go back to the place where you opened it; [jump] is the page that jumped across branches in the settings, return to the page that jumped out; the remaining pages go back layer by layer according to [parent].
+ * On this page, click 'Return': [entry] is the page opened directly from elsewhere (see SettingsScreen's openPage). Returning above it leaves Settings (null),
+ * Return to the place where it was opened; [jump] is the page that jumps across branches in the settings; return to the page where it jumped out; The remaining pages [parent] go back layer by layer.
  */
 internal fun SettingsPage.backTo(entry: SettingsPage?, jump: SettingsJump? = null): SettingsPage? = when {
     this == entry -> null
@@ -34,8 +34,8 @@ internal fun SettingsPage.backTo(entry: SettingsPage?, jump: SettingsJump? = nul
 }
 
 /**
- * Jump from one page to another page in another sub-tree in settings (for example, click root in Mobile Operation › Built-in Assistant and go to Advanced › root):
- * Return to [from] on [to], and return to other branches without pressing [parent].
+ * In settings, jumping from one page to another in a subtree (for example, in Mobile Controls › Built-in Assistant, click root to Advanced › root):
+ * Return back to [from] on [to], without pressing [parent] to back to another branch.
  */
 internal data class SettingsJump(val from: SettingsPage, val to: SettingsPage)
 

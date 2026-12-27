@@ -1,18 +1,18 @@
 package com.wangzan101.ultronpro.settings
 
 /**
- * Memory and learning cannot be enabled in one run. There is no switch on the user side: the memory is always used, always memorized, always learning skills and App knowledge, and always memorizing task summaries.
- * ULTRON-PRO does not accept self-generated results; only guest mode and evaluation can be turned off on a case-by-case basis (see `RunPrepStages`).
- * The previously saved `memory_settings.json` is no longer read, and the ones that have been turned off are also turned on.
+ * Whether memory and learning can be activated during a single run. On the user's end, there is no switch: memory keeps in use, keeps remembering, keeps learning skills and app knowledge, keeps recording task summaries,
+ * ULTRON-PRO does not accept what they themselves summarize; Only guest mode and reviews are turned off one by one (see `RunPrepStages`).
+ * Previously saved `memory_settings.json` will no longer be read, and closed ones will also be opened.
  */
 data class MemorySwitches(
-    /** Off = No retrieval, no injection, no extraction, no memory facility. */
+    /** Off = No retrieval, no injection, no extraction, no memory tools provided. */
     val useMemory: Boolean = true,
-    /** The memory is automatically collated from the user's original language after the task has ended. */
+    /** After completing the task, it automatically organizes memories from the user's original words. */
     val autoRemember: Boolean = true,
-    /** Learn skills and App knowledge from completed tasks. */
+    /** Learn skills and app knowledge from completed tasks. */
     val learnSkills: Boolean = true,
-    /** At the end of the task, a cross-session summary will be recorded for retrieval for the next similar task; if turned off, it will neither be remembered nor provide retrieval tools. */
+    /** At the end of the task, record a cross-session summary for retrieval of similar tasks next time; Closing it means neither recording nor providing a search tool. */
     val rememberTasks: Boolean = true,
 ) {
     val taskMemoryEnabled: Boolean get() = useMemory && rememberTasks

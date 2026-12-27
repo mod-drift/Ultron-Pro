@@ -3,105 +3,105 @@ package com.wangzan101.ultronpro.core.device.shell
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The status of the built-in assistant (the privileged process that is being pulled by the machine "wire debugging" or by a computer or su as shell) at this time.
- * The interface, settings page and task entry only look at it; the implementation of pairing, connection and watchdog each write the results as one of these types.
+ * The current state of the built-in assistant (a privileged process pulled by the local "wireless debugging," computer, or SU as a shell).
+ * The interface, settings page, and task entry are all just for it; Pairing, connecting, and watchdog implementations each write their results in one of these categories.
  */
 sealed interface BuiltinShellStatus {
-    /** Not paired yet (or unpaired): You need to go through the guidance. */
+    /** If you haven't paired (or unpaired): you need to go through the guide once. */
     data object NotPaired : BuiltinShellStatus
 
-    /** Paired, but wireless debugging is turned off: it will automatically connect after turning it on. */
+    /** Paired, but wireless debugging is off: it will connect automatically when enabled. */
     data object WirelessDebuggingOff : BuiltinShellStatus
 
-    /** Pairing, connecting or starting assistant. */
+    /** Pairing, connecting, or starting the assistant. */
     data object Connecting : BuiltinShellStatus
 
     data object Running : BuiltinShellStatus
 
-    /** An error occurred: [reason] indicates which category it is, and [fix] indicates which path to take for one-click repair. */
+    /** Error: [reason] indicates which category it is, [fix] is a one-click fix and which path to take. */
     data class Failed(val reason: BuiltinShellFailure, val fix: BuiltinShellFix = reason.defaultFix) : BuiltinShellStatus
 }
 
-/** The type of failure. The file is on the interface level; only the case is different from the one where the user should do something. */
+/** Failed category. Copywriting is at the interface layer; Here, only the different situations of "what users should do" are distinguished. */
 enum class BuiltinShellFailure(val defaultFix: BuiltinShellFix, val duringPairing: Boolean) {
-    /** The pairing code is incorrect or expired. */
+    /** The pairing code is incorrect or has expired. */
     WrongCode(BuiltinShellFix.RePair, duringPairing = true),
-    /** The pairing window was closed before filling in the code (the pairing port cannot be found). */
+    /** The pairing window is closed before entering the code (no pairing port found). */
     PairingWindowClosed(BuiltinShellFix.RePair, duringPairing = true),
-    /** Not connected to Wi-Fi: Wireless debugging cannot be turned on or cannot be connected. */
+    /** No Wi-Fi connection: Wireless debugging cannot be turned on or cannot connect. */
     NoWifi(BuiltinShellFix.OpenWifi, duringPairing = false),
-    /** ULTRON-PRO turns on wireless debugging for the user, but the system turns it off immediately: This Wi-Fi has not yet been allowed for wireless debugging. The user needs to turn it on and allow it. */
+    /** ULTRON-PRO enabled wireless debugging for the user, but the system immediately shut down again: this Wi-Fi was not yet allowed for wireless debugging and required the user to manually turn it on and allow it. */
     WifiNotAllowed(BuiltinShellFix.OpenWirelessDebugging, duringPairing = false),
-    /** Unable to connect to the wireless debugging of this machine. */
+    /** Unable to connect to the local wireless debugging. */
     ConnectFailed(BuiltinShellFix.Retry, duringPairing = false),
-    /** ADB is not the address of the machine itself: the caller is wrong, not the network failure that will recover itself. */
+    /** ADB target is not a local address: caller error, not a network failure that recovers itself. */
     NotLocal(BuiltinShellFix.Retry, duringPairing = false),
-    /** The paired authorization is not recognized (it has been revoked by the system if it has not been used for a long time, or the user deleted it in the system). */
+    /** Paired authorizations are no longer recognized (revoked by the system after too long unused, or deleted by the user in the system). */
     AuthorizationRevoked(BuiltinShellFix.RePair, duringPairing = false),
-    /** The key used for pairing is stored but cannot be read out: the device only recognizes that one and cannot change it quietly. It needs to be paired again (a new key is required when pairing). */
+    /** The pairing key is stored but cannot be read: the device only recognizes that one and cannot be changed quietly; you have to pair again (only use a new key during pairing). */
     KeyUnreadable(BuiltinShellFix.RePair, duringPairing = false),
-    /** Connected, but the assistant failed to start or handover. */
+    /** It connected, but the assistant failed to start or hand over. */
     HelperStartFailed(BuiltinShellFix.Retry, duringPairing = false),
     /**
-     * The assistant started by the USB startup command has stopped (mostly because the phone has been restarted), and the ULTRON-PRO has not been paired for wireless debugging, so the ULTRON-PRO cannot start by itself:
-     * Run the startup command again. Do not refer to wireless debugging: Some mobile phones do not have wireless debugging available at all.
+     * The assistant started via USB boot command stopped (most likely the phone had restarted), and since it hadn't been paired for wireless debugging, ULTRON-PRO wouldn't start on its own:
+     * Run the start command again. Not to Wireless Debugging Introduction: Some phones simply don't have any usable wireless debugging at all.
      */
     UsbHelperStopped(BuiltinShellFix.RunUsbCommand, duringPairing = false),
-    /** The "root Start" was opened, and su refused: no more asking yourself, and then the user point is retried (su plays the authorization again when it retraces). */
+    /** I enabled 'Root Startup,' but su refused: no longer asking yourself, waiting for the user to click retry (when retrying, su will prompt authorization again). */
     RootDenied(BuiltinShellFix.Retry, duringPairing = false),
-    /** No reply from su (no one clicked on the authorization pop-up box): Wait for the user to click again and try again. */
+    /** su no reply (authorization pop-up no one clicks): Wait for the user to click again again. */
     RootNoAnswer(BuiltinShellFix.Retry, duringPairing = false),
-    /** Turning on "starting with root" and missing su on the phone: turn off this one or go and debugging it with wireless. */
+    /** I enabled "Root Boot," but the phone couldn't find SU (root removed): turn off this option or pair it for wireless debugging. */
     RootUnavailable(BuiltinShellFix.RePair, duringPairing = false),
-    /** su agreed, but could not switch to shell identity: This kind of su cannot get an assistant, so use wireless debugging or computer instead. */
+    /** SU agreed, but couldn't switch to shell identity: this SU couldn't become an assistant and switched to wireless debugging or computers. */
     RootNoShellUid(BuiltinShellFix.RePair, duringPairing = false),
-    /** Shizuku is not installed on the phone yet. */
+    /** Shizuku is not yet installed on the phone. */
     ShizukuNotInstalled(BuiltinShellFix.Retry, duringPairing = false),
-    /** Shizuku is installed but the service is not running (for example, it has not been activated after restarting). */
+    /** Shizuku installed but the service didn't run (for example, it wasn't activated after rebooting). */
     ShizukuNotRunning(BuiltinShellFix.Retry, duringPairing = false),
-    /** Shizuku is running and has not authorized ULTRON-PRO yet. */
+    /** Shizuku was running, but hadn't authorized ULTRON-PRO yet. */
     ShizukuPermissionNeeded(BuiltinShellFix.Retry, duringPairing = false),
-    /** The assistant was called up by Shizuku, but could not be bound or handed over. */
+    /** Shizuku summoned the assistant, but failed to bind or hand over the assistant. */
     ShizukuBindFailed(BuiltinShellFix.Retry, duringPairing = false),
     Unknown(BuiltinShellFix.Retry, duringPairing = false),
 }
 
 enum class BuiltinShellFix {
-    /** Connect again with the paired key. */
+    /** Reconnect using the paired key. */
     Retry,
-    /** Go through the pairing step again. */
+    /** Restarting the pairing step. */
     RePair,
-    /** Go to system Wi-Fi settings. */
+    /** Go to the system's Wi-Fi settings. */
     OpenWifi,
-    /** Go to developer options and turn on wireless debugging yourself. */
+    /** Go to Developer Options and manually enable wireless debugging. */
     OpenWirelessDebugging,
-    /** Run the USB boot command again (the interface gives the command and copy button). */
+    /** Run the USB boot command again (the interface will provide the command and copy button). */
     RunUsbCommand,
 }
 
 /**
- * What the assistant relies on to get up again after it stops depends on how it got up last time. It all depends on where to redirect users when stopped, what to say about the success page and settings page.
+ * After the assistant stops, what it relies on to get back up depends on how it was last started. Where to attract users when stopped, the success page, and the settings page—all depend on it.
  */
 enum class HelperRestart {
-    /** Not set yet. */
+    /** It hasn't been set up yet. */
     None,
-    /** Paired wireless debugging: ULTRON-PRO can be used again by itself; just turn on wireless debugging after the phone restarts (you don’t even need this step if it can be turned on for the user). */
+    /** Paired wireless debugging: ULTRON-PRO reboots itself through it; After restarting the phone, just turn on wireless debugging (if you can enable it for the user, you don't even need to do this step). */
     Wireless,
     /**
-     * Only using the USB startup command and not pairing for wireless debugging: ULTRON-PRO cannot start by itself, and if it stops (for example, after the phone is restarted), the command must be run again.
-     * Some mobile phones do not have wireless debugging available and can only take this route, so there is no prompt to turn on wireless debugging at this time.
+     * Wireless debugging started using only USB boot commands but never paired: ULTRON-PRO won't start on its own; if it stops (for example, after the phone restarts), you have to run the command again.
+     * Some phones don't have available wireless debugging and have to take this route, so they won't prompt you to enable wireless debugging at this time.
      */
     UsbCommand,
     /**
-     * Used USB startup command, the command incidentally opened the `adb tcpip` port of the machine, and the key of ULTRON-PRO was also recognized: before the next restart,
-     * If the assistant is stopped and ULTRON-PRO is updated, ULTRON-PRO will start the assistant through this port by itself; after restarting, the port will be closed and the command will be run again.
+     * I used a USB boot command to activate it, and the command also opened the `adb tcpip` port on the device, and the ULTRON-PRO key was also recognized: until the next reboot,
+     * The assistant stopped, ULTRON-PRO was updated, and ULTRON-PRO started its own assistant through this port; After rebooting, the port is closed, then run the command again.
      */
     LocalPort,
-    /** Via Shizuku Assistant: No wireless debugging or computer commands required. */
+    /** Assistant from Shizuku: No wireless debugging or computer commands required. */
     Shizuku,
 }
 
-/** The results of the matching port (local mDNS) published by the "Use pairing device" window are available. */
+/** Find the result of the pairing port (local mDNS) published by the 'Pair Device Using Pairing Code' window. */
 sealed interface PairingDiscovery {
     data object Idle : PairingDiscovery
     data object Searching : PairingDiscovery
@@ -109,53 +109,53 @@ sealed interface PairingDiscovery {
 }
 
 /**
- * Built-in assistant interface to the interface. Responsible for pairing (mDNS port search, 6-digit code), connecting to local adbd, pulling up and watching the assistant;
+ * Built-in assistant interface interface. Responsible for pairing (mDNS port finding, 6-digit code), connecting to local adbd, pulling up and watching the assistant;
  * All results are reflected through [status], and the action itself does not throw exceptions.
  */
 interface BuiltinShellControl {
     val status: StateFlow<BuiltinShellStatus>
     val pairingDiscovery: StateFlow<PairingDiscovery>
 
-    /** Paired with wireless debugging (ULTRON-PRO can start the assistant and run commands through it by itself). The assistant may also be connected to the computer via USB, so running it does not mean it has been paired. */
+    /** Paired with wireless debugging (ULTRON-PRO can independently run assistants and commands through it). The assistant may also be connected via USB on the computer, so running it does not mean it is paired. */
     val paired: Boolean get() = status.value != BuiltinShellStatus.NotPaired
 
-    /** How to get the assistant up again after it stops (see [HelperRestart]). */
+    /** After the assistant stops, what does it rely on to get back up (see [HelperRestart]). */
     val restart: HelperRestart get() = when {
         status.value == BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped) -> HelperRestart.UsbCommand
         paired -> HelperRestart.Wireless
         else -> HelperRestart.None
     }
 
-    /** Users have opened "start with root" and can use it now: Watchdogs go first through su to start up assistant (the interface says it is started with root when the status is connected). */
+    /** The user has enabled "Root Boot" and it can now be used: Watchdog first starts the assistant (the interface says "Rooting" while connecting). */
     val rootStart: Boolean get() = false
 
-    /** At this moment, give priority to Shizuku to get the assistant (Shizuku is ready). */
+    /** At this moment, prioritize Shizuku as the assistant (Shizuku is ready). */
     val shizukuStart: Boolean get() = false
 
-    /** Start looking for the pairing port (the user is opening the pairing window). There is no harm in calling it repeatedly: if you are still looking, just restart the timer from this point on. */
+    /** Start searching for pairing ports (the user is opening the pairing window). Repeated calls are harmless: if you're still searching, start retiming from that point. */
     fun startDiscovery()
     fun stopDiscovery()
 
-    /** Use the 6-digit pairing code to pair, then connect and start the assistant after success. When [port] is empty, the found paired port is used. */
+    /** Use a 6-digit pairing code to pair successfully, then connect and start the assistant. Use the found paired port when [port] is empty. */
     suspend fun startPairing(code: String, port: Int? = null)
 
-    /** Reconnect and launch the assistant with the paired key. */
+    /** Reconnect and start the assistant using the paired key. */
     suspend fun retry()
 
-    /** Delete the pairing key, stop the assistant, and revoke the authorization of the assistant to ULTRON-PRO; the status after that is [BuiltinShellStatus.NotPaired]. */
+    /** Delete paired keys, disable the assistant, or revoke the assistant's authorization for ULTRON-PRO; The subsequent status is [BuiltinShellStatus.NotPaired]. */
     suspend fun unpair()
 }
 
-/** Pairing code: 6 digits. Users may include spaces, dashes or full-width numbers, which will be normalized; if the number is not 6 digits, null will be returned. */
+/** Pairing code: 6 digits. Users may include spaces, horizontal lines, or full-width numbers, all standardized accordingly; Returns null if not a 6-digit number. */
 object PairingCode {
     const val LENGTH = 6
 
-    /** Various horizontal lines that may be typed by the input method: half-width, full-width, hyphen, short horizontal line, long horizontal line. */
+    /** The input method can display various horizontal lines: half-width, full-width, hyphens, short lines, and long lines. */
     private const val DASHES = "-－‐‑–—"
 
     fun normalize(input: String): String? {
         val digits = input.filterNot { it.isWhitespace() || it in DASHES }
-            .map { c -> if (c in '０'..'９') '0' + (c - '０') else c }
+            .map { c -> if (c in '\uff10'..'\uff19') '0' + (c - '\uff10') else c }
             .joinToString("")
         return digits.takeIf { it.length == LENGTH && it.all { c -> c in '0'..'9' } }
     }

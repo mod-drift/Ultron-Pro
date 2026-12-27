@@ -9,27 +9,27 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** A parameter for a site command;[type] Yes. string / integer / number / boolean。 */
+/** A parameter of the site command; [type] is string / integer / number / boolean. */
 @Serializable
 data class CommandArg(val name: String, val type: String, val required: Boolean = false, val description: String = "")
 
-/** Declaration of site command(Head of script);[file] is the relative path in the site directory `scripts/<name>.js`。 */
+/** Declaration of site command (script header); [file] is the relative path `scripts/<name>.js` in the site directory. */
 @Serializable
 data class SiteCommandDecl(val name: String, val description: String, val args: List<CommandArg> = emptyList(), val returns: String, val file: String)
 
-/** A runable site command:Site to which the、Statement、Script Body(After the head.)。 */
+/** A runnable site command: affiliated site, declaration, script body (after header). */
 data class SiteCommand(val site: String, val decl: SiteCommandDecl, val body: String)
 
 /**
- * Site Command:In the site knowledge directory `scripts/<name>.js`(No, I'm not. scripts/manifest.json The ones in there.),Run read-only in the world of reading on the current page。
- * The file begins with a block comment:First line is: [MARK],Then one line after that.,Until the note is over,For example,
+ * Site commands: `scripts/<name>.js` in the site knowledge directory (not in scripts/manifest.json) run read-only in the current page's reading world.
+ * The file begins with a block comment: the first line is [MARK], followed by a single entry line until the end of the comment, for example
  * - `name: list_results`
- * - `description: List entries on the current outcome page`
- * - `arg: limit integer - A few at most.`
- * - `arg: query string required - As long as it's in the title.`
+ * - 'description: List entries on the current results page'
+ * - 'arg: limit integer - maximum number of lines'
+ * - 'arg: query string required - as long as this text is in the title'
  * - `returns: [{title, url}]`
  *
- * name Same as file name;arg How good can it be?,Writing「Name Type [required] [- Annotations]」;After the head is... async Function,Parameters in `args` Lee.。
+ * name is the same as the file name; arg can have multiple lines, written as "Name Type [required] [- Description]"; After the header is the async function body, with parameters in `args`.
  */
 object SiteCommandFile {
     const val MARK = "/* ultronpro-command"
@@ -41,17 +41,17 @@ object SiteCommandFile {
 
     fun isCommand(text: String): Boolean = clean(text).startsWith(MARK)
 
-    /** [decl] I'm not going to make mistakes.;[body] It's a script behind the head.。 */
+    /** [decl] Only when there are no errors; [body] is the script after the head. */
     class Parsed(val decl: SiteCommandDecl?, val body: String, val errors: List<String>)
 
     private fun clean(text: String) = text.removePrefix("﻿").replace("\r\n", "\n").trimStart()
 
-    /** [file] is the relative path in the site directory(`scripts/<name>.js`)。 */
+    /** [file] is the relative path in the site directory (`scripts/<name>.js`). */
     fun parse(file: String, text: String): Parsed {
         val t = clean(text)
-        if (!t.startsWith(MARK)) return Parsed(null, "", listOf("The head. `$MARK` Start"))
+        if (!t.startsWith(MARK)) return Parsed(null, "", listOf("The head should start with `[[[0]]]`."))
         val end = t.indexOf("*/")
-        if (end < 0) return Parsed(null, "", listOf("The head is useless. */ End"))
+        if (end < 0) return Parsed(null, "", listOf("Head does not use */ to end"))
         val body = t.substring(end + 2).trim()
         val errors = mutableListOf<String>()
         var name: String? = null
@@ -62,7 +62,7 @@ object SiteCommandFile {
             val line = raw.trim()
             if (line.isEmpty()) continue
             val i = line.indexOf(':')
-            if (i <= 0) { errors += "The head business doesn't understand.:$line"; continue }
+            if (i <= 0) { errors += "I don't understand the line at the head: $line"; continue }
             val value = line.substring(i + 1).trim()
             when (val key = line.substring(0, i).trim()) {
                 "name" -> name = value
@@ -70,29 +70,29 @@ object SiteCommandFile {
                 "returns" -> returns = value
                 "arg" -> ARG.matchEntire(value)?.let { m ->
                     args += CommandArg(m.groupValues[1], m.groupValues[2], m.groupValues[3].isNotEmpty(), m.groupValues[4].trim())
-                } ?: run { errors += "arg Writing「Name Type [required] [- Annotations]」,Type ${TYPES.joinToString("/")}:$value" }
-                else -> errors += "There's a key in the head that doesn't recognize. $key"
+                } ?: run { errors += "arg is written as \"Name Type [required] [- Description]\", with type ${TYPES.joinToString("/")}:[$value" }
+                else -> errors += "Unrecognized key on the head $key"
             }
         }
         val base = file.substringAfterLast('/').removeSuffix(".js")
         when {
-            name == null -> errors += "Missing name"
-            !NAME.matches(name) -> errors += "name Only lowercase letters.、Numbers and Underlined,Start with the letter,Up to 40 Character"
-            name != base -> errors += "name($name)It must be a file name($base.js)Unanimously"
+            name == null -> errors += "Name missing"
+            !NAME.matches(name) -> errors += "name can only be lowercase letters, numbers, and underscores, starting with a letter and up to 40 characters"
+            name != base -> errors += "name($name) must match the filename ([$base.js)."
         }
-        if (description.isNullOrEmpty()) errors += "Missing description"
-        else if (description.codePointCount(0, description.length) > DESCRIPTION_LIMIT) errors += "description More than $DESCRIPTION_LIMIT Word"
-        if (returns.isNullOrEmpty()) errors += "Missing returns"
-        args.groupBy { it.name }.filterValues { it.size > 1 }.keys.forEach { errors += "arg $it Repeat" }
+        if (description.isNullOrEmpty()) errors += "Description missing"
+        else if (description.codePointCount(0, description.length) > DESCRIPTION_LIMIT) errors += "Description exceeds $DESCRIPTION_LIMIT characters"
+        if (returns.isNullOrEmpty()) errors += "Returns are missing"
+        args.groupBy { it.name }.filterValues { it.size > 1 }.keys.forEach { errors += "arg $it repeats" }
         if (body.isEmpty()) errors += "Script body is empty"
-        if (body.length > BODY_LIMIT) errors += "Script Body ${body.length} Word,More than $BODY_LIMIT"
-        // Dynamic import Runs modules in the global sphere of reading the world,Go around the read-only package.
-        if (JsSource.usesImport(body)) errors += "Script body is not used import(String、This word cannot appear outside the notes.)"
+        if (body.length > BODY_LIMIT) errors += "Script body ${body.length} words, exceeding $BODY_LIMIT"
+        // Dynamic import runs modules within the global scope of the read world, bypassing read-only wrapping
+        if (JsSource.usesImport(body)) errors += "The script body cannot use import (this word cannot appear outside of strings or comments)."
         val decl = if (errors.isEmpty()) SiteCommandDecl(name!!, description!!, args, returns!!, file) else null
         return Parsed(decl, body, errors)
     }
 
-    /** Models are given parameters by declaration:No statement.、I'm missing the mandatory.、Wrong type.,Return Problem Statement;No problem. null。 */
+    /** Parameters given by the model are searched by declaration: if not declared, missing required fields, or the wrong type, return a problem description; No problem is null. */
     fun checkArgs(decl: SiteCommandDecl, args: JsonObject): String? {
         val declared = decl.args.associateBy { it.name }
         args.keys.firstOrNull { it !in declared }?.let {
@@ -116,7 +116,7 @@ object SiteCommandFile {
         return null
     }
 
-    /** Line listed in the site knowledge section。 */
+    /** A row listed in the site knowledge block. */
     fun line(d: SiteCommandDecl): String {
         val sig = d.args.joinToString(", ") { it.name + (if (it.required) "" else "?") + ": " + it.type }
         val notes = d.args.filter { it.description.isNotEmpty() }.joinToString("; ") { "${it.name} ${it.description}" }

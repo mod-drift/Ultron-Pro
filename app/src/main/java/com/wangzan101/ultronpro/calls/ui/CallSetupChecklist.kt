@@ -51,14 +51,14 @@ internal fun callSetupMissing(
         CallSetupStep.Phone -> !config.enabled || !device.phoneAllowed || !device.callNotificationsAllowed ||
             !state.prepared
         CallSetupStep.Helper -> !state.shellConnected
-        // Only when sound checks say it's abnormal: a different way to connect
+        // It only appears when the sound check says it is abnormal: change the connection method
         CallSetupStep.Audio -> config.audioCheckFailed
         CallSetupStep.Standby -> config.autoAnswer &&
             (!device.standbyNotificationsAllowed || device.batteryPolicy == CallBatteryPolicy.Restricted)
     }
 }
 
-/** Background setting card footnote: When it is not starting and there is a blocking reason, put it in front of the lock screen description. */
+/** Footnote of the background setting card: When it is not starting and there is a blocking reason, put it in front of the lock screen description. */
 internal fun callBackgroundStandbyNote(state: CallRuntimeState, lockScreenNote: String): String = listOfNotNull(
     state.backgroundStandbyBlockedReason?.takeIf { !state.backgroundStandbyStarting }?.display(),
     lockScreenNote,
@@ -127,7 +127,7 @@ internal fun CallChecklistPage(
     Page(stringResource(R.string.calls_checklist_title), onBack) {
         PageIntro(stringResource(R.string.calls_checklist_lead))
         GroupCard(Modifier.testTag("call-checklist")) {
-            // Phone calls are off the record. Sound checks are a step away
+            // The audio of mobile phone calls is usually not listed. Only when the sound check says it is abnormal is the first step.
             CallSetupStep.entries.filter { it != CallSetupStep.Audio || it in missing }.forEachIndexed { index, step ->
                 val todo = step in missing
                 val subtitle = when (step) {
@@ -137,7 +137,7 @@ internal fun CallChecklistPage(
                     CallSetupStep.Audio -> stringResource(R.string.calls_step_audio_sub)
                     CallSetupStep.Standby -> stringResource(R.string.calls_step_standby_sub)
                 }
-                // Every step of "do it": one without which permission to open; one without which permission to go to the preparatory process
+                // Each step has its own "doing": open whichever one lacks permissions; go through the preparation process before it is enabled even if it is given.
                 val action: (() -> Unit)? = when (step) {
                     CallSetupStep.Voice -> onVoice
                     CallSetupStep.Phone -> when {

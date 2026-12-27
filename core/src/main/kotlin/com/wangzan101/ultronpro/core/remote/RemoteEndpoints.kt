@@ -5,22 +5,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Another protocol entrance hanging behind the same door as the task API (MCP for computers, implemented in core/mcp). remote only transfers by [path] and does not know the protocol itself;
- * The task service and mobile tool and task API handed over to it use the same one.
+ * Another protocol entry link behind the same gate as the task API (MCP for computers, implemented in core/mcp). Remote only transfers via [path], without recognizing the protocol itself;
+ * The task service and mobile tools assigned to it use the same task API as the task API.
  */
 interface ProtocolEndpoint {
     val path: String
-    /** When the doorway ([RemoteAccess]) rejects a request on this path, an error will be returned in the format of this protocol. */
+    /** When the door ([RemoteAccess]) rejects requests on this path, an error is returned in this protocol format. */
     fun rejected(status: Int, message: String, headers: Map<String, String>): HttpResponse
-    /** [desk]: The path to enter the conversation front desk when handed over by other AI (null when the phone is not answered); [onClient]: The client name reported by the other party, recorded in the recent connection. */
+    /** [desk]: The path where other AI users enter the conversation front end (null when the phone is not connected); [onClient]: The client name reported by the other party, recorded as a recent connection. */
     fun handle(
         req: HttpRequest, service: RemoteTaskService, phone: PhoneTools, desk: ExternalDesk?, serverVersion: String, onClient: (String?) -> Unit,
     ): HttpResponse
 }
 
 /**
- * Each HTTP and MCP request constructs the task service from the same authenticated owner, preventing a certain protocol path from bypassing task, file or export permissions.
- * The read-only web console ([RemoteCompanion]) is parallel to the task API, and you also use the authentication entrance here.
+ * HTTP and MCP construct task services from the same authenticated origin each time, preventing a protocol path from bypassing tasks, files, or export permissions.
+ * The read-only web console ([RemoteCompanion]) is parallel to the task API, and you also use this authentication entry point.
  */
 class RemoteEndpoints(
     private val tasks: RemoteTasks,
@@ -31,22 +31,22 @@ class RemoteEndpoints(
     private val records: RunExportSource? = null,
     private val calls: com.wangzan101.ultronpro.core.calls.PhoneCallPort? = null,
     private val companion: RemoteCompanion? = null,
-    /** Remote task record: record one task for each task opened by the computer (which way, where it came from, what to do). */
+    /** Remote Task Log: Record each task opened on the computer (which route to take, where to come from, what to do). */
     private val log: RemoteTaskLog? = null,
-    /** Mini application (Design Draft §13): Each time a request is made for instant access, null is given when the main switch is turned off, and the ultronpro_miniapp_* tools will not appear. */
+    /** Mini Application (Design Draft §13): Every time you request an instant retrieval, if the main switch is turned off, null will not appear, and the ultronpro_miniapp_* tool will not appear. */
     private val miniapps: () -> com.wangzan101.ultronpro.core.miniapp.MiniAppPort? = { null },
-    /** Install an .ultronproapp (same path as the import page); when it is null, there is no ultronpro_miniapp_import. */
+    /** Install a .ultronproapp (on the same route as the import page); No ultronpro_miniapp_import when null. */
     private val miniappInstall: (suspend (com.wangzan101.ultronpro.core.miniapp.PackageContent) -> com.wangzan101.ultronpro.core.miniapp.InstallResult)? = null,
-    /** Parallel MCP entry; when null only has the task API. */
+    /** Parallel MCP entrances; When null, only task APIs exist. */
     private val protocol: ProtocolEndpoint? = null,
-    /** If other AIs are handed in through MCP, they will enter the dialogue front desk; when it is null, MCP is the old task tool. */
+    /** Other AIs send messages through MCP into the conversation frontend; When null, MCP is an old task tool. */
     private val desk: ExternalDesk? = null,
-    /** The AI that connects with the access token is recorded here (let the AI be listed using the ULTRON-PRO page); if it is null, it is not recorded. */
+    /** Record the AI connected with the access token here (have the AI list it on the ULTRON-PRO page); Do not remember when null. */
     private val tokenClients: TokenClients? = null,
 ) {
     private val companionApi = companion?.let(::CompanionApi)
     private val clients = LinkedHashMap<String, Long>()
-    /** The name recently reported by each client ([HttpRequest.connection]): the old generation MCP only reports during the handshake, and subsequent requests are recognized by it. */
+    /** Each client ([HttpRequest.connection]) has recently reported the name: the older generation MCP only reports during handshakes, and subsequent requests are recognized by it. */
     private val names = LinkedHashMap<String, String>()
     private val mutable = MutableStateFlow(RemoteActivity())
     val activity = mutable.asStateFlow()
@@ -59,7 +59,7 @@ class RemoteEndpoints(
             log?.let { RemoteTaskLog.origin(req).let { (via, from) -> LoggedRemoteTasks(scoped, it, via, from) } } ?: scoped
         }
         val service = RemoteTaskService(scopedTasks, records = records?.scope(owner))
-        // Bright screen/call/small application: use the same copy of MCP tool and HTTP interface
+        // Screen Activation/Calls/Mini Apps: MCP tools and HTTP interfaces are used together
         val phone = PhoneTools(device.takeIf { deviceAccess }, calls.takeIf { deviceAccess }, miniapps(), miniappInstall)
         if (protocol != null && req.path == protocol.path) return protocol.handle(req, service, phone, desk, serverVersion) { seen(req, it) }
         if (req.path == RemoteTaskApi.ROOT || req.path.startsWith("${RemoteTaskApi.ROOT}/")) {
@@ -71,7 +71,7 @@ class RemoteEndpoints(
         return RemoteTaskApi.error(404, "not_found", "No such endpoint")
     }
 
-    /** Recent connections according to [HttpRequest.connection] note: priority is given to independent tokens, otherwise they are distinguished by source and User-Agent. */
+    /** Recent connections are recorded as [HttpRequest.connection]: priority is given to recognizing the independent token; otherwise, it is distinguished by source and user-agent. */
     private fun seen(req: HttpRequest, name: String?) {
         val now = clock()
         val known = synchronized(this) {
@@ -84,10 +84,10 @@ class RemoteEndpoints(
             mutable.value = RemoteActivity(clients.size, now)
             known
         }
-        // It's from the token.(Web version AI The authorization was recorded elsewhere.)Remember "Entries Accessed" AI」:Your own token is on the token.;
-        // Shared tokens and USB are recorded by name. Those whose names are not known yet (the other party did not shake hands after the phone restarted) will not be remembered this time.
+        // Tokens obtained (authorization for the web version of AI is recorded separately) are recorded as "connected AI": your token is recorded as a token;
+        // Shared tokens and USB are recorded by name; if you don't know the name yet (after the phone restarts, the other party didn't shake hands), this time you don't remember it
         if (req.accessClient == null && req.accessOwner != null)
-            // His tokens recognize the name that AI: used to ask for his own report, not to cover it with names from the same source
+            // Its own token itself recognizes which AI it is: only the name it requested to report this time, not overwriting the name it recorded with the same source's guess
             tokenClients?.seen(if (req.accessGrant != null) name else known, RemoteTaskLog.origin(req).first, req.accessGrant,
                 usb = req.accessOwner == RemoteOwnership.USB)
     }

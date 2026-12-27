@@ -86,7 +86,7 @@ import com.wangzan101.ultronpro.settings.ui.StatusCopy
 import com.wangzan101.ultronpro.ui.MarkdownModel
 import com.wangzan101.ultronpro.ui.MarkdownText
 
-/** Brief highlight of the jump target row: a full-width light background, which fades out after about 1.8 seconds. */
+/** Brief highlight of the jump target line: a full-width light background that fades after about 1.8 seconds. */
 @Composable
 internal fun JumpHighlight(active: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
     val c = UltronProTheme.colors
@@ -101,24 +101,24 @@ internal fun LazyListScope.exchange(
     index: Int, ex: Exchange, conversationId: String?, stage: Takeover.Stage, vm: ChatViewModel, reduceMotion: Boolean,
     openRun: (String) -> Unit,
     kept: KeptPage? = null,
-    /** The line key to highlight when skipping from a search or file library. */
+    /** Row key to highlight when jumping from a search or file library. */
     highlightKey: String? = null,
-    /** The extra distance left above if the front desk returns this round (see [turnGapAbove]). */
+    /** This round of front-office return leaves extra space above (see [turnGapAbove]). */
     gapAbove: androidx.compose.ui.unit.Dp = 0.dp,
-    /** The front desk sent a few things to draw the cards and "see the process" on the cards. */
+    /** The receptionist assigned several tasks to draw cards and the "review process" on the cards. */
     deskCards: List<com.wangzan101.ultronpro.core.frontdesk.DeskTaskView> = emptyList(),
     onTaskDetail: (String) -> Unit = {},
-    /** The name on the task card for this round that starts directly without going to the front desk (see [directTitle]). */
+    /** The name on the mission card for this round started without going through the front desk (see [directTitle]). */
     taskTitle: String = "",
-    /** The user will write the name of the AI in the bubble (see [viaShown]); not as null. */
+    /** For users, they should write the name of the AI when "jing..." in the bubble (see [viaShown]); Do not write as null. */
     via: String? = null,
 ) {
-    // Round of front desk: user, front desk, every card sent
+    // Front desk round: user messages, front desk replies and each dispatched task has a card
     if (ex.deskReply != null) {
         deskExchange(index, ex, conversationId, reduceMotion, highlightKey, gapAbove, vm, deskCards, onTaskDetail, via)
         return
     }
-    // Round without front desk running: same as the front desk thing
+    // A round that started without going through the front desk: the same thing as the front desk (bubbles, task cards, replies)
     directTurnHead(index, ex, conversationId, taskTitle.ifBlank { ChatCopy.plainTitle(ex.goal) }, vm, stage, reduceMotion, highlightKey, openRun)
     ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { DraftText(draft, ex.waitingForModel) } }
     item("r$index") {
@@ -126,7 +126,7 @@ internal fun LazyListScope.exchange(
             TurnReply(ex.status, "r$index", conversationId = conversationId)
         }
     }
-    // The page that runs backstage after this round is closed: it's also on the green line, and it's off for one reason
+    // The page left running in the backend after this round ends: still open with a green line (can be closed), and closing it is a reason
     keptPageRow(index, ex, kept, vm::closeKeptPage)
     if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm) }
     if (ex.photos.isNotEmpty()) item("p$index") {
@@ -141,8 +141,8 @@ internal fun LazyListScope.exchange(
 }
 
 /**
- * The interjection is divided into two paragraphs: the one before the first sentence that has not been handed over to the model ([SteerState.unconsumed]), and the one after it.
- * The answer that is growing is in the middle of the two paragraphs.
+ * The interjection is divided into two parts: the first sentence before ([SteerState.unconsumed]) before the model, and the one that follows it.
+ * The answer that is growing is placed between the two paragraphs.
  */
 internal fun steersAroundDraft(steers: List<SteerNote>): Pair<List<SteerNote>, List<SteerNote>> {
     val visible = steers.filterNot { it.state == SteerState.Withdrawn }
@@ -151,8 +151,8 @@ internal fun steersAroundDraft(steers: List<SteerNote>): Pair<List<SteerNote>, L
 }
 
 /**
- * The long-pressed [key] is given when the mobile phone that has not been taken away from the model interrupts during the ongoing Q&A, and the menu provides withdrawal and editing accordingly (see [editableSteer] for editing).
- * The ones added by the computer ([SteerNote.remote]) will not be given: the editor will turn the words that are only related to the current task into mobile phone interruptions, and may be converted into the next thing; whether to withdraw or not is decided by the computer.
+ * Long-pressing [key] is given when the phone that the model has not yet removed is interrupted during the ongoing Q&A; the menu provides undo and editing (see [editableSteer]) for editing).
+ * Computer additions ([SteerNote.remote]) not given: Editors will turn only current tasks into phone calls, possibly to the next task; Whether to withdraw or not is determined by computer.
  */
 internal fun withdrawableSteer(exchanges: List<Exchange>, key: String): SteerNote? = exchanges.mapIndexedNotNull { i, ex ->
     if (ex.status.isActive()) ex.steers.firstOrNull { key == "m$i-${it.id}" && it.state.unconsumed && !it.remote } else null
@@ -162,11 +162,11 @@ internal fun ExchangeStatus.isActive() =
     this !is ExchangeStatus.Done && this !is ExchangeStatus.Failed && this !is ExchangeStatus.Cancelled
 
 /**
- * User: Light blue-bottom bubble (deep), like a four-angle corner ([UltronProShapes.UserBubble]), 80% wide. [note] is the direction of the plug.
- * The screen with the user at the moment is accompanied by a screenshot of the screen and "Your screen at the moment, App, the moment" with the following in the bubble (see [UserMessage]).
- * When attaching attachments, there are photo grids and file cards on top (see [SentAttachments]). Click on the view page in the App to view them; when writing, a new bubble will appear below, and the lines of the path will not be displayed.
- * When quoting the previous message, the top one is quoted (see [SentQuote]). Long press the bubble to pop up the copy/quote/select text ([key] identifies which one, see [MessageArea]).
- * The page on the browser page is asked about a page, the most important of which is the word "web site" and the word selected (see [SentPage]), which indicates that the lines are not shown.
+ * User comment: Light blue background bubbles (deep text), rounded corners the same ([UltronProShapes.UserBubble]), maximum width 80%. [note] is where the interjection goes.
+ * When holding the user's current screen, the screenshot thumbnail and the "Your current screen · App · The moment," with the postscript in the bubble below (see [UserMessage]).
+ * When attached to the attachment, the top shows photo slots and file cards (see [SentAttachments]), open the view page in the app; If you write something, create a new bubble below, and the path lines won't be displayed.
+ * When citing the previous message, the top is the citation (see [SentQuote]). Long press the bubble to pop up copy / quote / select text ([key] identify which item it is, see [MessageArea]).
+ * When asking a page on a browser page, the top is 'Web · The selected words (see [SentPage]), and the page description does not display those lines.
  */
 @Composable
 internal fun UserBubble(
@@ -177,7 +177,7 @@ internal fun UserBubble(
     edited: Boolean = false,
     editHistory: List<String> = emptyList(),
     turnIndex: Int = -1,
-    /** The line at the end of the text in the bubble is a small text ( "Currently by Claude"...); this page is marked with null. */
+    /** The small source text at the end of the bubble ('via Claude', 'Computer Delivery'...); This page is marked as null. */
     source: String? = null,
 ) {
     val context = LocalContext.current
@@ -190,7 +190,7 @@ internal fun UserBubble(
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), contentAlignment = Alignment.CenterEnd) {
         val max = maxWidth * 0.8f
         Column(horizontalAlignment = Alignment.End) {
-            // Changed (not re-issued or reissued and kept the previous version) to mark "edited" and read it up a little later
+            // If you have edited (haven't reposted yet, or keep the pre-revision version after reposting), mark it as 'edited'. If there's an earlier version, click to view
             val hasHistory = editHistory.isNotEmpty()
             if (edited || hasHistory) {
                 Text(
@@ -248,7 +248,7 @@ internal fun UserBubble(
             }
             if (attached.hasAttachments && attached.words.isNotEmpty()) Spacer(Modifier.size(6.dp))
             if ((!attached.hasAttachments || attached.words.isNotEmpty()) && (paged.page == null || quoted.words.isNotEmpty())) UserMessage(conversationId, attached.words.takeIf { attached.hasAttachments } ?: quoted.words, ChatThumbWidth) { words ->
-                // User bubble is light color emphasis + deep word: the selected background colour is slightly thicker, and the handle is still color emphasis (painted outside the bubble)
+                // User bubbles are solid color with light accents + dark text: the selected background color uses a slightly darker accent, and the handles remain accent colors (painted outside the bubbles).
                 val colors = UltronProTheme.colors
                 val bubble = colors.userBubble
                 CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f))) {
@@ -288,7 +288,7 @@ private fun UserBubbleText(words: String, source: String? = null) {
         Text(words, padding, style = BubbleText, color = UltronProTheme.colors.ink)
         return
     }
-    // Source pasted in the bottom right of the last line of text (like time in chat software): Right-to-right line can be aligned with the last line, and no other line can be set to the right
+    // Source paste at the bottom right corner of the last line of text (like time in chat apps): If you can place it, it's on the same line as the last line, aligned with the underline; if not, start on the next line and move to the right
     val lastLine = remember { IntArray(1) }
     androidx.compose.ui.layout.Layout(
         content = {
@@ -318,7 +318,7 @@ private fun UserBubbleText(words: String, source: String? = null) {
     }
 }
 
-/** The message raised by long pressing: [color] bottom, with shadow; when it is too long (up to half screen), only the beginning is exposed, and the bottom is cropped. */
+/** Long press the message to lift: [color] Bottom, with shadow; If it's too long (at most half a screen), only the beginning is shown, cropped from below. */
 @Composable
 private fun LiftedMessage(shape: Shape, color: Color, content: @Composable () -> Unit) {
     Box(
@@ -327,10 +327,10 @@ private fun LiftedMessage(shape: Shape, color: Color, content: @Composable () ->
     ) { content() }
 }
 
-/** The width of the screenshot thumbnail in the conversation page. */
+/** Width of the screenshot thumbnail on the dialog page. */
 private val ChatThumbWidth = 110.dp
 
-/** The answer being generated: placed on the same light gray background as the completed answer. */
+/** Generating answers: placed on a light gray background like the completed answers. */
 @Composable
 private fun DraftText(text: String, generating: Boolean) {
     MarkdownText(
@@ -339,7 +339,7 @@ private fun DraftText(text: String, generating: Boolean) {
     )
 }
 
-/** The weakened small print produced by the interjection after the end: right-aligned, a little lighter than the main text, immediately below the user message, and distinguishing the master from the main answer. */
+/** After the end, the small text for the interjection is weakened: right-aligned, slightly lighter than the main text, closely following the user's message, distinguishing between main and secondary responses. */
 @Composable
 internal fun SteerSupplement(text: String) {
     Box(
@@ -351,8 +351,8 @@ internal fun SteerSupplement(text: String) {
 }
 
 /**
- * An answer from ULTRON-PRO: Press and hold to pop up copy/quote/select text (see [MessageArea]). What you copy and quote is plain text with the Markdown symbols removed;
- * [modifier] is the bottom of the answer, and the one raised is the same word placed on the white card. When selecting text, the selection handle is in a separate pop-up window, and dragging the handle will not bring out the sidebar.
+ * A response from ULTRON-PRO: Long press to pop up copy / quote / select text (see [MessageArea]), copying or quoting is plain text without Markdown symbols;
+ * [modifier] is the bottom of the answer; the one you lift is the same text placed on the white card. When selecting text, the handle for the selection is in a separate pop-up window; the drag handle does not bring it out of the sidebar.
  */
 @Composable
 internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content: @Composable () -> Unit) {
@@ -371,20 +371,20 @@ internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content
 internal val ReplyGap = 8.dp
 
 /**
- * ULTRON-PRO answers at the bottom: light light is light gray, dark is bright colour; no transparency, no shadow. The four-angle angles are the same.
- * The short one is close to the word width, and the long one is full; use this type for front desk replies, reports, and traditional responses.
+ * ULTRON-PRO's answer is base: light colors are light gray solid colors, dark colors are brighter solid colors; No overlapping transparency, no added shadows. The four corners are rounded alike.
+ * Short ones stick to the width of the text, long ones are covered in width; Front desk recalls, reports, and old-fashioned answers all use this method.
  */
 @Composable
 internal fun Modifier.answerSurface(): Modifier =
     background(UltronProTheme.colors.answer, UltronProShapes.AnswerBubble)
         .padding(horizontal = 13.dp, vertical = 10.dp)
 
-/** ULTRON-PRO The distance between two utterances (different rounds); between blocks in the same round is [ReplyGap]. */
+/** ULTRON-PRO The distance between two speakers (two different wheels); The number of pieces in the same round is [ReplyGap]. */
 internal val TurnGap = 12.dp
 
 /**
- * If the [i]th round returns to the front desk, extra distance should be left above: If there are no users in this round (report, ULTRON-PRO will continue), and there will be another round above,
- * Added to [TurnGap], so that it can be seen that it is ULTRON-PRO talking another time; if there are users, it will be separated or not left in the first round.
+ * If the front desk replies on the [[i] round, leave extra distance above: if there are no users this round (report and ULTRON-PRO continue), and if there is another turn above,
+ * Adding [TurnGap], it was clear that ULTRON-PRO was speaking again; If there are users, don't leave them apart or during the first round.
  */
 internal fun turnGapAbove(exchanges: List<Exchange>, i: Int): androidx.compose.ui.unit.Dp {
     val ex = exchanges.getOrNull(i) ?: return 0.dp
@@ -392,15 +392,15 @@ internal fun turnGapAbove(exchanges: List<Exchange>, i: Int): androidx.compose.u
 }
 
 /**
- * The name of the AI when the [i] user says "Straits" in the bubble: every word with the source, it's a "spoken" word
- * Let people know at a glance who sent this sentence (computers and other AIs will mark each sentence even if they send several sentences in a row). No source (typed in ULTRON-PRO) is null.
+ * For users in the [[i] round, write the name of the AI when "jing..." in the bubble: write every sentence that brings the source,
+ * It makes it instantly clear who wrote this sentence (computers or other AI send several sentences in a row but mark every sentence). No source (typed in ULTRON-PRO) is null.
  */
 internal fun viaShown(exchanges: List<Exchange>, i: Int): String? {
     val ex = exchanges.getOrNull(i) ?: return null
     return ex.via?.takeIf { it.isNotBlank() && ex.goal.isNotEmpty() }
 }
 
-/** Circle: light-colored ring with a solid color on top. When [spinning] is false (turn off animation, stop and wait for you), it will stop in place. */
+/** Circle: Light-colored ring, with a solid color section on top. [spinning] When fake (with animation off, stop waiting for you), it stays in place. */
 @Composable
 internal fun Spinner(modifier: Modifier, spinning: Boolean, track: Color, head: Color) {
     val turn = if (!spinning) 0f else rememberInfiniteTransition(label = "spin").animateFloat(

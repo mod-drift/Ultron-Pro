@@ -25,8 +25,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.lastSnapshot
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
 /**
- * Please ask the user for consent before the actual payment step (ordering, checkout, submission when there is an amount due on the screen, etc.); this is the only action on the screen that requires consent. The payment itself is not here, it is left to the user to pay by hand.
- * The front-end check of the report uses the screen that is re-read at this time (do not register the number, do not move the ref in the model hand).
+ * Before actually paying (placing an order, checkout, submitting when the payable amount appears on the screen, etc.), users must agree; The only action on the screen is this one to ask. The payment itself is not here; it is handed over to the user to pay personally.
+ * The front desk verifying the declaration is re-read at this moment (no registration number, no retouching the ref in the model's hand).
  */
 internal object RequestConfirmation : SurfaceAware {
     override val verb = Verb.RequestConfirmation
@@ -35,14 +35,14 @@ internal object RequestConfirmation : SurfaceAware {
     override val def = ToolDef("request_confirmation",
         Prompts.tool("request_confirmation"),
         mapOf(
-            "action" to str("Kind of action that needs user approval: order for an order or checkout, send for sending/posting, submit for forms or confirmations, delete for destructive removal, other for another outward or uncertain action.", CONFIRM_ACTIONS),
-            "target" to str("Who or where it happens (recipient, shop, item, page), as shown on screen. At most $CONFIRM_FIELD_MAX characters."),
-            "content" to str("What will be sent, submitted, deleted or bought: message text, item, spec, quantity. At most $CONFIRM_FIELD_MAX characters."),
-            "amount" to str("Amount and currency the user will pay, as shown on screen. Required for order; omit for steps that pay no money."),
+            "action" to str("Kind of action that pays the money (order for placing an order or checking out).", CONFIRM_ACTIONS),
+            "target" to str("Who or where the money goes (shop, seller, service), as shown on screen. At most $CONFIRM_FIELD_MAX characters."),
+            "content" to str("What is bought: item, spec, quantity. At most $CONFIRM_FIELD_MAX characters."),
+            "amount" to str("Amount and currency the user will pay, as shown on screen."),
             "app" to str(APP_NOTE),
-        ), listOf("action", "target", "content", "app"))
+        ), listOf("action", "target", "content", "amount", "app"))
 
-    /** What to write in the app parameters depends on the screen of this task: if there is one screen, write the writing method of that piece, and if there are several screens, write one sentence each. */
+    /** What to write in app parameters? According to the task's screen: write the way for each screen, and for each screen, write a sentence. */
     override fun def(ctx: ToolContext): ToolDef {
         val base = super.def(ctx)
         val surfaces = ctx.focus.surfaces
@@ -63,9 +63,9 @@ internal object RequestConfirmation : SurfaceAware {
                 a.str("amount", max = 10000)?.let(::capField), a.str("app")!!.trim())
             return fail("payment_requires_takeover", HINT_PAYMENT_TAKEOVER)
         }
-        // The amount must be clearly stated for the order type; no amount is required for actions such as sending, submitting, deleting, etc. that do not cost money.
-        if (kind == IrrevAction.order && a.str("amount")?.any(Char::isDigit) != true) throw ArgError("amount",
-            "required for order: the total the user will pay, as shown on screen")
+        // The only question you have to ask about spending money: if you can't write the amount, you don't need to apply for it—just do it directly
+        if (a.str("amount")?.any(Char::isDigit) != true) throw ArgError("amount",
+            "required: the total the user will pay, as shown on screen. An action that pays no money (a free booking or sign-up, a cancellation, a refund) needs no approval: do it directly")
         val app = ctx.confirmTarget(a.str("app")!!.trim())
         val req = ConfirmationRequest(
             kind, capField(a.str("target", max = 10000)!!), capField(a.str("content", max = 10000)!!),

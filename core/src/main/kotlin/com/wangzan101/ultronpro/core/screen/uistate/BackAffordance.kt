@@ -1,21 +1,21 @@
 package com.wangzan101.ultronpro.core.screen.uistate
 
 /**
- * Recognize the Return control from an interactive element on a screen, which is used to downgrade back when it is injected into a lapse.
+ * Recognize the "Return" control from interactive elements on one screen to inject a downgrade for back when it fails.
  *
- * Recognition order (the earlier, the more credible): the name accurately hits the returned word → the name contains the returned word → an icon-type control without a name in the upper left corner.
- * Return null if it is not recognized, and let the caller decide whether to be hard-no more blind here.
+ * Recognition order (the earlier the more reliable): Name accurately hits the return word → Name contains the return word → The nameless icon control in the upper left corner.
+ * If not, return null, letting the caller decide whether to click hard—not to click blindly here.
  */
 object BackAffordance {
     private val EXACT = setOf(
-        "Return", "Back", "Back", "Back key", "Navigate up",
+        "Return", "retreat", "Rollback", "Back key", "Navigate up",
         "back", "navigate up", "previous",
         "←", "↩", "‹", "＜",
     )
-    // Does not contain "back": its substring will accidentally damage feedback/backup/background
-    private val CONTAINS = listOf("Back", "Back", "Back up", "Navigation Up", "previous", "navigate up")
+    // No "back": its substring will accidentally hit feedback/backup/background
+    private val CONTAINS = listOf("Return", "retreat", "Rollback", "Navigate up", "previous", "navigate up")
     private val ICON_ROLES = setOf("ImageButton", "AppCompatImageButton", "ImageView", "Image")
-    // Returns the resource of the control to the end of id (delegate package name and /id/ prefix)
+    // Returns the last paragraph of the control's resource id (removing the package name and /id/ prefix)
     private val RESOURCE_SEGMENTS = setOf("back", "navigate_up", "arrow_back", "btn_back", "toolbar_back", "action_bar_up")
 
     fun find(elements: List<UiElement>, screenWidth: Int, screenHeight: Int): UiElement? {

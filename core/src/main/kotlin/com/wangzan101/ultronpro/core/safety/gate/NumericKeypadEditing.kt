@@ -7,29 +7,29 @@ import com.wangzan101.ultronpro.core.screen.uistate.UiStates
 import kotlin.math.abs
 
 /**
- * The number "Delete / OK" on the digital keyboard is the number in the input box, not the deletion, the submission. Only by structure, a field name for a App is not recognized:
- * - A complete and neatly arranged ten-key keyboard (three rows and three columns of 1-9, and only one decimal point and 0 in the lower row), in the lower half of the screen;
- * - The delete key is on the upper two rows on the right side of the keyboard, the OK key is on the lower right side, and is about the same size as the numeric keys;
- * - There is a number being edited above the keyboard (a focused or editable input box, or a number displayed in a box you drew);
- * - Not on the payment page, except for the delete key, there are no other controls for payment, ordering, and deletion.
- * The coordinates are all normalized coordinates (0–999) of the screen reading.
+ * The "Delete/OK" option on the numeric keypad means changing the number in the input box, not deleting or submitting something. Recognizing only the structure and not recognizing the field name of a particular app:
+ * - A complete, neatly arranged set of ten keyboards (1–9 in three rows and three columns, with a decimal point and zero on the bottom line, each containing only one), located on the lower half of the screen;
+ * - Delete the key is on the top two rows on the right side of the keyboard, and the Confirm key is on the lower right side, roughly the size of the number keys;
+ * - Above the keyboard, there is an editing number (for gaining focus or editing input boxes, or for a box you draw yourself showing numbers);
+ * - Not on the payment page; besides this delete button, there are no other controls on the screen for payment, order placement, or deletion.
+ * Coordinates are normalized coordinates of the screen reader (0–999).
  */
 internal object NumericKeypadEditing {
     private val keyNames = (0..9).map(Int::toString) + "."
-    private val backspaceNames = setOf("Delete", "Back", "backspace", "delete")
-    private val confirmNames = setOf("Sure", "Completed", "ok", "confirm")
+    private val backspaceNames = setOf("Delete", "Step back", "backspace", "delete")
+    private val confirmNames = setOf("Confirm", "Done", "ok", "confirm")
     private val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))
 
-    /** The key centers in the same row and column can differ at most by this much. */
+    /** The key centers in the same row and column differ by so much at most. */
     private const val ALIGN = 30
-    /** The key centers of two adjacent columns are at least this far apart. */
+    /** The centers of the keys in adjacent rows are at least this far apart. */
     private const val MIN_COLUMN_GAP = 60
-    /** The key centers of two adjacent rows are this far apart. */
+    /** The centers of the keys in adjacent rows are so far apart. */
     private val ROW_GAP = 30..200
-    /** The top of the keyboard is no higher than the center line of the screen, and the entire keyboard is no higher than half the screen. */
+    /** The top of the keyboard should not exceed the midline of the screen, and the entire keyboard should not exceed half the screen. */
     private const val KEYPAD_MIN_TOP = 500
     private const val KEYPAD_MAX_HEIGHT = 500
-    /** The delete and OK keys are at most twice as wide and three times as high as the numeric keys (anything larger is a whole container, not a key). */
+    /** The delete and confirm keys are at most twice as wide and three times higher than the number keys (larger than that is a whole container, not a single key). */
     private const val MAX_KEY_WIDTH_RATIO = 2
     private const val MAX_KEY_HEIGHT_RATIO = 3
 
@@ -71,7 +71,7 @@ internal object NumericKeypadEditing {
         if (y(target) !in (rowY.last() - ALIGN)..(y(zero) + ALIGN)) return false
         if (screen.elements.none { editingNumber(it, keypadTop) }) return false
         if (IrreversibleDetector.paymentPage(screen) != null) return false
-        // Determines that key stops when there is another payment, a lower order, a control to remove objects
+        // If there are other controls on the screen like payment, order, or deletion, the OK key blocks as usual
         return screen.elements.none {
             it !== target && !(name(it) in backspaceNames && validButton(it) &&
                 it.resourceId?.let(IrreversibleDetector::matchResource) == null &&
@@ -81,7 +81,7 @@ internal object NumericKeypadEditing {
         }
     }
 
-    /** The number being edited above the keyboard: the focused or editable input box, or the number displayed in the box you drew. */
+    /** Number being edited above the keyboard: Get focus or an editable input box, or a box you drew yourself showing numbers. */
     private fun editingNumber(e: UiElement, keypadTop: Int): Boolean =
         e.bounds.size == 4 && e.bounds[3] < keypadTop && !e.secret &&
             (e.focused || e.editable || e.name.any(Char::isDigit))

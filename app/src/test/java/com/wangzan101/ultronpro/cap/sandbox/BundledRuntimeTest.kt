@@ -53,7 +53,7 @@ class BundledRuntimeTest {
             BundledRuntime.FILE_BYTES + BundledRuntime.FILE_BYTES / 4 + (64L shl 20), BundledRuntime.ENTRIES + 1000,
         ) { asset.inputStream() }
         RootfsInstaller(
-            dirs, state, bundle, abis = { listOf("arm64-v8a") }, freeBytes = { 8L shl 30 }, selfTest = { 0 to "ultronrun ok\n" },
+            dirs, state, bundle, abis = { listOf("arm64-v8a") }, freeBytes = { 8L shl 30 }, selfTest = { 0 to "ULTRON: ok\n" },
             procReadable = { true }, prepareDev = {}, clientScript = { "#!/bin/sh\n".toByteArray() },
         ).install { _, _ -> }
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)

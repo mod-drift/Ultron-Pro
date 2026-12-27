@@ -2,21 +2,21 @@
 name: whatsapp
 display: WhatsApp
 packages: ["com.whatsapp"]
-aliases: ["whatsapp", "WhatsApp"]
+aliases: ["WhatsApp", "Whats App", "whatsapp", "WA"]
 sites: ["whatsapp.com"]
 open: WhatsApp
-description: Chat and Group
+description: Chat and groups
 ---
 ## What is it?
-WhatsApp It's an instant communication. App,Package Name `com.whatsapp` `whatsapp.com`
+WhatsApp is an instant messaging app with a package name `com.whatsapp`. Website knowledge can be found in `whatsapp.com`.
 
 ## Interface
-Yes. ChatsContacts ChatsContactsMessages;Contact information is accessible by category,Or from New Chat
+There are Chats, Contacts, Search, and a new chat portal. Search results are divided into Chats, Contacts, and Messages; Contact profiles can be categorized or found in the New Chat contact list.
 
-## Functions
-- **Read Message**:Enter session to read content and time;
-- **Send Message**:Enter the body after selecting the contact,
+## Features
+- **Read messages**: Enter the session to read content and time; Uncertain members in the group simply don't know.
+- **Send Message**: After selecting a contact, enter the body, and after sending it, check the sending status in the conversation.
 
-## Known phenomena
--
-- Interface Language Follower System,
+## Known Phenomena
+- Phone number verification and browser QR code association are two different things.
+- The interface language varies by system and is not necessarily English.

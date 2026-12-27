@@ -47,12 +47,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Failure to be displayed to the user: a sentence in the interface language, followed by the original description for easy troubleshooting. */
+/** Failures to show to users: a sentence in interface language, followed by the original description for easy troubleshooting. */
 private class Failure(val message: Int, val detail: String? = null)
 
 internal enum class AppAccessListMode { Loading, EmptySearch, EmptyApps, Content }
 
-/** The list is divided into two groups: the disabled ones are at the top (only appear), and the rest are all apps; search by name and package name, and filter both groups. */
+/** The list is divided into two groups: disabled apps are listed at the top (only those appearing), and the rest are all apps; Search by name and package name, filter both groups. */
 internal data class AppAccessSections(val blocked: List<Pair<String, String>>, val allowed: List<Pair<String, String>>) {
     val isEmpty: Boolean get() = blocked.isEmpty() && allowed.isEmpty()
 }
@@ -84,10 +84,10 @@ internal fun formatFailureMessage(base: String, detail: String?): String =
     detail?.takeIf { it.isNotBlank() }?.let { "$base — $it" } ?: base
 
 /**
- * Settings › Application access: Select the apps that ULTRON-PRO can open and operate. All are allowed by default. One page only does one thing:
- * Search, disable the top group of apps, and all other apps, switch each one, and click the entire row to switch.
- * Opening the page will only read apps that can be launched by this machine, and will not be sent to any models.
- * Only in exceptional cases: the "only sharing screen" was selected when you were actively blocking; the line could be removed; the setting file was reset if it could not be read.
+ * Settings › App Access: Select the apps ULTRON-PRO can open and operate; default to all allowed. One page does just one thing:
+ * Search and list disabled apps in the top group, all other apps, each with a toggle, and toggle the entire row when tapped.
+ * Open the page to read-only apps that the machine can launch, without sending them to any model.
+ * This only occurs in special cases: for disabled apps, if you selected "Allow screen sharing only" when you took a screenshot, you can undo that line below; Reset when the settings file cannot be read.
  */
 @Composable
 fun AppAccessScreen(
@@ -221,7 +221,7 @@ fun AppAccessScreen(
     }
 }
 
-/** Applys a App: to the left of the access that is the KK1KT's own icon, with a switch on the right; the whole point line is switched with a point switch. */
+/** An app in App Access: the app's icon is on the left, and the switch is on the right; Switching the entire line is the same as switching the dot switch. */
 @Composable
 private fun AppAccessRow(pkg: String, label: String, first: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     val c = UltronProTheme.colors

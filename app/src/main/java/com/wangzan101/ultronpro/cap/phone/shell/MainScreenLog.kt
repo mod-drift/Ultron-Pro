@@ -1,14 +1,14 @@
 package com.wangzan101.ultronpro.cap.phone.shell
 
 /**
- * The recording of the "flow to top" task on the main screen (0 screen) is given to the embedded assistant every time he looks at the list of tasks ([scan]).
- * Just remember the facts and do not judge whether the Agent action was caused by it (that on the side of ULTRON-PRO, see MainScreenSpill):
- * If a task is changed at the top of the main screen, an entry will be recorded; it is still the same task, but the top page of the home screen will be changed and an entry will be recorded ([Arrival.sameTask]).
- * On each strip, which screen this task was last seen on ([Arrival.from], [NEW] if you have not seen it before) will be recognized accordingly if it has been moved from other screens (takeover).
- * Pure logic, the clock is given by the caller.
+ * On the main screen (screen 0), the record of tasks that "popped to the top" is fed by the built-in assistant each time the task list is viewed ([[scan]).
+ * Only the facts are recorded, not determined if the Agent action is caused (on the ULTRON-PRO side, see MainScreenSpill):
+ * At the top of the main screen, a new task is recorded; Still the same task, but when the top page changed, I also recorded one ([Arrival.sameTask]).
+ * Each strip shows which screen ([Arrival.from], previously never seen [NEW]), and recognizes the one who moved from another screen (takeover).
+ * Pure logic, clock is provided by the caller.
  */
 internal class MainScreenLog(private val keepMs: Long = KEEP_MS) {
-    /** A task you see: [topActivity] is the complete class name of its top page, [standard] is the page of a normal App (not the desktop, recent tasks, assistants, etc.). */
+    /** A task you see: [topActivity] is the full class name on its topmost page, and [standard] is the page of a regular app (not desktop, recent tasks, or assistant). */
     data class Task(
         val taskId: Int,
         val displayId: Int,
@@ -34,8 +34,8 @@ internal class MainScreenLog(private val keepMs: Long = KEEP_MS) {
     private val arrivals = ArrayDeque<Arrival>()
 
     /**
-     * Feed the task list once ([tasks]: all tasks on the screen, sorted by recent use, in the same order as the system getTasks).
-     * When [record] is false, only the current appearance is recorded, and the appearance is not recorded (it was changed during the period when I was not watching, I can’t tell when).
+     * Feed the task list ([tasks]: all tasks on the screen, sorted by recent use, in the same order as the system getTasks).
+     * [record] When set to false, only the current state is recorded as the baseline, not the ones that appear (if you change during the period when you are not watching, you can't say exactly when).
      */
     fun scan(tasks: List<Task>, now: Long, record: Boolean) {
         val mainTop = tasks.firstOrNull { it.displayId == MAIN }
@@ -55,13 +55,13 @@ internal class MainScreenLog(private val keepMs: Long = KEEP_MS) {
         arrivals.addLast(Arrival(t.taskId, t.packageName, t.userId, now, from, sameTask, t.standard, t.topActivity))
     }
 
-    /** The topmost task on the home screen at the moment; -1 if it has not been seen or there is no task on the home screen. */
+    /** Tasks at the top of the main screen at this moment; Haven't watched or have no tasks on the home screen with -1. */
     val topTaskId: Int get() = top?.taskId ?: -1
 
-    /** Records after [since] (inclusive) are arranged in order. */
+    /** [since] Records after (including) are listed in order of sequence. */
     fun since(since: Long): List<Arrival> = arrivals.filter { it.at >= since }
 
-    /** On which screen this task was last seen; -1 when it is no longer visible. */
+    /** On which screen was this task last seen? No longer at -1. */
     fun displayOf(taskId: Int): Int = displays[taskId] ?: -1
 
     companion object {

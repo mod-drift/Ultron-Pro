@@ -3,19 +3,19 @@ package com.wangzan101.ultronpro.core.learn.skills
 import com.wangzan101.ultronpro.core.learn.knowledge.ScriptEntry
 
 /**
- * What are the requirements for imported skills to work well: Scan the script when importing (shebang, Python import, requirements.txt, package.json, JS require/import)
- * And the order mentioned in the text generates a list of the skills in their own scripts (in the box synchronized, the original text is not moved).
- * Dependency on writing `apk:<Package>`、`py:<pip Synchronising folder>=<import Synchronising folder>`、`npm:<Package>`;First run of scripts by [installScript] Fill.
+ * What skills need to be imported to work: Scan the script during import (shebang, Python import, requirements.txt, package.json, JS require/import)
+ * Generate your own script list for this skill along with the commands mentioned in the main text (written in the sandbox sync version, original text unchanged).
+ * Dependencies are written as 'apk:<Bag>', 'py:<pip name>=<import name>', 'npm:<Bag>'; The first time you run a script, [installScript] will fill the installation.
  */
 object SkillDeps {
     private const val PYTHON = "/usr/bin/python3"
     private const val NODE = "/usr/bin/node"
     private const val BASH = "/bin/bash"
     private const val SH = "/bin/sh"
-    /** npm package is here: you will find it when you look for node_modules in the skill directory (both CommonJS and ESM recognize it). */
+    /** npm wrapper is here: when you search up the skill directory for node_modules, you will find it (both CommonJS and ESM recognize it). */
     const val NODE_PREFIX = "/opt/ultronpro"
 
-    /** Script in the skill directory → interpreter; if not a script, it is null. */
+    /** Scripts in the skill directory → interpreter; The script is not null. */
     fun interpreter(rel: String, bytes: ByteArray): String? {
         val ext = rel.substringAfterLast('/').substringAfterLast('.', "").lowercase()
         val shebang = bytes.take(200).toByteArray().decodeToString().lineSequence().firstOrNull()?.takeIf { it.startsWith("#!") }.orEmpty()
@@ -33,7 +33,7 @@ object SkillDeps {
         }
     }
 
-    /** List of scripts to import skills: one for each script, and the dependency is on the entire skill (whichever one is run for the first time is completed first). */
+    /** List of scripts for importing skills: Each script item depends on the entire skill (complete any skill on the first run). */
     fun manifest(markdown: String, files: Map<String, ByteArray>): List<ScriptEntry> {
         val scripts = files.filter { (rel, _) -> rel.split('/').none { it == "node_modules" || it == "__pycache__" } }
             .mapNotNull { (rel, bytes) -> interpreter(rel, bytes)?.let { rel to it } }
@@ -67,13 +67,13 @@ object SkillDeps {
             if (interpreter(rel, bytes) != null) commands(text, out) else if (rel.endsWith(".md")) commands(code(text), out)
         }
         commands(code(markdown), out)
-        // The same Python library will come in from both import and pip 3KT (`py:x=x` and `py:x`): the one with the import name
+        // The same Python library will be accessed from both import and pip install (`py:x=x` and [`py:x`): leaving the one with the import name
         val py = out.filter { it.startsWith("py:") }.groupBy { pipBase(it.removePrefix("py:")).lowercase() }
         val drop = py.values.flatMap { same -> (same.firstOrNull { '=' in it.removePrefix("py:").replace("==", "") } ?: same.first()).let { keep -> same - keep } }.toSet()
         return out.filter { it !in drop }
     }
 
-    /** Code in Markdown: fenced code blocks and inline backticks (the program name mentioned casually in the text does not count). */
+    /** Code in Markdown: fence code blocks and inline backquotes (program names mentioned in the main text don't count as installation). */
     private fun code(md: String): String = buildString {
         var fence = false
         for (line in md.lines()) {
@@ -92,7 +92,7 @@ object SkillDeps {
             .filter { it.isNotEmpty() && !it.startsWith("-") && (it.first().isLetter() || it.startsWith("@")) && PKG_TOKEN.matches(it) }.forEach { out += "npm:$it" }
     }
 
-    /** Parameters of packaging command: up to `#` comment; options in [valueOptions] are skipped together with subsequent parameters (file name, address). */
+    /** Parameters of the package command: up to `#` comment; Skip the options in [valueOptions] along with the following parameters (filename, address). */
     private fun args(text: String, valueOptions: Set<String>): List<String> {
         val out = mutableListOf<String>()
         var skip = false
@@ -104,8 +104,8 @@ object SkillDeps {
     }
 
     /**
-     * Replenish dependent shell scripts: skip existing ones; package index is only downloaded once, system programs and Alpine precompiled `py3-*` (no need to compile on-site on musl) are installed once with `apk add`.
-     * For Python libraries that are not in the warehouse, use pip. When pip wants to compile, install the compilation tool first and try again; npm packages it to [NODE_PREFIX]. The missing ones are listed in the `MISSING:` line at the end, with exit code 3.
+     * Patch dependent shell scripts: skip existing ones; The package index is only installed once, and the system program and Alpine precompiled `py3-*` (no on-site compilation on musl) are installed once `apk add`.
+     * If you don't have a Python library in the repository, use pip. When pip compiles, install the compiler tools and try again; npm wraps to [NODE_PREFIX]. The last row of missing items is on the `MISSING:` line, exit code 3.
      */
     fun installScript(needs: List<String>): String {
         fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
@@ -115,7 +115,7 @@ object SkillDeps {
         return buildString {
             appendLine("fail=''; want=''; pyrest=''")
             appendLine("export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_BREAK_SYSTEM_PACKAGES=1")
-            // Package index only next (after which apk is indexed with local cache); missing system packages and found py3-* at once apk add
+            // Package indexing is only done once (after that, the apk uses locally cached indexes); Install all missing system packages and the found py3-* apk add in one go
             if (apk.isNotEmpty() || py.isNotEmpty()) appendLine("apk update -q >/dev/null 2>&1")
             if (apk.isNotEmpty()) appendLine("for p in ${apk.joinToString(" ", transform = ::q)}; do apk info -e \"\$p\" >/dev/null 2>&1 || want=\"\$want \$p\"; done")
             if (py.isNotEmpty()) {
@@ -155,7 +155,7 @@ object SkillDeps {
         }
     }
 
-    /** Dependency names displayed to humans (preview page): `apk:libreoffice` → `libreoffice`, `py:python-docx=docx` → `python-docx`. */
+    /** Dependent names shown (preview page): `apk:libreoffice` → `libreoffice`,`py:python-docx=docx` → `python-docx`. */
     fun display(need: String): String = need.substringAfter(':').let { if (need.startsWith("py:")) pipBase(it) else it }
 
     private val PY_IMPORT = Regex("(?m)^[ \\t]*(?:from[ \\t]+|import[ \\t]+)([A-Za-z_]\\w*)")
@@ -163,14 +163,14 @@ object SkillDeps {
     private val JS_IMPORT = Regex("(?:require\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)|(?:^|\\s)(?:import|export)\\s[^'\"]*?from\\s*['\"]([^'\"]+)['\"])")
     private val PKG_DEPS = Regex("\"(@?[a-z0-9][\\w./-]*)\"\\s*:")
     private val PIP_INSTALL = Regex("pip3?[ \\t]+install[ \\t]+([^\\n`&|;]+)")
-    /** An option followed by a parameter in pip install. */
+    /** pip install followed by a parameter option. */
     private val PIP_VALUE_OPTIONS = setOf(
         "-r", "--requirement", "-c", "--constraint", "-e", "--editable", "-i", "--index-url", "--extra-index-url",
         "-f", "--find-links", "-t", "--target", "--prefix", "--root", "--trusted-host",
         "--root-user-action", "--upgrade-strategy", "--progress-bar", "--only-binary", "--no-binary", "--platform", "--implementation",
         "--abi", "--src", "--cache-dir", "--log", "--report", "--exists-action", "-C", "--config-settings", "--global-option",
     )
-    /** npm install is an option followed by a parameter. */
+    /** npm install followed by a parameter option. */
     private val NPM_VALUE_OPTIONS = setOf("--prefix", "-w", "--workspace", "--omit", "--loglevel", "--tag", "--registry")
     private val NPM_INSTALL = Regex("npm[ \\t]+(?:install|i)[ \\t]+(?:-g[ \\t]+)?([^\\n`&|;]+)")
 
@@ -195,7 +195,7 @@ object SkillDeps {
         "readline", "assert", "net", "tls", "dns", "querystring", "string_decoder", "timers", "worker_threads", "process", "module", "vm",
     )
 
-    /** A package name in the package command (can include version, extras); the brackets and quotes are the code, not the package name. */
+    /** A package name in the package command (can include versions, extras); Codes with parentheses and quotes are codes, not package names. */
     private val PKG_TOKEN = Regex("[@A-Za-z0-9][\\w.@/\\[\\],=<>~!-]*")
     private val PY_STDLIB = setOf(
         "posixpath", "ntpath", "genericpath", "sre_compile", "sre_parse", "sre_constants", "_thread", "__main__",

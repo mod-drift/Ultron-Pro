@@ -82,7 +82,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
     val frames = report?.frames.orEmpty()
     LaunchedEffect(frames, initialScreenshotId) {
         if (position < 0 && frames.isNotEmpty()) {
-            // The key page opens the corresponding screenshot directly; the normal return starts with the first available image.
+            // The key page directly opens the corresponding screenshot; normal playback starts from the first available screen.
             position = TaskReportViewModel.framePosition(frames, initialScreenshotId)
         }
     }
@@ -186,7 +186,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
     }
 }
 
-/** After dragging exceeds the threshold, turn one frame in the main direction; short drag, cancel and boundary will not accidentally touch to enlarge or jump multiple frames. */
+/** After dragging exceeds the threshold, turn one frame in the main direction; short drag, cancel and border will not accidentally touch to enlarge or jump multiple frames. */
 internal fun replaySwipeDirection(dx: Float, dy: Float, threshold: Float): Int {
     val distance = if (abs(dx) >= abs(dy)) dx else dy
     return when { abs(distance) < threshold -> 0; distance < 0 -> 1; else -> -1 }
@@ -219,7 +219,7 @@ private fun AnimatedPlaybackImage(vm: TaskReportViewModel, frame: ReplayFrame, m
         displayed = LoadedPlayback(frame, bitmap)
         ready()
     }
-    // Decoded pictures and their own markings are crossed into the same cross-cut and the same path is automatically followed manually by /, without flashing or stringing.
+    // The decoded picture and its own mark cross-fade together, manually/automatically following the same path, without flashing or stringing of marks.
     Crossfade(displayed, modifier, animationSpec = tween(TaskReportViewModel.TRANSITION_MS), label = "replay-frame") { loaded ->
         if (loaded?.bitmap != null) Box(Modifier.fillMaxSize().testTag("playback-frame-${loaded.frame.frame.screenshotId}")) {
             FittedPlaybackImage(loaded.bitmap, loaded.frame.mark, Modifier.fillMaxSize())

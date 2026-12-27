@@ -17,8 +17,8 @@ import com.wangzan101.ultronpro.ui.theme.appearanceDark
 import com.wangzan101.ultronpro.ui.theme.systemBarsFor
 
 /**
- * User terminal: an independent page, which is the shell of this conversation workspace. Without going through the model, no running records are written;
- * Leaving the page will not end the session (it will still be there if you turn the screen, press Home and come back). When the process is killed, it will end with the App.
+ * User terminal: a standalone page containing the shell of this conversation workspace. No modeling, no running records;
+ * Leaving the page does not end the session (whether you switch the screen, press Home, or come back, it still exists), and if a process is killed, it ends with the app.
  */
 class TerminalActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -49,7 +49,7 @@ class TerminalActivity : ComponentActivity() {
     }
 }
 
-/** Open the terminal from the dialog menu or the workspace line in settings. */
+/** Open the terminal from the dialog menu or the workspace row in Settings. */
 object TerminalLauncher {
     fun open(context: Context, conversationId: String, title: String?) {
         val intent = Intent(context, TerminalActivity::class.java)

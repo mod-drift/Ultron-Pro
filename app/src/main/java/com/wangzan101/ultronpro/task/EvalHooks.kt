@@ -6,39 +6,39 @@ import com.wangzan101.ultronpro.core.safety.gate.ConfirmationRequest
 import com.wangzan101.ultronpro.core.cap.phone.OperatingPace
 
 /**
- *Hook used for evaluating running machines. Only set in tests; all default values are used in production code, and the behavior remains unchanged.
+ * The hook used to evaluate the running machine. Only set in tests; all default values ​​are used in production code, and the behavior remains unchanged.
  * One copy in the process (see [TaskEnvironment]), shared by several tasks running at the same time (the automatic answer only looks at the question itself, it is the same for any task).
  */
 class EvalHooks {
-    /** Automatic answer for ask_user; return null or blank to indicate no answer, and the task will wait until the evaluation times out. */
+    /** Automatic answer to ask_user; return null or blank to indicate no answer, and the task will wait until the evaluation times out. */
     @Volatile var autoAnswer: ((prompt: String, options: List<String>?) -> String?)? = null
 
-    /** What to do when the evaluation runner encounters a takeover: cancel (cancel the task, recorded as takeover) or wait (wait for someone to handle it). Read by the running machine. */
+    /** What should the evaluation runner do when encountering a takeover: cancel (cancel the task, recorded as takeover) or wait (wait for someone to handle it). Read by the running machine. */
     @Volatile var onTakeover: String = "cancel"
 
-    /** The upper limit of the number of steps for a single question; null uses the default value of Agent. */
+    /** The upper limit of steps for a single question; null uses the default value of Agent. */
     @Volatile var maxSteps: Int? = null
 
-    /** Do not play back according to the learned route (when the question requires the web channel: the route only remembers the steps on the mobile phone); always false in the product. */
+    /** Do not play back according to the learned route (when the question requires the web channel: the route only remembers the steps on the mobile phone); it is always false in the product. */
     @Volatile var skipReplay: Boolean = false
 
     /**
-     * Confirm the automatic answer of the level; if it is not empty, it will not wait for the user and use its result directly (it is always false in the evaluation: it will never actually send, delete or place an order).
-     * Level events will be recorded as usual, and the content of the cards will be left for review and verification.
+     * Confirm the automatic answer of the level; wait for the user when it is not empty, and use its results directly (it is always false in the evaluation: it will never actually send, delete, or place an order).
+     * Level events are recorded as usual, and the content of the cards is left for review and verification.
      */
     @Volatile var autoDecideConfirmation: ((ConfirmationRequest) -> Boolean)? = null
 
 
-    /** Overwrites the "Skill from a completed task" switch; null is in the settings. The default level for evaluating a switch (EvalRunTest sets false), only the training wheel is open. */
+    /** Override the "Learn skills from completed tasks" switch; null Use settings. Evaluation is off by default (EvalRunTest is set to false), and only the training wheels are on. */
     @Volatile var learnSkills: Boolean? = null
 
-    /** Overwrite the "Automate Remembering Me" switch; null is in the settings. The default level for evaluation is only open by memory sets. */
+    /** Override the "Automatically remember what I said" switch; null Use the one in settings. The assessment is off by default, and only the memory question set is turned on. */
     @Volatile var rememberMemory: Boolean? = null
 
-    /** Overwrites the operational rhythm in the settings; null is in the settings. The default "fast" for evaluation and real machine acceptance is replaced by parameters. */
+    /** Override the operation rhythm in the settings; null uses the one in the settings. By default, "fast" is used for evaluation and real machine acceptance, and it can be changed to another one according to the parameters. */
     @Volatile var operatingPace: OperatingPace? = null
 
-    /** Additional local sites (evaluing simulation sites, typed into test kits) are available on the back of the mission browser; the product is empty. */
+    /** The background browser of the task can additionally open local websites (simulated website for evaluation, included in the test package); the product field is empty. */
     @Volatile var webAssetLoaders: List<WebViewAssetLoader> = emptyList()
 
     fun reset() {

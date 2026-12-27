@@ -36,8 +36,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * Unified bottom panel in the App: the top two rounded corners ([UltronProShapes.SheetTop]), card background color, and expanded directly to the content height by default.
- * Pages do not use ModalBottomSheet directly; list options panel with [ActionSheet], the rest of which is put here.
+ * Unified bottom panel within the app: two rounded corners ([UltronProShapes.SheetTop]), card background color, default extends directly to content height.
+ * Pages do not directly use Material's ModalBottomSheet; The list options panel uses [ActionSheet], and the rest is placed here.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +62,7 @@ fun UltronProSheet(
     )
 }
 
-/** The small button at the end of a row in the operation panel (such as audition): click it to only do this thing, do not select this row, and do not close the panel. [description] read to the screen reader. */
+/** A small button at the end of the row in the control panel (for example, listen to a listen): click it to do only this task, do not select this line, and do not close the panel. [description] Read it to the reading screen. */
 class SheetTrailing(
     val icon: ImageVector,
     val description: String,
@@ -70,8 +70,8 @@ class SheetTrailing(
 )
 
 /**
- * An item in the operation panel; [icon] is placed to the left of the text; when [destructive] is true, the text is in error red.
- * [searchable] is also kept while searching for fake entries ( "manual input" "default" etc.).
+ * An item in the control panel; [icon] placed to the left of the text; [[destructive] Used error red for true text.
+ * [searchable] is also kept when searching for fake items (such as "manual input" or "default").
  */
 class SheetAction(
     val label: String,
@@ -82,10 +82,10 @@ class SheetAction(
     val onClick: () -> Unit,
 )
 
-/** When the number of items reaches this many (and the caller gives searchHint), the search box pops up. */
+/** When there are so many items (and the caller gives searchHint), a search box appears at the top. */
 const val SHEET_SEARCH_MIN = 12
 
-/** Press [query] to leave the items containing it in the text (regardless of case); items that do not participate in the search are always kept. */
+/** Press [query] to leave the entry containing it in the text (case-insensitive); Items not participating in the search are always retained. */
 internal fun filterSheetActions(actions: List<SheetAction>, query: String): List<SheetAction> {
     val q = query.trim()
     if (q.isEmpty()) return actions
@@ -93,9 +93,9 @@ internal fun filterSheetActions(actions: List<SheetAction>, query: String): List
 }
 
 /**
- * The operation panel that rises from the bottom after clicking on a row: the top row explains what operation is being performed, and the bottom row has one row for each item.
- * Clicking any item will execute it first and then close the panel. When there are too many items to fit on one screen (for example, hundreds of sounds of the engine) the list slides up and down in the panel, but the title does not move.
- * When [searchHint] is given and the number of items is not less than [SHEET_SEARCH_MIN], there will be an additional search box under the title to filter by text.
+ * Click one line and then the control panel rises from the bottom: the top line explains what operation is being done, and below is one line for each item.
+ * Clicking any item will execute it first, then close the panel. When there are too many items to fit on one screen (for example, hundreds of engine tones), the list slides up and down in the panel, but the title remains unchanged.
+ * If [searchHint] is provided and the number of items is not less than [[SHEET_SEARCH_MIN], an additional search box is added under the title to filter by text.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +132,7 @@ fun ActionSheet(title: String?, actions: List<SheetAction>, searchHint: String? 
                         onClick = { a.onClick(); onDismiss() },
                     ) {
                         a.trailing?.let { t ->
-                            // IconButton comes with a 48dp touch area; the icon itself is not divided into left and right, and is mirrored to the left along with the RTL
+                            // IconButton comes with a built-in 48dp touch area; The icon itself is not left or right; under RTL, the icon is mirrored to the left along with the line
                             IconButton(onClick = t.onClick) {
                                 Icon(t.icon, t.description, Modifier.size(20.dp), tint = c.accent)
                             }

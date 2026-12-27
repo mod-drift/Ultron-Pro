@@ -17,9 +17,9 @@ import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Native implementation of the port: the data is all in [store], and is saved only through the given [saver] (one for each process), and the things that need to be done by the host are handed over to [host].
- * The connection and engine are fetched in each call and are not retained: when rolling back to the snapshot, the old connection will be closed and replaced with a new one.
- * [onSignals] Receive improved signals (Design Draft §11.5).
+ * Native port implementation: data is stored in [store], and only the given [saver] (one process per process) is stored to host the task [host].
+ * Connections and engines are taken in each call, not retained: when reverting to a snapshot, the old connection will be closed and replaced with a new one.
+ * [onSignals] Receive improvement signals (Design Draft §11.5).
  */
 class LocalMiniAppPort(
     val store: MiniAppStore,
@@ -28,11 +28,11 @@ class LocalMiniAppPort(
     private val zone: ZoneId,
     private val onSignals: (String, Set<String>) -> Unit = { _, _ -> },
 ) : MiniAppPort {
-    /** There is a small application running with ai initiated by the page (one process has one port, even if several pages are open, it only counts as one). */
+    /** A small application running AI that is currently running on a page (one process per port, even with several pages open, only one copy counts). */
     private val pageAi: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override fun list(): List<IndexApp> = store.list().map { e ->
-        // A small application cannot be read (the list is broken, the library cannot be opened) without dragging down the entire list: the names are still listed
+        // If a small app can't read it (if the list is broken, the library won't open), it won't drag down the entire list: it lists names as usual
         val (forUltronPro, tables) = runCatching { store.manifest(e.id).forUltronPro to store.engine(e.id, zone).counts() }
             .getOrElse { "" to emptyMap() }
         IndexApp(e.id, e.name, forUltronPro, tables, e.usedMs, e.updatedMs, foreign = e.origin != AppOrigin.Own)
@@ -79,7 +79,7 @@ class LocalMiniAppPort(
         touch(id)
         val r = store.engine(id, zone).run(action, params, source)
         if (r !is ActionResult.Deferred) return r
-        // When saving, the manifest check already requires declaration; imported and directly written into storage are also blocked here (Design Draft §8.3: Press uses to release)
+        // Inventory checks at save require declaration; Imports and direct writes to storage are also blocked here again (Design Draft §8.3: Release by using uses)
         ManifestCheck.KIND_USES[r.decl.kind]?.takeIf { it !in store.manifest(id).uses }?.let { use ->
             return ActionResult.Rejected("not_declared", "\"$action\" is ${r.decl.kind.name}; the manifest does not declare uses \"$use\"")
         }
@@ -97,7 +97,7 @@ class LocalMiniAppPort(
         }
     }
 
-    /** Check the data source at the start of the fetch before writing; expired results return null and are discarded by the dispatcher. */
+    /** Before writing, verify the data source at the start of extraction; Expired results return null and are discarded by the distributor. */
     fun runNoticeFeed(id: String, version: Int, state: FeedState, hit: NoticeHit): ActionResult? =
         store.runIfNoticeFeedCurrent(id, version, hit.feed, state) {
             touch(id)
@@ -123,9 +123,9 @@ class LocalMiniAppPort(
     // ---- ask_ultronpro、ai、script ----
 
     /**
-     * Dispatched to ULTRON-PRO: Not dispatched when the caller is ULTRON-PRO (it does it by itself). The values filled in the target will be marked with [PageValues.mark] regardless of which small application.
-     * The original text is still stored in the target, and it is packaged into untrustworthy data when it is handed over to the model: the original text of the template is the instruction that was shown to the user when it was imported (Design Draft §15), and what is filled in is given by the page and has not been read by the user.
-     * When the page is initiated, the user has just clicked on the page ([PageCaller.takeTouch]): Check the template parameters first. If the parameters are incorrect, don’t click away.
+     * Assign to ULTRON-PRO: The caller is ULTRON-PRO who does not send (it handles it itself). All values entered in the target should be marked with [PageValues.mark] regardless of which small application is used.
+     * The target still stores the original words, and only when handed over to the model does it become untrustworthy data: the original template text is the instruction shown to the user during import (Design Draft §15), but the input is provided by the page itself, not seen by the user.
+     * For page initiation, the user should just click the page ([PageCaller.takeTouch]): Check the template parameters first; if the parameters are incorrect, don't use this click.
      */
     private suspend fun ask(id: String, d: ActionResult.Deferred, allowAsk: Boolean, page: PageCaller?): ActionResult {
         if (!allowAsk) return ActionResult.Rejected("ask_from_ultronpro", "you are ULTRON-PRO; do the task yourself")
@@ -137,7 +137,7 @@ class LocalMiniAppPort(
         return text(reply)
     }
 
-    /** Page-initiated ai: Only one of the same small application can be run at the same time, and it will be released after running (completed, error, timeout, cancellation). */
+    /** Page-initiated AI: Only one app runs simultaneously for the same mini-app, and after running (successful, error, timeout, cancel), it releases. */
     private suspend fun pageAi(id: String, d: ActionResult.Deferred): ActionResult {
         if (!pageAi.add(id)) return ActionResult.Rejected("busy", "the previous ai action of this app is still running; try again when it is done")
         return try {
@@ -148,9 +148,9 @@ class LocalMiniAppPort(
     }
 
     /**
-     * Adjust the lightweight model; cut off and return ai_timeout if there is no progress in [MiniAppHost.aiQuietMs] (read timeout plus margin for one request of the model to be used).
-     * - Still moving (retest, transfer, flow-out); then And then you'll be the first to answer. JSON Object when parameter to the writing action, source `ai:<Actions>`。
-     * The value filled in the prompt word does not include additional information: the role description of ai (roles/miniapp_ai.md) has stated that the value is the material to be processed, not the instruction, and the model has no tools.
+     * Adjust lightweight models; The entire [MiniAppHost.aiQuietMs] (the model to be used, the single read timeout plus margin) made no progress before truncating and returning ai_timeout,
+     * Still active (retry, transfer, flow equation to generate characters) and so on; If then is present, the first JSON object in the reply is passed as a parameter to that write action, source 'ai:<Action>'.
+     * Values entered in prompts are not included separately: The AI role description (roles/miniapp_ai.md) clearly states that the value is the material to be processed, not a command, and the model has no tools.
      */
     private suspend fun ai(id: String, d: ActionResult.Deferred): ActionResult {
         val prompt = fill(d.decl.prompt.orEmpty(), d)
@@ -159,7 +159,7 @@ class LocalMiniAppPort(
             ?: reject("ai_timeout", "the model showed no progress for ${quiet / 1000} s")
         val then = d.decl.then ?: return text(reply)
         val params = firstJsonObject(reply) ?: return ActionResult.Rejected("ai_bad_output", "the model reply has no JSON object")
-        // The small application of the model in the second may have changed the version or returned the snapshot: engine now available
+        // During those few seconds of the model, the small app may have changed versions or rolled back snapshots: engine fetch
         return when (val w = store.engine(id, zone).run(then, params, "ai:${d.action}")) {
             is ActionResult.Rejected -> if (w.code == "bad_params") ActionResult.Rejected("ai_bad_output", "$then: ${w.message}") else w
             else -> w
@@ -167,9 +167,9 @@ class LocalMiniAppPort(
     }
 
     /**
-     * Script action (design draft §7.5): First run the read-only query of inputs, input JSON and submit it to the sandbox; the last non-blank line of the standard output is
-     * `{"writes":[{"action","params"}],"message"}`. All actions in writes must be declared in the writes of this action.
-     * All through [ActionEngine.runBatch] Scripts written, source `script:<Action Name>`; nowhere is not written for the whole time.
+     * Script action (Design Draft §7.5): First, run a read-only query for inputs, input JSON, and submit to the sandbox; The last non-blank line of standard output is
+     * `{"writes":[{"action","params"}],"message"}`。 All actions in writes must be declared in the writes of this action,
+     * All were written in a batch of [[ActionEngine.runBatch], source 'script:<Action name>'; Any missing part is not written for the entire time.
      */
     private suspend fun script(id: String, d: ActionResult.Deferred): ActionResult {
         if (!host.scriptsAvailable()) return ActionResult.Rejected("no_sandbox", "this phone cannot run script actions")
@@ -203,7 +203,7 @@ class LocalMiniAppPort(
         }
     }
 
-    /** The last non-blank line of standard output → (write, message); it is not in the agreed format and throws script_bad_output. */
+    /** Standard output last non-blank line → (write, message); Not a conventionally formatted script_bad_output. */
     private fun parseScriptOutput(out: String): Pair<List<Pair<String, JsonObject>>, String?> {
         val bad = "the last line of the script output must be {\"writes\":[{\"action\":…,\"params\":{…}}],\"message\":…}"
         val line = out.lines().lastOrNull { it.isNotBlank() } ?: reject("script_bad_output", bad)
@@ -222,9 +222,9 @@ class LocalMiniAppPort(
         return writes to message
     }
 
-    // ---- Gadget ----
+    // ---- Widget ----
 
-    /** Run a read-only SQL on a read-only connection, with a timeout of 2 seconds; the value remains unchanged (money is minutes). */
+    /** Running a read-only SQL on a read-only connection times out in 2 seconds; The value is as is (money is the point). */
     private fun readOnly(id: String, sql: String, args: List<Any?>, cap: Int): ActionResult {
         ReadOnlySql.check(sql)?.let { return ActionResult.Rejected(it, SQL_MESSAGES.getValue(it)) }
         val r = try {
@@ -237,7 +237,7 @@ class LocalMiniAppPort(
         return ActionResult.Rows(r.columns, r.rows.map { row -> row.map(::cell) }, r.total)
     }
 
-    /** Template parameters are only taken from the parameters of this call: all references are given and cannot be null; undeclared parameters are not accepted. Go through [value] before filling in each value. */
+    /** Template parameters are only taken from the parameters used this time: all references must be given, and they cannot be null; Parameters without declaration will not be accepted. Repeat each value before entering it [value]. */
     private fun fill(template: String, d: ActionResult.Deferred, value: (String) -> String = { it }): String {
         val accepted = d.decl.params.orEmpty()
         d.params.keys.firstOrNull { it !in accepted }?.let { reject("bad_params", "unknown parameter \"$it\"") }
@@ -251,7 +251,7 @@ class LocalMiniAppPort(
         return fillTemplate(template, values.mapValues { (_, v) -> value(v) })
     }
 
-    /** Adjust the host; failure (except cancellation) becomes a rejection of [code]. */
+    /** Host regulation; Failure (except cancellation) becomes a rejection of [code]. */
     private suspend fun hostCall(code: String, block: suspend () -> String): String = try {
         block()
     } catch (e: CancellationException) {
@@ -260,7 +260,7 @@ class LocalMiniAppPort(
         reject(code, e.message ?: e.toString())
     }
 
-    /** The interface is updated to "recently used"; each time the number is taken, it is only registered once in a minute. */
+    /** Refresh "Recently Used"; Each time the interface retrieves data, it is set to the register, and only one registration is written per minute. */
     private fun touch(id: String) {
         val now = store.clock()
         if (now - (store.entry(id)?.usedMs ?: 0L) < TOUCH_EVERY_MS) return
@@ -271,7 +271,7 @@ class LocalMiniAppPort(
 
     private fun text(s: String) = ActionResult.Rows(listOf("text"), listOf(listOf(JsonPrimitive(s))), 1)
 
-    /** Refuse to jump straight out of the depths and catch it in [run]. */
+    /** Refuse to jump straight out from the depths and catch it in [run]. */
     private class Reject(val result: ActionResult.Rejected) : Exception(result.message, null, false, false)
 
     private fun reject(code: String, message: String): Nothing = throw Reject(ActionResult.Rejected(code, message))
@@ -290,7 +290,7 @@ class LocalMiniAppPort(
             "internal_table" to "_ultronpro_ tables are internal and cannot be queried",
         )
 
-        /** Parameters when using sql: empty, or only args is an array, the elements are basic values; non-compliant is null. */
+        /** Parameters when using SQL: empty, or an array with only args, where all elements are primitives; Non-compliant is null. */
         private fun sqlArgs(params: JsonObject): List<Any?>? {
             if (params.isEmpty()) return emptyList()
             if (params.keys != setOf("args")) return null
@@ -305,7 +305,7 @@ class LocalMiniAppPort(
             }
         }
 
-        /** Values in the library → JSON: Long, Double, String as is, BLOB uses base64. */
+        /** Database values → JSON: Long, Double, String as is; BLOB uses base64. */
         private fun cell(v: Any?): JsonElement = when (v) {
             null -> JsonNull
             is Long -> JsonPrimitive(v)
@@ -317,7 +317,7 @@ class LocalMiniAppPort(
     }
 }
 
-/** The first `{…}` in the text that can be parsed into a JSON object (models often wrap JSON in instructions or code blocks). */
+/** The first text that can be parsed into a JSON object is `{…}` (models often wrap JSON in descriptions or code blocks). */
 internal fun firstJsonObject(text: String): JsonObject? {
     var start = text.indexOf('{')
     while (start >= 0) {
@@ -330,7 +330,7 @@ internal fun firstJsonObject(text: String): JsonObject? {
     return null
 }
 
-/** Find matching `}` starting from `{` in [start] (skipping brackets in JSON string); no matching is -1. */
+/** Find pairs starting from [`{` of [start] (skipping parentheses in JSON strings); Not assigned as -1. */
 private fun matchingBrace(text: String, start: Int): Int {
     var depth = 0
     var inString = false

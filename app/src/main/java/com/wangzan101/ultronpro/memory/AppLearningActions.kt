@@ -6,7 +6,7 @@ import com.wangzan101.ultronpro.chat.ui.LearningActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The memory and skill prompt buttons on the result card act on the same memory and personal skills ([memory]) in the process; both reading and writing are in the background thread. */
+/** The memory and skill prompt buttons on the result card act on the same memory and personal skills ([memory]) within the process; both reading and writing are in the background thread. */
 class AppLearningActions(private val context: Context, private val memory: MemoryRuntime) : LearningActions {
     private val store get() = memory.store()
     private val skills get() = memory.skills()
@@ -15,7 +15,7 @@ class AppLearningActions(private val context: Context, private val memory: Memor
 
     override suspend fun undo(token: String) = io { store.undo(token) }
     override fun viewSkill(draftId: String) = memory.requestOpen(MemoryOpen(draftId))
-    // Clean up the old results when you recover, before the next one gets out of service
+    // Clear old results when restoring to avoid being immediately deactivated next time something goes wrong.
     override suspend fun restoreSkill(name: String) {
         io { skills.update(name) {
             it.copy(status = it.restoredStatus(), outcomes = emptyList())

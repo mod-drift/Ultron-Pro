@@ -66,9 +66,9 @@ internal class StoredTelegramImages(
     private val tree: SandboxTree,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** Shrunk to within the image budget of read_file (5 MiB) before storage, and the first frame of GIF is taken. */
+    /** Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF. */
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
-    /** Set the upper limit for single attachments in the settings and the lower limit for downloads of the Bot API ([ChannelImagePolicy]). */
+    /** Set the single attachment limit in the settings and the Bot API download limit as low ([ChannelImagePolicy]). */
     private val maxBytes: () -> Long = { TelegramApi.MAX_DOWNLOAD_BYTES },
 ) : TelegramImageFiles {
 

@@ -26,14 +26,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- *Mobile phone: A set of screen tools, open apps and links on the mobile phone.
- * [pacing] is the rhythm of step-by-step operations in the App (see [AppPacing]): make up for the pause before changing the screen action, and limit the number of screens in the App that limits the browsing speed;
- * [appTempo] gives the actual rhythm of this App according to the package name ([AppTempo]), [appCapped] tells which apps limit the browsing speed (screen count, upper limit);
- * [idle] gives a new way to lightly scroll a few times on a screen (see [IdleScroll]).
+ * Phone: The set of screen tools, open apps, and links on the phone.
+ * [pacing] is the rhythm of step-by-step operation within the app (see [AppPacing]): before changing screen actions, pause to limit browsing speed and the number of screens in the app is limited;
+ * [appTempo] Give the actual pace of the app by package name ([[AppTempo]]]]] Specify which apps limit browsing speed (screen count, limit);
+ * [[idle] gave Shixin a moment of pause on the screen and gently rolled a few times (see [[IdleScroll]).
  */
 internal class PhoneCapability(
     val screen: ScreenPort,
-    /** Speed-up switch deepLinks: Provides tools for opening links. */
+    /** Speed Boost Switch deepLinks: Provides tools to open links. */
     val deepLinks: Boolean,
     pacing: AppPacing = AppPacing.Off,
     appTempo: (String) -> AppTempo = { AppTempo.NORMAL },
@@ -59,8 +59,8 @@ internal class PhoneCapability(
     }, targetNote = "the exact package name of the app")
 
     /**
-     * The mobile phone group follows the tools for opening and listing apps; the mobile phone group is not given when it is stored.
-     * The rules for application access are only followed when the user has disabled the App (or the settings cannot be read): when the list is empty, the mobile tool will not be rejected because of it, and the model does not need this section.
+     * The phone section follows the tools that open and list the apps; The phone set is kept and not given when collected.
+     * App access rules only follow when the user has disabled the app (or the setting does not read): if the list is empty, the mobile tool will not be rejected because of it, and the model does not need this section.
      */
     override fun sections(env: PromptEnv): List<String> {
         if (!env.isOpen(id) || tools.none { it.verb in SECTION_VERBS && it.name in env.offered }) return emptyList()
@@ -76,16 +76,16 @@ internal class PhoneCapability(
         dwell.onIdleScroll = { ctx.sessions[id]?.movedByUltronPro() }
     }
 
-    /** The user answered: The number of screens for apps that limit browsing speed will be recalculated (the user agreed and continued to browse). */
+    /** User replied: The number of screens in apps that limit browsing speed will be recalculated (users agree to continue reading). */
     override fun onUserAnswered(ctx: ToolContext) = dwell.userAnswered()
 
-    /** After the external actions in the App are completed, the App will no longer set an upper limit on the number of screens (batch contact and delivery will reach the upper limit of the App itself). */
+    /** Once external actions within the app are completed, the app no longer sets a screen limit (until the app reaches its own limit for batch contacts and deliveries). */
     override fun onOutwardEnd(ctx: ToolContext, site: String, done: Boolean) = dwell.outwardEnd(site, done)
 
     /**
-     * Before changing the screen, stop according to the rhythm in the app: which app you are in at the moment and the number of words on this screen are calculated based on the screen that the model recently read.
-     * The actions of changing screens in the app (click, slide, return, key press, gesture) will not be performed when the upper limit of the number of screens is reached in the app that limits the browsing speed, and page_limit will be reported; typing, clearing, scrolling,
-     * Turning the scroll wheel, opening other apps and external actions are not blocked. When the next action is not performed according to the position on the screen (return, press the button, scroll according to the direction), you can roll lightly a few times while staying.
+     * Before changing the screen action, pause according to the app's rhythm: which app is currently in and how many characters on this screen count the most recent screen the model has read.
+     * Screen switching actions (tap, swipe, back, button, gesture) in apps that limit browsing speed are stopped once the screen limit is reached, and the page_limit is reported; Typing, clearing, scrolling,
+     * Scroll wheels, open other apps, and external actions themselves are not blocked. If you don't perform the next action on the screen (back, press the key, press the direction scroll), you can gently roll a few times while holding it.
      */
     override suspend fun beforeWrite(ctx: ToolContext, verb: Verb?, outward: Boolean): Paced {
         if (!dwell.paced) return Paced.NONE
@@ -99,7 +99,7 @@ internal class PhoneCapability(
         }
     }
 
-    /** The action is completed: the interface has changed drastically or the app has been changed to a new screen (scrolling down to read the remaining content on the same page does not count as the number of screens entered). */
+    /** After completing the action: the interface changes drastically or the app changes to a new screen (scrolling down to the remaining content on the same page does not count toward the number of screens). */
     override fun afterWrite(ctx: ToolContext, verb: Verb?, result: JsonObject) {
         if (!dwell.paced) return
         val effect = result["effect"] as? JsonObject
@@ -109,39 +109,39 @@ internal class PhoneCapability(
         dwell.after(app, newScreen, counts = verb != Verb.Scroll)
     }
 
-    /** Take another look: the interface status of the App on the phone at this moment. */
+    /** Take another look: the current status of the app interface on your phone. */
     override suspend fun freshLook(ctx: ToolContext, withImage: Boolean): Look? = ctx.sessions[id]?.freshLook(withImage)
 
-    /** After opening the App, watch the late opening screen advertisement in the background (see [SplashAdSkipper.watch]); replace it when opening the App again. */
+    /** After opening the app, watch the splash screen ads for Wanlai in the background (see [SplashAdSkipper.watch]); Replace it when opening the app again. */
     var splashWatch: kotlinx.coroutines.Job? = null
 
-    /** The system command fails several times in a row; it is cleared once it succeeds. */
+    /** The system command failed several times in a row; Successfully reset the device in one go. */
     var commandFailures = 0
 
-    /** This task has reminded the system command to switch back to the special tool: commands to do those types of things in the future will not be executed. */
+    /** This task has already reminded the system to switch commands back to the dedicated tool: do not execute commands that perform certain tasks afterward. */
     var commandSteered = false
 
     companion object {
         val KEY = CapabilityKey<PhoneCapability>(PHONE)
         private val SECTION_VERBS = setOf(Verb.LaunchApp, Verb.ListApps)
 
-        /** The section that applies access rules (capabilities/app-access.md). */
+        /** The section on application access rules (capabilities/app-access.md). */
         private const val APP_ACCESS = "app-access"
 
-        /** The action of changing screens in the App: The number of screens in the App that is restricted by browsing speed is limited. */
+        /** Screen switching actions within an app: Limit the number of screens for apps with limited browsing speed. */
         private val BROWSES = setOf(Verb.Tap, Verb.Swipe, Verb.Back, Verb.PressKey, Verb.PhoneGesture)
 
-        /** Actions that do not follow the position on the screen: rolling a few times during the previous stop will not cause it to deviate. */
+        /** Actions without clicking the position on the screen: during the previous pause, gently roll a few times without causing the click to go off. */
         private val IDLE_BEFORE = setOf(Verb.Back, Verb.PressKey, Verb.Scroll)
 
-        /** The number of words displayed on one screen (words in the input box and prompts are not counted). */
+        /** The number of characters shown on one screen (words in the input box and prompts do not count). */
         internal fun textChars(s: ScreenSnapshot): Int =
             s.elements.filter { !it.editable && !it.hint }.sumOf { it.name.codePointCount(0, it.name.length) }
 
-        /** All tools that may be provided by the mobile set. */
+        /** A mobile phone set offers all the tools it might provide. */
         fun tools(): List<AgentTool> = PhoneGroup.tools
     }
 }
 
-/** Mobile phone capabilities for this task. */
+/** Mobile phone capabilities for this mission. */
 internal val ToolContext.phone: PhoneCapability get() = this[PhoneCapability.KEY]!!

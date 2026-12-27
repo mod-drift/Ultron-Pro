@@ -4,9 +4,9 @@ import android.graphics.Bitmap
 import java.nio.ByteBuffer
 
 /**
- * Copy one frame (RGBA_8888) of ImageReader into the bitmap [target] allocated by row span (rowStride / pixelStride).
- * The last line may not have alignment padding, and the buffer is shorter than the entire bitmap: in this case, first pad a buffer of equal length and then copy, to prevent copyPixelsFromBuffer from throwing an exception.
- * [scratch] is the buffer used last time; return the buffer used this time (may be new), and the caller will save it and return it in the next frame.
+ * Copy a frame (RGBA_8888) from ImageReader into a bitmap allocated by row span (rowStride / pixelStride).
+ * The last line may not have alignment padding, and the buffer is shorter than the entire bitmap: at this point, a buffer of equal length is inserted before copying to prevent copyPixelsFromBuffer from throwing exceptions.
+ * [scratch] is the buffer used last time; Returns the one used this time (possibly new), the caller saves it, and returns it to the next frame.
  */
 fun copyStridedFrame(target: Bitmap, src: ByteBuffer, scratch: ByteBuffer?): ByteBuffer? {
     src.rewind()

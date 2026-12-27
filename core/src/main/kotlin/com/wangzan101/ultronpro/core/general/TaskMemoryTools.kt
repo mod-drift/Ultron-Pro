@@ -36,7 +36,7 @@ private val TASK_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-
 
 private fun taskTime(ms: Long, zone: ZoneId): String = TASK_TIME.format(Instant.ofEpochMilli(ms).atZone(zone))
 
-/** Cross-session task summary index/timeline/single-step original text, three layers are provided separately, and the entire amount is not stuffed into the context by default. */
+/** The index / timeline / single-step source of the cross-session task summary is provided in three separate layers, with the full amount not included in the context by default. */
 internal object TaskMemorySearch : AgentTool {
     override val verb = Verb.TaskMemorySearch
     override val risk = Risk.Read
@@ -75,7 +75,7 @@ internal object TaskMemorySearch : AgentTool {
     }
 }
 
-/** After selecting a task summary, read its timeline (only give labels for each step, not the original text). */
+/** After selecting a task summary, read its timeline (only labels for each step, not the original text). */
 internal object TaskMemoryTimeline : AgentTool {
     override val verb = Verb.TaskMemoryTimeline
     override val risk = Risk.Read
@@ -102,7 +102,7 @@ internal object TaskMemoryTimeline : AgentTool {
     }
 }
 
-/** The original text read in one step in the timeline: the screen/page/command output read in that step (truncated, desensitized). */
+/** One step in the timeline reads the original text: the screen/page/command output read at that step (truncated, desensitized). */
 internal object TaskMemoryStepRead : AgentTool {
     override val verb = Verb.TaskMemoryStep
     override val risk = Risk.Read

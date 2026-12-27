@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlin.math.roundToInt
 
-/** The marking on the screenshot, coordinates of 0-999 of the tool; the element position and direction of the scroll do not claim to be a physical touch. */
+/** The markers on the screenshot use coordinates from 0–999 for the tool; element positions and scroll directions are not claimed as actual contacts. */
 @Serializable
 data class PlaybackMark(val kind: String, val x: Int, val y: Int, val endX: Int? = null, val endY: Int? = null, val approximate: Boolean = false) {
     fun valid(): Boolean = x in 0..999 && y in 0..999 && when (kind) {
@@ -50,5 +50,5 @@ data class PlaybackMark(val kind: String, val x: Int, val y: Int, val endX: Int?
     }
 }
 
-/** Image for local logging only, does not go into model request or tool result JSON. */
+/** Images for local recording only, not included in model requests or tool result JSON. */
 class PlaybackCapture(val before: ByteArray?, val after: ByteArray?, val mark: PlaybackMark?)

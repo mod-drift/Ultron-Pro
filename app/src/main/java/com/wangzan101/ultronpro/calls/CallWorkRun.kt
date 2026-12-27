@@ -32,7 +32,7 @@ import com.wangzan101.ultronpro.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTIC
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.FAREWELL_ENDING
 import com.wangzan101.ultronpro.calls.CallRuntime.Companion.TOKEN
 
-// Phone running: one AI call execution, wake-up lock and cancel
+// Phone Runtime: Execution, Wake Lock, and Cancellation of an AI Call
 internal fun CallRuntime.startWork(attempt: Work) {
     check(work == null)
     work = attempt
@@ -95,10 +95,10 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         val helper = shell ?: throw CallProblem(CallMsg.HELPER_NOT_CONNECTED())
         val migrated = realtimeController.migrated
         val standard = standardCalls
-        // Standard call: the status of the assignment is followed by note to the telephone reception, and the system alert is byte unchanged
+        // Standard call: The status of the task is appended to the front desk of the phone in each round, and the system prompts that the bytes remain unchanged.
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
-        // Phone calls (AI telephones telephones telephones): only for Chinese calls, when no "no person" is read or selected. Call the standard line, choose the line, and answer only to ULTRON-PRO
+        // Call Persona (AI Phone › Call Persona): Only used for Chinese phone calls. It is not used when the call cannot be read or "Disable Person" is selected. For standard calls with outgoing tasks, prepare lines and sentence selections, and only receive what is said to ULTRON-PRO
         val persona = if (CallPolicy.isChineseLanguage(languageTag)) withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled } else null
         val planner = if (standard && persona != null && w.direction == CallDirection.OUTGOING) {
             w.task?.let { withContext(Dispatchers.IO) { PersonaCalls.planner(app, persona, it) } }
@@ -140,7 +140,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                 .getOrElse { throw CallProblem(CallMsg.INSTRUCTIONS_UNREADABLE()) }
         }
         validateTarget(w)
-        // Existing telephone alerts are in front, telephone receptions are in the back; real-time calls are to put the status of the mission at the start of the session into a hint, and then the move is later
+        // The current phone prompt is in the front, and the phone front desk explanation is in the back; the real-time call writes the status of the task at the beginning into the prompt, and then pushes it if it changes later.
         val basePrompt = PhoneDesk.systemPrompt(
             CallPolicy.prompt(w.config.systemPrompt, w.direction, ownerRules, task = w.task, languageTag = languageTag) + CallRuntime.phoneDtmfPrompt(languageTag),
             task = w.task.takeIf { w.direction == CallDirection.OUTGOING },
@@ -349,7 +349,7 @@ internal fun CallRuntime.acquireCallWakeLock(w: Work, timeoutMs: Long = CallStan
         .onFailure { debugMediaException(w, it) }
 }
 
-/** The CPU lock is not counted and released by itself when the point is reached (without lighting up the screen); it is null when the power service cannot be obtained, and an acquire error is thrown as usual. */
+/** The CPU lock is not counted and released by itself (without lighting up the screen) when the point is reached; it is null when the power service cannot be obtained, and an acquire error is thrown as usual. */
 internal fun Context.timedPartialWakeLock(tag: String, timeoutMs: Long): PowerManager.WakeLock? {
     val power = getSystemService(PowerManager::class.java) ?: return null
     return power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag).apply {

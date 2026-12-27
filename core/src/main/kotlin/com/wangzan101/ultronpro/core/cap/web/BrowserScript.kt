@@ -19,11 +19,11 @@ import com.wangzan101.ultronpro.core.tool.SubActions
 const val SCRIPT_CODE_MAX_CHARS = 8_000
 const val SCRIPT_DEFAULT_TIMEOUT_MS = 30_000
 const val SCRIPT_MAX_TIMEOUT_MS = 60_000
-/** The maximum number of actions in a script (click, enter, open URL). */
+/** Up to several actions in a single script (click, input, open URL). */
 const val SCRIPT_MAX_ACTIONS = 20
-/** The maximum number of times ultronpro.navigate can be used in a script; jumping the entire page will end the script. This only covers the situation of continuing after jumping within the same page. */
+/** How many times can one script be used at most ultronpro.navigate; Skipping the entire page would have ended the script; this one only carries the situation where the page jumps and then continues. */
 const val SCRIPT_MAX_NAVIGATIONS = 3
-/** The maximum number of reads (snapshot, read) in a script: each time the running record is entered. */
+/** Maximum number of reads per script (snapshot, read): each time is entered into the runtime. */
 const val SCRIPT_MAX_READS = 40
 private const val MAX_LOGS = 50
 private const val MAX_LOG_CHARS = 500
@@ -39,12 +39,12 @@ private const val TEXT_MAX_CHARS = 30_000
 private const val TEXT_DEFAULT_CHARS = 4_000
 private const val WAIT_DEFAULT_MS = 5_000
 
-/** As soon as these errors occur, the entire script stops: the remaining actions are not performed and the model is returned. */
+/** Once these errors appear, the entire script stops: the remaining actions are no longer performed, and the model is returned. */
 private val FATAL = setOf(com.wangzan101.ultronpro.core.run.ManualControl.CHANGED, "confirmation_required", "guard_stopped", "handed_over", "tab_crashed", "no_tab_open")
 
 /**
- * A web_script `ultronpro.*` call: verify parameters, calculate upper limit, translate into tool call and hand it over to [sub] (sub-step number `<callId>.<n>`),
- * Organize the results into values obtained by the script; write down the outcome of each step, and finally organize them into tool results.
+ * A single web_script `ultronpro.*` call: validate parameters, calculate upper limits, translate into utility calls, and hand over to [sub] (substep number [`<callId>.<n>`),
+ * Organize the results into values obtained by the script; Record the outcome of each step and finally organize it into tool results.
  */
 internal class ScriptCalls(private val callId: String, private val sub: SubActions?, private val tools: ToolIndex) : ScriptBridge {
     private val steps = mutableListOf<JsonObject>()
@@ -58,7 +58,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
     private var abort: ScriptAbort? = null
     private var abortExtra: JsonObject = JsonObject(emptyMap())
 
-    /** The tool to perform this action. */
+    /** Tools for this action. */
     private fun tool(verb: Verb): String = tools.nameOf(verb, WEB)!!
 
     override fun log(text: String) {
@@ -134,7 +134,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
             }
             return fail(error ?: "failed", message)
         }
-        // The page changed after the writing operation; the old number was disabled; more was needed. snapshot
+        // After writing the operation, the page changes, and the old number becomes invalid; If you want to click again, just take another snapshot
         if (write) snapshotId = null
         return when (op) {
             "snapshot" -> {
@@ -163,8 +163,8 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
     }
 
     /**
-     * ultronpro.query / queryAll / text: Verify, count, return `{ok, read:{mode, selector, fields, limit, maxChars}}`, read in the reading world by the port.
-     * It is not possible to select elements by value attribute (you can guess the value of hidden fields one by one), and the writing methods of escape, comment, and namespace are also recognized ([SelectorPolicy]).
+     * ultronpro.query / queryAll / text: verify, count, return `{ok, read:{mode, selector, fields, limit, maxChars}}`, read by the port in the read world.
+     * Selecting elements by value attribute is ineffective (it can guess hidden field values one by one), and escape escaping, comments, and namespace usage are also recognized ([[SelectorPolicy]).
      */
     private fun pageRead(op: String, args: JsonObject): JsonObject {
         val selector = str(args, "selector")?.takeIf { it.length <= SELECTOR_MAX_CHARS } ?: return bad("ultronpro.$op needs a CSS selector (at most $SELECTOR_MAX_CHARS characters)")
@@ -199,7 +199,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
         }
     }
 
-    /** Organize tool results into web_script. */
+    /** Organize the tool results into web_script. */
     fun content(run: ScriptRun): JsonObject {
         val stopped = abort
         return buildJsonObject {
@@ -252,7 +252,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
 
     private fun str(o: JsonObject, k: String): String? = (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
 
-    /** If not given, it is 0; if it is given but it is illegal, it is null. */
+    /** Not given as 0; Given but not legally null. */
     private fun int(o: JsonObject, k: String, min: Int, max: Int): Int? {
         val v = o[k] ?: return 0
         if (v is JsonNull) return 0

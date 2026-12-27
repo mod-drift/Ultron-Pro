@@ -8,14 +8,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** Query results for model and computer: up to 50 lines, about 2,000 tokens (Design Draft §7.2). */
+/** Query results for models and computers: up to 50 rows, approximately 2,000 tokens (Design Draft §7.2). */
 internal const val QUERY_MAX_ROWS = 50
 internal const val QUERY_MAX_TOKENS = 2_000
 
 /**
- * Write, query, and reject result JSON: Model tools (miniapp_*) and MCP (ultronpro_miniapp_*) share the same appearance.
- * [table] Determine how to give the original text of the table: the untrusted mark with the source on the model tool kit, MCP will give it as it is (the computer will judge by itself);
- * [app] is only taken when a row is written or found (you need to list the small application once to get the name).
+ * Write, query, reject results JSON: Model Tool (miniapp_*) and MCP (ultronpro_miniapp_*) share the same appearance.
+ * [table] Decide how to provide the original table text: For untrusted labels cited on the model toolkit, MCP is given as is (judge on the computer side);
+ * [app] Only select when writing or searching rows (name must be listed once for the mini application).
  */
 internal object MiniAppResults {
     fun outcome(id: String, r: ActionResult, app: () -> String, table: (String) -> String): JsonObject = when (r) {
@@ -43,16 +43,16 @@ internal object MiniAppResults {
         }
     }
 
-    /** Port rejection: error code as it is, indicating by code `miniapp.<Code>`（[ActionResult.Rejected.message] It's the English language of the port. */
+    /** Port rejection: error code as is, indicating that the code is taken `miniapp. <Code>' ([[ActionResult.Rejected.message] is the original English word for the port). */
     fun rejected(id: String, r: ActionResult.Rejected): JsonObject =
         fail(r.code, Feedback.format(REJECTIONS[r.code] ?: "miniapp.rejected", "id" to id, "detail" to r.message)).content
 
     fun noApp(id: String): JsonObject = rejected(id, ActionResult.Rejected("no_app", id))
 
     /**
-     * Results of one save (miniapp_save, ultronpro_miniapp_save, import). Saved for id, version, migration step and open data source;
-     * If it is not saved, press [SaveOutcome] to give the error code and the original English words one by one. Please save the model after changing it.
-     * [claimed] The confirmDestructive was added without asking the user (only the model tool on the mobile phone does this).
+     * Save the result of saving (miniapp_save, ultronpro_miniapp_save, import) at once. Stored as IDs, versions, migration steps, and data sources that are still closed;
+     * If you don't save it, use [SaveOutcome] to provide error codes and English phrases individually; modify the model before saving it.
+     * [claimed] It was added without asking the user (only the model tool on phones does this).
      */
     fun save(r: SaveOutcome, port: MiniAppPort, claimed: Boolean = false): JsonObject = when (r) {
         is SaveOutcome.Saved -> okObj {
@@ -61,15 +61,15 @@ internal object MiniAppResults {
             put("version", r.entry.version)
             put("created", r.created)
             if (r.steps.isNotEmpty()) putJsonArray("steps") { r.steps.forEach { add(JsonPrimitive(it)) } }
-            // The interface draws a small application card below this one
+            // On the interface, a small app card will be drawn below the answer according to this item
             put("card", "miniapp:${r.entry.id}")
-            // The data source is closed, only users can open it: tell where to go before the model is tested
+            // Data sources are installed and all turned off, only users can open them: specify exactly where to go, so the model doesn't have to test it on its own
             port.file(r.entry.id, "app.json")?.let { parseManifest(it).getOrNull() }
                 ?.let { MiniAppCard.feedsOffNote(it, r.entry.feeds) }?.let { put("feedsOff", it) }
         }
         is SaveOutcome.NeedsConfirm -> {
             val items = r.destructive.joinToString("\n") { Feedback.format("miniapp.destructive_item", "what" to it.what, "rows" to it.rowsWithValue) }
-            // confirmDestructive: Just do it and tell me why it doesn't count
+            // Without asking the user, they just brought confirmDestructive: still refused, and explained why it didn't count
             fail("miniapp_needs_confirm", Feedback.format(if (claimed) "miniapp.needs_confirm_unasked" else "miniapp.needs_confirm", "items" to items)).content
         }
         is SaveOutcome.Invalid -> fail("miniapp_invalid", Feedback.format("miniapp.invalid", "issues" to items(r.issues))).content
@@ -79,7 +79,7 @@ internal object MiniAppResults {
 
     private fun items(lines: List<String>): String = lines.joinToString("\n") { Feedback.format("miniapp.item", "text" to it) }
 
-    /** The reject code given by port, engine, read-only SQL checks → feedback key. */
+    /** Port, engine, reject code → feedback key given by read-only SQL check. */
     private val REJECTIONS = mapOf(
         "no_app" to "miniapp.no_app",
         "no_action" to "miniapp.no_action",

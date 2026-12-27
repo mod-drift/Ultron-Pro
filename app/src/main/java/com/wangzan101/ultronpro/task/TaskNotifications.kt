@@ -53,12 +53,12 @@ import com.wangzan101.ultronpro.task.TaskService.Companion.send
 import com.wangzan101.ultronpro.task.TaskService.Companion.resultDelivery
 import com.wangzan101.ultronpro.task.TaskService.Companion.describe
 
-//Task service: progress, required processing and result notification
-/** The short section that has been handed back and the loop has not yet gone down: the takeover button will no longer be displayed. */
+// Task service: progress, required processing and result notification
+/** The short section that has been handed back and the loop has not yet gone down: the takeover button is no longer displayed. */
 internal fun TaskService.awaitingUser(run: TaskRun, state: TaskState) =
     state !is TaskState.WaitingTakeover || run.takeoverStage.value != Takeover.Stage.None
 
-/** Only hand over one App at a time on the home screen: do not give the takeover button when taking over is ranked behind other tasks. */
+/** Only hand over one app at a time on the home screen: do not give the takeover button when taking over is queued behind other tasks. */
 internal fun TaskService.takeoverFirst(run: TaskRun) = run.takeover?.let(takeoverQueue::isFirst) ?: true
 
 /** Use the progress notification number of [run] to enter the foreground; when there is no task object, use the first slot. */
@@ -85,7 +85,7 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
         .setStyle(Notification.BigTextStyle().bigText(text + warning))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        // When you get your cell phone seat, you call the conversation to the starter; you re-establish the status and return to your own conversation. The button still works on this task
+        // When waiting for the phone to be seated, click the notification to go to the conversation occupying the phone; when the status changes, the notification will be rebuilt, and you can return to your own conversation after getting the seat. The button is still active for this task
         .setContentIntent(openApp(state.jumpTarget(run.conversationId)))
     if (Build.VERSION.SDK_INT >= 36 && chip != null) {
         b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -111,7 +111,7 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
     return b.build()
 }
 
-/** When you are busy but there is no task target yet (the ending is interrupted, etc.), you must enter the front desk immediately. */
+/** When you are busy but there is no task target yet (the finishing is interrupted, etc.), you have to go to the front desk immediately. */
 internal fun TaskService.preparingNotification(): Notification = Notification.Builder(this, CHANNEL_PROGRESS)
     .setSmallIcon(R.drawable.ic_notification)
     .setContentTitle("ULTRON-PRO")
@@ -126,7 +126,7 @@ internal fun TaskService.answerTooLate() = Handler(Looper.getMainLooper()).post 
 }
 
 /**
- * Separate eye-catching notifications are sent when waiting for takeover or answer; there are no other statuses.
+ * Another eye-catching notification is sent when waiting for takeover or answer; there is no other status.
  * The floating capsule still pops up when it is displayed on the bright screen, but enters the notification bar quietly (the capsule has turned orange, see [alertQuietly]); it still pops up when the screen is locked, the capsule is closed, or the drawing cannot be drawn.
  */
 internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): Notification? {
@@ -169,7 +169,7 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
         is TaskState.WaitingTakeover -> takeoverActions(run).forEach(b::addAction)
         is TaskState.WaitingInput -> {
             b.addAction(replyAction(run, state.options))
-            // The Andreau notification shows a maximum of 3 buttons, so it is "Return"+the first two options;
+            // Android notifications can display up to 3 buttons, so it’s “Reply” + the first two options;
             // All options are put into the shortcut options of the reply (RemoteInput choices), and the extra options can be selected there.
             state.options.orEmpty().take(2).forEachIndexed { i, o -> b.addAction(answerAction(run, o, i)) }
         }
@@ -203,7 +203,7 @@ internal fun TaskService.takeoverActions(run: TaskRun): List<Notification.Action
     )
 }
 
-/** Via an activity that does not display the interface: the notification bar will be closed only when the activity is started from the notification. */
+/** Through an activity that does not display the interface: the notification bar will be closed only when the activity is started from the notification. */
 internal fun TaskService.takeoverAction(run: TaskRun, title: String, action: String, code: Int): Notification.Action {
     val pi = PendingIntent.getActivity(
         this, code + SLOT_STRIDE * run.slot, Intent(this, TakeoverActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -218,7 +218,7 @@ internal fun TaskService.replyAction(run: TaskRun, options: List<String>?): Noti
     val input = RemoteInput.Builder(KEY_REPLY).setLabel(getString(R.string.reply_hint))
         .apply { if (!options.isNullOrEmpty()) setChoices(options.toTypedArray()) }
         .build()
-    // Reply to Intent is filled in by the system, only with variable PendingIntent (Intent is visible)
+    // The reply content must be filled in by the system into the Intent, and only the variable PendingIntent can be used (the Intent is explicit)
     val pi = PendingIntent.getService(
         this, 6 + SLOT_STRIDE * run.slot, Intent(this, TaskService::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_RUN, run.key),
         PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

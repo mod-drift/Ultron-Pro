@@ -19,10 +19,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** The running ledger in the App private directory; atomic replacement after each stage transition, abnormal restart will not treat half of the JSON as a record. */
+/** The running ledger in the App's private directory; atomic replacement after each stage transition, and abnormal restarts will not treat half of the JSON as a record. */
 class FileRunStateStore(
     private val file: File,
-    /** The maximum number of final records to be retained; unfinished records will be retained. */
+    /** The maximum number of final records to be retained; all unfinished records are retained. */
     private val maxEnded: Int = LEDGER_MAX_ENDED,
 ) : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
@@ -45,7 +45,7 @@ class FileRunStateStore(
                     o["userText"]?.jsonPrimitive?.contentOrNull,
                     o["followUpId"]?.jsonPrimitive?.contentOrNull,
                     o["recordId"]?.jsonPrimitive?.contentOrNull,
-                    // The old format is not intergenerational: read with 0, consistent with never deleted conversations
+                    // The old format has no generation: press 0 to read, which is consistent with the dialogue that has never been deleted.
                     o["epoch"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
                 )
             }
@@ -57,10 +57,10 @@ class FileRunStateStore(
     }
 
     @Synchronized override fun save(record: StoredRun) {
-        //Write to the disk first and then change the memory (same as delivering the ledger): when the write fails, the memory is still consistent with the disk
-        // Newly registered timed running records that have not begun in the same time frame (see RunStore.save)
+        // Write to the disk first and then change the memory (same as delivering the ledger): when the write fails, the memory is still consistent with the disk
+        // The newly registered scheduled run replaces the records that have not been started in the same period in the same write disk (see RunStore.save)
         val next = LinkedHashMap(records).apply { putTakingOver(record) }
-        // Uncompleted records cannot be lost; the final record is kept in the nearest place, and the books will not grow with the use of unlimited amounts
+        // Unfinished records cannot be lost; only the most recent ones are retained in the final state, so that the ledger will not grow infinitely with use.
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase.isTerminal() }
         file.parentFile?.mkdirs()
         val json = JsonArray(retained.values.map { r -> buildJsonObject {
@@ -82,7 +82,7 @@ class FileRunStateStore(
             put("epoch", r.epoch)
         } }).toString()
         check(AtomicFiles.write(file, json, durable = true, move = AtomicFiles.Move.Rename)) { "run store rename failed" }
-        // The disk is already a cut-up book, the memory is changed, and get/all is not getting records that are not on the disk
+        // There is already a trimmed account book on the disk, and the memory will be changed accordingly, so get/all will not get records that are not on the disk.
         records.clear()
         records.putAll(retained)
     }

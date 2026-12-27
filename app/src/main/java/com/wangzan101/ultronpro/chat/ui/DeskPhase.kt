@@ -8,7 +8,7 @@ import com.wangzan101.ultronpro.core.frontdesk.DeskTaskPhase
 import com.wangzan101.ultronpro.core.frontdesk.DeskTaskView
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
-/** One-stage painting method: words, word color, capsule background color in small capsules, list and dot color in small labels. */
+/** Drawing method for a stage: text in small capsules, font colors, capsule background color, dot colors in lists and small labels. */
 internal data class DeskPhaseStyle(val label: String, val fg: Color, val bg: Color, val dot: Color)
 
 @Composable
@@ -30,6 +30,6 @@ internal fun deskPhaseStyle(phase: DeskTaskPhase, position: Int? = null): DeskPh
     }
 }
 
-/** It's also a "work in progress" phase: doing, waiting, asking you to handle it. */
+/** Still considered the "in progress" stage: doing it, lining up, asking you to handle it. */
 internal val DeskTaskView.inProgress: Boolean
     get() = state == DeskTaskPhase.Running || state == DeskTaskPhase.Queued || state == DeskTaskPhase.NeedsYou

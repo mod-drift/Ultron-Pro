@@ -19,9 +19,9 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
 /**
- * Agent-specific virtual screen. The screen is output to the ImageReader of this process, and the screenshot does not rely on the accessible screenshot interface.
- * The frame processing speed is limited to ≤10 frames/second: if the incoming frame is less than 100ms from the last processing, the expiration will be delayed and the latest frame will be fetched.
- * Period old frames are discarded by acquireLatestImage.
+ * Virtual screen dedicated to the Agent. The image is output to the process's ImageReader, and screenshots do not rely on the barrier-free screenshot interface.
+ * Frame processing speed is limited to ≤10 frames/second: if the frame arrives less than 100ms from the last processing, the expiration will be delayed and the latest frame will be fetched.
+ * During this period, old frames are discarded by acquireLatestImage.
  */
 class AgentDisplay(
     private val shell: IUltronProShell,
@@ -36,24 +36,24 @@ class AgentDisplay(
 
     val displayId: Int
 
-    // ImageReader uses the physical dimensions of the current buffer zone; the logical coordinates applied rotate with the virtual screen and are not related to the direction of the main screen.
+    // ImageReader uses the physical size of the current buffer; The app's logical coordinates rotate with the virtual screen and are independent of the orientation of the main screen.
     private val geometry get() = DisplayFrameGeometry(bufferWidth, bufferHeight,
         displayManager.getDisplay(displayId)?.rotation ?: Surface.ROTATION_0)
     val width: Int get() = geometry.width
     val height: Int get() = geometry.height
 
     private val _frames = MutableStateFlow<Bitmap?>(null)
-    /** Real-time picture: speed limit ≤10 frames/second, normal preview short side ≤360, double column adjustment virtual screen short side ≤720. */
+    /** Real-time frame: Speed limit ≤10 frames/second, normal preview short edge ≤360, dual-bar adjustment virtual screen short side ≤720. */
     val frames: StateFlow<Bitmap?> = _frames.asStateFlow()
 
     private val frameLock = Any()
-    private var fullFrame: Bitmap? = null // Line filled frame, width = rowStride / pixelStride
-    private var scratch: ByteBuffer? = null // Buffers are used for less than the frame, only at the frame scale
+    private var fullFrame: Bitmap? = null // Entire frame with row fill, width = rowStride / pixelStride
+    private var scratch: ByteBuffer? = null // Buffering is used shorter than the entire frame and only moves on the frame thread
     private var hasFrame = false
     private var frameGeometry = DisplayFrameGeometry(bufferWidth, bufferHeight, Surface.ROTATION_0)
     private var lastProcessedAt = 0L
     private var pending = false
-    /** The monotonic clock nanosecond timestamp of the virtual screen producer, published under frameLock along with full and thumbnail frames. */
+    /** The monotonic clock nanosecond timestamp of the virtual screen producer, published together with full frames and thumbnail frames under frameLock. */
     private var frameTimestampNanos = 0L
     @Volatile private var released = false
 
@@ -85,11 +85,11 @@ class AgentDisplay(
         }
         displayId = id
         reader.setOnImageAvailableListener({ schedule() }, handler)
-        // The screen may have been drawn in; the correct screen number is followed by the frame.
+        // During screen setup, frames may already be streamed in; Having the correct screen number first allows processing these frames.
         handler.post { schedule() }
     }
 
-    /** Change receivers on the frame thread, keeping the same displayId and application task; continue to use the old screen on failure. */
+    /** Swap receivers on the frame thread, keeping the same displayId and application tasks; Continue using the old screen if it fails. */
     suspend fun resize(newWidth: Int, newHeight: Int, newDpi: Int): Boolean = kotlin.coroutines.suspendCoroutine { continuation ->
         if (released) { continuation.resumeWith(Result.success(false)); return@suspendCoroutine }
         val posted = handler.post {
@@ -136,8 +136,8 @@ class AgentDisplay(
     }
 
     /**
-     * Dynamically switch between interactive high-brush mode (720p @ ~30fps) and background power-saving mode:
-     * When the user expands the small window and opens the control, it will increase to high frame rate and clear preview, and immediately fall back to the basic level after exiting (retaining the previewLimit after double-column resize).
+     * Dynamic switching between interactive high refresh mode (720p @ ~30fps) and background power-saving mode:
+     * When users open the small window to enable controls, the frame rate rises to high and the preview is clear; after exiting, it immediately reverts to the default mode (retaining the previewLimit after double-bar resize).
      */
     fun setInteractiveQuality(interactive: Boolean) {
         val nextInterval = if (interactive) INTERACTIVE_FRAME_INTERVAL_MS else FRAME_INTERVAL_MS
@@ -154,7 +154,7 @@ class AgentDisplay(
         val image = try {
             reader.acquireLatestImage()
         } catch (t: Throwable) {
-            // The existing null/ fresh level protection is used when the new frame is not available; leaving evidence of frame failure and not using the old frame as a new frame.
+            // If no new frame is obtained, the existing null/freshness protection is used; Evidence of frame retrieval failure is left behind, and old frames are not mistaken for new frames.
             UltronProLog.w(TAG, "acquireLatestImage failed: ${t.javaClass.simpleName}", t)
             null
         } ?: return
@@ -169,10 +169,10 @@ class AgentDisplay(
                     bmp = Bitmap.createBitmap(strideWidth, bufferHeight, Bitmap.Config.ARGB_8888)
                     fullFrame = bmp
                 }
-                // The last line may be filled, buffer shorter than the whole bitmap: direct torture will throw abnormalities, copyStridedFrame first cushions long buffers
+                // The last line may not have padding, and the buffer is shorter than the entire bitmap: copying directly throws an exception, copyStridedFrame first pads a buffer of equal length
                 scratch = copyStridedFrame(bmp!!, plane.buffer, scratch)
                 hasFrame = true
-                // Speed limit or linear schedule delay consumption and cannot record the moment of copying the bitmap as frame time.
+                // Speed limiting or thread scheduling will delay consumption, so the time of bitmap copying cannot be recorded as frame time.
                 frameTimestampNanos = image.timestamp
                 frameGeometry = capturedGeometry
                 _frames.value = uprightDisplayFrame(bmp, capturedGeometry, capturedGeometry.previewWidth(effectivePreviewLimit()), paint)
@@ -182,7 +182,7 @@ class AgentDisplay(
         }
     }
 
-    /** The entire PNG of the latest frame; returns null if the picture has not been received. */
+    /** The latest full-frame PNG; Returns null before receiving the screen. */
     fun latestFramePng(): ByteArray? {
         val crop = latestFrameBitmap() ?: return null
         return try {
@@ -192,18 +192,18 @@ class AgentDisplay(
         }
     }
 
-    /** The monotonic clock nanosecond timestamp of the latest published frame. */
+    /** Monotone clock nanosecond timestamp of the latest published frame. */
     fun lastFrameAt(): Long? = synchronized(frameLock) {
         frameTimestampNanos.takeIf { !released && it > 0 }
     }
 
-    /** OCR uses an original size copy of the frame, avoiding PNG encoding and decoding; the caller is responsible for recycle. */
+    /** OCR uses a copy of the original size of the image, avoiding PNG encoding and decoding; The caller is responsible for recycling. */
     fun latestFrameBitmap(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (!hasFrame || bmp == null) null else uprightDisplayFrame(bmp, frameGeometry, paint = paint)
     }
 
-    /** When the static page does not trigger a new frame, re-publish the thumbnail preview frame directly from the cached full frame at the current resolution. */
+    /** If a static page does not trigger a new frame, the thumbnail preview frame is republished directly from the cached entire frame at the current clarity. */
     private fun refreshPreviewFrame(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (released || !hasFrame || bmp == null) return null
@@ -224,7 +224,7 @@ class AgentDisplay(
         released = true
         handler.removeCallbacks(process)
         handler.removeCallbacks(refreshPreview)
-        // Close the lined range and avoid co-opting with the frame being processed
+        // Finish on the frame thread to avoid concurrency with the frame being processed
         handler.post {
             reader.close()
             synchronized(frameLock) {

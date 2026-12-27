@@ -20,24 +20,24 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
- * Where does the user screen come from: first using the front desk App barrier-free tree; then reading the characters on the screen when the tree is not enough (the same set of test screens as [TreeAdequacy])?
- * Only fill in what is not in the tree and remove the line admitting the error. Each line has a center point, and a model that cannot see the picture can also distinguish the left and right sides (the bubbles between the other party and itself in the chat).
+ * Where does the text on the user screen come from: first use the accessibility tree of the front-end app; When the tree is insufficient (same as the task screen reading, [TreeAdequacy]), then recognize the text on the screen (OCR).
+ * Only fill in the missing tree and remove the lines where mistakes are admitted. Each line has a center point, so even models without visible images can distinguish left and right (bubbles from the other person in chat).
  */
 object UserScreenText {
-    /** There are at most this many lines and this many words per line on a screen: enough to see the screen clearly without stretching the context. */
+    /** At most, leave so many lines and so many words per line: enough to clearly see the screen without expanding the context. */
     const val MAX_LINES = 120
     const val MAX_CHARS = 200
 
-    /** The tree is not obviously enough: you need to recognize the words on the screen again. The screen of the protected page is black and cannot be recognized. */
+    /** The tree is not obviously sufficient: you have to recognize the words on the screen again. Protected page images are black, not recognized. */
     fun needsOcr(s: ScreenSnapshot): Boolean = TreeAdequacy.ofTree(s).quality.let { it != TreeQuality.Adequate && it != TreeQuality.Protected }
 
     /**
-     * The words on the screen are from top to bottom and from left to right on the same line. Elements with names in the tree (password boxes are not counted) are combined with lines in [ocr] that do not have names in the tree;
-     *Beyond [top]/[bottom] (0–999) are the status bar and navigation bar. The words recognized there (time, battery) are not required. The second value is whether any recognized words are used.
+     * The text on the screen is arranged from top to bottom, and the same line from left to right. Elements with names in the tree (password boxes not counted) are combined with rows in [ocr] that are not in the tree;
+     * Except for [top]/[bottom] (0–999), the only items are the status bar and navigation bar. Words recognized there (time, battery level) are not allowed. The second value is whether the recognized word is used.
      */
     fun lines(s: ScreenSnapshot, ocr: List<VisibleTextLine>?, top: Int = 0, bottom: Int = 999): Pair<List<ScreenLine>, Boolean> {
         val named = s.elements.filter { !it.secret && it.name.isNotBlank() }
-        //The center of the element is a pixel, and the bounds is the same as the recognized words: 0-999: replace them with 0-999, combine and arrange
+        // The center of the element is the pixel, and bounds are the same as the recognized word 0–999: all are replaced with 0–999, then merged and rearranged
         val tree = named.filterNot { joinsChildren(it, named) }
             .map { ScreenLine(clip(it.name), normalize(it.centerX, s.width), normalize(it.centerY, s.height)) }
         val extra = ocr?.let { VisibleText.missing(s, VisibleText.legible(it)) }.orEmpty()
@@ -50,8 +50,8 @@ object UserScreenText {
     }
 
     /**
-     * [e] Just connect the paragraphs framed in it (a row of settings, the entire block of a message): there are no words left after removing these paragraphs in its name.
-     * At this time, leave the few paragraphs inside, each with its own place; if there are words of your own in the name, leave them as well.
+     * [e] Just connect the paragraphs that are framed inside it (a whole line of setting items, a whole message block): removing these paragraphs from its name leaves no characters.
+     * At this point, the inner sections are left in their own places; If your name contains your own character, please keep it.
      */
     private fun joinsChildren(e: UiElement, all: List<UiElement>): Boolean {
         val inner = all.filter { it !== e && inside(it.bounds, e.bounds) && area(it.bounds) < area(e.bounds) }
@@ -64,7 +64,7 @@ object UserScreenText {
     private fun inside(a: List<Int>, b: List<Int>) = a.size == 4 && b.size == 4 && a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3]
     private fun area(b: List<Int>) = if (b.size == 4) (b[2] - b[0]).toLong() * (b[3] - b[1]) else 0L
 
-    /** Tolerance for the same row (0–999): If the center height difference is less than this much, it is considered the same row, and the rows are arranged according to left and right. */
+    /** Tolerance for the same row (0–999): If the center height difference is less than this much, count as the same row, arranged by left and right. */
     private const val ROW = 12
 
     private fun clip(t: String): String {
@@ -73,7 +73,7 @@ object UserScreenText {
     }
 }
 
-/** A one-screen description saved as JSON (put together with the screenshot); if it cannot be read, null is returned. */
+/** A screen of instructions saved as JSON (placed together with screenshots); Returns null if unreadable. */
 object UserScreenJson {
     fun encode(s: UserScreen): String = buildJsonObject {
         put("id", s.id); put("takenAt", s.takenAt)

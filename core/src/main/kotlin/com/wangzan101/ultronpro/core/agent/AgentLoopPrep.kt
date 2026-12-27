@@ -30,9 +30,9 @@ import com.wangzan101.ultronpro.core.agent.AgentLoop.LoopOpening
 import com.wangzan101.ultronpro.core.agent.AgentLoop.Companion.APP_CANDIDATES_STATE
 import com.wangzan101.ultronpro.core.agent.AgentLoop.Companion.STEER_MARKER
 
-//Agent loop: opening and historical preparation, knowledge injection, running status and interjection splicing
+// Agent loop: opening and historical preparation, knowledge injection, running state and interjection
 internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>): LoopOpening {
-    // Screen sent by user: This sentence is given to all (the sentence, screenshot, details), and the harvest line in previous rounds; the following sentence is replaced with the following one:
+    // User-sent screen: This sentence gives the whole (that sentence, screenshot, details), the harvest from previous rounds in one line; Below are all the lines that have been swapped
     val shots = UserScreenTurns(userScreens, zone, tools.seesImages, canAskVision = !tools.seesImages && tools.vision != null && tools.definitions().any { it.name == VIEW_USER_SCREEN },
         image = { tools.modelImage(it, null) }, seen = tools::noteUserScreen).also { screens = it }
     user.answerText = shots::asText
@@ -41,28 +41,28 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     taskText = task
     latestWords = ownWords(raw, opening)
     val priorTurns = shots.collapse(rawPrior)
-    // The call reminds us that if there's no user, it doesn't count as "the words of previous users."
+    // Notifications that if there are no users in that round, it does not count as 'Previous Rounds of User Statements'
     earlierGoals = priorTurns.filterNot(NoticeTurn::isNotice).map { it.userText }
-    // The last few rounds of users' own words are the same as the ones they say, "Remember the address" that leads to the last round
+    // In previous rounds, the user's own words count as what the user said: "Remember the address just now" can lead to the address mentioned in the next round
     earlierGoals.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
-    // The mission from the front desk: the user said it in the front desk conversation, and that's the same thing
+    // Tasks sent by the front desk: The user says it in the front desk chat, and the words from that side count as well
     deskWords.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
     val context = Conversation.context(priorTurns)
-    // Only "Previously confirmed from the previous round + Questions from the previous round of helpers recommended /" can be used for memory_save cross-references; earlier rounds and helpers are not included in the original language.
+    // Only "clear confirmation from the previous round of user confirmation + assistant suggestions/questions from the previous round" can be referenced across memory_save rounds; Earlier rounds and assistants do not accept the original text.
     val confirmation = rawPrior.lastOrNull()
     val proposal = rawPrior.dropLast(1).lastOrNull()
-    // This exception is not made when there is a reminder (third-party text) in the conversation: the reminder ends with a question-and-answer period, and the user ' s reply "good" cannot be used as a basis for quoting the content of the notice.
-    // The whole of the wheel is left: after several rounds of reminders, the assistant's answer may be reproducing the notice.
-    // This mission was not open with the "required from the notice" paragraph: the last round of suggestions might be like that, and the user answered "yes."
-    // It is not possible to make what is in it a "user-speaker" memory. It is always the user-speaker who remembers what he says.
+    // If there are notification reminders (third-party text) in the conversation, this exception is not enabled: the reminder ends with a question, and the user's reply of "Okay" cannot be used as a basis for citing the notification content.
+    // What you see is all the stored rounds: reminders may still be recounted in the assistant's replies after several rounds.
+    // This time, the task also doesn't activate when it includes the "Obtained from notifications" section: the previous suggestion might have followed that section, with the user replying with "Okay."
+    // We can't let the events inside become memories 'as the user says.' What users explicitly say (as in the original words of this round) can still be remembered as usual.
     if (confirmation != null && proposal != null && !NoticeTurn.tainted(rawPrior) && observed == null) {
         utterances?.addPreviousConfirmation(UserWords.said(confirmation.userText, tools), proposal.outcome, proposal.status)
     }
     utterances?.add(UserWords.said(opening?.words ?: raw, tools))
-    // Memory block: Talk to the previous text before the original task; entries used are recorded in code
+    // Memory Block: After the conversation above, before the original quest text; The entries used are recorded by code
     usedMemory = emptyList()
-    // If the memory file was not read out last time (the keystore is temporarily unavailable), read it again; if it still cannot be read, no memory file will be used this time.
-    // Use Auto for the product path: if the total amount of memory can fit, inject the entire amount (without missing the search), and return to search if it cannot fit.
+    // If you didn't read the memory file last time (the key base is temporarily unavailable), read it again; If you still can't read it, then this time you don't have memory
+    // Product path uses Auto: If the total memory can fit, it will be fully injected (no missing search); if it cannot fit, it will be returned to search
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
         MemoryContext.build(it.items.value, PageValues.plain(task), priorTurns.lastOrNull()?.userText?.let(PageValues::plain), tools.legacy::rewrite,
             mode = MemoryContext.Mode.Auto, contextTokens = model.capabilities.contextTokens)
@@ -79,13 +79,13 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     val installed = try { installedApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val labels = installed.toMap()
     openingMark("apps")
-    // App, knowledge, skills in original words (marks of small application page values removed; see PageValues); the usual text given to the model is opening.task
+    // Find apps by character, use the original word for knowledge, and skills (remove the tags from the mini app page value, see PageValues); The one handed to the model is still opening.task
     val words = PageValues.plain(opening.task)
     val matched = knowledge?.matchTask(words, Int.MAX_VALUE, installed).orEmpty()
     openingMark("knowledge")
     stages?.prepare(latestWords, installed, matched)
     openingMark("stages")
-    // The word may refer to a App:-knowledge entry that has been given a non-repeat name to
+    // The term may refer to installed apps: knowledge entries that have already been given package names should not be given repeatedly
     val candidates = AppCandidates.resolve(words, installed, appKinds,
         covered = matched.flatMap { it.packages }.toSet(),
         otherNames = matched.flatMap { listOf(it.display, it.name) + it.aliases }).also { c ->
@@ -95,7 +95,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     val index = if (skills != null && recommendSkills) GuideRecommender.index(skills, words, model.capabilities.contextTokens) else null
     val start = ctx.start(
         opening.task, priorTurns = opening.context?.let { (it.parts.single() as Part.Text).text }?.let { prior ->
-            // Say something when you can find out what you read in previous rounds (only when there is a demerit running round and history_read is provided)
+            // Say something when you can find something read in previous rounds (only if there are rounds with demerit runs and history_read are provided).
             if (tools.definitions().any { it.name == HISTORY_READ }) Feedback.format("history_hint", "turns" to prior) else prior
         },
         memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
@@ -110,29 +110,29 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     )
     val history = start.messages.toMutableList()
     openingMark("context")
-    // I brought the "from the notice" paragraph: a note. I gave it to him, but he didn't know it was in the end
+    // Included the "taken from the notice" section: note it (just the length). If you give it, forget it. Don't check if you can let go at the end
     observed?.let { emit(RunEvent.State(now(), ObservedContext.RUN_STATE, it.length.toString())) }
     start.knowledge.filter { it.trial }.forEach { emit(RunEvent.State(now(), "knowledge_trial_used", it.name)) }
-    // The link is only given when open_link is available and only the ones that actually gave the model
+    // Links are only given when open_link are available, and only the few copies that actually gave the model are released
     if (flags.deepLinks) start.knowledge.forEach { tools.allowLinks(it) }
     return LoopHistory(history, labels)
 }
 
-/** The task is not what the user said on the spot in the conversation: it is sent by the computer via MCP, triggered automatically or regularly, please explain; the rest (subtasks sent by the user in the conversation, chat channel) are not included. */
+/** Tasks are not something users say on the spot in conversations: the computer is sent by MCP, automated, or triggered at a scheduled time, with a sentence to explain; The rest (such as user posts and subtasks in conversations and chat channels) are not included. */
 internal fun taskSourceNote(origin: RunOrigin): String? = when (origin) {
     RunOrigin.Mcp -> Feedback["task_source.mcp"]
     RunOrigin.Trigger -> Feedback["task_source.trigger"]
     RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Child -> null
 }
 
-/** The front-end App/site’s reference materials are added to the history (certainty, no guessing based on keywords); all skill starts have been listed, so there is no need to add them here. Apps with screen images will have a page structure attached to APP.md. */
+/** Reference history for front-end apps/sites (deterministic, not based on keyword guessing); All skill openings are listed and will not be added here. Apps with screen images are then connected to a APP.md with a page structure. */
 internal suspend fun AgentLoop.injectKnowledge(history: MutableList<Message>, e: KnowledgeEntry?, pkg: String?) {
     ctx.knowledge(e, toolsNote(tools.scriptsOffered()), flags.deepLinks)?.let { m ->
         if (flags.deepLinks) tools.allowLinks(e!!)
         history += m
         if (e?.trial == true) emit(RunEvent.State(now(), "knowledge_trial_used", e.name))
     }
-    // The screenshot is only tried once: before it was re-engineered, no connection, no try or no drawings, no more screen readers
+    // Screen image only once tested: deduplication comes first; if no wiring, testing, or no image is available, the screen will not be read or read
     if (pkg == null || screenMaps == null || !ctx.firstScreenMapAttempt(pkg)) return
     val graph = screenMaps.load(pkg)
     if (graph == null || graph.nodes.isEmpty()) return
@@ -143,9 +143,9 @@ internal suspend fun AgentLoop.injectKnowledge(history: MutableList<Message>, e:
 }
 
 /**
- * The runtime status of this step is connected to the end of the last message of this step (the one that has not yet been sent), and is cut and folded together with this step;
- * No messages sent will be changed, and the request prefix will only increase gradually. When the last one is an assistant message (which does not happen in the normal process), add a separate one.
- * The version on the web page is read from the version actually used for the current browser tab.
+ * The runtime state of this step continues at the end of the last message in this step (the one not sent before), and is clipped and collapsed together with this step;
+ * Messages sent remain unchanged, and the request prefix only increases and remains unchanged. The last item is a separate add-on when the assistant message (which does not occur in the normal process).
+ * The version on the webpage is read from the version actually used by the browser's current tab.
  */
 internal suspend fun AgentLoop.appendRuntimeState(history: MutableList<Message>, place: Place?, labels: Map<String, String>, step: Int, pending: String?) {
     val mode = if (place?.kind == PlaceKind.Site) tools.placeMode() else null
@@ -157,9 +157,9 @@ internal suspend fun AgentLoop.appendRuntimeState(history: MutableList<Message>,
 }
 
 /**
- * The user typed this sentence: the screen description, the page description on the browser page, the paragraph quoted and the attachment line removed (see [UserWords.typed]; all of them taken off) and the text was deleted
- * If there are none, it means the original words; if only the screen is sent, only a paragraph is quoted, only words are selected, and only attachments are attached, it is empty.
- * The sentence given to the model has a fixed English description and interrupt mark, and may be followed by a runtime status. It cannot be used to judge the language used by the user.
+ * In this user's sentence, the words he typed: screen description, browser page description, the citation paragraph, and the attachment line were removed in order (see [UserWords.typed]; Removing all of them when you bring them along),
+ * When none exist, it is the exact words; If only the screen is sent, only a paragraph is quoted, only words are selected, and only attachments are included, the text is empty.
+ * The sentence given to the model has a fixed English description and interjection marker, and may follow with the runtime state, which cannot be used to determine the user's language.
  */
 internal fun AgentLoop.ownWords(raw: String, shown: UserScreenTurns.Rendered?): String = UserWords.typed(shown?.words ?: raw, tools)
 
@@ -170,8 +170,8 @@ internal suspend fun AgentLoop.channelLine(matched: List<KnowledgeEntry>): Strin
 }
 
 /**
- * Inserts are separate real user lines; they are only appended between steps and never overwrite messages already sent to the model.
- * The clips are replaced with the user's screen at the moment and the opening phrase: the sentence is followed by the screen details, along with the screenshot.
+ * Interjection is an independent real user line; Only append between two steps, never overwrite messages already sent to the model.
+ * The interjection carries the user's current screen and changes to the original opening words: that sentence is accompanied by a screenshot, followed by screen details.
  */
 internal suspend fun AgentLoop.appendSteers(history: MutableList<Message>, inbox: RunInbox?): Boolean =
     appendSteers(history, inbox?.takeSteers().orEmpty())

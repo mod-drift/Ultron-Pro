@@ -28,35 +28,35 @@ import kotlinx.coroutines.withContext
 internal const val MAX_STREAM_POINTERS = 5
 
 /**
- * When a single-finger static press exceeds this threshold (milliseconds) without raising the hand and does not cross `touchSlop`, `ACTION_DOWN` is immediately reissued to the virtual screen:
- * - On shared focus systems (Android 13 and below or virtual screens without `OWN_FOCUS`), touching the home screen with your finger will trigger once in `+24~44ms`
- * SurfaceFlinger -> InputDispatcher focus preemption (the virtual screen window receives `FocusEvent(hasFocus=false)` and executes
- * `View.onWindowFocusChanged(false)` clears `PFLAG_PRESSED` / `PFLAG_PREPRESSED` / long press callback);
- * - `95ms` after switching focus across windows while aligning with native scrollable container `ViewConfiguration.getTapTimeout() (100ms)`,
- * And leave enough margin for `500ms` long press in place, so that neither slow press nor long press will be interrupted by focus switching.
+ * If a single finger is pressed still beyond this threshold (milliseconds) without raising the hand or crossing `touchSlop`, immediately send a re-send to the virtual screen `ACTION_DOWN`:
+ * - On shared focus systems (Android 13 and below, or virtual screens without [`OWN_FOCUS`), touching the home screen triggers once at `+24~44ms`.
+ *   SurfaceFlinger -> InputDispatcher focus capture (virtual screen window receives `FocusEvent(hasFocus=false)` and executes
+ *   `View.onWindowFocusChanged(false)` Clear `PFLAG_PRESSED` / `PFLAG_PREPRESSED` / Long press to pullback);
+ * - `95ms` is later than the cross-screen focus switching window, and aligns with the native scrollable container `ViewConfiguration.getTapTimeout() (100ms)`,
+ *   Also, leave ample room for long press in place so that both slow and long presses won't be interrupted by focus switching.
  */
 internal const val HOLD_FLUSH_MS = 95L
 
 /**
- * Minimum cross-screen focus stabilization wait (milliseconds) before a quick tap (without crossing `touchSlop` and raising your hand in front of [HOLD_FLUSH_MS]) is injected into the virtual screen:
- * Make sure that the main screen finger has been lifted, and the virtual screen `Focus leaving` caused by the main screen and its main thread `MSG_WINDOW_FOCUS_CHANGED(false)` have been processed first,
- * Inject clean and interference-free `ACTION_DOWN -> ACTION_UP` and click on it.
+ * Quick tap (without crossing `touchSlop` and raising your hand before [[[[1]]) to inject the virtual screen with the shortest cross-screen focus hold wait (milliseconds):
+ * Ensure that the home screen finger is raised and the virtual screen `Focus leaving` triggered by the home screen and its main thread [`MSG_WINDOW_FOCUS_CHANGED(false)` have been processed first,
+ * Then inject clean, uninterrupted `ACTION_DOWN -> ACTION_UP` and click right.
  */
 internal const val FOCUS_SETTLE_MIN_MS = 65L
 
-/** The upper limit (milliseconds) for cross-screen focus stabilization to prevent extreme frame drop scenarios from slowing down click response. */
+/** Cross-screen focus stabilization wait limit (milliseconds) to prevent slow click response in extreme frame drop scenes. */
 internal const val FOCUS_SETTLE_MAX_MS = 110L
 
-/** The extra margin (milliseconds) reserved for the virtual screen target process to consume paired defocus messages after the host window receives `onWindowFocusChanged(true)`. */
+/** After receiving `onWindowFocusChanged(true)`, the host window reserves extra allowance (in milliseconds) for the virtual screen target process to consume pairing out-of-focus messages. */
 internal const val POST_FOCUS_GAIN_MARGIN_MS = 25L
 
-/** The press hold duration (milliseconds) of virtual screen click injection, aligned with `ShellService` and `GesturePacing` standard click timing. */
+/** The virtual screen click injects hold the press duration (milliseconds), aligned with the standard click timing of `ShellService` and [`GesturePacing`. */
 internal const val TAP_HOLD_MS = 45L
 
-/** Minimum hand-raising-pressing interval (milliseconds) between two consecutive gestures, compatible with system `DOUBLE_TAP_MIN_TIME (40ms)` double-click recognition. */
+/** Minimum hand raise between two consecutive gestures—press interval (milliseconds), compatible with system `DOUBLE_TAP_MIN_TIME (40ms)` double-tap recognition. */
 internal const val MIN_INTER_GESTURE_GAP_MS = 42L
 
-/** The minimum pressing time (milliseconds) guaranteed when the static click of `ACTION_DOWN` has been brushed out in advance when raising the hand. */
+/** The minimum press duration (milliseconds) guaranteed for a static click with `ACTION_DOWN` pre-flashed when raising the hand. */
 internal const val MIN_TAP_DURATION_MS = 45L
 
 internal class TouchEventPacket(
@@ -86,15 +86,15 @@ internal class ActiveSlot(
 )
 
 /**
- * Focus-Safe Deferred Down + Touch-Slop Deadzone Clamping state machine:
- * 1. **Pending Down**: When your finger falls on the home screen, `ACTION_DOWN` will not be sent to the virtual screen immediately to avoid the problem caused by the main screen grabbing focus on the shared focus system.
- * Virtual screen window `onWindowFocusChanged(false)` clears the click/long press state;
- * 2. **Sliding/Multi-finger Zero Delay Unlock**: Once the [touchSlop] is crossed or the second finger is dropped during pressing, the initial point `ACTION_DOWN` will be reissued immediately and follow the real-time
- * `ACTION_MOVE` / `ACTION_POINTER_DOWN`, maintain 120Hz with zero delay for hand sliding and pinch zoom;
- * 3. **Long press in place to flush out regularly**: When the static press is full [HOLD_FLUSH_MS], `ACTION_DOWN` will be reissued by [flushPendingDown]. At this time, the cross-screen focus has stabilized.
- * Native press feedback and 500ms long press stable trigger;
- * 4. **Quickly click the atom to settle**: When the hand is raised before crossing the dead zone within [HOLD_FLUSH_MS], the capacitance stripping drift of the hand-raising frame is ignored and the `isDeferredTap` package is output.
- * The background coroutine injects `ACTION_DOWN` + `ACTION_UP` with exactly the same coordinates after the cross-screen focus is stabilized.
+ * Focus-Safe Deferred Down + Touch-Slop Deadzone Clamping:
+ * 1. **Press Pending Down**: When your finger lands on the home screen, do not immediately send `ACTION_DOWN` to the virtual screen, avoiding the main screen grabbing focus on shared focus systems
+ *    Virtual screen window `onWindowFocusChanged(false)` Clear: Click/Long press to press;
+ * 2. **Sliding/Multi-finger Zero Delay Unlocking**: Once the press crosses [touchSlop] or drops a second finger, immediately reissue the initial point `ACTION_DOWN` and keep up with the live signal
+ *    `ACTION_MOVE` / [`ACTION_POINTER_DOWN`], maintaining 120Hz with zero delay for manual swipe and two-finger zoom;
+ * 3. **Hold in place to trigger at a timer**: When the static press is fully pressed [HOLD_FLUSH_MS], [[flushPendingDown] reshoots `ACTION_DOWN`, at which point the cross-screen focus is stable.
+ *    Native press feedback and 500ms long press for stable triggering;
+ * 4. **Quick Click Atom Lock**: When raising a hand within [[HOLD_FLUSH_MS] without crossing the dead zone, ignore the capacitor stripping drift of the raise hand frame, output the `isDeferredTap` packet,
+ *    After the cross-screen focus stabilizes, the backend coroutine injects a perfectly fitting coordinate `ACTION_DOWN` + [`ACTION_UP`.
  */
 internal class StreamTouchTracker(
     private val touchSlop: Float,
@@ -154,8 +154,8 @@ internal class StreamTouchTracker(
     }
 
     /**
-     * When the static pressing reaches [HOLD_FLUSH_MS], the temporarily stored `ACTION_DOWN` is brushed out, and the gesture `downTime` is aligned to the brushing time,
-     * Make subsequent long press timing (500ms) and hand-raising events share the same base time.
+     * When the static press reaches [[HOLD_FLUSH_MS], flash the temporarily saved `ACTION_DOWN`, and align the gesture `downTime` to the flash time,
+     * Synchronize subsequent long press timing (500ms) with raise event baseline times.
      */
     fun flushPendingDown(flushTimeMs: Long): TouchEventPacket? {
         if (active.isEmpty() || downFlushed) return null
@@ -186,7 +186,7 @@ internal class StreamTouchTracker(
         }
         val out = ArrayList<TouchEventPacket>(4)
 
-        // 0) Determine whether to unlock the dead zone: multi-finger pressing will unlock immediately; a single finger will only be unlocked when it crosses touchSlop during continuous pressing (pressed == true), ignoring the capacitive peeling drift at the moment when the finger is lifted.
+        // 0) Determine whether to unlock the dead zone: multi-finger press to unlock immediately; A single finger only unlocks during continuous press (pressed == true) over touchSlop, ignoring capacitor peeling drift at the moment of finger lift
         if (!slopUnlocked) {
             if (changes.any { it.pressed && it.id !in active }) {
                 slopUnlocked = true
@@ -198,7 +198,7 @@ internal class StreamTouchTracker(
             }
         }
 
-        // 0.5) Once the dead zone is unlocked during pressing and ACTION_DOWN has not yet been issued, ACTION_DOWN is reissued at the initial pressing point, followed by subsequent movements or multi-finger presses
+        // 0.5) Once deadzone is unlocked during the press but the ACTION_DOWN has not yet been released, first reissue the ACTION_DOWN at the initial press point, then follow the subsequent movement or multi-finger press
         if (!downFlushed && slopUnlocked) {
             downFlushed = true
             val (dIds, dXs, dYs) = snapshotArrays()
@@ -214,7 +214,7 @@ internal class StreamTouchTracker(
             )
         }
 
-        // 1) After unlocking the dead zone, synchronize the latest coordinates of the field contact; when not unlocked, keep the initial coordinates when pressed strictly unchanged
+        // 1) After deadzone unlocked, synchronize the latest coordinates of the on-site contact; When unlocked, the initial coordinates at the time of press remain strictly unchanged
         var anyPressedPositionChanged = false
         if (slopUnlocked) {
             for (c in changes) {
@@ -231,7 +231,7 @@ internal class StreamTouchTracker(
             }
         }
 
-        // 2) New pressed finger -> ACTION_POINTER_DOWN
+        // 2) Newly pressed finger -> ACTION_POINTER_DOWN
         var emittedPointerDown = false
         for (c in changes) {
             if (c.pressed && c.id !in active) {
@@ -251,7 +251,7 @@ internal class StreamTouchTracker(
             }
         }
 
-        // 3) Movement event -> ACTION_MOVE (not sent within the dead zone; redundant MOVE with 0ms interval is not repeated when the last finger is lifted and the frame is not sent)
+        // 3) Move event -> ACTION_MOVE (no release within dead zone; The last one point lifts the frame without repeating redundant MOVE intervals at 0ms intervals)
         val presentPressedIds = changes.filter { it.pressed }.mapTo(HashSet()) { it.id }
         if (downFlushed && slopUnlocked && anyPressedPositionChanged && !emittedPointerDown && presentPressedIds.isNotEmpty() && active.isNotEmpty()) {
             val (ids, xs, ys) = snapshotArrays()
@@ -267,7 +267,7 @@ internal class StreamTouchTracker(
             )
         }
 
-        // 4) Finger raised or disappeared -> ACTION_POINTER_UP / ACTION_UP (if DOWN has not been issued and the dead zone has not been crossed, it will be issued as an atomic delayed click package)
+        // 4) Raised or disappearing fingers -> ACTION_POINTER_UP / ACTION_UP (if DOWN has not been sent and the dead zone has not been crossed, it is sent as an atomic delayed click packet)
         val releasedIds = active.keys.filter { it !in presentPressedIds }
         for (rid in releasedIds) {
             val slotObj = active[rid] ?: continue
@@ -360,7 +360,7 @@ private suspend fun consumeTouchChannel(
             var packet = pending ?: channel.receiveCatching().getOrNull() ?: break
             pending = null
             val action = packet.action and MotionEvent.ACTION_MASK
-            // MOVE, which combines only the same gesture, retains the order of the lower, lift and multiple-finger change.
+            // Only merge MOVE gestures of the same gesture, preserving the order of press, raise, and multi-finger changes.
             if (action == MotionEvent.ACTION_MOVE) {
                 while (true) {
                     val next = channel.tryReceive().getOrNull() ?: break
@@ -375,7 +375,7 @@ private suspend fun consumeTouchChannel(
             if (packet.controlVersion != input.controlVersion) continue
 
             if (packet.isDeferredTap) {
-                // Leaves a gap between the main screen focus and continuous light touch. Count again when the medium focus changes.
+                // Leave a gap between home screen focus and continuous taps. Count again when waiting for focus to change.
                 repeat(2) {
                     val focusGain = lastHostFocusGainUptimeMs()
                     val focusTarget = if (focusGain >= packet.downTime) {
@@ -456,13 +456,13 @@ private suspend fun consumeTouchChannel(
 }
 
 /**
- * Virtual screen real-time streaming multi-touch modifier (for use by expanded state [AgentPip]):
- * - Real-time transparent transmission of `DOWN` / `POINTER_DOWN` / `MOVE` / `POINTER_UP` / `UP` to [PipInput.injectTouch];
- * - Use [StreamTouchTracker] combined with host window focus monitoring to resolve cross-screen focus preemption on the shared focus system and perform touch dead zone clamping,
- * Ensure stable triggering of light taps, while retaining zero-latency sliding, in-situ long press and two-finger zoom;
- * - A single coroutine sends in order in the background and automatically merges the backlog of `MOVE` without blocking the UI main thread;
- * - `ACTION_CANCEL` must be reissued when gestures are interrupted, coroutines are canceled or components are uninstalled, to prevent the virtual screen from remaining pressed;
- * - If the underlying assistant has not been upgraded and does not support streaming injection, it will automatically and silently downgrade to [PipInput.tap] / [PipInput.swipe].
+ * Virtual screen real-time streaming multi-finger touch modifier (for expanded state [AgentPip]):
+ * - Real-time pass-through `DOWN` / [`POINTER_DOWN` / `MOVE` / `POINTER_UP` / [`UP` to [PipInput.injectTouch]];
+ * - Resolve cross-screen focus preemption on shared focus systems by combining [StreamTouchTracker] with host window focus listening, and execute touch deadzone clamping,
+ *   Ensure a light tap triggers steadily, while retaining zero-delay swiping, in-place long press, and two-finger zoom;
+ * - Single coroutine backend preservedly sends and automatically merges backlog `MOVE`, without blocking the main UI thread;
+ * - Prompt `ACTION_CANCEL` when gesture interrupts, coroutine cancellations, or component uninstallation are triggered to prevent virtual screen residual presses;
+ * - If the underlying assistant has not yet been upgraded and does not support streaming injection, it will automatically and insensibly downgrade to [PipInput.tap] / [[PipInput.swipe].
  */
 @Composable
 internal fun Modifier.virtualScreenTouch(input: PipInput): Modifier {

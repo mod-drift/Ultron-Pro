@@ -9,12 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import com.wangzan101.ultronpro.shell.IUltronProShell
 
 /**
- * Built-in assistant connection. The assistant process is resident and does not end with unbinding: when unbinding, let it undo this change ([IUltronProShell.releaseAll]),
- * The effect is the same as the end of service; directly use the Binder in hand when rebinding. If there is no assistant, ask the watchdog to pick one up.
+ * Connection to the built-in assistant. The assistant process is resident and does not end with unbinding: have it undo the changes made during unbinding ([IUltronProShell.releaseAll]),
+ * The effect is the same as the end of the service; When binding again, use the binder in your hand. If you don't have an assistant, have a watchdog set up.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BuiltinShellConnection(hub: HelperHub, need: () -> Unit) : ShellBinding {
-    // One-line: Undo and next release sequence; undo sync binder calls without main route
+    // Single-threaded: Undo and next release are executed in a first-order order; Undo is a synchronous binder call without placing the main thread
     private val link = HelperLink(
         hub.shell,
         CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)),

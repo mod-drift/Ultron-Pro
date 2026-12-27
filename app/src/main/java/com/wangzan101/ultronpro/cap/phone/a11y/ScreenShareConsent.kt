@@ -16,7 +16,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-/** The authorization floating layer that users actively share; the application content will not be read first. */
+/** User-actively shared authorization floats; The app content will not be read first. */
 internal suspend fun requestScreenShare(service: ScreenAccessibility, store: AppAccessStore, pkg: String, label: String): Boolean =
     suspendCancellableCoroutine { continuation ->
         val protection = store.protectUi()

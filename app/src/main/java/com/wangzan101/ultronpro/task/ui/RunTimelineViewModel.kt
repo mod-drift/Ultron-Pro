@@ -24,7 +24,7 @@ enum class TagTone { Ok, Warn, Bad }
 /** Tags on the timeline: Guard, Verification, Confirmation, Takeover, Obstacle Conclusion. */
 data class Tag(val text: String, val tone: TagTone)
 
-/** Actual execution of the activities reported by the portal; continuous reads can be combined into one line, and the actions remain visible one by one. */
+/** Actual execution of the activities reported by the portal; consecutive reads can be combined into one line, and the actions remain visible one by one. */
 data class TimelineActivity(
     val kind: String,
     val label: String,
@@ -34,7 +34,7 @@ data class TimelineActivity(
     val obsIds: List<Int> = emptyList(),
 )
 
-/** The recorded elapsed time. Batch/script sub-actions are included in the outer tool time consumption and are only counted once. */
+/** Recorded elapsed time. Batch/script sub-actions are included in the outer tool time consumption and are only counted once. */
 data class StepTiming(
     val modelMs: Long? = null,
     val toolMs: Long? = null,
@@ -44,8 +44,8 @@ data class StepTiming(
 }
 
 /**
- * A line in the timeline. [said] is what is said in the model step (up to 80 words), [tool] is the Chinese term for tool,
- * [detail] is the parameter that best describes the object (the record has been desensitized and displayed as is), [screenshotId] is the screen saved in this step.
+ * A line of the timeline. [said] is what is said in the model step (cut to 80 words), [tool] is the Chinese term for the tool,
+ * [detail] is the parameter that best describes the object (the record has been desensitized and displayed as is), [screenshotId] is the picture saved in this step.
  */
 data class TimelineStep(
     val step: Int,
@@ -67,18 +67,18 @@ data class TimelineHeader(
     val outcome: String,
     /** The tone of the ending: completed (green), not completed (red), only partially completed (yellow), and the rest (grey). */
     val outcomeTone: TileTone = TileTone.Neutral,
-    /** This run is not over yet: the ending, verification, and statistics have not been written yet, and the page continues to be read in seconds (see [RunTimelineScreen]). */
+    /** This run is not over yet: the ending, verification, and statistics have not been written yet, and the page continues to be read every second (see [RunTimelineScreen]). */
     val running: Boolean = false,
     val verdict: String,
     val duration: String?,
     val modelCalls: Int,
-    /** The upper limit of steps for this run; no limit or null for old records. */
+    /** Maximum number of steps for this run; no limit or null for old records. */
     val stepLimit: Int? = null,
-    /** The personality used for this run (name · revision number); not null. */
+    /** Personality(name · revision) used for this run; is not null. */
     val persona: String? = null,
-    /** How many steps have been used (displayed together with [stepLimit]); the last round ending after the number of steps is used up is recorded as the upper limit plus one step, not one step, so it does not exceed the upper limit. */
+    /** How many steps have been used (shown together with [stepLimit]); the final round after the number of steps is used up is recorded as the upper limit plus one step, not one step, so it does not exceed the upper limit. */
     val stepsUsed: Int = 0,
-    /** Reported inputs and outputs for all metering calls; main loop usage is displayed first when there are no total events in the run. */
+    /** Reported inputs plus outputs for all metering calls; main loop usage is shown first if there are no total events in the run. */
     val tokensUsed: Long = 0,
     val usedMemory: List<String> = emptyList(),
     /** Summary of this run; if there is no start event in the record, it is null (only the time is displayed). */
@@ -88,7 +88,7 @@ data class TimelineHeader(
 
 sealed interface TimelineUi {
     data object Loading : TimelineUi
-    /** The record has been cleared (only the last 30 times are retained) or the number is incorrect. */
+    /** The record has been cleared (only the last 30 records are retained) or the number is incorrect. */
     data object Expired : TimelineUi
     data class Ready(val header: TimelineHeader, val steps: List<TimelineStep>) : TimelineUi
 
@@ -97,14 +97,14 @@ sealed interface TimelineUi {
     }
 }
 
-/** Read-only timeline for one run. [load] Reading the disk must be done in the background thread. */
+/** Read-only timeline for one run. [load] Disk reading must be done in the background thread. */
 class RunTimelineViewModel(
     private val store: RunRecordStore, val runId: String,
     private val toolLabels: ToolLabels = ToolLabels(),
     private val resolveMemory: (List<String>) -> List<String> = { emptyList() },
     /**
-     * The task run this time is still running at this moment. The running calculation has ended without ending the record and the task is no longer there (the process was killed and the record was written halfway).
-     * The page is not reread every second for it.
+     * The task run this time is still running at the moment. The running calculation has ended without ending the record and the task is no longer there (the process was killed and the record was written halfway).
+     * The page does not keep rereading every second for it.
      */
     private val alive: (runId: String) -> Boolean = { false },
 ) {
@@ -128,7 +128,7 @@ class RunTimelineViewModel(
             outcomeTone = outcomeTone(summary?.outcome ?: ended?.outcome,
                 summary?.judged ?: events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.outcome,
                 running = ended == null && summary?.endedAtMs == null && alive(runId)),
-            // The interface decides whether to read again in seconds, on the basis of the fact that one of the events or the end time is over, and that the task is running without any time
+            // As long as there is one of the end event or the end time, the run is completed; if there is neither, the task is still running, and the interface decides whether to reread by the second based on this.
             running = ended == null && summary?.endedAtMs == null && alive(runId),
             verdict = verdictLabel(summary?.verdict ?: events.filterIsInstance<RunEvent.Verifier>().lastOrNull()?.verdict),
             duration = endMs?.let { duration(it - startMs) },
@@ -156,7 +156,7 @@ class RunTimelineViewModel(
     companion object {
         const val SAID_MAX = 80
 
-        /** Grouped by step number; events without step number (verification, confirmation, takeover, obstacle) are hung on the most recent step before it. */
+        /** Grouped by step number; events without a step number (verification, confirmation, takeover, obstacle) are hung on the most recent step before it. */
         internal fun steps(events: List<RunEvent>, toolLabel: (String) -> String = { it }): List<TimelineStep> {
             val rows = LinkedHashMap<Int, TimelineStep>()
             val modelTimes = mutableMapOf<Int, Long>()
@@ -166,7 +166,7 @@ class RunTimelineViewModel(
             fun at(step: Int) = rows.getOrPut(step) { TimelineStep(step, "", null, null, null, emptyList(), null) }.also { current = step }
             fun tag(t: Tag) { current?.let { s -> rows[s] = rows.getValue(s).let { it.copy(tags = it.tags + t) } } }
             for (e in events) when (e) {
-                // The lightweight model was not returned and no steps were taken; the number of calls was calculated
+                // The response to the dispatched lightweight model was not executed and no steps were entered; the number of calls will still be counted.
                 is RunEvent.ModelReply -> {
                     val elapsed = e.latencyMs.coerceAtLeast(0) + e.retryWaitMs.coerceAtLeast(0)
                     if (elapsed > 0) modelTimes[e.step] = modelTimes.getOrDefault(e.step, 0) + elapsed
@@ -198,7 +198,7 @@ class RunTimelineViewModel(
                 }
                 is RunEvent.Activity -> {
                     val row = at(e.step)
-                    // Called via MCP is a line: Name of connector, not displaying MCP tool to user
+                    // Calling via MCP is a behavior of its own: saying the connector name, but not exposing the MCP tool name to the user
                     val mcp = e.mcpConnector?.let(StatusCopy::calledMcp)
                     val next = TimelineActivity(if (mcp != null) "mcp" else e.kind, mcp ?: toolLabel(e.label), e.target, e.effect, obsIds = e.obsIds)
                     val last = row.activities.lastOrNull()
@@ -232,8 +232,8 @@ class RunTimelineViewModel(
         }
 
         /**
-         * The first step of the "doing something" is to use the "tools" name, the "name" (interface is multilingual, not Chinese quotes), and the parameter is to use the name in the box
-         * When only the internal number (@e40) is left, only the tool is mentioned and the number is not disclosed to the user. The copywriting decisions are placed here, and the interface is only responsible for display.
+         * A straightforward explanation of "what was done" in one step: If there is a control name, use "Tool·Name" (the interface is available in multiple languages, so no Chinese quotation marks are needed). When the parameter is a package name, use the application name.
+         * When only the internal number (@e40) is left, it only talks about the tool and does not reveal the number to the user. The copywriting decisions are placed here, and the interface is only responsible for display.
          */
         internal fun actionLabel(tool: String?, target: String?, detail: String?, appName: String? = null): String {
             val name = target?.takeIf { it.isNotBlank() } ?: appName?.takeIf { it.isNotBlank() }
@@ -270,12 +270,12 @@ class RunTimelineViewModel(
             return DETAIL_KEYS.firstNotNullOfOrNull { k -> (o[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } }?.let(::clipSaid)
         }
 
-        // The result could be shortened to illegal JSON:ok /Kerror only by top-key writing. (The quotation marks in the element text are transposed, not misdirected)
+        // The result may be truncated into illegal JSON: ok / error is only found according to the writing method of the top-level key (the quotes in the element text are escaped and will not be missed)
         private val NOT_OK = Regex(""""ok"\s*:\s*false""")
         private val NOT_COUNTED = Regex(""""counts_as_failure"\s*:\s*false""")
-        private val ERROR = Regex(""""error"\s*:\s*"([a-z_]+)"""")"
+        private val ERROR = Regex(""""error"\s*:\s*"([a-z_]+)"""")
 
-        /** Playback reuses the same error translation after the actual call matching result, and does not guess the cause of failure from the round or model plan. */
+        /** The playback reuses the same error translation after the actual call matching result, and does not guess the cause of failure from the round or model plan. */
         internal fun failureLabel(json: String): String? {
             val parsed = parse(json)
             if (parsed != null && parsed["ok"] != JsonPrimitive(false)) return null
@@ -289,8 +289,8 @@ class RunTimelineViewModel(
         }
 
         private fun resultLabel(json: String, changed: Boolean?): String = when {
-            // The rule of forfeiture, the result of which is not to include failure (in memory writing), is not a mistake: simply to say the confiscation and the cause, without "the error" is not a step towards failure.
-            // Same wrong-coded tools. Same old-fashioned failure. Same old-fashioned failure
+            // If it is confiscated according to the rules and the result states that it will not be counted as a failure (when writing the memory), it is not an error: if it only states the confiscation and the reason, without "error", this step will not be marked as a failure.
+            // The same error code and other tools (save skills, modify data) still fail, and still say an error
             NOT_OK.containsMatchIn(json) -> ERROR.find(json)?.groupValues?.get(1).let { code ->
                 ChatCopy.declinedLabel(code)?.takeIf { NOT_COUNTED.containsMatchIn(json) }
                     ?: ERROR_LABELS[code]?.let { tr(R.string.result_error_detail, it) } ?: tr(R.string.result_error)
@@ -308,7 +308,7 @@ class RunTimelineViewModel(
         }
 
         /**
-         * Each item in the guard array in the result. The complete JSON is parsed directly; when truncated, the complete objects are taken out one by one from `"guard":[`.
+         * Each item in the guard array in the result. The complete JSON is parsed directly; when truncated, the complete objects are taken out one by one from `"guard":[` onward.
          * The incomplete part at the truncation point is discarded.
          */
         private fun guardObjects(json: String): List<JsonObject> {
@@ -378,7 +378,7 @@ class RunTimelineViewModel(
 
         private fun verdictLabel(verdict: String?) = if (verdict == null) tr(R.string.verify_none) else verifierTag(verdict).text
 
-        /** The tone of the ending: green for completed, red for not completed, only partially completed/unable to be completed, yellow, in progress or unverified gray. */
+        /** The tone of the ending: completed (green), not completed (red), only partially completed/unable to complete (yellow), in progress or not verified (grey). */
         private fun outcomeTone(outcome: String?, judged: String?, running: Boolean): TileTone = when {
             running -> TileTone.Neutral
             outcome == "failed" || outcome == "error" -> TileTone.Bad

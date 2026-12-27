@@ -23,12 +23,12 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The selected route and the slot value in this original conversation (in the order of `{1}`, `{2}`). */
+/** The selected route and the slot values in the original episode (in the order of `{1}`, `{2}`). */
 data class RouteChoice(val route: Route, val slots: List<String>)
 
 /**
- * At the beginning of the task, find a route that has been successful in the past: first select candidates based on app and literal similarity, and then use a model call (if there are no candidates, or there is only one without parameters and it is literally the original sentence, it will not be adjusted) to select and extract the slot value.
- * Check the code again: the number of slot values must be correct, and each one must be a paragraph that appears verbatim in the original story. [store] is also used for looping to update route counts.
+ * At the start of the task, find a previously successful route: first select candidates based on the similarity between the app and the literal text, then use a model call (if there are no candidates or only one parameter and the verbatim is exactly the exact word, then do not adjust), then select and extract the slot value.
+ * Check the code again: the number of slot values must be correct, and each is a verbatim passage from the original sentence this time. [store] Also serves as a cyclic route count.
  */
 class RouteMatcher(
     private val model: ChatModel,
@@ -53,19 +53,19 @@ class RouteMatcher(
     suspend fun choose(goal: String): RouteChoice? {
         val list = candidates(goal)
         if (list.isEmpty()) return null
-        // Slips, check in the original word (values entered on small application pages with tags, see PageValues); the text given to the model is in the original language with tags, and the data is packaged at the exit
+        // Slotting and verification are based on the original characters (values entered on the mini app page are marked with marks, see PageValues); The output is still the original with labels, and the exit is wrapped in data
         val words = PageValues.plain(goal)
-        // Parameters can be identified only by the original words, and the template is the correct route of the original words
+        // Parameters can be uniquely determined by the original speech, and the template must be filled in exactly as the original speech's route
         val choices = list.mapNotNull { route -> RouteSlots.extract(route, words)?.let { validated(route, it, words) } }
-        // Only one, without parameters, template word for word: no more questions about which model to choose (relaying every step of the check, not for return).
-        // The usual question with parameters: the slot may swallow the whole of the extra demand
+        // There is only one point, no parameters, and the template is verbatim for words: no need to ask the model which one to choose (replay each step and still check; if it doesn't match, return the model).
+        // If you have parameters, ask as usual: the slot value might swallow all the extra requests ('write {1}' versus 'write 'buy milk and share it with Zhang San').
         choices.singleOrNull()?.takeIf { it.route.slots == 0 }?.let {
             onDecision("single")
             return it
         }
         if (decision != null) {
-            // Only the parameters can be given to the decision model by the only route identified in the original language, without which text generation is not required.
-            // The ambiguity template, lack of matching, failure or uncertainty of service retains the original model extraction and the original strict validation.
+            // Only the route that can be uniquely determined by the original speech is given to the decision model, without generating text without it.
+            // Ambiguity templates, no matches, service failures, or uncertainty retain the original model extraction and original strict validation.
             if (choices.isNotEmpty()) {
                 val routesById = choices.mapIndexed { i, c -> "route_$i" to c }.toMap()
                 val options = routesById.mapValues { it.value.route.template } +
@@ -77,7 +77,7 @@ class RouteMatcher(
                             put("routes", buildJsonObject {
                                 routesById.forEach { (id, c) -> put(id, buildJsonObject {
                                     put("template", c.route.template)
-                                    // Slots are extracted by original word (input when played back); the one shown to the model is marked from the original language and the page value is packaged into data at the exit
+                                    // Slot values are extracted as original characters (input as they are during playback); The copy shown to the model is labeled exactly as it is, and the page value export is still wrapped as data
                                     put("boundParameters", JsonArray(c.slots.map { JsonPrimitive(PageValues.excerpt(goal, it)) }))
                                     put("tools", JsonArray(c.route.steps.map { JsonPrimitive(it.tool) }))
                                 }) }
@@ -104,7 +104,7 @@ class RouteMatcher(
                 onDecision("fallback")
             }
         }
-        val text = list.withIndex().joinToString("\n", "User: $goal\n\n Template: \n") { (i, r) -> "${i + 1}. ${r.template}" }
+        val text = list.withIndex().joinToString("\n", "User's original words: $goal\n\n Method template: \n") { (i, r) -> "${i + 1}. ${r.template}" }
         val reply = try {
             withTimeoutOrNull(TIMEOUT_MS) { model.complete(PROMPT, listOf(Message(Role.User, listOf(Part.Text(text)), Author.UltronPro)), emptyList()) } ?: return null
         } catch (e: CancellationException) {
@@ -146,8 +146,8 @@ class RouteMatcher(
         internal fun validated(route: Route, slots: List<String>, said: String): RouteChoice? {
             if (slots.size != route.slots) return null
             val goal = PageValues.plain(said)
-            // Each slot appears in the original language and the template is filled back to the original language: the boundary of the slot and the fixed text of the template are aligned
-            // Zhang San can't get out of Zhang Sanfeng
+            // Each slot value appears exactly once in the original sentence, and when the slot value is returned to the template, it must exactly match the original phrase: the slot boundary aligns with the template's fixed text
+            // ('Zhang San' cannot be extracted from 'Zhang Sanfeng')
             if (slots.any { it.isBlank() || occurrences(goal, it) != 1 }) return null
             var unknown = false
             val filled = SLOT_N.replace(PageValues.plain(route.template)) { m -> slots.getOrNull(m.groupValues[1].toInt() - 1) ?: run { unknown = true; "" } }
@@ -155,7 +155,7 @@ class RouteMatcher(
             return RouteChoice(route, slots)
         }
 
-        /** Character tuple; placeholder (\u0000) before and after cutting off. */
+        /** Character duples; Placeholder (\u0000) before and after the cut. */
         internal fun bigrams(s: String): Set<String> =
             s.lowercase().filterNot { it.isWhitespace() }.windowed(2).filter { '\u0000' !in it }.toSet()
 

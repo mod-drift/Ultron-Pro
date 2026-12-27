@@ -41,8 +41,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * The skeleton of the second-level page: bottom of the page + top bar (return to the upper left corner) + scrollable content below (16 on the left and right).
- * If the content is very long and the page needs to be loaded lazily, do not use it. Put LazyColumn under [TopBar] yourself.
+ * Secondary page framework: bottom of page + top bar (top left corner back) + scrollable content below (16 on each side).
+ * For pages with long content that need to be loaded lazily, don't use it; place LazyColumn under [TopBar] yourself.
  */
 @Composable
 fun SubPage(
@@ -64,7 +64,7 @@ fun SubPage(
     }
 }
 
-/** A row of operation buttons (small capsules) below the row, aligned with the text of the row. */
+/** A row of action buttons (small capsules) below the row aligns with the text in the line. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -76,8 +76,8 @@ fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * Search box: Light Fill Bottom, Round Point 14, High 40, Left Magnifying glass. To the [onSubmit] keypad is "Go" and press to give it.
- * When [onClear] is given, put a clear button on the right if there is a word ([clearTag] is its test tag).
+ * Search box: shallow fill base, rounded corners 14, height 40, left magnifying glass. When [onSubmit] is given, the keyboard says "Go"; press to hand it over.
+ * When [onClear] is given, a clear button is placed on the right side of the text ([clearTag] is its test label).
  */
 @Composable
 fun SearchField(
@@ -115,19 +115,19 @@ fun SearchField(
 }
 
 /**
- * Empty state: One or two sentences of centered description (nothing in the list, cannot be found).
- * Use [LoadingNote] when reading, and [ErrorNote] when reading fails; the positions and margins of the three are consistent, and the page will not jump when switching.
+ * Empty state: one or two centered explanations (no items in the list, not found).
+ * Use [LoadingNote] when still reading, use [ErrorNote] when reading fails; All three have the same position and margins, so the page doesn't jump no matter how you switch them.
  */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.noteBox(), style = UltronProType.Body, color = UltronProTheme.colors.ink3, textAlign = TextAlign.Center)
 }
 
-/** Loading: A note in the circle (the default "loading...") is at the same position as [EmptyNote], which is used to read empty status or content without beating. */
+/** Loading: Add a description when spinning (default is "Loading..."), and at the same position as [EmptyNote]; after reading, the text will be empty or the content will not jump. */
 @Composable
 fun LoadingNote(text: String = stringResource(R.string.loading), modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors
-    // Merge semantics: Read screens and test circles and descriptions as a node
+    // Merged semantics: Screen reading and testing treat spinning and explanations as a single node
     Column(
         modifier.noteBox().semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -139,8 +139,8 @@ fun LoadingNote(text: String = stringResource(R.string.loading), modifier: Modif
 }
 
 /**
- * Read Failed: An error icon added a note giving a small "try again" button to [onRetry]. Same position as [EmptyNote].
- * Use it when the entire page or entire block of content cannot be read; use [NoticeBanner] when a certain operation fails on the page.
+ * Read failed: The error icon with a description is added, and a small "Retry" button is added below when [onRetry] is given. and [EmptyNote].
+ * Use it when entire pages or blocks of content cannot be read; For failed operations on the page, use [NoticeBanner].
  */
 @Composable
 fun ErrorNote(

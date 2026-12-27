@@ -14,24 +14,24 @@ interface ChannelRuntime {
     val channel: Channel
     /** Channel name (string resource), used for prompt copywriting. */
     val titleRes: Int
-    /** Keep-alive front-end service for long connections; press it to stop when closing ULTRON-PRO after importing backup. */
+    /** Keep-alive front-end service for long connections; press it to stop when closing ULTRON-PRO after importing a backup. */
     val service: Class<out Service>
-    /** The task of this channel is automatically to unlock the lock (and to open the "cell phone operation, twilight screen and unlock" and press [canUnlock] to identify). */
+    /** Can tasks in this channel automatically turn on the screen and unlock (you must also turn on "Mobile Operation › Turn on screen and unlock" and press [canUnlock] to identify the person). */
     val remoteUnlock: Boolean get() = false
-    /** Review each time when actually unlocking: the current binding, owner and private chat thread must be consistent. */
+    /** When actually unlocking, check every time: the current binding, owner and private chat thread must match. */
     fun canUnlock(peer: ChannelPeer): Boolean = false
     /**
-     * This way, can ULTRON-PRO use mobile phones and master information (memory, information cards, skills...)
-     * The other people in the group, @ULTRON-PRO, can't do it without the owner opening "others can use their cell phone" and the one round of chat.
+     * Can this side allow ULTRON-PRO to use the mobile phone and the owner's data (memory, data card, skills...) to do things? The owner of the private chat can always;
+     * When other people in the group are @ULTRON-PRO and the owner has not turned on "Others can also use mobile phones", they can't. In that round, they will only chat (see RunSpec.guest).
      */
     fun allowsPhoneTasks(peer: ChannelPeer): Boolean = peer.group == null
-    /** Whether the person who sent this message is the owner: always in private chat; in the group, check whether the speaker is the bound person. */
+    /** Whether the person who sent this message is the owner: it is always the same in private chats; in the group, you can check whether the speaker is the bound person. */
     fun isOwnerSender(peer: ChannelPeer): Boolean = peer.group == null
-    /** Pull up the keepalive service when it is bound and opened. */
+    /** Start the keepalive service when it is bound and opened. */
     fun ensureRunning()
     /** The keep-alive service is called every time it is started: if it is bound and opened, it will start (or continue) monitoring and return true, otherwise it will return false to stop the service. */
     fun sync(): Boolean
-    /** The user's receiving switch (set pages, "Close" on the notification). */
+    /** The user's receiving switch ("off" on the settings page, notifications). Stop monitoring and stop services when turned off. */
     fun setEnabled(enabled: Boolean)
     /** Stop monitoring and remove gateway registration; do not change user bindings and switches. */
     fun stop()
@@ -45,8 +45,8 @@ class RemoteChannel(val id: String, runtime: () -> ChannelRuntime) {
 }
 
 /**
- * Registration list of all remote channels in the app (`UltronProApp.channels`). To add a new channel, just add one line to the registration office.
- * Find the transceiver interface according to the channel ID, ask whether it can be unlocked, pull up when starting, stop when closing, all are traversed here, no longer hard-coded one by one.
+ * Registration form for all remote channels in the app (`UltronProApp.channels`). To add a new channel, just add one line to the registration office.
+ * Searching for the transceiver interface by channel ID, asking if it can be unlocked, pulling it up when starting up, and stopping it when shutting down are all traversed here, no longer hard-coded one by one.
  */
 class RemoteChannels(val all: List<RemoteChannel>) {
     private fun find(id: String) = all.firstOrNull { it.id == id }
@@ -56,16 +56,16 @@ class RemoteChannels(val all: List<RemoteChannel>) {
     fun runtimeFor(id: String): ChannelRuntime? = find(id)?.runtime
 
     /**
-     * This channel, when it can de-lock remotely, returns to a decision that it reviews a peer mandate; does not support a channel that either unlocks or does not know it backs to null, which is a very important source of information for the people who are not aware of the location
-     * Nor will it read the authorization from any channel.
+     * When this channel can be remotely unlocked, it returns the judgment of reviewing a peer's authorization; for channels that do not support unlocking or do not recognize it, return null.
+     * I will not read the authorization from any channel.
      */
     fun unlockCheck(channelId: String): ((ChannelPeer) -> Boolean)? =
         find(channelId)?.runtime?.takeIf { it.remoteUnlock }?.let { runtime -> runtime::canUnlock }
 
-    /** Each channel is pulled up independently; if one error occurs, the following ones will not be blocked. */
+    /** Each channel pulls up independently; one mistake does not block the ones behind it. */
     fun ensureRunning() = all.forEach { runCatching { it.runtime.ensureRunning() } }
 
-    /** Close ULTRON-PRO after importing backup: stop monitoring each channel, and then stop its front-end service. */
+    /** After importing the backup, shut down ULTRON-PRO: stop monitoring each channel, and then stop its front-end service. */
     fun stopAll(stopService: (Class<out Service>) -> Unit) = all.forEach {
         runCatching { it.runtime.stop() }
         runCatching { stopService(it.runtime.service) }
@@ -74,7 +74,7 @@ class RemoteChannels(val all: List<RemoteChannel>) {
 
 /**
  * Channel keep-alive services are unified from here. Android 12+ does not allow the background to start the foreground service, and an exception will be thrown:
- * The catch here is handed over to [onFailure] (the channel changes the status to failure accordingly) to prevent exceptions from reaching the startup or settings page.
+ * The catch here is handed over to [onFailure] (the channel changes the status to failure accordingly) to prevent exceptions from appearing on the startup or settings page.
  */
 fun Context.startChannelService(service: Class<out Service>, onFailure: (Throwable) -> Unit) {
     runCatching { startForegroundService(Intent(this, service)) }

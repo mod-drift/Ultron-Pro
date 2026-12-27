@@ -31,10 +31,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The skeleton of the subpage: the bottom of the page + the top bar with return + a column of scrollable content (leave [UltronProSpace.Page] on the left and right, avoiding the navigation bar).
- * Put [GroupLabel] / [GroupCard] / [FooterNote] directly in the content.
- * [scrollState] When not given, use the page recorded in your own combination. This page will be lost as soon as it leaves the combination; it will be displayed when switching pages at one place, and it will stop at the original position when turning back.
- * Entered by [PageScrolls] from the side of page cutting.
+ * Subpage skeleton: bottom of page + top bar with returns + a scrollable column of content (leave [UltronProSpace.Page] left and right, avoid navigation bar).
+ * Directly put [GroupLabel] / [GroupCard] / [FooterNote] in the content.
+ * [scrollState] If not given, use the group recorded on this page; once the page leaves the group, it is lost; Page cuts to one page to display and flip back to the page that will remain in place,
+ * Entered by the side of the cutting page via [PageScrolls].
  */
 @Composable
 fun PageScaffold(
@@ -43,14 +43,14 @@ fun PageScaffold(
     modifier: Modifier = Modifier,
     scrollState: ScrollState? = null,
     viewportModifier: Modifier = Modifier,
-    /** The button to the right of the top bar (e.g. " Edit " ). */
+    /** Buttons on the right side of the top bar (e.g., "Edit"). */
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = scrollState ?: rememberScrollState()
-    // When you re-enter the group with your position (received by cutting pages), the content in the front frame is not in place (lines, cards that grow after reading the data) and the content is not in place
-    // The rolling ceiling is small and the position with it is short: when the ceiling is back, nobody moves during this period, it is put back in the same position.
-    // The place brought in was to read in the combination: LaunchedEffect's coordinated process was not sent, and the frame layout might have cut it short
+    // When re-entering the group (page cut) with the position in place, the content that appeared one frame later in the first frame layout (lines or cards that only grew after reading data) had not yet taken up space,
+    // If the scroll limit is too small, the position it carries will be truncated: wait until the limit is long and no one has touched it during this time, then return it to its original position.
+    // The position you bring in should be read in the composition: the coroutine of LaunchedEffect runs after being assigned, so by then the first frame layout may have already been shortened
     val wanted = remember(scroll) { scroll.value }
     val placed = remember(scroll) { CompletableDeferred<Unit>() }
     if (scrollState != null) LaunchedEffect(scroll) {
@@ -79,21 +79,21 @@ fun PageScaffold(
     }
 }
 
-/** After the position is truncated by the first frame, you can wait up to this long for the content of one frame later to come out; any longer, it will be considered that the content has indeed become shorter. */
+/** After the position is cut short by the first frame, at most you wait this long to get the content one frame later; If you keep going any longer, consider the content to be shorter. */
 private const val CLIPPED_RESTORE_MS = 500L
 
 /**
- * The scroll position recorded by page is used for the [PageScaffold] page displayed when the page is cut at one place: the current page leaves the group when switching to another page.
- * The position recorded by [rememberScrollState] will be lost, and it will return to the top when it is switched back. The position is placed at the point where the page is cut.
- * (It is always in the combination during page turning), each page uses [of] to get its own `scrollState` handed to [PageScaffold];
- * Bring it back through [Saver] when the page is reconstructed (changing the interface language, restoring the process after being recycled). The saved positions are named by enumerations, and the pages turned at one place must be in the same enumeration.
+ * By the scroll position recorded on the page, the [PageScaffold] page displayed at one point is used: when switching to another page, the current page leaves the group,
+ * It loses its own [rememberScrollState] position, and when it switches back, it returns to the top. Place it on the page cutter
+ * (Remain in the group during page turning), each page uses [of] to take the `scrollState`] of its own [PageScaffold];
+ * Page reconstruction (restoring after changing interface language or processes being reclaimed) is brought back by [Saver]. Saved positions are listed by enumeration name, and every page turned must be in the same enumeration.
  */
 class PageScrolls(saved: Map<String, Any?> = emptyMap()) {
-    /** The location where each page is saved before reconstruction, with the page on top when it is first fetched. */
+    /** The position of each page saved before reconstruction, and the page at the top when it was first retrieved. */
     private val pending = saved.mapValues { (_, position) -> (position as? Number)?.toInt() ?: 0 }.toMutableMap()
     private val states = HashMap<Enum<*>, ScrollState>()
 
-    /** [page] The scrolling state of this page, created when it is retrieved for the first time. */
+    /** [page] The scrolling state of this page, created on the first take. */
     fun of(page: Enum<*>): ScrollState = states.getOrPut(page) {
         ScrollState(0).also { it.dispatchRawDelta((pending.remove(page.name) ?: 0).toFloat()) }
     }

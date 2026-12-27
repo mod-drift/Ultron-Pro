@@ -22,13 +22,13 @@ import com.wangzan101.ultronpro.core.screen.uistate.action
 import com.wangzan101.ultronpro.core.screen.uistate.withPortRef
 
 /**
- * Hand the file in the workspace to the file control on the page; click on the file control, which is as irreversible as clicking.
- * The way to do this is to get a real point and follow the popup file box so the dot can be either the file input box itself (role file) or the "Select File" button made by the page itself
- * (A common way of writing is to hide the real input box, which is not included in the screen reading); when the selection box does not pop up after clicking, the port reports upload_not_opened.
+ * Assign files from the workspace to file controls on the page; Key file controls are as irreversible as clicking them.
+ * The method is to actually click and catch the file selection box that pops up on the page, so you can click either the file input box itself (role file) or the page's own "Select File" button
+ * (The common method is to hide the real input box, which is not on the reading screen); When the selection box doesn't pop up, the port reports upload_not_opened.
  */
 internal object Upload : WebTool {
     override val verb = Verb.Upload
-    override val label = "Uploading files"
+    override val label = "Upload files"
     override val risk = Risk.External
     override val gateTarget = GateTarget.FileControl
     override val logged = true
@@ -47,7 +47,7 @@ internal object Upload : WebTool {
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val ref = a.ref()!!
         val paths = a.strList("paths", 1, UPLOAD_MAX_FILES)!!.map(String::trim)
-        // Cross-border without inspection of the work area: I prefer not to pass the documents outside the work area on the page
+        // If you don't receive a workspace check, it's always considered a cross-boundary: better not to upload than to hand over files outside the workspace to the page
         val pathCheck = ctx.workspacePath ?: { WorkspacePathCheck.Outside }
         for (p in paths) {
             val check = if (!workspaceShaped(p)) WorkspacePathCheck.Outside else pathCheck(p)
@@ -58,11 +58,11 @@ internal object Upload : WebTool {
                 WorkspacePathCheck.Ok -> Unit
             }
         }
-        // When the steady number is open, the number in the model must be returned to the port number and the screen; the reason for expiry is identical ref_expired
+        // When stable numbering is on, the number in the model's hand must first be switched back to the port number and port screen; Submit the expiration reason to the unified ref_expired as is
         return ctx.withPortRef(ref) { r -> ctx.action(ctx.web!!.upload(r!!.first, r.second, paths)) }
     }
 
-    /** Path under /workspace/, without . and .. segments, and without consecutive slashes; the rest will be normalized by the app side before being judged. */
+    /** /workspace/ and none . And: Sections, paths without continuous slashes; The rest is handed over to the app side for standardization before judgment. */
     private fun workspaceShaped(p: String): Boolean {
         if (!p.startsWith(WORKSPACE_PREFIX) || "//" in p) return false
         return p.removePrefix(WORKSPACE_PREFIX).split('/').none { it == "." || it == ".." || it.isEmpty() }

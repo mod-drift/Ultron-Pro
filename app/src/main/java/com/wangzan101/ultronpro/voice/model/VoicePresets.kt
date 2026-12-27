@@ -88,7 +88,7 @@ object VoicePresets {
     fun apply(manager: VoiceAccountManager, catalog: VoiceCatalogStore, plan: VoicePresetPlan): List<VoiceModelRef> {
         manager.saveVoiceAccount(plan.service, plan.credentials)
         val keep = plan.models.map { it.id }.toSet()
-        // The hand-filled model that was pulled is not preset and is kept in the key replacement (the next update will be re-extended by the new account)
+        // The pulled and hand-filled models do not belong to the default and will be retained when changing the key (the next refresh will re-draw according to the new account)
         catalog.state.value.models.filter {
             it.serviceId == plan.service.id && it.id !in keep && it.origin == VoiceModelOrigin.Builtin
         }.forEach { stale ->
@@ -144,7 +144,7 @@ object VoicePresets {
 
     private fun openAiCompatible(p: VoicePreset.OpenAiCompatible): VoicePresetPlan {
         val base = p.baseUrl.trim().trimEnd('/')
-        // Most of the services that run on this machine, local area network are only http, as is the case with the addition of chat providers; Key is always filled and encrypted
+        // Most of the services you run on your local machine or local area network are only http. Accept them as you did when adding a chat service provider; the Key is still required and is still encrypted and saved.
         val uri = runCatching { URI(base) }.getOrNull()
             ?.takeIf { it.scheme?.lowercase() in HTTP_SCHEMES && !it.host.isNullOrBlank() }
             ?: throw VoiceModelError.IncompleteConfig("Address must start with http:// or https://")
@@ -153,7 +153,7 @@ object VoicePresets {
             throw VoiceModelError.IncompleteConfig("Address must not contain a query, fragment or user info")
         }
         val key = p.apiKey.trim().ifEmpty { throw VoiceModelError.IncompleteConfig("Enter the API key") }
-        // Different ports on the same machine are different services (shows are separate, and the ones that are stored behind are not stored first); the unwritten or written is the default port, the numbering is the same as before
+        // Different ports on the same machine are different services (each has its own, and the one saved later does not override the one saved earlier); if the port is not written, or the default port is written, the number is the same as before.
         val defaultPort = if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
         val host = uri.host + if (uri.port >= 0 && uri.port != defaultPort) ":${uri.port}" else ""
         val id = "compat:$host${uri.path.orEmpty().trimEnd('/')}"
@@ -163,7 +163,7 @@ object VoicePresets {
         val tts = p.ttsModel.trim()
         val realtime = p.realtimeModel.trim()
         if (stt.isEmpty() && tts.isEmpty() && realtime.isEmpty()) throw VoiceModelError.IncompleteConfig("Enter at least one model")
-        // The same name model is combined in one unit, with multiple capabilities hanging on the same model
+        // Models with the same name are merged into one, and multiple abilities are hung on the same model.
         val byId = linkedMapOf<String, VoiceModel>()
         fun put(modelId: String, change: (VoiceModel) -> VoiceModel) {
             byId[modelId] = change(byId[modelId] ?: VoiceModel(id, modelId, modelId))

@@ -9,18 +9,18 @@ import okhttp3.RequestBody
 import okhttp3.Response
 
 /**
- * The section shared by all search service providers: sending requests, changing common HTTP statuses to model failures, and reading JSON.
- * Each of the special situations is pre-identified by [special]: it can be a failure (e.g. SearXNG) or a result (e.g. Jina Zero Return 422).
+ * The segment shared by all search service providers: sending requests, replacing common HTTP states with model failures, reading JSON.
+ * Each family's special state is identified by [special]: it can be a failure (for example, SearXNG's 403) or a result (for example, Jina's zero-hit 422).
  */
 internal object SearchHttp {
-    /** A summary can be as long as this: the endpoint is not trusted and the entire page of text cannot be stuffed into the model context. */
+    /** A summary can be this long at most: the endpoint is untrusted, so you cannot fit the entire page of text into the model context. */
     private const val MAX_SNIPPET_CHARS = 600
 
     fun json(body: JsonObject): RequestBody = JsonHttp.json(body)
 
     /**
-     * When there are characters in the key that cannot fit in the request header, directly give the model an authentication failure: otherwise the exception message thrown by OkHttp will carry the entire key.
-     * Returns null if legal.
+     * If the key contains characters that cannot be placed in the request header, the model is directly given authentication failure; otherwise, the exception message thrown by OkHttp will carry the entire key segment.
+     * Returns null when legal.
      */
     fun unusableKey(key: String): WebSearchResult.Failure? =
         if (ApiKeyText.isHeaderLegal(key)) null
@@ -39,11 +39,11 @@ internal object SearchHttp {
 
     fun text(o: JsonObject, name: String): String = JsonHttp.text(o, name)
 
-    /** No results without URL; summary truncated. */
+    /** No URL results in nothing; Abstract shortened. */
     fun hit(title: String, url: String, snippet: String): WebSearchHit? =
         if (url.isBlank()) null else WebSearchHit(title, url, snippet.trim().let(::clip))
 
-    /** Truncated by code point: The summary comes from untrusted endpoints, and surrogate pairs such as emoji cannot be cut into half characters. */
+    /** Shortening by code point: Summaries come from untrusted endpoints; proxy pairs like emojis cannot be truncated to half a character. */
     private fun clip(s: String): String =
         if (s.codePointCount(0, s.length) <= MAX_SNIPPET_CHARS) s
         else s.substring(0, s.offsetByCodePoints(0, MAX_SNIPPET_CHARS)) + "…"

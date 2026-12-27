@@ -23,12 +23,12 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 
 /**
- * When matching, read the id on the ULTRON-PRO-accessible system to read the id on the window, read the id and then go directly to the tiding and the user does not have to fill in the notice.
- * Only run during the period when [PairingCoordinator] is open, and only look at the system settings window; the read code will not be written to the log.
- * If accessibility is not turned on, nothing will be done, and notifications will be sent as usual when paired.
+ * During pairing, ULTRON-PRO's accessibility service reads the pairing code from the system pairing window, and upon reading, pairs directly without the user entering the notification.
+ * Only run during the period when [PairingCoordinator] is active, only checking the system settings window; Read code does not write logs.
+ * If accessibility isn't enabled, nothing will be done; pairing will still send notifications.
  */
 internal object PairingCodeReader {
-    /** The window content is often brushed out several times, wait for it to stabilize before reading. */
+    /** The window content often refreshes several times, waiting for it to stabilize before reading. */
     private const val SETTLE_MS = 300L
     private const val MAX_NODES = 400
     private const val TAG = "UltronProPairing"
@@ -48,7 +48,7 @@ internal object PairingCodeReader {
             Log.i(TAG, "reading the pairing window of $settings")
             merge(
                 service.eventsFor(Display.DEFAULT_DISPLAY).filter { it.packageName?.toString() == settings }.map { },
-                // When the port is not read in the window, the port is found and read again, without waiting for new accessibility events.
+                // If the port is not read on the window, read it again once the port is found, without waiting for a new accessibility event.
                 control.pairingDiscovery.filterIsInstance<PairingDiscovery.Found>().map { },
             )
                 .onStart { emit(Unit) }
@@ -58,7 +58,7 @@ internal object PairingCodeReader {
                     val portFound = control.pairingDiscovery.value is PairingDiscovery.Found
                     val status = PhoneSetupFlow.effectiveStatus(control.status.value, coordinator.repairing.value)
                     val readings = readings(service, settings)
-                    // Only one sentence is not recorded at the same time as the previous one; the code itself is not remembered, only if there is no
+                    // Only note one sentence when the one you see differs from the last time; The code itself is not remembered, only whether it exists or not
                     val seen = "${readings.size} window(s), code ${readings.any { it.code != null }}, port ${readings.firstNotNullOfOrNull { it.port }}, port found $portFound, status $status"
                     if (seen != last) {
                         Log.i(TAG, "saw $seen")
@@ -74,7 +74,7 @@ internal object PairingCodeReader {
         }
     }
 
-    /** Each system setting window is read once: the pairing and the port are in the same window (there is also a "IP: port" on the page below the matching window). */
+    /** Each system settings window reads it once: the pairing code and port must be in the same window (the page below the pairing window also has an "IP: port"). */
     private fun readings(service: ScreenAccessibility, settings: String): List<PairingScreenReading> =
         service.windowsOn(Display.DEFAULT_DISPLAY).mapNotNull { w ->
             val root = runCatching { w.root }.getOrNull() ?: return@mapNotNull null

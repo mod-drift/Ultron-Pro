@@ -25,18 +25,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Open the link/settings page and perform system actions via Android standard intent: launch to the virtual screen, wait for it to come to the foreground, and verify who landed on it.
- * The fields and methods of shared [AndroidScreen] are accessed through [screen] (the method body is in `with(screen)`).
+ * Open the link/settings page, use the Android standard intent to perform system actions: launch to the virtual screen, wait for it to go to the foreground, and verify who it landed on.
+ * Fields and methods that share [AndroidScreen] are accessed via [screen] (the method body is in `with(screen)`.
  */
 internal class LinkAndSystemActions(private val screen: AndroidScreen) {
 
     /**
-     * Open a link or settings page. Like [openApp], the screen is created for the first time; it is not opened when the user is using the app on the home screen.
-     * The settings page is expected to fall in the package where the system settings are located, and the specified App falls in that App; falling elsewhere (system selector, jump page) will still be successful, with prompts.
+     * Open the link or settings page. Like [openApp], the screen is only created the first time you use it; The user does not open the app while using it on the home screen.
+     * The settings page is expected to be in the package where system settings are located, specifying which app the app will be placed in; Landing elsewhere (system selector, jump page) still works successfully, with a prompt.
      */
     suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult = withContext(Dispatchers.IO) {
         with(screen) {
-            // The application access border was specified for App; the list is not empty and a non-proscribed receiver is selected here
+            // Specify the app's view by the app access boundary; If the list is not empty, pick one who hasn't been disabled here to take over
             val pinned = packageName ?: allowedLinkHandler(action, uri)
             val id = display.get().displayId
             val expected = pinned ?: settingsPackage.takeIf { action != null }
@@ -44,7 +44,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val before = ScreenReader.topPackage(windows())
             val beforeTree = treeHash()
             val startedAt = System.nanoTime()
-            // Know in advance who opened it (the App, settings page, and only one link to the App are specified): Quiet before starting
+            // Know in advance who opened it (specify the app, settings page, link connected by only one app): Stay quiet before starting
             val early = expected ?: linkHandler(action, uri)
             early?.let { beforeOpen(it, null) }
             val code = shell.startView(id, action, uri, pinned)
@@ -57,7 +57,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
                 ShellService.START_INVALID_LINK -> return@withContext ActionResult.Failed("invalid_link")
                 else -> return@withContext ActionResult.Failed("launch_failed")
             }
-            // The link may be dropped on another App, the system selector or a new page with App, and the frame before startup cannot be turned over.
+            // Links may fall to another app, system selector, or a new page of the same app, and the same cannot be passed on the pre-launch frame.
             frameGuardSince = startedAt
             fun landed(): Boolean {
                 val top = ScreenReader.topPackage(windows())
@@ -69,10 +69,10 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val top = ScreenReader.topPackage(windows())
             val changed = top != before || treeHash() != beforeTree
             if (changed) awaitFrameAfter(startedAt) else frameGuardSince = null
-            // App:, which is only seriously opening the link, does not target it when it falls on the system selector or elsewhere
+            // Only open the linked app seriously: don't target it when it lands in the system selector or elsewhere
             val opened = top?.takeIf { if (expected != null) it == expected else it !in systemPickers }
             if (opened != null) {
-                // No prior information on who opened the link, and then took it; no access or withdrawal (other screens have been checked over the shell)
+                // Links opened without knowing who opened them beforehand, only occupying them after landing; If it can't be used, it won't be withdrawn (the case has already checked other screens)
                 if (checkOtherTasks) reserve(opened)
                 targetPackage = opened
                 requestedUser = null
@@ -84,9 +84,9 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * Perform system actions via Android standard intent (see [SystemIntents]). First check who will answer the question on ULTRON-PRO (capability test, no need to build a screen): If not, then it is not_supported;
-     * When there are several, press [SystemIntents.choose] to directly specify one. Then let the built-in assistant boot to the ULTRON-PRO screen (set up the screen when using it for the first time), and stare at the home screen as usual before and after the action.
-     * Alarm clocks and timers should be set quietly and then read the next alarm clock of the system to check; however, the App reports the truth when the interface is opened. The list of alarm clocks and new schedules should wait for that app to be at the top.
+     * System actions are performed via Android standard intents (see [SystemIntents]). First, check who is connecting on ULTRON-PRO (ability test, no need to build a screen): if not, not_supported;
+     * If there are several, specify one directly by pressing [SystemIntents.choose]. Then let the built-in assistant launch the ULTRON-PRO screen (create the screen the first time), and keep an eye on the main screen as usual.
+     * Alarms and timers should be set quietly: then read the next alarm from the system for verification; But when the app opens the interface, it reports truthfully. Wait for the alarm list and new schedule to go to the top.
      */
     suspend fun systemAction(action: SystemAction): SystemActionResult = withContext(Dispatchers.IO) {
         with(screen) {
@@ -98,7 +98,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
                 }
             }.getOrDefault(emptyList())
             val default = defaultOf(pm, intent)
-            // Who gets it here knows: Skips the disabled; all that can be taken is rejected
+            // Only here do you know who picks up: skip the disabled ones; Anyone who can take it is rejected if disabled
             val allowedHandlers = permitted(appAccess.current(), handlers) { it.packageName }
             val handler = SystemIntents.choose(allowedHandlers, default)
                 ?: return@withContext SystemActionResult(ActionResult.Failed(SystemActionResult.NOT_SUPPORTED))
@@ -112,9 +112,9 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val beforeTree = treeHash()
             val startedAt = System.nanoTime()
             val w = spill.armSpillWatch()
-            // Permission to take over page request (set alarm) shell may not: prepare a startup as ULTRON-PRO
+            // The page you take over may not have the required permissions (set alarms) shell: prepare one to start as ULTRON-PRO
             val asUltronPro = PendingIntent.getActivity(a11y, SYSTEM_ACTION_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            // The setup is not open, not silent: the clock is ringing
+            // Quietly set (alarm clock, timer) without opening the interface, don't silence it: the clock will ring at the right time
             if (!action.silent) beforeOpen(pkg, null)
             val code = runCatching { shell.startSystemAction(id, intent, asUltronPro) }.getOrDefault(ShellService.START_ERROR)
             if (code != ShellService.START_OK && !action.silent) notOpened(pkg, null)
@@ -129,7 +129,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             fun top() = ScreenReader.topPackage(windows())
             var alarmAfter = alarmBefore.getOrNull()
             if (action is SystemAction.SetAlarm && alarmBefore.isSuccess) {
-                // The clocks, Apps, are mostly written backstage and registered: when the next alarm clock changes, wait a little longer
+                // The clock app usually registers in the background after it is written: wait until the system's next alarm changes, at most wait a little while
                 val deadline = SystemClock.uptimeMillis() + ALARM_WAIT_MS
                 while (SystemClock.uptimeMillis() < deadline) {
                     alarmAfter = runCatching { alarms?.nextAlarmClock?.triggerTime }.getOrNull()
@@ -142,7 +142,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             }
             waitStable(SETTLE_CAP_MS)
             val landed = top() == pkg
-            // It was supposed to be set quietly, but there was a App interface on the screen
+            // What should have been quietly set up now has that app interface on the screen
             val showing = action.silent && landed && topBefore != pkg
             if (!action.silent || showing) {
                 val changed = top() != topBefore || treeHash() != beforeTree
@@ -163,8 +163,8 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * When the banned list is not empty and the link does not specify an App, who should open it: use the system default one that is not disabled, otherwise use the first one that is not disabled; reject all the ones that can be connected if they are disabled.
-     * It is null when the list is empty or there is no App that can be connected (leave it to the system as usual, without checking it again).
+     * If the disabled list is not empty or the link does not specify an app, who opens it: use the system default that is not disabled; otherwise, use the first undisabled one; Anyone who can take it is rejected if disabled.
+     * If the list is empty or no app available, it is null (hand it over to the system as usual, no extra check).
      */
     private fun allowedLinkHandler(action: String?, uri: String?): String? {
         val access = screen.appAccess.current()
@@ -181,7 +181,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
         return defaultOf(pm, intent)?.takeIf { it in allowed } ?: allowed.first()
     }
 
-    /** The ones that can be connected are those that are not disabled; if the list is empty, it will be returned as is; if all the ones that can be connected are disabled, the first rejection will be thrown. */
+    /** The ones that can be connected are those that weren't disabled; If the list is empty, it returns as is; if all available entries are disabled, the first rejection is thrown. */
     private fun <T> permitted(access: AppAccessState, handlers: List<T>, pkg: (T) -> String): List<T> {
         if (access.blocked.isEmpty()) return handlers
         val allowed = handlers.filter { access.denial(pkg(it)) == null }
@@ -189,11 +189,11 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
         return allowed
     }
 
-    /** The default takeover package set by the system for this intent; if not read, it is null. */
+    /** The system sets a default takeover package for this intent; Cannot read as null. */
     private fun defaultOf(pm: PackageManager, intent: Intent): String? =
         runCatching { pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }.getOrNull()
 
-    /** It is not specified who opens the link of the App: the one directly determined by the system; if it needs to be asked by the user to choose (falling in the system selector) or it cannot be read, it will be null. */
+    /** No specified app link opened by whom: the one directly designated by the system; To ask the user to select (in the system selector) or not read as null. */
     private fun linkHandler(action: String?, uri: String?): String? = runCatching {
         if (action != null || uri == null) return null
         val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addCategory(Intent.CATEGORY_BROWSABLE)

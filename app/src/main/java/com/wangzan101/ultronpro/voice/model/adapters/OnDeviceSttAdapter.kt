@@ -30,12 +30,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Native recognition offline (voice package installed). It’s the same as the whole section upload recognition: press record, let go and transcribe the whole section, so it can be used as the link head of the backup chain.
- * Can also be connected behind the cloud model. Only recognize [com.wangzan101.ultronpro.voice.ondevice.OnDeviceSttBackend] /
- * [com.wangzan101.ultronpro.voice.ondevice.OnDeviceSttEngine] Two interfaces, I don’t know which inference library it is.
+ * Offline recognition of this machine (installed voice package). It’s the same as the whole section upload recognition: press record, let go and transcribe the whole section, so it can be used as the link head of the backup chain.
+ * It can also be connected behind a cloud model. Only recognize [com.wangzan101.ultronpro.voice.ondevice.OnDeviceSttBackend] /
+ * [com.wangzan101.ultronpro.voice.ondevice.OnDeviceSttEngine] Two interfaces, I don’t know which reasoning library it is.
  *
- * If it fails, it will be replaced with [VoiceModelError]: the package is no longer [VoiceModelError.PackMissing], the rest is [VoiceModelError.OnDeviceFailed],
- * will change to the next one on the chain, and it is not a network error. [budgetMs] can be changed only for testing, and the default is based on the recording length ([OnDeviceTimeout.budgetMs]).
+ * If it fails, it will be replaced with [VoiceModelError]: the package is no longer [VoiceModelError.PackMissing], and the rest is [VoiceModelError.OnDeviceFailed],
+ * It will all change to the next one on the chain, and it is not a network error. [budgetMs] can be changed only for testing, and the default is the recording length ([OnDeviceTimeout.budgetMs]).
  */
 class OnDeviceSttAdapter(
     private val catalog: () -> VoicePackCatalog,
@@ -58,14 +58,14 @@ class OnDeviceSttAdapter(
 
     override fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks): SpeechSession {
         spec(model)
-        // The voice of the call came in from outside; only once the entire model was fast enough (see OnDeviceCatalog.CALL_FAMILIES), Whisper, and no such call was needed
+        // The voice of the call is sent in from the outside; the model family that only outputs a whole sentence at once is fast enough (see OnDeviceCatalog.CALL_FAMILIES), and Whisper does not need to be used for this type of call
         val recorder = hooks.recorder
         if (recorder != null && entry(packId(model)).family !in OnDeviceCatalog.CALL_FAMILIES) {
             return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.OnDeviceUnsupported))
         }
         prewarm(model)
         val transcribe = utterance(context, model, languageTag(context, language))
-        // The maximum for transcribing is based on utterance's own recording, uploading the 30 second without the entire segment (the point will be considered "unconnected")
+        // The upper limit of transcription is calculated by utterance itself based on the length of the recording. It does not cover the 30 seconds of uploading the entire segment (it will be regarded as "unable to connect")
         return categorizedSession { ProviderSpeech(recorder ?: PcmRecorder(), transcribe, timeoutMs = Long.MAX_VALUE) }
     }
 
@@ -78,18 +78,18 @@ class OnDeviceSttAdapter(
     override fun utterance(context: Context, model: ResolvedVoiceModel, language: String?): UtteranceTranscribe {
         val packId = packId(model)
         return { wav ->
-            // Every time we check, the file is ready to be used directly, and the "need to download" is deleted
+            // Every time I check: The file is downloaded later and can be used directly. If I delete it, it will report "need to download"
             val entry = entry(packId)
             val pack = installed(entry)
             try {
                 val pcm = Wav.decode(wav)
                 val code = OnDeviceLanguage.pick(language, entry.languages)
-                // Waiting for the model to be loaded (with its own ceiling) is not included in the identification budget
+                // Waiting for the model to load (has its own upper limit) is not included in the recognition budget
                 val engine = engines.engine(pack)
                 val budget = budgetMs(pcm.size)
-                // The original code runs in the OnDeviceEngines alone, and it's back at the point, not until it's there
+                // Native decoding is run separately in OnDeviceEngines. You can return to the point here without waiting for it.
                 val text = withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
-                    // Cost-recording machine failure is not a network timeout: slow machines should not be shown as "unconnected"
+                    // The failure to record the local machine is not a network timeout: "Unable to connect" should not be displayed on a slow machine.
                     ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $budget ms")
                 // the models write Uyghur in the Arabic script; the Latin interface (including system-following ug-Latn) gets Latin letters
                 val shown = runCatching { AppLanguage.resolved(context) }.getOrNull()
@@ -99,19 +99,19 @@ class OnDeviceSttAdapter(
             } catch (e: VoiceModelError) {
                 throw e
             } catch (e: CancellationException) {
-                // Callers are cancelled, as they do; callers are waiting, but they get cancelled (e.g., the loading is canceled), and this time the machine fails, and then the next one
+                // If the caller itself is canceled, it will be transmitted as usual; if the caller is still waiting, but gets the cancellation (for example, the loading is cancelled), the machine will be considered a failure this time, and the next one will be replaced.
                 currentCoroutineContext().ensureActive()
                 throw VoiceModelError.OnDeviceFailed("On-device recognition was cancelled", e)
             } catch (e: Exception) {
-                // The sound is unsolved, the language is mischosen, and the machine is not working, and it's going to be the next one
+                // Accidents such as the audio cannot be decoded and the language selection error occurs: this is considered a local failure and must be replaced by the next one (otherwise it will be regarded as a protocol error and stop here)
                 throw VoiceModelError.OnDeviceFailed("On-device recognition failed: ${e.message}", e)
             }
         }
     }
 
     /**
-     * The document is not ([OnDeviceSttException.Kind.Missing]) but only when the package is not installed is it saying "need to download" 
-     * The package is still installed (the model is released and is being recognized when the version is changed), but this time the machine fails and the next one is replaced, preventing the user from re-downloading.
+     * The file is not there ([OnDeviceSttException.Kind.Missing]) Only if the package is really not installed at this time will it say "need to download";
+     * The package is still installed (the model is being released and is being recognized when the version is changed), but this time the machine fails and the next one is replaced, preventing the user from re-downloading.
      */
     private fun mapped(error: OnDeviceSttException, entry: VoicePackEntry): VoiceModelError =
         if (error.kind == OnDeviceSttException.Kind.Missing && store.installedAny(entry) != null) {
@@ -129,7 +129,7 @@ class OnDeviceSttAdapter(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // The list of APKs is not readable, the machine is not available, it is not considered a network error
+            // If the list that comes with the APK cannot be read, it is a packaging problem. It is considered that the machine is unavailable and is not considered a network error.
             throw VoiceModelError.OnDeviceFailed("Voice pack catalog is unavailable", e)
         }
         return packs.entry(packId) ?: throw VoiceModelError.PackMissing(packId)

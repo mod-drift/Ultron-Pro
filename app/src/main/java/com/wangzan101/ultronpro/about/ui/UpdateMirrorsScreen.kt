@@ -61,8 +61,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Sets › Download Lines: The mirror master switch, the list of images in a dragable sort, add, delete and "test " , restore presets at the bottom.
- * GitHub official is fixed at the last line of the list and cannot be dragged or deleted. Check for updates and downloads are tried in the order here.
+ * Settings › About › Download Route: Main image toggle, draggable sorted image list, add, delete, modify, and "test," with restores presets at the bottom.
+ * GitHub officially lists it at the very bottom of the list, and cannot be dragged or deleted. Check for updates and downloads in the order here.
  */
 @Composable
 fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
@@ -110,7 +110,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
                 first = true,
                 onClick = if (unreadable) null else ({ scope.launch { actionError = withContext(Dispatchers.IO) { store.setEnabled(!enabled) } } }),
             ) {
-                // List cannot be reset when read out, without showing a non-reactive control.
+                // If the list cannot be read, you cannot change the switch, and no control that appears when clicked does not appear.
                 if (!unreadable) {
                     UltronProSwitch(enabled, { on ->
                         scope.launch {
@@ -294,7 +294,7 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
     )
 }
 
-/** Deletion of end of line. It can be clicked alone and will not be opened for editing. */
+/** Deletion of line ends. Can be clicked individually; editing will not be opened consecutively. */
 @Composable
 private fun DeleteMirrorButton(onClick: () -> Unit) {
     val label = stringResource(R.string.about_mirrors_delete)

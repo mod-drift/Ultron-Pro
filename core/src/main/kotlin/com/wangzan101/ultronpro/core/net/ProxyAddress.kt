@@ -6,8 +6,8 @@ import java.net.URI
 import java.net.URLDecoder
 
 /**
- * A Web-based proxy address,Like `Agreements://[User:Password@]Host:Port`:The deal is... http、https、socks5、socks5h One of them.,No path behind.
- * [toString] does not contain the account password, and will not be leaked when written in the log or displayed on the interface.
+ * A network proxy address, as shown in 'Protocol://[User:Password@]Host:Port': The protocol is one of http, https, socks5, or socks5h, and no path is added afterward.
+ * [toString] No account password; writing to logs or displaying on the interface will not leak.
  */
 class ProxyAddress private constructor(
     val scheme: String,
@@ -21,14 +21,14 @@ class ProxyAddress private constructor(
     val hasCredentials: Boolean get() = user.isNotEmpty()
 
     /**
-     * ULTRON-PRO can't walk with its own connections (modulation, update, internal browser). https agents need to hold TLS first with the agent itself
-     * The network library used for these connections does not support it, only the commands in the container (curl, etc.) can be used.
+     * Can ULTRON-PRO's own connections (model adjustment, update updates, built-in browser) work with it? The HTTPS proxy must first secure TLS with the proxy itself,
+     * These network libraries for connections are not supported; only commands inside containers (such as curl) are useful.
      */
     val forApp: Boolean get() = scheme != "https"
 
     fun javaProxy(): Proxy = Proxy(if (socks) Proxy.Type.SOCKS else Proxy.Type.HTTP, InetSocketAddress.createUnresolved(host, port))
 
-    /** The way it is written for people to see: protocol, host, port, without account password. */
+    /** Written for reference: protocol, host, port, without account or password. */
     val display: String get() = "$scheme://${if (host.contains(':')) "[$host]" else host}:$port"
 
     override fun toString(): String = display
@@ -36,7 +36,7 @@ class ProxyAddress private constructor(
     companion object {
         val SCHEMES = setOf("http", "https", "socks5", "socks5h")
 
-        /** Parse the proxy address; if the string is empty or written incorrectly, it will be null. */
+        /** Resolve proxy addresses; Empty string or incorrect writing is null. */
         fun parse(text: String): ProxyAddress? {
             val v = text.trim()
             if (v.isEmpty() || v.any { it.isWhitespace() }) return null
@@ -52,10 +52,10 @@ class ProxyAddress private constructor(
             return ProxyAddress(scheme, host, u.port, user, password)
         }
 
-        // The plus sign in the URI is a literal character and is retained during decoding.
+        // The plus sign in the URI is a literal character and is preserved during decoding.
         private fun decodeCredential(value: String): String = URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
 
-        /** Empty string (no proxy required), or a proxy address that can be resolved. */
+        /** Empty string (no proxy), or a proxy address that can be resolved. */
         fun valid(text: String): Boolean = text.isBlank() || parse(text) != null
     }
 }

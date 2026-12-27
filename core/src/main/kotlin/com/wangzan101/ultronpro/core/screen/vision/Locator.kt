@@ -14,11 +14,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.roundToInt
 
-/** If the hash distance of the two screenshots does not exceed it, it will be considered the same screen (the control tree is synchronized with the screen, and the @v number is still valid). */
+/** The hash distance between two screenshots does not exceed that as long as they are considered the same frame (the control tree synchronizes with the screen, and the @v numbering remains valid). */
 const val LOCATE_SCREEN_CHANGE = 8
 
 sealed interface LocateResult {
-    /** [x]/[y]/[box] is 0–999 normalized, in the same coordinate system as tap; [source] is "elements" or "vision". */
+    /** [x]/[[y]/[box] are normalized from 0–999, in the same coordinate system as tap; [source] is "elements" or "vision". */
     data class Found(
         val ref: String,
         val snapshotId: String,
@@ -28,17 +28,17 @@ sealed interface LocateResult {
         val seen: String?,
         val source: String,
         val note: String?,
-        /** Just look at the pictures without any supporting evidence (the trees on this screen cannot be used, there is nothing to compare with): click to see the effect. */
+        /** Relying only on images without proof (the tree on this screen cannot be used, nothing to compare): after clicking, you have to see the effect. */
         val unverified: Boolean = false,
     ) : LocateResult
 
     data class NotFound(val reason: String, val message: String) : LocateResult
 }
 
-/** The picture cannot be obtained or cannot be shown to the visual model; [reason] is protected_content, no_app_open, etc. */
+/** The image cannot be obtained or shown to the visual model; [reason] is protected_content, no_app_open, etc. */
 class ScreenUnavailable(val reason: String, message: String) : Exception(message)
 
-/** Instructions for the model when it cannot be found or viewed; what is named is the set of tools for this screen. */
+/** Explanations for models when they cannot find or view; The specific ones are the screen and the set of tools. */
 private class LocateMessages(f: ScreenFamily) {
     private val describe = f.tool("describe")
     private val dump = f.tool("list_elements")
@@ -63,13 +63,13 @@ private val BBOX_2D = Regex("\"?bbox_2d\"?\\s*:\\s*\\[\\s*(\\d+(?:\\.\\d+)?)\\s*
 private val BARE_BOX = Regex("^\\[\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*,\\s*(\\d+(?:\\.\\d+)?)\\s*]$")
 private val FOUR_NUMBERS = Regex("\\[\\s*\\d+(?:\\.\\d+)?\\s*,\\s*\\d+(?:\\.\\d+)?\\s*,\\s*\\d+(?:\\.\\d+)?\\s*,\\s*\\d+(?:\\.\\d+)?\\s*]")
 private val SEEN = Regex("\"seen\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
-private val YES = Regex("^ (|yes(? ? [A-Za-z0-9_]))", RegexOption.IGNORE_CASE)
+private val YES = Regex("^(\u662f|yes(?![A-Za-z0-9_]))", RegexOption.IGNORE_CASE)
 private const val MAX_SEEN = 120
 
-/** How many times have the visual positioning been tried in total (if it fails, try again): The model will shake when selecting/re-viewing it. Don’t judge a shake as no progress in the task. */
+/** Visual positioning should be tried several times (fail once, retry): Model box selection/reviewing will cause shaking; don't judge one jitter as no progress in the task. */
 private const val VISION_ATTEMPTS = 2
 
-/** The visual positioning of transient failure worth retrying; environmental failure (stop screen, no App, no screen) and "found but not supported by /" (name_mismatch, unverified_grounding) do not retest. */
+/** Transient failures worth retrying in visual positioning; Environment-related failures (screenshot protection, app not open, unable to capture screen) and "found but incorrect/no evidence" (name_mismatch, unverified_grounding) do not retry. */
 private val TRANSIENT_VISION = setOf("not_found", "not_confirmed", "vision_unavailable")
 
 private val PROMPTS: Pair<String, String> by lazy {
@@ -79,13 +79,13 @@ private val PROMPTS: Pair<String, String> by lazy {
 private val DESCRIBE_PROMPT: String by lazy { Prompts.role("describe") }
 
 /**
- * Find an element on the screen: When there is original text and the control tree is synchronized with the screen, first find the only exact match in the control tree.
- * Otherwise, let the visual model frame appear, then check the name and draw a red frame to check again. The found points are entered into the [registry].
- * Screens of protected pages (the system prevents screenshots) will not be handed over to the visual model.
+ * Find an element on the screen: if the original text exists and the control tree is synchronized with the screen, first look for a unique exact match in the control tree,
+ * Otherwise, let the visual model be framed, then verify the name and draw a red box to review and confirm again. The found point is registered as [registry].
+ * Images of protected pages (system screenshot prevention) must not be handed over to the visual model.
  *
- * For models whose positioning accuracy has not been verified, a supporting document is required. Take the first one you can get from cheapest to most expensive: the name of the element in the center of the box is the word you are looking for.
- * The box and an operable control in the tree are biting each other. If neither of them works, ask again to look at the model. Therefore, one positioning usually requires two image viewing calls.
- * Only came three times when there was nothing at that point in the tree.
+ * Models whose positioning accuracy hasn't been verified still need a proof. Take the first item you can get from the cheapest to the most expensive: the name of the element in the center of the box is the word you want to find,
+ * The frame and a controllable widget in the tree were biting each other, and only after none did they ask again to view the model. So one positioning is usually done twice by looking at the image,
+ * Only when there is nothing on the tree does it come three times.
  */
 class Locator(private val screen: ScreenPort, private val vision: VisionService, private val registry: LocateRegistry, family: ScreenFamily) {
     private val m = LocateMessages(family)
@@ -93,7 +93,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
 
     suspend fun locate(target: String, text: String?): LocateResult {
         val first = capture().let { it as? Shot.Ok ?: return (it as Shot.Missing).asNotFound() }
-        // Check the tree without text: the exact match is done in the original, but the frame is backed up by the control on the tree at that point (see [visionOnce])
+        // When the original text was not provided, the tree also checked: exact matching requires the original text, but after the box is out, the controls on the tree must be used as evidence (see [visionOnce])
         val elements = readElements()
         val second = capture().let { it as? Shot.Ok ?: return (it as Shot.Missing).asNotFound() }
         val synced = elements != null && hamming(first.hash, second.hash) <= LOCATE_SCREEN_CHANGE
@@ -113,8 +113,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * Visual positioning (frame selection + re-viewing confirmation) itself will shake: the model is not determined, transient failure (frame selection is not given, re-viewing is not confirmed, the name does not match,
-     * If the visual call fails or the evidence is not passed), try again and then give up. Do not directly judge a jitter as no progress in the task. Environment class failures have been blocked in [locate] and will not reach this point.
+     * Visual positioning (box selection + re-viewing confirmation) itself shakes: model is undeterministic, transient failure (box selection not given, re-viewing not confirmed, name mismatch,
+     * Visual call failed, evidence failed) retry once and then give up; if one jitter is not counted, the task is directly marked as no progress. Environment class failures have already been blocked in [locate], so they won't go this far.
      */
     private suspend fun locateByVision(target: String, text: String?, elements: List<UiElement>?, synced: Boolean, shot: Shot.Ok): LocateResult {
         val (locatePrompt, confirmPrompt) = PROMPTS
@@ -159,9 +159,9 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         if (!confirmed) return LocateResult.NotFound("not_confirmed", "Something was marked, but a second look did not confirm it is the described element. ${m.notFoundNext}")
 
         val nameChecked = text != null && occupant != null && occupant.name.isNotBlank()
-        // Models that are not validated for positioning: only the frames of the viewing are supported. The evidence is the first one that you get at a cheap price
-        // The elements in the center are the words (names have been identified above); the box and a fillable control bite each other ([coincide]); and no more questions are asked about the image model.
-        // When a tree cannot be used or missing a piece of it is not in the tree, nothing can be compared: hand it over, not supported, and no effect
+        // Models whose positioning accuracy has not been verified: boxes that rely solely on the image must be corroborated. Supporting evidence: the cheapest to the most expensive to get the first one you can get—
+        // The element in the center of the box is the word you want to find (the name has already been checked above); The box and a control, which can be filled or filled, are interlocked ([coincide]); If nothing happened, I asked again to look at the model.
+        // If the tree is unusable or missing a piece and the item you want to find is not inside the tree, there is nothing to compare with: hand it over as usual, mark as unsubstantiated, and after clicking, let the effect speak
         val corroborated = nameChecked || (occupant != null && occupant.actionable && coincide(box, occupant))
         val visionOnly = !located.groundingVerified && !corroborated && nothingToCheckAgainst(text)
         if (!located.groundingVerified && !corroborated && !visionOnly) {
@@ -179,8 +179,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * There is nothing on this screen to support the picture frame: the tree cannot be used; or a piece is missing, and the word ([text]) you are looking for is not in the tree (clicking when no word is given does not count).
-     * It doesn’t count when the tree is enough, when the judgment is not accurate, or when the screen cannot be read: it still needs to be supported.
+     * There is nothing on this screen to support the viewing frame: the tree cannot be used; Or a piece is missing, and the character you want to find ([text]) is not in the tree (if no character is given, it will not count).
+     * Whether the tree is sufficient, the judgment is inaccurate, or the screen cannot be read, it doesn't count: as usual, verification is required.
      */
     private suspend fun nothingToCheckAgainst(text: String?): Boolean {
         val s = peekOrNull() ?: return false
@@ -192,8 +192,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * The same figure is repeated: the two boxes wrap each other ' s centre, and the words are identical (both) to each other, to be supported.
-     * The first box has been confirmed by drawing a red box and re-reading it. The second box bites each other again. The second box is asking for the same thing and will not be asked again.
+     * Frame the same picture again: the two frames overlap each other's centers, and the visible text must be identical (both must be present) to be confirmed.
+     * The first box has already been drawn red, and the second box is locked in the same box. After checking again, it asks the same thing, no longer asking.
      */
     private suspend fun secondLook(target: String, text: String?, first: Box, png: ByteArray, locatePrompt: String): Boolean {
         val box = parseBox(vision.ask(locatePrompt, if (text != null) "$target (label: \"$text\")" else target, listOf(png))) ?: return false
@@ -206,15 +206,15 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     private fun contains(b: Box, x: Int, y: Int) = x in b.l..b.r && y in b.t..b.b
 
     /**
-     * The box and the control bite each other: the center of the box is in this control ([elementAt] is guaranteed), and the center of the control is also in the box.
-     * The same standard is used to determine whether two boxes are the same thing, but the control object is replaced by an entity element in the control tree - it is not said by looking at the graphical model, it is more of a proof.
+     * The frame and control are interlocked: the center of the frame is inside this control ([elementAt] is guaranteed), and the control center is also inside the box.
+     * Determining whether the two boxes are the same thing uses the same standard, except the reference is replaced with a physical element in the control tree—this is not a model from the graph, but rather a supporting evidence.
      */
     private fun coincide(b: Box, e: UiElement) = contains(b, mid(e.bounds[0], e.bounds[2]), mid(e.bounds[1], e.bounds[3]))
 
-    /** Only those that can be clicked, filled, and pressed are considered controls; plain text blocks falling into the box are not considered evidence. */
+    /** Only controls that can be tapped, filled, or held down count; Plain text blocks placed inside the box are not considered proof. */
     private val UiElement.actionable: Boolean get() = clickable || editable || longClickable
 
-    /** The current screenshot and "what I want to do now" are sent to the visual model, which returns to the description. The image cannot be thrown. [ScreenUnavailable], the model is thrown. */
+    /** Give the current screenshot and "What I want to do now" to the visual model, and return the description as is. If the screen cannot be obtained, throw [ScreenUnavailable], and if the model fails, throw a ModelError. */
     suspend fun describe(task: String): String {
         val shot = capture().let { it as? Shot.Ok ?: throw (it as Shot.Missing).let { m -> ScreenUnavailable(m.reason, m.message) } }
         clearForVision()?.let { throw ScreenUnavailable(it.reason, it.message) }
@@ -222,8 +222,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * Whether the current picture can be handed over to the visual model: it can be null; if it cannot, it is the reason
-     * (protected_content, vision_unavailable when the screen cannot be read).
+     * Can the current frame be given to the visual model: can be null; When it can't happen, it's the cause
+     * (protected_content. When the screen cannot be read, vision_unavailable).
      */
     internal suspend fun visionBlocker(): String? = clearForVision()?.reason
 
@@ -235,8 +235,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * Take a screenshot. No screenshots will be taken when there is an anti-screenshot window on the screen (the screenshots will also be black, and the payment page cannot be uploaded);
-     * "The difference between the time you can't get to the point is not open yet." AppI'm not sure if I can stop it.
+     * Screenshot of a picture. If there is an anti-screenshot window on the screen, do not screenshot (screenshots are also black, and payment pages and similar items cannot be uploaded);
+     * When you can't capture time, distinguish between 'haven't opened the app yet' and 'can't capture at the moment.'
      */
     private suspend fun capture(): Shot {
         if (screen.isProtected()) return Shot.Missing("protected_content", m.protectedScreen)
@@ -249,14 +249,14 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
             val empty = s != null && s.packageName == null && s.elements.isEmpty() && !s.hasWindow
             return if (empty) Shot.Missing("no_app_open", m.noApp) else Shot.Missing("screenshot_unavailable", m.noShot)
         }
-        // Check it out again: The screenshot cuts the protected page
+        // After taking the screenshot, look again: during the screenshot, you have switched to a protected page
         if (vision.ops.isMostlyBlack(png) && screen.isProtected()) return Shot.Missing("protected_content", m.protectedScreen)
         return Shot.Ok(png, vision.ops.aHash(png))
     }
 
     /**
-     * Read the screen again before handing it over to the visual model: protected pages will not be transferred; if the screen cannot be read, they will not be transferred.
-     *The payment page is processed as a normal page. Can be passed as null.
+     * Read the screen again before handing it over to the visual model: protected pages are not transmitted; If you can't read the screen, don't send it.
+     * The payment page is handled as a regular page. Can be null when passed.
      */
     private suspend fun clearForVision(): Shot.Missing? {
         val s = peekOrNull() ?: return Shot.Missing("vision_unavailable", m.unchecked)
@@ -272,7 +272,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     private suspend fun peekOrNull(): ScreenSnapshot? =
         try { screen.peek() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 
-    /** The only element whose name or resource ID (blanks and lowercase removed) is exactly equal to [text]; nested or concentric ones are counted as the same one, and multiple ones are null. */
+    /** The name or resource ID (without spaces, lowercase) is the unique element of [text]; Nested or centered counts as the same one, multiple count as null. */
     private fun exactMatch(elements: List<UiElement>, text: String): UiElement? {
         val want = norm(text)
         val hits = elements.filter { e -> onScreen(e) && (norm(e.name) == want || e.resourceId?.let { norm(it) == want } == true) }
@@ -280,7 +280,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         return distinct.singleOrNull()
     }
 
-    /** The element with the smallest area at that point and less than half the screen. */
+    /** The smallest element on that point, less than half a screen. */
     private fun elementAt(elements: List<UiElement>, x: Int, y: Int): UiElement? = elements.filter { e ->
         val b = e.bounds
         b.size == 4 && x in b[0]..b[2] && y in b[1]..b[3] && area(e) < 999L * 999 / 2
@@ -293,7 +293,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         val m = BBOX_2D.find(t) ?: BARE_BOX.find(t) ?: return null
         val (x1, y1, x2, y2) = m.groupValues.drop(1).map { it.toDouble() }
         if (listOf(x1, y1, x2, y2).any { it > 1000 } || x2 <= x1 || y2 <= y1) return null
-        // The decimal box of 0–1 is another coordinate convention, and the conversion is unreliable
+        // The 0–1 decimal box is another coordinate convention, and the conversion is unreliable
         if (maxOf(x1, y1, x2, y2) <= 1) return null
         fun scale(v: Double) = (v * 999 / 1000).roundToInt()
         val seen = SEEN.find(t)?.groupValues?.get(1)?.let(::unescape)?.trim()?.take(MAX_SEEN)?.ifEmpty { null }
@@ -308,7 +308,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         return x.isNotEmpty() && y.isNotEmpty() && y !in x && x !in y
     }
 
-    /** It is within the screen and has an area (screen reading pushes elements outside the screen to the edge, and the area is 0). */
+    /** It is inside the screen and has an area (the screen reader pushes elements outside the screen to the edge, with an area of 0). */
     private fun onScreen(e: UiElement): Boolean {
         val b = e.bounds
         return b.size == 4 && b[0] >= 0 && b[1] >= 0 && b[2] <= 999 && b[3] <= 999 && b[2] > b[0] && b[3] > b[1]

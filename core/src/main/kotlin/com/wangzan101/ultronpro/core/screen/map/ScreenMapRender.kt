@@ -1,19 +1,19 @@
 package com.wangzan101.ultronpro.core.screen.map
 
 /**
- * Render screen images into compact map text for models to see (design D8). The screen does not have a semantic name (D3), and the name is self-describing using the skeleton anchor point;
- * If the picture is too long, only the screenshot list will be taken, and the element list will not be squeezed out.
+ * Render the screen image as compact map text for the model (design D8). The screen has no semantic name (D3), so the name is described using the skeleton anchor point;
+ * The image is very long, just screenshot the list, without squeezing out the element list.
  */
 object ScreenMapRender {
-    /** Which screen are you on now? If you don’t recognize it, return an empty string. */
+    /** Which screen are you on now? Cannot recognize return empty thread. */
     fun renderPosition(graph: ScreenGraph, currentId: String?): String {
         val node = currentId?.let { graph.nodes[it] } ?: return ""
-        return "You're on the ${label(node)} screen now"
+        return "You are now on the \"${label(node)}\" screen"
     }
 
     /**
-     * The screen image given to the model when entering an App: only if there is a picture, not if the screen cannot be read ([skeletonTexts] is null);
-     * And I can't recognize the screen only by showing you where you are and how you go from here.
+     * Screen images given to models when entering an app: only provided if images exist; if the screen cannot be read ([skeletonTexts] is null), it is not given;
+     * If you recognize the front screen, it will show "Where are you + How to get from here"; if you can't recognize it, it only shows a screen list.
      */
     fun renderMapFor(graph: ScreenGraph?, skeletonTexts: Set<String>?): String? {
         if (graph == null || graph.nodes.isEmpty()) return null
@@ -23,8 +23,8 @@ object ScreenMapRender {
     }
 
     /**
-     * Screen list + path from current screen. Super [maxScreens] screenshot list, super [maxChars] screenshot entire section.
-     * Figure empty returns an empty string.
+     * Screen list + Path from the current screen. Super [maxScreens] screenshot list, super [maxChars] full segments.
+     * Empty image returns empty string.
      */
     fun renderMap(graph: ScreenGraph, currentId: String?, maxScreens: Int = 12, maxChars: Int = 1200): String {
         if (graph.nodes.isEmpty()) return ""
@@ -33,14 +33,14 @@ object ScreenMapRender {
         lines.add("Screen (${all.size}):" + all.take(maxScreens).joinToString(" / ") { label(it) })
         val cur = currentId?.let { graph.nodes[it] }
         if (cur != null) {
-            lines.add("Now on the ${label(cur)} screen")
+            lines.add("Currently on the \"${label(cur)}\" screen")
             val outs = cur.transitions.values.filter { it.to != null && it.to != currentId }
             if (outs.isNotEmpty()) {
-                lines.add("From this screen:")
+                lines.add("From this screen, you can walk:")
                 outs.forEach { t ->
                     val toLabel = t.to?.let { graph.nodes[it]?.let(::label) } ?: t.to.orEmpty()
                     val what = t.target ?: t.action
-                    lines.add("  Point \"$what\"")
+                    lines.add("  Point \"$what\" → $toLabel")
                 }
             }
         }

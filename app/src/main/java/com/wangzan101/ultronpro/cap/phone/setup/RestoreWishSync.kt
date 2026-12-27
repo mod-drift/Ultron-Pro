@@ -21,13 +21,13 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 
 /**
- * To hand over "ULTRON-PRO to its inner assistant after he's been killed" ([RestoreWish]): capsule model, any mission running, "Open me up" and "tweak me up."
- * If there is any accessibility service of ULTRON-PRO in the system list, if it changes or if the assistant is changed, please submit it again through [IUltronProShell.setRestoreWish].
- * The assistant cannot read the settings of ULTRON-PRO. After death, ULTRON-PRO will only act according to the last one handed to it.
+ * Assign the "Pull Up ULTRON-PRO After Killing" ([RestoreWish]) to the built-in assistant: Capsule Mode, Running Tasks, "Open Accessibility for Me",
+ * If ULTRON-PRO accessibility services are listed in the system list, any changes or assistant changes will be submitted again through [IUltronProShell.setRestoreWish].
+ * The assistant cannot read ULTRON-PRO's settings; after ULTRON-PRO dies, it only acts according to the last one submitted.
  */
 class RestoreWishSync(
     private val hub: HelperHub,
-    /** The capsule is set to always display. */
+    /** The capsule is set to be displayed continuously. */
     private val capsuleAlways: Flow<Boolean>,
     private val taskRunning: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,
@@ -43,8 +43,8 @@ class RestoreWishSync(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         var lastOn: Boolean? = null
-        // The ULTRON-PRO service is not available until a few minutes after it is removed: the system will take it off first when the process is stopped. It cannot be changed
-        // It has not been written back for him (the user has turned it off in the system settings)
+        // If the ULTRON-PRO service is missing from the list, it will take a while to hand it over: if a process is forcibly stopped, the system will remove it first, so you can't let that happen to change your wish;
+        // It never (the user turned it off in system settings) so I didn't write it back for him
         val accessibilityOn = accessibility.map { it.enabled }.distinctUntilChanged().mapLatest { on ->
             if (!on && lastOn == true) delay(OFF_SETTLE_MS)
             lastOn = on

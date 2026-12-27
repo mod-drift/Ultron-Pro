@@ -6,19 +6,19 @@ import com.wangzan101.ultronpro.core.prompt.PersonaPrompt
 import com.wangzan101.ultronpro.core.prompt.Prompts
 
 /**
- * System prompt words: P0 identity (prompts/system/identity.md), P1 general principles (system/principles.md, no naming tool),
- * Connect to the general rules of general tools (capabilities/general.md, general tools are always there), and then connect to the paragraphs about the core self and each ability.
- * The paragraph only exists when that set of tools appears in the tool list sent to the model for this task: the instructions and tools come from the same judgment.
- * Spell it once at the beginning of the task, and the word in the task will not change.
+ * System prompts: P0 Identity (prompts/system/identity.md), P1 General Guidelines (system/principles.md, no-name tool),
+ * Connect to the general rules of general tools (capabilities/general.md, general tools are always there), then connect to the core and the paragraphs given by each capability.
+ * Paragraphs only appear when that set of tools appears in the tool list sent to the model in this task: the explanation and tool come from the same judgment.
+ * Fight once at the start of the quest, and the character remains unchanged within the quest.
  */
 object SystemPrompt {
     /**
-     * [assistant] is the assistant's self-proclaimed ( "named" by the person Gerry), defaulting on ULTRON-PRO; the tip is washed here by [PersonaPrompt.nickname] before entering the message.
-     * Use it in the identity sentence when it is not ULTRON-PRO, followed by a description: ULTRON-PRO is the name of the App. ULTRON-PRO in the following text and tool description refers to this App and itself.
-     * When ULTRON-PRO is the same as before without this parameter, byte by byte.
+     * [assistant] is the assistant's self-designation (the "title" in personality), default ULTRON-PRO; Before entering the prompt, here it is cleaned by [PersonaPrompt.nickname].
+     * If it is not ULTRON-PRO, use it in the identity sentence, followed by a note: ULTRON-PRO is the name of the app; in the following text and tool description, ULTRON-PRO refers to the app and itself.
+     * When it is ULTRON-PRO, it is the same byte before this parameter.
      */
     fun identity(assistant: String = PersonaPrompt.DEFAULT_NICKNAME): String {
-        // It's just a name that's left outside the fence
+        // The address fell outside the fence, so I cleaned it myself again, not expecting the caller to wash it
         val name = PersonaPrompt.nickname(assistant)
         return listOfNotNull(
             Prompts.fill(Prompts.system("identity"), mapOf("assistant" to name)),
@@ -28,13 +28,13 @@ object SystemPrompt {
         ).joinToString("\n\n")
     }
 
-    /** Follow the personality layer after identity, principles, and general rules; if there is no personality, return it as is. */
+    /** After identity, norms, and general rules, the personality layer follows; Returns as it is when it has no personality. */
     fun withPersona(base: String, layer: String?): String = if (layer == null) base else "$base\n\n$layer"
 
     /**
      * Generate language instruction paragraphs based on language preferences.
-     * When a specific language is selected (such as English, Chinese), it indicates that the model thinking, step instructions, tool intention and final reply are all in that language.
-     * When the system is empty or self-adaptated, the indicator model follows strictly the language of the user ' s hint.
+     * When a specific language is selected (such as English), it instructs the model to think, explain the steps, use the tool's intent, and ultimately respond in that language.
+     * When empty or system adaptive, instructs the model to strictly follow the language of the user's prompt.
      */
     fun languageDirective(languageTag: String?): String {
         val tag = languageTag?.trim()?.lowercase()
@@ -44,13 +44,13 @@ object SystemPrompt {
             tag.startsWith("en") ->
                 "## Communication & Reasoning Language\nYou must think, formulate all progress notes, tool call reasons, and final replies in English."
             tag.startsWith("zh") ->
-                "## Language Settings\nAll thinking processes, action intentions, execution progress and final responses are in Chinese."
+                "## Language Settings \n All thought processes, actions, intentions, execution progress, and final replies are in Chinese."
             tag.startsWith("ug-latn") ->
                 "## Til belgilimisi\nBarliq oylinish, ilgirilesh xatirisi, qoral ishlitish sewebi we axirqi jawabni Uyghur Latin Yëziqi (ULY) bilen Uyghurche yëzing. Ereb yëziqini ishletmeng."
             tag.startsWith("ug") ->
                 "## تىل بەلگىلىمىسى\nبارلىق ئويلىنىش، ئىلگىرىلەش خاتىرىسى، قورال ئىشلىتىش سەۋەبى ۋە ئاخىرقى جاۋابنى ئۇيغۇرچە (ئەرەب يېزىقىدا) يېزىڭ."
             tag.startsWith("ja") ->
-                "# Words set \n to think, to go, to be a guy, to answer the Japanese language in a way that is now in the middle of the debate #"
+                "## Language Settings \n All thoughts, progress notes, tool reasons, and answers should be in Japanese."
             tag.startsWith("es") ->
                 "## Directiva de idioma\nDebes pensar, formular todas las notas de progreso, motivos de llamadas a herramientas y respuestas finales en español."
             tag.startsWith("ko") ->
@@ -72,15 +72,15 @@ object SystemPrompt {
         }
     }
 
-    /** The base prompt word is followed by the language command layer. */
+    /** Attach the language instruction layer after the base prompt. */
     fun withLanguage(base: String, languageTag: String?): String {
         val directive = languageDirective(languageTag)
         return if (directive.isBlank()) base else "$base\n\n$directive"
     }
 
     /**
-     * The round in the group: Indicates that this is a group chat and whether the person speaking now is the user himself. If it is not the person you are, write the other person’s id ([member]) in this group,
-     * The model will not treat group friends as users and tell group friends about users.
+     * The group round: indicates this is a group chat, and the person speaking now is not the user themselves. If not the person, write the other person's ID in this group ([[member]),
+     * The model won't treat group members as users or share their stories with them.
      */
     fun inGroup(base: String, owner: Boolean, member: String): String = "$base\n\n" +
         if (owner) Prompts.system("group_owner") else Prompts.fill(Prompts.system("group_member"), mapOf("member" to member))
@@ -89,14 +89,14 @@ object SystemPrompt {
 
     private const val GENERAL = "general"
 
-    /** A description of an ability. */
+    /** A paragraph explaining the ability. */
     internal fun read(name: String): String = Prompts.capability(name)
 }
 
 /**
- * The core own paragraphs are ranked before each ability: which entrance should be used to enter the groups that are expanded before use (groups, only the entrances given by this task are listed; they will be retained after expansion, and the system prompt words will change less);
- * How to choose when there are more than two screens and how to cooperate between the two screens (channels); handover after unfolding the screen and handing it over to the user and before placing the order and sending it out (handover);
- * How to read the action result when it has its own screen (inline-screen); multiple steps at a time (batch).
+ * The core self section is listed before each ability: the groups that have just been used enter through which entry (groups, only the entrances assigned to this task; After expanding, keep it as usual, with fewer system prompts);
+ * When there are more than two screens, how to choose and how to coordinate between the two screens (channels); Handover after unfolding the screen and handing it to the user before placing and sending orders;
+ * How to read the action result when it comes with a built-in screen (inline-screen); Multiple steps at once (batch).
  */
 internal object CoreSections : PromptSections {
     override fun sections(env: PromptEnv): List<String> = listOfNotNull(

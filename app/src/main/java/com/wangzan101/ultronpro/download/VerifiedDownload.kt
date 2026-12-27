@@ -21,8 +21,8 @@ import java.io.IOException
 import kotlin.coroutines.coroutineContext
 
 /**
- * A file in the task: download to [target] in the order of [sources], and go through [verify] (size, summary, etc.) first after downloading each source.
- * If it does not pass, the source will fail. [size] is the number of bytes known in advance (written in the list), which is used to calculate the progress of the entire task; if it is not known, it is -1.
+ * A file in the task: Proceed to [target] in the order of [sources], and after each source, go through [verify] (size, summary, etc.) first,
+ * If it doesn't pass, consider the source a failure. [size] is the number of bytes known in advance (listed in the list), used to calculate the progress of the entire task; Not sure if it is -1.
  */
 data class DownloadFile(
     val target: File,
@@ -31,7 +31,7 @@ data class DownloadFile(
     val size: Long = -1,
 )
 
-/** The progress of a task. [totalBytes] is -1 when unknown; [error] is the last failure reason when [DownloadPhase.Failed]. */
+/** Progress of a task. [totalBytes] -1 when unknown; [error] is the last failure reason for [DownloadPhase.Failed]. */
 data class DownloadProgress(
     val phase: DownloadPhase,
     val doneBytes: Long,
@@ -40,16 +40,16 @@ data class DownloadProgress(
 )
 
 /**
- * Universal downloader with verification, App update (`about/`) and offline voice package (`voice/`) are shared, so they are separated into a top-level package.
+ * A universal checksumable downloader, with App updates (`about/`) and offline voice packs ([`voice/`) shared as separate top-level packages.
  *
- * - A task downloads a group of files in order; each file is tried in the order of source, and the entire group is not required to be downloaded from the same source.
- * - Each file first `<Objective>.part`,I'm going to change my name to a target.,**And then...**- I'm just checking.;The document that was initially selected and validated by the target skips directly.
- * - The existence of the target file with the final name does not mean that it has been verified: the verification is in progress, the verification failed and has not had time to be deleted, or it was interrupted last time.
- * The caller (such as voice package installation) can only use these files in `onComplete` of [start], or after re-verifying itself.
- * - If all sources of a certain file fail (or `onComplete` fails), the entire task fails, and none of the target files of this task are left.
- * Including those initially skipped because they have already been verified. Cancel will only clear the file being downloaded, keep the verified ones, and skip them when trying again.
- * - Tasks are distinguished by key: there is only one task for the same key at the same time, and different keys do not cancel each other.
- * - If the download is not completed after the process is killed, it will be considered a failure. The user can try again. The download only starts when requested by the caller (user click).
+ * - One task follows a set of files in order; Each file is attempted in the order of its source; the entire group is not required to be downloaded from the same source.
+ * - Each file is written up to '<Objective>.part', then renamed to the target only after the file is complete, and only after ** does it pass verification; Files that are already at the start and validated are skipped.
+ * - Having the target file with its final name **does not equal ** has been verified: verification in progress, not yet deleted, or the last time it was interrupted.
+ *   The caller (such as voice pack installation) can only use these files in [[start] `onComplete` or after re-verifying themselves.
+ * - If all sources of a file fail (or `onComplete` fail), the entire task fails, and none of the target files for that task are retained,
+ *   Including those skipped at the start because the validation has already passed. Cancel only clearing the file currently underneath; keep the verified files and skip them when retrying.
+ * - Tasks are distinguished by key: the same key has only one task simultaneously; different keys do not cancel each other.
+ * - If a process is killed and not fully installed, it is considered a failure; the user can retry. The download only starts when requested by the caller (user tap).
  */
 class VerifiedDownload(
     private val http: OkHttpClient,
@@ -59,26 +59,26 @@ class VerifiedDownload(
         lateinit var job: Job
         @Volatile var call: Call? = null
         @Volatile var current: File? = null
-        /** Reason for task failure; if it is empty and the task did not end normally, it was canceled. */
+        /** Reasons for mission failure; If the task is empty and does not complete properly, it will be canceled. */
         @Volatile var failure: Throwable? = null
-        /** The downloaded bytes and total bytes of each file; the total bytes are taken first [DownloadFile.size], the response length is obtained during downloading, and the actual length is updated after downloading. */
+        /** The bytes and total bytes of each file; The total bytes are first fetched [DownloadFile.size], the response length obtained during download, and updated when the actual length is obtained after downloading. */
         val done = LongArray(files.size)
         val sizes = LongArray(files.size) { files[it].size }
     }
 
     private val runs = mutableMapOf<String, Run>()
-    /** The latest task for each key; the new task for the same key will not start until it is completely completed (the connection is disconnected and half of the file is cleared). */
+    /** The most recent task for each key; The new task with the same key only begins when it is completely finished (connection disconnected, half of the file cleared). */
     private val last = mutableMapOf<String, Job>()
     private val flows = mutableMapOf<String, MutableStateFlow<DownloadProgress>>()
 
     /**
-     * Start downloading [files];[key]. If there is already a task running, do nothing and return false.
-     * When [client] is empty, use [http] given during construction (using the application proxy); run [onComplete] first after everything is passed (such as moving the file to the installation location),
-     * It also counts [DownloadPhase.Ready] successfully, it throws an error and fails.
+     * Start downloading [files]; [key] There are already tasks that do nothing while running, returning false.
+     * [client] is the [1]]] given when empty (using application proxy); After all passes are completed, first run [onComplete] (for example, move the file to the installation location),
+     * It only counts as [DownloadPhase.Ready], and if it throws an error, it counts as failure.
      *
-     * [prepare] If run before downloading the first file in the task (such as creating an empty target directory on the background thread), an error calculation will occur.
-     * [onEnd] is called once after the task is completely completed, regardless of success, failure, or cancellation, and regardless of whether the scope has been canceled before the task starts;
-     * It's before progress becomes final, and the caller cleans his own things in it (forgiving staging, unlocking the lock). It shouldn't throw it, it just swallows it.
+     * [prepare] Run in the task before the first file is added (for example, creating an empty target directory in a background thread), throwing an error counts as failure.
+     * [onEnd] Adjust once after the mission is completely completed, regardless of success, failure, cancellation, or whether the scope was canceled before the mission starts;
+     * It becomes final before progress, and the caller cleans up their own stuff inside (abandoning staging, releasing locks). It shouldn't have thrown it wrong; if it did, it would just swallow it.
      */
     @Synchronized
     fun start(
@@ -103,18 +103,18 @@ class VerifiedDownload(
                 download(key, run, client ?: http)
                 onComplete()
             } catch (e: Throwable) {
-                // The real cancellation is handled by cancellation; everything else is a failure, including Error, which is not running anymore
-                // And CancellationException (such as timeout) that pops up in verify/onComplete while the task is still running.
+                // True cancellation (the task itself is no longer running) is treated as canceled; Everything else is considered a failure, including Error,
+                // and CancellationExceptions (such as timeouts) that appear in verify/onComplete while the task is still running.
                 if (e is CancellationException && !isActive) throw e
                 run.failure = e
                 files.forEach { it.target.delete() }
-                // The memory is depleted and the virtual machine is emptied and thrown out as a normal failure; the rest is recorded in progress.
+                // Memory exhaustion causes VM errors to be thrown after cleanup, not as a normal failure and swallowed; Other failures are only recorded in the progress.
                 if (e is VirtualMachineError) throw e
             }
         }
         run.job = job
         last[key] = job
-        // Put it in the back of the finish: scope will not be executed in any line of the mission when it is cancelled before it starts running, and will release key.
+        // Wrap up in the completion callback: If the scope is canceled before the task starts, the task body will not execute a single line and must release the key.
         job.invokeOnCompletion { cause ->
             try {
                 runCatching(onEnd)
@@ -129,7 +129,7 @@ class VerifiedDownload(
     @Synchronized
     private fun finish(key: String, run: Run, cause: Throwable?) {
         if (last[key] === run.job) last.remove(key)
-        // By [cancel] I took it off when it stopped. I had it sent. Idle Got it.
+        // When stopped by [cancel], the IDLE has already been removed and sent out.
         if (runs[key] !== run) return
         runs.remove(key)
         val failure = run.failure
@@ -144,15 +144,15 @@ class VerifiedDownload(
     fun progress(key: String): StateFlow<DownloadProgress> = flow(key).asStateFlow()
 
     /**
-     * Wait for the latest task of [key] to be completely completed (including disconnection after [cancel], clearing half of the file, and `onComplete` running); if not, return immediately.
-     * The caller needs to use it when cleaning up its own things (such as the staging of voice packets) after the task is completed. It cannot just look at the progress: when canceled, the progress immediately returns to Idle, and the task may not have stopped.
+     * Waiting for the most recent [key] task to be completely completed (including [[[[2] disconnecting afterwards, clearing half files, and `onComplete` finishing); If not, return immediately.
+     * The caller uses it to clean up their own stuff after the task ends (such as staging voice packs), not just the progress: canceling immediately reverts to Idle, and the task may not stop yet.
      */
     suspend fun join(key: String) {
         val job = synchronized(this) { last[key] }
         job?.join()
     }
 
-    /** Stop the task of [key]: cut off the connection and wait until this block is finished reading; delete half of the file being downloaded, and return the progress to [DownloadPhase.Idle]. */
+    /** Stop the [key] task: Cut off the connection without waiting for the section to finish; Delete the half-section of the file below, and the progress will return to [DownloadPhase.Idle]. */
     @Synchronized
     fun cancel(key: String) {
         val run = runs.remove(key) ?: return
@@ -174,7 +174,7 @@ class VerifiedDownload(
             var failure: Exception? = null
             for (url in file.sources) {
                 coroutineContext.ensureActive()
-                // This file counts from scratch when you change the source.
+                // When changing sources, this file is counted from the beginning.
                 update(key, run) { run.done[index] = 0; run.sizes[index] = file.size }
                 try {
                     fetch(client, url, file.target, onCall = { next ->
@@ -196,7 +196,7 @@ class VerifiedDownload(
                     file.target.delete()
                     throw e
                 } catch (e: Exception) {
-                    // Unreconciled connections cannot trigger the next source.
+                    // Connection exceptions caused by cancellation cannot trigger the next source.
                     file.target.delete()
                     coroutineContext.ensureActive()
                     failure = e
@@ -221,7 +221,7 @@ class VerifiedDownload(
         }
     }
 
-    /** Only the progress of the task that is still running is changed; late callbacks after being canceled or replaced do not overwrite the new status. */
+    /** Only change the progress of the task that is still running; Late callbacks that have been canceled or replaced do not override the new state. */
     private inline fun update(key: String, run: Run, change: () -> Unit) {
         synchronized(this) {
             if (runs[key] !== run) return
@@ -242,7 +242,7 @@ class VerifiedDownload(
     companion object {
         private const val PART = ".part"
 
-        /** Download [url] to [file]: report the progress while downloading (downloaded, total, not sure the total is -1); if it is not 2xx, or the download is not complete, an error will be thrown, and the target file will not be left. */
+        /** Move [url] down to [file]: report progress while downloading (already downloaded, total, unknown total -1); If it's not 2xx or incomplete, throw the wrong file, and don't leave the target file. */
         suspend fun fetch(http: OkHttpClient, url: String, file: File, onCall: (Call) -> Unit = {}, progress: (Long, Long) -> Unit) {
             val part = File(file.path + PART)
             try {

@@ -9,9 +9,9 @@ import java.math.BigDecimal
 import java.time.Instant
 
 /**
- * Cost estimate for a task: [min]–[max] according to [currency] to retain the original accuracy (interval when the period is uncertain), and the amount is empty when there is no estimable call;
- * [partial]: There are calls that are not included (the usage is not reported, the model is not in the price list, the service provider you use does not have a price list...).
- * The old record only has DeepSeek’s RMB amount (minCny / maxCny), which is still read out.
+ * Cost estimate for a single task: [min]–[[max] Retain original precision as [currency] (interval if the time period is uncertain); if no estimated calls are made, the amount is null;
+ * [partial]: Calls were made but not included (usage not reported, this model is not in the price list, service providers have no price ......).
+ * The old record only shows DeepSeek's RMB amount (minCny / maxCny), which is read as usual.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -22,28 +22,28 @@ data class TaskCost(
     val currency: String = "CNY",
 )
 
-/** Unit price per million tokens: cache hit input, miss input, and output. */
+/** Unit price per million tokens: cached hits and unhits, outputs. */
 data class Rates(val hit: BigDecimal, val miss: BigDecimal, val output: BigDecimal) {
     fun cost(hitTokens: Long, missTokens: Long, outputTokens: Long): BigDecimal =
         (hit * hitTokens.toBigDecimal() + miss * missTokens.toBigDecimal() + output * outputTokens.toBigDecimal()).movePointLeft(6)
 }
 
-/** A price list: the possible lowest and highest unit price of a certain model in a certain period ([Tariff.bucket]); if there is no such model, it is null. */
+/** A price item: the possible lowest and highest unit prices for a model during a certain period ([Tariff.bucket]); No model is null. */
 fun interface PriceTable {
     fun rates(model: String, bucket: Int): Pair<Rates, Rates>?
 }
 
 /**
- * How does a service provider calculate prices: which interface addresses are recognized, what currency is used, which pricing period the call time falls in (the price range is the same in the same period), and where the price list comes from.
- * New service providers can add an implementation and register it in [Tariffs.all].
+ * How does a service provider price: which interface addresses are recognized, what currency is used, which pricing period the call falls during (price range is the same for the same period), and where the price list comes from.
+ * Add an implementation and registration to the new service provider and enter [Tariffs.all].
  */
 interface Tariff {
     val id: String
     val currency: String
-    /** [baseUrl] is the official interface of this service provider (only the official address is recognized: the transfer price is different). */
+    /** [baseUrl] is the official interface of this service provider (only official address: transfer prices differ). */
     fun matches(baseUrl: String): Boolean
     fun bucket(time: Instant): Int = 0
-    /** Get the source of the price list; null if it cannot be read. */
+    /** Source of the price list; Null when unreadable. */
     fun source(http: OkHttpClient): PriceSource
 }
 
@@ -57,14 +57,14 @@ object Tariffs {
     fun forEndpoint(baseUrl: String): Tariff? = all.firstOrNull { it.matches(baseUrl) }
 }
 
-/** The source of each price list, one copy per process (each cached). */
+/** Each company's price list is sourced, with one copy per process (each cached separately). */
 class PriceBook(http: OkHttpClient) {
     private val sources = Tariffs.all.associate { it.id to it.source(http) }
 
     suspend fun table(tariffId: String): PriceTable? = sources[tariffId]?.table()
 }
 
-/** Usage of one task: only cumulative figures based on pricing, model and time period, no successive call data is retained for long tasks. */
+/** Usage for a single task: only accumulated numbers based on pricing, model, and time period; no data for long tasks is retained for repeated calls. */
 class RunCost {
     private data class Key(val tariff: String, val model: String, val bucket: Int)
     private data class Tokens(var hit: Long = 0, var miss: Long = 0, var output: Long = 0)
@@ -73,7 +73,7 @@ class RunCost {
     private val tariffs = linkedSetOf<String>()
     private var partial = false
 
-    /** [tariff] is null: The service provider called this time has no price, so it is not included in the calculation. */
+    /** [tariff] is null: The service provider called this time has no price, so it is recorded as not included. */
     @Synchronized
     internal fun add(tariff: Tariff?, model: String, time: Instant, usage: Usage?, httpAttempts: Int) {
         if (httpAttempts <= 0) return
@@ -81,7 +81,7 @@ class RunCost {
             partial = true
             return
         }
-        //A task is only totaled in one currency, and calls in other currencies are not included.
+        // A single task is counted by one currency type, and calls to other currencies are not counted
         if (currency != null && currency != tariff.currency) {
             partial = true
             return
@@ -99,11 +99,11 @@ class RunCost {
         tokens.output += usage.outputTokens.toLong()
     }
 
-    /** There is pricing for the calculated usage (go to get their price list). */
+    /** There is pricing for the included quantities (you need to get their price list). */
     @Synchronized
     fun tariffsWithUsage(): Set<String> = calls.keys.mapTo(linkedSetOf()) { it.tariff }
 
-    /** [tables]: Pricing → price list (null if not available). The value provider is null if it has not been used. */
+    /** [tables]: Pricing → Price list (if not selected, null). If you haven't used a paid service provider, use null. */
     @Synchronized
     fun estimate(tables: Map<String, PriceTable?>): TaskCost? {
         val unit = currency ?: return null

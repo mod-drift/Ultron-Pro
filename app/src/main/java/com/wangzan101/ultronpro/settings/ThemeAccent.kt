@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.settings
 
 /**
- * Accent color (main button, selection, switch, user message, link): default blue, and any combination of dark and light colors ([ThemeMode]).
- * Green, orange, and red are not provided: they already indicate success, need you, and error. See the `palette` of `ui/theme/Colors.kt` for the values ​​of various colors.
+ * Accent colors (main button, select, switch, user message, link): default blue, paired freely with dark and light colors ([ThemeMode]).
+ * Do not offer green, orange, or red: they already indicate success, need of you, and mistakes. The values for each color are shown in [`ui/theme/Colors.kt` in `palette`.
  */
 enum class ThemeAccent {
     Blue, Indigo, Purple, Pink, Teal, Graphite;

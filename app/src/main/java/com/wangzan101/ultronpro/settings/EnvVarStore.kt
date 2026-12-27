@@ -14,15 +14,15 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * Settings › Environment variables: name=value key-value pairs, plug-in scripts and prompt word hooks are obtained through it when running (such as `ULTRONPRO_TRANSLATE_BASE/KEY/MODEL`).
- * Value may contain a key but save the message "Function prefix, secure backset " ; encrypt to leave the message behind.
+ * Settings › Environment Variables: Key-value pairs with name=value, which are obtained by plugin scripts and prompt hooks when they run (e.g., `ULTRONPRO_TRANSLATE_BASE/KEY/MODEL`).
+ * The value may contain a key, but is temporarily stored in plaintext as 'function first, security post'; Encryption is kept as a postscript.
  */
 class EnvVarStore(private val dir: File) {
     private val file = File(dir, FILE)
     @Volatile private var cached: Map<String, String>? = null
     private val _changes = MutableStateFlow(emptyMap<String, String>())
 
-    /** The current value observed for the settings page; updated after each change. */
+    /** Observing the current value on the settings page; Updated after each change. */
     val changes: StateFlow<Map<String, String>> get() = _changes.asStateFlow()
 
     @Synchronized fun all(): Map<String, String> {
@@ -33,7 +33,7 @@ class EnvVarStore(private val dir: File) {
         return m
     }
 
-    /** Save [k]=[v];[v] being empty means deleting this entry. When renaming from [previousKey] remove the old name in the same write. */
+    /** Save [k] = [v]; [v] is empty, which means deleting this entry. Remove the old name from the same write when renaming from [previousKey]. */
     fun set(k: String, v: String, previousKey: String? = null) {
         synchronized(this) {
             val next = all().toMutableMap()

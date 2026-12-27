@@ -33,43 +33,43 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The foreground attachments brought into the subsession are listed below this line in the description. */
-internal const val CARRIED_FILES = "The user has previously sent documents in the dialogue and has entered the working area:"
+/** Bring in the subsession's frontend attachment, listed below this line in the description. */
+internal const val CARRIED_FILES = "Files previously sent by users in conversations have been placed in the workspace:"
 
-/** When dispatching an order based on the results of the previous one, the files (documents, etc.) handed over to the user last time are placed in the row of the new task workspace. */
-internal const val CARRIED_RESULT_FILES = "The last task was given to the user, which was placed in the working area:"
+/** When assigning the result of the previous task, the previous file (such as a document) is placed in the new task workspace. */
+internal const val CARRIED_RESULT_FILES = "The file assigned to the user for the previous task has been placed in the workspace:"
 
-/** The task sent out has not been registered in the task service for so long (the service has not been started or has been blocked), so it is regarded as not started. */
+/** Sent out tasks haven't been registered in the task service for so long (service hasn't started or been blocked), so it's considered as if it hasn't started. */
 const val DESK_START_TIMEOUT_MS = 60_000L
 
-/** After finishing, you can wait up to this long for the explanation to be written (writing the explanation requires adjusting the model once); if it has passed, it will be treated as if it has not happened. */
+/** After wrapping up, waiting for the instructions to be completed takes at most this time (writing the instructions requires adjusting the model once); Once it passes, don't wait and pretend it doesn't exist. */
 const val DESK_CLOSING_TIMEOUT_MS = 120_000L
 
-/** A background task that is running or queued in the eyes of the port; [com.wangzan101.ultronpro.task.TaskRun] is included in the product. */
+/** A running or queued backend task in the port eye; The product contains [com.wangzan101.ultronpro.task.TaskRun]. */
 interface DeskRun {
     val conversationId: String
-    /** The number of this run in the task service; several runs opened in the same sub-session are different. */
+    /** The number running in the task service this time; The number of runs opened in the same subsession in sequence is different. */
     val key: String
     val state: StateFlow<TaskState>
     val activities: Flow<List<RunEvent.Activity>> get() = emptyFlow()
-    /** The round number ([Turn.runId]) recorded in the session during this run; it is null if not yet. */
+    /** This run records the session number ([Turn.runId]); Not yet null. */
     val runId: String? get() = null
 
-    /** Add a sentence from the user; return true if the task is accepted. */
+    /** A quick note from the user: Task received returns true. */
     fun steer(words: String): Boolean
     fun answer(words: String)
     fun cancel()
 }
 
 /**
- * (a) Task port for front desk: a new live sub-session (under front desk) is created for each item, with the user ' s original and front desk description separated from the task service;
- * The task number is the sub-session number. There must be no tasks in the new sub-session. After the service is received, press the new task to start or queue, indicating that it will not be discarded as an interruption.
+ * Frontend task port: Each item opens a new subsession (hanging under the frontend session), separating the user's original voice from the frontend description to the task service;
+ * The task number is the subsession number. There will definitely be no tasks in the new subsession. After the service receives it, it will start as a new task or queue up, indicating it will not be discarded as a interruption.
  *
- * The task service registers tasks asynchronously, so the status of each activity is held here: first is Idle, then the task is registered and follows its status, and stops when it is finished;
- * If there is no registration within [startTimeoutMs], it will be recorded as not started. If the sub-session is picked up when the session is reopened, follow it if the task is still there; if the task is no longer in the sub-session, follow the last round of the sub-session.
- * The recorded endings are given to the final state, and those that are not even recorded (the process is lost in the middle) are directly recorded as interrupted ([interrupted]), without waiting for registration or taking up parallel positions.
+ * Task services asynchronously register tasks, so each work's status is kept separately here: first is Idle, which follows its status after task registration and stops immediately after finishing;
+ * [startTimeoutMs] If you haven't registered yet, it will be recorded as not started. Sub-sessions picked up when restarting a session, with tasks still ongoing, follow it; The task is no longer in the last round of the subsession
+ * The recorded ending is given to the final state; if the ending is not even recorded (it disappears mid-process), it is directly recorded as interrupt ([interrupted]), without waiting for registration or occupying parallel space.
  *
- * [runs]/[current] is the tasks that are running and queued in the task service at the moment (those queued in order), [start] is handed over to the task service, and [parallelLimit] is the number of tasks that can be run at the same time (the upper limit of the total number of tasks, not the number of mobile phone seats).
+ * [runs]/[[current] are the tasks currently running and queuing in the task service (queued in order), [start] are handed over to the task service, [parallelLimit] are the maximum number of tasks you can run at the same time (total task limit, not phone seats).
  */
 class AppDeskTaskPort(
     private val conversations: ConversationStore,
@@ -81,38 +81,38 @@ class AppDeskTaskPort(
     private val notStarted: () -> String,
     private val interrupted: () -> String,
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
-    /** Copy the files sent by the user in the front-end session workspace into the sub-session and return the placed (sandbox path, number of bytes). */
+    /** Copy files sent by users from the foreground session workspace into the subsession, then return the stored (sandbox path, byte count). */
     private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
-    /** Copy the file assigned to the user by task resultOf into the subsession, and return the placed (sandbox path, number of bytes). */
+    /** Copy the file of the task resultOf to the user into the subsession, returning the stored (sandbox path, byte count). */
     private val carryResult: (resultOf: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
-    /** The file that the task is handed over to the user (text document with full text). */
+    /** Files assigned to users for tasks (text documents with full text). */
     private val documentsOf: (taskId: String) -> List<com.wangzan101.ultronpro.core.frontdesk.DeskDocument> = { emptyList() },
-    /** The project to which the foreground session belongs (bound or selected in the draft); child sessions follow it into the same project and use the same shared workspace. */
+    /** The project to which the frontend session belongs (bound or selected in the draft); Subsessions follow it into the same project and use the same shared workspace. */
     private val projectOf: (conversation: String) -> String? = conversations::projectId,
-    /** The assigned session is still being rewritten after the end (see [com.wangzan101.ultronpro.task.TaskCenterState.closing]). */
+    /** After wrapping up, they continued to write the explanation (see [com.wangzan101.ultronpro.task.TaskCenterState.closing]). */
     private val closing: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     private val closingTimeoutMs: Long = DESK_CLOSING_TIMEOUT_MS,
     private val appLabel: (String) -> String = { it },
 ) : DeskTaskPort {
-    /** [adopted]: It is not sent here, it is received when the session is reopened; whether it is in the service only depends on the service, and is not regarded as a placeholder just sent. */
+    /** [adopted]: Not sent here, picked up when restarting the conversation; It only looks at the service portion in the service section, not as a newly assigned seat holder. */
     private class Followed(val state: MutableStateFlow<TaskState>, val queuedAt: Int?, val adopted: Boolean = false) {
-        /** Already seen it in the task service. */
+        /** I've already seen it in the mission service. */
         @Volatile var seen = false
-        /** Which run is followed (available after registration in the task service); the run that is started later in the sub-session is not it. */
+        /** Which runs follow (only after registration in the task service); Subsequent runs in subsessions are not it. */
         @Volatile var runKey: String? = null
-        /** The round number of that run is recorded in the sub-session, and recorded at the end; the transfer is made in this round. */
+        /** Record the number of that subsession in that run and record it at the end; The explanation was made up in this round. */
         @Volatile var runId: String? = null
     }
 
     private val followed = HashMap<String, Followed>()
     private val labels = ToolLabels()
 
-    /** The name when dispatching the order is recorded as the title of the sub-session (model tag, user name change will still take priority); when reopening the conversation [DeskRegistry], click it to take it back. */
+    /** When assigning orders, the name is recorded as the title of the subsession (model tagging, user renaming still takes priority); Press [DeskRegistry] to resume the conversation. */
     override fun named(taskId: String, title: String) {
         conversations.setTitle(taskId, title)
     }
 
-    /** The files previously sent by the user in the foreground session are put into the sub-session and listed after the description. The background task can be opened directly. */
+    /** Files previously sent by users in the frontend session are all placed in the subsession, listed after the instructions, and background tasks can be opened directly. */
     override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
         val child = openChild(parentConversation)
         val files = runCatching { carryFiles(parentConversation, child) }.getOrDefault(emptyList())
@@ -122,7 +122,7 @@ class AppDeskTaskPort(
 
     override fun documents(taskId: String) = runCatching { documentsOf(taskId) }.getOrDefault(emptyList())
 
-    /** The file does not occupy this lock while it is placed in the workspace of the sub-session (copying may take a while). Once it is placed, it will be started or queued according to the current parallel situation. */
+    /** Files are not locked during the subsession's workspace (copying may take a while); only after placing them does they start or queue in parallel mode at that moment. */
     override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
         val child = openChild(parentConversation)
         val words = try {
@@ -142,8 +142,8 @@ class AppDeskTaskPort(
     }
 
     /**
-     * Open a new child session and hang it under the foreground session [parentConversation]. When the front-end session is in the project, the sub-session is also bound to the project (same as the branch).
-     * The task is run in the shared workspace of the project, and the parent session of the modified file can be directly seen; at this time, the source and target of the two paths for copying attachments are in the same workspace, and are only checked but not copied.
+     * Start a new subsession hanging under the foreground session [parentConversation]. When the foreground session is in the project, the subsession is also bound to that project (just like a branch),
+     * Tasks run in the project's shared workspace, and the parent session of the modified file can be seen directly; At this point, the two sources and targets for copying attachments are in the same workspace, so only verification is done, no copying is done.
      */
     private fun openChild(parentConversation: String): String =
         conversations.newConversation().also { child ->
@@ -151,7 +151,7 @@ class AppDeskTaskPort(
             runCatching { projectOf(parentConversation) }.getOrNull()?.let { conversations.setProject(child, it) }
         }
 
-    /** Start (or queue) this job in the child session [child]; delete the child session when it is not handed over to the task service. */
+    /** Start (or queue) this task in the subsession [child]; Delete subsessions when not handed over to task services. */
     @Synchronized
     private fun startIn(
         child: String, words: String, note: String,
@@ -175,7 +175,7 @@ class AppDeskTaskPort(
         return outcome
     }
 
-    /** Pre-judgment according to the rules of the task service: if the running ones (including those who have just been dispatched here and have not registered yet) have not reached the upper limit, they will start, otherwise they will be queued behind the queued ones. */
+    /** According to the task service rules, prediction: those who run (including those just dispatched and not yet registered) will start before the limit; otherwise, they will be queued behind those already in line. */
     private fun predict(child: String): DispatchOutcome {
         val live = current()
         val unseen = followed.values.filter { !it.adopted && !it.seen && it.state.value !is TaskState.Terminal }
@@ -188,7 +188,7 @@ class AppDeskTaskPort(
     @Synchronized
     override fun state(taskId: String): StateFlow<TaskState>? {
         followed[taskId]?.let { return it.state.asStateFlow() }
-        // Not sent here: only recognize sub-sessions hanging under a certain foreground session (received when the session is reopened).
+        // Not assigned here: only recognize sub-sessions hanging under a foreground session (pick up when restarting).
         if (conversations.deskParent(taskId) == null) return null
         val live = current().firstOrNull { it.conversationId == taskId }
         val initial = live?.state?.value ?: ended(taskId) ?: TaskState.Failed(interrupted(), FailKind.Interrupted)
@@ -203,7 +203,7 @@ class AppDeskTaskPort(
     override fun followedTaskOf(runKey: String): String? = followed.entries.firstOrNull { it.value.runKey == runKey }?.key
 
     override fun actions(taskId: String): Flow<List<DeskStep>> = flow {
-        // The card appears when the time is up. When mirror recognizes this operation, subscribes to all of its actions so far.
+        // Cards appear when assigning orders. Once Mirror is confident in running this time, it will subscribe to all its actions so far.
         state(taskId)?.first { it != TaskState.Idle }
         val run = live(taskId) ?: return@flow
         val apps = mutableMapOf<String, String>()
@@ -261,7 +261,7 @@ class AppDeskTaskPort(
         return current().firstOrNull { it.conversationId == taskId && it.key == runKey }
     }
 
-    /** Wait for the task to be registered in the service, and then follow its status, stopping at the end; if it has not been registered, the ending will be recorded as a sub-session. If not, it will be recorded as not starting. */
+    /** Register tasks in the service, then follow its status and stop when finished; If you haven't registered for a while, record the ending in the sub-session; if not, it's marked as 'never started.' */
     private fun mirror(child: String, entry: Followed, adoptedRun: DeskRun? = null) {
         scope.launch {
             val run = adoptedRun ?: withTimeoutOrNull(startTimeoutMs) {
@@ -274,7 +274,7 @@ class AppDeskTaskPort(
             entry.runKey = run.key
             entry.seen = true
             run.state.transformWhile { emit(it); it !is TaskState.Terminal }.collect {
-                // First write down the number of this round before sending the final state: the front desk will come to ask for explanation after receiving the final state.
+                // First, note the number of this round before sending the final state: the front desk will come to report upon receiving the final state
                 if (it is TaskState.Terminal) entry.runId = run.runId
                 entry.state.value = it
             }
@@ -282,8 +282,8 @@ class AppDeskTaskPort(
     }
 
     /**
-     * Instructions for additional writing after the end of the following run: wait until it is written (at most [closingTimeoutMs]), and then read it out from the sub-session.
-     * If it is stopped, the previous explanation will be taken. If it is not completed, the progress of making up after the failure reason will be taken; if there is no explanation in this round, or there is no registration to write at all, it will be null.
+     * The explanation added at the end of the subsequent run: wait until it is finished (at most [closingTimeoutMs]), then read from the round in the subsession.
+     * Explanations for stopped retrieval and compensation, reasons for failure for failed repairs, and subsequent progress for supplementation; If this round is not specified or not registered at all, it is null.
      */
     override suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? {
         if (end !is TaskState.Cancelled && end !is TaskState.Failed) return null
@@ -297,7 +297,7 @@ class AppDeskTaskPort(
         }
     }
 
-    /** The ending recorded in the last round of the subsession; null if no rounds have been recorded yet. There is no source of failure in the round, and all failures are recorded as the operating environment. */
+    /** The ending recorded in the last round of sub-sessions; Null when no round has been recorded. No failure sources are stored in the round; all failures are recorded as the runtime environment. */
     private fun ended(child: String): TaskState.Terminal? {
         val last: Turn = conversations.turns(child).lastOrNull { it.userText.isNotBlank() } ?: return null
         return when (last.status) {

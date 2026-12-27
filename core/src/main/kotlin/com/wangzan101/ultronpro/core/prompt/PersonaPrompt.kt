@@ -3,37 +3,37 @@ package com.wangzan101.ultronpro.core.prompt
 import com.wangzan101.ultronpro.core.model.TokenEstimate
 
 /**
- * Personal Phrasing Layer:Fixed sentence for interface options([PersonaStyle])Add a text written by the user,Scramble it in identity.、Guidelines、After the general rule,Before the competency statements。
- * Fixed End in `prompts/persona/layer.md`:It means what can be changed.、Can't change what?,And it's clear that personality is not a user's message.、
- * No action authorized.。The text of the label in the text will be transposed.,Control Characters and bidi The controller will be removed.,Length Press token With ceiling。
- * Keep the zero-wide connector.(The Persian language and the combination of expression.),So when you identify a label, you allow the letters to be wrapped in such invisible characters.。
+ * Personality Prompt Layer: Fixed sentences ([PersonaStyle]) corresponding to interface options, plus a user-written main text, placed after identity, guidelines, general rules, and before each skill description.
+ * Fixed beginning and end at `prompts/persona/layer.md`: It indicates what the personality can and cannot change, and clearly states that the personality is not the user's message.
+ * No actions can be authorized. The text resembling the label in the body will be escaped, and control characters and bidi control characters will be removed. The length is capped by the token.
+ * Zero-width connectors are kept (used for Persian writing and combined expressions), so when recognizing tags, invisible characters like these are allowed between letters.
  *
- * Unselect Personality、or the Mangrey option is all default and the text is empty [layer] Back null,The system hint is consistent with the byte when this feature is not available。
+ * If no personality is selected, or if all options in the personality are default and the body is empty, [layer] returns null. The system prompt is the same byte as if this feature is not available.
  */
 object PersonaPrompt {
     const val MAX_NAME = 40
-    /** Assistant default self-proclaimed。 */
-    const val DEFAULT_NICKNAME = "UltronPro"
-    /** You can call me that many words.(Press the number point.)。 */
+    /** Assistant's default self-designation. */
+    const val DEFAULT_NICKNAME = "ULTRON-PRO"
+    /** The most words used for address are this many words (by code point). */
     const val MAX_NICKNAME = 16
     const val MAX_PROMPT_CHARS = 4_000
-    /** Hard limit for text to spell in the hint;Relimited the memory by character,It's a perimeter.。 */
+    /** The main text is hard limit for prompt words; The storage layer is limited again by character, which is used to prevent bypass. */
     const val MAX_PROMPT_TOKENS = 3_000
 
     private val NEWLINES = Regex("[\\r\\n]+")
-    /** `persona` Seven letters.,Allows the character to be formatted between the adjacent two(Zero wide spaces、Zero-wide connectors、Soft hyphen……)。 */
+    /** `persona` Seven letters, with two adjacent characters allowed to be sandwiched (zero-width space, zero-width connector, soft hyphen, ......). */
     private const val SPLIT_WORD = """p\p{Cf}*e\p{Cf}*r\p{Cf}*s\p{Cf}*o\p{Cf}*n\p{Cf}*a"""
-    /** Text of label:Half-angle or full-angle pointer brackets,There's a blank in the slash.,Words can be removed by invisible characters。 */
+    /** Text on the label appearance: half-width or full-width angle brackets, slashes can have spaces before and after them, words can be broken down by invisible characters. */
     private val TAG_LIKE = Regex("""(?i)[<\uFF1C]\s*/?[\s\p{Cf}]*$SPLIT_WORD(?![\p{L}\p{N}_])[^>\uFF1E]*[>\uFF1E]""")
-    /** Change the control for displaying direction:ALM、LRM、RLM、Embedded/Overwrite(U+202A–202E)、Segregation(U+2066–2069)。 */
+    /** Controls for changing display direction: ALM, LRM, RLM, embed/overlay (U+202A–202E), isolation (U+2066–2069). */
     private val BIDI = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
 
-    /** Fixed sentence for option:Keys → Original(`prompts/persona/style.md`,Format Same feedback Documentation)。 */
+    /** Fixed sentence of the option: key → original text (`prompts/persona/style.md`, same format as feedback file). */
     private val styleText: Map<String, String> by lazy { Feedback.parse(Prompts.read("persona/style.md")).toMap() }
 
     /**
-     * The one that's been worked out.。The option sentence is in front(Every line,- Let's go.「- 」),The user wrote the body behind,Empty Line in the Middle;
-     * Only the text is the same as the byte before the addition of the option.。Options are all default and there is no peg to spell when the text is empty,Back null。
+     * The layer that was assembled. The sentence in the option is placed first (one line per item, with a "-" added in front), the main text written by the user comes after, and a blank line in the middle;
+     * Only the body is the same byte as before adding options. If all options are default and the body is empty, no sapping options are available, return null.
      */
     fun layer(
         name: String, body: String, style: PersonaStyle = PersonaStyle.DEFAULT, assistant: String = DEFAULT_NICKNAME,
@@ -45,16 +45,16 @@ object PersonaPrompt {
     }
 
     /**
-     * The part of the personality block that belongs to this group of people.:option with the text written by the user(I've cleaned it.),and [layer] It's got a whole lot of words in it.。
-     * Use this to separate this section from the fixed end when the interface preview is available。Neither is always empty.。
+     * The section in the personality block that belongs to this set of personalities: the sentence in the options plus the user-written (cleaned) text matches exactly the one inserted in [layer].
+     * Use it to color this segment separately from the fixed head and tail during interface preview. If neither is missing, it is an empty thread.
      */
     fun content(body: String, style: PersonaStyle = PersonaStyle.DEFAULT): String =
         listOf(styleLines(style), cleanBody(body)).filter { it.isNotBlank() }.joinToString("\n\n")
 
     /**
-     * Name:The assistant's self-proclaimed.,Enter a fixed identity sentence(Outside the wall of the personality block.),So leave only the characters that are in the name.:
-     * Letters of various words、Numbers、Group Mark、Space,hyphens、Zero width and no hyphenation for interval and Persian;I'll take everything else off.。
-     * Unsequent blank and in one space,Most [MAX_NICKNAME] One word.;It's empty after cleaning. [DEFAULT_NICKNAME]。
+     * Salutation: The assistant's self-designation, followed by a fixed identity sentence (outside the personality block's fence), so only the characters that should be in the name are retained:
+     * Letters, numbers, combination marks, spaces, as well as hyphens, spaces, and the zero-width unhyphens used in Persian; Remove everything else.
+     * Consecutive blanks merged into one space, up to [MAX_NICKNAME] characters; If the cleaning is empty, use [DEFAULT_NICKNAME].
      */
     fun nickname(raw: String?): String {
         val kept = StringBuilder()
@@ -75,20 +75,20 @@ object PersonaPrompt {
         return clipped.ifEmpty { DEFAULT_NICKNAME }
     }
 
-    /** Could user input name be used as it is?:Leave it.(It's the default.),Otherwise, the cleaning must be the same.(No words that were removed or intercepted.)。Interfaces with this hint。 */
+    /** Can the user-entered address be used as is: leaving blanks is allowed (the default); otherwise, the cleaning before and after must be the same (no words removed or truncated). The interface prompts accordingly. */
     fun nicknameAccepted(raw: String): Boolean = raw.isBlank() || nickname(raw) == raw.trim().replace(Regex("\\s+"), " ")
 
     private val NICKNAME_MARKS = setOf('-'.code, '\u00b7'.code, '\u30fb'.code, 0x200C)
     private val COMBINING = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK)
 
-    /** The lines for the options;Empty string at all default。The sentence is coded.,No cleaning.。 */
+    /** The rows corresponding to the options; All default strings are empty. The sentences are the code itself and are not cleaned. */
     internal fun styleLines(style: PersonaStyle): String =
         style.keys().joinToString("\n") { key -> "- " + checkNotNull(styleText[key]) { "missing persona style $key" } }
 
-    /** style.md All keys in(Check the tests.:Each option has a single sentence.,There's no need for that.)。 */
+    /** All keys in style.md (check for testing: each option has a value line, no redundancies). */
     internal val styleKeys: Set<String> get() = styleText.keys
 
-    /** Name In `name="…"` Properties:Let's change the line.、Control Characters and bidi Controls,Long,And then change.,The entity that can't be cut is left in the attribute.。 */
+    /** Name with `name="…"` attribute: first remove line breaks, control characters, and bidi control characters, limit length, then escape to prevent truncated entities from remaining in the attribute. */
     internal fun escapeName(name: String): String = name.trim()
         .replace(NEWLINES, " ")
         .filterNot { it.isISOControl() }
@@ -99,7 +99,7 @@ object PersonaPrompt {
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
 
-    /** Text:Remove Control Characters and bidi Controls,Text in the shape of a transposer label,Press again. token Security cut.。 */
+    /** Main text: Remove control characters and bidi control characters, escape tag-like text, then safely truncate with token. */
     internal fun cleanBody(body: String): String {
         val text = body.trim()
             .filterNot { it.isISOControl() && it != '\n' && it != '\t' }

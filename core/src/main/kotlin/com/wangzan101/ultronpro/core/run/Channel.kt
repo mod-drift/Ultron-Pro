@@ -4,9 +4,9 @@ import com.wangzan101.ultronpro.core.action.ConfirmChoice
 import kotlinx.serialization.Serializable
 
 /**
- * A party in the channel. Private chat: [peerId] is the other party, [threadId] is the conversation.
- * @ULTRON-PRO round: [group] is a group (channel) id, which is sent back there; [peerId] is the spokesperson; [threadId] is separated by "group + spokesperson" and the [threadId] is the only one that is able to communicate with the other
- * The mission, the questions, the conversation, the conversation, the other people's news can't answer, stop, or cancel. [group] is null.
+ * One side in the channel. Private chat: [peerId] is the other party, [threadId] is this conversation.
+ * In group chats, a round of @ULTRON-PRO: [group] is the group (channel) ID, reply to that area; [peerId] is the spokesperson; [threadId] Separate by "Group + Speaker",
+ * Everyone's tasks, questions, and stops are in their own conversations; others' messages cannot be answered, stopped, or canceled from another's message. In private chat, [group] is null.
  */
 @Serializable
 data class ChannelPeer(
@@ -15,12 +15,12 @@ data class ChannelPeer(
     val threadId: String,
     val group: String? = null,
     /**
-     * The response position established when the group message triggers the task: Slack message line ts or Discord message id. This is only the response, not part of "Who's the Other":
-     * Save [withoutReplyReference] for long-term notes and repeated use in the future (scheduled plans, etc.), otherwise you will return to the original message every time in the future.
+     * The reply location determined when a group message triggers a task: Slack message column ts or Discord original message ID. This is only a response for this time, not part of 'who the other person is':
+     * Keep long-term notes and places you will repeatedly use in the future (like timed plans) and store [[withoutReplyReference], otherwise you will always return to the original message from now on.
      */
     val replyReference: String? = null,
 ) {
-    /** The only thing left is "who the other party is, what conversation": long-term recording of this side, or comparison of the same side, is used. */
+    /** Only 'who the other party is and which conversation' remains: used to record this side long-term or compare whether it's the same party. */
     fun withoutReplyReference(): ChannelPeer = if (replyReference == null) this else copy(replyReference = null)
 }
 
@@ -37,7 +37,7 @@ sealed interface Delivery {
 
     data class Result(
         override val id: String, override val threadId: String, val text: String,
-        val restored: Boolean = false, val title: String = "ULTRON-PRO Task Result",
+        val restored: Boolean = false, val title: String = "ULTRON-PRO mission results",
     ) : Delivery
     /** A file explicitly exported by this task; hosts resolve the opaque URI, never a model-supplied path. */
     data class Image(
@@ -49,8 +49,8 @@ sealed interface Delivery {
 }
 
 /**
- * Service number of the task:Registration confirmed `accepted:<Tasks>`Results `result:<Tasks>`(When the conditions are not met `condition:<Tasks>`)、
- * Questions in the channel. `ask:<Tasks>:<Numbering>`. The channel matches several messages from the same mission.,Not in the conversation.
+ * Service number for a task: registration confirmation 'accepted:<Mission>', result 'result:<Mission>' (if conditions are not met 'condition:<Mission>'),
+ * Questions in the channel 'ask:<Mission><Number>:'. The channel matches several messages from the same task accordingly, not guessing through dialogue.
  */
 object RunDeliveryIds {
     fun accepted(runKey: String) = "accepted:$runKey"
@@ -58,7 +58,7 @@ object RunDeliveryIds {
     fun condition(runKey: String) = "condition:$runKey"
     fun ask(runKey: String, id: String) = "ask:$runKey:$id"
 
-    /** The number of the task to which this delivery belongs; it is null when it does not belong to a task (or the number is not as shown above). */
+    /** The number of this service assignment; Null when it does not belong to a task (or if the number is not as shown above). */
     fun runKey(delivery: Delivery): String? {
         val prefixes = when (delivery) {
             is Delivery.Notice -> listOf("accepted:")
@@ -70,7 +70,7 @@ object RunDeliveryIds {
         return delivery.id.removePrefix(prefix).substringBefore(':').ifEmpty { null }
     }
 
-    /** The registration confirmed (the "working" of the mission takes precedence). */
+    /** Register confirmation (task "Thinking" slot). */
     fun isAccepted(delivery: Delivery) = delivery is Delivery.Notice && runKey(delivery) != null
 }
 
@@ -88,13 +88,13 @@ fun interface ChannelInputSink { suspend fun receive(input: ChannelInput) }
 
 enum class SendOutcome { Delivered, Failed, Uncertain }
 
-/** The service of the channel clearly returns "no" (interface error, failure of assurance): The message must not have been sent. The interface of the channels has been abnormally effective. */
+/** The channel's server clearly replied with "No Acceptance" (interface error, authentication failed): the message definitely wasn't sent. Interface exceptions for each channel implement it. */
 interface ChannelRejection
 
 /**
- * What kind of outcome is the exception thrown when sending, shared by all channels: if the server explicitly rejects it ([ChannelRejection]), it will be considered a failure;
- * Other IO exceptions (network disconnection, timeout, read response error, incorrect HTTP status) are considered uncertain if the other party does not know whether they received it or not; the rest (local errors) are considered failures.
- * Cancellation is thrown as usual.
+ * Exceptions thrown during sending are considered outcomes shared by all channels: if the server explicitly rejects ([ChannelRejection]), it is considered a failure;
+ * Other IO exceptions (network disconnection, timeout, read response errors, incorrect HTTP status) are uncertain, not knowing whether the other party received it; The rest (local errors) are considered failures.
+ * Cancel normal throw.
  */
 fun sendOutcomeOf(e: Throwable): SendOutcome = when (e) {
     is kotlinx.coroutines.CancellationException -> throw e
@@ -103,20 +103,20 @@ fun sendOutcomeOf(e: Throwable): SendOutcome = when (e) {
     else -> SendOutcome.Failed
 }
 
-/** The channel is responsible for sending and receiving, and does not decide who is the owner or who can approve. */
+/** Channels handle sending and receiving without deciding who is the master or who can approve. */
 interface Channel {
     val id: String
     val supportsImages: Boolean get() = false
-    /** Can answer payment confirmation in this channel (only payment is asked, only agreed on mobile phone). */
+    /** You can confirm payment within this channel (only the payment is asked, and consent is only accepted on the phone). */
     val confirms: Boolean
     fun isAlive(peer: ChannelPeer): Boolean = true
     fun start(sink: ChannelInputSink): AutoCloseable
-    /** Confirm after the inbound message has been persisted as a task; channels without pending ledgers do not need to be implemented. */
+    /** Inbound messages have been persisted as post-task confirmation; Channels without pending ledgers do not need to be implemented. */
     fun acknowledge(messageId: String) = Unit
     suspend fun send(peer: ChannelPeer, delivery: Delivery): SendOutcome
 }
 
-/** Pairing is not equal to the master; only bound peers can send messages to Run. */
+/** Pairing is not equal to the host; Only bound peers can send messages to Run. */
 interface OwnerIdentity {
     fun isOwner(peer: ChannelPeer): Boolean
 }

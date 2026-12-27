@@ -92,15 +92,15 @@ val BROWSER_LOGIN_LEGEND: String get() = tr(R.string.browser_login_legend)
 val BROWSER_ADD_HINT: String get() = tr(R.string.browser_add_hint)
 private const val COLUMNS = 4
 
-/** The page starts with a few bookmarks and more in "all". */
+/** The start page can list at most bookmarks, with more under "All." */
 private const val MAX_BOOKMARKS = 5
 
 /**
- * Browser's page: top bars are returns, downloads, more and "browsers"; a large search box (searching with [engine], changing the small word point engine in the following row, adding its own engine)
- * When typing, the following is the association (first search for this sentence or open this URL, and then search for the matching one recently opened);
- * (a) Four in one row of "Used websites" (an icon, a name, a green spot with a login, a last "+" ), "collating" or "extended" (an icon with a soft shake, x remove, "completed" exit);
- * The bookmarks recently added several, "all" for the bookmark pages;
- * Recent 10 (right is time, right title opens full history). Collapse and enter back to exit them first.
+ * Browser's home page: the top bar is for Back, Downloads, More, and "Browser"; A large search box (search with [engine], then click on a small line below to switch engines or add your own),
+ * When entering, the next link is associated (first search for this sentence or open this URL, then select 'Recent Opens' that match correctly);
+ * "Frequently Used Websites" has four lines (icon, name, login with a small green dot, last bar "+"), "Organize" or long-press to organize (icon gently shakes, × remove, "Done" exit);
+ * "Bookmarks" are the most recently added entries, and "All" opens the bookmarks page;
+ * "Recently Opened" shows the last 10 entries (time on the right, "All" on the right of the title to open full history). In Organize and Input, click Back to exit them first.
  */
 @Composable
 fun BrowserStart(
@@ -205,7 +205,7 @@ fun BrowserStart(
     }
 }
 
-/** Large search box: high 52 white capsule, with a focus on the colour; keyboard is "go." */
+/** Large search box: 52-inch white capsule, with a ring of accent color when focused; The keyboard says "Going to." */
 @Composable
 private fun BigSearchField(value: String, onChange: (String) -> Unit, onGo: () -> Unit) {
     val c = UltronProTheme.colors
@@ -248,7 +248,7 @@ private fun Caption(text: String) {
     )
 }
 
-/** The line under the search box says "Search with all due search": click on the search engine. */
+/** A small line of text under the search box says "Search with Bing": Click to switch search engines. */
 @Composable
 private fun EngineNote(engine: SearchEngineSpec, onClick: () -> Unit) {
     val c = UltronProTheme.colors
@@ -261,7 +261,7 @@ private fun EngineNote(engine: SearchEngineSpec, onClick: () -> Unit) {
     )
 }
 
-/** Pop-up window for changing search engines: Built-in and custom options are arranged in a row, and they will be closed when selected; you can add another one below, and the customized ones can be deleted. */
+/** Change search engine pop-ups: Built-in and custom options arranged in a single column; select and fold; You can add another one below, and custom ones can be deleted. */
 @Composable
 private fun EnginePicker(
     engine: SearchEngineSpec,
@@ -303,7 +303,7 @@ private fun EnginePicker(
     )
 }
 
-/** Add a custom search engine: name and a URL template using %s to represent the search term; it will prompt if it is illegal and will not be closed. */
+/** Add custom search engines: name and a URL template using %s to represent search terms; Notify when illegal, do not close. */
 @Composable
 private fun CustomEngineDialog(onSave: (CustomSearchEngine) -> Unit, onDismiss: () -> Unit) {
     val c = UltronProTheme.colors
@@ -341,7 +341,7 @@ private fun CustomEngineDialog(onSave: (CustomSearchEngine) -> Unit, onDismiss: 
     )
 }
 
-/** The group title can have a small link ([action]) on the right. */
+/** Group heading, with a small text link on the right ([action]). */
 @Composable
 private fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
     val c = UltronProTheme.colors
@@ -365,7 +365,7 @@ private fun Legend(text: String, dot: Boolean) {
     }
 }
 
-/** The common web site is a four-barrel; the last box for null is "+". */
+/** Commonly used websites have four grids per line; [onAdd] When not null, the last cell is "+". */
 @Composable
 private fun SiteGrid(
     sites: List<FavoriteSite>,
@@ -478,7 +478,7 @@ private fun RecentCard(recent: List<RecentItem>, face: (String) -> SiteFace, now
     }
 }
 
-/** Bookmarks on the start page: at most [MAX_BOOKMARKS] recently added; if there are none, please explain how to add them. */
+/** Bookmarks on the start page: up to [MAX_BOOKMARKS] recently added; If not, explain how to add it. */
 @Composable
 private fun BookmarkCard(bookmarks: List<PageBookmark>, face: (String) -> SiteFace, onOpen: (PageBookmark) -> Unit) {
     val c = UltronProTheme.colors
@@ -518,7 +518,7 @@ private fun SuggestionCard(list: List<Suggestion>, face: (String) -> SiteFace, o
     }
 }
 
-/** A line on the start page: 28 small icons on the left, title (one line) and small words, and time on the right. */
+/** One row on the start page: 28 small icons on the left, title (one line), and small text; time can be placed on the right. */
 @Composable
 internal fun SmallRow(
     title: String,

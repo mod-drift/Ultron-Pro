@@ -16,14 +16,14 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- *Two authorizations when the phone has root capabilities. Detecting su only looks at file capabilities, does not execute su, and does not recognize the root implementation.
- * After the user explicitly authorizes it for the first time, the mobile assistant will automatically start as a shell via su, with no visible switch;
- * The root command is another independent switch, which is turned off by default. Refusal or non-response is followed only by explicit action by the user to re-request.
+ * Two authorizations when the phone already has root capability. Detecting su only looks at file capability, does not execute su, and does not recognize root implementation.
+ * After the user's first explicit authorization, the mobile assistant automatically starts first via SU as a shell, without any visible switch;
+ * The root command is another independent switch, disabled by default. After rejection or non-response, the request is re-requested only by the user's explicit action.
  */
 class RootControl(context: Context, private val scope: CoroutineScope, private val changed: () -> Unit) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** [startRequested] only records whether the user has clicked on the assistant for authorization; true automatic startup also requires [startGrant] to be [RootGrant.Granted]. */
+    /** [startRequested] Only records whether the user has clicked on assistant authorization; True auto-start also requires [[startGrant] to be [RootGrant.Granted]. */
     data class State(
         val suPresent: Boolean = false,
         val startRequested: Boolean = false,
@@ -43,9 +43,9 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
     )
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** Su presence or absence: Take a look at it on the spot when you use it for the first time (just the presence or absence of a few files), and then update it with [refresh]. */
+    /** su is present: Glance at it on the spot the first time (just a few files are present), then update by [refresh]. */
     @Volatile private var suFound: Boolean? = null
-    /** Each new authorization action invalidates the old request; after unpairing, a late su reply cannot turn automatic startup back on. */
+    /** Each new authorization action voids the old request; After unpairing, late SU responses cannot re-enable auto-start. */
     private val startRequest = AtomicInteger(0)
     private val commandsRequest = AtomicInteger(0)
 
@@ -54,7 +54,7 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
         _state.update { it.copy(suPresent = found) }
     }
 
-    /** Find su again (when the App starts and the settings page is opened). Only files are detected here and root authorization will never be requested. */
+    /** Relocate su (when the app launches and opens the settings page). Only files are detected here; root authorization is never requested. */
     fun refresh() {
         scope.launch(Dispatchers.IO) {
             val before = suFound
@@ -65,17 +65,17 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
         }
     }
 
-    /** What the watchdog looks at: Root startup is Ready only if the user has requested it and su has confirmed the shell identity. */
+    /** Watchdog view: only if the user has requested and su has confirmed the shell identity is Root booting is considered Ready. */
     fun rootStart(): RootStart = RootStart.of(_state.value.startRequested, suPresent(), answer(KEY_START_ANSWER))
 
-    /** The reply of su when the watchdog starts the assistant; null means the user will forget the last reply after explicitly retrying. */
+    /** The response of su when the watchdog acts as an assistant; null means the user explicitly forgets the previous response after retrying. */
     fun setStartAnswer(a: SuAnswer?) {
         if (a == null) prefs.edit().remove(KEY_START_ANSWER).apply()
         else prefs.edit().putString(KEY_START_ANSWER, a.name).apply()
         _state.update { it.copy(startGrant = RootGrant.of(a)) }
     }
 
-    /** It is found that su is missing when starting the assistant through su or executing the command. */
+    /** When starting the assistant or executing commands, the su is missing. */
     fun suGone() {
         if (suFound == false) return
         suFound = false
@@ -83,8 +83,8 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
     }
 
     /**
-     * User point "Autostart Cellular Assistant" or a failed retest: this is the only entry point for first and second requests for su.
-     * Repeated clicks when authorized or being asked will not do anything; rejection, no reply, and incorrect identity will be left in the settings.
+     * Users tap "Auto Start Mobile Assistant" or retry after failure: this is the only entry point to request SU for the first time and again.
+     * Repeatedly click 'Do Nothing' when authorized or being asked; Refusal, no reply, and identity errors are all explained in the settings.
      */
     fun requestStart() {
         val current = _state.value
@@ -96,7 +96,7 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
             val a = withContext(Dispatchers.IO) { RootShell.ask(HelperHandoff.SHELL_UID, ASK_TIMEOUT_MS) }
             if (request != startRequest.get()) return@launch
             if (a == null) {
-                // su disappears during authorization: it cannot stay in Pending, otherwise su will not be able to click authorization again after it is restored.
+                // su disappears during authorization: cannot stay on Pending indefinitely; otherwise, after su is restored, you cannot click authorization again
                 setStartAnswer(null)
                 suGone()
             } else setStartAnswer(a)
@@ -104,17 +104,17 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
         }
     }
 
-    /** Unpairing will stop the phone operation: clear the automatic start request to prevent the watchdog from bringing the assistant back again. */
+    /** Unpairing will stop phone operation: clear the auto-start request to prevent the watchdog from waking up the assistant again. */
     fun turnOffStart() {
         startRequest.incrementAndGet()
         prefs.edit().putBoolean(KEY_START, false).remove(KEY_START_ANSWER).apply()
         _state.update { it.copy(startRequested = false, startGrant = RootGrant.Unknown) }
     }
 
-    /** Agent can use the root tool: the user has opened it, su has promised, and su is still there. */
+    /** The agent can use the root tool: the user has opened it, su has agreed, and su is still there. */
     fun commandsAllowed(): Boolean = _state.value.commands && answer(KEY_COMMANDS_ANSWER) == SuAnswer.Granted && suPresent()
 
-    /** Opens or closes "Applications to ULTRON-PRO to execute root commands". Opens once with root and only when su is asked. */
+    /** Turn "Allow ULTRON-PRO to execute root commands" on or off. When opening, ask su once for root and only open if it agrees. */
     fun setCommands(on: Boolean) {
         if (!on) {
             commandsRequest.incrementAndGet()
@@ -135,7 +135,7 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
         }
     }
 
-    /** su refused when executing root command: turn off this item and note it down (ask again next time you open it). */
+    /** When executing the root command, su refused: close this item and note it (ask again next time you open it). */
     fun commandsDenied(a: SuAnswer) {
         commandsRequest.incrementAndGet()
         prefs.edit().putBoolean(KEY_COMMANDS, false).putString(KEY_COMMANDS_ANSWER, a.name).apply()
@@ -150,7 +150,7 @@ class RootControl(context: Context, private val scope: CoroutineScope, private v
         const val KEY_START_ANSWER = "startAnswer"
         const val KEY_COMMANDS = "commands"
         const val KEY_COMMANDS_ANSWER = "commandsAnswer"
-        /** When the user explicitly requests authorization, wait for the system authorization box to give time to see it clearly and click on it. */
+        /** When users explicitly request authorization, wait for the system authorization box to allow time to clearly see and click once. */
         const val ASK_TIMEOUT_MS = 60_000L
     }
 }

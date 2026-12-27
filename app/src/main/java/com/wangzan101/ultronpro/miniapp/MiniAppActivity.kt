@@ -87,15 +87,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * The interface of a small application (Design Draft §8): The outer frame is [MiniAppScaffold], inside a WebView runs the current version of the page, and the page uses data through [MiniAppBridge].
+ * The interface of a small application (design draft §8): The outer frame is [MiniAppScaffold], inside a WebView runs the current version of the page, and the page uses data through [MiniAppBridge].
  * Each small application occupies its own space in the recent tasks (intent is distinguished by id); when the small application is no longer available, a prompt will appear to close it.
- * Change to a new WebView when a new version is saved, the dark or light color or accent color changes, or the rendering process disappears; when the data changes, the page will only be notified to recheck.
+ * If a new version is saved, the light or dark color or accent color changes, or the rendering process is lost, a new WebView will be replaced; if the data changes, the page will only be notified to be rechecked.
  */
 class MiniAppActivity : ComponentActivity() {
     private val mini by lazy { MiniApps.get(this) }
     private lateinit var appId: String
 
-    /** Add one when onResume: Return to the front desk to reread the registration (suggestion may be drafted in the background). */
+    /** Add one when onResume: Return to the front desk to reread the registration (the suggestion may be drafted in the background). */
     private var resumes by mutableIntStateOf(0)
 
     private var picking: CompletableDeferred<Uri?>? = null
@@ -104,7 +104,7 @@ class MiniAppActivity : ComponentActivity() {
         picking = null
     }
 
-    // Anjo 12 and previously used to include the language selected in App; 13 up system self-set
+    // For Android 12 and before, the language selected in the App is applied; from Android 13 onwards, the system can apply it by itself.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -119,7 +119,7 @@ class MiniAppActivity : ComponentActivity() {
         }
         appId = entry.id
         setTaskDescription(ActivityManager.TaskDescription(entry.name))
-        // "Recently Used": Opened Even (one-minute run-up of every pick-up in the page)
+        // "Recently Used": Even if it is opened, it will be used (each time the number is retrieved on the page, it will be refreshed by the port in a throttling manner by minutes)
         lifecycleScope.launch(Dispatchers.IO) { runCatching { mini.store.update(appId) { it.copy(usedMs = mini.store.clock()) } } }
         setContent {
             val dark = appearanceDark()
@@ -140,7 +140,7 @@ class MiniAppActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** Cannot be opened (desktop shortcuts and capsule boxes are still there, but the small application has been deleted): It says that this small application is no longer there. */
+    /** Can't open (desktop shortcuts and capsule boxes are still there, but the small application has been deleted): It says that this small application is no longer there. */
     private fun gone() {
         Toast.makeText(this, R.string.miniapp_unavailable, Toast.LENGTH_SHORT).show()
         finishAndRemoveTask()
@@ -179,7 +179,7 @@ class MiniAppActivity : ComponentActivity() {
             Manage.Export -> ActionSheet(
                 getString(R.string.miniapp_menu_export),
                 listOf(
-                    //Without data first, it is the default
+                    // Without data first, it is the default
                     SheetAction(getString(R.string.miniapp_export_plain), UltronProIcons.Share) { export(withData = false) },
                     SheetAction(getString(R.string.miniapp_export_with_data), UltronProIcons.Archive) { askExportData() },
                 ),
@@ -190,7 +190,7 @@ class MiniAppActivity : ComponentActivity() {
         exportRows?.let { ExportDataDialog(it) }
     }
 
-    /** The management page opened in the menu (Task 23); one at the same time. */
+    /** The management page (Task 23) opened in the menu; one at the same time. */
     private enum class Manage { Feeds, Versions, Log, Delete, Export }
 
     private var manage by mutableStateOf<Manage?>(null)
@@ -210,7 +210,7 @@ class MiniAppActivity : ComponentActivity() {
 
     // ---- Delete ----
 
-    /** Ask a question before deleting (cannot be restored); the button cannot be clicked when deleting. */
+    /** Ask a question before deleting (it cannot be restored); the button cannot be clicked when deleting. */
     @Composable
     private fun DeleteDialog(name: String) {
         var deleting by remember { mutableStateOf(false) }
@@ -245,14 +245,14 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    // ---- export ----
+    // ---- Export ----
 
     /** The total number of rows stated in the confirmation box with data export; not displayed when null. */
     private var exportRows by mutableStateOf<Int?>(null)
 
     private var exporting = false
 
-    /** Before exporting the data, count how many there are in the background, and then ask (the data and links inside will be given). */
+    /** Before exporting the data, count how many items there are in the background, and then ask (the data and links inside will be given). */
     private fun askExportData() {
         manage = null
         lifecycleScope.launch {
@@ -289,7 +289,7 @@ class MiniAppActivity : ComponentActivity() {
             val result = withContext(Dispatchers.IO) { runCatching { MiniAppTransfer.export(this@MiniAppActivity, appId, withData) } }
             exporting = false
             result.onSuccess { uri ->
-                // Share panel not to list ULTRON-PRO's own Add Small Applications: exported files are in the content provider of ULTRON-PRO, which is not designed to receive them (suspension knife)
+                // ULTRON-PRO's own "Add mini-application" is not listed in the sharing panel: the exported files are in ULTRON-PRO's own content provider and will not be accepted there according to the design (to prevent borrowing)
                 val self = listOf(ComponentName(this@MiniAppActivity, MiniAppImportActivity::class.java))
                 FileViewer.share(this@MiniAppActivity, uri, uri.lastPathSegment.orEmpty(), exclude = self)
             }.onFailure { e ->
@@ -302,7 +302,7 @@ class MiniAppActivity : ComponentActivity() {
 
     // ----Put it on the desktop and pin it to the capsule ----
 
-    /** "Put on the desktop": Read the icon in the back and add speed to the desktop; the desktop is detached when it is requested (deleting small applications). A hint is made if the desktop does not support it. */
+    /** "Put it on the desktop": Read the icon in the background, and ask the desktop to add a shortcut; if the desktop receives the request, remember it and let it go (click it to deactivate when deleting the app). A prompt will appear when the desktop does not support it. */
     private fun addToHome(entry: MiniAppEntry) {
         lifecycleScope.launch {
             val icon = withContext(Dispatchers.IO) { MiniAppShortcuts.icon(mini.store, entry.id) }
@@ -314,14 +314,14 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** The cell that you want to use is changed by "cruise to capsule": one in four. */
+    /** "Pin to Capsule" choose which grid to replace: one item for each of the four grids (the name, icon and settings are the same as the entrance after clicking on the capsule). */
     private class CapsulePick(val actions: List<SheetAction>)
 
     private var capsulePick by mutableStateOf<CapsulePick?>(null)
 
     /**
-     * "Put the capsule": I've already said one word at the 4G; otherwise, the 4-barrel will allow the user to choose one to replace the application with the same one in the settings
-     * ([CapsuleLauncher.replace] later in [FeatureFlags.setCapsuleSlots]) The capsules change. The cell name is on the backstage.
+     * "Pin to the capsule": Just say something if it is already in the four cells; otherwise, the four cells are listed and the user can choose one cell to change to this small application, which is the same as changing one cell in the settings.
+     * ([CapsuleLauncher.replace] is then stored in [FeatureFlags.setCapsuleSlots]), and the capsule changes accordingly. Grid's name is read in the background.
      */
     private fun pinToCapsule(entry: MiniAppEntry) {
         val flags = FeatureFlags.get(this)
@@ -336,7 +336,7 @@ class MiniAppActivity : ComponentActivity() {
             capsulePick = CapsulePick(slots.mapIndexed { index, slot ->
                 SheetAction(labels[index], launchIcon(slot.entry)) {
                     val now = flags.capsuleSlots()
-                    // Four possible modifications in the settings when you pick them: four at the moment; no repetitions if you're nailed
+                    // The four grids may have been changed in the settings when selecting: change according to the current four grids; it will not be repeated if it has already been pinned.
                     if (mine !in now) flags.setCapsuleSlots(CapsuleLauncher.replace(now, index, mine))
                     Toast.makeText(this@MiniAppActivity, R.string.miniapp_capsule_pinned, Toast.LENGTH_SHORT).show()
                 }
@@ -344,7 +344,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** The names of each of the four boxes: the title for common tasks, the name for small applications (both disk reading, background adjustment); the common name of the entrance is used when it cannot be found. */
+    /** The names of each of the four boxes: the title for common tasks, the name for small applications (all read disk, background adjustment); use the common name of the entrance when it cannot be found. */
     private fun slotLabels(slots: List<LaunchSlot>): List<String> {
         val app = applicationContext as? UltronProApp
         val saved = if (slots.none { it.entry == LaunchEntry.Saved }) emptyList()
@@ -363,7 +363,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** The color, rounded corners, font (`--ultronpro-*`) and fixed text in the component (`window.ultronproStrings`) given by the current theme. */
+    /** The current theme gives the page color, rounded corners, font (`--ultronpro-*`) and fixed text in the component (`window.ultronproStrings`). */
     @Composable
     private fun look(): MiniAppWebSetup.Look {
         val c = UltronProTheme.colors
@@ -403,7 +403,7 @@ class MiniAppActivity : ComponentActivity() {
 
     /**
      * Create a new WebView for the page. Use a dark or light theme context to create: prefers-color-scheme in the page follows the appearance settings of the App.
-     * Rather than system (the colors of lines and diagrams in the component library are divided into shades according to it).
+     * Rather than being systematic (the colors of lines and diagrams in the component library are divided into shades according to it).
      */
     private fun newPage(manifest: MiniAppManifest, dark: Boolean, look: MiniAppWebSetup.Look, bg: Color, onGone: () -> Unit): PageView {
         val theme = if (dark) android.R.style.Theme_DeviceDefault_NoActionBar else android.R.style.Theme_DeviceDefault_Light_NoActionBar
@@ -421,9 +421,9 @@ class MiniAppActivity : ComponentActivity() {
     }
 
     /**
-     * WebView on the small application page: The bridge's coordination follows it and cancels it together when it's removed.
+     * WebView of the small application page: The bridge's coroutine follows it and is canceled together when it is removed.
      * When the user actually clicks on this page, it is recorded as [touch] (the page initiates ask_ultronpro to ask for it, see [PageTouch]): press and lift the finger,
-     * Confirm key (external keyboard, arrow keys), accessibility service (TalkBack double-click) to click elements on the page. Page scripts cannot create this.
+     * Confirm key (external keyboard, arrow keys), accessibility service (TalkBack double-click) and click elements on the page. Page scripts cannot create this.
      */
     private class PageView(context: Context) : WebView(context) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -432,7 +432,7 @@ class MiniAppActivity : ComponentActivity() {
         private var a11y: ClickNoting? = null
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-            // Press, lift, and count: Page click processing is lifting and running, and pages are transferred in touchstart, pointerdown
+            // Both pressing and lifting count: the click processing of the page is run after lifting, and some pages adjust the bridge in touchstart and pointerdown.
             if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_UP) touch.touched()
             return super.dispatchTouchEvent(event)
         }
@@ -442,7 +442,7 @@ class MiniAppActivity : ComponentActivity() {
             return super.dispatchKeyEvent(event)
         }
 
-        /** The elements in the page are virtual nodes of WebView. Barrier-free clicks without touch events use the performAction of this provider. */
+        /** The elements on the page are virtual nodes of WebView. Accessible clicks without touch events use the performAction of this provider. */
         override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider? {
             val inner = super.getAccessibilityNodeProvider() ?: return null
             a11y?.takeIf { it.inner === inner }?.let { return it }
@@ -463,7 +463,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** Transfer WebView to its own provider, only a little bit of presses when you click on it. */
+    /** Transfer it to WebView's own provider as is, and only remember the click when there is no barrier to click. */
     private class ClickNoting(val inner: AccessibilityNodeProvider, private val touch: PageTouch) : AccessibilityNodeProvider() {
         override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? = inner.createAccessibilityNodeInfo(virtualViewId)
 
@@ -491,14 +491,14 @@ class MiniAppActivity : ComponentActivity() {
 
     // ---- Top bar and suggestion bar ----
 
-    /** "and ask UltronPro: A new dialogue is opened at the main interface, and the input box prefills 'about'<Name>：」。 */
+    /** "Ask ULTRON-PRO": Open a new dialogue on the main interface, and the input box is prefilled with "About <name>:". */
     private fun askUltronPro(name: String) {
         startActivity(
             Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_DRAFT_TEXT, getString(R.string.miniapp_ask_about, name)),
         )
     }
 
-    /** "Reform": Open binding dialogue (no new and tied, §11.2). */
+    /** "Change": Open the bound dialogue (if not, open a new one and bind it, §11.2). */
     private fun openIteration() {
         lifecycleScope.launch {
             val conversation = withContext(Dispatchers.IO) { mini.conversationFor(appId) } ?: return@launch gone()
@@ -506,7 +506,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** The suggested "good": to send out the proposed target in a structured dialogue as a user, and open the dialogue; the proposal is addressed. */
+    /** Suggestion "OK": Send the suggested target as the user's words in the bound conversation, and then open that conversation; this suggestion has been dealt with. */
     private fun acceptSuggestion(s: Suggestion) {
         lifecycleScope.launch {
             val conversation = withContext(Dispatchers.IO) {
@@ -517,7 +517,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** Suggested "no": delete this article; do not move at drafting time (drafted), and do not draw up the same signal for the same period of time. */
+    /** Suggested "no": delete this article; the drafting time (drafted) does not change, and the same signal will not be drafted within 7 days. */
     private fun dropSuggestion(s: Suggestion, shown: (MiniAppEntry) -> Unit) {
         lifecycleScope.launch {
             val now = withContext(Dispatchers.IO) {
@@ -560,7 +560,7 @@ class MiniAppActivity : ComponentActivity() {
 
         override suspend fun openFile(path: String, asText: Boolean) {
             val file = dataFile(path)
-            // Web pages, SVG, and things that run, are called .txt, and viewers are shown only as text, not to web view or other App
+            // Web pages, SVG and other content that can run things are renamed .txt. The viewer only displays text as text and does not hand it over to web views or other apps.
             val name = if (asText) "${file.name}.txt" else file.name
             val uri = withContext(Dispatchers.IO) { MiniAppFilesProvider.copy(this@MiniAppActivity, file, name) }
             withContext(Dispatchers.Main) { FileViewer.open(this@MiniAppActivity, uri, name) }
@@ -596,7 +596,7 @@ class MiniAppActivity : ComponentActivity() {
 
     private fun dataFile(path: String): File = mini.store.filesDir(appId).resolve(path)
 
-    /** Copy the file selected by the user into data/files/, and the name is the time plus the original name (only safe characters are left); return the relative path. If it is too big, we will not accept it. */
+    /** The file selected by the user is copied into data/files/, and the name is the time plus the original name (only safe characters are left); the relative path is returned. If it is too big, we will not accept it. */
     private fun keepPicked(uri: Uri): String {
         val display = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
@@ -635,7 +635,7 @@ class MiniAppActivity : ComponentActivity() {
         private const val MAX_PICK_BYTES = 50L * 1024 * 1024
         private val UNSAFE = Regex("[^A-Za-z0-9_.-]")
 
-        /** The buttons are "tweeted" on the page: go back to the car, spaces, and the middle key. */
+        /** The keys that count as "clicks" on the page: Enter, Space, and the middle key of the arrow key. */
         private val CONFIRM_KEYS = setOf(
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER,
         )
@@ -650,7 +650,7 @@ class MiniAppActivity : ComponentActivity() {
             "undo" to R.string.miniapp_ui_undo,
             "undone" to R.string.miniapp_ui_undone,
             "empty" to R.string.miniapp_ui_empty,
-            "byUltronPro" to R.string.miniapp_ui_by_ultronpro,
+            "byULTRON-PRO" to R.string.miniapp_ui_by_ultronpro,
             "auto" to R.string.miniapp_ui_auto,
             "imported" to R.string.miniapp_ui_imported,
             "asked" to R.string.miniapp_ui_asked,
@@ -668,19 +668,19 @@ class MiniAppActivity : ComponentActivity() {
         )
 
         /**
-         * Open [appId] this small application; each small application has a recent task grid. The system searches for existing document tasks (intoExisting) compared to data.
-         * Does not look at the identifier, so data is distinguished by small applications, see [documentData].
+         * Open the [appId] small application; each small application has a recent task grid. The system searches for existing document tasks (intoExisting) compared to data.
+         * The identifier is not looked at, so the data is differentiated by small applications, see [documentData].
          */
         fun intent(context: Context, appId: String): Intent =
             Intent(context, MiniAppActivity::class.java).setData(Uri.parse(documentData(appId)))
                 .putExtra(EXTRA_APP, appId).setIdentifier("miniapp:$appId")
 
-        /** The data of the intent of the mini application interface: one for each mini application, the same every time, and the system will put it back into its recent task grid accordingly. */
+        /** The data of the intent of the mini application interface: one for each mini application, the same every time, and the system puts it back into its recent task grid accordingly. */
         internal fun documentData(appId: String): String = "ultronpro-miniapp://app/$appId"
 
         /**
-         * Open [appId] from the entrance (list page, conversation card, capsule): start a new task when opening from the interface (capsule is in the service).
-         * If the mini application is no longer available, the interface will prompt and close it.
+         * Open [appId] from the entrance (list page, dialogue card, capsule): start a new task when not opening from the interface (the capsule is in the service).
+         * If the small application is no longer available, the interface will prompt and close it.
          */
         fun open(context: Context, appId: String) {
             val intent = intent(context, appId)
@@ -688,7 +688,7 @@ class MiniAppActivity : ComponentActivity() {
             runCatching { context.startActivity(intent) }.onFailure { UltronProLog.w(TAG, "open $appId", it) }
         }
 
-        /** The color is written as `#rrggbb` or `rgba(…)` that can be recognized by CSS. */
+        /** The color is written as `#rrggbb` or `rgba(…)` recognized by CSS. */
         internal fun css(c: Color): String {
             val argb = c.toArgb()
             val r = (argb shr 16) and 0xff

@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.slack
 import com.wangzan101.ultronpro.R
 import com.wangzan101.ultronpro.channel.ChannelKeepAliveService
 
-/** Only keep alive Slack Socket Mode long connections; tasks are still running in TaskService. For start and stop rules, see [ChannelKeepAliveService]. */
+/** Only long connections in Slack Socket Mode are kept alive; tasks are still running in TaskService. See [ChannelKeepAliveService] for start and stop rules. */
 class SlackService : ChannelKeepAliveService() {
     override val channelId = SlackChannel.ID
     override val notificationId = NOTIFICATION_ID

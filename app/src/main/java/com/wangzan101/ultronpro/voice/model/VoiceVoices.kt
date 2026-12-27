@@ -17,7 +17,7 @@ object VoiceVoices {
             "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia",
             "Sadaltager", "Sulafat",
         )
-        // TTS official soundsheet (other than real time and real time)
+        // Tongyi Qianwen TTS official sound list (non-real-time and real-time are the same set)
         TtsProtocol.BailianQwenTts -> listOf(
             "Cherry", "Serena", "Ethan", "Chelsie", "Momo", "Vivian", "Moon", "Maia", "Kai", "Nofish", "Bella", "Jennifer",
             "Ryan", "Katerina", "Aiden", "Eldric", "Mia", "Mochi", "Bellona", "Vincent", "Bunny", "Neil", "Elias", "Arthur",

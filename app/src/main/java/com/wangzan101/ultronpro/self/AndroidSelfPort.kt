@@ -40,10 +40,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Android implementation of own port. Only for mobile phones and users with UI main tasks; one copy for each task, read-only status + open display.
+ * Android implementation of its own port. Only for mobile phones and users with UI main tasks; one copy for each task, read-only status + open display.
  *
- * The front desk makes an in-process [SelfUi] request (the interface is opened in the navigation stack); the background only sends notifications, and the user clicks to enter.
- * Do not start the activity in the background, nor pretend that the user has seen it.
+ * The frontend makes an in-process [SelfUi] request (the interface is opened in the navigation stack); the backend only sends notifications, and the user clicks to enter.
+ * Don't start the activity in the background, and don't pretend the user has seen it.
  */
 class AndroidSelfPort(
     private val app: UltronProApp,
@@ -230,7 +230,7 @@ class AndroidSelfPort(
             .map { SelfFavorite(it.host, it.loggedIn) }
     }
 
-    /** The background notification opens the corresponding page or file through the internal entrance. */
+    /** The background notification opens the corresponding page or file through the internal portal. */
     private fun post(
         title: String,
         body: String,

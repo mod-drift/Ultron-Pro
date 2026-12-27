@@ -45,31 +45,31 @@ import com.wangzan101.ultronpro.ui.theme.LightColors
 import java.net.URLDecoder
 import com.wangzan101.ultronpro.ui.theme.UltronProColors
 
-/** The display model parsed by Markdown in the answer: block-level structure + styled inline text. Pure data, does not rely on interfaces. */
+/** The display model parsed from Markdown in the answer: block-level structure + styled inline text. Pure data, not dependent on interfaces. */
 sealed interface MdBlock {
     data class Para(val text: AnnotatedString) : MdBlock
     data class Heading(val level: Int, val text: AnnotatedString) : MdBlock
     data class Code(val info: String, val code: String) : MdBlock {
-        /** The language label displayed in the top bar: CommonMark info The first whitespace delimited word in the string (such as `kotlin {1}` takes `kotlin`), if not, it is empty. */
+        /** Language tags displayed in the top bar: CommonMark info The first blank separator of the string (e.g., `kotlin {1}` takes `kotlin`); if none, it is empty. */
         val language: String get() = info.trim().takeWhile { !it.isWhitespace() }
     }
     data class Quote(val blocks: List<MdBlock>) : MdBlock
-    /** [start] is null for an unordered list; each list item is a set of blocks. */
+    /** [start] is null, which is an unordered list; Each list item is a set of blocks. */
     data class ListBlock(val start: Int?, val tight: Boolean, val items: List<List<MdBlock>>) : MdBlock
-    /** The number of cells in each row is completed to the number of columns in the header. */
+    /** Each row has a grid count that fills the number of columns in the header. */
     data class Table(val header: List<AnnotatedString>, val rows: List<List<AnnotatedString>>) : MdBlock
     data object Rule : MdBlock
 }
 
 object MarkdownModel {
-    /** No matter how deeply nested the references or lists are, they will be displayed as plain text to avoid recursion too deep. */
+    /** References and lists with deep nesting are displayed as plain text to avoid overly deep recursion. */
     private const val MAX_DEPTH = 12
     private val LINK_SCHEMES = setOf("http", "https", "mailto", "tel")
 
-    /** The style of inline code and links; the color follows the dark and light colors, and is given by the current color matching where it is displayed. */
+    /** Inline code and link styles; Colors follow the shade and are assigned according to the current color scheme in the displayed area. */
     class Styles(
         val code: SpanStyle, val link: TextLinkStyles, val strong: FontWeight = FontWeight.SemiBold,
-        /** The color of bold text; if not specified, it will be the same color as the text. */
+        /** The color of bolded text; If unspecified, it matches the main text color. */
         val strongColor: Color = Color.Unspecified,
     ) {
         companion object {
@@ -88,7 +88,7 @@ object MarkdownModel {
         .extensions(listOf(TablesExtension.create(), StrikethroughExtension.create()))
         .build()
 
-    /** When parsing fails (including any accidents caused by half-written streaming text), the entire paragraph is displayed as plain text. */
+    /** If parsing fails (including any accidents caused by halfway to flowing text), the entire paragraph is displayed as a plain text segment. */
     fun parse(markdown: String, styles: Styles = Styles.Light): List<MdBlock> = try {
         blocks(parser.parse(markdown), 0, styles)
     } catch (e: Exception) {
@@ -97,19 +97,19 @@ object MarkdownModel {
         plain(markdown)
     }
 
-    /** Streaming snippets can be stopped in the middle of the grammar; only the tail is completed when displayed, and the actual answer is not modified. */
+    /** Stream snippets can stop in the middle of the syntax; Only complete the tail when displayed, without modifying the actual answer. */
     fun parseStreaming(markdown: String, styles: Styles = Styles.Light): List<MdBlock> = parse(StreamingMarkdown.preview(markdown), styles)
 
     /**
-     * Answer the plain text after removing the Markdown symbols (for copying and quoting): paragraphs, titles, and codes are as original, with a blank line between each block;
-     * List each line,Front• "or "1. 」;Quote front of each row> 」;Tab between rows and grids for tables;The partition line is not.
+     * Answer: plain text without Markdown symbols (for copying or citation): paragraphs, titles, and code are as they are, with one line between blocks;
+     * Each item in the list has one line, preceded by "•" or "1."; Quoting the preceding ">" of each line; Table tables use tabs for each row and between cells; No separators.
      */
     fun toPlainText(markdown: String): String = blocksText(parse(markdown)).trim()
 
     /**
-     * The addresses of Markdown images `![..]` and links `[..]` starting with `/workspace` in the reply will be returned in the order in which they appear.
-     * Escape the percent sign in the address (file names with spaces and non-ASCII should be written in the form of `%20` or `%E6` according to CommonMark);
-     * Illegal sequences that cannot be solved are retained as they are, and the literal `+` is not a space.
+     * In the reply, for the Markdown image `![..]` and the link `[..]` starting with [`/workspace`, return them in order they appear.
+     * Escape the percent sign in the address (for filenames with spaces and non-ASCII, write them in CommonMark formats like `%20`, [`%E6`);
+     * Unsolvable illegal sequences are left as is, and the literal `+` is not a space.
      */
     fun workspaceRefs(markdown: String): List<String> = try {
         val out = LinkedHashSet<String>()
@@ -131,7 +131,7 @@ object MarkdownModel {
         emptyList()
     }
 
-    /** The link address is written according to URI rules: legal `%HH` is decoded according to UTF-8; illegal escape is unchanged, `+` is a literal plus sign in the file name, and no spaces are allowed. */
+    /** Link addresses are written according to URI rules: valid `%HH` solves according to UTF-8; Illegally escaping without moving, `+` is a literal plus sign in the filename, not a space. */
     private fun percentDecoded(dest: String): String =
         runCatching { URLDecoder.decode(dest.replace("+", "%2B"), "UTF-8") }.getOrDefault(dest)
 
@@ -200,7 +200,7 @@ object MarkdownModel {
             is StrongEmphasis -> withStyle(SpanStyle(fontWeight = s.strong, color = s.strongColor)) { appendInlines(n, s) }
             is Strikethrough -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { appendInlines(n, s) }
             is Link -> link(n.destination, s) { appendInlines(n, s) }
-            // No pictures shown in chats, only text (openable addresses are linked)
+            // No images are displayed in chats, only alternative text is left (if there is an open address, create a link)
             is Image -> link(n.destination, s) { if (n.firstChild != null) appendInlines(n, s) else append(n.destination.orEmpty()) }
             is HtmlInline -> append(n.literal)
             else -> appendInlines(n, s)

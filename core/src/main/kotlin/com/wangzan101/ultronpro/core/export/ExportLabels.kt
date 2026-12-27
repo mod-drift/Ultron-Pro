@@ -6,8 +6,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Export the text in the document for human viewing. Core cannot obtain Android resources, which are constructed by app using the current language and passed in;
- * The JSON backend should try not to use these tags and maintain stable machine-readable English keys.
+ * Export text shown in the document. The core cannot retrieve Android resources; the app constructs it in the current language and passes it in;
+ * JSON backends should avoid these tags as much as possible to maintain a stable English key readable by machines.
  */
 data class ExportLabels(
     val user: String,
@@ -34,7 +34,7 @@ data class ExportLabels(
     val toolError: String,
     val step: String,
 ) {
-    /** A line in the warning list at the end of the document; shared by Markdown and HTML. */
+    /** A line in the warning list at the end of the document; Markdown and HTML sharing. */
     fun line(warning: ExportWarning): String = when (warning.code) {
         ExportWarning.Code.RunRecordMissing -> runRecordMissing
         ExportWarning.Code.AssetMissing, ExportWarning.Code.AssetUnreadable -> missingAsset.format(warning.detail)
@@ -48,7 +48,7 @@ data class ExportLabels(
     companion object {
         private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
 
-        /** English cover for testing and without localization. */
+        /** English backup for testing and without localization. */
         val English = ExportLabels(
             user = "User", ultronpro = "ULTRON-PRO", steer = "Message during the task", answer = "Answer",
             toolSteps = "Tool steps", attachments = "Attachments", screens = "Screenshots", files = "Files",

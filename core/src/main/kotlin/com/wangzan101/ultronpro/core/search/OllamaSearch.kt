@@ -11,8 +11,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Ollama page search: `POST https://ollama.com/api/web_search`, `Authorization: Bearer`, requesting `{"query","max_results"}` (up to 10)
- * The result is in `results[]` (title, url, content), which summarizes the content. Keys are from the Ollama account and are counted in the account set.
+ * Ollama web search: 'POST [[[0]]],'Authorization: Bearer', Request body '{"query","max_results"}' (up to 10),
+ * The result is in `results[]`(title, url, content), and the abstract is taken as content. The key comes from your Ollama account, and usage is included in your account's package.
  */
 class OllamaSearch(
     apiKey: String,

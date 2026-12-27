@@ -63,27 +63,27 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import com.wangzan101.ultronpro.ui.theme.WordmarkWeight
 
 /**
- * Sidebar: Slide out with the chat card from the starting side. The left side of the top is the logo, and the right side is the settings (problems to be solved or new versions have a little red dot);
- * The following is the list of functions (long drag-by-sort, "more" lines are dividing lines) and the following is the ongoing, project, top-of-the-post and recent dialogue;
- * There are two pieces of glass hanging at the bottom: the search box and the new conversation, and the conversation rolls under them. Click the search box to enter the search: the function list is hidden, only the results are listed, and the search bar moves up with the keyboard.
- * The drawer tube is opened and closed by the outside. Only the content is placed here, and what is clicked is handed over to the callback.
+ * Sidebar: slides out from the start side along with the chat card. The top left side is the logo, the right side is the settings (issues to be addressed or new versions have a small red dot);
+ * Below is the feature list (long-press and drag to sort; the "More" line is the dividing line), then below are Ongoing, Projects, Pinned Conversations, and Recent Conversations;
+ * At the bottom hang two panes of glass: a search box and a new dialogue, scrolling beneath them. Click the search box to enter Search: Collapse feature list, only list results, and move the search bar up with the keyboard.
+ * Open and close the drawer pipe from the outside; only the contents are displayed here, and whatever you click is left to the callback.
  */
 @Composable
 fun ChatDrawer(
     check: Prerequisites.Check,
     sections: DrawerSections,
-    /** The words in the search box; when it is not empty, the side bar enters the search results, and the entrance area gives way to the results. */
+    /** Words in the search box; When not idle, the sidebar enters search results, and the entry area gives way to the results. */
     query: String = "",
     onQueryChange: (String) -> Unit = {},
-    /** The results of the current query; [DrawerSearch.searching] is true when the search has not been completed. */
+    /** The result of the current query; Before finishing the search, [DrawerSearch.searching] is true. */
     search: DrawerSearch? = null,
-    /** Display the search box if there is a search index; always display it if there is no dialogue. */
+    /** If there is a search index, the search box will appear; No dialogue is always displayed. */
     canSearch: Boolean = false,
-    /** Archive filtering of search results: All / Only unarchived / Only archived. */
+    /** Archive filter for search results: All / View only unarchived / View only archived. */
     searchFilter: SearchArchiveFilter = SearchArchiveFilter.All,
     onSearchFilterChange: (SearchArchiveFilter) -> Unit = {},
     onNew: () -> Unit,
-    /** What each function in the function list does when clicked. */
+    /** What do you click on each function in the function list? */
     onPlans: () -> Unit = {},
     onMiniApps: () -> Unit = {},
     onFiles: () -> Unit = {},
@@ -91,37 +91,37 @@ fun ChatDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
-    /** Let AI use ULTRON-PRO, message channel: the same page as entered in settings. */
+    /** Let AI use ULTRON-PRO, Message Channels: and the same page as the settings page. */
     onConnectAi: () -> Unit = {},
     onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
-    /** There's a new version: Set the left-hand "update" button and click on the new version. */
+    /** New version: On the left side of Settings, click the "Update" button to open the new version description. */
     onUpdate: (() -> Unit)? = null,
-    /** Long press a saved conversation: the operation menu will pop up in its place (pin to top, rename, delete); the position and size of that line in the window will be displayed. */
+    /** Long press a saved dialogue: pop up the action menu (pin, rename, delete) in its original place; Bring the position and size of that line in the window. */
     onActions: (DrawerConversation, Rect) -> Unit = { _, _ -> },
-    /** Multiple mode: Check box on the left of each line, one line tick; replace the bottom with "Selected N strip /: All / delete". */
+    /** Multi-selection mode: A checkbox appears on the left side of each row; clicking a row means checking; Change the bottom to "N selected / Select all / Delete." */
     selecting: Boolean = false,
     selected: Set<String> = emptySet(),
     onExitSelect: () -> Unit = {},
     onToggleSelect: (DrawerConversation) -> Unit = {},
     onSelectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    /** Unarchive in batches. */
+    /** Batch unarchive. */
     onUnarchiveSelected: () -> Unit = {},
     /** Batch archiving. */
     onArchiveSelected: () -> Unit = {},
-    /** The progress and results of batch deletion are displayed at the bottom and will be cleared outside after a few seconds after deletion. */
+    /** Progress and results of batch deletions; At the bottom, it is displayed; after deletion, it is cleared outside within seconds. */
     deleteBatch: DeleteBatch? = null,
-    /** The results of batch archiving; displayed at the bottom, will be cleared outside after a few seconds. */
+    /** Results of batch archiving; Displayed at the bottom, it clears from the outside after a few seconds. */
     archiveBatch: ArchiveBatch? = null,
-    /** The one just filed; the bottom shows "undo" and in a few seconds it's cleared out from the outside. */
+    /** The one just archived; The bottom shows "Undo," and after a few seconds, it will be cleared from the outside. */
     archiveUndo: ArchiveUndo? = null,
     onUndoArchive: () -> Unit = {},
-    /** Conversations listed in the archive view; in reverse order of archive time. */
+    /** Conversations listed in the archive view; Reverse order by archive time. */
     archived: List<DrawerConversation> = emptyList(),
-    /** Looking at the archive view: the list is replaced by the archive dialog, and the search box and navigation portal are hidden. */
+    /** Viewing archive view: Lists replaced with archive dialogs, search box and navigation entry collapsed. */
     archivedView: Boolean = false,
     onOpenArchive: () -> Unit = {},
     onExitArchive: () -> Unit = {},
@@ -145,7 +145,7 @@ fun ChatDrawer(
     }
     val selectedCount = selected.count { it in selectableIds }
     val allSelected = selectableIds.isNotEmpty() && selectedCount == selectableIds.size
-    // Click on the search box to enter the search: function list is closed and bottom bar replaced with a grey search box with " Cancel"; if you have words, the list is replaced with the result (retains the results from multiple search)
+    // Clicking into the search box opens the search: Function list collapsed, bottom bar changed to light gray search box plus "Cancel"; When there are text, the list is replaced with results (when entering multiple selections from search, the results are retained)
     var searchFocused by remember { mutableStateOf(false) }
     val searchMode = canSearch && !selecting && !archivedView && (searchFocused || query.isNotBlank())
     val focusManager = LocalFocusManager.current
@@ -157,17 +157,17 @@ fun ChatDrawer(
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars))
             .testTag("drawer"),
     ) {
-        // Header: logo and ULTRON-PRO are read, unfloored, empty below and separate from the functional list; settings are to be pressed, made into glass circles, at the bottom, directly above the "New Dialogue"
+        // Header: The logo and "ULTRON-PRO" are meant to be seen, without a background or underneath, left blank below to separate the function list; You need to press the settings button, making a glass circle directly above the "New Dialogue" at the bottom
         Row(
             Modifier.fillMaxWidth().height(68.dp).padding(start = DrawerEdge, end = DrawerRowOuter),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             UltronProLogo(28.dp, shape = SquircleShape)
             Spacer(Modifier.width(10.dp))
-            // System word, medium word heavy:「UltronPro* Just the signature *,Do not steal the functions below.
+            // System word, medium weight: "ULTRON-PRO" is just a signature and does not compete for the following features
             Text("ULTRON-PRO", style = UltronProType.Title.copy(fontSize = 20.sp, fontWeight = WordmarkWeight), color = c.ink)
             Spacer(Modifier.weight(1f))
-            // Multiples from long menu; replace "Close" here with "Return" keys that also exit
+            // Multiple selections enter from the menu by long-pressing; After entering, switch to "Cancel" here, and the Back key will also exit
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
             else {
                 onUpdate?.let { UpdateButton(haze, it); Spacer(Modifier.width(10.dp)) }
@@ -175,25 +175,25 @@ fun ChatDrawer(
             }
         }
         Spacer(Modifier.height(10.dp))
-        // Users ' own things and common functions; configuration only in settings
+        // User-made content and commonly used functions; Only the configuration is placed in the settings
         val entries = listOf(
-            // Find a ULTRON-PRO: other AI to use it, to start a mission from chat software; Earth to the browser, here with links and dialogue bubbles
+            // Look for ULTRON-PRO outside your phone: other AI can use it to send tasks from chat apps; The Earth is left to the browser, where links and conversation bubbles are used
             DrawerEntry("connect", UltronProIcons.Link, stringResource(R.string.mcp_title), "drawer-connect-ai", onConnectAi),
             DrawerEntry("channels", UltronProIcons.Chats, stringResource(R.string.messaging_channels_title), "drawer-channels", onChannels),
             DrawerEntry("saved", UltronProIcons.Star, stringResource(R.string.recommendations_title), "drawer-saved-tasks", onSavedTasks),
             DrawerEntry("plans", UltronProIcons.Clock, stringResource(R.string.drawer_plans), "drawer-plans", onPlans),
-            // Folders left to items, document icons for file libraries
+            // Folders are reserved for projects, and file libraries are used for document icons
             DrawerEntry("files", UltronProIcons.Doc, stringResource(R.string.file_library_title), "drawer-files", onFiles),
             DrawerEntry("browser", UltronProIcons.Globe, stringResource(R.string.drawer_browser), "drawer-browser", onBrowser),
             DrawerEntry("mini", UltronProIcons.Cube, stringResource(R.string.miniapp_flag_title), "drawer-miniapps", onMiniApps),
             DrawerEntry("calls", UltronProIcons.Handset, stringResource(R.string.drawer_calls), "drawer-calls", onCalls),
             DrawerEntry("teach", UltronProIcons.Hand, stringResource(R.string.teach_title), "drawer-teach", onTeach),
-            // The project is a step-by-step approach: a new entry line is set here (defaultly in "more"); the project is built and then there is a "project" section below which the "+" heading is the entry point, which is not repeated here
+            // Projects are an advanced usage: if you don't have a project yet, the new entry points are listed here (by default, under 'More'); After building a project, there is a "Project" section below, and the "+" next to the title is the entrance. This will not be repeated here
             DrawerEntry("project", UltronProIcons.FolderPlus, stringResource(R.string.drawer_new_project), "drawer-new-project", onNewProject),
         ).filter { it.key != "project" || !showProjectsSection }
-        // Sift the archive status under the search box during search; there is no search in the archive view and naturally there is no line
+        // During search, filter the search box below by archive status; There is no search in the archive view, so naturally, this row is not present either
         if (searchActive && !selecting) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
-        // Keeps the normal list scroll position during drawer close and cut for / archive; does not mount LazyColumn when closing, avoiding empty lists to wrap the position back to the top
+        // The scrolling position of the regular list is preserved during drawer collapse and cut-in search/archive; Do not mount LazyColumn when folded to avoid the empty list clipping positions back to the top
         val normalList = rememberLazyListState()
         val normalFirst = drawerNormalFirstKey(sections, showProjectsSection, hasArchiveEntry = !selecting && archived.isNotEmpty())
         var lastNormalFirst by remember { mutableStateOf<String?>(null) }
@@ -203,7 +203,7 @@ fun ChatDrawer(
             else -> DrawerListMode.Normal
         }
         val terms = remember(query) { ConversationSearch.termsOf(query) }
-        // Archive view by / this week; grouping by / earlier this month; grouping follows the list
+        // Archive views are grouped by this week / this month / earlier; The grouping follows the list
         val archiveGrouping = remember(archived) { archiveGroups(archived, System.currentTimeMillis()) }
         Box(Modifier.fillMaxWidth().weight(1f).imePadding()) {
         if (open) {
@@ -227,15 +227,15 @@ fun ChatDrawer(
                 }
                 LazyColumn(
                     Modifier.fillMaxSize().hazeSource(haze), state = list,
-                    // Keep the bottom of the glass and the last one will roll up and show up
+                    // Leave the glass bottom rail at the bottom, and the last bar can be rolled up to expose it
                     contentPadding = PaddingValues(bottom = if (barShown) 84.dp else 12.dp),
                 ) {
                     if (searchActive) {
                         item("h-search") { SectionLabel(stringResource(R.string.drawer_search_results)) }
-                        // Always hint while cleaning the text; also hint when the title is already listed, indicating that the result will be completed
+                        // Constant prompt while scanning the main text; When the title hit is listed, it also prompts, indicating the result will be completed
                         if (search?.searching != false) item("searching") { SearchHint(stringResource(R.string.drawer_searching)) }
                         items(search?.hits.orEmpty(), key = { "s-${it.id}" }) {
-                            // "Only archived" is archived for each line, without re-marking; the rest of the filters are marked with a small archive icon to put together the conversation
+                            // When "only view archived," every row is archived and no need to mark again; Other filters use the archive icon to mark saved conversations
                             ConversationEntry(
                                 it, onOpen, onActions, terms,
                                 selecting = selecting, selected = it.id in selected, onToggleSelect = onToggleSelect,
@@ -261,7 +261,7 @@ fun ChatDrawer(
                             }
                         }
                     } else {
-                        // The feature list is always the first one, and search, multi-select is just not painting: remove the whole item and put it back in the next position, and then the feature list is rolled up and not visible
+                        // The feature list always occupies the first item; when searching or multi-selecting, just don't draw it: removing and re-placing the entire item will cause the list to be positioned by pressing the next item, and when it returns, the feature list will be scrolled up and no longer visible
                         item("nav") {
                             if (!searchMode && !selecting) {
                                 Column {
@@ -339,7 +339,7 @@ fun ChatDrawer(
             }
         }
         if (barShown) {
-            // The bottom layer of the screen is a light gradient, and the conversation is falling down near the glass, not cut
+            // At the bottom of the screen, there is a faint gradient; the dialogue slides near the glass and gradually fades, not cut off in one stroke
             if (!searchMode) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp)
@@ -360,7 +360,7 @@ fun ChatDrawer(
             )
         }
         }
-        // Batch deleted progress / results at the bottom for seconds
+        // The progress/results of batch deletions remain at the bottom for a few seconds
         deleteBatch?.let { DeleteStatusBar(it) }
         archiveBatch?.let { ArchiveStatusBar(it) }
         if (!selecting) archiveUndo?.let { ArchiveUndoBar(it, onUndoArchive) }

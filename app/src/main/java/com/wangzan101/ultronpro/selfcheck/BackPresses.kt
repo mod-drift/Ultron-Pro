@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.selfcheck
 
 /**
- * Press return during the self-check and wait for the page to exit: when you press the input method before, Android will take it away and close the input method (or clear the words that are not on the screen first), and it will not be counted once;
- * If you press [tries] when the input method is not playing, it will be considered a failure if the next page is still there. You can press [maxPresses] at most in total, and the input method cannot be closed and it will not keep pressing.
+ * In self-check, press Back or Wait to leave the page: Press the input method button that was previously displayed; Android will first remove the input method (or clear any unreleased characters), counting as one;
+ * If the input method doesn't pop up, press [tries] and the page is still there, so it fails. You can press [maxPresses] at most; if the input method can't close, it won't keep pressing it all the time.
  */
 internal object BackPresses {
     suspend fun until(

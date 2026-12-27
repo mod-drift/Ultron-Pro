@@ -14,28 +14,28 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * `files/sandbox/` The owner of this tree: Anyone who wants to write in the tree must get permission here first. A copy in the process is given by the App and passed to the place to be written via the construction parameters.
+ * `files/sandbox/` Owner of this tree: Anyone who wants to write into the tree must first get permission here. One in the process, provided by the app, and passed to the place where the constructor is to be written.
  *
- * - [exclusive]: Change the structure of the tree, or delete the entire piece (install/unpack/change the root file system, reset, clear or delete the workspace; via `SandboxDirs.exclusiveWrite` in the App). No one else was writing when I got it.
- * - [shared]: Adding things to the existing tree (skill synchronization, running commands, web page downloads, attachment import). There can be many at the same time,
- * But mutually exclusive with [exclusive]: when the reset is halfway through, no one will create a directory in it (in this way, the final rmdir will be ENOTEMPTY).
+ * - [exclusive]: Modify the tree structure or delete entire files (install/unpack/root file system, reset, empty, or delete workspaces; App Background `SandboxDirs.exclusiveWrite`) When I got it, no one else was writing it.
+ * - [shared]: Adding items to existing trees (skill synchronization, running commands, web downloads, attachment import). There can be many at once,
+ *   But it is mutually exclusive with [exclusive]: when a reset is halfway through a deletion, no one will create a directory inside it (in that case, the final rmdir will ENOTEMPTY).
  *
- * When someone is waiting for [exclusive], the new [shared] is also queued behind it, and the reset will not be starved to death by a steady stream of commands.
- * If the same coroutine chain is already holding (any type), it will be released directly. Nested calls will not lock themselves.
+ * While someone is waiting for [exclusive], the new [shared] is also behind it, so the reset won't starve to death from the constant stream of commands.
+ * If you already have (any type) in the same coroutine chain, then take it and release directly; nested calls won't lock themselves in.
  *
- * - [lease]: Shared is used by the resident process (stdio MCP server in the sandbox). It can be taken as long as it lives, but it can be taken back:
- * [exclusive] All leases will be recovered as soon as the entrance is obtained (notify the holder to stop the process, and the license will be released on the spot), and will not be blocked by a resident process for dozens of minutes;
- * A missed lease cannot prevent reset. After changing the root file system and clearing the workspace, the process cannot run anymore. It is better to stop it than to let it continue to run in the deleted directory.
+ * - [lease]: Shared used by persistent processes (stdio MCP server in the sandbox), which can be used as long as it lives, but can be reclaimed:
+ *   [exclusive] Once you reach the entrance, all leases are reclaimed (notify the holder to stop the process, and permission is released on the spot), so you won't be blocked by a long-resident process for dozens of minutes;
+ *   Missed leases cannot prevent resets. After switching to a new file system and clearing the workspace, the process itself can't continue running. Stopping it is better to let it run clean on the deleted directory.
  */
 class SandboxTree {
-    /** You need to get it to start: [shared] is only held briefly, [exclusive] is held for the whole process, so new readers are waiting when the writer queues up. */
+    /** You can only start by getting it: [shared] only held briefly, [exclusive] held the whole time, so while the writer is queuing, new readers are also waiting. */
     private val entry = Mutex()
-    /** There is [shared] locked when in use. */
+    /** There is [shared] locked during use. */
     private val noShared = Mutex()
     private val count = Mutex()
     private var holders = 0
 
-    /** Which trees does this coroutine chain hold permissions for at this moment? */
+    /** This coroutine chain currently holds the license for which trees it is. */
     private class Held(val trees: Set<SandboxTree>) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Held>
     }
@@ -51,19 +51,19 @@ class SandboxTree {
         }
     }
 
-    /** Registered leases (including those still in queue); [exclusive] will be withdrawn one by one when holding [entry]. */
+    /** Registered leases (including those still in the queue); [exclusive] Retrieve each [entry] one by one. */
     private val leases = LinkedHashSet<Lease>()
 
     /**
-     * Long-term shared permissions are released when [Lease.close] is issued. [exclusive] Call [onRevoke] first when you want to use it (on the IO thread, you can block and wait for the process to exit)
-     * Release the permission again; after that, the holder can close as usual without error. If it is withdrawn during the queue, it will be picked up again after the [exclusive] queue. The handed-in lease has not been withdrawn when you get it.
-     * Things started by the holder after getting the lease must be verified once [Lease.revoked]: The revocation may fall exactly between getting it and starting it.
+     * Long-term shared licenses are released when [Lease.close] is held. [exclusive] When needed, first set [onRevoke] (on IO threads, you can block and wait for the process to exit)
+     * then release the permit; Afterwards, the holder closes as usual without errors. If the contract is reclaimed during the queue, you can pick it up again after the [exclusive] queue. The lease contract has never been reclaimed when you receive it.
+     * After receiving the lease, the holder must verify the items activated by themselves [Lease.revoked]: Withdrawal may fall exactly between receiving and activating.
      */
     suspend fun lease(onRevoke: () -> Unit): Lease {
         check(this !in heldTrees()) { "lease() must not be called while holding the tree" }
         while (true) {
             val lease = Lease(onRevoke)
-            // Registration before queue: the lease lined up at the entrance was received, and there was no gap that would have been cleared but not registered to block the replacement
+            // Register first, then queue: You can also receive the lease at the entrance, so you won't have to get a permit but not register, or block the gap for relocation
             synchronized(leases) { leases += lease }
             val acquired = CompletableDeferred<Boolean>()
             val holder = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
@@ -99,11 +99,11 @@ class SandboxTree {
         internal val released = CompletableDeferred<Unit>()
         private var held = false
 
-        /** Has been withdrawn by [exclusive]; after the withdrawal, the permission has been released, and the holder should not write to the tree anymore. */
+        /** Reclaimed by [exclusive]; After reclaiming the permit, the license has been released, and the holder should not write it into the tree anymore. */
         @Volatile var revoked = false
             private set
 
-        /** When the permission is obtained, return false if it has been withdrawn before. */
+        /** Return false when permission is obtained: previously revoked. */
         internal fun markHeld(): Boolean = synchronized(this) { if (revoked) { released.complete(Unit); false } else { held = true; true } }
 
         internal fun revoke() {
@@ -112,7 +112,7 @@ class SandboxTree {
                 revoked = true
                 held
             }
-            // There's nothing to stop in line: it'll be retaken after this
+            // Those still in line don't need to stop for a while: it will wait until this time to pick it up again
             if (wasHeld) runCatching { onRevoke() }
             released.complete(Unit)
         }

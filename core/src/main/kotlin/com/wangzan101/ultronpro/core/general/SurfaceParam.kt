@@ -13,8 +13,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.focus
 private const val SURFACE = "surface"
 
 /**
- * Which screen is the general tool for (confirmation, takeover, failure reporting): when this task has more than two screens, there is an additional surface parameter.
- * When not given, it is the piece of the most recent screen tool. Before calling the dispenser, press it to record which screen it is operating on, and the tool will still use that screen at the moment.
+ * This refers to the general tool for which screen (confirmation, takeover, failure report): If there are more than two screens in this task, an extra surface parameter is added.
+ * When not available, it's the most recent screen tool section. Before calling, the distributor presses it to note which screen is being operated, and the tool continues to use the current screen as usual.
  */
 internal interface SurfaceAware : AgentTool {
     override fun def(ctx: ToolContext): ToolDef {
@@ -25,7 +25,7 @@ internal interface SurfaceAware : AgentTool {
 
     override fun aimAt(o: JsonObject): String? = o.argStr(SURFACE)
 
-    /** When surface is given, check that it is a screen for this task. */
+    /** When given a surface, verify that it is a screen for this task. */
     fun checkSurface(a: Args, ctx: ToolContext) {
         val id = a.str(SURFACE) ?: return
         if (ctx.focus[id] == null) throw ArgError(SURFACE, "must be one of ${ctx.focus.surfaces.joinToString("|") { it.id }}")

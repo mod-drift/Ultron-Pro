@@ -13,18 +13,18 @@ import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.math.abs
 
-/** The original result of a process run; [timedOut] only means that the time limit on the Kotlin side has expired. */
+/** The original result of a single process run; [[timedOut] only means the time limit for the Kotlin side is up. */
 internal class ProcOutcome(val exitCode: Int, val output: ByteArray, val droppedBytes: Long, val timedOut: Boolean, val durationMs: Long)
 
-/** The command line and environment variables of the launcher + PRoot. */
+/** Pinpin: Launcher + PRoot command line and environment variables. */
 object ProcRunner {
     const val OUTPUT_LIMIT = 1 shl 20
     const val PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-    /** The current local and local area network addresses (as well as the ULTRON-PRO's own connections, see [LocalHosts]) are used. */
+    /** When using a proxy, local and LAN addresses remain connected directly as usual (identical to ULTRON-PRO's own connections, see [LocalHosts]). */
     const val NO_PROXY = LocalHosts.NO_PROXY
-    /** The format of explicitly appended environment variable names (consistent with the env target of preset). */
+    /** Explicitly appended environment variable name format (consistent with the env target of the preset). */
     private val ENV_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
-    /** The keys filled in by ULTRON-PRO itself in the basic allowlist must not be overwritten by the parsed environment. */
+    /** Keys filled in by ULTRON-PRO in the basic allowlist cannot be overridden by the parsed environment. */
     private val RESERVED_ENV = setOf(
         "PROOT_LOADER", "PROOT_TMP_DIR", "HOME", "PATH", "LANG", "TMPDIR", "TZ",
         "ULTRONPRO_BRIDGE", "ULTRONPRO_TOKEN", "ULTRONPRO_CONVERSATION", "TERM", "HISTFILE",
@@ -32,15 +32,15 @@ object ProcRunner {
         "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
     )
 
-    /** User and configuration names that can be added to the sandbox environment: the format is legal and not those filled in by ULTRON-PRO itself. */
+    /** User and configuration names that can be added to the sandbox environment: formatted legally and not filled in by ULTRON-PRO itself. */
     fun isAllowedEnvName(name: String): Boolean = ENV_NAME.matches(name) && name !in RESERVED_ENV
 
     /**
-     * [cwd]: Relative path under `/workspace`, empty string is `/workspace`; [standIns]: Stand-in file name in `files/sandbox/proc/`,
-     * Tie them up. /proc/<Name>。/dev Tie it up. [ProotDevices] Listed Devices(Not the whole thing. /dev,See the instructions there.)。
-     * When [timeoutSec] is 0, there is no time limit; when [pty] is true, a pseudo terminal is given to the command (for user terminals);
-     * [ptySizePath] is a small file (content " rows " , ultronrun read every 200 ms) that can be resized from the window.
-     * [maxFileMb] is the upper limit of a single file that the command can write (RLIMIT_FSIZE), which is consistent with the upper limit of the workspace in the settings.
+     * [cwd]: Relative paths under `/workspace`, empty string is `/workspace`; [standIns]:[`files/sandbox/proc/`
+     * Each bound to /proc/<Name>. /dev only binds devices listed in [ProotDevices] (not the entire /dev, see instructions there).
+     * [timeoutSec] is 0 and is not limited; [pty] When set to true, give the command a pseudo-terminal (for user terminals);
+     * [ptySizePath] is a small file in the running window that can be resized (the content is "column row", read by ultronrun every 200ms).
+     * [maxFileMb] is the maximum number of single files a command can write (RLIMIT_FSIZE), matching the workspace limit in the settings.
      */
     fun argv(
         dirs: SandboxDirs, workspace: File, cwd: String, timeoutSec: Int, network: Boolean, standIns: List<String>, command: List<String>,
@@ -60,7 +60,7 @@ object ProcRunner {
         addAll(devices)
         addAll(listOf("-b", "/proc", "-b", "/sys"))
         for (s in standIns) addAll(listOf("-b", "${File(dirs.procStandIns, s).path}:/proc/$s"))
-        // Home directory outside the root file system ([SandboxDirs.ensureHome]); unlaced before moving; used as used in the root file system /root
+        // Home directory outside the root file system ([SandboxDirs.ensureHome]); Before removing, don't bind it; just use /root in the root file system as usual
         if (Files.isDirectory(dirs.home.toPath(), LinkOption.NOFOLLOW_LINKS)) addAll(listOf("-b", "${dirs.home.path}:${SandboxPaths.HOME}"))
         addAll(
             listOf(
@@ -73,13 +73,13 @@ object ProcRunner {
         addAll(command)
     }
 
-    /** Clear the environment first and only give these; ULTRONPRO_BRIDGE / ULTRONPRO_TOKEN will not be given when the bridge is not open. [pty] TERM and empty history files for terminal use. */
+    /** Clear the environment first, giving only these things; No ULTRONPRO_BRIDGE / ULTRONPRO_TOKEN when the bridge is closed. [pty] TERM and empty history files for the terminal. */
     fun env(
         dirs: SandboxDirs, bridgeName: String?, token: String?, conversationId: String,
-        /** The network proxy of the container; an empty string means not using it (see NetProxyStore). The caller is not allowed to give an empty string when connected to the Internet. */
+        /** Network proxy for containers; An empty string means it is not used (see NetProxyStore). Calling parties are not allowed to provide empty strings when networked. */
         proxy: String = "",
         pty: Boolean = false,
-        /** Explicit environment parsed (stdio secret is processed here); only appended, not overwritten basic items, key/value verified. */
+        /** The explicit environment (stdio secrets enter the process here); Only append, do not overwrite base items; key/value is validated. */
         extra: Map<String, String> = emptyMap(),
     ): Map<String, String> = buildMap {
         put("PROOT_LOADER", dirs.lib("libproot_loader.so").path)
@@ -88,17 +88,17 @@ object ProcRunner {
         put("PATH", PATH)
         put("LANG", "C.UTF-8")
         put("TMPDIR", "/tmp")
-        // Read the current time zone of the mobile phone every time it is activated; the Alpine libc does not read the system time zone of Android.
+        // Each startup reads the phone's current time zone; Alpine's libc does not read Android's system time zone.
         put("TZ", timezone())
         bridgeName?.let { put("ULTRONPRO_BRIDGE", it) }
         token?.let { put("ULTRONPRO_TOKEN", it) }
         put("ULTRONPRO_CONVERSATION", conversationId)
         if (pty) {
             put("TERM", "xterm-256color")
-            // The history of the shell is managed by the App in memory; do not write the entered commands (which may have keys) into rootfs.
+            // The history of the shell is managed by the app in memory; Do not write commands you have entered (possibly with keys) into rootfs.
             put("HISTFILE", "/dev/null")
         }
-        // The proxy is only used for commands in the container: common tools recognize these variables (some only recognize uppercase letters); the local address does not go through the proxy
+        // Proxies are only used for commands inside containers: Common tools recognize these variables (some only recognize uppercase); Local addresses do not use proxies
         if (proxy.isNotBlank()) {
             for (name in listOf("http_proxy", "https_proxy", "all_proxy")) {
                 put(name, proxy)
@@ -107,7 +107,7 @@ object ProcRunner {
             put("no_proxy", NO_PROXY)
             put("NO_PROXY", NO_PROXY)
         }
-        // The parsing of the visible environment is only added to allowlist without covering any foundation; secret values are not argv and no logs are written.
+        // The parsed explicit environment is appended only on top of the allowlist and does not override any underlying items; Secret values don't enter argv, nor do I write logs.
         extra.forEach { (name, value) ->
             require(isAllowedEnvName(name)) { "Invalid environment variable name" }
             require(!value.contains('\u0000')) { "Environment values cannot contain NUL" }
@@ -116,9 +116,9 @@ object ProcRunner {
     }
 
     /**
-     * The mobile time zone is written as TZ in the sandbox. The region name (such as Asia/Shanghai) is given as it is, parsed by the tzdata that comes with the running environment, and historical offsets and daylight saving time are retained;
-     * Fixed offsets (GMT+08:00, etc.) cannot be given the same symbol as: POSIX TZ. The whole point is replaced by a name of Etc/GMT-8, such as tzdata,
-     * The rest is written in POSIX format `<+0545>-05:45`; when the time zone cannot be read, UTC is used.
+     * The phone's time zone is written as ZZ in the sandbox. Region names (such as Asia/Shanghai) are provided as-is, parsed by the runtime's built-in tzdata, preserving historical offsets and daylight saving time;
+     * Fixed offsets (like GMT+08:00) cannot be given as-is: the symbol in POSIX's TZ is the opposite of it. On the hour, replace it with a tzdata name like etc/GMT-8,
+     * The rest are written in POSIX form `<+0545>-05:45`; Use UTC when the time zone cannot be read.
      */
     internal fun timezone(zone: () -> ZoneId = ZoneId::systemDefault): String {
         val z = runCatching(zone).getOrNull() ?: return "UTC"
@@ -133,7 +133,7 @@ object ProcRunner {
         return if (s > 0) "<+$hm>-$posix" else "<-$hm>$posix"
     }
 
-    /** Read the end of the stream, and see the result in [OutputCollector]. */
+    /** Read until the stream ends, and the result is shown in [OutputCollector]. */
     internal fun collect(input: InputStream, limit: Int = OUTPUT_LIMIT): Pair<ByteArray, Long> =
         OutputCollector(limit).apply { drain(input) }.snapshot()
 }

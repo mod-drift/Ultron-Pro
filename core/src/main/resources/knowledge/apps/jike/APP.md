@@ -1,14 +1,14 @@
 ---
 name: jike
-display: Jike
+display: Immediately
 packages: ["com.ruguoapp.jike"]
-aliases: ["jike", "Jike"]
+aliases: ["Immediately", "Jike", "jike"]
 sites: []
-open: Jike
-description: Community of interest App
+open: Immediately
+description: Interest Community App
 ---
 ## What is it?
-Immediately.,Package Name `com.ruguoapp.jike`
+Immediately, the package name `com.ruguoapp.jike`.
 
-## Known phenomena
-- ,,The button on the return key won't turn off.; App
+## Known Phenomena
+- The first time you open it, a "Service Agreement and Privacy Policy" pop-up appears, with only two buttons: "Disagree and Opt Out" and "Agree," which cannot be closed by pressing the back button; You can't enter the app without clicking "Agree."

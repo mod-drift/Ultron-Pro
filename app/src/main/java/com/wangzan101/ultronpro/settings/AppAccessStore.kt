@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
-/** Application access: Which apps are disabled and which disabled apps allow you to actively share your screen; unrecorded package names are allowed by default. */
+/** App access: Which apps are disabled and which are allowed you to actively share your screen; Package names without records are allowed by default. */
 class AppAccessStore(private val file: File) : AppAccessPolicy {
     private val mutable = MutableStateFlow(load())
     val state = mutable.asStateFlow()
@@ -59,7 +59,7 @@ class AppAccessStore(private val file: File) : AppAccessPolicy {
             val o = Json.parseToJsonElement(file.readText()).jsonObject
             require(o["version"]?.jsonPrimitive?.int == 1)
             fun strings(key: String) = o.getValue(key).jsonArray.map { it.jsonPrimitive.content }.toSet()
-            // An old version of AI has been saved. It is not needed now, it is ignored while reading, and it is next saved
+            // The old version still had AI classifications, which are no longer used—ignored when read, and discarded when saved the next time
             AppAccessState(strings("blocked"), strings("shareAllowed"))
         }.getOrElse { AppAccessState(available = false) }
     }

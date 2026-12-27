@@ -21,10 +21,10 @@ interface Recorder {
 }
 
 /**
- * The service provider's route: [SpeechEvent.Level], which is recorded on time, only text [SpeechEvent.Level]; and then release [SpeechEvent.Converting], which is the only way to get rid of the technology
- * Pass the entire recording to [transcribe] (WAV in, text out, failure throws [ModelError]), giving Final or Failed (Provider).
- * Start recording when constructed; not enough [MIN_MS] to call the service provider if you do not hear it.
- * The maximum transcribing time is [timeoutMs] (default [TRANSCRIBE_TIMEOUT_MS]). When the network fails to time out, it will be Failed (Network), and the interface will not keep spinning.
+ * The service provider's method: when pressed, it records and only sends [SpeechEvent.Level]; when released, it sends [SpeechEvent.Converting],
+ * Pass the entire recording to [transcribe] (WAV in, text out, throw [ModelError]) on failure, and give Final or Failed(Provider).
+ * Recording starts when it is constructed; insufficient recording [MIN_MS] If you can't hear clearly, don't call the service provider.
+ * The maximum transcribing time is [timeoutMs] (default [TRANSCRIBE_TIMEOUT_MS]). When the network fails to time out, it will be Failed (Network) and the interface will not keep spinning.
  */
 class ProviderSpeech(
     private val recorder: Recorder,
@@ -53,7 +53,7 @@ class ProviderSpeech(
         if (released || out.finished || out.cancelled) return
         released = true
         levels?.cancel()
-        // stop will wait for read-cycle exit (short block) and drop it backstage and not hold the main thread
+        // stop will wait for the read loop to exit (briefly blocked) and put it on the background thread. Don't block the main thread.
         work = scope.launch {
             val pcm = recorder.stop()
             if (pcm.size < Wav.RATE * MIN_MS / 1000) {
@@ -62,8 +62,8 @@ class ProviderSpeech(
             }
             out.send(SpeechEvent.Converting)
             val wav = Wav.encode(pcm)
-            // Connections remain unrecovered (clients only have long reading times, no whole timeout): point varies.
-            // The error is caught in the time block, and the error is handed out
+            // The connection never returns (the client only has a long read timeout and no overall timeout): it won't wait until the point is reached.
+            // Errors are caught in the timeout block and handed over as they are (does not cross the coroutine boundary and will not be replaced by a copy)
             val result = withTimeoutOrNull(timeoutMs) {
                 try {
                     SpeechEvent.Final(transcribe(wav))
@@ -72,7 +72,7 @@ class ProviderSpeech(
                 } catch (e: ModelError) {
                     SpeechEvent.Failed(SpeechFailure.Provider(e))
                 } catch (e: VoiceModelError) {
-                    // The voice layer's own classification (this voice package is not installed, this machine is not recognized...) is submitted to the interface without "recoverable"
+                    // The voice layer's own classification (the local voice package is not installed, the local recognition failed...) is handed over to the interface as it is, and if it is not included, it will be "the reply cannot be parsed"
                     SpeechEvent.Failed(SpeechFailure.Provider(e))
                 } catch (e: Exception) {
                     SpeechEvent.Failed(SpeechFailure.Provider(ModelError.BadResponse(e.message.orEmpty(), e)))
@@ -91,7 +91,7 @@ class ProviderSpeech(
     }
 
     companion object {
-        /** Recordings shorter than this are most likely caused by accidental triggering, so just treat it as if you didn’t hear it clearly. */
+        /** Recordings shorter than this are most likely caused by accidental contact, and they are simply treated as if they were not heard clearly. */
         const val MIN_MS = 500
 
         /** The upper limit of waiting for the service provider to transcribe after releasing it; a recording of up to 60 seconds will normally be transcribed within a few seconds. */

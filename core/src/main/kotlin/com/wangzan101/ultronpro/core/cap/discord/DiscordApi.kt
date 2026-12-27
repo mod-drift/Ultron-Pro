@@ -159,9 +159,9 @@ class DiscordApi(
     }
 
     /**
-     * The messages after [afterId] in the private message [channelId] are sorted by time from oldest to newest. Rely on it to make up for missed messages while offline.
-     * When the interface has `after`, the most [limit] items immediately after it are given (the array is from new to old); when the page is full, the latest item on this page is used and then `after=` is used to turn backward.
-     * Turn to less than one page. Take it first and then hand it over to the caller from oldest to newest. Tasks are sent in the order sent by the user.
+     * Messages after [afterId] in private messages [[channelId], from oldest to newest, in order. Messages missed during offline periods rely on it to fill in.
+     * When an interface has `after`, it gives the most [limit] strings immediately following it (array from newest to oldest); When a page is full, use the latest entry on this page and then `after=` to turn backward,
+     * Scroll to less than one page. After retrieving the tasks first, they are handed over to the caller in order of old, and tasks start in the order the user sends them.
      */
     suspend fun messagesAfter(rawToken: String, channelId: String, afterId: String, limit: Int = 100): List<DiscordMessage> =
         withContext(Dispatchers.IO) {
@@ -172,7 +172,7 @@ class DiscordApi(
                 val page = channelMessages(token, channelId, "after=$cursor", limit)
                 val fresh = page.filter { snowflakeAfter(it.id, cursor) }
                 collected += fresh
-                // The cursor will go back in a strict manner. The cycle will stop
+                // If the cursor moves strictly backward on each page (only picking newer than it), the loop will definitely stop
                 val newest = fresh.maxWithOrNull(SNOWFLAKE_ORDER)?.id ?: break
                 if (page.size < limit) break
                 cursor = newest
@@ -180,7 +180,7 @@ class DiscordApi(
             collected.sortedWith(SNOWFLAKE_ORDER)
         }
 
-    /** A page of private message history, the interface is listed from newest to oldest. [query] is `after=`. */
+    /** A page of private message history, with interfaces arranged from newest to oldest. [query] is `after=`. */
     private suspend fun channelMessages(token: String, channelId: String, query: String, limit: Int): List<DiscordMessage> =
         json.decodeFromString(
             ListSerializer(DiscordMessage.serializer()),
@@ -194,7 +194,7 @@ class DiscordApi(
             ),
         )
 
-    /** Whether the snowflake number [id] is after [after]: updates with multiple digits, the same digits are in dictionary order. */
+    /** Is the snowflake number [id] after [after]: the more digit updates, the same digits are sorted by dictionary order. */
     private fun snowflakeAfter(id: String, after: String): Boolean =
         id.length > after.length || (id.length == after.length && id > after)
 
@@ -221,7 +221,7 @@ class DiscordApi(
         chunks.forEachIndexed { idx, chunk ->
             val payload = buildJsonObject {
                 put("content", chunk)
-                // Cut in several pieces, and each quotes the same message, so that the next few do not become regular news in the channel (same as the Slack message column)
+                // When splitting into several messages, each reference the same message so that the following few don't become regular messages in the channel (just like Slack's message bars).
                 if (!replyToMessageId.isNullOrBlank()) {
                     put("message_reference", buildJsonObject {
                         put("message_id", replyToMessageId)
@@ -264,7 +264,7 @@ class DiscordApi(
         bytes: ByteArray,
         fileName: String,
         caption: String = "",
-        /** Reference this message if it has a value (the same value as the literal message_reference). */
+        /** References this message when there is a value (the same value as the message_reference of the text). */
         replyToMessageId: String? = null,
     ) = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawToken)
@@ -369,10 +369,10 @@ class DiscordApi(
         const val DEFAULT_BASE_URL = "https://discord.com/api/v10"
         const val DEVELOPER_PORTAL_URL = "https://discord.com/developers/applications"
         const val MAX_MESSAGE_CHARS = 2000
-        /** Snowflake numbers are in numerical order (if there are more digits, update them in lexicographic order). */
+        /** Snowflake numbers are numerically ordered (those with more digits are updated, and the number of digits is sorted by dictionary order). */
         val SNOWFLAKE_ORDER: Comparator<DiscordMessage> = compareBy({ it.id.length }, { it.id })
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
-        private const val USER_AGENT = "DiscordBot (https://github.com/mod-drift/Ultron-Pro, 1.0)"
+        private const val USER_AGENT = "DiscordBot (https://github.com/wangzan101/ULTRON-PRO, 1.0)"
         private val TOKEN_PATTERN = Regex("^[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{4,}\\.[A-Za-z0-9_-]{20,}$")
 
         fun sanitizeToken(raw: String): String {

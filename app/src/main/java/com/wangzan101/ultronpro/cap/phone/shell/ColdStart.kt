@@ -1,8 +1,8 @@
 package com.wangzan101.ultronpro.cap.phone.shell
 
 /**
- * Whether the process can be terminated when launch_app cold=true. Ending the process will also clear the status of this App on any screen.
- * So as long as it has tasks outside the ULTRON-PRO screen (even in the background), it will not end and will start normally.
+ * launch_app Whether the process can be terminated when cold=true. Ending the process will also clear the app's status on any screen,
+ * So as long as it has a task outside the ULTRON-PRO screen (even in the background), it won't end and will start normally.
  */
 enum class ColdStart {
     RESTART, WARM, IN_USE;

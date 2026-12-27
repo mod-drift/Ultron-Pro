@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Slack Socket Mode WebSocket client: offers DM messages to the inbox before acknowledging their envelopes.
- * When Slack issues `disconnect` (refresh, warning) or the server closes the connection normally, [runSession] returns normally, and the caller then reconnects;
- * An exception is thrown only when there is a connection error. [http] Constructed by the caller: No read timeout and ping enabled for long connections.
+ * When Slack issues `disconnect` (refresh, warning) or the server normally closes the connection, [runSession] returns normally, and the caller reconnects;
+ * Exceptions are thrown only when connection errors occur. [http] Constructed by the caller: long connections do not have read timeout or ping enabled.
  */
 class SlackSocket(
     private val http: OkHttpClient,
@@ -34,10 +34,10 @@ class SlackSocket(
         data class Message(val message: SlackMessage) : Event
     }
 
-    /** [onEvent] Write down the received message before returning; time-consuming processing is scheduled separately by the caller to avoid delayed confirmation. No confirmation is given when an error is thrown, and Slack will try again. */
+    /** [onEvent] Record the received message first, then return; Time-consuming processing is handled by the caller to avoid delays in confirmation. If the error is thrown, it is not confirmed and Slack retries it. */
     suspend fun runSession(
         socketUrl: String,
-        /** Also collect @robot events (app_mention) in the channel; only private messages will be collected when the group chat switch is turned off. */
+        /** Also includes @Robots events (app_mention) in the channel; When the group chat switch is off, only private messages are accepted. */
         includeMentions: Boolean = false,
         onEvent: suspend (Event) -> Unit,
     ) = withContext(Dispatchers.IO) {
@@ -107,8 +107,8 @@ class SlackSocket(
     }
 
     /**
-     * Messages in private messages (message.im), and [includeMentions] messages from @bots in the channel (app_mention).
-     * There are no ordinary message events in the channel (which will come when the user subscribes to message.channels): @ The one you arrived at has already been sent as app_mention.
+     * Messages in private messages (message.im), and messages from @Robots in channels when [includeMentions] (app_mention).
+     * Normal message events in channels (which will appear when users subscribe to message.channels) should not be allowed: the @ message has already been app_mention.
      */
     private fun messageOf(envelope: JsonObject, includeMentions: Boolean): SlackMessage? {
         val payload = envelope["payload"] as? JsonObject ?: return null

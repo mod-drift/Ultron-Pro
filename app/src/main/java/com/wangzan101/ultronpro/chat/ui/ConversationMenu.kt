@@ -56,13 +56,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Where to place the long-press menu: the top edge of the raised row (maybe moved over to drop the menu), the top edge of the menu, and whether the menu is on that row. */
+/** Long press where the menu is placed: the top edge of the row you lift (possibly moved to lower the menu), the top edge of the menu, and whether the menu is on which line. */
 internal data class MenuPlacement(val rowTop: Float, val menuTop: Float, val above: Boolean)
 
 /**
- * Long press the menu location. [top] and [bottom] are the upper and lower sides where things can be placed (removing the status bar, navigation bar, and keyboard).
- * Move that line into this range first; if the menu can fit at the bottom, place it below; otherwise, if it can fit on the top, place it on the top; when both sides cannot fit (the keyboard takes up more than half of the screen), move that line up.
- * The menu is connected below it. If it is not enough, let that line push to the top.
+ * Long press the menu location. [top], [[bottom] are the top and bottom edges where you can place items (remove the status bar, navigation bar, and keyboard).
+ * That line moves into this range first; If the menu can fit at the bottom, put it at the bottom; otherwise, if it can fit on top, put it on top; When neither side fits (the keyboard takes up most of the screen), move that line upward,
+ * The menu is placed below it, and if that's not enough, just push that line to the top.
  */
 internal fun placeMenu(rowTop: Float, rowHeight: Float, menuHeight: Float, gap: Float, top: Float, bottom: Float): MenuPlacement {
     val row = rowTop.coerceIn(top, max(top, bottom - rowHeight))
@@ -73,9 +73,9 @@ internal fun placeMenu(rowTop: Float, rowHeight: Float, menuHeight: Float, gap: 
 }
 
 /**
- * The menu after long-pressing a conversation in the sidebar (see [LongPressMenu]): that line is raised into a white card, and the menu is pin/unpin,
- * Archive/unarchive, rename, delete red letters. Archived conversations are not in the main list and are not pinned to the top to talk about; drafts that have not been saved and those that are currently running tasks cannot be archived.
- * [bounds] is the position and size of that line in the window.
+ * In the sidebar, long-press a dialogue menu (see [LongPressMenu]): that line will be raised to a white card, and the menu will be pinned / unpinned from the top.
+ * Archive / Unarchive, Rename, Red Text Deletion. Archived conversations are not in the main list and have no pinned conversations; Drafts that haven't been saved yet and those currently running quests cannot be archived.
+ * [bounds] is the position and size of that row in the window.
  */
 @Composable
 internal fun ConversationMenu(
@@ -112,7 +112,7 @@ internal fun ConversationMenu(
     ) { LiftedRow(item) }
 }
 
-/** Long press the menu behind the sidebar project group header: new dialogue in the project, rename, environment variables, open terminal, delete project. */
+/** Long-press the menu after the sidebar item grouping header: New dialog in project, rename, environment variables, open terminal, delete project. */
 @Composable
 internal fun ProjectMenu(
     project: Project,
@@ -152,15 +152,15 @@ internal fun ProjectMenu(
     }
 }
 
-/** Long press an item in the menu: text, icon on the right, test label, color (null is the text color). */
+/** Long press an item in the menu: text, icon on the right, test label, color (null is the body color). */
 internal class MenuEntry(val text: String, val icon: ImageVector, val tag: String, val color: Color? = null, val onClick: () -> Unit)
 
 /**
- * The menu that pops up after long-pressing something (shared by conversations in the sidebar and messages on the conversation page): the entire screen behind becomes dark (it is still blurry starting from Android 12, and the content behind is added from the outside, see [MenuBlur]),
- * That way things are "lifting" ([lifted], drawing themselves into white cards, and slightly zooming in) and a narrower white card below (which cannot be put above) is a [entries], text on the left, icon on the right.
- * Click outside and press return to close. [progress] is the progress that appears (0 to 1). Pressing the button outside to turn off the animation determines whether to move past or go directly to the position;
- * Only read when drawing and placing, not reorganized during animation. [bounds] is the position and size of that thing in the window: the lifted one is as wide as it, and the height is the same as its own content.
- * The top half screen (long answers are only up to the beginning, and are cut by [lifted] itself). The [alignEnd] time menu is aligned to its right (the user's own words are right).
+ * After long-pressing something, the menu pops up in place (shared dialogues in the sidebar and messages on the chat page): the entire screen darkens later (from Android 12 onwards it remains blurry, with external content added to the content, see [MenuBlur]),
+ * That thing is "lifted" on the spot ([lifted], painted as a white card, slightly enlarged), and below (or on top, if it can't fit), a narrower white card is listed [entries], text on the left, icons on the right.
+ * Tap Outside or press Back to collapse. [progress] indicates the progress (from 0 to 1), and the animation on the outside is controlled by the 'Level' animation to decide whether to move forward or just arrive directly;
+ * It only reads during drawing and placement, and does not reorganize during animation. [bounds] is the position and size of such things in the window: the raised one is as wide as it is and the height matches its content,
+ * Maximum half-screen (long answers only raise the opening part, which [lifted] cuts it off). [alignEnd] The menu is aligned to its right (if the user is on the right),
  */
 @Composable
 internal fun LongPressMenu(
@@ -177,7 +177,7 @@ internal fun LongPressMenu(
     val insets = WindowInsets.safeDrawing
     val view = LocalView.current
     val close = stringResource(R.string.collapse)
-    // It's a bit dark when it's fuzzy, but it's darker when it's darker
+    // If blurred, the back is already blurred; a bit darker is enough; If blurring is not possible, just dim the back and press down
     val dim = c.floatShadow.copy(alpha = if (GlassBlurSupported) 0.16f else 0.32f)
     BackHandler(onBack = onDismiss)
     Layout(
@@ -207,7 +207,7 @@ internal fun LongPressMenu(
         val menuW = min(MenuWidth.roundToPx(), w).coerceAtLeast(0)
         val menu = measurables[1].measure(Constraints(minWidth = menuW, maxWidth = menuW, maxHeight = h))
         layout(w, h) {
-            // The position of that line is the window coordinates; this layer does not necessarily start at the top left corner of the window (when it is not laid under the system bar)
+            // The position of that row is the window coordinate; This layer does not necessarily start from the top left corner of the window (if it does not extend under the system bar).
             val origin = coordinates?.positionInWindow() ?: Offset.Zero
             val top = max(0f, insets.getTop(this@Layout) - origin.y)
             val bottom = min(h.toFloat(), view.rootView.height - insets.getBottom(this@Layout) - origin.y)
@@ -229,7 +229,7 @@ internal fun LongPressMenu(
     }
 }
 
-/** The raised row: the same content as the row in the side column, replaced with a white background, rounded corners, and shadow. */
+/** The raised row: the same content as the one in the sidebar, replaced with white background with rounded corners and shadows. */
 @Composable
 private fun LiftedRow(item: DrawerConversation) {
     val c = UltronProTheme.colors
@@ -274,7 +274,7 @@ private fun MenuDivider(color: Color) {
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(color))
 }
 
-/** How much the content behind the menu will be blurred when the menu appears (from Android 12). */
+/** How much the content behind the menu appears is blurry (from Android 12 onwards). */
 internal val MenuBlur = 14.dp
 private val MenuWidth = 220.dp
 private val MenuGap = 8.dp

@@ -5,9 +5,9 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * Write a self-check into a plain text report: headers are the version and the device fact, and each of the following lines, "No. Name: Conclusion - Facts", English keys, anyone can understand.
- * Only write [DeviceFacts] and [CheckResult.detail] of each item, do not write the account number, App list, user content, and serial number;
- * The last paragraph was given to LD0KL, and each fact was first pressed into a line and short.
+ * Write a self-check report in plain text: the header shows version and device facts, and below each item is a line "Number Name: Conclusion — Facts," with English keys that anyone can understand.
+ * Only write [[DeviceFacts] and the [CheckResult.detail] of each item, without the account, app list, user content, or serial number;
+ * Finally, the entire paragraph is handed over to [sanitize] (in the app, it's the 'copy diagnostic information' set of desensitization). Each fact, first pressed into a single line and truncated.
  */
 object SelfCheckReport {
     const val HEADER = "ULTRON-PRO self-check"
@@ -30,7 +30,7 @@ object SelfCheckReport {
         for (r in state.results) appendLine(line(r))
     }.trimEnd() + "\n")
 
-    /** One item per line: `8 stays alive: FAIL — frames stopped after 6 s`. */
+    /** One item, one line: `8 stays alive: FAIL — frames stopped after 6 s`. */
     fun line(r: CheckResult): String {
         val detail = oneLine(r.detail)
         return "${r.check.number} ${r.check.key}: ${label(r.status)}" + if (detail.isEmpty()) "" else " — $detail"
@@ -55,19 +55,19 @@ object SelfCheckReport {
 
     private fun oneLine(s: String): String {
         val flat = s.replace(Regex("\\s+"), " ").trim()
-        return if (flat.length <= MAX_DETAIL) flat else flat.takeWhole(MAX_DETAIL - 1) + "…"
+        return if (flat.length <= MAX_DETAIL) flat else flat.takeWhole(MAX_DETAIL - 1) + "\u2026"
     }
 
     private fun gb(bytes: Long): String =
         if (bytes <= 0) "unknown" else String.format(Locale.ROOT, "%.1f GB", bytes / (1024.0 * 1024 * 1024))
 
-    /** Title of feedback issue:`[Compatibility] Android <Version> <Model>`,The model is the one from the system.(No additional business name added)。 */
+    /** Title of the feedback issue: '[Compatibility] Android <Version> <Model>', the model number is the one provided by the system (no additional manufacturer name). */
     fun issueTitle(f: DeviceFacts?): String =
         if (f == null) "[Compatibility]" else "[Compatibility] Android ${f.androidRelease} ${f.model.trim()}".trim()
 
     /**
-     * Create a new question address: Select the device feedback template and prefill only the title. The report is too long and will not be put into the address (the address has an upper limit on length) and will be pasted by the user.
-     * [newIssue] is the new issue address of the warehouse.
+     * New issue address: Select the device feedback template and pre-fill only the title. If the report is too long, it will not be placed in the address (addresses have a length limit); users can paste them.
+     * [newIssue] is the address of the new issue in the repository.
      */
     fun issueUrl(newIssue: String, f: DeviceFacts?): String =
         "$newIssue?template=$ISSUE_TEMPLATE&title=${encode(issueTitle(f))}"

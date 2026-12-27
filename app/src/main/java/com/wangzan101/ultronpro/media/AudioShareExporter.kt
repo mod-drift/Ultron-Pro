@@ -13,8 +13,8 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
 /**
- * Copy audio from the workspace to Download before sharing/UltronPro/share」:MediaStore It's... content URI It's possible to be made by the other side. App Read,
- * No FileProvider or storage permissions required. The copied copy is an independent copy, and the other party can still read it after the task is completed and the workspace is cleared.
+ * Before sharing, copy the audio from the workspace to "Download/ULTRON-PRO/share": MediaStore's content URI can be read by the other app,
+ * No FileProvider or storage permissions are required. The copied copy is an independent copy, which can still be read by the other party after the task ends or the workspace is cleared.
  */
 class AudioShareExporter(private val context: Context) {
     suspend fun save(bytes: ByteArray, mime: String, name: String): ShareableFile = withContext(Dispatchers.IO) {
@@ -48,7 +48,7 @@ class AudioShareExporter(private val context: Context) {
         ShareableFile(uri, mime)
     }
 
-    /** Delete the unfinished shared copy left by the last process; called at startup. */
+    /** Delete the shared copy left by the previous process and unfinished copy; Called at startup. */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

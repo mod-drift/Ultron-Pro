@@ -27,9 +27,9 @@ internal suspend fun readAloud(
 }
 
 /**
- * Migrated reading entrance: the model is parsed from the directory and created through the same controller/registry, and the timbre and speaking speed are left in [settings].
- * No word limit: The entire answer is divided into sentences and read one paragraph at a time. When the model can be streamed and the speaking speed is 1.0, it can be synthesized and read at the same time. When it cannot be streamed, the player will return to the entire synthesis.
- * Silently skip when no model is selected, the main switch is turned off or the text is empty; parsing failure is thrown to the caller for display.
+ * Migration reading entry: The model is parsed from the directory and created through the same controller/registry, with tone and speech speed retained at [settings].
+ * No word limit: The entire answer is divided into sentence paragraphs and read through each paragraph. When the model can stream and the speech rate is 1.0, compose and read simultaneously; if not, the player reverts to the entire segment.
+ * Silently skip when no model is selected, the master switch is off, or the text is empty; Parsing failure thrown to the caller for display.
  */
 internal suspend fun readAloudMigrated(
     text: String,
@@ -48,12 +48,12 @@ internal suspend fun readAloudMigrated(
     play(model, speechRequests(text, state.voice, state.speed), streamable(state.speed))
 }
 
-/** Streaming is only used at original speed (the interface for reading while compositing does not have speech speed); whether the model itself can be streamed is judged by the player. */
+/** Flow is only used at the original speed (interfaces that synthesize and read simultaneously do not have speech speed); Whether the model itself can be streamed is determined by the player. */
 internal fun streamable(speed: Float): Boolean = speed == 1f
 
 /**
- * Each paragraph is within the length of a single request from the service provider, so you can read the answer no matter how long it is; the first paragraph is short and you can speak quickly.
- * All models are segmented: models that cannot be streamed will be synthesized by the player into the next segment when playing this segment.
+ * Each paragraph is within the length of a single request by the service provider, so the answer can be read regardless of length; The first paragraph is short and starts quickly.
+ * All models are segmented: models that cannot be streamed are synthesized by the player when playing one segment first.
  */
 private fun speechRequests(text: String, voice: String, speed: Float): List<TtsRequest> =
     splitForSpeech(text).map { segment -> TtsRequest(segment, voice.ifBlank { null }, speed, "wav") }

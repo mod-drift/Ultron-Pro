@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * A "remarkable reminder": the image of the record and the reason for the model when it was determined to be [TriageDecision.Surface]. The text is from the circular (and model) and is shown only in the normal text.
- * [seen] means that the user has clicked on the reminder and it has been written into the reminder dialogue.
+ * A "noteworthy reminder": the appearance of the record when determined as [TriageDecision.Surface] and the reason the model wrote. All text comes from notifications (and models) and is only displayed as regular text.
+ * [seen] is when the user has clicked on the reminder, and it has already been written into the reminder conversation.
  */
 data class NoticeHint(
     val key: String,
@@ -18,26 +18,26 @@ data class NoticeHint(
     val seen: Boolean = false,
 )
 
-/** User response to alarms is based on App (in memory only, temporarily only, without prejudice to any behaviour). */
+/** User responses to alerts are counted by app (only in memory, temporarily displayed, without affecting any behavior). */
 data class HintFeedback(
-    /** The reminder was still clicked (seen). */
+    /** Notification was still on (I saw it). */
     val seen: Int = 0,
-    /** Before clicking on the reminder, the user clicked on or crossed out the notification in the notification bar. */
+    /** Before even opening the notification, the user clicks or crosses out the notification in the notification bar. */
     val dismissedUnseen: Int = 0,
 )
 
 /**
- * The ones that are "recognisable, unreadable": pure logic, only in memory, without touching anything other than a notice.
+ * The "worth reminding, haven't seen yet" points: pure logic, only in memory, not touching anything other than notifications.
  *
- * [sync] is used to feed the records and judgment results of the inbox (only those that are judged to be worthy of reminder when the time is matched); [list] is the reminders that are still in the inbox (new ones first, up to [limit] items),
- * [unseen] is the number of items that have not been seen yet (the number on the capsule).
- * - Click on the reminder ([markSeen]): The items written into the reminder dialogue are recorded as seen, and the number of items is reset to zero; they remain in the [list] (used for counting on the active ability page).
- * - The record disappears from the inbox (the user clicks on or crosses out the notification, the App is no longer checked, and the function is turned off), and its reminder disappears; the user clicks on or crosses out the notification first and makes a note of [dismissed].
- * - Judgment is turned off (triageOn of [sync] is false): the list is cleared; the records of which ones have been seen are kept, and the ones that have been seen will no longer pop up when opened again.
- * - The feedback count ([State.feedback]) follows the process, and it is not clear whether the function is turned off (only two numbers are displayed on the active ability page for the time being).
- * - The same key is judged as worthy of reminder again: after viewing it, only the time when the notification is issued is newer than the time it was viewed before it is considered new.
- * - The notification has been updated and the new one has not yet been judged (or failed): keep the original one; remove it if it is not worth reminding after the judgment.
- * - When the [limit] number is exceeded, the oldest notification will be squeezed out, not counted, and will not appear again (unless that notification is updated and is deemed worthy of reminder).
+ * Feed the inbox records and judgment results from [sync] (only those with the sending time matching or deemed worthy of reminder count); [[list] are reminders still in the inbox (new ones first, up to [[limit]),
+ * [unseen] is the number of strips (on the capsule) that have not yet been seen.
+ * - Open Reminder ([markSeen]): The messages written in the reminder dialogue are marked as 'viewed', and the number of messages reset to zero; They remain in [list] (for counting on the active abilities page).
+ * - Records disappear from the inbox (users open or uncheck notifications, apps no longer checked, feature disabled), and its notifications disappear; Record any clicks or crossed-out by the user before [dismissed].
+ * - Decision to turn off (triageOn for [sync] is false): list cleared; Records of which posts you saw are kept, and when you open them again, those you saw won't show up.
+ * - Feedback count ([State.feedback]) follows the process, and even when the function is closed, it's still unclear (for now, only two numbers are displayed on the active ability page).
+ * - The same key is again judged as worth reminding: after viewing, only the notification issuance time is newer than the time it was viewed.
+ * - Notification updated, new ones not yet judged (or failed): keep the original one for now; After judging, remove what isn't worth reminding.
+ * - When exceeding [limit] entries, the oldest ones are squeezed out, not counted, and no longer appear again (unless that notification is updated again and deemed worthy of reminder).
  */
 class NoticeHints(private val limit: Int = LIMIT) {
     data class State(val list: List<NoticeHint> = emptyList(), val feedback: Map<String, HintFeedback> = emptyMap()) {
@@ -47,13 +47,13 @@ class NoticeHints(private val limit: Int = LIMIT) {
     }
 
     private val items = HashMap<String, NoticeHint>()
-    /** The time each key was sent: the same key that is not newer than it will no longer be counted as a new reminder. */
+    /** The time each key has viewed issuance is: no newer key, the same key no longer counts as a new notification. */
     private val acked = HashMap<String, Long>()
     private val feedback = HashMap<String, HintFeedback>()
     private val mutable = MutableStateFlow(State())
     val state: StateFlow<State> = mutable.asStateFlow()
 
-    /** The inbox and judgment results have changed: [marks] Press the notification button, and the sending time and the record will count. */
+    /** Inbox and judgment result have changed: [marks] Press the notification button; the sending time and record match to count. */
     @Synchronized fun sync(records: List<NoticeRecord>, marks: Map<String, TriageMark>, triageOn: Boolean) {
         val byKey = records.associateBy { it.key }
         items.keys.retainAll(byKey.keys)
@@ -67,7 +67,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
             val mark = marks[r.key]?.takeIf { it.postedAtMs == r.postedAtMs }
             val verdict = (mark as? TriageMark.Done)?.verdict
             val old = items[r.key]
-            if (verdict == null) continue // Not yet or failed: the original one (if any) is retained
+            if (verdict == null) continue // Not yet judged or failed: The original (if any) is reserved for now
             if (verdict.decision != TriageDecision.Surface) {
                 items.remove(r.key)
                 continue
@@ -80,7 +80,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
         publish()
     }
 
-    /** The user clicks or cuts this notice in the notice box (the inbox is then removed): the note that has not been read "disposed without looking" is not yet taken care of. */
+    /** If the user clicks or crosses off this notification in the notification bar (then remove it from the inbox), they will mark it as "Handled without seeing it." */
     @Synchronized fun dismissed(key: String) {
         val h = items.remove(key) ?: return
         if (!h.seen) bump(h.packageName) { it.copy(dismissedUnseen = it.dismissedUnseen + 1) }
@@ -88,7 +88,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
         publish()
     }
 
-    /** This notice should not have been received (recognised as a re-issued state, see [LiveUpdates]): Take it off. It's not handled by the user, but by "do it without looking." */
+    /** This notice should not have been received (recognized as a repeatedly resent status display, see [LiveUpdates]): Remind to remove it. If it wasn't handled by the user, don't record 'it was handled without reading.' */
     @Synchronized fun withdraw(key: String) {
         if (items.remove(key) == null) return
         acked.remove(key)
@@ -96,8 +96,8 @@ class NoticeHints(private val limit: Int = LIMIT) {
     }
 
     /**
-     * The user clicked on the reminder, and [shown] these items have been written into the reminder dialogue: recorded as seen. Only the recognition key and the issuing time match——
-     * During the writing process, the same notification was updated and new reminders came. Those that have not been shown to the user are still not seen.
+     * The user clicked on the reminder, and [shown] These messages were already written into the reminder conversation: marked as viewed. Only the key and the release time match—
+     * During the writing process, the same notification was updated again, and new reminders appeared. Those that hadn't been shown to the user yet still counted as unread.
      */
     @Synchronized fun markSeen(shown: List<NoticeHint>) {
         var changed = false
@@ -112,7 +112,7 @@ class NoticeHints(private val limit: Int = LIMIT) {
         if (changed) publish()
     }
 
-    /** Only the latest [limit] items (according to the time of issue) are retained; the ones that are squeezed out are regarded as expired and recorded as processed (no longer appear, unless the notification is updated again). */
+    /** Keep only the latest [limit] entries (by date of issue); Items squeezed out are considered expired and marked as handled (no longer appearing unless the notification is updated again). */
     private fun trim() {
         if (items.size <= limit) return
         items.values.sortedByDescending { it.postedAtMs }.drop(limit).forEach {

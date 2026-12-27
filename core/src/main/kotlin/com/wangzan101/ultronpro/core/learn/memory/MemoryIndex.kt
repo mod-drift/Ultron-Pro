@@ -5,12 +5,12 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /**
- * Native lexical word segmentation: Chinese characters are taken from two adjacent characters (single characters are retained when a single Chinese character is formed into a word), other characters (Latin, Cyrillic, Arabic, Korean,
- * Text with combined additional symbols, etc.) and numbers are word-wise, lowercase. Chinese characters do not branch into words, and they will not be merged into adjacent words when mixed.
- * [withUnigrams] also gives each Chinese word (for query, so that a word searcher like Spicy can be right on).
+ * Lexical and phonetic words in this machine: Chinese characters are taken from adjacent two characters (individual characters are retained when forming a single character), and other characters (Latin, Cyrillic, Arabic, Korean,
+ * Text with compound diacritics, etc.) and numbers by word and lowercase. Chinese characters do not follow word branches, and when mixed, they are not merged into adjacent words.
+ * [withUnigrams] Additionally, provide the word for each Chinese character (for query purposes, so that word search terms like "Spicy" can match).
  */
 object Tokenize {
-    // The Han characters are from the top han Branch processing;It's off here. Han,"Put it on."DiDi"The whole row of taxis is used as a word."
+    // Chinese characters are handled by the han branch above; Han is excluded here to avoid the whole paragraph being treated as a single word for a mixed lineup like "taking a taxi with DiDi."
     private val WORD = Regex("[\\p{L}\\p{M}\\p{N}&&[^\\p{IsHan}]]+")
 
     fun terms(text: String, withUnigrams: Boolean = false): List<String> {
@@ -44,33 +44,33 @@ object Tokenize {
 }
 
 /**
- * Content + keywords are built in inversion, and BM25 is scored (k1=1.2, b=0.75; the search term tf counts twice).
- * When the number of memorized items is small, IDF will be smoothed by at least [MIN_CORPUS] items, otherwise nothing will pass the threshold when there are only one or two memorized items.
- * [search] Only return "related" entries:The search word is right.,Or at least two different search words.(Two words./Words)Hit.,
- * Or the only hit word is only this one and is its search word.
- * Single words only participate in scoring and do not count in these three judgments.
- * [lookup] is the user's active search: the search word is counted in the content or search word, and the same word is listed in several articles.
+ * content + keywords to create inverted order, BM25 scoring (k1=1.2, b=0.75; The search term TF is twice as much).
+ * When the number of memory entries is low, the IDF smooths by at least [MIN_CORPUS] entries; otherwise, after one or two entries, nothing will pass the threshold.
+ * [search] Only returns "related" entries: the search term matches, or at least two different query terms (two characters/words) are correct,
+ * Or the only word that can be hit is this one that exists and is its search term.
+ * Individual characters only participate in scoring and do not count toward these three judgments.
+ * [lookup] is a user-active search: content or search terms containing the query term count, and the same term is listed across multiple entries as usual.
  */
 class MemoryIndex(private val items: List<MemoryItem>) {
     private val docs: List<Map<String, Int>> = items.map { item ->
         val counts = HashMap<String, Int>()
         Tokenize.terms(item.content).forEach { counts.merge(it, 1, Int::plus) }
-        // Word search words ( "spicy") are themselves cut into words; multiple search words are not removed from words, so that the word noise is over two words
+        // The single-character search term ("Spicy") is itself cut into single words; Multi-character search terms are not split into single characters, so that single-character noise can overwhelm two-character hits
         item.keywords.flatMap { Tokenize.terms(it) }.forEach { counts.merge(it, KEYWORD_TF, Int::plus) }
         counts
     }
     private val lengths = docs.map { d -> d.values.sum() }
     private val keywordTerms: List<Set<String>> = items.map { it.keywords.flatMap { k -> Tokenize.terms(k.lowercase(Locale.ROOT)) }.toSet() }
 
-    /** Sort by score from high to low. */
+    /** Ranked from highest to lowest. */
     fun search(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> =
         rank(query, limit, includePending, literal = false)
 
     /**
-     * Users search for the page (sets the search box, search the one that you want to delete by user): On a [search] basis, they can find a new article
-     * Contents or search terms that contain the query term are also returned - the same term appears in several articles, or this article does not list it as a search term, it does not matter.
-     * The query is divided into words by blanks, and each word must match the previous one in the content or a certain search term.
-     * The order is from high to low; words that do not match the words and are only included in the text (such as changes in English word forms) have a score of 0 and are ranked at the bottom.
+     * User actively searches (setting the page's search box, searching according to the user's description for the item to be changed or deleted): based on [search]],
+     * Returns also if the content or search terms contain the query term—if the same term appears in several entries or one entry is not listed as a search term, it does not matter.
+     * Queries are segmented by space, and each word must be matched to a location in the content or a specific search term.
+     * Ranked by score from highest to lowest; Words that do not match or are contained in the text (such as English word inflections) score 0 and are listed at the bottom.
      */
     fun lookup(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> =
         rank(query, limit, includePending, literal = true)
@@ -98,10 +98,10 @@ class MemoryIndex(private val items: List<MemoryItem>) {
                 val kt = Tokenize.terms(k)
                 q.contains(k) || (kt.isNotEmpty() && kt.all { it in termSet })
             }
-            // One word: it's only one word, and it's the search word for this
+            // Only collide with one word: This term must exist only once, and it should be a search term for that entry (common words like "afterward" do not count).
             val relevant = keywordHit || multi.size >= 2 ||
                 (multi.size == 1 && df.getValue(multi.single()) == 1 && multi.single() in keywordTerms[i])
-            // When actively searching, the content or search terms containing the search terms are also listed, regardless of whether the word is rare or not, and whether it is a search term or not.
+            // When actively searching, the content or search terms containing the search term are also listed, regardless of whether the term is rare or not
             val contains = words.isNotEmpty() && words.all { w ->
                 item.content.contains(w, ignoreCase = true) || item.keywords.any { it.contains(w, ignoreCase = true) }
             }
@@ -120,12 +120,12 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         const val B = 0.75
         const val KEYWORD_TF = 2
         const val MIN_CORPUS = 50
-        // Query by blank word: full-angle spaces for Chinese input method and pasted NBSP are also separated
+        // Query segmentation by space: full-width spaces and pasted NBSP in Chinese input methods are also considered separators
         val SPACE = Regex("[\\s\\u3000\\u00A0]+")
-        // It only works on query words: words that are spoken in two words, almost every word, cannot be counted as relevant by themselves
+        // Only used for search words: the combination of two words in spoken function words is present in almost every sentence, so they cannot be considered relevant
         val STOP_TERMS = setOf(
-            "Help me", "Give it to me", "One second", "Mine", "Don't", "This", "That", "Yeah", "One", "User",
-            "Today", "This time", "Now", "What?", "What?", "We..", "Some", "Look at that",
+            "\u5e2e\u6211", "\u7ed9\u6211", "\u4e00\u4e0b", "\u6211\u7684", "\u4e0d\u8981", "\u8fd9\u4e2a", "\u90a3\u4e2a", "\u53ef\u4ee5", "\u4e00\u4e2a", "\u7528\u6237",
+            "\u4eca\u5929", "\u8fd9\u6b21", "\u73b0\u5728", "\u4ec0\u4e48", "\u600e\u4e48", "\u6211\u4eec", "\u4e00\u4e9b", "\u770b\u770b",
         )
     }
 }

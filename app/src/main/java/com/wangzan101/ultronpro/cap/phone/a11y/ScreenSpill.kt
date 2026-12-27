@@ -30,62 +30,62 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * App is being taken up on the user screen: the task of following the main screen before and after the action, moving App back to the screen on the main screen, and then moving it back to the screen on the main screen
- * Or wait for the user to finish selecting/handling it on the home screen. The fields and methods of the shared [AndroidScreen] are accessed via the [screen] backreference.
+ * Comprehensive handling of "Apps opened on the user's home screen": tracking tasks that pop up on the main screen before and after the action, moving apps opened on the main screen back to the ULTRON-PRO screen,
+ * Or wait for users to finish selecting or manually handling on the home screen. Fields and methods sharing [AndroidScreen] are accessed by reference after [[screen].
  */
 internal class ScreenSpill(private val screen: AndroidScreen) {
 
-    /** Tracking of an action: [since] the starting time, [topBefore] the top task on the main screen at that time, [agentTopBefore] the top task on the ULTRON-PRO screen at that time,
-     * [userActiveBefore] The user has just moved their hands on the home screen before the action starts. */
+    /** Tracking of a single action: [since] At the moment it starts, [topBefore] the task at the top of the main screen, [agentTopBefore] the task at the top of the ULTRON-PRO screen,
+     * [userActiveBefore] The user has just made a move on the home screen before the action begins. */
     internal class Watch(val since: Long, val topBefore: Int, val agentTopBefore: Int, val userActiveBefore: Boolean)
 
-    /** The moved apps and the options recognized (when the system asks which one to open). */
+    /** Apps restored and options recognized (when the system asks which one to open). */
     internal class Spill(val opened: OpenedElsewhere, val chooser: LaunchChoice?)
 
-    /** Tracking of the latest action; cleared after [AndroidScreen.SPILL_WINDOW_MS]. */
+    /** Tracking the most recent move; Cleared [AndroidScreen.SPILL_WINDOW_MS] after passing. */
     @Volatile internal var watch: Watch? = null
 
-    /** The time at which the records that have been judged are reached: the same item will not be judged twice. */
+    /** Record the record of a sentence to a certain point: the same count is not judged twice. */
     @Volatile internal var consumed = 0L
 
-    /** Removes the task from the user screen on the ULTRON-PRO screen and opens it from inside: they are not cut off when they are on target at the top. */
+    /** Tasks moved back from the user's home screen back to the ULTRON-PRO screen, and those opened from inside: those at the top count as the target app's opening, not as being cut off. */
     internal val adopted: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     internal val _userPick = MutableStateFlow<AndroidScreen.UserPick?>(null)
-    /** Waiting for the user to make a selection on the home screen; the task is stopped accordingly, and the user is asked to make a selection on the capsule. */
+    /** Waiting for users to select on the home screen; The task stops accordingly, and the user is asked to select a capsule. */
     internal val userPick: StateFlow<AndroidScreen.UserPick?> = _userPick.asStateFlow()
 
-    /** Wait for the user to complete the tasks and tell the model, and the next time the user reads the screen or performs an action, it will be reported. */
+    /** After the user finishes their tasks, they need to inform the model and report it to the next screen reading or action. */
     @Volatile internal var pendingReport: Spill? = null
 
-    /** The time and package when the user clicks something on the home screen (only recorded in the short period before and after the action). */
+    /** The moment the user clicks on the home screen and the package (only recorded in the short segment before and after the action). */
     internal val userTaps = java.util.concurrent.ConcurrentLinkedDeque<MainScreenSpill.Tap>()
 
-    /** The home screen interaction count when the last action started; the count changed between the two actions, indicating that the user has touched the home screen (click before the action, the time point cannot be obtained). */
+    /** Count the interaction on the home screen at the start of the last action; If the count changes between two actions, it means the user has used their hands on the home screen (taps before the action cannot be obtained at the time point). */
     @Volatile internal var lastInteractions = -1L
     internal val spillScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile internal var tapWatch: Job? = null
     @Volatile internal var tapWatchUntil = 0L
 
-    /** Navigation evidence for the user to return to the home screen desktop; the desktop app is parsed according to HOME and is not hardcoded. */
+    /** Navigation evidence of users returning to the home screen desktop; Desktop apps parse by pressing HOME, so they don't get locked down. */
     internal val homeApps: Set<String> by lazy {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         runCatching { screen.a11y.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()).toSet()
     }
 
-    /** Not counting those opened on the home screen: ULTRON-PRO itself and desktop App. */
+    /** Not counting the main screen itself, the ULTRON-PRO itself, and the desktop app. */
     internal val notSpills: Set<String> by lazy { homeApps + screen.a11y.packageName }
 
-    /** The user opens the system entrance of the App: desktop, system interface (notification bar, recent tasks). */
+    /** Users open the app's system entry points themselves: desktop, system interface (notification bar, recent tasks). */
     internal val launchSurfaces: Set<String> by lazy { homeApps + SystemPackages.SYSTEM_UI }
 
-    /** The system records whether the last startup was opened by the user from the system entrance [pkg]([MainScreenSpill.userLaunched]); if it cannot be read, it does not count. */
+    /** Is the last system startup opened by the user from the system entry [pkg]([MainScreenSpill.userLaunched]); If you can't read it, it's not a good idea. */
     internal fun userLaunched(pkg: String): Boolean {
         val dump = runCatching { screen.shell.runCommand("dumpsys activity starter").getString("output") }.getOrNull() ?: return false
         return MainScreenSpill.userLaunched(pkg, MainScreenSpill.lastStart(dump), launchSurfaces)
     }
 
-    /** Before action: Please use the built-in assistant to stare at the home screen and write down the task on the top of the two screens at the moment; it will be null (not staring) when there is no screen, taking over, or the assistant does not support it. */
+    /** Before the action: Please have the built-in assistant focus on the main screen and note the task at the top of the two screens at this moment; Null (no stare) when there is no screen, takeover, or the assistant is not supported. */
     internal fun armSpillWatch(): Watch? {
         if (!screen.hasDisplay || screen.handedOver()) return null
         val count = ScreenAccessibility.mainInteractionCount()
@@ -98,7 +98,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return Watch(since, top, agentTop, userActiveBefore).also { watch = it }
     }
 
-    /** Marks the point on the main screen of the user during the stakeout (ULTRON-PRO does not count its own float); stops when the date expires. */
+    /** During tracking, note the user's taps on the main screen (ULTRON-PRO's own floating layer does not count); Stop when it's due. */
     internal fun watchUserTaps(until: Long) {
         tapWatchUntil = maxOf(tapWatchUntil, until)
         if (tapWatch?.isActive == true) return
@@ -107,10 +107,10 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                 screen.a11y.eventsFor(Display.DEFAULT_DISPLAY).collect { e ->
                     val systemTouch = e.eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START
                     if (MainScreenSpill.isUserTap(e.eventType) &&
-                        // UltronPro The float's own control clicks are not something else that the user has opened. App;There's no such thing as a systematic touch incident.
+                        // The ULTRON-PRO float controls are not clicked by the user opening another app; System touch events do not have this package name ambiguity
                         (systemTouch || e.packageName?.toString() != screen.a11y.packageName)
                     ) {
-                        // System touch events have real moments; entrances to non-controlled click events such as the notice bar, desktop etc. cannot be missed
+                        // System touch events with actual occurrence times; Notification bars, desktops, and other non-sending controls that do not click event entries should also be omitted
                         val at = if (systemTouch) e.eventTime else SystemClock.uptimeMillis()
                         userTaps.addLast(MainScreenSpill.Tap(at, e.packageName?.toString()))
                         while (userTaps.size > AndroidScreen.MAX_USER_TAPS) userTaps.pollFirst()
@@ -127,8 +127,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * After the action: Ask the built-in assistant about the task that will pop up on the main screen after the action starts, press [MainScreenSpill]; open the main screen and move back to the ULTRON-PRO screen,
-     * Only reports opened in the App that the user is using will not work. None is null.
+     * After the action: Ask the built-in assistant which task will appear on the home screen after this action starts. Press [MainScreenSpill] to judge; Turn it on to the main screen and move back to the ULTRON-PRO screen,
+     * Apps opened in the user's current app only report but never move. Not null.
      */
     internal suspend fun takeSpill(w: Watch?, userActiveBefore: Boolean = w?.userActiveBefore == true): Spill? {
         if (w == null || screen.handedOver()) return null
@@ -139,15 +139,15 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         for (v in MainScreenSpill.decide(arrivals, w.since, AndroidScreen.SPILL_WINDOW_MS, w.topBefore, notSpills, userTaps.toList(), homeApps, userActiveBefore)) {
             val a = v.arrival
             val pkg = a.packageName ?: continue
-            // The user itself opened the desktop, the notice bar, not this time
+            // Users open the desktop or notification bar from this action, and neither move nor report it
             if (v is MainScreenSpill.PullBack && userLaunched(pkg)) {
                 Log.i(AndroidScreen.TAG, "task ${a.taskId} ($pkg) was opened by the user from a launch surface; leaving it on the main screen")
                 continue
             }
-            // On the screen that is not used to access the borders on the user main screen: disabled, unread
+            // On the screen that is not viewed from the app's access boundary on the user's home screen: the disabled screen is neither moved nor read
             screen.appAccess.current().denial(pkg)?.let { throw it }
             last = when (v) {
-                // System asks which one to open first by clicking on the selection box; the bullet window (entry verification, account confirmation) that the user is required to handle manually remains on the main screen and does not move to the ULTRON-PRO screen
+                // When the system asks which one to open, first press the selection box to process; Pop-ups (such as login verification and account confirmation) that users need to handle manually remain on the main screen and are not moved to the ULTRON-PRO screen
                 is MainScreenSpill.PullBack -> leaveForUser(a, pkg, w) ?: leavePopup(a, pkg) ?: pullBack(a, pkg) ?: last
                 is MainScreenSpill.InUse -> Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = false, inProfile = inProfileOf(pkg, a.userId)), null)
             }
@@ -157,14 +157,14 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * Ask again when the tracking of the last action has not expired (that action was launched after a while); clear it when it expires.
-     * What the user wants to say after selecting and processing on the home screen, let’s talk about this first.
+     * Ask again when the tail of the previous action hasn't expired (that move was only activated after a while); If it expires, just clear it out.
+     * After users select and process on the home screen, let's start with this one.
      */
     internal suspend fun lateSpill(): Spill? {
         pendingReport?.let { pendingReport = null; return it }
         val w = watch ?: return null
-        // When the action ends with the next time the user moves the main screen between the screens, the user can not be pulled away from the first userActiveBefore=false that was frozen before the action;
-        // This is not where we push lastInteractions, so we don't eat it right after armSpillWatch's judgment on the next move.
+        // If the user moves the main screen again between the end of an action and the next screen read/action, you cannot use the pre-action frozen userActiveBefore=false to pull away the app just opened;
+        // Here, we don't push lastInteractions to avoid losing the judgment of the next action by armSpillWatch.
         val userActive = MainScreenSpill.userActive(w.userActiveBefore, lastInteractions, ScreenAccessibility.mainInteractionCount())
         val spill = takeSpill(w, userActive)
         if (SystemClock.uptimeMillis() > w.since + AndroidScreen.SPILL_WINDOW_MS) watch = null
@@ -172,15 +172,15 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * The bullet windows (entry verification, account confirmation, payment confirmation) that are to be handled by the user are on the main screen: do not move and remain on the user screen.
-     * Criteria: On the page of the system account login service (a package with registered account authenticator and no desktop icon), the top window is not the entire screen (dialog box, bottom pop-up layer), there is a password box in the window, or the page itself does not enter recent tasks (excludeFromRecents).
-     * These windows disappear from the user 's face when they are moved to the ULTRON-PRO screen, so the user cannot confirm them on the main screen. They are not null.
-     * noHistory does not count: many apps have it on their opening pages, and ordinary apps are treated as pop-up windows when included.
+     * Pop-ups appearing on the main screen are ones that users must handle manually (such as login verification, account confirmation, payment confirmation), which remain on the user's screen.
+     * Criteria: The system account login service page (a package with an account authenticator registered but no desktop icon) has a top-level window that is not full-screen (dialogs, pop-up at the bottom), has a password box inside the window, or the page itself does not enter recent tasks (excludeFromRecents).
+     * When these windows are moved to the ULTRON-PRO screen, they disappear from view, and users cannot tap to confirm on the home screen. Not null.
+     * noHistory doesn't count: Many apps have splash screens with it, and when you count it in, it treats regular apps as pop-ups.
      */
     internal suspend fun leavePopup(a: MainScreenSpill.Arrival, pkg: String): Spill? =
         if (needsUserWindow(a, pkg)) popup(a, pkg) else null
 
-    /** Whether the top-level window of this task on the home screen is a pop-up window that requires the user to handle manually (see [leavePopup]). Wait up to two more [AndroidScreen.POPUP_SETTLE_MS] times. */
+    /** Is the top-level window for this task on the main screen a popup that the user must handle manually? (See [leavePopup]). Wait up to two more [AndroidScreen.POPUP_SETTLE_MS]. */
     internal suspend fun needsUserWindow(a: MainScreenSpill.Arrival, pkg: String): Boolean {
         if (isAuthenticatorUi(pkg)) return true
         val activity = a.topActivity?.let {
@@ -188,7 +188,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         }
         if (activity != null && activity.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0) return true
         val metrics = screen.a11y.resources.displayMetrics
-        // The window that just emerged may still be in the opening animation, so it can be stopped and read again before it can be used as a bullet window
+        // The window that just popped up might still be in the opening animation (smaller than the full screen). Wait until it stops and watch again, so you don't mistake a regular app for a pop-up
         var window = topWindowOf(pkg)
         if (window == null) {
             delay(AndroidScreen.POPUP_SETTLE_MS)
@@ -207,22 +207,22 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).firstOrNull { it.root?.packageName?.toString() == pkg }
 
     /**
-     * Whether or not the package is a system account login service: an account-permiter (AccountManager.authenticatorTypes, platform data) is registered and does not have a desktop icon
-     * This package has no home page, and it's only a page with a account number, login, authentication, authentication code, which is a user's business
-     * The entire screen, without the password box, cannot be moved to the ULTRON-PRO screen. Authenticator packages with desktop icons (chat apps, email apps, etc. that synchronize contacts) do not count.
-     * Their conversation, sharing, and writing pages have been moved back as usual. The authenticator table reads every time: The newly installed authenticator can also be recognized. This step is only taken when a page pops up on the home screen.
+     * Is this package a system account login service: it registers an account authenticator (AccountManager.authenticatorTypes, platform data) but does not have a desktop icon
+     * (No LAUNCHER entry). These packages don't have their own homepage; the only ones that appear on the main screen are account addition, login, verification, and verification codes—it's the user's responsibility itself.
+     * The entire screen and no password box cannot be moved onto the ULTRON-PRO screen. Authenticator packages with desktop icons (such as chat apps syncing contacts, email apps, etc.) are not counted,
+     * Their conversations, sharing, and letter pages were moved back as usual. Authenticator table reads every time: The newly installed authenticator can recognize this step, but only performs this step when a page appears on the main screen.
      */
     internal fun isAuthenticatorUi(pkg: String): Boolean {
         val authenticators = runCatching { AccountManager.get(screen.a11y).authenticatorTypes.mapNotNull { it.packageName }.toSet() }
             .getOrDefault(emptySet())
         if (pkg !in authenticators) return false
-        // The package with desktop icons is not visible to ULTRON-PRO
+        // Packages with desktop icons are definitely visible to ULTRON-PRO (I checked the LAUNCHER in the list); If you can't find it, then it's considered none
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
         val hasLauncher = runCatching { screen.a11y.packageManager.queryIntentActivities(launcher, 0).isNotEmpty() }.getOrDefault(true)
         return MainScreenSpill.authenticatorUi(pkg, authenticators, hasLauncher)
     }
 
-    /** The window does not cover the entire screen: dialog boxes, bottom pop-ups, floating windows, etc. */
+    /** Windows don't cover the entire screen: dialog boxes, bottom pop-up layers, floating windows, and so on. */
     internal fun isNarrow(window: AccessibilityWindowInfo, metrics: android.util.DisplayMetrics): Boolean {
         val bounds = Rect()
         window.getBoundsInScreen(bounds)
@@ -233,8 +233,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = false, inProfile = inProfileOf(pkg, a.userId), needsUser = true), null)
 
     /**
-     * The system asks which window to open (the system chooser, or the options in the system package window) to open on the main screen, and then the two-fold App is available;
-     * The selection box of each system may not be the original one): Do not move it, leave it to the user to select on their own screen, write it down and wait for the task. Not null.
+     * On the main screen, the system asks "Which one to open with?" (system selector, or options in the system package window matching two copies of the app;
+     * The selection boxes for each system may not be the same as in the original): don't move, just let users choose on their own screen, note down tasks, and wait. Not null.
      */
     internal suspend fun leaveForUser(a: MainScreenSpill.Arrival, pkg: String, w: Watch): Spill? {
         val system = screen.isSystemPackage(pkg)
@@ -245,14 +245,14 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return Spill(OpenedElsewhere(pkg, app, pulledBack = false, picker = true), choice)
     }
 
-    /** Move the task opened on the main screen to the ULTRON-PRO screen (only move it, do not reopen it), and wait for it to reach the top; if it cannot be moved, it is null. */
+    /** Move tasks that were open on the main screen to the ULTRON-PRO screen (just move them, don't reopen them), and wait for them to move to the top; Cannot move to null. */
     internal suspend fun pullBack(a: MainScreenSpill.Arrival, pkg: String, byUser: Boolean = false): Spill? {
         if (!runCatching { screen.shell.moveTask(a.taskId, screen.displayId) }.getOrDefault(false)) {
             UltronProLog.w(AndroidScreen.TAG, "could not move task ${a.taskId} ($pkg) from the main screen")
             return null
         }
         adopted += a.taskId
-        // Don’t know in advance which App will be released: move it back and then occupy it; if you can’t occupy it, you won’t withdraw it.
+        // You don't know which app will be opened in advance: move it back and then occupy it; If you can't get it, you won't withdraw
         if (screen.checkOtherTasks) screen.reserve(pkg)
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         while (runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1) != a.taskId && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
@@ -262,8 +262,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * Is the system package window on the home screen asking which one to open? I don’t know in advance which app it is asking for. Use the name of the two installed apps to select the options in the window.
-     * (This is exactly what happens when the same App is installed twice); only this system window can be read, otherwise it will be null.
+     * Is the system package window on the main screen asking which one to open? If you don't know which app it is asking for beforehand, just use the name of the app with two installed copies to check the options in the window
+     * (Installing two copies of the same app is exactly the kind of question you might ask); Read only this system window; if not matched, it is null.
      */
     internal suspend fun mainChooser(pkg: String): LaunchChoice? {
         val w = ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).firstOrNull { it.root?.packageName?.toString() == pkg } ?: return null
@@ -276,9 +276,9 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * The task is adjusted before the next action of changing the screen: wait for the user to finish selecting on the home screen (keep staring at the home screen before selecting). After selecting, open the normal page on the home screen and move back to the ULTRON-PRO screen.
-     * (Only move, it is still the original App that opens it); things that require the user to handle manually (password required, window cannot be read, such as payment, fingerprint) stay on the home screen and return to [AndroidScreen.PickResult.NeedsUser];
-     * All the questions that are turned on on the ULTRON-PRO screen are included; if the user turns off the question, tell the truth. It is null when not waiting.
+     * The task precedes the next screen change: wait until the user finishes selecting on the home screen (keep staring at the screen before choosing). After selecting, open the regular page on the home screen and switch back to the ULTRON-PRO screen
+     * (Just move, opening it still shows the original app); Items that require users to handle it personally (such as entering a password, which cannot be read by the window, such as payment or fingerprint) remain on the home screen and return [AndroidScreen.PickResult.NeedsUser];
+     * Counting those on the ULTRON-PRO screen; If users close their questions, just tell them honestly. Not null when waiting.
      */
     suspend fun awaitUserPick(): AndroidScreen.PickResult? = withContext(Dispatchers.IO) {
         val p = _userPick.value ?: return@withContext null
@@ -302,7 +302,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                     pendingReport = pullBack(opened, pkg)
                     return@withContext AndroidScreen.PickResult.Settled
                 }
-                // Selected App on the screen of ULTRON-PRO (opened from there)
+                // The selected app is open on the ULTRON-PRO screen (opened from that side)
                 val top = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
                 if (top >= 0 && top != p.agentTop && top !in adopted) {
                     adopted += top
@@ -322,7 +322,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         }
     }
 
-    /** The user clicks to continue after processing ([AndroidScreen.PickResult.NeedsUser]): if it is still on the home screen, move it back to the ULTRON-PRO screen and continue. If it is already closed, tell the truth. */
+    /** After the user finished handling ([AndroidScreen.PickResult.NeedsUser]), click continue: it still stays on the main screen, so move back to the ULTRON-PRO screen and continue. If it's already off, just say it honestly. */
     suspend fun afterUserStep(r: AndroidScreen.PickResult.NeedsUser) = withContext(Dispatchers.IO) {
         val still = runCatching { screen.shell.displayOfTask(r.taskId) }.getOrDefault(-1) == Display.DEFAULT_DISPLAY
         val moved = if (still) pullBack(MainScreenSpill.Arrival(r.taskId, r.packageName, r.userId, 0, Display.DEFAULT_DISPLAY, false, true, Display.DEFAULT_DISPLAY), r.packageName, byUser = true) else null
@@ -330,13 +330,13 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * The window of this App on the home screen requires the user to handle it manually: there is a password box, or when you take a screenshot of the home screen because you cannot read anything in the tree, the system will report a screenshot window (the captured screen will not be retained and will be thrown away immediately).
-     * Just look to see if it is there, not what is written in it.
+     * The app window on the main screen must be handled by the user themselves: if there is a password box, or if something cannot be read from the tree and the main screen is screenshotted, the system will report the screenshot window (screenshots will not be saved and will be discarded immediately).
+     * Just check if there's something, not what is written inside.
      */
     internal suspend fun needsUser(pkg: String): Boolean {
-        // Reads a window on the user main screen, application access borders is not visible: disabled unread
+        // What is read is the window on the user's home screen; the app access boundary is not visible: disabled windows are not read
         screen.appAccess.current().denial(pkg)?.let { throw it }
-        // It takes a while for the window to read: read what it is (or see the password box) and then you can't read the screens
+        // The window that just appears takes a while to read: if you can read the content (or see the password box), you can make a conclusion; if you still can't read it within the time limit, then check if it's screenshot protection
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.PICK_READ_MS
         while (true) {
             val mine = ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).filter { it.root?.packageName?.toString() == pkg }
@@ -353,8 +353,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * Before the action, the topmost task on the ULTRON-PRO screen is the task that was moved back (or opened from it), and after the action, the topmost task is replaced by another task:
-     * This is also opened on that road and is included in the calculation. If there are two copies of the app installed, which one should be opened?
+     * Before the action, the top of the ULTRON-PRO screen is the task that has been moved back (or opened from it); after the action, the top task switches to another task:
+     * This one is also opened on that road, so count them together. The app with two copies of the app reported which one it opened.
      */
     internal suspend fun adoptFromAdopted(w: Watch?): String? {
         if (w == null || w.agentTopBefore !in adopted) return null
@@ -365,7 +365,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return inProfileOf(pkg, runCatching { screen.shell.userOfTask(top) }.getOrDefault(-1))
     }
 
-    /** Which copy of the app is opened when two copies are installed: the original copy for the same user as ULTRON-PRO; if only one copy is installed or cannot be seen, it is null. */
+    /** Which one does the app open for two installs: the one used by the same user as ULTRON-PRO; Only one copy is loaded or not clearly null. */
     internal suspend fun inProfileOf(pkg: String, userId: Int): String? {
         if (userId < 0 || pkg !in screen.otherProfiles()) return null
         return if (userId == AndroidScreen.myUser) OpenedElsewhere.MAIN_PROFILE else OpenedElsewhere.OTHER_PROFILE

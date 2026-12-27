@@ -92,8 +92,8 @@ import kotlinx.coroutines.launch
 import com.wangzan101.ultronpro.settings.ui.models.edit
 
 /**
- * Settings › Model › Speech Model: Unified management of speech-to-text, text-to-speech and real-time call models.
- * The service provider, account, and respective protocols and interfaces of each capability are stated here; the voice input, reading aloud, and call settings pages are only responsible for selection and usage preferences.
+ * Settings › Models › Speech Model: Unified management of speech-to-text, text-to-speech and real-time call models.
+ * The service providers, accounts, and respective protocols and interfaces of each capability are stated here; the voice input, reading aloud, and call settings pages are only responsible for selection and usage preferences.
  */
 
 /** Resource id for a built-in system model's localized name, or null for user-defined models. */
@@ -159,7 +159,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
             modifier = Modifier.fillMaxWidth().testTag("voice-catalog-add"),
         )
 
-        // The voice package is not edited here as a regular service, but is a "offline voice pack" page tube (download, delete)
+        // The local voice package is managed (downloaded and deleted) by the "Offline Voice Package" page and is not edited here as a normal service.
         val services = snapshot.services.filter { it.id != OnDeviceCatalog.SERVICE_ID }
         val groups = snapshot.models.groupBy { it.serviceId }
         if (services.isEmpty() && snapshot.models.none { it.serviceId != OnDeviceCatalog.SERVICE_ID }) {
@@ -496,7 +496,7 @@ internal data class CatalogFormErrors(
 }
 
 /**
- * Mark only the item that is really missing: the ID corresponding to the account source, or the model ID when creating a new one.
+ * Only mark the item that is really missing: the ID corresponding to the account source, or the model ID when creating a new one.
  * The display name follows the original fallback (use the model ID when left blank) and is not required.
  */
 internal fun validateCatalogForm(
@@ -680,7 +680,7 @@ private fun VoiceCatalogSheet(
             if (form.sttOn) {
                 ProtocolBlock(
                     stringResource(R.string.voice_catalog_stt_protocol),
-                    // The offline recognition is only registered on the "offline voice package" page and cannot be manually entered into a self-service protocol
+                    // The offline recognition of this machine can only be registered on the "Offline Voice Package" page, and the agreement for self-built services cannot be filled in by hand.
                     SttProtocol.entries.filter { it != SttProtocol.OnDevice }.map { it to sttProtocolLabel(it) },
                     form.sttProtocol.name,
                     { name -> form.sttProtocol = SttProtocol.valueOf(name) },
@@ -792,7 +792,7 @@ internal fun editedRealtimeBinding(saved: RealtimeBinding?, protocol: RealtimePr
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else RealtimeBinding(protocol, endpoint = endpoint)
 
 /**
- * "New Voice Account": A name for a user account (mostly Chinese, like "Real-to-be") is given and replaced by a certificate number
+ * "New voice-only account": Fill in the account name that can be seen by others (mostly in Chinese, such as "Doubao Real-time Voice"), and the credential number is replaced by it
  * ([VoiceCredentialStore.secretIdFor]), even if the name contains Chinese characters and spaces, it can be saved.
  */
 internal fun ownedVoiceService(name: String): VoiceService {
@@ -849,7 +849,7 @@ private fun save(
 }
 
 /**
- * SheetField maintains the lightweight layout of the upstream: small label, one line of input, and a thin line at the bottom.
+ * SheetField maintains the lightweight layout of upstream: small label, one line of input, and a thin line at the bottom.
  * When an error occurs, only the label, thin line and prompt of this item will turn red, and will not be repeated at the bottom of the form.
  */
 @Composable
@@ -897,7 +897,7 @@ private fun SheetField(
                 },
             )
             if (secret) {
-                // Maintain the height of one line: press the button to 24dp, flush with the input text
+                // Keep the height of one line: press the button to 24dp, flush with the input text
                 SecretToggle(revealed, { revealed = !revealed }, Modifier.testTag("$tag-reveal").size(24.dp))
             }
         }
@@ -917,7 +917,7 @@ private fun SheetField(
     }
 }
 
-/** Ability switch: The text on the left fills a line, and the switch on the right; the entire line can be clicked, and the height is not less than 44.dp, which is good for clicking. */
+/** Ability switch: The text on the left fills a line, and the switch on the right; the entire line can be clicked, and the height is no less than 44.dp, which is good for clicking. */
 @Composable
 private fun CapabilityToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, tag: String) {
     Row(

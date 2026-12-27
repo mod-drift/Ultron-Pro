@@ -50,10 +50,10 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 internal fun hasModelContextControl(ui: ModelSetupUi, role: ModelRole): Boolean =
     (ui.roles[role] is RoleChoice.Model || ui.roles[role] is RoleChoice.Group) && ui.configFor(role) != null
 
-/** The line " Context and compression " for a use in an advanced setting is clicked into the same dialogue box. */
+/** In advanced settings, the "Context and Compression" line for a specific purpose opens the same dialog box. */
 @Composable
 internal fun ModelContextRow(ui: ModelSetupUi, role: ModelRole, first: Boolean, onSave: (String, ModelContextSettings) -> Boolean) {
-    // Both specific models and groups can be set; groups are first set for the top members, members are set on the group edit page
+    // Specific models and groups can be set; The group first gives the member at the very front, and the member level is set on the group edit page
     if (!hasModelContextControl(ui, role)) return
     val cfg = ui.configFor(role) ?: return
     val saved = ui.providerOf(cfg)?.contextSettings?.get(cfg.model) ?: ModelContextSettings()
@@ -68,7 +68,7 @@ internal fun ModelContextRow(ui: ModelSetupUi, role: ModelRole, first: Boolean, 
     }
 }
 
-/** A context window/compression trigger point for model configuration; shared by the usage page and the group edit page. [onSave] Leave a description on the dialog when returning false. */
+/** A context window/compression trigger point for model configuration; The usage page and the group edit page are shared. [onSave] Leave the dialog box to specify when false is returned. */
 @Composable
 internal fun ModelContextDialog(
     cfg: ProviderConfig, saved: ModelContextSettings, tagPrefix: String,
@@ -95,7 +95,7 @@ internal fun ModelContextDialog(
             val c = UltronProTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${cfg.model} · ${stringResource(R.string.model_context_note)}", style = UltronProType.Hint, color = c.ink3)
-                //A group of three numbers is placed in a shallow bottom block, which is the same set as the input line on the setting page; leave it blank to use automatic values, and write the automatic values ​​in the placeholder.
+                // Three numbers are grouped in a shallow base block, matching the input rows on the settings page; Leave blanks to use the automatic value; the placeholder will indicate the automatic value
                 Column(Modifier.fillMaxWidth().clip(UltronProShapes.Button).background(c.fill)) {
                     InputRow(stringResource(R.string.model_context_window), window, { window = it; saveFailed = false },
                         modelWindow.toString(), first = true, keyboard = KeyboardType.Number,
@@ -130,7 +130,7 @@ internal fun ModelContextDialog(
     )
 }
 
-/** Model capabilities label; [accent] is always neutral when fake (the emphasis on colour in the list line is reserved for " in use " capsules). */
+/** Model capability tags; [accent] When false, always neutral colors (highlight colors in the list row reserved for capsules in use). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Tags(o: ModelOption, forVision: Boolean = false, accent: Boolean = true) {

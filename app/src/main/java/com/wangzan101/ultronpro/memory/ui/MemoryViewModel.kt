@@ -33,13 +33,13 @@ import com.wangzan101.ultronpro.core.assembly.knownTools
 import com.wangzan101.ultronpro.core.tool.Verb
 import com.wangzan101.ultronpro.voice.ui.nameOf
 
-/** A memory in the list; [source] is "You said on 10 Day: "..." or "You wrote it by hand." */
+/** A memory in the list;[source] is "You said: "..." on October 23rd" or "You wrote it in your hand". */
 data class Row(
     val id: String, val kind: MemoryKind, val content: String, val keywords: List<String>, val source: String,
     val pinned: Boolean, val pending: Boolean, val replaces: String?,
 )
 
-/** [message] is a one-off hint (such as "I don't know how to remember this information"). */
+/** [message] is a one-time reminder (such as "I won't remember this kind of information"). */
 data class MemoryUi(
     val query: String = "",
     val rows: List<Row> = emptyList(),
@@ -49,7 +49,7 @@ data class MemoryUi(
 )
 
 /**
- * Status of memory page and skill page: search (empty query is in reverse order of update time), edit, pin to top, delete, handwritten addition. See [SkillsUi] for skills.
+ * The status of the memory page and skill page: search (empty query in reverse order of update time), edit, pin to top, delete, handwritten addition. See [SkillsUi] for skills.
  */
 class MemoryViewModel(
     private val store: MemoryStore,
@@ -57,15 +57,15 @@ class MemoryViewModel(
     scope: CoroutineScope,
     brokenNotice: StateFlow<String?> = MutableStateFlow(null),
     private val clock: () -> Long = System::currentTimeMillis,
-    /** A memory is deleted: the prompts pointing to it in the dialogue are also removed. */
+    /** A memory was deleted: the prompts pointing to it in the dialogue were also removed. */
     private val onForgotten: (String) -> Unit = {},
-    /** Verify the tool name mentioned when accepting the modified skill. */
+    /** Verify the tool name mentioned when accepting modified skills. */
     private val toolNames: Set<String> = knownToolNames(),
-    /** The tool name for running skill scripts. */
+    /** The name of the tool for running skill scripts. */
     private val scriptTool: String? = knownTools().nameOf(Verb.RunBundledScript),
     /** When accepting modified skills: When it comes to tools for running scripts, the script must be marked as runnable in the list. */
     private val runnableScripts: Set<String> = emptySet(),
-    /** The name of the built-in skill: the imported skill cannot be used. */
+    /** Built-in skill name: Imported skills cannot be used. */
     private val builtinSkillNames: Set<String> = emptySet(),
     /** Clear the local track after accepting, rejecting or deleting the demonstration draft. */
     private val onSkillRetired: (PersonalSkill) -> Unit = {},
@@ -88,7 +88,7 @@ class MemoryViewModel(
     /** Add a new one by handwriting ([id] is null) or change one ([id] is given): if it is passed, null will be returned, if it is not passed, the return reason will be displayed in the input box itself (the box is still open, and the typed words will not be lost). */
     fun save(id: String?, kind: MemoryKind, content: String, keywords: List<String>): String? {
         val source = MemorySource("manual", atMs = clock())
-        // The user wrote it himself: What he wrote about
+        // Handwritten by the user: what he writes is saved
         val result = if (id == null) store.add(kind, content, keywords, source, userAsked = true) else store.update(id, content, keywords, source, userAsked = true)
         return when ((result.exceptionOrNull() as? MemoryRejected)?.code) {
             null -> null
@@ -107,21 +107,21 @@ class MemoryViewModel(
 
     private fun filtered(items: List<MemoryItem>, query: String): List<MemoryItem> =
         if (query.isBlank()) items.sortedByDescending { it.updatedAt }
-        // Users search: all the contents or search words that contain the words searched are listed
+        // Users actively search: all content or search words containing the searched words are listed
         else MemoryIndex(items).lookup(query, items.size.coerceAtLeast(1), includePending = true).map { it.first }
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
 
-    // ---- Skill segmentation ----
+    // ----Skill segmentation----
     private fun skillsUi(): SkillsUi = skills?.let { SkillsUi.of(it) } ?: SkillsUi()
     private fun skillsChanged() = skillsVersion.update { it + 1 }
 
-    /** The process used for the "Import Skills" page (skill-seeking, trial-testing, updating, export of zip) */
+    /** The process used on the "Import Skills" page (find skills, join trial, check for updates, export zip). */
     val importFlow: SkillImportFlow? by lazy {
         skills?.let { SkillImportFlow(it, builtinSkillNames, toolNames, scriptTool, runnableScripts, clock = clock) }
     }
 
-    /** [count] copies added to the import page: refresh the list and say something. */
+    /** [count] copies were added to the import page: refresh the list and say something. */
     fun importedSkills(count: Int) {
         skillsChanged()
         if (count > 0) local.update { it.copy(message = tr(R.string.skill_import_added, count)) }
@@ -146,12 +146,12 @@ class MemoryViewModel(
     }
 
     /**
-     * Directly change the full text of the accepted skill (#956): pass and accept, import the same verification, but the reason for the return (displayed in the edit box, no words are lost);
-     * The header is a match directory name, source, result, state; the old version is archived by update and "restore the previous version" is always available.
+     * Directly modify the full text of the accepted skill (#956): pass, accept and import the same verification, but return the reason (displayed in the edit box, no words are lost);
+     * The header name is aligned with the directory name, and the source, result, and status remain unchanged; the old version is archived first by update, and "restore previous version" is available as usual.
      */
     fun editSkill(name: String, text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
-        // Imported standard skills: originals are always stored, and the label "removed" (the alarm is replaced when the upstream update is checked)
+        // Imported standard skills: No matter how modified the original text is, it will be saved and marked as "modified on this machine" (the reminder will be replaced when checking for upstream updates)
         if (p.get(name)?.standardImport == true) {
             p.update(name) { it.copy(markdown = text, origin = it.origin?.copy(edited = true)) } ?: return tr(R.string.skill_changed)
             skillsChanged()
@@ -190,7 +190,7 @@ class MemoryViewModel(
         fun sourceLine(s: MemorySource): String =
             if (s.type == "manual") tr(R.string.memory_manual)
             else SimpleDateFormat(tr(R.string.date_pattern_md), uiLocale()).format(Date(s.atMs)).let { day ->
-                // ULTRON-PRO itself: The quote from the user's request cannot be said to be "you said"
+                // ULTRON-PRO summarized it himself: it refers to the sentence that the user made the request, and cannot be said as "what you said"
                 if (s.type == com.wangzan101.ultronpro.core.learn.memory.MemoryContext.INFERRED) tr(R.string.memory_inferred, day, s.quote.orEmpty())
                 else if (s.channel != null && s.channel != "Ui") tr(R.string.memory_said_via, day, s.channel, s.quote.orEmpty())
                 else tr(R.string.memory_said, day, s.quote.orEmpty())
@@ -198,7 +198,7 @@ class MemoryViewModel(
     }
 }
 
-/** Contents of the skills page: Personal skills that have been accepted (the ones currently in use first). */
+/** Contents of the skills page: Personal skills that have been collected (those currently used first). */
 data class SkillsUi(val installed: List<SkillRow> = emptyList()) {
     companion object {
         fun of(skills: PersonalSkills): SkillsUi =
@@ -230,7 +230,7 @@ data class SkillsUi(val installed: List<SkillRow> = emptyList()) {
             )
         }
 
-        /** Update the draft with the original (skill or App knowledge supplement) "+" new line, "-" deleted line (no more than empty line). */
+        /** Update the draft compared to the original one (skill or app knowledge supplement): "+" added lines, "-" removed lines (no more blank lines). */
         fun changedLines(old: String, new: String): List<String> {
             val before = old.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
             val after = new.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
@@ -246,7 +246,7 @@ data class SkillsUi(val installed: List<SkillRow> = emptyList()) {
     }
 }
 
-/** [id] is the draft number (the accepted one is the skill name); [changedLines] is the changed lines of the updated draft relative to the original skill. */
+/** [id] is the draft number (the accepted one is the skill name); [changedLines] is the changed line in the updated draft relative to the original skill. */
 data class SkillRow(
     val id: String, val name: String, val display: String, val description: String, val markdown: String,
     val suspended: Boolean = false, val trial: Boolean = false, val canRestore: Boolean = false,
@@ -255,16 +255,16 @@ data class SkillRow(
     val userCreated: Boolean = false,
     /** Imported from the full text shared by others. */
     val imported: Boolean = false,
-    /** Import skills saved in other standard formats as they are. */
+    /** Import skills of other companies’ standard format and preservation as it is. */
     val standard: Boolean = false,
     /** Source (such as `github.com/anthropics/skills · skills/pdf`). */
     val origin: String? = null,
     /** Correction code made during import. */
     val fixes: List<String> = emptyList(),
-    /** Modified on this machine after importing. */
+    /** After importing, modify it locally. */
     val edited: Boolean = false,
     /** Attachments other than SKILL.md. */
     val files: List<String> = emptyList(),
-    /** Import from the link to check upstream updates. */
+    /** Import from a link and check upstream updates. */
     val canUpdate: Boolean = false,
 )

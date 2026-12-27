@@ -6,14 +6,14 @@ import java.net.InetAddress
 import java.security.MessageDigest
 
 /**
- * Computer connection door: Each request passes here first, and then is handed over to the protocol layer. Fixed order:
- * The browser (with Origin) will always give 403; the same address authentication failed too many times, 429; the access token is incorrect, 401. Routing and error serialization are left to the ingress adapter.
- * Tokens are compared according to constant time; the number of failures is recorded according to the source of the request ([HttpRequest.source]), [clock] is replaceable, and the time is dialed in the test.
- * The right tokens are not released during cooling: release is the same as telling guessers that "this is the right guess" and cooling is not the way to stop the bid.
- * Requests forwarded by the gateway are recorded separately according to the caller seen by the gateway. An anonymous caller guessing wrong only cools itself.
- * [token] recognizes connections from anywhere; [loopbackToken] (the one used for computer connection via USB) only recognizes connections from the local loopback.
- * When [oauth] is given, the access token it issues is also recognized (the web version of AI is connected through the gateway), and the ownership is the same as [token]; 401 brings a prompt for authorization.
- * When [grants] is given, the copy connection description and the token issued to each AI during configuration are also recognized. The ownership is the same as [token], and the request carries which AI it belongs to.
+ * Computer connection gateway: Each request passes here first, and only after passing is it handed over to the protocol layer. Order fixed:
+ * Browsers (with Origin) always set to 403; Too many authentication failures at the same address cause 429; Access token is incorrect 401. Routing and error serialization are handed over to the entry adapter.
+ * Tokens are compared by constant time; The number of failures is recorded according to the source of the request ([HttpRequest.source]), [clock] can be swapped, and the test dials the time.
+ * If the correct token is not allowed during the cooldown, it means the guesser is told "I guessed correctly this time," and the cooldown cannot stop the guessing token.
+ * Requests forwarded by the gateway are recorded separately by the caller seen by the gateway; an anonymous caller guesses wrong and only cools itself.
+ * [token] Recognize any connection from anywhere; [loopbackToken] (The one used for connecting to computers via USB) only recognizes connections from the local loop.
+ * [oauth] When given, the access token it issues is also recognized (the web version of AI is connected via the gateway), and the ownership is the same as [token]; 401 Prompt on where to bring authorization.
+ * When [grants] is given, the token issued to each AI during connection description and configuration is also recognized, and the ownership is the same as [[token], with the request indicating which AI it belongs to.
  */
 class RemoteAccess(
     private val token: () -> String?,
@@ -23,9 +23,9 @@ class RemoteAccess(
     private val lockMs: Long = 60_000,
     private val loopbackToken: () -> String? = { null },
     private val oauth: RemoteOAuth? = null,
-    /** Gate-paralleled MCP entry: returns an error in its format when rejecting a request on its path. */
+    /** Parallel MCP entry behind the door: Returns an error in its format when denying requests on its path. */
     private val protocol: ProtocolEndpoint? = null,
-    /** The token issued to each AI: the number of which AI matches, or null if not. */
+    /** Tokens issued to each AI: matching the AI's number; if not, it is null. */
     private val grants: ((String) -> String?)? = null,
 ) {
     sealed interface Verdict {
@@ -37,7 +37,7 @@ class RemoteAccess(
     private val failures = HashMap<String, Failures>()
 
     fun check(req: HttpRequest): Verdict {
-        // Browser's request totals Origin; the MCP client on the computer is not with it. The web page should not be able to touch this port (prevent DNS reset)
+        // Browser requests always include Origin; The MCP client on the computer is not included. Webpages should not be able to touch this port (to prevent DNS rebinding).
         if (req.header("origin") != null) return Verdict.Reject(403, "Browser requests are not allowed")
         val who = req.source
         val now = clock()
@@ -50,7 +50,7 @@ class RemoteAccess(
         }
         val given = presented(req)
         val loopback = if (req.remote.isLoopbackAddress) loopbackToken() else null
-        // Both are compared, not one because of the first.
+        // Compare both, and don't reduce the number of matches just because you match the first.
         val networkMatch = given != null && matches(given, token())
         val usbMatch = given != null && matches(given, loopback)
         val grant = if (given != null && !networkMatch && !usbMatch) grants?.invoke(given) else null
@@ -62,11 +62,11 @@ class RemoteAccess(
         }
         synchronized(failures) { failures.remove(who) }
 
-        // Places of tokens, not tokens: the old job ([RemoteOwnership]) after the change of tokens is still assigned to the token.
+        // Assigned to the token slot, not the token value: after exchanging tokens, old tasks still belong to this token slot ([RemoteOwnership]).
         return Verdict.Pass(if (networkMatch || oauthMatch || grant != null) RemoteOwnership.NETWORK else RemoteOwnership.USB, client, grant)
     }
 
-    /** Local monitoring and remote forwarding share authentication and protocol errors; only after passing, the task layer is entered. */
+    /** Local listening and remote forwarding share authentication and protocol errors; Only after passing through can you enter the mission layer. */
     fun handle(req: HttpRequest, next: (HttpRequest) -> HttpResponse): HttpResponse = when (val verdict = check(req)) {
         is Verdict.Reject -> if (protocol != null && req.path == protocol.path)
             protocol.rejected(verdict.status, verdict.message, verdict.headers)
@@ -85,12 +85,12 @@ class RemoteAccess(
         if (now - f.since > windowMs) { f.count = 0; f.since = now }
         f.count++
         if (f.count >= maxFailures) { f.lockedUntil = now + lockMs; f.count = 0; f.since = now }
-        // The address is too many to keep the watch indefinitely
+        // If you have too many addresses, only keep the closest ones, so the watch doesn't get infinitely long
         if (failures.size > 256) failures.entries.minByOrNull { it.value.since }?.let { failures.remove(it.key) }
     }
 
     companion object {
-        /** Constant time comparison: First digest them into equal lengths, and then compare them byte by byte. The time consumption does not change with the number of characters faced before. */
+        /** Constant time comparison: First, summarize each to equal length, then compare byte-by-byte. The time does not change with how many characters are preceded. */
         fun same(a: String, b: String): Boolean {
             val d = MessageDigest.getInstance("SHA-256")
             val x = d.digest(a.toByteArray(Charsets.UTF_8))
@@ -99,15 +99,15 @@ class RemoteAccess(
         }
 
         /**
-         * Whether to accept connections from this address: local loopback, LAN private segment (10/8, 172.16/12, 192.168/16),
-         * Carrier-grade NAT segment (100.64/10), IPv4 link local, and IPv6 only local (fc00::/7) and link local (fe80::/10) commonly used in private networking.
-         * Public network addresses (such as when using mobile data) will not be accepted.
+         * Whether to accept connections at this address: local loopback, LAN private segment (10/8, 172.16/12, 192.168/16),
+         * Common carrier-grade NAT segments (100.64/10) and IPv4 link-local for private networking are commonly used, as well as unique IPv6 locals (fc00::/7) and link-local (fe80::/10).
+         * Public network addresses (such as mobile data transfers) are not accepted.
          */
         fun privateAddress(a: InetAddress): Boolean {
             val v4 = when (a) {
                 is Inet4Address -> a.address
                 is Inet6Address -> a.address.let { b ->
-                    // The writing method of mapping IPv4 to IPv6 (::ffff:a.b.c.d) is as follows: IPv4
+                    // IPv4 mapped to IPv6 (::ffff:a.b.c.d) is used as IPv4
                     if ((0 until 10).all { b[it] == 0.toByte() } && b[10] == 0xff.toByte() && b[11] == 0xff.toByte()) b.copyOfRange(12, 16) else null
                 }
                 else -> null

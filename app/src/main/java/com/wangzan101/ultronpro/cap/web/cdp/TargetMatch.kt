@@ -2,9 +2,9 @@ package com.wangzan101.ultronpro.cap.web.cdp
 
 import com.wangzan101.ultronpro.core.cap.web.cdp.CdpTargetInfo
 
-/** Correspondence between tags and DevTools targets: first write the tag in the tag, and then evaluate the candidate targets one by one to find it. */
+/** Tag mapping to DevTools targets: first write the tag in the tag, then evaluate and find each candidate target one by one. */
 object TargetMatch {
-    /** The name of the global variable marked in the page; delete it after finding it. */
+    /** Place the global variable name of the tag on the page; Delete it once found. */
     const val KEY = "__ultronproDevtoolsMark"
 
     fun markScript(marker: String): String = "window['$KEY']='$marker';1"
@@ -12,8 +12,8 @@ object TargetMatch {
     const val CLEAR_SCRIPT = "delete window['$KEY'];1"
 
     /**
-     * Targets to be tested one by one: as long as the page is not connected to other clients (with webSocketDebuggerUrl), and is not claimed by other tags;
-     * The one with the same URL and the current URL of the label will be ranked first (most likely it will be).
+     * Target to try one by one: as long as the page is not connected by another client (including webSocketDebuggerUrl), and not claimed by another tag;
+     * The URL and tag are the same as the current URL, which is usually the first (most likely).
      */
     fun candidates(targets: List<CdpTargetInfo>, claimed: Set<String>, tabUrl: String?): List<CdpTargetInfo> =
         targets.filter { it.type == "page" && it.webSocketDebuggerUrl != null && it.id !in claimed }

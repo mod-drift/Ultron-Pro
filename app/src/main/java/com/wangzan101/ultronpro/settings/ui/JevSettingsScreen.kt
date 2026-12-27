@@ -74,13 +74,13 @@ internal suspend fun testDecisionConnection(model: DecisionModel): Boolean {
 fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var config by remember(settings) { mutableStateOf(settings.state.value) }
-    // The input box shows whether "Key borrowed from a Gemini service provider" or "Signable Key filled by the user" (see [JevKeyInput]).
-    // Saves the / test passthrough string with a specified "Purpose to an empty Key+ rotated on the Gemini key pool while running" at the lower point of the state.
+    // The input box shows whether the "Key borrowed from the Gemini service provider" or the "user-filled explicit Key" (see [JevKeyInput]).
+    // In borrowed state, click to save/test the empty string, truly achieving "persistent empty explicit key + runtime rotation by Gemini key pool."
     // Secrets deliberately stay out of rememberSaveable and the saved-state bundle.
     var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
     val key = keyInput.text
     var preset by remember(settings) { mutableStateOf(JevPreset.of(config)) }
-    // The number of Keys that are stored and rejected are in the same state as the service details (see [DecisionSettings.rejectedKeys])
+    // The keys you filled in yourself and those that were rejected are in the same state as the service provider's details (see [DecisionSettings.rejectedKeys])
     var savedKeys by remember(settings) { mutableStateOf(settings.explicitKeys()) }
     val rejectedKeys by settings.rejectedKeys.collectAsState(emptySet())
     var busy by remember { mutableStateOf(false) }
@@ -112,7 +112,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
         onKey = { if (!busy) { keyInput = keyInput.typed(it); notice = null } },
         onPreset = { p ->
             if (!busy) {
-                // Automatically display the service provider 's Key when it is preset by Google and currently does not have hand-filled Key and returns to the borrowing state
+                // When switching to Google presets and no manual key is currently filled, the service provider's key is automatically displayed and the user returns to borrowed mode
                 keyInput = if (p == JevPreset.Google) {
                     JevKeyInput.onGooglePreset(keyInput, settings.storedGeminiApiKey(),
                         endpointChanged = p.endpoint != null && p.endpoint != config.endpoint)
@@ -141,7 +141,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
                         withContext(Dispatchers.IO) { settings.save(next, apiKey) }
                         config = settings.state.value
                         savedKeys = settings.explicitKeys()
-                        // Saved is an empty Google preset for Key: still in loan mode, continuing to display service provider Key
+                        // What is stored is Google's preset for the explicit key: still in borrowed mode, continuing to display the service provider's key
                         keyInput = JevKeyInput.afterSave(
                             savedExplicit = apiKey,
                             savedIsGoogle = JevPreset.of(config) == JevPreset.Google,
@@ -187,7 +187,7 @@ fun JevSettingsContent(
     aiPlatformUnsupported: Boolean = DecisionConfig.isAiPlatformEndpoint(config.endpoint),
     onConfig: (DecisionConfig) -> Unit, onKey: (String) -> Unit, onPreset: (JevPreset) -> Unit,
     onSave: () -> Unit, onTest: () -> Unit, onBack: () -> Unit,
-    /** Save the Key you filled in; the status of each key (available/rejected) is listed, which is the same component as the key area of the service provider details. */
+    /** Saved keys you filled in yourself; If available, list the status of each hand (available/rejected), and the same component as the key area in the service provider's details. */
     keys: List<String> = emptyList(),
     rejectedKeys: Set<String> = emptySet(),
     onReactivate: () -> Unit = {},
@@ -207,7 +207,7 @@ fun JevSettingsContent(
                     JevPreset.Google -> "Google"
                     JevPreset.TypeSafe -> "TypeSafe"
                     JevPreset.OpenRouter -> "OpenRouter"
-                    JevPreset.AliyunTokenPlan -> "Ariyun Plumbing Token Plan"
+                    JevPreset.AliyunTokenPlan -> "Alibaba Cloud Hundred Refinements Token Plan"
                     JevPreset.Custom -> stringResource(R.string.preset_custom)
                 }
                 SelectChip(label, preset == p, { if (!busy) onPreset(p) }, Modifier.testTag("jev-preset-${p.name}"))

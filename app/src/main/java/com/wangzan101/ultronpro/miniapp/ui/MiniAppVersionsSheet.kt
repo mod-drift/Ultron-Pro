@@ -40,13 +40,13 @@ import java.time.format.FormatStyle
 /** What you need in the panel: all versions (newest first) and the current version. */
 private class VersionsView(val versions: List<VersionInfo>, val current: Int)
 
-/** "Set this version" first: When you restore the snapshot of [atMs], the next [newerRows] strip will be lost. */
+/** One thing to ask before "using this version": when restoring the snapshot [atMs], the [newerRows] notes recorded afterwards will be lost. */
 private class SnapshotAsk(val version: Int, val atMs: Long, val newerRows: Int)
 
 /**
- * The version panel (design §11.4): each version is a line, time and change description; the current version is "current" and the rest is "use this version".
- * If the version of the table structure is the current subset, then restore it directly; if it is not a subset, you need to restore the snapshot. First confirm and indicate how many records will be lost. The snapshot will be used only after the user agrees.
- * Rollback and save queue, after returning to another version, the data sources are rearranged according to that version ([MiniApps.rollback]). Everything is done in the background, and the button cannot be clicked when doing it.
+ * "Version" panel (Design Draft §11.4): One line for each version, time and change description; the current version is marked "Current", others are labeled "Use this version".
+ * If the table structure of that version is the current subset, you can directly restore it; if you want to restore the snapshot if it is not a subset, you need to confirm first and specify how many records will be lost. The snapshot will only be used after the user agrees.
+ * Rewind and save queues. After returning to another version, the data sources are rearranged according to that version ([MiniApps.rollback]). Everything is done in the background, and the button cannot be clicked when doing it.
  */
 @Composable
 fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
@@ -69,7 +69,7 @@ fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
-            // Reordering of data sources in MiniApps.rollback, failure to separate logs: Back off is done
+            // The data source is rearranged in MiniApps.rollback, and failures are logged separately: if the rollback is successful, it will be reported successfully.
             val result = withContext(Dispatchers.IO) {
                 runCatching { mini.rollback(appId, version, useSnapshot) }
                     .onFailure { if (it is CancellationException) throw it; UltronProLog.w(TAG, "rollback $appId to $version", it) }.getOrNull()
@@ -120,6 +120,6 @@ fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
 
 private const val TAG = "MiniAppVersions"
 
-/** Time in short format (date and hour) in interface language. */
+/** Time in short format (date and hour) in the interface language. */
 internal fun shortTime(ms: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(uiLocale())
     .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(ms))

@@ -25,23 +25,23 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * The website downloads: the document falls under downloads/ in this dialogue area (/workspace/downloads/K3KTK in the sandbox).
- * The workspace is only a folder in a private App directory, and downloads do not depend on sandboxes. Downloads are only stored, not opened or installed (as is APK).
+ * Web download: Files are placed under downloads/ in the workspace of this dialog workspace (the sandbox shows /workspace/downloads<Name>/).
+ * The workspace is just a folder in the app's private directory, and downloads do not depend on the sandbox. Downloaded files are only saved; they are neither opened nor installed (the same applies to APKs).
  *
- * - The name takes Content-Disposition (priority filename*), otherwise takes the name given by the page on the link (`<a download>`, asked by the page script), otherwise takes the last paragraph of the URL
- *   (blob:/data: 's address is not counted); name cleansing is in LD0KL, renamed "(2). The name is given on the web page and the data is marked on the web page when the model is given.
- * - Download [gate]: Create a new file in downloads/ (never overwrite the existing name), verify by handle and write on the same handle; if it fails, just delete the file itself.
- * Rejected when downloads/ is replaced by a link (commands in the sandbox can do this), mark unsafe_path.
- * - Request the cookie with the URL (each jump is taken according to the address after the jump), UA and source page; only get http/https.
- * Every hop passes [addressRefusal] (the same rule as web_navigate, except that the local machine and LAN are not allowed), and jumps to the address that is not allowed blocked_redirect;
- * Domain name resolution to the intranet is also rejected ([dns]).
- * - Single file upper limit [maxBytes], exceeding the content limit [maxBlobBytes] of abort, delete half of the file, and mark too_large;blob:/data:.
- * - A task can have at most [maxFiles] files, a total of [maxTotalBytes](download_limit); a download (including all jumps) can have at most [timeoutMs](timed_out).
+ * - Use Content-Disposition (filename*) as the name; otherwise, use the name provided on the page link (`<a download>`, asked by the page script); otherwise, use the last paragraph of the URL
+ *   (URLs of blob:/data: are not counted); For name cleaning, see [cleanName] (the built-in browser also uses this for downloads), and add "(2)" for duplicate names. The name is given by the webpage, and when handed over to the model, it is marked as webpage data.
+ * - Landing Classic [gate]: Create a new one in downloads/ (never overwrite existing names), verify by handle, and write on the same handle; Failure to delete only the file itself.
+ *   When downloads/ is replaced with a link (which can be done via sandbox commands), it is rejected, marked as unsafe_path.
+ * - Request the cookie for the website (each redirect is retrieved from the post-redirect address), UA, and source page; Only get http/https.
+ *   Each hop must pass [addressRefusal] (same rule as web_navigate, and local machines and local networks are not allowed), jumping to address blocked_redirect where it is not allowed;
+ *   Domain name resolution to the internal network is also rejected ([dns]).
+ * - Single file limit [maxBytes], exceeding this limit is aborted, half a file is deleted, and too_large is marked; Maximum content of blob:/data: [maxBlobBytes].
+ * - A task can have up to [maxFiles] files, with a total of [maxTotalBytes](download_limit); One download (including all redirects) can be up to [timeoutMs](timed_out).
  */
 class WebDownloads(
     private val workspaceDir: File,
     private val gate: WorkspaceFileGate,
-    /** The lock of the tree where the workspace is located: the download disk is written in its permission. */
+    /** The lock of the tree where the workspace is located: download the disk is written in its permission. */
     private val tree: SandboxTree,
     http: OkHttpClient,
     private val cookies: (String) -> String?,
@@ -51,7 +51,7 @@ class WebDownloads(
     private val maxFiles: Int = 50,
     private val maxTotalBytes: Long = 1L shl 30,
     private val timeoutMs: Long = 10 * 60_000L,
-    /** The reason why it cannot be obtained (null = can be obtained); the local test server is allowed in the test. */
+    /** Reason for not being able to take (null = can be taken); Release the local test server during testing. */
     private val addressRefusal: (String) -> String? = DownloadAddressPolicy::refusal,
     dns: Dns = DownloadAddressPolicy.guardedDns(),
 ) {
@@ -59,9 +59,9 @@ class WebDownloads(
         @Volatile var bytes = 0L
         @Volatile var status = RUNNING
         @Volatile var error: String? = null
-        /** The handle used for writing (passed the checkpoint verification); closed when finished (completion or failure). */
+        /** Handle for writing (verified at checkpoint); Turn off when finishing (completion or failure). */
         var gated: GatedFile? = null
-        /** Occupies task quota (one file + [charged] written bytes). */
+        /** Occupying task quota (one file + [charged] written bytes). */
         var counted = false
         var charged = 0L
     }
@@ -72,11 +72,11 @@ class WebDownloads(
     private var totalBytes = 0L
 
     private val client = http.newBuilder()
-        // Jumping and jumping, checking the address for every jump
+        // Jump and jump away one by one, checking the address for each jump
         .followRedirects(false)
         .followSslRedirects(false)
         .dns(dns)
-        // Every request that comes from the jump is taken by its own address, Cookie
+        // Every subsequent request carries a cookie at its own address
         .addNetworkInterceptor { chain ->
             val req = chain.request()
             val c = cookies(req.url.toString())
@@ -84,12 +84,12 @@ class WebDownloads(
         }
         .build()
 
-    /** The page is asking for a name and has not yet been registered for download. */
+    /** Asking for a name on the page, downloading not yet registered. */
     private val naming = AtomicInteger()
 
     /**
-     * The name given to the download by the page (`<a download>`) is only in the page and cannot be obtained by the download monitor: first use [pageName] to ask the page, and then hand it over to [then] for registration after asking (or not being able to ask).
-     * The moment when the name is asked is considered as the download has started, [awaitNamed] waits for them to be registered. [then] Run with permissions written to `files/sandbox/` (see SandboxTree).
+     * The name (`<a download>`) assigned by the page is only on the page. If the download monitor cannot be obtained, first use [pageName] to ask the page. After obtaining (or failing), submit it to [then] for registration.
+     * The moment you ask for a name counts as the download has started. [awaitNamed] Wait until they finish registering. [then] runs in the permission to write `files/sandbox/` (see SandboxTree).
      */
     fun withPageName(pageName: suspend () -> String?, then: (String?) -> Unit) {
         naming.incrementAndGet()
@@ -103,15 +103,15 @@ class WebDownloads(
         }
     }
 
-    /** Wait for all downloads whose names are being asked to be registered, at most [capMs]. */
+    /** and other downloads that are asking for their names are all registered, at most [capMs]. */
     suspend fun awaitNamed(capMs: Long) {
         withTimeoutOrNull(capMs) { while (naming.get() > 0) delay(NAMING_POLL_MS) }
     }
 
     /**
-     * Start downloading [url]; return to the sandbox path immediately, and the status is running first. [suggested] is the name given by the page.
-     * [viaPage]: Changed to the page browser 's own web stack (up to the number of bytes) because of a handshake such as TLS / that was not connected (not written in any bytes);
-     * To (content, type), not to null. Do not change. Callers only give it to the same source as the web site and page (and only to the page side, not to follow jumps);
+     * Start downloading [url]; Immediately return to the sandbox path, with the status starting with running. [suggested] is the name given by the page.
+     * [viaPage]: If the user cannot connect due to errors like TLS or handshake (no bytes have been written yet), the page uses the browser's own network stack to fetch it (up to the number of bytes given);
+     * Retrieved as (content, type), cannot retrieve as null. If you don't give it, then you won't exchange. The caller only gives it when the URL and page share the same source (the page side also takes the same origin and does not follow the redirect);
      * Go through the address rules again before changing routes.
      */
     fun start(
@@ -141,8 +141,8 @@ class WebDownloads(
     }
 
     /**
-     * Not connected by itself ([reason] with real error type): It is TLS/handshake type, given to [viaPage], if the address still passes the rules, it will be fetched from the page instead.
-     * Save as soon as you get it; otherwise, it will be recorded as failed according to the reason.
+     * If you don't connect yourself ([reason] with a real error type): it's TLS/handshake, if you give [viaPage], and the address still meets the rules, then the page fetchs it instead.
+     * Retrieve it and store it; Otherwise, the failure is recorded according to the reason.
      */
     private suspend fun fallBack(entry: Entry, url: String, reason: String, viaPage: (suspend (Long) -> Pair<ByteArray, String?>?)?) {
         val usable = viaPage?.takeIf { reason.startsWith(TLS_ERROR) && addressRefusal(url) == null }
@@ -154,7 +154,7 @@ class WebDownloads(
         tree.shared { write(entry, got.first) }
     }
 
-    /** The blob: content read out by the page script, or the data: content decoded, is saved directly. */
+    /** The blob: content read from the page script or the data: content decoded from the script can be saved directly. */
     fun save(sourceUrl: String, contentDisposition: String?, mime: String?, bytes: ByteArray, suggested: String? = null): String {
         val name = localName(sourceUrl, contentDisposition, mime, suggested)
         if (bytes.size > maxBlobBytes) return failed(name, mime, TOO_LARGE)
@@ -165,8 +165,8 @@ class WebDownloads(
     }
 
     /**
-     * blob: Download: first register (running), and then use [read] to let the page read the content (at most [maxBlobBytes]); if it cannot be read, give the reason.
-     * [read] returns (content, type of page report) or failure reason.
+     * blob: Download: first register (running), then [read] lets the page read the content (up to [maxBlobBytes]); Unable to read the reason.
+     * [read] Returns (content, type of page report) or failure reason.
      */
     fun startFrom(
         sourceUrl: String, contentDisposition: String?, mime: String?, suggested: String? = null,
@@ -193,7 +193,7 @@ class WebDownloads(
         return entry.file
     }
 
-    /** The explicit reason reported by the reader of [startFrom] (e.g. too_large). */
+    /** [startFrom] The clear reason for reading the newspaper (e.g., too_large). */
     class BlobRefused(val reason: String) : Exception(reason)
 
     private fun localName(sourceUrl: String, contentDisposition: String?, mime: String?, suggested: String?) =
@@ -210,7 +210,7 @@ class WebDownloads(
         }
     }
 
-    /** data: URL: decode it using base64 or percent encoding and save it; fail if not decoded (see [DataUrl]). */
+    /** data: URL: Extract and save using base64 or percent encoding; If you can't solve it, it's a failure (see [DataUrl]). */
     fun dataUrl(url: String, contentDisposition: String?, suggested: String? = null): String =
         when (val content = DataUrl.decode(url, maxBlobBytes)) {
             is DataUrl.Content.Ok -> save(url, contentDisposition, content.mime, content.bytes, suggested)
@@ -221,14 +221,14 @@ class WebDownloads(
         entries.map { DownloadInfo(it.file, it.bytes, it.mime, it.status, it.error) }
     }
 
-    /** Newly started downloads after this time; used to mention a sentence in the result of the action that triggered the download. */
+    /** After this time, new downloads began; This is used to mention this in the result of the action that triggers the download. */
     fun count(): Int = synchronized(entries) { entries.size }
 
     fun since(count: Int): List<DownloadInfo> = list().drop(count)
 
     /**
-     * Fetch hop by hop: Check the address first for each hop; the entire download (including jumps and text reading) does not exceed [timeoutMs].
-     * If the connection cannot be made (no bytes have been written yet), the failure will not be recorded, and the return reason will be left to the caller to change the path; in other cases, it will be recorded by itself and null will be returned.
+     * Jump by jump to fetch: for each hop, first check the address; The total download (including redirects and reading of the main text) must not exceed [timeoutMs].
+     * If the connection fails (no bytes have been written yet), it is not recorded as a failure; the return reason is left to the caller to switch routes; Record the rest yourself, then return null.
      */
     private fun fetch(url: String, ua: String, referer: String?, entry: Entry): String? {
         val deadline = System.nanoTime() + timeoutMs * 1_000_000
@@ -244,7 +244,7 @@ class WebDownloads(
                 call.execute()
             } catch (e: IOException) {
                 val reason = failureOf(e, hops, deadline)
-                // TLS / Handshake type errors, and they are still on the first hop: leave it to the caller to decide whether to fetch from the page instead; errors after address rejection, timeout, and jump are recorded as they are
+                // Errors like TLS / handshake, and even in the first jump: leave it to the caller to decide whether to use the page to retrieve it; Errors after address rejection, timeout, or redirection are recorded truthfully
                 if (reason.startsWith(TLS_ERROR) && hops == 0) return reason
                 return fail(entry, reason).let { null }
             }
@@ -280,7 +280,7 @@ class WebDownloads(
         }
     }
 
-    /** The address used when blocked by an address rule, such as blocked_address (example.com resolves to 10.0.0.2, a local or private network address). */
+    /** When blocked by address rules, include the address it is in, for example, blocked_address (example.com resolves to 10.0.0.2, a local or private network address). */
     private fun failureOf(e: IOException, hops: Int, deadline: Long): String {
         val blocked = generateSequence<Throwable>(e) { it.cause }.filterIsInstance<DownloadAddressPolicy.BlockedAddress>().firstOrNull()
         return when {
@@ -291,8 +291,8 @@ class WebDownloads(
     }
 
     /**
-     * Network errors bring the real error type (the innermost reason), such as tls_error (SSLHandshakeException: …), network_error (UnknownHostException: …);
-     * Certificates and handshakes (SSLException) are individually called tls_error.
+     * Network errors include the true error type (the innermost reason), such as tls_error (SSLHandshakeException: ...), network_error (UnknownHostException: ...);
+     * Certificates and handshakes (SSLException) are separately called tls_error.
      */
     private fun networkError(e: Throwable): String {
         val chain = generateSequence(e) { it.cause }.toList()
@@ -303,12 +303,12 @@ class WebDownloads(
     }
 
     /**
-     * Account for a name and a share: Create a new empty file in downloads/ via the gateway (do not follow the link or overwrite the existing one), and leave the handle for writing.
-     * When the quota is insufficient or the directory is not secure, a failed record is returned.
+     * Occupying a name and a share: create an empty file in downloads/ via the interface (do not follow links, do not overwrite existing ones), and keep the handle for writing.
+     * Returns a failed record when the quota is insufficient or the directory is unsafe.
      */
     private fun reserve(name: String, mime: String?): Entry = synchronized(entries) {
         if (files >= maxFiles) return failedEntry(name, mime, DOWNLOAD_LIMIT)
-        // The gateway is rejected (downloads/ is replaced by a link, etc.) or cannot be built: remember unsafe_path
+        // Gateway refusal (downloads/ replaced with links, etc.) or unable to be built: Ji unsafe_path
         val opened = try {
             gate.createNumbered(workspaceDir, DIR, name, MAX_SAME_NAME)
         } catch (e: SandboxError) {
@@ -324,7 +324,7 @@ class WebDownloads(
         }
     }
 
-    /** Write down [n] bytes just written; the total number of tasks exceeded is false. */
+    /** Note the [n] bytes just written; Total task exceeds false. */
     private fun charge(entry: Entry, n: Long): Boolean = synchronized(entries) {
         if (totalBytes + n > maxTotalBytes) return false
         totalBytes += n
@@ -344,7 +344,7 @@ class WebDownloads(
     private fun failedEntry(name: String, mime: String?, error: String): Entry =
         Entry("$SANDBOX_DIR/$name", mime).also { it.status = FAILED; it.error = error; synchronized(entries) { entries += it } }
 
-    /** Failure: Delete the file you created by downloading it (the one whose handle has been verified will not change if the name is changed to something else), and the credit will be refunded. */
+    /** Failure: Delete the file you downloaded and created yourself (the handle verified file; if the name is changed to something else, leave it unchanged), and refund the credit limit. */
     private fun fail(entry: Entry, error: String) {
         synchronized(entry) {
             if (entry.status != RUNNING) return
@@ -376,7 +376,7 @@ class WebDownloads(
         const val TLS_ERROR = "tls_error"
         private const val MAX_ERROR_DETAIL = 120
         private const val MAX_REDIRECTS = 10
-        /** The name is given by the web page and has a limited length before being handed over to the model. */
+        /** The name is given by the webpage and handed over to the model before the length limit. */
         const val MAX_NAME_CHARS = 80
         private const val TAG = "UltronProDownloads"
         private const val DIR = "downloads"
@@ -389,11 +389,11 @@ class WebDownloads(
         private const val NAMING_POLL_MS = 20L
 
         private val FILENAME_STAR = Regex("""filename\*\s*=\s*([^']*)'[^']*'([^;]+)""", RegexOption.IGNORE_CASE)
-        private val FILENAME_QUOTED = Regex("""filename\s*=\s*"((?:[^"\\]|\\.)*)"""", RegexOption.IGNORE_CASE)"
+        private val FILENAME_QUOTED = Regex("""filename\s*=\s*"((?:[^"\\]|\\.)*)"""", RegexOption.IGNORE_CASE)
         private val FILENAME_TOKEN = Regex("""filename\s*=\s*([^;\s]+)""", RegexOption.IGNORE_CASE)
-        /** Characters that are not recognized by the system public directory (FAT rules) are replaced with underscores. */
+        /** Characters not recognized in the system's public directory (FAT rules) are replaced with underscores. */
         private const val RESERVED_CHARS = ":*?\"<>|"
-        /** Control character, two-way controller and zero width: can display "exe" as "pdf". */
+        /** Control characters, bidirectional control characters, and zero-width characters: can display "exe" as "pdf" or similar formats. */
         private val UNSAFE_CHARS = Regex("[\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]")
         private val MIME_EXT = mapOf(
             "application/pdf" to "pdf", "text/csv" to "csv", "text/plain" to "txt", "application/json" to "json",
@@ -403,7 +403,7 @@ class WebDownloads(
             "application/vnd.ms-excel" to "xls", "application/msword" to "doc", "text/html" to "html",
         )
 
-        /** Downloaded file name: see class description. [suggested] is the name given by the page (`<a download>`), ranked after the response header and before the URL. */
+        /** Downloaded file name: See class description. [suggested] is the name given to the page (`<a download>`), which comes after the response header and before the URL. */
         fun fileName(contentDisposition: String?, url: String, mime: String?, suggested: String? = null): String {
             val fromHeader = contentDisposition?.let { cd ->
                 FILENAME_STAR.find(cd)?.let { m ->
@@ -420,14 +420,14 @@ class WebDownloads(
         }
 
         /**
-         * Cleaning of downloaded file names, Agent downloads, downloads from web pages, and downloads from the built-in browser to the system all use this set:
-         * Only the last segment of the path is left, control characters, bidirectional control characters and zero-width characters are removed. `:*?"<>|`, which is not recognized by the system public directory, is replaced with an underscore.
-         * Remove leading and trailing blanks, leading and trailing dots; at most [MAX_NAME_CHARS] characters, truncate by bytes (retain extension), use download for empty names.
+         * Cleaning download file names, Agent downloads, web page downloads, and the built-in browser all use this system:
+         * Leave only the last path segment, remove control characters, bidirectional control characters, and zero-width characters. Replace unrecognized `:*?"<>|` in the system public directory with underscores,
+         * Remove whitespaces, beginnings, and endings; Up to [MAX_NAME_CHARS] characters, truncated by byte (preserving the extension), with blank names using download.
          */
         fun cleanName(raw: String): String = fitBytes(clean(raw).ifEmpty { FALLBACK })
 
         private fun clean(raw: String): String {
-            // Leave only the last paragraph: the slash is a separator
+            // Only the last paragraph remains: both forward and backslashes count as separators
             val last = raw.substringAfterLast('/').substringAfterLast('\\')
             return last.replace(UNSAFE_CHARS, "").map { if (it in RESERVED_CHARS) '_' else it }.joinToString("")
                 .trim().trimStart('.').trimEnd('.').trim().takeUnless { it == "." || it == ".." }.orEmpty()
@@ -438,7 +438,7 @@ class WebDownloads(
             if (name.toByteArray().size <= MAX_NAME_BYTES && chars(name) <= MAX_NAME_CHARS) return name
             val ext = name.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.toByteArray().size <= MAX_EXT_BYTES }?.let { ".$it" }.orEmpty()
             var base = name.removeSuffix(ext)
-            // - No, no, no, no, no
+            // Cut by code point, do not split the proxy pair
             while (((base + ext).toByteArray().size > MAX_NAME_BYTES || chars(base + ext) > MAX_NAME_CHARS) && base.isNotEmpty()) {
                 base = base.substring(0, base.offsetByCodePoints(base.length, -1))
             }

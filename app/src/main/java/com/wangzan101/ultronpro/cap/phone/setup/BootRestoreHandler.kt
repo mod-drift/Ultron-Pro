@@ -7,9 +7,9 @@ import com.wangzan101.ultronpro.cap.phone.PhoneServices
 import kotlinx.coroutines.launch
 
 /**
- * Turning on the radio. Only when the user has turned on "auto-recover" and ULTRON-PRO has the authorization to change the system settings, does it work?
- * Do nothing in other cases (judged in [BuiltinShellRecovery.restoreAfterBoot]).
- * App update ([Intent.ACTION_MY_PACKAGE_REPLACED]) will kill the process, disconnect the built-in assistant, and take the same recovery path as booting.
+ * Broadcast on startup. Only when the user has enabled "Auto Restore After Reboot" and ULTRON-PRO still holds authorization to modify system settings will it take action.
+ * In other cases, do nothing (judgment at [BuiltinShellRecovery.restoreAfterBoot]).
+ * App updates ([Intent.ACTION_MY_PACKAGE_REPLACED]) will kill processes, disconnect built-in assistants, and follow the same recovery path as on startup.
  */
 open class BootRestoreHandler : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -26,7 +26,7 @@ open class BootRestoreHandler : BroadcastReceiver() {
     }
 
     companion object {
-        /** The process has just been restarted by the system, and everything that was open before is gone: booting, or the App has just been updated. Both follow the same recovery path. */
+        /** A process has just been restarted by the system, everything that was running before is gone: booting up, or an app just being updated. Both follow the same recovery path. */
         fun isRestart(action: String?): Boolean =
             action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED
     }

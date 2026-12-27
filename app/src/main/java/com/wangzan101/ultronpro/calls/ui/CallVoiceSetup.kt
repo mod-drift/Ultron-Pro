@@ -71,7 +71,7 @@ import com.wangzan101.ultronpro.voice.ui.tryChoice
 import com.wangzan101.ultronpro.voice.ui.voiceOptions
 
 /**
- * "The phone is listening and talking.": phone calls follow the voice settings by default, or get their own call mode and models
+ * 「Listen and speak on the phone」: phone calls follow the voice settings by default, or get their own call mode and models
  * (an 8 kHz phone recognizer, a calmer voice). Device recognition only hears the microphone, so it is never offered
  * for listening on a call.
  */
@@ -91,7 +91,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
     val s = snapshot.selections
     val follows = s.callEngine == null && s.callStt == null && s.callTts == null && s.callRealtime == null
     val engine = s.resolvedCallEngine
-    // The call is only made by cloud: the voice input chooses a mobile phone to identify itself or a voice kit, and the call is not available
+    // Only cloud dictation is used for calls: When the voice input method is the built-in recognition of the mobile phone or the local voice package, there is no dictation that can be used for calls.
     val sharedListen = (s.stt as? SttSelection.Model)?.ref?.takeIf { it.usableForCalls() }
 
     fun run(action: suspend () -> CallActionResult) {
@@ -264,7 +264,7 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
     }
 }
 
-/** 「Mobile phone call audio」: how call audio reaches ULTRON-PRO on this phone. Phones differ, so the user picks the route that works. */
+/** 「Cell phone audio」: how call audio reaches ULTRON-PRO on this phone. Phones differ, so the user picks the route that works. */
 @Composable
 internal fun CallAudioScreen(
     config: CallConfig, audioDetail: String?, canConfigure: Boolean,

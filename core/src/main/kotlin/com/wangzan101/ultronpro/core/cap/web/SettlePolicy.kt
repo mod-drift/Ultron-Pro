@@ -3,10 +3,10 @@ package com.wangzan101.ultronpro.core.cap.web
 import kotlinx.coroutines.delay
 
 /**
- * How long to wait after a web page action. Wait for the page to be quiet and the same as before ([domQuiet] with the old upper limit [domCapMs], if the page keeps changing, wait until the upper limit is reached and do not report);
- * The network is another condition: only wait until the request sent by this action is still in transit ([networkBusy]), and the total number of automatic actions will be at most [netCapMs],
- * After the request ends, take another look at the page for the remaining time to be quiet. When the network is already idle, the wait is just as long as when there is no network recording.
- * Returns whether the network is quiet within the upper limit (true when not waiting for the network).
+ * How long to wait after a webpage action. Wait until the page is quiet as before ([domQuiet] with old limit [[domCapMs], the page keeps changing, just wait for this limit to be reached, no report);
+ * The network is another condition: only when the request sent for this action is still in progress ([networkBusy]) will the auto-start total be added up to [[netCapMs],
+ * After the request ends, take another look at the page for the remaining time. The internet is already idle, and when there are no records, it waits just as long.
+ * Returns whether the network is quiet within the limit (true when no network is waiting).
  */
 object SettlePolicy {
     suspend fun settle(
@@ -30,9 +30,9 @@ object SettlePolicy {
     }
 
     /**
-     * Wait until the text is stable before reading the page (not just the page is quiet: during lazy loading and batch rendering, the DOM may be quiet and move for a while).
-     * Get the (length, summary) of the text every [intervalMs], and the [stableIntervals] consecutive times will be considered stable as the last time;
-     * When there is still no word, [emptyIntervals] times in succession (the page is probably still loading). Returns false if [capMs] is not stable yet; returns false if sample cannot be obtained.
+     * Wait for the main text to stabilize before reading the page (not just quiet pages: lazy loading or batch rendering causes the DOM to be quiet and shifty for a while).
+     * Every [intervalMs] the length of the main text is taken, and consecutive [stableIntervals] times is considered stable;
+     * If there are still no words, you need to [emptyIntervals] times (the page is usually still loading). Returns false if unstable to [capMs]; Returns false if no sample is obtained.
      */
     suspend fun contentStable(
         clock: () -> Long,

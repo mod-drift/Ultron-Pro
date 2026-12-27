@@ -34,7 +34,7 @@ class OwnedVoiceAccountSaveTest {
         }
     }
 
-    @Test fun `names that were already valid keep their credential id, others never collide`() {
+    @Test fun `names that were already valid keep their credential id others never collide`() {
         // The English names that could be saved before still use the original numbers, and the saved Keys can still be found.
         assertEquals("volc-live", (ownedVoiceService(" volc-live ").account as VoiceAccount.VoiceOwned).secretId)
         val ids = (names + listOf("Bean bag, live voice 2", "my voice_v1", "my_voice/v1")).map {

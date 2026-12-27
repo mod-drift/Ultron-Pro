@@ -9,13 +9,13 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 
 /**
- * Use MediaMetadataRetriever to read video metadata and frames. Data is read directly from the workspace gated handle on demand ([GatedSource]),
- * The entire video is not copied to the cache first, nor is it read into the memory; the caller closes the handle after using up the shared area of the gate.
+ * Read video metadata and frames using MediaMetadataRetriever. Data is read directly from the handle verified by the workspace gate on demand ([GatedSource]),
+ * It does not copy the entire video to cache first, nor load it into memory; The caller closes the handle after using it in the shared area of the gate.
  */
 internal object VideoProbe {
     class Meta(val durationMs: Long?, val width: Int, val height: Int, val hasAudio: Boolean)
 
-    /** Open a retriever on [g] and release it after use; throw a retriever exception when it cannot be opened. */
+    /** Open a retriever on [g], release it after use; Throws an exception to retriever when unsolved. */
     fun <T> open(g: GatedFile, block: (MediaMetadataRetriever) -> T): T {
         val retriever = MediaMetadataRetriever()
         try {
@@ -26,7 +26,7 @@ internal object VideoProbe {
         }
     }
 
-    /** Duration, width and height in the display direction (exchanged by rotation angle), and whether there is an audio track. */
+    /** Duration, width and height in display direction (swapped according to rotation angle), presence or absence of audio tracks. */
     fun meta(r: MediaMetadataRetriever): Meta {
         val duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
         val width = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
@@ -37,13 +37,13 @@ internal object VideoProbe {
         return Meta(duration, w, h, hasAudio)
     }
 
-    /** Keyframes near [atMs], JPEG with the long side reduced to within [maxSide]; null if not available. */
+    /** JPEGs with keyframes close to [atMs], with long edges reduced to within [maxSide]; Cannot retrieve to null. */
     fun frameJpeg(r: MediaMetadataRetriever, atMs: Long, maxSide: Int): ByteArray? {
         val bitmap = r.getFrameAtTime(atMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
         return try { jpeg(bitmap, maxSide) } finally { bitmap.recycle() }
     }
 
-    /** Keyframes near [atMs], the long side is reduced to within [maxSide]; if not available, it is null. The caller is responsible for recycle. */
+    /** Keyframes near [atMs], with the long edge shrinking to within [maxSide]; Cannot retrieve to null. The caller is responsible for recycling. */
     fun frameBitmap(r: MediaMetadataRetriever, atMs: Long, maxSide: Int): Bitmap? {
         val bitmap = r.getFrameAtTime(atMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
         val scaled = scaled(bitmap, maxSide)
@@ -51,7 +51,7 @@ internal object VideoProbe {
         return scaled
     }
 
-    /** Take [count] time points evenly on 0..[durationMs]; take the middle for one frame. */
+    /** At 0.. [durationMs] evenly select [count] time points; Take the middle of a frame. */
     fun sampleTimes(durationMs: Long, count: Int): List<Long> =
         if (count <= 1) listOf(durationMs.coerceAtLeast(0) / 2)
         else List(count) { i -> durationMs.coerceAtLeast(0) * i / (count - 1) }
@@ -75,7 +75,7 @@ internal object VideoProbe {
         return Bitmap.createScaledBitmap(bitmap, max(1, (bitmap.width * f).toInt()), max(1, (bitmap.height * f).toInt()), true)
     }
 
-    /** Read from gate handle by location; turn off retriever without handle (string by use of the caller). */
+    /** Read from the gate handle by position; Closing retriever does not close handles (handles are closed by the caller's use). */
     private class GatedSource(private val g: GatedFile) : MediaDataSource() {
         override fun getSize(): Long = g.size
 

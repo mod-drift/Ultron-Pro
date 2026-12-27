@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Mobile phone implementation of video capabilities: Use MediaMetadataRetriever([VideoProbe]) to read the metadata/extract frames of the video in the workspace, and use [VideoExporter] to save the video library.
- * To avoid "checking and then re-routing" in the sandbox, decode the handle that was verified by the workspace gate; not copy to cache, nor read the entire memory.
+ * Mobile implementation of video capabilities: read metadata from workspace videos / extract frames using MediaMetadataRetriever([[VideoProbe]]), save to the video library and run [VideoExporter].
+ * To avoid "checking and then using by path" from being replaced in the sandbox, decoding directly reads the handle verified by the workspace gate; It is neither copied to cache nor read into memory in whole segments.
  */
 class AndroidVideoPort(
     private val context: Context,
@@ -47,7 +47,7 @@ class AndroidVideoPort(
         }
     }
 
-    /** The cover of the chat card: one frame near the beginning, within the long side [maxSide]; if it cannot be read, it is null. */
+    /** Chat card cover: one frame near the beginning, within the long edge [maxSide]; Cannot be read as null. */
     suspend fun poster(path: String, maxSide: Int): Bitmap? =
         runCatching { probe(path) { _, r -> VideoProbe.frameBitmap(r, 0, maxSide) } }
             .getOrElse { if (it is CancellationException) throw it else null }
@@ -65,7 +65,7 @@ class AndroidVideoPort(
         }
     }
 
-    /** Open [path] via workspace gate, decode on same handle. */
+    /** Decode on the same handle when the workspace gate opens [path]. */
     private suspend fun <T> probe(path: String, block: (GatedFile, MediaMetadataRetriever) -> T): T {
         val rel = relative(path) ?: throw VideoError.Unsupported("the path must be under ${SandboxPaths.WORKSPACE}")
         return dirs.tree.shared {
@@ -104,9 +104,9 @@ class AndroidVideoPort(
     }
 
     companion object {
-        /** The upper limit for saving and sharing a workspace video. */
+        /** The maximum limit for saving and sharing a workspace video. */
         const val MAX_BYTES = 1024L * 1024 * 1024
-        /** The length of the frame shown to the model. */
+        /** The long edge of the frame shown to the model. */
         private const val FRAME_SIDE = 1280
     }
 }

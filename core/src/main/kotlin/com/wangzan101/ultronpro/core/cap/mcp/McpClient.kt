@@ -27,19 +27,19 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.security.MessageDigest
 
-/** The transport layer only needs to implement these two operations; tools are called once at each Run start, and the directory remains unchanged thereafter. */
+/** The transport layer only needs to perform these two operations; Each Run starts with one call to the tools, and the directory remains unchanged thereafter. */
 interface McpEndpoint {
     val serverId: String
     val instructions: String? get() = null
     fun tools(): List<McpToolDescriptor>
     suspend fun call(name: String, arguments: JsonObject): McpResult
 
-    /** The resource directory read from the server during connection; if not supported, it will be empty. */
+    /** The resource directory read from the server during connection; If you don't support it, it's empty. */
     fun resources(): List<McpResourceDescriptor> = emptyList()
     suspend fun readResource(uri: String): McpResult =
         McpResult("MCP server does not support resources", isError = true)
 
-    /** The prompt word template read from the server during connection; if not supported, it will be empty. */
+    /** Prompt templates read from the server during connection; If you don't support it, it's empty. */
     fun prompts(): List<McpPromptDescriptor> = emptyList()
     suspend fun getPrompt(name: String, arguments: JsonObject): McpResult =
         McpResult("MCP server does not support prompts", isError = true)
@@ -63,14 +63,14 @@ data class McpResult(
     val text: String,
     val isError: Boolean = false,
     val costUnits: Long = 0,
-    /** The result is a picture, audio, binary resource; the corresponding position in [text] is "attachment N" */
+    /** Images, audio, and binary resources in the results; [text] corresponds to a "attachment N" occupancy. */
     val attachments: List<McpAttachment> = emptyList(),
 )
 
-/** [kind] is image/audio/file. */
+/** [kind] is image / audio / file. */
 class McpAttachment(val kind: String, val mimeType: String, val bytes: ByteArray)
 
-/** An item in resources/list;v1 only uses uri/name/description to show the model. */
+/** a resource/list item; v1 only uses uri/name/description to show the model. */
 data class McpResourceDescriptor(
     val uri: String,
     val name: String,
@@ -78,7 +78,7 @@ data class McpResourceDescriptor(
     val mimeType: String? = null,
 )
 
-/** An item in prompts/list. */
+/** A section of prompts/list. */
 data class McpPromptDescriptor(
     val name: String,
     val description: String = "",
@@ -91,22 +91,22 @@ data class McpPromptArgument(
     val required: Boolean = false,
 )
 
-/** Each service is configured independently; Restricted does not accept the read-only annotation claimed by the service. */
+/** Each service is configured independently; Restricted does not accept read-only comments claimed by the service. */
 enum class McpTrust { Restricted, TrustAnnotations }
 
-/** The full text of long results and the binaries in the results are saved by the host; the returned reference only contains the file path or resource ID. */
+/** The full text of long results and the binary in the results are stored by the host; The returned reference contains only the file path or resource ID. */
 fun interface McpResultStore {
     fun save(serverId: String, toolName: String, content: String): String
 
-    /** Save a binary (image, audio, file); returning null is not supported, and only placeholders are left in the result. */
+    /** Save a binary file (images, audio, files); Returns null are not supported; the result only leaves placeholders. */
     fun saveBytes(serverId: String, toolName: String, bytes: ByteArray, mimeType: String): String? = null
 }
 
-/** The format of the main loop picture viewing channel; other pictures are only dropped to the path. */
+/** The format of the main loop viewing channel; Other images are only placed on the path. */
 private val MODEL_IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif")
 private const val MODEL_IMAGE_MAX = 5L * 1024 * 1024
 
-/** Query style paragraph for the model when hanging the MCP connector (prompts/capabilities/mcp-lookup.md). */
+/** Query style paragraph for the model when the MCP connector is attached (prompts/capabilities/mcp-lookup.md). */
 internal const val MCP_LOOKUP_SECTION = "mcp-lookup"
 
 data class McpConnection(
@@ -115,15 +115,15 @@ data class McpConnection(
     val maxCostUnits: Long? = null,
     val previewChars: Int = 4000,
     val trust: McpTrust = McpTrust.Restricted,
-    /** Only expose these tools; null means all, and empty set means none. */
+    /** Only expose these tools; null means all, empty sets mean none are given. */
     val allowedTools: Set<String>? = null,
-    /** What is the name of this connector on the interface (name configured by the user); default server number. */
+    /** What is the name of this connector on the interface (the name configured by the user); Default server number. */
     val displayName: String = endpoint.serverId,
 ) {
     init { require(previewChars > 0 && (maxCostUnits == null || maxCostUnits >= 0)) }
 }
 
-/** If there is no read-only annotation, it will be treated as writable; destructive and open world operations will be recorded as irreversible and external (the approval record will know that the task has done external things). */
+/** If there are no read-only comments, they are treated as writable; Destructive and open-world operations are marked as irreversible and external (approval records indicate the tasks have been done externally). */
 fun mcpApprovalRisk(a: McpAnnotations, trust: McpTrust = McpTrust.TrustAnnotations): ApprovalRisk = when {
     a.destructiveHint == true -> ApprovalRisk(ActionRisk.Irreversible)
     a.openWorldHint == true -> ApprovalRisk(ActionRisk.External)
@@ -177,7 +177,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
         )
     }
 
-    /** resources/read synthesizes a read-only tool; if the server has a tool with the same name, it will be given to the server. */
+    /** resources/read to create a read-only tool; If the server has a tool with the same name, it will be given to the server. */
     private fun resourceTool(connection: McpConnection): AgentTool? {
         val resources = endpoint.resources()
         if (resources.isEmpty() || "resource_read" in serverToolNames) return null
@@ -203,7 +203,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
         )
     }
 
-    /** prompts/get synthesizes a read-only tool, and the parameter names and descriptions come from prompts/list. */
+    /** prompts/get synthesizes a read-only tool, with parameter names and descriptions coming from prompts/list. */
     private fun promptTool(connection: McpConnection): AgentTool? {
         val prompts = endpoint.prompts()
         if (prompts.isEmpty() || "prompt_get" in serverToolNames) return null
@@ -241,7 +241,7 @@ internal class McpCapability(connection: McpConnection, override val id: String)
 
 internal data class McpToolAssembly(val tool: AgentTool, val failure: String?)
 
-/** Preserves a diagnosable stub when a single declaration is broken, [name] uses the same final name as the normal assembly path. */
+/** When a single claim is corrupted, the diagnosable placeholder tool is retained, and [name] uses the same final name as the normal assembly path. */
 internal fun assembleMcpTool(
     capability: String,
     endpoint: McpEndpoint,
@@ -269,8 +269,8 @@ private const val MCP_INITIAL_HASH_CHARS = 8
 private const val MCP_MAX_HASH_CHARS = 56
 
 /**
- * Generate stable and globally unique tool names. Statements that do not exceed the limit and do not conflict with names after cleaning remain as they are; the remaining statements are sorted by the original tool names and assigned short names.
- * Therefore, the order returned by the server does not affect the results. Increase the digest length when a short name collides with an existing name again, rather than leaving the conflict until the registration stage.
+ * Generate a stable and globally unique tool name. Statements that are not over the limit and do not have duplicate names after cleaning remain unchanged; The remaining declarations are sorted and assigned by the original tool name,
+ * Therefore, the server's return order does not affect the results. When a short name and an existing name conflict again, the summary length is increased, instead of leaving the conflict until the registration stage.
  */
 internal fun mcpToolNames(serverId: String, toolNames: List<String>): List<String> {
     require(toolNames.size == toolNames.toSet().size) { "duplicate MCP tool names: $toolNames" }
@@ -294,7 +294,7 @@ internal fun mcpToolNames(serverId: String, toolNames: List<String>): List<Strin
     return toolNames.map { assigned.getValue(it) }
 }
 
-/** The normal format retains the complete service number and tool name; when it is too long or the name is cleaned, it is changed to a short format with a summary. */
+/** The standard format retains the full service number and tool name; For over-length or cleaning name conflicts, change to a shorter format with a summary. */
 internal fun mcpToolName(serverId: String, toolName: String, short: Boolean = false): String {
     val plain = mcpPlainToolName(serverId, toolName)
     return if (!short && plain.length <= MCP_TOOL_NAME_MAX) plain
@@ -392,14 +392,14 @@ private class McpClientTool(
         resultStore = resultStore,
         previewChars = previewChars,
         call = {
-            // reason is the purpose description we add to the tool uniformly; when the server does not declare it as its own parameter, strip it off and send it again. If the schema is strict, the service will be rejected.
+            // 'reason' is the explanation we provide for the tool's purpose; If the server does not declare it as its own parameters, strip it and republish it; the schema-strict service will reject it
             val args = if (def.ownReason || "reason" !in a.o) a.o else JsonObject(a.o - "reason")
             endpoint.call(descriptor.name, args)
         },
     )
 }
 
-/** resources/prompts Synthetic read-only tools; results clipping, budgeting, untrusted marking and common MCP tools share the same set. */
+/** Read-only tools synthesized by resources/prompts; Result trimming, budgeting, untrusted tags, and common MCP tools are all shared by one set. */
 private class McpSyntheticTool(
     override val capability: String,
     private val serverId: String,
@@ -446,7 +446,7 @@ private suspend fun mcpExecution(
     if (!budget.charge(costUnits)) return ToolExecution(buildJsonObject {
         put("ok", false); put("error", "mcp_cost_limit")
     })
-    // The interface (mission card, capsule) and running records thus know which connector this call was made
+    // The interface (task card, capsule) and run log can determine which connector the call went to
     context.mcpConnector = displayName
     val finish = context.onMcpCallStarted?.invoke(displayName)
     val result = try {
@@ -454,7 +454,7 @@ private suspend fun mcpExecution(
     } finally {
         finish?.invoke()
     }
-    //The binary is written into the task workspace, and the path and mime are given in the result; the model that can see the picture can also directly see the picture.
+    // Binary input is written into the task workspace, resulting in path and mime; Models that can view images can also directly see the picture
     val files = result.attachments.mapIndexed { i, a ->
         val path = runCatching { resultStore?.saveBytes(serverId, storeName, a.bytes, a.mimeType) }.getOrNull()
         Triple(i + 1, a, path)

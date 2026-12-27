@@ -7,7 +7,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The main screen preparation is an independent certainty process. Tools are not accepted, but are only set up on a mobile phone. */
+/** Home screen preparation is an independent, deterministic process. The tool does not accept credentials; credentials can only be set up on the phone. Continue to use MCP's authentication door. */
 internal class DeviceTools(private val device: DeviceAccess) {
     private val schema = buildJsonObject {
         put("type", "object"); put("properties", JsonObject(emptyMap()))

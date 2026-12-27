@@ -3,24 +3,24 @@ package com.wangzan101.ultronpro.core.screen.uistate
 import kotlin.math.hypot
 
 /**
- * Do not give a number and refer to an element by description: [text] is the word it displays or its accessible name (it can also be the prompt of the input box when typing), [role] is optional,
- * When [field] is true, only the input box (for typing) is found.
+ * No numbering, pointing to an element by description: [text] is the displayed word or accessible name (can also be a prompt in the input box when typing), [role] is optional,
+ * [field] When true, only input boxes are found (for typing).
  */
 data class ElementQuery(val text: String, val role: String? = null, val field: Boolean = false)
 
 sealed interface DescribedMatch {
-    /** [exact]: The name (or prompt) is exactly the same as the description; otherwise it is found by the beginning or inclusion, and the result must make it clear who is actually matched. */
+    /** [exact]: Name (or prompt) and description are exactly the same; Otherwise, you should find it by the beginning or inclusion, and the result should clearly state who actually matches you. */
     data class Found(val element: UiElement, val exact: Boolean) : DescribedMatch
-    /** There is more than one match; [candidates] The one that can be operated comes first, and the rest are in the order of reading the screen. */
+    /** More than one is worth it; [candidates] Operate first; others will be read in the order of screen reading. */
     data class Ambiguous(val candidates: List<UiElement>) : DescribedMatch
     data object None : DescribedMatch
 }
 
 /**
- * Find unique elements in a screen by description. Remove whitespace and case-insensitive before comparison. Search in layers from strict to broad, and use whichever layer yields results first:
- * The names (or prompts) are exactly the same → the name starts with a description → the name contains a description (this layer only recognizes elements that can be operated, so as not to accidentally contain these words in a paragraph of text).
- * Those that can be operated on the same layer (typing to see if you can input, others to see if you can click; those that are unavailable are not counted) are given priority: the exact one is it;
- * Several, or none of them can operate but there are several matching, it is [DescribedMatch.Ambiguous], no guess. [role] Only look at this role when given.
+ * Find unique elements on a screen by description. Remove spaces and case insensitivity before comparison. Search by strict to wide layers, using whichever layer yields results first:
+ * Name (or prompt) is exactly the same→ Name starts with a description→ Name contains description (this layer only recognizes operable elements, so that the main text doesn't happen to contain these words).
+ * On the same level, you can type to see if you can type; for the others, check if you can click it; Not counted as unusable) Priority: exactly one is it;
+ * If there are several, or even one operable but several match, it's [DescribedMatch.Ambiguous], no guess. [role] When given to him, he only watched this character.
  */
 object DescribedTarget {
     fun match(elements: List<UiElement>, q: ElementQuery): DescribedMatch {
@@ -46,16 +46,16 @@ object DescribedTarget {
         return DescribedMatch.None
     }
 
-    /** Operable: Type to see if you can input, and the rest to see if you can click or input; pages marked as unavailable will not be counted. */
+    /** Operable: Type to see if you can input; otherwise check if you can click or input; Pages marked as unavailable do not count. */
     fun usable(e: UiElement, field: Boolean): Boolean =
         UiStates.DISABLED !in e.states && (if (field) e.editable else e.clickable || e.editable)
 
-    /** Another character with a name closest to [e] (different name from it): Use it to identify which one is the candidate with the same name. */
+    /** Another named word (different from it) closest to [e]: When candidates share the same name, they can distinguish which by it. */
     fun neighbour(e: UiElement, elements: List<UiElement>): String? = elements
         .filter { it !== e && it.name.isNotBlank() && norm(it.name) != norm(e.name) }
         .minByOrNull { hypot((it.centerX - e.centerX).toDouble(), (it.centerY - e.centerY).toDouble()) }?.name
 
-    /** The words that can be used to describe the element: name; the input box also has its own prompt. */
+    /** Words that can describe elements: name; The input box also has its own prompt. */
     private fun labels(e: UiElement, field: Boolean): List<String> =
         listOfNotNull(e.name, e.placeholder.takeIf { field || e.editable }).map(::norm).filter { it.isNotEmpty() }
 

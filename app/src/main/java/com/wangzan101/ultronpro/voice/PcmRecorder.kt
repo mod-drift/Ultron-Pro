@@ -19,15 +19,15 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**
- * Record 16k mono 16-bit PCM. [level] is updated every approximately [chunkMs] milliseconds after start (0..1, normalized by RMS of each block),
- * Read [android.media.AudioRecordingConfiguration.isClientSilenced] once per block and update [silenced] (the system mutes the microphone to true, such as when it is occupied by other components);
- * stop returns all PCM so far; it will stop automatically when the recording is full [maxMs], and then stop will still return the recorded content.
- * Recording rights are checked first by the caller, and return to false without the microphone. stop is blocked for a short time (waiting reading loop out), not at the main line.
+ * Record 16k mono 16-bit PCM. Updated every [chunkMs] milliseconds after start [level] (0..1, normalized by RMS of each block),
+ * Read each block once [android.media.AudioRecordingConfiguration.isClientSilenced] and update [silenced] (the system mutes the microphone to true, such as when other components are occupied);
+ * stop returns all PCM so far; when the recording is full [maxMs] it will automatically stop, and then stop will still return the recorded content.
+ * The recording permission is checked first by the caller. If the microphone cannot be obtained here, false will be returned. stop will block briefly (waiting for the read loop to exit), so don't call it on the main thread.
  */
 class PcmRecorder(
     private val maxMs: Int = 60_000,
     private val streaming: Boolean = false,
-    /** When streaming, the entire recording is not retained, and it can be recorded for as long as it takes (no buffering of [maxMs] is reserved, and it will not stop automatically when the point is reached); [stop] returns empty. For uncapped sessions. */
+    /** When streaming, the entire recording is not retained, and the recording length is ok (no buffering of [maxMs] is reserved, and it does not stop automatically at the point); [stop] returns empty. For uncapped sessions. */
     private val unbounded: Boolean = false,
     internal val inputSource: Int = MediaRecorder.AudioSource.MIC,
     chunkMs: Int = 50,
@@ -48,7 +48,7 @@ class PcmRecorder(
     private var pcm = ShortArray(0)
     private var size = 0
 
-    @SuppressLint("MissingPermission") // Permissions checked by caller before start
+    @SuppressLint("MissingPermission") // Permissions are checked by the caller before start
     override fun start(): Boolean {
         synchronized(lock) {
             if (record != null) return false
@@ -97,14 +97,14 @@ class PcmRecorder(
                 synchronized(lock) {
                     if (streaming && record === rec) audio.close(IOException("Audio capture failed"))
                 }
-                break // Failed or stopped
+                break // Read failed or has been stopped
             }
             val lvl = Pcm16.level(buf, n, LEVEL_FULL_SCALE)
             val full = synchronized(lock) {
-                if (record !== rec) return // Has been stop/cancel
-                // It's in the lock, it's not stopped, before cancel is covered with the volume of this piece
+                if (record !== rec) return // Has been stopped/cancel
+                // Write it in the lock after confirming that it has not been stopped, so as to avoid cancel being covered by the volume of this piece just after it is reset to zero.
                 _level.value = lvl
-                // Starting from API 29; if the configuration is occasionally unavailable, the last value will be retained.
+                // Starting from API 29; the last value is retained when the configuration is occasionally unavailable.
                 rec.activeRecordingConfiguration?.let { _silenced.value = it.isClientSilenced }
                 val take = if (unbounded && streaming) n else minOf(n, pcm.size - size)
                 if (!(unbounded && streaming)) {
@@ -119,18 +119,18 @@ class PcmRecorder(
             }
             if (full) break
         }
-        // Recording of automatic stop: release of microphones, recorded for subsequent stop pick-up
+        // Automatically stop when the recording is full: release the microphone and leave the recorded content for subsequent stops.
         synchronized(lock) {
             if (record === rec) {
                 release(rec)
                 record = null
-                _level.value = 0f // No, don't park the waveform on the last piece of the volume
+                _level.value = 0f // No more recording. Don’t stop the waveform at the last volume.
             }
         }
         if (streaming) audio.close()
     }
 
-    /** Stop and return to all PCM recorded so far; it is safe even if it is not recording (including automatically stopped). */
+    /** Stop and return to all PCMs recorded so far; it is safe even if you are not recording (including automatically stopped). */
     override fun stop(): ShortArray {
         val (rec, j) = synchronized(lock) {
             val r = record
@@ -138,7 +138,7 @@ class PcmRecorder(
             if (r != null) release(r)
             r to job.also { job = null }
         }
-        // The PCM that was taken after reading out of the loop is guaranteed to remain unchanged
+        // Wait for the read loop to exit to ensure that the PCM obtained later will not change.
         if (rec != null) runBlocking { j?.join() }
         if (streaming) audio.close()
         return synchronized(lock) {
@@ -170,5 +170,5 @@ class PcmRecorder(
     }
 }
 
-/** The scale of the volume bar: the root mean square of the voice is considered full when it reaches 8000 (the 16-bit full scale is 32768, and the voice cannot be far away). */
+/** The scale of the volume bar: the root mean square of the voice is considered full when it reaches 8000 (the 16-bit full scale is 32768, and the voice cannot reach far). */
 private const val LEVEL_FULL_SCALE = 8_000.0

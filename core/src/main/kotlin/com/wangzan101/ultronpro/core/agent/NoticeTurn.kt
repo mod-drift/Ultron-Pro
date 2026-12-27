@@ -3,30 +3,30 @@ package com.wangzan101.ultronpro.core.agent
 import com.wangzan101.ultronpro.core.screen.observation.Untrusted
 
 /**
- * ULTRON-PRO writes itself into the dialogue round of "notification reminders" (active): When users click on the alarm, ULTRON-PRO lists selected notifications as a message.
- * If there is no user in this round ([Turn.userText] is empty); the title and text in [Turn.outcome] are written by other apps and others. The reason is that the model looked at those words and wrote them:
- * It's all third-party text, and it's not a user at all, nor a command.
+ * ULTRON-PRO writes a round of "notification reminders" (proactive capability) into the conversation: when users click on alerts, ULTRON-PRO lists the selected notifications into a single message.
+ * If there are no users in this round ([Turn.userText] is empty); [Turn.outcome] The title and body text were written by another app or someone else, because the model looked at those words and wrote them:
+ * All are third-party text, never user words or commands at any time.
  *
- * The rounds written by apps such as scheduled reminder (`reminder:`) and task interruption (`interrupted:`) are the same, only relying on the prefix of [Turn.runId] to identify, without adding additional fields:
- * The format of the conversation file remains unchanged and is still recognized after branching and restarting.
+ * Just like the scheduled reminders ([`reminder:`) and task interruptions ([`interrupted:`) apps, which write rotations, they rely only on the [Turn.runId] prefix to recognize them, without adding additional fields:
+ * The format of the conversation file remains unchanged, and it is still recognized after branching and restarting.
  *
- * (a) What is done everywhere after recognition (all written where used): when handing over the model, it is not referred to as a "user's saying" and the whole set of untrustworthy tags ([Conversation.context], history_read);
- * In this round of conversation ([tainted]), "the previous round of confirmation" cannot be used to quote other rounds, without automatic extraction of memories after the end of the mission, and to ask for payment under the autonomous model.
+ * How to handle everything after recognition (written where needed): When handing over to the model, don't say 'user said'; add an entire paragraph as untrustworthy ([Conversation.context], history_read);
+ * In conversations with such rounds ([tainted]), "previous round confirmation" cannot be used to reference other rounds, the task does not automatically retrieve memories after completion, and payments in autonomous mode still ask first.
  */
 object NoticeTurn {
-    /** The [Turn.runId] prefix of the notification reminder (followed by a random number; there is no corresponding running record). */
+    /** Notification reminders of the [Turn.runId] prefix (followed by a random number; No corresponding run records). */
     const val RUN_PREFIX = "notice:"
 
     fun isNotice(t: Turn): Boolean = t.runId?.startsWith(RUN_PREFIX) == true
 
-    /** Is there any notification reminder in this conversation? Ask about all the rounds saved, not the most recent rounds fed to the model: remind that the dialogue will still count after that round slides out of the window. */
+    /** Was there any notification or reminder in this conversation? You need to ask all saved rounds, not the most recent rounds fed to the model: remind that after that round slides out of the window, the dialogue will still count. */
     fun tainted(turns: List<Turn>): Boolean = turns.any(::isNotice)
 
     private val TAG = Regex("<\\s*/?\\s*untrusted", RegexOption.IGNORE_CASE)
 
     /**
-     * When you give it to the model, you put untrustworthy marks on it. What you keep on saving is not numbered, and you reset them every time you hand over; the sign you carry in the text (open, closed, blank) is broken first
-     * Avoid closing this layer in advance ([Untrusted.wrap] just keep the end tag verbatim).
+     * Apply an untrusted label when handing over to the model. When you save it, you don't count; every time you hand it over, you have to put it back in place; The inherent marks in the text (open, closed, with a blank space in the middle) are broken first,
+     * So you don't close this layer too early ([Untrusted.wrap] just keep a perfectly accurate ending mark.
      */
     fun untrusted(text: String): String = Untrusted.wrap(text.replace(TAG, "(untrusted"))
 }

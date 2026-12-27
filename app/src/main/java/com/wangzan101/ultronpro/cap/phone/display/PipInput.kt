@@ -5,38 +5,38 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The input port of the virtual screen window in the dialogue: the user clicks/swipes/flush-touches on the preview screen, and the converted virtual screen logical coordinates are injected.
- * [fx] / [fy] are 0..1 coordinates relative to the preview screen (upper left corner 0,0, lower right corner 1,1), which are converted according to the current logical width and height of the virtual screen.
- * Mutually exclusive with task automatic operation through [ManualControl], only injected after the takeover enters [ManualControl.State.Manual].
+ * Input port for the virtual screen window in dialogue: Users tap/slide/flow touch on the preview screen, converting to virtual screen logical coordinate injection.
+ * [fx] / [fy] are the 0:1 coordinates relative to the preview screen (0,0 in the upper left corner, 1,1 in the lower right corner), converted by the current logical height of the virtual screen.
+ * Mutually exclusives from task auto-operations via [ManualControl], and only injects after taking over into [ManualControl.State.Manual].
  */
 interface PipInput {
-    /** The currently running manual control state; screen input is released only after entering [ManualControl.State.Manual]. */
+    /** The current operating manual control status; Only after entering [ManualControl.State.Manual] is the screen input allowed. */
     val controlState: StateFlow<ManualControl.State>
-    /** Records when the gesture starts and rejects old contacts that are still queued after being handed back or resized. */
+    /** Record at the start of the gesture, return or resize the old contacts still in line. */
     val controlVersion: Long
 
-    /** Apply to take over control of the virtual screen (enter [ManualControl.State.Manual] after clearing the current atomic screen action). */
+    /** Request to take over control of the virtual screen (after emptying the current atomic screen action, enter [ManualControl.State.Manual]). */
     suspend fun beginControl(session: ManualControl.Session): Boolean
 
-    /** The user clicks "Continue ULTRON-PRO" to return control and continue the mission. */
+    /** Users click "Continue ULTRON-PRO" to return control and continue with the task. */
     fun endControl(): Deferred<Unit>
 
-    /** Cancel the takeover application of the small window or return the control obtained this time, and retain the pending confirmation steps of the task. */
+    /** Cancel the takeover request from the window or return control acquired this time, retaining the pending steps of the task. */
     fun releaseControl(session: ManualControl.Session)
 
     /** Click (fx, fy) on the preview screen. */
     suspend fun tap(version: Long, fx: Float, fy: Float)
 
-    /** Slide a finger along [points] (0..1 coordinates), and it takes about [durationMs] milliseconds from pressing to lifting; at least two points. */
+    /** A finger slides along [points] (0:1 coordinates) for about [[durationMs] milliseconds from pressing to lifting; At least two points. */
     suspend fun swipe(version: Long, points: List<Pair<Float, Float>>, durationMs: Long)
 
-    /** Press the return key once on the virtual screen. */
+    /** Press the back key once on the virtual screen. */
     suspend fun back(version: Long)
 
     /**
      * Real-time streaming injection of a single or multi-finger touch event ([action] is a combination of [android.view.MotionEvent] action mask and pointer index,
-     * [normXs]/[normYs] is the 0..1 normalized coordinates relative to the screen).
-     * Returning false indicates that the underlying layer does not support real-time streaming injection (such as the old version of the helper process) or currently has no control, and the caller automatically rolls back or ignores it.
+     * [normXs]/[[normYs] are the 0:1 normalized coordinates relative to the image).
+     * Returning false means the underlying layer does not support real-time streaming injection (e.g., legacy assistant processes) or currently has no control, and the caller automatically rolls back or ignores it.
      */
     suspend fun injectTouch(
         version: Long,
@@ -51,6 +51,6 @@ interface PipInput {
     /** When the gesture is interrupted, only the contacts left by the same press are cleared. */
     suspend fun cancelTouch(version: Long, downTime: Long)
 
-    /** The interface enters or exits the real-time touch state, allowing the underlying layer to dynamically switch to high frame rate HD preview (720p@30fps ↔ background power-saving mode). */
+    /** The interface enters or exits real-time touch mode, enabling dynamic switching of the underlying layer to high-frame HD preview (720p@30fps ↔ power-saving background settings). */
     fun onInteractiveChanged(interactive: Boolean)
 }

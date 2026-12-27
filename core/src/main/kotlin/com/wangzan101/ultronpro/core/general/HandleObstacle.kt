@@ -14,15 +14,15 @@ import com.wangzan101.ultronpro.core.tool.ok
 import com.wangzan101.ultronpro.core.tool.str
 import kotlinx.serialization.json.put
 
-/** Tell what is blocking the current app or web page, and get the next step on how to deal with it. */
+/** Specify what is blocking the current app or webpage and get the next steps to handle. */
 internal object HandleObstacle : SurfaceAware {
     override val verb = Verb.HandleObstacle
-    override val label = "Obstacles encountered"
+    override val label = "Encountering obstacles"
     override val risk = Risk.Read
     override val withScreens = true
     override val def = ToolDef("handle_obstacle",
         Prompts.tool("handle_obstacle"),
-        mapOf("kind" to str("What is in the way: popup = a promotion, guide or update dialog that can be closed; login = a sign-in wall; captcha = a human-verification puzzle; access_blocked = the app or site is limiting access (Operation frequency, Environmental anomalies, or a verification that keeps coming back); payment = paying, entering a password or an identity check.", BARRIER_KINDS),
+        mapOf("kind" to str("What is in the way: popup = a promotion, guide or update dialog that can be closed; login = a sign-in wall; captcha = a human-verification puzzle; access_blocked = the app or site is limiting access (frequent operation, abnormal environment, or a verification that keeps coming back); payment = paying, entering a password or an identity check.", BARRIER_KINDS),
             "reason" to str("What on the screen shows it.")),
         listOf("kind"))
 

@@ -40,7 +40,7 @@ class RootfsInstallerTest {
         b: RuntimeBundle = bundle(),
         client: ByteArray? = "#!/usr/bin/env python3\n".toByteArray(),
         free: Long = 4L shl 30,
-        selfTest: Pair<Int, String> = 0 to "ultronrun ok\nseccomp ok\n",
+        selfTest: Pair<Int, String> = 0 to "ULTRON: ok\nseccomp ok\n",
         restore: (suspend (List<String>) -> Pair<Int, String>)? = null,
     ) = RootfsInstaller(
         dirs, state, b,
@@ -200,7 +200,7 @@ class RootfsInstallerTest {
 
     @Test
     fun selfTestFailureStopsAtCheck() = runBlocking {
-        expectFailure { installer(selfTest = 125 to "ultronrun: cannot exec\n").install { _, _ -> } }
+        expectFailure { installer(selfTest = 125 to "ULTRON:  cannot exec\n").install { _, _ -> } }
         assertEquals(0, opens)
         assertEquals(null, state.completedStep())
         assertTrue(state.status.value is SandboxStatus.Broken)

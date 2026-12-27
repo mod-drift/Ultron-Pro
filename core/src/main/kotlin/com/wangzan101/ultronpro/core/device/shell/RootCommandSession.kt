@@ -1,12 +1,12 @@
 package com.wangzan101.ultronpro.core.device.shell
 
-/** Supervise commands on the execution side of su. Standard input is left to the App, and the process group that terminates this command is terminated when it is closed. */
+/** Execute supervision commands on su. Leave standard input to the App; close the process group for this command. */
 object RootCommandSession {
     private const val SYSTEM_SHELL = "/system/bin/sh"
 
     /**
-     * Only detect fixed system paths and do not retrieve supervisory programs from the command environment or user directory.
-     * When there is no available setsid or kill, it will still be executed in the original way, and the app will end su.
+     * Only probe fixed system paths, without retrieving supervisors from the command environment or user directory.
+     * If no setsid or kill is available, it continues to execute as is, with the app ending su as a backup.
      */
     val androidScript = script(
         shell = SYSTEM_SHELL,
@@ -22,8 +22,8 @@ object RootCommandSession {
     )
 
     /**
-     * The caller places the command in variable c. setsid will be waited for by -w when forking the process, and the supervision script will obtain the actual group number in the new session.
-     * Parameters only accept executable files and parameters fixed in the code, and are not used to splice user input.
+     * The caller places the command in variable c. setsid is waited by -w when deriving processes, and the supervisor script obtains the actual group number in the new session.
+     * Parameters only accept executable files and parameters fixed in the code and are not used to splice user input.
      */
     internal fun script(shell: String, setsid: List<List<String>>, kill: List<List<String>>): String {
         require(setsid.all { it.isNotEmpty() } && kill.all { it.isNotEmpty() })

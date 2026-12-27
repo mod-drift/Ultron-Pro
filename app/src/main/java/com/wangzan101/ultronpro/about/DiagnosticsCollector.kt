@@ -35,7 +35,7 @@ import com.wangzan101.ultronpro.task.TaskService
 import com.wangzan101.ultronpro.voice.SpeechChoice
 import com.wangzan101.ultronpro.voice.SystemSpeech
 
-/** The input of the boot page: consists of the system status plus several items recorded by the boot page (confirmed by the user, skipped, and redone). The boot page and diagnostic information share this one. */
+/** Boot page input: consists of system status plus several items the boot page itself has recorded (user-confirmed, skipped, or redone). The boot page and diagnostic information are shared by this copy. */
 fun SystemStatus.setupInputs(
     discovery: PairingDiscovery,
     repair: Boolean,
@@ -56,8 +56,8 @@ fun SystemStatus.setupInputs(
 )
 
 /**
- * Collect a [DiagnosticsSnapshot] from ready-made statuses everywhere in the App: system status, built-in assistants, automatic recovery, model configuration, running records, and check for updates.
- * To read the disk (running record), call it in the background thread. [setup] is the current input of the boot page; create a new copy according to the system status when the boot page is not available (there is no step confirmed by the user).
+ * Collect a copy from the existing states in the app [DiagnosticsSnapshot]: system status, built-in assistant, auto-recovery, model configuration, runtime logs, check for updates.
+ * To read the disk (run records), dial it in the background thread. [setup] is the current input on the boot page; When not on the boot page, create a copy according to system status (steps not confirmed by the user).
  */
 object DiagnosticsCollector {
     private const val RECENT_RUNS = 3
@@ -117,13 +117,13 @@ object DiagnosticsCollector {
             speech = speech(app),
             crashes = crashes(app),
             crashLoop = com.wangzan101.ultronpro.diag.CrashGuard.crashLoop,
-            // We'll take the same one when we get the diagnosis
+            // Record receipt and re-entry once while receiving the diagnosis, and the same record can be taken when exporting
             recentLog = com.wangzan101.ultronpro.diag.UltronProLog.recent().takeLast(RECENT_LOG).also { com.wangzan101.ultronpro.diag.UltronProLog.flush() },
             startup = com.wangzan101.ultronpro.diag.StartupReport.last,
         )
     }
 
-    /** The built-in assistant asks it for the determination of each other, counting another number (number, not a package name); it cannot be asked for null. */
+    /** When connected, the built-in assistant asks for each user's judgment, then counts how many other files can be opened (just count, no package name); If you can't get a question, it's null. */
     private fun appCopies(app: UltronProApp, phone: PhoneServices): String? = runCatching {
         val shell = phone.hub.shell.value ?: return null
         val summary = shell.appCopyUsers()?.getString(ShellService.KEY_COPY_SUMMARY) ?: return null
@@ -155,7 +155,7 @@ object DiagnosticsCollector {
     private fun channel(context: Context, id: String): Int? =
         runCatching { context.getSystemService(NotificationManager::class.java).getNotificationChannel(id)?.importance }.getOrNull()
 
-    /** Only look at the status, do not read the key for diagnosis. */
+    /** Look only at the situation, not read the key for diagnosis. */
     private fun adbKey(context: Context): String? = runCatching {
         val src = AndroidAdb.identities(context)
         src.state.name + (src.problem?.let { " ($it)" } ?: "")
@@ -182,7 +182,7 @@ object DiagnosticsCollector {
         )
     }
 
-    /** Speech to text: selection, the mobile phone’s built-in recognition capabilities and tokens, the recognition service registered on the mobile phone (component name, whether to open or not, required permissions). */
+    /** Speech-to-text: selection, built-in recognition capabilities and markers on the phone, and recognition services registered on the phone (component name, whether to enable or not, desired permissions). */
     private fun speech(app: UltronProApp): DiagnosticsSnapshot.Speech? = runCatching {
         val settings = app.speech
         val cap = SystemSpeech.capability(app, settings.systemSilent.value)
@@ -202,7 +202,7 @@ object DiagnosticsCollector {
             silent = settings.systemSilent.value,
             remembered = settings.systemService,
             services = SystemSpeech.services(app).map { svc ->
-                // Its application does not have a recording permission: often this one is missing when the identification service says it has no access, not ULTRON-PRO
+                // Whether the app it runs on has recording permissions: When the recognition service says no permission, the missing item is often this one, not ULTRON-PRO
                 val mic = when (com.wangzan101.ultronpro.voice.SpeechServiceMic.state(app, svc.component.substringBefore('/'))) {
                     com.wangzan101.ultronpro.voice.ServiceMic.Granted -> "granted"
                     com.wangzan101.ultronpro.voice.ServiceMic.Missing -> "NOT granted"
@@ -215,14 +215,14 @@ object DiagnosticsCollector {
         )
     }.getOrNull()
 
-    /** Recent crashes (only the title is taken, no diagnostic information is entered into the stack). */
+    /** Recent crashes (only taking titles, stack not entering diagnostic info). */
     private fun crashes(app: UltronProApp): List<DiagnosticsSnapshot.Crash> = runCatching {
         com.wangzan101.ultronpro.diag.CrashGuard.records(app).list().take(RECENT_CRASHES).map {
             DiagnosticsSnapshot.Crash(it.atMs, it.kind.id, it.process, it.headline)
         }
     }.getOrDefault(emptyList())
 
-    /** The last few runs: the ending and steps are summarized, the model is summarized; the goals, answers, and failure words are not taken. */
+    /** Most recent runs: summary of the ending and number of steps, summary of the model; Goals, answers, and failures are all taken without remarks. */
     private fun runs(app: UltronProApp): List<DiagnosticsSnapshot.Run> = runCatching {
         val store = app.runRecords
         val models = store.list().take(RECENT_RUNS * 2).associate { it.id to it.model }

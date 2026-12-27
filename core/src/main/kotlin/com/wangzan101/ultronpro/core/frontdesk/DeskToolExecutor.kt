@@ -17,19 +17,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
-/** If the same original sentence (the entire sentence after verification) is sent again within such a long time, it will be regarded as a repetition and the first mission will be returned. */
+/** The same original sentence (the whole sentence after verification) is sent again within such a long time, treated as a repetition, returning to the first task. */
 const val DISPATCH_DEDUPE_MS = 30_000L
 
 /**
- * Execute the front desk call. All four tools have user-names(words),First. [words](The code check is what the user said.),If you're not right, you're not.;
- * What is handed over to the backend and recorded in the ledger is the entire sentence in which this paragraph is located, not the fragment picked up by the frontend. Therefore, only one sentence is sent: if the background gets the whole sentence, it will handle all the things in it.
- * One more in the same sentence (even if the front desk is taking another paragraph, with a different title) will simply re-do the whole sentence, and then the first. Cancel the original phrase of the user-only round.
- * The task number only recognizes those sent in this conversation in [ledger]. The dispatched task is hung under [conversationId] and handed over to [onDispatched] after being started or queued. [DeskTools.ASK_OWNER] is handled by the phone adaptation layer itself and will not be answered here;
- * Other unknown tool names (including removed query tools) will be returned as unsupported.
+ * Execute foreground tool calls. All four tools include the user's original words, first pass [words] (verify that this passage is indeed what the user said), and if it doesn't match, reject it;
+ * The entire sentence in which this passage is handed over to the backend and recorded in the ledger, not taken by the front office. So one sentence is only assigned: the backend gets the whole sentence, and it will handle all the matters inside,
+ * If you assign another item to the same sentence (even if the front desk picks a different paragraph or a different title), the entire sentence will be redone once and returned to the first item. Cancel the practice of recognizing only the user's original words for this round.
+ * Task numbers only recognize those sent in [ledger] for this conversation. Assigned tasks are hung under [conversationId], and after starting or queuing, they are handed over to [onDispatched]. [DeskTools.ASK_OWNER] The phone adapter layer handles it itself, no answer here;
+ * All other unrecognized tool names (including removed query tools) are reverted to unsupported.
  *
- * Task results are not truncated: what the front desk sees is the answer (conclusion and key points) written by the task to the user, and long materials are in the document it hands to the user; [DeskTools.READ_RESULT]
- * The entire text gives the results and the document. The results of the assignment are put before the original words as quoted "your previous answer" when the sheet, the extra word is on [DeskTools.RESULT_OF]
- * Hand it over without being copied by the front desk; the files handed over to the user when dispatching orders are also put into the workspace of the new task.
+ * Task results are not truncated: the front end sees the response (conclusion and key points) written to the user in the task, with long materials in the document it gives to the user; [DeskTools.READ_RESULT]
+ * The entire article provides results and documentation. When sending orders or catch-up calls with [DeskTools.RESULT_OF], the result of that task is placed before the original quote as the quoted "Your previous answer."
+ * Submit it without passing it on at the front desk; When assigning orders, the files it gives users are also placed in the workspace of new tasks.
  */
 class DeskToolExecutor(
     private val tasks: DeskTaskPort,
@@ -39,7 +39,7 @@ class DeskToolExecutor(
     private val conversationId: String,
     private val onDispatched: (DeskTaskEntry) -> Unit = {},
 ) {
-    /** Duplicate checking and registration must be done continuously, otherwise the same sentence will be sent out twice. */
+    /** Plagiarism checks and registration must be done continuously; otherwise, the same sentence will be sent out twice at the same meeting. */
     private val dispatching = Mutex()
 
     suspend fun execute(name: String, args: JsonObject): JsonObject = when (name) {
@@ -54,7 +54,7 @@ class DeskToolExecutor(
         else -> status("unsupported")
     }
 
-    /** The complete result of a completed task and the file it handed over to the user (text document with full text), given in its entirety, without segmentation. */
+    /** The complete result of a completed task and the file it handed over to the user (the full text of the document is provided) is provided in full, without segmentation. */
     private suspend fun readResult(args: JsonObject): JsonObject {
         val id = knownTask(args) ?: return status("unknown_task")
         val full = result(id)
@@ -69,13 +69,13 @@ class DeskToolExecutor(
         }
     }
 
-    /** The complete result after the task [id] assigned by this conversation is completed (remove the leading and trailing blanks, the same as the line written back to the session); it is null when it is not completed and there is no result. */
+    /** Complete results of the tasks assigned in this conversation [id] (remove the blank lines at the beginning and end, just like the line written back to the conversation); If not finished or unresolved, it is null. */
     private fun result(id: String): String? =
         (tasks.state(id)?.value as? TaskState.Succeeded)?.answer?.trim()?.ifEmpty { null }
 
     /**
-     * When [DeskTools.RESULT_OF] is provided, the complete result of the task is quoted in front of the original sentence; the second item is the processing result of this item (when not provided, it is null,
-     * If you bring it but don’t know it and there is no result, it is called not_found. In this case, just submit the original words as usual).
+     * When carrying [DeskTools.RESULT_OF], the full result of that task is quoted before the original text; The second item is the result of handling this item (if not included, it is null,
+     * If you bring it but don't recognize it or have no results, it's not_found; in this case, just submit the original text as usual).
      */
     private fun withResult(words: String, args: JsonObject): Pair<String, String?> {
         val ref = args.scalar(DeskTools.RESULT_OF)?.trim()?.ifEmpty { null } ?: return words to null
@@ -90,12 +90,12 @@ class DeskToolExecutor(
         val fragment = args.scalar("words").orEmpty()
         val words = verifiedWords(args) ?: return wordsRejected()
         val note = args.scalar("note").orEmpty()
-        // Name by [ModelName]: Not like a name (over long, answering or explaining) not to take it back to the user, not to quote a model
+        // Names are collected by [ModelName]: If the name is not like (very long, answering or explaining), it will not be accepted; it will be returned to the user's original words, without a short segment of the model's words to fill the gap
         val title = ModelName.accept(args.scalar("title"), ModelName.Task) ?: fragment.trim()
         return dispatching.withLock {
             val now = clock()
-            // Look at the whole sentence that has been handed over to the back: the same sentence is already in place and it is already doing everything in the entire sentence.
-            // When the previous one has ended (or the port no longer recognizes it), it is not counted as a duplicate, and a new task is sent.
+            // Plagiarism check looks at the entire sentence handed over to the backend: the same sentence already has one item in progress, and it is already handling every matter in the entire sentence.
+            // If the previous task has ended (or the port no longer recognizes it), it is not considered a repeat when a new task is sent.
             ledger.find(words, since = now - DISPATCH_DEDUPE_MS)?.takeIf { isUnfinished(it.taskId) }?.let {
                 return@withLock buildJsonObject { put("status", "already_dispatched"); put("task_id", it.taskId) }
             }
@@ -122,9 +122,9 @@ class DeskToolExecutor(
     }
 
     /**
-     * A sentence sent by the user with a file in the input box: directly dispatched as a new task without going through the front-end model (the front-end tool does not accept files). [typed] is the entire sentence typed by the user,
-     * It still needs to be checked when it is not empty (only files, and when there is no writing, only the file lines written by the code are handed over to the background); [prepare] See [DeskTaskPort.dispatchWithFiles].
-     * The result is the same as dispatch_task. No duplication checking: the documents you bring are different each time. As long as the dispatch lock is not occupied while the file is being placed, the front desk can still dispatch it.
+     * A message from the user in the input box with a file: 'No frontend model, just assign a new task directly (the frontend tool does not accept files). [typed] is the full sentence typed by the user,
+     * Even when not free, verification is still required (only files; when no messages are written, only the code lines are handed to the backend); [prepare] See [DeskTaskPort.dispatchWithFiles].
+     * The result is identical to dispatch_task. No plagiarism check: Each time you bring a different file. If the file is not locked during the assignment period, the front desk can still assign documents.
      */
     suspend fun dispatchWithFiles(typed: String, title: String, prepare: suspend (child: String) -> String?): JsonObject {
         val words = if (typed.isBlank()) typed else this.words.said(typed) ?: return wordsRejected()
@@ -151,7 +151,7 @@ class DeskToolExecutor(
 
     private fun record(entry: DeskTaskEntry) {
         ledger.add(entry)
-        // The name of the one sent on the list: re-opening the conversation, and then the thing was called that one more time
+        // Save the name when assigning the order: reopen the conversation, and after restarting, the event will still be called that name, no new one will be created
         tasks.named(entry.taskId, entry.title)
         onDispatched(entry)
     }
@@ -164,7 +164,7 @@ class DeskToolExecutor(
         return action(id, words)
     }
 
-    /** To stop a task: the number must be assigned, and the original words must be what the user said this round (reports and words on the task board cannot stop it). */
+    /** Pause a task: The number must be the assigned one, and the original words must be spoken by the user during this round (reports and messages on the task board must not be stopped). */
     private fun cancel(args: JsonObject): JsonObject {
         val id = knownTask(args) ?: return status("unknown_task")
         args.scalar("words")?.takeIf { it.isNotBlank() }?.let(words::saidNow) ?: return wordsRejected()
@@ -173,7 +173,7 @@ class DeskToolExecutor(
 
     private fun knownTask(args: JsonObject): String? = args.scalar("task_id")?.takeIf { ledger.get(it) != null }
 
-    /** The whole sentence that has been checked: If the paragraph given by the front desk falls within the sentence said by the user, please submit that sentence. */
+    /** Checked whole sentences: the paragraph given by the front desk falls within the same sentence the user said, and the same sentence is delivered. */
     private fun verifiedWords(args: JsonObject): String? = args.scalar("words")?.takeIf { it.isNotBlank() }?.let(words::said)
 
     private fun accepted(ok: Boolean) = status(if (ok) "ok" else "not_accepted")

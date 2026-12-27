@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** WeChat is only suitable for sending and receiving; owner verification, question routing and task execution are all in the general channel layer. */
+/** WeChat only supports sending and receiving emails; Master validation, query routing, and task execution are all at the common channel layer. */
 class WechatChannel(
     private val store: WechatStore,
     private val api: WechatApi,
@@ -64,7 +64,7 @@ class WechatChannel(
         return withContext(Dispatchers.IO) {
             val started = System.nanoTime()
             val outcome = try {
-                //Recheck the same as the image path: Pause or change binding between queuing and actually calling the API, the old delivery cannot be sent out.
+                // Same method as image path review: pause or rebind between queueing and actual API dialing; old deliveries cannot be sent.
                 if (!store.accepts(peer, account)) return@withContext SendOutcome.Failed
                 api.sendText(account, peer.peerId, delivery.id, text, store.contextToken(peer.peerId))
                 SendOutcome.Delivered
@@ -94,7 +94,7 @@ class WechatChannel(
             } catch (e: Exception) { sendOutcomeOf(e) }
         }
 
-    /** Submit the last unregistered message first, and then get the new message; the task registration office is finally idempotent. */
+    /** First, submit the previously unregistered messages, then retrieve new ones; The task registry performs final idempotence. */
     suspend fun pollOnce(): WechatUpdates? = pollLock.withLock {
         val input = sink ?: return@withLock null
         val account = store.account()?.takeIf { store.enabled() } ?: return@withLock null
@@ -103,7 +103,7 @@ class WechatChannel(
             dispatchPending(pending, account, input)
         }
         val updates = api.updatesCancellable(account, store.cursor())
-        // After the re-belting or suspension, the results of the old request could no longer be included in the new session or advance the new account logo.
+        // After rebinding or stopping, the results of the old request cannot be written to the new session, nor can the cursor of the new account be advanced.
         if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
         updates.msgs.forEach { message ->
             val owner = account.ownerId
@@ -122,7 +122,7 @@ class WechatChannel(
                 store.journal(messageId, peer, inbox.unsupportedText(), noticeOnly = true, expectedAccount = account)
             } else if (images != null && images.isEmpty()) {
                 if (content.text.isBlank()) return@forEach
-                // When the question is open, the whole line of the stop without a quote is not answered, and the general channel is given the task of stopping this conversation
+                // When the question is open, the entire stop command without quoting the message is not treated as an answer; the general channel layer is tasked with stopping the conversation
                 val replyTo = inbox.textReplyTo(askId, content.text, quotesMessage = content.references.isNotEmpty())
                 store.journal(messageId, peer, content.text, replyTo, expectedAccount = account,
                     requireMatchingAsk = false, sourceImages = emptyList())

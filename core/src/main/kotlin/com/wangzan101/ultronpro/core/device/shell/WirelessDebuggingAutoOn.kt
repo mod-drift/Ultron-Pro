@@ -5,62 +5,62 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The reason why wireless debugging is stopped for the user; after stopping, you have to wait until the Wi-Fi is changed, the user has opened it, clicked Retry, or the assistant is up before writing again. */
+/** Reasons why wireless debugging stops for the user; After pausing, you have to wait until the Wi-Fi has been switched, the user has manually turned it on, clicked to retry, or the assistant has started before writing again. */
 enum class AutoOnBlock {
-    /** The system is open and immediately dialed back: this Wi-Fi is not yet allowed to debug the wireless (the system also asks the user if it should be allowed). */
+    /** I wrote it to open it, and the system immediately dialed back to turn it off: this Wi-Fi is not yet allowed for wireless debugging (the system will also ask the user if it wants to allow it). */
     NotAllowedHere,
-    /** The system does not allow writing (writing throws an exception or returns failure). */
+    /** The system does not allow writes (write throws exception or returns fail). */
     Refused,
-    /** I opened [WirelessDebuggingAutoOn.MAX_WRITES] times for the user, but the assistant still didn’t get up. */
+    /** I opened it for the user [WirelessDebuggingAutoOn.MAX_WRITES] times in a row, but the assistant still wouldn't start. */
     GaveUp,
 }
 
-/** Do you want to turn on wireless debugging for the user at this moment? */
+/** At this moment, should we enable wireless debugging for the user? */
 sealed interface AutoOnGate {
     data object Act : AutoOnGate
-    /** Too close to the last write: wait for [ms] to come again. */
+    /** Writing too close to the last time: wait for [ms] before doing it. */
     data class Wait(val ms: Long) : AutoOnGate
     data class Skip(val reason: AutoOnSkip) : AutoOnGate
 }
 
 enum class AutoOnSkip {
-    /** The user turned off the "Auto-Open Wire Debug" in ULTRON-PRO. */
+    /** Users have turned off "Enable Wireless Debugging Automatically" in ULTRON-PRO. */
     Declined,
-    /** ULTRON-PRO is not authorized to modify system settings. */
+    /** ULTRON-PRO does not have authorization to modify system settings. */
     NoPermission,
-    /** This phone does not have wireless debugging (Huawei EMUI/HarmonyOS has deleted the entry and cannot be opened even if written). */
+    /** This phone does not have wireless debugging (Huawei EMUI/HarmonyOS has deleted the entry portal, so writing and opening it won't work). */
     Unsupported,
-    /** Not connected to Wi-Fi: The system will not turn on wireless debugging when there is no Wi-Fi (it will be dialed back if written). */
+    /** No Wi-Fi connection: The system will not enable wireless debugging when Wi-Fi is not available (even if you write it, it will be dialed back). */
     NoWifi,
-    /** Already stopped, see [AutoOnBlock]. */
+    /** It has stopped, see [AutoOnBlock]. */
     Blocked,
 }
 
 /**
- * When the built-in assistant wants to be started but wireless debugging is turned off, turn it on for the user (only on but not off). Once the assistant is up, wireless debugging is no longer needed.
- * But restarting it (after restarting the phone, after updating ULTRON-PRO, and the assistant is gone) requires wireless debugging; while the original Android version will turn it off when Wi-Fi is disconnected and after restarting.
+ * When the built-in assistant is to start but wireless debugging is turned off, it is turned on for the user (only on and off). Once the assistant starts, wireless debugging is no longer needed,
+ * But restarting it (after restarting the phone, after ULTRON-PRO updates, or when the assistant is gone) requires wireless debugging; The original Android version turns off Wi-Fi when disconnected or after rebooting.
  *
- * Only when the user does not turn "Auto-Open Wire Debug" on, and ULTRON-PRO holds its own authorization to change the system settings, linked to Wi-Fi.
- * Of course the assistant is not there when the assistant is started. It has already been paired and connected to run the command, and wireless debugging is required first, so only the App can directly write this method; if it cannot be done, it will not move, and the interface will still be opened manually.
+ * It only writes when the user has not turned off "Wireless Debugging Automatically," ULTRON-PRO holds the authorization to modify system settings, and is connected to Wi-Fi.
+ * When the assistant starts, of course it's not there. Once paired, running commands requires wireless debugging first, so only the app can write this route directly; If you can't do it, don't move; the interface still offers manual opening.
  *
- * Dependence on the Andreau original behavior (AdbDebuggingManager treatment of `adb_wifi_enabled`):
- * - After the setting is written to 1, the system checks the current Wi-Fi: if there is no Wi-Fi connected, it immediately writes back to 0;
- *   This network (by BSSID) is not on the "Always allowed" list and is also written back to 0 immediately, while the user is asked if "can you debug the network with wireless debugging" (can you tick "Always allowed") and then ask for a "no" on the network?
- * If the user clicks Allow, the system will write back 1 and turn it on; if it refuses, it will remain closed.
- * - Network is in the list: keep 1, then start the wireless debugging service (the port is found as usual in the connection step).
- * So read it after writing [settleMs]: During this period of time when reading, if it is turned off, it will be treated as if the Wi-Fi is not allowed, stop ([AutoOnBlock.NotAllowedHere]),
- * No longer write repeatedly (the system pops up the box every time you write) until the Wi-Fi is changed, the user opens it manually, clicks retry, or the assistant comes up ([reset]).
- * Some systems deal with this item separately (descriptions are rejected and not effective), and stop and do not work with each other.
- * Press [gapAfter] to increase the gap between writing; even after writing [MAX_WRITES] times, the assistant does not get up and stops.
+ * Dependent Android botel behavior (AdbDebuggingManager's handling of `adb_wifi_enabled`):
+ * - After setting to 1, the system checks the current Wi-Fi: if not connected to Wi-Fi, it immediately writes back to 0;
+ *   This network (according to BSSID) is not on the "Always Allow" list and immediately returns to 0, while a pop-up asks the user "Allow wireless debugging on this network" (you can check "Always Allow").
+ *   The user clicks Allow, and the system writes back to 1 and opens it; Refusal means staying locked up forever.
+ * - Network in the list: keep 1, then start wireless debugging service (port will be found as usual during the connection step).
+ * So after finishing, I read [settleMs]: During this period, when I read that turning it off, just pretend this Wi-Fi hasn't been allowed yet and stop ([[AutoOnBlock.NotAllowedHere]),
+ * No more rewriting (each time the system pops up a box), until you change Wi-Fi, turn it on manually, click retry, or activate the assistant ([reset]).
+ * Some systems handle this item differently (write rejected, write invalid), and stop the same process, not digging into each other's implementations.
+ * Write intervals between writes by pressing [gapAfter]; I wrote [MAX_WRITES] in a row, but the assistant didn't get up and stopped.
  */
 class WirelessDebuggingAutoOn(
-    /** The user wants this item (not shut down "Auto-Open Wire Debug" in ULTRON-PRO) */
+    /** Users should choose this option (without turning off "Enable Wireless Debugging automatically" in ULTRON-PRO). */
     private val wants: () -> Boolean,
-    /** ULTRON-PRO holds the authorization to modify system settings. */
+    /** ULTRON-PRO holds the authorization to modify system settings itself. */
     private val canWrite: () -> Boolean,
-    /** The wireless debugging switch of the system; if not read, it is null. */
+    /** Wireless debugging switch for the system; Cannot read as null. */
     private val read: () -> Boolean?,
-    /** Write the wireless debugging switch to on; the system does not allow it to return false or throw an exception when writing. */
+    /** Set the wireless debugging switch to 'On'; The system does not allow write-time returns false or throws exceptions. */
     private val write: () -> Boolean,
     /** Whether this phone has wireless debugging (see [WirelessDebuggingAvailability]). */
     private val usable: () -> Boolean = { true },
@@ -69,14 +69,14 @@ class WirelessDebuggingAutoOn(
     private val pollMs: Long = POLL_MS,
 ) {
     private val _blocked = MutableStateFlow<AutoOnBlock?>(null)
-    /** Reason for stopping; null if not stopped. Say something about the settings page and status. */
+    /** Reasons for stopping; No stops are null. A word about the settings page and status. */
     val blocked: StateFlow<AutoOnBlock?> = _blocked.asStateFlow()
 
-    /** [AutoOnBlock.Refused] The reason given by the system (write the exception thrown); if not null. Written before [blocked] changes. */
+    /** [AutoOnBlock.Refused] system reasons (write-thrown exceptions); Not null. Write before the [blocked] change. */
     @Volatile var refusal: String? = null
         private set
 
-    /** Writing, waiting for system processing: Switch changes during this period are judged here, others should not follow suit. */
+    /** Writing and waiting for system processing: During this period, switch changes are judged here; others should not follow suit. */
     @Volatile var writing = false
         private set
 
@@ -89,7 +89,7 @@ class WirelessDebuggingAutoOn(
         return decide(wants(), canWrite(), wifi, _blocked.value, writes, now() - lastWriteAt, usable())
     }
 
-    /** Open for writing and wait for the system to finish processing. Returns true if the switch remains open; returns false if it is rejected or turned back, and notes the reason for stopping. */
+    /** Open the write and wait for the system to finish processing. Switch keeps on returning true; Rejected or dialed back returns false, and note the reason for stopping. */
     suspend fun turnOn(): Boolean {
         synchronized(this) {
             writing = true
@@ -113,7 +113,7 @@ class WirelessDebuggingAutoOn(
         }
     }
 
-    /** After changing the Wi-Fi, the user turned on wireless debugging or clicked Retry, and the assistant started: Calculate from scratch. */
+    /** After switching to Wi-Fi, the user manually turns on wireless debugging or clicks retry, the assistant starts: recounting from the beginning. */
     @Synchronized
     fun reset() {
         writes = 0
@@ -127,14 +127,14 @@ class WirelessDebuggingAutoOn(
     }
 
     companion object {
-        /** After writing, check how long it takes to see if it is dialed back by the system; the original version is processed immediately after receiving the setting change, and it will be dialed back within a few hundred milliseconds. */
+        /** After writing, check how long it takes to see if the system has called back; The original version handled settings changes immediately after receiving them, and would dial back within a few hundred milliseconds. */
         const val SETTLE_MS = 3_000L
         const val POLL_MS = 250L
         const val MAX_WRITES = 3
         const val BASE_GAP_MS = 10_000L
         const val MAX_GAP_MS = 5 * 60_000L
 
-        /** After writing [writes] times, how long will it be before the next time: the first time does not vary, then 10 seconds, 20 seconds... capped at 5 minutes. */
+        /** After writing [writes] times, how long should the next time be at least waiting: the first time, 10 seconds, 20 seconds...... Cap for 5 minutes. */
         fun gapAfter(writes: Int): Long =
             if (writes <= 0) 0L else (BASE_GAP_MS shl (writes - 1).coerceAtMost(20)).coerceAtMost(MAX_GAP_MS)
 

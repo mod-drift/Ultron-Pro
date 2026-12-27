@@ -20,8 +20,8 @@ internal class McpHandshakeInfo(
 
 /**
  * initialize → notifications/initialized → tools/list → resources/list、prompts/list。
- * Three transmissions (Streamable HTTP, old SSE, stdio) are shared, each providing only "one request, and its response" and "one notification";
- * resources/prompts is an optional capability, and is downgraded to empty when an error is reported despite claiming to support it.
+ * Three types of transport (Streamable HTTP, older SSE, stdio) are shared, each providing only "send a request and wait for its reply" and "send a notification";
+ * resources/prompts are optional capability that claims to support but is downgraded to null when an error occurs.
  */
 internal suspend fun mcpHandshake(
     requestedProtocol: String,
@@ -55,7 +55,7 @@ internal suspend fun mcpHandshake(
     return McpHandshakeInfo(negotiated, serverName, instructions, tools, resources, prompts)
 }
 
-/** tools/list is a required capability, and paging errors will directly cause the connection to fail. */
+/** tools/list is a required capability; incorrect pagination directly causes connection failure. */
 private suspend fun <T> mcPages(
     request: suspend (String, JsonObject) -> JsonObject,
     method: String,
@@ -77,7 +77,7 @@ private suspend fun <T> mcPages(
     return out
 }
 
-/** resources/prompts Optional: When the server claims to support but reports an error, it returns an empty table, which does not affect the tool connection. */
+/** resources/prompts optional: If the server claims to support but returns an error, it returns an empty table, without affecting tool connections. */
 private suspend fun <T> optionalPages(
     request: suspend (String, JsonObject) -> JsonObject,
     method: String,

@@ -48,23 +48,23 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Where to place the floating layer window: [gravity] uses the combination of [android.view.Gravity], [x]/[y] is the pixel from that side.
- * The coordinates are calculated based on the entire screen (including the status bar, bangs and bottom gesture bar), and the place to be avoided is determined by the caller by pressing [OverlayArea].
+ * Where to place the floating layer window: [gravity] is combined with [[android.view.Gravity], where [x]/[y] are pixels from that edge.
+ * Coordinates are counted as the entire screen (including the status bar, notch, and bottom gesture bars), and which ones should be avoided by the caller pressing [OverlayArea].
  */
 data class OverlayPlacement(val gravity: Int, val x: Int = 0, val y: Int = 0)
 
-/** The width and height of the screen at this moment (according to the current orientation), and the pixels occupied by the status bar, notch, navigation bar or gesture bar on the four sides. */
+/** The current width and height of the screen (in the current orientation), and the pixels occupied by the status bar, notch, navigation bar, or gesture bar. */
 data class OverlayArea(
     val width: Int, val height: Int,
     val insetLeft: Int = 0, val insetTop: Int = 0, val insetRight: Int = 0, val insetBottom: Int = 0,
-    /** How high is the gesture area that the system must cut off at the bottom of the screen (the area where you slide back to the desktop, which is higher than the navigation bar during gesture navigation); it is 0 when it cannot be read. */
+    /** How high is the gesture area at the bottom of the screen that the system will definitely capture (swipe up back to the desktop area; gesture navigation is higher than the navigation bar); 0 when not read. */
     val gestureBottom: Int = 0,
 )
 
 /**
- * Drag window: The touch threshold of the system is to be moved by pressing the finger and moving. The button that is being pressed in the window is cancelled and is no longer used as a point.
- * You can only make one part of the window (handle, see [OverlayWindow.draggable]) draggable, and sliding elsewhere will still be handed over to the content inside (such as scrolling).
- * [move]/[end] gives how many pixels the finger has moved on the screen since it was pressed (calculated according to screen coordinates, the window will not shake as the finger moves).
+ * Drag window: After pressing and moving your finger past the system's touch threshold, the button is canceled and will no longer be treated as a tap.
+ * You can drag only one piece inside the window (handle, see [OverlayWindow.draggable]), while sliding elsewhere is still handed over to the content inside (for example, scrolling).
+ * [move]/[[end] shows how many pixels the finger has moved on the screen since pressing (calculated by screen coordinates, so the window doesn't shake as you move your finger).
  */
 interface OverlayDrag {
     fun start()
@@ -73,22 +73,22 @@ interface OverlayDrag {
 }
 
 /**
- * Long press: The finger does not move after pressing (has not moved past the touch threshold) until the holdMs is full. It is considered a long press. The first move past the threshold is dragging, and then it is no longer considered a long press (see [HoldGesture]).
- * After long pressing, the window will not be dragged, and the position of the finger on the screen (screen coordinates) will be transferred here; the button being pressed in the window will be canceled at this time, and the click will no longer be established.
+ * Long press: After pressing and holding without moving (without moving past the touch threshold), holding the full HoldM counts as long press. Moving past the threshold first is called dragging; after that, it is no longer considered a long press (see [HoldGesture]).
+ * After long-pressing to start, the window does not drag along; the position of your finger on the screen (screen coordinates) is assigned here; The button currently pressed in the window will be canceled, and clicking it will no longer be valid.
  */
 interface OverlayHold {
     fun start(rawX: Float, rawY: Float)
     fun move(rawX: Float, rawY: Float)
     fun end(rawX: Float, rawY: Float)
-    /** The system has taken away this series of touches (for example, the window was removed, a call came in): this long press does not count. */
+    /** The system has taken away this string of touches (such as when a window is opened, or a call is coming in): this long press doesn't count. */
     fun cancel()
-    /** Give a slight vibration when a long press is established; just give false to the receiver that swallows the long press and does nothing, and does not vibrate. */
+    /** Long press to give a light shake when it is established; It just means the receiver who long-presses and does nothing is set to false, so it doesn't vibrate. */
     val haptic: Boolean get() = true
 }
 
 /**
- * Whether a series of touches counts as clicks, drags or long presses (pure logic, the clock is managed by the calling party): [down] followed by [Kind.Tap] (it may also be clicks);
- * When the finger is more than [slopPx] away from the pressing point, it is [Kind.Drag]; when the tap reaches the point ([timeout]), it is [Kind.Hold]. It will not change after dragging or long-pressing it, and it will start again next time [down].
+ * A string of touches counts whether to click, drag, or long press (pure logic, clock is handled by the caller): [down] followed by [Kind.Tap] (possibly a tap);
+ * If the finger is more than [slopPx] from the pressed point, it is [Kind.Drag]; Or is the point at Tap ([timeout]) [Kind.Hold]. Drag or hold to set the button and then press again; repeat the next [down].
  */
 class HoldGesture(private val slopPx: Float) {
     enum class Kind { Tap, Drag, Hold }
@@ -101,7 +101,7 @@ class HoldGesture(private val slopPx: Float) {
         return kind
     }
 
-    /** The finger is now [dist] pixels away from where it was pressed. */
+    /** The finger is now [dist] pixels away from the pressed point. */
     fun move(dist: Float): Kind {
         if (kind == Kind.Tap && dist > slopPx) kind = Kind.Drag
         return kind
@@ -114,10 +114,10 @@ class HoldGesture(private val slopPx: Float) {
 }
 
 /**
- * Draws the float on the user's screen (main screen) with accessibility: the type of window is a barrier-free float without the permission to "show the upper floor of other applications " .
- * Regardless of the mechanism: adding windows, changing positions, dragging, switching whether to accept the keyboard, and tearing down windows; what is drawn is determined by the Compose content given by the caller.
- * The window is only as big as the content, and the areas other than the content are left to the following App as usual.
- * When the service is disconnected, [ScreenAccessibility] calls [closeAll], and the window is removed accordingly. Only used on the main thread.
+ * Drawing a floating layer on the user's screen (home screen) through accessibility services: the window type is an accessible floating layer and does not require the "Show above other applications" permission.
+ * Focus on the mechanism: add windows, change positions, drag, toggle whether the keyboard can be received, remove windows; What is drawn is determined by the Compose content provided by the caller.
+ * The window is only as large as the content; everything else is handled as usual by the app below.
+ * When the service disconnects, [ScreenAccessibility] is set to [closeAll], and the window is removed accordingly. Only used on the main thread.
  */
 class OverlayHost internal constructor(private val service: ScreenAccessibility) {
     private val windows = mutableListOf<OverlayWindow>()
@@ -125,14 +125,14 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
         forEachGestureWindow(windows.toList()) { it.isolateInjectedGestures(isolate) }
     }
 
-    /** Injecting gestures: At this time, all windows are temporarily closed to touch (see [OverlayWindow.isolateInjectedGestures]). */
+    /** Injecting gesture: At this point, all windows temporarily do not touch (see [OverlayWindow.isolateInjectedGestures]). */
     internal val gesturesIsolated: Boolean get() = injectedGestures.isolated
 
     /**
-     * Add a floating window that wraps the content size. Places that don’t usually grab the focus and can’t be clicked are left to the following apps as usual;
-     * When [onOutside] is given, pressing it outside the window will notify it (used to close the card). When [touchable] is false, the window will only draw and not touch (pressing on the top is equivalent to pressing on the app below).
-     * When [allowOffscreen] is true, the window can be moved outside the screen, and the system will no longer clamp it back into the screen; it is only used for windows that really want to be semi-exposed outside the screen (capsule welt), and the remaining floating layers retain this layer of protection.
-     * When it cannot be added (the service has been disconnected and the system does not allow it), null is returned and no error is thrown.
+     * Add a floating window that encloses the content size. Places that don't grab focus or can't be accessed can be handled by the app below;
+     * [onOutside] When given, pressing outside the window will notify you (for storing cards). When [touchable] is false, the window draws only and does not touch (pressing on top is equivalent to pressing on the app below).
+     * [allowOffscreen] When set to true, the window can be placed outside the screen, and the system will no longer clamp it back into the screen; Only use the window that needs to be partially exposed outside the screen (capsule edge application); other layers retain this layer of protection.
+     * If it cannot be added (service is disconnected, system does not allow it), it returns null, without throwing an error.
      */
     fun open(
         placement: OverlayPlacement,
@@ -158,16 +158,16 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                // When the capsule is put on edge, move the whole window out of the window and leave it half a circle, so that the system doesn't put it back on the screen
+                // When applying the capsule edge, move the entire window out to leave only a semicircle; the system should not snap it back into the screen
                 (if (allowOffscreen) WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS else 0) or
                 (if (touchable && !injectedGestures.isolated) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) or
                 (if (secure) WindowManager.LayoutParams.FLAG_SECURE else 0),
             PixelFormat.TRANSLUCENT,
         ).apply {
-            // Press the whole screen to prevent the system from pressing the window back into the status bar, the navigation bar: To avoid the call, to set the location by area().
-            // fitInsetsTypes is only available since Android 11; earlier systems did not have this feature, and the window was originally placed according to the entire screen.
+            // Arrange the window as a whole screen to prevent the system from pushing the window into the status bar or navigation bar; avoid where to avoid it and let the caller press area().
+            // fitInsetsTypes is only available starting from Android 11; Earlier systems didn't have this; windows were arranged as a whole screen.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
-            // To reach into the bangs, you need to use ALWAYS (from Android 11); on earlier systems, use SHORT_EDGES, and you can also draw the bangs area in portrait mode.
+            // To extend the notch, use ALWAYS (from Android 11 onwards); Earlier systems used SHORT_EDGES, and you could also draw the notch area in portrait mode.
             layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -180,14 +180,14 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
             windows += window
             window
         } catch (e: RuntimeException) {
-            // The window token is disabled when service is just disconnected, or the system does not allow such windows: as no float
+            // When the service is disconnected, the window token is invalid, or the system does not allow such windows: assuming there is no floating layer
             UltronProLog.w(TAG, "overlay unavailable", e)
             owners.destroy()
             null
         }
     }
 
-    /** The size of the screen at this moment and the portion of the four sides occupied by the system bar and bangs (will change after the screen is turned). Return to the display size when it cannot be read, leaving a common height for the status bar at the top and bottom. */
+    /** At this moment, the screen size and the parts of the screen taken up by the system bar and notch (which change after the screen is rotated). If unreadable, the displayed dimensions are reverted, with a typical height for the status bar at the top and bottom. */
     fun area(): OverlayArea = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) fallbackArea() else runCatching {
         val m = wm().currentWindowMetrics
         val i = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -202,8 +202,8 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     }
 
     /**
-     * The top of the input method on the user screen (screen coordinates); null when it does not pop up. Whatever input method is for which App bullet (including the KK2KT's own float),
-     * Capsules and cards are moved out of the way accordingly. It will be re-read as soon as the window changes. If the window cannot be read, it will be regarded as not popping up.
+     * The top of the input method on the user screen (screen coordinates); Null when not popped up. No matter which app the input method is directed at (including ULTRON-PRO's own floating layer),
+     * Capsules and cards are stepped aside accordingly. The window changes and reloads; if the window is unreadable, it is assumed it did not pop up.
      */
     fun imeTop(): Flow<Int?> = service.windowChanges().onStart { emit(Unit) }
         .map { readImeTop() }
@@ -212,7 +212,7 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     /** Enabled only for the optional fullscreen preference. No screenshots, text or app content. */
     fun fullscreenChanges(): Flow<Boolean> = flow {
         while (currentCoroutineContext().isActive) {
-            // Read window size and status bar visibility to Android 11; earlier systems do not recognize full screen
+            // Reading window size and status bar visibility are on Android 11; Earlier systems do not recognize full screen
             emit(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) false else runCatching {
                 val metrics = wm().currentWindowMetrics
                 val windows = service.windowsOn(Display.DEFAULT_DISPLAY)
@@ -235,20 +235,20 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     }.getOrNull()
 
     /**
-     * During the execution of the self-injected gesture, all floating layers are not touched, and the position where the gesture falls on the capsule or card is also handed over to the underlying App.
-     * After completion, the original touch capability of each window will be restored; panels that were not originally touchable will not be mistakenly changed to touchable. Nested gestures are only restored when the outer layer ends.
-     * When the caller cancels the coroutine, it also waits for the system gesture to finish before resuming: canceling the wait will not remove the touch that has been injected into the system.
+     * During the execution of the self-injection gesture, all floats are kept untouched, and the position of the gesture landing on the capsule or card is also assigned to the app below.
+     * After finishing, restore whether each window could connect to touch as originally before; Panels that were originally touchless will not be mistakenly converted to touchable. Nested gestures only resume when the outer layer ends.
+     * When the caller cancels the coroutine, it also waits for the system gesture to finish before resuming: canceling the wait does not remove the touch already injected into the system.
      */
     suspend fun <T> passInjectedGesturesThrough(block: suspend () -> T): T = injectedGestures.passThrough(block)
 
     /**
-     * Temporarily hide all floating layers at this moment and return to resume action. The area screenshot is called before taking a screenshot to avoid cutting your own bars other than balls, cards, and keyboards.
-     * Temporary hides and the window owner's own appearances are separated (see [OverlayWindow.setVisible]): the owner's presence during the period is changed to the hidden, and only temporary hides are removed when restored.
-     * Newly added windows (freeze frames) are not in this list and will not be hidden together.
+     * Temporarily hide all floating layers at this moment and return to the recovery action. Region screenshots are called before screenshots to avoid cropping your own bars besides balls, cards, or keyboards.
+     * Temporary hiding and the window owner's visible and hidden are stacked separately (see [OverlayWindow.setVisible]): while hiding, the owner still changes the visible or hidden windows; when restored, only temporary hiding is removed.
+     * Newly added windows (frozen frames) are not included in this list and will not be hidden together.
      */
     internal fun conceal(): OverlayConceal = OverlayConceal(windows.map { it.show })
 
-    /** Wait for the hidden frame to be handed to the compositor. Even if there is no window, it will wait for two frames to give the input method time to get out of the way. */
+    /** Wait for the hidden frame to hand over to the synthesizer. If there is no window, wait idly for two frames to give the input method time to make way. */
     internal suspend fun awaitFrames() {
         val anchor = windows.firstOrNull { it.isOpen }
         if (anchor != null) anchor.awaitPresented()
@@ -277,8 +277,8 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
 }
 
 /**
- * The invisibleness of a floating window: whether the owner of the window should show ([want]) separate from the host's temporary hiding ([setConcealed]) is a matter of concern to the public
- * Actual Visible = The owner wants to show & not temporarily hidden. The visible image of the host during temporary hiding is recorded, and the temporary hidden is removed and displayed as the host's latest meaning.
+ * The visibility of a floating window: whether the window owner should display ([want]) and the host's temporary hide ([[setConcealed]) are recorded separately,
+ * Actually visible = the owner wants to show && is not temporarily hidden. During temporary hiding, the owner's changes to reveal or hide will still be recorded. After removing the temporary hiding, display according to the owner's latest instructions.
  */
 internal class OverlayShow(private val apply: (visible: Boolean) -> Unit) {
     var wanted = true
@@ -298,7 +298,7 @@ internal class OverlayShow(private val apply: (visible: Boolean) -> Unit) {
     }
 }
 
-/** Once [OverlayHost.conceal]: Immediately temporarily hide the windows in the list; [restore] only removes this layer of temporary hiding, and repeated calls will only take effect the first time. */
+/** Once [OverlayHost.conceal]: Immediately and temporarily hide the window from the list; [restore] Only removes this temporary hiding; repeated calls only take effect the first time. */
 internal class OverlayConceal(private val targets: List<OverlayShow>) {
     private var restored = false
 
@@ -313,7 +313,7 @@ internal class OverlayConceal(private val targets: List<OverlayShow>) {
     }
 }
 
-/** [OverlayHost.open] adds a window. After tearing it down and calling it again, it will do nothing. */
+/** A window added by [OverlayHost.open]. After removing it, call it back and do nothing. */
 class OverlayWindow internal constructor(
     private val host: OverlayHost,
     private val frame: OverlayFrame,
@@ -324,7 +324,7 @@ class OverlayWindow internal constructor(
     var isOpen = true
         private set
 
-    /** The host's hidden ([setVisible]) and the host's temporary hiding ([OverlayHost.conceal]) fold together to determine the actual visibility. */
+    /** The host's visibility ([setVisible]) and the host's temporary concealment ([[OverlayHost.conceal]) are stacked together to determine actual visibility. */
     internal val show = OverlayShow { visible ->
         if (isOpen) {
             if (!visible && frame.visibility == View.VISIBLE) hiddenAt = SystemClock.uptimeMillis()
@@ -332,11 +332,11 @@ class OverlayWindow internal constructor(
         }
     }
 
-    /** The width and height (pixels) of the window at the moment; it is 0 before typesetting. */
+    /** The current width and height of the window (in pixels); Before formatting, it is 0. */
     val width: Int get() = frame.width
     val height: Int get() = frame.height
 
-    /** Change position. */
+    /** Change positions. */
     fun place(placement: OverlayPlacement) {
         if (!isOpen || params.gravity == placement.gravity && params.x == placement.x && params.y == placement.y) return
         params.place(placement)
@@ -344,8 +344,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * Give [drag] when dragging is possible, and null when dragging is not possible. [handle] can only be dragged when pressed in this area (pixel coordinates in the window, such as the title bar of the card),
-     * When it is null, it can be dragged wherever it is pressed; when it is empty, it cannot be dragged anywhere.
+     * If you can drag, give [drag], but not null. [handle] is only dragged when pressed in this area (pixel coordinates inside the window, such as the card's title bar),
+     * When null, you can drag wherever you press it; When it's empty, you can't drag anywhere.
      */
     fun draggable(drag: OverlayDrag?, handle: Rect? = null) {
         if (!isOpen) return
@@ -354,8 +354,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * [hold] can be given when long-pressed, but null can not be given: [holdMs] milliseconds are long-pressed if pressed and not moved (mutually exclusive with [draggable] dragging, the first move is dragging).
-     * Long press to start with a slight vibration, and the button in the window will be cancelled.
+     * If you can hold it, give [hold]; if not, null: holding down [holdMs] milliseconds is a long press (which is mutually exclusive to [draggable]'s drag; if you move first, you drag).
+     * Long press to start, then tap lightly to cancel the button in the window.
      */
     fun holdable(hold: OverlayHold?, holdMs: Long = 400) {
         if (!isOpen) return
@@ -363,8 +363,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * Fill the entire screen (for example, press and hold to darken the layer behind when speaking), or return to the size that wraps the content. Usually the empty window will have no size if it wraps the content.
-     * It does not occupy a whole screen canvas; it will be filled when it is full (the window system that wraps the content will first be based on the width of the dialog box, and the content will not fill the entire screen).
+     * Cover the entire screen (for example, press and hold the layer behind the back while speaking), or return to the size that wraps the content. Normally open windows enclose the content, so it has no size,
+     * It doesn't occupy a single canvas of the entire screen; Only fill the space when it needs to be filled (the system will first measure the width of the dialog box when the content is enclosed, so even if the content is filled, it won't reach the full screen).
      */
     fun setFullScreen(full: Boolean) {
         if (!isOpen) return
@@ -375,19 +375,19 @@ class OverlayWindow internal constructor(
         update()
     }
 
-    /** When the keyboard can be received (see [setFocusable]), the user presses the return key; when the input method is open, the return key first closes the input method, not here. */
+    /** When the keyboard can be received (see [setFocusable]), the user presses the back key; When the input method is open, the back key will temporarily close the input method, but that's not it. */
     fun onBack(onBack: (() -> Unit)?) {
         if (isOpen) frame.onBack = onBack
     }
 
-    /** Call [onTouch] when you press inside the window (no matter where you press it): the caller restores transparency accordingly and reads the landing point and source of the real touch. */
+    /** When pressed inside the window (regardless of where it is pressed), adjust [onTouch]: the caller restores transparency and reads the landing point and source of the real touch. */
     fun onTouch(onTouch: ((MotionEvent) -> Unit)?) {
         if (isOpen) frame.onTouch = onTouch
     }
 
     /**
-     * Touch or not: only draw when not connected. Pressing on the top is equivalent to pressing on the app below (touchable in [OverlayHost.open] when created).
-     * Note down the gesture while injecting, and press this to restore after injecting.
+     * Touch connection: When not connected, only draw; pressing on top is equivalent to pressing on the app below (touchable at creation [OverlayHost.open].
+     * When injecting, record it first; after injection, press Resume.
      */
     fun setTouchable(touchable: Boolean) {
         if (!isOpen || this.touchable == touchable) return
@@ -395,7 +395,7 @@ class OverlayWindow internal constructor(
         isolateInjectedGestures(host.gesturesIsolated)
     }
 
-    /** Temporarily do not accept touch during the injection gesture; when it is finished, press the [touchable] of this window at this moment to restore it. */
+    /** Temporarily do not accept touch during gesture insertion; At the end, press [touchable] at this moment in this window to resume. */
     internal fun isolateInjectedGestures(isolate: Boolean) {
         if (!isOpen) return
         val flags = if (touchable && !isolate) params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -405,33 +405,33 @@ class OverlayWindow internal constructor(
         update()
     }
 
-    /** When the content size changes (capsules are replaced by cards, rearranged after screen rotation), [onResize] is called, and the caller repositions accordingly. */
+    /** When the content size changes (capsules are replaced with cards, rearranged after screen rotation), the [onResize] is adjusted, and the caller repositions accordingly. */
     fun onResize(onResize: (() -> Unit)?) {
         if (isOpen) frame.onResize = onResize
     }
 
     /**
-     * The entire window is displayed or hidden. Only the next layout and frame change is left for the Compose content clearance session, which may still be on the system's window canvas;
-     * When closing or alternating two windows, the visibility must be explicitly switched, and empty content cannot be treated as invisible.
+     * The entire window is shown or hidden. Clearing only Compose content will wait for the next layout and frame change; old frames may still remain on the system window canvas;
+     * When closing or alternating, visibility must be explicitly switched; empty content cannot be treated as no longer visible.
      */
     fun setVisible(visible: Boolean) {
         if (!isOpen) return
         show.want(visible)
     }
 
-    /** The window currently displays: It has not been removed and has not been hidden by [setVisible]. */
+    /** The window now displayed: not removed yet, nor hidden by [setVisible]. */
     val visible: Boolean get() = isOpen && frame.visibility == View.VISIBLE
 
-    /** The last time hidden by [setVisible] ([SystemClock.uptimeMillis]). */
+    /** The last time it was hidden by [setVisible] ([[SystemClock.uptimeMillis]). */
     private var hiddenAt = 0L
 
     /**
-     * It has just been hidden by [setVisible], and the system may not have removed it from the screen: the window will be set to hidden only after the typesetting after hiding it, and will be replaced after the next refresh of the synthesizer.
-     * Things that are hidden for more than [GONE_SETTLE_MS], displayed, or torn down are not counted. See [awaitOverlaysGone] when you want it to be really off the screen (take a screenshot).
+     * It was just hidden by [setVisible], and the system probably hasn't removed it from the screen yet: only after hiding did the formatting set the window to hide, and the synthesizer was refreshed on the next refresh.
+     * Items that are hidden beyond [GONE_SETTLE_MS], are visible, or have been removed do not count. You want it to be seen when it's really not on the screen (screenshot).
      */
     val settling: Boolean get() = isOpen && frame.visibility != View.VISIBLE && SystemClock.uptimeMillis() - hiddenAt < GONE_SETTLE_MS
 
-    /** The content is changed to fill the window. Use it for full-screen freeze frames, as the measurement that wraps the content cannot reach the edge of the screen. */
+    /** The content was changed to fill the windows. Use it for full-screen frame freeze; the content wrapped cannot reach the edge of the screen. */
     fun fillContent() {
         if (!isOpen) return
         val child = frame.getChildAt(0) ?: return
@@ -443,8 +443,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * Whether it can receive the keyboard: it must be opened when typing in the floating layer (the input method will pop up to face it), closed immediately when closed, and the focus returned to the app below.
-     * When [showIme] is false, the window can retract the return key, but the input method is not called out yet (the freeze frame must maintain 1:1 and cannot be squeezed out of shape by the keyboard).
+     * Can you receive the keyboard: You need to open it while typing in the floating layer (the input method will pop up to point at it), and close immediately when you close it, returning focus to the app below.
+     * When [showIme] is false, the window can retract the back key, but the input method is not called up (freeze frames must maintain a 1:1 ratio, so they cannot be distorted by keyboard compression).
      */
     fun setFocusable(focusable: Boolean, showIme: Boolean = focusable) {
         if (!isOpen) return
@@ -468,7 +468,7 @@ class OverlayWindow internal constructor(
         }
     }
 
-    /** Give the hidden or newly added frame to the compositor and wait for two refreshes. */
+    /** Hide or give the newly added frame to the synthesizer, then wait for two more refreshes. */
     internal suspend fun awaitPresented() {
         if (!isOpen) return
         withTimeoutOrNull(GONE_WAIT_MS) {
@@ -498,10 +498,10 @@ class OverlayWindow internal constructor(
     }
 
     internal companion object {
-        /** The hidden frame is handed over to the system and then waits for a few refreshes: the synthesizer replaces it at the next refresh. */
+        /** The hidden frame is handed over to the system and then waits for a few refreshes: the synthesizer will only be replaced on the next refresh. */
         const val GONE_FRAMES = 2
         const val GONE_WAIT_MS = 300L
-        /** After using [setVisible] to hide it for so long, the system must have removed it (a few refreshes are enough, it is wider here). */
+        /** After hiding it with [setVisible] for so long, the system must have removed it (a few refreshes are enough, it's a bit wider here). */
         const val GONE_SETTLE_MS = 200L
     }
 }
@@ -511,8 +511,8 @@ private suspend fun nextFrame() {
 }
 
 /**
- * Several windows ([OverlayWindow.settling]) that have just been hidden by [OverlayWindow.setVisible], wait until they really come off the screen: after hiding, refresh the layout and set the window to hidden,
- * Wait for [OverlayWindow.GONE_FRAMES] more refreshes for the compositor to be replaced. Wait together once, not one by one; they have all been hidden (or shown) for a long time.
+ * Several windows that were just hidden by [[OverlayWindow.setVisible]] ([[OverlayWindow.settling]), wait until they actually come down from the screen: after hiding, the refresh layout sets the window to hidden,
+ * Wait for [OverlayWindow.GONE_FRAMES] refreshers to refresh the synthesizer and replace it. Wait together, not wait one by one; All have long been hidden (or displayed) and are not yet in use.
  */
 suspend fun awaitOverlaysGone(windows: List<OverlayWindow?>) {
     if (windows.none { it?.settling == true }) return
@@ -520,9 +520,9 @@ suspend fun awaitOverlaysGone(windows: List<OverlayWindow?>) {
 }
 
 /**
- * The root of the floating window, which contains the Compose content. Press to close outside the window ([onOutside]); when dragging ([drag]), press the finger in the handle ([handle], if not, the entire window),
- * If you move past the touch threshold, the series of touches will be intercepted, and the buttons inside will be cancelled. Dragging is calculated according to screen coordinates.
- * When long-pressing ([hold]), the timer starts when pressed. If the time limit is reached without moving, the series of touches will be intercepted and handed over to [hold] (clicking and dragging are no longer valid).
+ * The root of the floating layer window contains the Compose content. Press outside the window ([onOutside]); When you can drag ([[drag]) your finger presses into the handle ([handle]; if not, the entire window)
+ * Move past the touch threshold to cut off the chain of touches, and the buttons inside will be canceled. Drag to calculate screen coordinates.
+ * When you can hold ([hold]), pressing starts the timing; if the inactive time limit is full, the chain of touches is cut off and handed over to [hold] (tapping and dragging no longer apply).
  */
 internal class OverlayFrame(context: Context) : FrameLayout(context) {
     var onOutside: (() -> Unit)? = null
@@ -542,10 +542,10 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
     private var tracking = false
     private var dragging = false
     private var holding = false
-    /** The cancellation that was sent to the content at the beginning of the long press: it was not systematically cancelled when it passed through [track]. */
+    /** The cancel sent to the content by long-pressing at the start is not considered a system cancel when it passes [track]. */
     private var ownCancel = false
     private val holdTimer = Runnable(::holdReached)
-    /** Long press and time to run the Handler of the main thread, but not View.postDelayed: The latter has to wait until the window is hung up before running. */
+    /** Long press the Handler that runs the timer on the main thread, not View.postDelayed: the latter waits for the window to be hung before running. */
     private val timer = Handler(Looper.getMainLooper())
 
     init {
@@ -555,8 +555,8 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * Change the recipient of long press ([hold] is null, long press is not possible). If the same receiver is installed again (it will be installed every time it is redrawn), nothing will change;
-     * When it is replaced or removed, the ongoing long press will first notify the old one of cancellation, and the lifting after this series of touches will no longer be handed over to anyone - otherwise the old one will never wait for the end.
+     * Change the receiver to long-press ([hold] is null, so you cannot hold long). If the same receiver installs again (each time you redraw, it will be installed), nothing changes;
+     * When replacing or removing the device, the ongoing long press first notifies the old one to cancel; after this string of touches, the lift is no longer given to anyone—otherwise, the old one will never be finished.
      */
     fun setHold(hold: OverlayHold?, holdMs: Long) {
         this.holdMs = holdMs
@@ -606,11 +606,11 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
 
     override fun onInterceptTouchEvent(e: MotionEvent): Boolean = track(e) && (dragging || holding)
 
-    /** You can drag even if there is nothing in the content to connect to. */
-    @SuppressLint("ClickableViewAccessibility") // Drags are only moving; the screen is read with the "Steve to the other side" on the capsule
+    /** You can also drag where there is nothing in the content to connect to. */
+    @SuppressLint("ClickableViewAccessibility") // Dragging is just moving position; When reading the screen, use the capsule "Move to the Other Side"
     override fun onTouchEvent(e: MotionEvent): Boolean = track(e)
 
-    /** Follow this string of touches; return true to indicate that they will continue to be collected (when dragging or long pressing is possible). */
+    /** Follow this string of touches; Returning true means you need to continue collecting (when you can drag or hold it). */
     private fun track(e: MotionEvent): Boolean {
         if (ownCancel) return true
         val d = drag
@@ -667,7 +667,7 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
         return tracking
     }
 
-    /** Pressing and not moving reaches the time limit: it becomes a long press. The button being pressed inside is immediately canceled (without waiting for the next touch event), and neither tap nor double-click is valid anymore. */
+    /** If the time limit is not reached, it becomes a long press. The button you are pressing inside will immediately be canceled (without waiting for the next touch event), and tapping or double-clicking will no longer work. */
     private fun holdReached() {
         val h = hold ?: return
         if (!tracking || dragging || gesture.timeout() != HoldGesture.Kind.Hold) return
@@ -692,7 +692,7 @@ private fun WindowManager.LayoutParams.place(p: OverlayPlacement) {
     y = p.y
 }
 
-/** Compose needs to configure its own life cycle, state preservation and ViewModel host outside of Activity; it enters RESUMED when the window is added, and is destroyed when it is removed. */
+/** Compose requires its own lifecycle, state hold, and ViewModel hosts outside of Activity; Window enters RESUMED when added and destroyed when removed. */
 internal class OverlayOwners : SavedStateRegistryOwner, ViewModelStoreOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
@@ -707,7 +707,7 @@ internal class OverlayOwners : SavedStateRegistryOwner, ViewModelStoreOwner {
 
     fun destroy() {
         if (registry.currentState == Lifecycle.State.DESTROYED) return
-        // Those that have never been started (failed before adding the window) must first enter CREATED before they can be destroyed.
+        // Never started (failed before adding a window) must first enter CREATED before destroying
         if (registry.currentState == Lifecycle.State.INITIALIZED) registry.currentState = Lifecycle.State.CREATED
         registry.currentState = Lifecycle.State.DESTROYED
         viewModelStore.clear()

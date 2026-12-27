@@ -20,16 +20,16 @@ import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.READ_CLIP
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.EXTRA_IS_SENSITIVE
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.EXTRA_SUPPRESS_CLIPBOARD_OVERLAY
 
-// Assistant services: clipboard reading and writing protection and device file policy
-/** Implementation of [ShellService.setClipText]. */
+// Assistant services: clipboard read/write protection and device file policies
+/** [ShellService.setClipText] implementation. */
 internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock) {
     try {
-        // When it was not completed last time because it could not be read, restore it again first; if it is still unreadable, it cannot overwrite the new content that may belong to the user at this moment.
+        // If the last time was not readable and not completed, restore it again; If you still can't read it, you can't overwrite the new content that may belong to the user at this moment.
         if (clipSaved && !restoreSavedClip()) return CLIP_UNREADABLE
         if (!clipSaved) {
             if (!canReadClipboard()) return CLIP_UNREADABLE
             val prior = clipboard.primaryClip
-            // Reading empty is not necessarily empty: the system may be silently stopped for reading, and then there is a time when there is a description and there is a description
+            // Reading empty doesn't necessarily mean empty: the system may quietly block the read, and at this time, the description will say there is content
             when (ShellClip.read(prior != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
                 ShellClip.Read.Unreadable -> {
                     Log.i(TAG, "setClipText: clip present but unreadable, not replacing")
@@ -54,7 +54,7 @@ internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock
     }
 }
 
-/** Implementation of [ShellService.restoreClip]: Clear the remaining bottom only after restoration ([applyRestore] is true), otherwise try again next time. */
+/** [ShellService.restoreClip] implementation: only clear the residue after the restore ([applyRestore] is true; otherwise, try again next time. */
 internal fun ShellService.restoreSavedClip(): Boolean = synchronized(clipLock) {
     if (!clipSaved) return true
     val prior = savedClip
@@ -67,21 +67,21 @@ internal fun ShellService.restoreSavedClip(): Boolean = synchronized(clipLock) {
     finished
 }
 
-/** Implementation of [ShellService.savedClipText]: leave the text at the bottom; if there is no text to be restored, it is null, if it is originally empty or the text cannot be read, it is an empty string. */
+/** [ShellService.savedClipText] implementation: text left behind; If there is no restore, it is null; if it was originally empty or text cannot be read, it is an empty string. */
 internal fun ShellService.savedClipTextNow(): String? = synchronized(clipLock) {
     if (!clipSaved) return null
     runCatching { savedClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() }.getOrNull().orEmpty()
 }
 
-/** Implementation of [ShellService.restoreClipText]: restore to [original] written down by the caller (an empty string means it was originally empty). */
+/** Implementation of [ShellService.restoreClipText]: restore to the caller's note [original] (an empty string means it was originally empty). */
 internal fun ShellService.restoreClipTextTo(original: String, ours: String): Boolean = synchronized(clipLock) {
     applyRestore("restoreClipText", ours, original.takeIf { it.isNotEmpty() }?.let { { ClipData.newPlainText("", it) } })
 }
 
 /**
- * Restore the clipboard: Click whether the current [ours] of ULTRON-PRO and whether there is original content ([putBack] is null means it was originally empty) and set it to put back / clear / do not move ([ShellClip.restore]).
- * Writing may also be quietly rejected by the system: read it again after finishing it, and it is still ULTRON-PRO or it cannot be read at this time. It is not completed, and the caller will continue to try next time;
- * The user has already copied another content to keep the user's new content, which is finished. [what] is used only for logs. The caller holds clipLock.
+ * Revert the clipboard once: Set Put Back / Clear / Leave Blank / Leave Off ([ShellClip.restore]) depending on whether the current ULTRON-PRO [ours] and whether there was original content ([[putBack] means null means it was originally empty).
+ * Writes may also be quietly rejected by the system: if it is read again, it is still from ULTRON-PRO or if it is not read at this moment, it counts as incomplete, and the caller tries again next time;
+ * If the user has already copied other content, keep the user's new content and consider it complete. [what] is only for logs. The caller holds clipLock.
  */
 internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (() -> ClipData)?): Boolean = runCatching {
     val now = nowState(ours)
@@ -96,7 +96,7 @@ internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (()
     after != ShellClip.Now.Ours && after != ShellClip.Now.Unreadable
 }.onFailure { UltronProLog.w(TAG, "$what failed", it) }.getOrDefault(false)
 
-/** Whether the clipboard is put in by ULTRON-PRO at the moment [ours]; it should not be empty when it cannot be read (it has content but cannot be retrieved). */
+/** Is the clipboard now inserted by ULTRON-PRO? [ours]; If you cannot read (contain content but cannot retrieve), it should not be considered empty. */
 internal fun ShellService.nowState(ours: String?): ShellClip.Now {
     val now = clipboard.primaryClip
     return when (ShellClip.read(now != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
@@ -110,7 +110,7 @@ internal fun ShellService.nowState(ours: String?): ShellClip.Now {
     }
 }
 
-/** The shell must have the permission to read the clipboard in the background and the permission operation to read the clipboard has not been turned off before it can be read. */
+/** The shell must have backend clipboard reading permission and the clipboard reading permission operation is not disabled to be readable. */
 internal fun ShellService.canReadClipboard(): Boolean = runCatching {
     val granted = context.checkPermission(READ_CLIPBOARD_IN_BACKGROUND, Process.myPid(), Process.myUid()) ==
         PackageManager.PERMISSION_GRANTED
@@ -127,8 +127,8 @@ internal fun ShellService.suppressOverlay(clip: ClipData): ClipData {
 }
 
 /**
- * The pasted content of ULTRON-PRO (may be address, mobile phone number, etc.) is marked as sensitive: the clipboard preview and history of the system and input method do not display the original text.
- * Mark ULTRON-PRO only when you put it in yourself, and restore the user's clipboard as it is.
+ * The content pasted by ULTRON-PRO (which may be addresses, phone numbers, etc.) is marked as sensitive: system and input method clipboard previews and history do not display the original text.
+ * Only labels as those placed by ULTRON-PRO themselves, restoring the user's clipboard as is.
  */
 internal fun ShellService.markSensitive(clip: ClipData): ClipData {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return clip

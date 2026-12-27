@@ -62,22 +62,22 @@ internal fun filterLanguages(query: String): List<AppLanguage> {
         val name = l.name.lowercase()
         val tag = l.tag?.lowercase().orEmpty()
         name.contains(q) || tag.contains(q) || when (l) {
-            AppLanguage.System -> "system follow Following System"
-            AppLanguage.SimplifiedChinese -> "chinese CREDIT Chinese"
-            AppLanguage.TraditionalChinese -> "chinese Chinese"
-            AppLanguage.Uyghur -> "uyghur, the murky, Uighur, Weivin"
-            AppLanguage.UyghurLatin -> "uyghur 1KT uyghurche ULY Latin Uighur Latin"
+            AppLanguage.System -> "system follow follows the system"
+            AppLanguage.SimplifiedChinese -> "Chinese Chinese Simplified Chinese"
+            AppLanguage.TraditionalChinese -> "Chinese Traditional Chinese Traditional Chinese Chinese"
+            AppLanguage.Uyghur -> "Uyghur ئۇيغۇرچە Uyghur language"
+            AppLanguage.UyghurLatin -> "uyghur latin uyghurche ULY Latin Uyghur Latin Uyghur"
             AppLanguage.English -> "english English"
-            AppLanguage.Japanese -> "japanese Japanese Japanese"
-            AppLanguage.Korean -> "korean 한국어 Korean Korean"
-            AppLanguage.Spanish -> "spanish español Spanish"
-            AppLanguage.Portuguese -> "portuguese português Portuguese"
-            AppLanguage.Russian -> "russian, get me a Russian"
-            AppLanguage.Indonesian -> "indonesian bahasa Indonesian"
-            AppLanguage.Arabic -> "arabic, Arabic"
-            AppLanguage.Persian -> "persian, Persian"
-            AppLanguage.Turkish -> "turkish türkçe Turkish"
-            AppLanguage.Vietnamese -> "vietnamese ti to ng vi t Vietnamese"
+            AppLanguage.Japanese -> "Japanese, Japanese"
+            AppLanguage.Korean -> "Korean: 한국어"
+            AppLanguage.Spanish -> "Spanish español"
+            AppLanguage.Portuguese -> "Portuguese Portuguese"
+            AppLanguage.Russian -> "Russian русский (Russian)."
+            AppLanguage.Indonesian -> "Indonesian Bahasa"
+            AppLanguage.Arabic -> "arabic العربية Arabic"
+            AppLanguage.Persian -> "Persian فارسی Persian"
+            AppLanguage.Turkish -> "Turkish türkçe"
+            AppLanguage.Vietnamese -> "Vietnamese tiếng việt Vietnamese"
         }.lowercase().contains(q)
     }
 }

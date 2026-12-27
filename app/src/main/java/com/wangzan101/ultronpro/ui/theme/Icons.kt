@@ -8,8 +8,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 
 /**
- * Draws a line icon of your own: 24 Windows, default display 22dp, width 1.7, round-head angle. Colour is given by tint from Icon.
- * are all constants in object and are only created once; for some lines that need to be seen clearly in small sizes (tick, send, arrow, close), make the line width thicker.
+ * Personally drawn line icons: 24 windows, default display 22dp, line width 1.7, rounded heads and rounded corners. Colors are given by the tint of the icon.
+ * All constants inside objects, created only once; For some lines that need to be clearly seen at small sizes (checkmark, send, arrow, close), the line width is slightly thicker.
  */
 object UltronProIcons {
     private fun stroke(name: String, vararg paths: String, width: Float = UltronProSize.IconStroke): ImageVector =
@@ -30,7 +30,7 @@ object UltronProIcons {
     val Menu = stroke("menu", "M4 7 h16 M4 12 h16 M4 17 h10")
     /** New dialogue: A pen. */
     val New = stroke("new", "M12 20 h8", "M16.5 3.5 a2.1 2.1 0 0 1 3 3 L7 19 l-4 1 l1 -4 z")
-    /** Change of name: a slashed pen, a swirl behind the pen (unlike "new conversation" without a line below). */
+    /** Rename: A pen placed at an angle, with a hoop behind the tip (different from 'New Dialogue', without a horizontal line below). */
     val Edit = stroke("edit", "M16.5 3.5 a2.1 2.1 0 0 1 3 3 L7 19 l-4 1 l1 -4 z", "M14.5 5.5 l4 4")
     val Back = stroke("back", "M15 5 l-7 7 l7 7")
     val Forward = stroke("forward", "M9 5 l7 7 l-7 7")
@@ -38,42 +38,42 @@ object UltronProIcons {
     val Plus = stroke("plus", "M12 5 v14 M5 12 h14")
     /** Send. */
     val Up = stroke("up", "M12 19 V5 M6 11 l6 -6 l6 6", width = 2.2f)
-    /** Return to the bottom. */
+    /** Back to the bottom. */
     val Down = stroke("down", "M12 5 V19 M6 13 l6 6 l6 -6", width = 2.2f)
     val Check = stroke("check", "M5 12.5 l4.5 4.5 L19 7.5", width = 2.2f)
     val Close = stroke("close", "M6 6 l12 12 M18 6 L6 18", width = 2f)
-    /** Multi-select: Check list. */
+    /** Multi-select: Check the checklist. */
     val ListChecks = stroke("list-checks", "M3 17 l2 2 l4 -4", "M3 7 l2 2 l4 -4", "M13 6 h8 M13 12 h8 M13 18 h8")
-    /** Add to list: a plus sign on the right side of the list. */
+    /** Add to list: a plus sign to the right of the list. */
     val ListPlus = stroke("list-plus", "M11 12 H3 M16 6 H3 M16 18 H3", "M18 9 v6 M21 12 h-6")
-    /** Power button (computer connection is off). */
+    /** Power button (computer connected and off). */
     val Power = stroke("power", "M12 3 v8", "M18.36 6.64 a8 8 0 1 1 -12.73 0")
     val Search = stroke("search", "M4 11 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0", "M20 20 l-4 -4")
-    /** Refresh: An almost closed circle, with an arrow in the upper right corner. */
+    /** Refresh: The circle that almost closes, with an arrow in the upper right corner. */
     val Refresh = stroke("refresh", "M19.5 12 a7.5 7.5 0 1 1 -2.2 -5.3", "M19.5 4.5 v4 h-4")
     val Trash = stroke("trash", "M4 7 h16 M9 7 V4.5 h6 V7", "M6.5 7 l1 13 h9 l1 -13")
-    /** Speech to text: a microphone. */
+    /** Speech-to-text: a microphone. */
     val Mic = stroke("mic", "M9 6 a3 3 0 0 1 6 0 v5 a3 3 0 0 1 -6 0 z", "M5 11 a7 7 0 0 0 14 0", "M12 18 v3")
-    /** SOUNDWAVE: Voice chat with ULTRON-PRO (earpiece left for AI phone). */
+    /** Soundwave: Voice chat with ULTRON-PRO (handpiece left to AI call). */
     val Wave = stroke("wave", "M4 10 v4 M8 7 v10 M12 4 v16 M16 7 v10 M20 10 v4")
-    /** Microphone is off: add a slash to the microphone (call mute). */
+    /** Microphone off: microphone with a slash line (call mute). */
     val MicOff = stroke("mic-off", "M9 6 a3 3 0 0 1 6 0 v5 a3 3 0 0 1 -6 0 z", "M5 11 a7 7 0 0 0 14 0", "M12 18 v3", "M4 4 l16 16")
-    /** Hang up: handset placed horizontally. */
+    /** Hang up: a handset placed horizontally. */
     val HangUp = stroke(
         "hang-up",
         "M3.5 14.5 c0 -3 3.8 -5.5 8.5 -5.5 s8.5 2.5 8.5 5.5 l-0.3 1.3 a1 1 0 0 1 -1.2 0.7 l-3 -0.8 a1 1 0 0 1 -0.7 -1 v-1.6 " +
             "c-2.1 -0.7 -4.5 -0.7 -6.6 0 v1.6 a1 1 0 0 1 -0.7 1 l-3 0.8 a1 1 0 0 1 -1.2 -0.7 z",
     )
-    /** Keyboard: Use typing instead. */
+    /** Keyboard: switch to typing. */
     val Keyboard = stroke(
         "keyboard", "M5.5 6 h13 a2.5 2.5 0 0 1 2.5 2.5 v7 a2.5 2.5 0 0 1 -2.5 2.5 h-13 a2.5 2.5 0 0 1 -2.5 -2.5 v-7 a2.5 2.5 0 0 1 2.5 -2.5 z",
         "M7 10 h.01 M10.3 10 h.01 M13.7 10 h.01 M17 10 h.01 M8 14.5 h8",
     )
-    /** Lightweight model: a leaf. */
+    /** Lightweight model: a single leaf. */
     val Leaf = stroke("leaf", "M5 19 c0 -8 5 -13 14 -14 c0 9 -5 14 -13 14", "M5 19 l7 -7")
-    /** Drag the sorting handle: three horizontal lines. */
+    /** Drag sorting handle: three horizontal lines. */
     val Grip = stroke("grip", "M5 8 h14", "M5 12 h14", "M5 16 h14")
-    /** Small application: a square box. */
+    /** Small app: a block box. */
     val Cube = stroke("cube", "M12 3 l8 4.5 v9 L12 21 l-8 -4.5 v-9 z", "M4 7.5 l8 4.5 l8 -4.5", "M12 12 v9")
     val Apps = stroke(
         "apps",
@@ -89,16 +89,16 @@ object UltronProIcons {
     val Doc = stroke(
         "doc", "M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 z", "M14 3 v5 h5 M9 13 h6 M9 17 h4",
     )
-    /** Data: stacked cylinders (mobile phone data). */
+    /** Data: stacked cylinders (phone data). */
     val Data = stroke(
         "data", "M5 6 a7 2.8 0 1 0 14 0 a7 2.8 0 1 0 -14 0", "M5 6 v12 a7 2.8 0 0 0 14 0 v-12", "M5 12 a7 2.8 0 0 0 14 0",
     )
-    /** Folder: device directory. */
+    /** Folder: Device directory. */
     val Folder = stroke(
         "folder",
         "M3.5 6.5 a2 2 0 0 1 2 -2 h4 l2 2.5 h7 a2 2 0 0 1 2 2 v8.5 a2 2 0 0 1 -2 2 h-13 a2 2 0 0 1 -2 -2 z",
     )
-    /** Folder with a plus sign: create a new project (the project is a folder in the sidebar). */
+    /** Folder with plus sign: Create a new project (the project is a folder in the sidebar). */
     val FolderPlus = stroke(
         "folder-plus",
         "M3.5 6.5 a2 2 0 0 1 2 -2 h4 l2 2.5 h7 a2 2 0 0 1 2 2 v8.5 a2 2 0 0 1 -2 2 h-13 a2 2 0 0 1 -2 -2 z",
@@ -117,7 +117,7 @@ object UltronProIcons {
         "alarm", "M5 13 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0", "M12 10 v3 l2 1.5 M5 4 L2.5 6.5 M19 4 l2.5 2.5",
     )
     val Message = stroke("message", "M21 12 a8 8 0 0 1 -11.6 7.1 L4 20 l1 -4.6 A8 8 0 1 1 21 12 z")
-    /** People: Pay attention to someone and do something to someone. */
+    /** Person: Focus on someone, do something for them. */
     val Person = stroke(
         "person", "M8.5 8 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0",
         "M4.5 20 a7.5 7.5 0 0 1 15 0",
@@ -135,34 +135,34 @@ object UltronProIcons {
             "a1.7 1.7 0 0 0 1.8 -0.3 l0.1 -0.1 a2 2 0 1 1 2.8 2.8 l-0.1 0.1 a1.7 1.7 0 0 0 -0.3 1.8 V9 " +
             "a1.7 1.7 0 0 0 1.5 1 H21 a2 2 0 1 1 0 4 h-0.1 a1.7 1.7 0 0 0 -1.5 1 z",
     )
-    /** Reconciliation: Each bar contains a dot, which is "higher" in the settings. It does not use three dots (like ellipses, like "more") or gears (the sidebar is set to gear). */
+    /** Adjustment: Each horizontal bar has a round knob, set to "Advanced." No need for three dots (like ellipses, like "more"), nor gears (sidebar settings are gears). */
     val Sliders = stroke(
         "sliders", "M4 7 h9", "M17 7 h3", "M4 17 h3", "M11 17 h9",
         "M13 7 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0", "M7 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0",
     )
-    /** Starlight: model. */
+    /** Starlight: Model. */
     val Spark = stroke(
         "spark", "M12 3 l1.9 5.6 L19.5 10.5 L13.9 12.4 L12 18 l-1.9 -5.6 L4.5 10.5 l5.6 -1.9 z",
         "M19 17 l0.7 2 l2 0.7 l-2 0.7 L19 22.4 l-0.7 -2 l-2 -0.7 l2 -0.7 z",
     )
-    /** Camera: body plus lens (take pictures with system camera). */
+    /** Camera: Body plus lens (take photos with the system camera). */
     val PhotoCamera = stroke(
         "photo-camera", "M4 8 h3 l2 -2.5 h6 l2 2.5 h3 v11 H4 z", "M8.4 13 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0",
     )
-    /** Photo: A mountain and a sun in the frame. */
+    /** Photo: A mountain and a sun in a frame. */
     val Photo = stroke(
         "photo",
         "M6 4.5 h12 a2.5 2.5 0 0 1 2.5 2.5 v10 a2.5 2.5 0 0 1 -2.5 2.5 h-12 a2.5 2.5 0 0 1 -2.5 -2.5 v-10 a2.5 2.5 0 0 1 2.5 -2.5 z",
         "M7.4 10 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0", "M20.5 16 l-5 -5 l-8 8.5",
     )
-    /** A stack of photos: a corner of the second photo is revealed from behind (there are more photos). */
+    /** A stack of photos: a corner of the second photo is revealed behind (and many more photos). */
     val Photos = stroke(
         "photos",
         "M8.5 4.5 h8 a2.5 2.5 0 0 1 2.5 2.5 v8.5",
         "M7 7.5 h7.5 a2.5 2.5 0 0 1 2.5 2.5 v7 a2.5 2.5 0 0 1 -2.5 2.5 h-7.5 a2.5 2.5 0 0 1 -2.5 -2.5 v-7 a2.5 2.5 0 0 1 2.5 -2.5 z",
         "M6.8 16.3 l2.4 -2.4 l1.8 1.8 l2.2 -2.2 l1.9 1.9",
     )
-    /** Screenshot: a piece of screen, one strip at the top, and a circle in the middle (take a screenshot of the current screen). */
+    /** Screenshot: A screen, one strip on top, a circle in the middle (screenshot of the current screen). */
     val Camera = stroke(
         "camera",
         "M6 4 h12 a3 3 0 0 1 3 3 v10 a3 3 0 0 1 -3 3 h-12 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3 z",
@@ -174,14 +174,14 @@ object UltronProIcons {
         "M9 2.5 h6 a2.5 2.5 0 0 1 2.5 2.5 v14 a2.5 2.5 0 0 1 -2.5 2.5 h-6 a2.5 2.5 0 0 1 -2.5 -2.5 v-14 a2.5 2.5 0 0 1 2.5 -2.5 z",
         "M11 18.5 h2",
     )
-    /** Listener: Voice calls (as distinct from a "cell phone" and a call at first sight). */
+    /** Handset: Make voice calls (distinguish from "mobile phones"; it's obvious at a glance that they are making a call). */
     val Handset = stroke(
         "handset",
-        // Hand handles are left-down drums, the microphone is left-up, and the generic telephone icon is the same (180° in the center of the original path).
+        // The handle faces the drum at the lower left, the handset at the top left, and the same direction as the common telephone icon (the original path rotates 180° around the center).
         "M17.61 18.83 A9.1 9.1 0 0 1 5.18 6.4 A2.5 2.5 0 0 1 7.68 10.73 A4.1 4.1 0 0 0 13.28 16.33 A2.5 2.5 0 0 1 17.61 18.83 Z",
     )
     val Moon = stroke("moon", "M20 14.5 A8 8 0 0 1 9.5 4 a8 8 0 1 0 10.5 10.5 z")
-    /** One dot and two circles of ripples: pay attention to the movement around you (active ability). */
+    /** One dot and two ripples: Pay attention to the surroundings (active ability). */
     val Ripple = stroke(
         "ripple", "M11.4 12 a0.6 0.6 0 1 0 1.2 0 a0.6 0.6 0 1 0 -1.2 0",
         "M8.6 8.6 a4.8 4.8 0 0 0 0 6.8 M15.4 8.6 a4.8 4.8 0 0 1 0 6.8",
@@ -194,17 +194,17 @@ object UltronProIcons {
         "M5.5 4 h13 a2.5 2.5 0 0 1 2.5 2.5 v11 a2.5 2.5 0 0 1 -2.5 2.5 h-13 a2.5 2.5 0 0 1 -2.5 -2.5 v-11 a2.5 2.5 0 0 1 2.5 -2.5 z",
         "M7 9 l3 3 l-3 3 M13 15 h4",
     )
-    /** Route: Remembered operation route. */
+    /** Route: the operational route to remember. */
     val Route = stroke(
         "route", "M3.5 18 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0", "M15.5 6 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0",
         "M8.5 18 H15 a3 3 0 0 0 0 -6 H9 a3 3 0 0 1 0 -6 h6.5",
     )
-    /** Wrench: Recovery and repair. */
+    /** Wrenches: Restoration and repair. */
     val Wrench = stroke(
         "wrench", "M14.7 6.3 a4 4 0 0 0 -5.4 5.4 L3.5 17.5 l3 3 l5.8 -5.8 a4 4 0 0 0 5.4 -5.4 l-2.6 2.6 l-2.4 -0.6 l-0.6 -2.4 z",
     )
     val Code = stroke("code", "M8 7 l-5 5 l5 5 M16 7 l5 5 l-5 5")
-    /** Several screens stacked together: running virtual screen. */
+    /** Several screens stacked together: a virtual screen in operation. */
     val Screens = stroke(
         "screens",
         "M3.5 5.5 h13 a1.5 1.5 0 0 1 1.5 1.5 v7 a1.5 1.5 0 0 1 -1.5 1.5 h-13 a1.5 1.5 0 0 1 -1.5 -1.5 v-7 a1.5 1.5 0 0 1 1.5 -1.5 z",
@@ -213,7 +213,7 @@ object UltronProIcons {
     )
     val Info = stroke("info", "M3 12 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0", "M12 11 v5.5 M12 7.8 v0.2")
 
-    // About page: update records, feedback questions, chat (contact the author), X, documentation
+    // About Page: Update records, issue feedback, chat (contact author), X, documentation
     val Lines = stroke("lines", "M9 7 h11 M9 12 h11 M9 17 h11", "M4.5 7 h0.01 M4.5 12 h0.01 M4.5 17 h0.01", width = 2f)
     val Bug = stroke(
         "bug", "M8 9 h8 v6 a4 4 0 0 1 -8 0 z",
@@ -225,31 +225,31 @@ object UltronProIcons {
     )
     val XMark = stroke("x-mark", "M4.5 4.5 l15 15 M19.5 4.5 l-6.2 6.9 M10.7 13.6 L4.5 19.5")
     val Book = stroke("book", "M5 4.5 h6 a2 2 0 0 1 2 2 V20 a1.5 1.5 0 0 0 -1.5 -1.5 H5 z", "M19 4.5 h-6 M19 4.5 v14 h-5.5")
-    /** Paperclip: attachment. */
+    /** Paperclip: an attachment. */
     val Paperclip = stroke(
         "paperclip", "M21 11.5 l-8.5 8.5 a5.4 5.4 0 0 1 -7.6 -7.6 L13.4 4 a3.6 3.6 0 0 1 5.1 5.1 L10 17.6 a1.8 1.8 0 0 1 -2.6 -2.6 L15.3 7",
     )
     val Eye = stroke("eye", "M2 12 s3.6 -7 10 -7 s10 7 10 7 s-3.6 7 -10 7 S2 12 2 12 z", "M9 12 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0")
-    /** Add a slash to the eyes: do not display (turn off the small screen). */
+    /** Eyes with a diagonal line: not displayed (small screen off). */
     val EyeOff = stroke("eye-off", "M2 12 s3.6 -7 10 -7 s10 7 10 7 s-3.6 7 -10 7 S2 12 2 12 z", "M9 12 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0", "M4 4 L20 20")
     val Link = stroke(
         "link",
         "M10 14 a4.5 4.5 0 0 0 6.4 0 l3 -3 a4.5 4.5 0 0 0 -6.4 -6.4 L12 5.6 M14 10 a4.5 4.5 0 0 0 -6.4 0 l-3 3 a4.5 4.5 0 0 0 6.4 6.4 l1 -1",
     )
-    /** Share: The upward arrow comes out of the box. */
+    /** Share: The upward arrow exits the box. */
     val Share = stroke("share", "M12 15 V3.5 M7.5 8 L12 3.5 L16.5 8", "M8 11 H6 v9 h12 v-9 h-2")
-    /** Download: A down arrow falls into the tray. */
+    /** Download: A downward arrow falls onto the tray. */
     val Download = stroke("download", "M12 4 v11", "M7 10.5 l5 5 l5 -5", "M5 19.5 h14")
-    /** Open with other applications: The arrow pointing diagonally outward comes out of the box. */
+    /** Open with other apps: diagonal outward arrow out of the box. */
     val External = stroke("external", "M14 4 h6 v6 M20 4 l-9 9", "M18 14 v5 a1 1 0 0 1 -1 1 H5 a1 1 0 0 1 -1 -1 V7 a1 1 0 0 1 1 -1 h5")
-    /** House: The browser's page. */
+    /** House: The browser's home page. */
     val Home = stroke("home", "M4 11 l8 -6.5 l8 6.5 M6.5 9.5 V19 h11 V9.5")
-    /** Three dots: more. */
+    /** Three points: more. */
     val More = stroke(
         "more", "M4.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0", "M10.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0",
         "M16.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0",
     )
-    /** Lock: Encrypt the connected web page. */
+    /** Lock: Encrypts the connected webpage. */
     val Lock = stroke(
         "lock", "M7.5 10.5 h9 a2 2 0 0 1 2 2 v5 a2 2 0 0 1 -2 2 h-9 a2 2 0 0 1 -2 -2 v-5 a2 2 0 0 1 2 -2 z",
         "M8.5 10.5 V8 a3.5 3.5 0 0 1 7 0 v2.5", width = 2.2f,
@@ -257,51 +257,51 @@ object UltronProIcons {
     val Copy = stroke(
         "copy", "M10 8 h7 a2 2 0 0 1 2 2 v7 a2 2 0 0 1 -2 2 h-7 a2 2 0 0 1 -2 -2 v-7 a2 2 0 0 1 2 -2 z", "M5 15 V6 a1 1 0 0 1 1 -1 h9",
     )
-    /** Quote: Arrow pointing back (continuing from the previous one). */
+    /** Quote: arrow pointing back (continuing from the previous one). */
     val Quote = stroke("quote", "M9.5 6.5 L4.5 11.5 l5 5", "M4.5 11.5 h9 a5.5 5.5 0 0 1 5.5 5.5 v1")
-    /** Guide the current task: the curved arrow turning right. */
+    /** Guide the current task: turn right with the curved arrow. */
     val Steer = stroke("steer", "M15 4 l5 5 -5 5", "M20 9 H10 a6 6 0 0 0 -6 6 v5")
-    /** Select text: text cursor. */
+    /** Select text: Text cursor. */
     val SelectText = stroke("select-text", "M9 4.5 h6 M9 19.5 h6 M12 4.5 v15")
-    /** Thumbtack: pinned conversation. */
+    /** Thumbpin: Pinned dialogue. */
     val Pin = stroke("pin", "M9 3.5 h6 M10 3.5 v5.5 l-3 3.5 h10 l-3 -3.5 V3.5", "M12 12.5 V20.5")
-    /** Archive: a small box with a lid and a take-out opening under the lid. */
+    /** Archive: A small box with a lid, with a slot below the lid that can be removed. */
     val Archive = stroke(
         "archive", "M4 7 h16 v3 h-16 z", "M6 10 v9 a1 1 0 0 0 1 1 h10 a1 1 0 0 0 1 -1 v-9", "M10 14 h4",
     )
-    /** Star: Commonly used websites. */
+    /** Star: commonly used websites. */
     val Star = stroke("star", "M12 4.5 l2.3 4.7 l5.2 0.8 l-3.8 3.6 l0.9 5.1 L12 16.3 l-4.6 2.4 l0.9 -5.1 L4.5 10 l5.2 -0.8 z")
-    /** Cup: Eat and drink. */
+    /** Cup: Eating and drinking. */
     val Cup = stroke("cup", "M5 8.5 h11 v4.5 a5 5 0 0 1 -5 5 h-1 a5 5 0 0 1 -5 -5 z", "M16 10 h1.5 a2.5 2.5 0 0 1 0 5 H16", "M8 4 v2 M11 4 v2")
-    /** Car: travel. */
+    /** Car: Travel. */
     val Car = stroke("car", "M5 16 v-5 l2 -4.5 h10 l2 4.5 v5", "M4 16 h16", "M7.5 19 v-3 M16.5 19 v-3", "M8 13 h0.1 M16 13 h0.1")
-    /** Shopping bag: shopping. */
+    /** Shopping bags: shopping. */
     val Bag = stroke("bag", "M5.5 8 h13 l-1 12 h-11 z", "M9 8 v-1.5 a3 3 0 0 1 6 0 V8")
-    /** A play triangle in the box: watch videos and listen to songs. */
+    /** A play triangle in the box: watching videos or listening to music. */
     val Video = stroke("video", "M6.5 5.5 h11 a3 3 0 0 1 3 3 v7 a3 3 0 0 1 -3 3 h-11 a3 3 0 0 1 -3 -3 v-7 a3 3 0 0 1 3 -3 z", "M10.5 9.5 l4 2.5 l-4 2.5 z")
     /** Bookmark: A V-shaped notch below. */
     val Bookmark = stroke("bookmark", "M7 4.5 h10 v15 l-5 -3.5 l-5 3.5 z")
-    /** Monitor: PC version of the web page. */
+    /** Monitor: desktop version of the webpage. */
     val Desktop = stroke("desktop", "M5 5 h14 a1.5 1.5 0 0 1 1.5 1.5 v8 a1.5 1.5 0 0 1 -1.5 1.5 H5 a1.5 1.5 0 0 1 -1.5 -1.5 v-8 A1.5 1.5 0 0 1 5 5 z", "M9 20 h6 M12 16 v4")
-    /** USB plug: connected to the computer via data cable. */
+    /** USB plug: connect to the computer via data cable. */
     val Usb = stroke(
         "usb", "M12 20.5 V4.5", "M9.5 7 L12 4.5 L14.5 7", "M12 15 L8 12.5 V10", "M12 17.5 L16 15 V12.5",
         "M7 9 h2 v2 h-2 z", "M15 10.5 h2 v2 h-2 z",
     )
     /** Wi-Fi three arcs. */
     val Wifi = stroke("wifi", "M3 9.5 a13 13 0 0 1 18 0", "M6 13 a8.5 8.5 0 0 1 12 0", "M9 16.5 a4.2 4.2 0 0 1 6 0", "M12 19.6 v0.1")
-    /** Pound sign: port number. */
+    /** Hash number: port number. */
     val Hash = stroke("hash", "M9.5 4 L8 20", "M16 4 L14.5 20", "M4.5 9 h15", "M4 15 h15")
-    /** Cloud: External network gateway. */
+    /** Yun: External gateway. */
     val Cloud = stroke("cloud", "M7 18.5 a4.5 4.5 0 0 1 -0.6 -9 a6 6 0 0 1 11.5 -0.4 a4.6 4.6 0 0 1 0.1 9.4 z")
     val Shield = stroke("shield", "M12 3 l7.5 3 v5.5 c0 4.6 -3.2 8.4 -7.5 9.5 c-4.3 -1.1 -7.5 -4.9 -7.5 -9.5 V6 z")
-    /** Hand: Accessible. */
+    /** Hand: Unobstructed. */
     val Hand = stroke(
         "hand",
         "M8.4 12 V5.4 a1.44 1.44 0 0 1 2.88 0 V10.8 m0 -5.4 v-1.2 a1.44 1.44 0 0 1 2.88 0 V10.8 m0 -4.2 a1.44 1.44 0 0 1 2.88 0 " +
             "V14.4 a6 6 0 0 1 -6 6 h-0.6 a5.4 5.4 0 0 1 -4.32 -2.16 L4.2 15 a1.56 1.56 0 0 1 2.4 -1.92 L8.4 14.4",
     )
-    /** Extend your index finger with your fist: control the virtual screen. */
+    /** Fist extends index finger: controlling the virtual screen. */
     val TouchControl = stroke(
         "touch-control",
         "M9 14.5 V4.8 a1.6 1.6 0 0 1 3.2 0 V12.2 " +
@@ -310,13 +310,13 @@ object UltronProIcons {
             "M18.1 12.2 a1.4 1.4 0 0 1 2.4 1.0 V15.0 a5.5 5.5 0 0 1 -5.5 5.5 H11.0 a4.8 4.8 0 0 1 -4.1 -2.3 " +
             "L4.8 14.8 a1.55 1.55 0 0 1 2.5 -1.8 L9 14.5",
     )
-    /** Sun: The screen is always on and saves power. */
+    /** Sun: Screen stays on, power-efficient. */
     val Sun = stroke(
         "sun", "M8.4 12 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0",
         "M12 3 v1.8 M12 19.2 v1.8 M3 12 H4.8 M19.2 12 h1.8 M5.64 5.64 l1.2 1.2 M17.16 17.16 l1.2 1.2 M5.64 18.36 l1.2 -1.2 M17.16 6.84 l1.2 -1.2",
     )
     val Mute = stroke("mute", "M4.2 9.6 h3.6 l4.8 -3.6 v12 l-4.8 -3.6 h-3.6 z", "M16.8 9.6 l4.8 4.8 M21.6 9.6 l-4.8 4.8")
-    /** Volume: restore sound. */
+    /** Volume: Restore sound. */
     val Sound = stroke(
         "sound",
         "M4.2 9.6 h3.6 l4.8 -3.6 v12 l-4.8 -3.6 h-3.6 z",
@@ -328,9 +328,9 @@ object UltronProIcons {
         "stop",
         "M8.28 6 h7.44 a2.28 2.28 0 0 1 2.28 2.28 v7.44 a2.28 2.28 0 0 1 -2.28 2.28 H8.28 A2.28 2.28 0 0 1 6 15.72 V8.28 A2.28 2.28 0 0 1 8.28 6 z",
     )
-    /** Solid: play (operation playback). */
+    /** Solid: Play (operation playback). */
     val Play = filled("play", "M8 5 v14 l11 -7 z")
-    /** Area screenshot: mark. Add an arrow to the rounded corner box, and the line width and rounded corners are consistent with the application grid icon. */
+    /** Area screenshot: mark. Add an arrow to the rounded corner box, and the line width and rounded corners match the grid icon. */
     val Mark = stroke(
         "mark",
         "M4.5 6.5 h8 a1.5 1.5 0 0 1 1.5 1.5 v6 a1.5 1.5 0 0 1 -1.5 1.5 h-8 a1.5 1.5 0 0 1 -1.5 -1.5 v-6 a1.5 1.5 0 0 1 1.5 -1.5 z",
@@ -339,25 +339,25 @@ object UltronProIcons {
     )
     /** Area screenshot: circle. */
     val Ring = stroke("ring", "M4.5 12 a7.5 7.5 0 1 0 15 0 a7.5 7.5 0 1 0 -15 0")
-    /** Area screenshot: draw a rounded rectangle on the selection. */
+    /** Area screenshot: draw rounded rectangles on the selection. */
     val Frame = stroke(
         "frame",
         "M6 5.5 h12 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-12 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z",
     )
-    /** Area screenshot: smear. A rounded curve. */
+    /** Area screenshot: smudge. A rounded curve. */
     val Smear = stroke("smear", "M4.5 16.5 c2.4 -1.4 3.4 -5.2 6.4 -5.2 c3.2 0 3.2 5.4 6.4 5.4 c2.2 0 3.2 -3.4 4.8 -3.4")
     /** Area screenshot: arrow. */
     val Arrow = stroke("arrow", "M6 18 L18 6", "M10.5 6 H18 V13.5")
     /** Area screenshot: text. */
     val Letter = stroke("letter", "M5.5 6 h13", "M12 6 v13", "M8.5 19 h7")
-    /** Area screenshot: Undo the previous step. */
+    /** Region screenshot: Undo the previous step. */
     val Undo = stroke("undo", "M4.5 10 h10.5 a5 5 0 1 1 0 10 H8", "M8 6 L4 10 l4 4")
-    /** Solid: exclamation point. */
+    /** Solid: exclamation mark. */
     val Exclaim = filled(
         "exclaim", "M12 4.5 a1.5 1.5 0 0 1 1.5 1.5 v7.5 a1.5 1.5 0 0 1 -3 0 V6 A1.5 1.5 0 0 1 12 4.5 z",
         "M10.2 18.72 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0",
     )
-    /** GitHub 's octopus (real), go point Star button; 16 window is put in place. */
+    /** The Octopus Cat on GitHub (solid), used for the "Click Star" button; 16 Place the window as is. */
     val GitHub = ImageVector.Builder("github", UltronProSize.TileIcon, UltronProSize.TileIcon, 16f, 16f).apply {
         addPath(
             addPathNodes(

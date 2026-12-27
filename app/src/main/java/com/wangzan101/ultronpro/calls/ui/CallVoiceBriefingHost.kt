@@ -137,7 +137,7 @@ internal fun rememberCallVoiceBriefing(
                         else controller.start(key, credentials,
                             VolcRealtimeConfig(protocol = capturedProfile.protocol, speaker = capturedProfile.speaker, model = capturedProfile.model), initial.getOrNull(), valid) { brief ->
                             if (valid()) {
-                                // Orally processed tasks without categories: follow the one that was taken when using templates
+                                // The tasks compiled from the oral explanation do not have a category: the one that was included when applying the template will be used.
                                 draft.fill(number, if (brief.scene.isEmpty()) brief.copy(scene = draft.scene) else brief)
                                 draft.simOverride = simId
                                 open = false

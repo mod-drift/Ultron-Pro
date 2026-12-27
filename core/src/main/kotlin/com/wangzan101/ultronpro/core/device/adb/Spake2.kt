@@ -5,12 +5,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * SPAKE2 variant for adb wireless pairing (edwards25519 + SHA-512). Must be byte-for-byte consistent with the implementation on the device:
- * - Private key = (64-byte random number mod L) × 8, multiplied by the cofactor;
- * - Password scalar = SHA-512 (password) mod L, then add L, 2L, and 4L to the lower three digits in sequence to make it a multiple of 8 (consistent with the historical correction on the device side);
- * - Send P* = private key·B + password scalar·(Party A uses M, Party B uses N);
- * - Shared key = SHA-512 (each with a small byte length prefix for 8: name, name, message, message, message, private key . (Q* - password mark, constant of each other), SHA-512 (ports)).
- * M and N are deduced from the public seed string, see [SEED_M]/[SEED_N]; re-derive and check in the test.
+ * SPAKE2 variant for adb wireless pairing (edwards25519 + SHA-512). Must be byte-consistent with the implementation on the device:
+ * - Private key = (64 bytes random number mod L) × 8, multiplied by the cofactor;
+ * - Password scalar = SHA-512 (password) mod L, then press the lower three bits to add L, 2L, 4L sequentially, making it a multiple of 8 (consistent with the device's historical correction);
+ * - Send P* = private key · B + Password scalar · (Party A uses M, Party B uses N);
+ * - Shared key = SHA-512 (each segment with an 8-byte prefix for the endian: A-name, B-name, A-message, B-message, private key·( Q* − Password scalar · Opponent's constant), SHA-512 (password).
+ * M and N are derived from the public seed string, see [SEED_M]/[SEED_N]; Re-derive and verify during testing.
  */
 class Spake2(
     private val role: Role,
@@ -28,7 +28,7 @@ class Spake2(
     fun generateMessage(password: ByteArray, random: SecureRandom = SecureRandom()): ByteArray =
         generateMessage(password, ByteArray(64).also { random.nextBytes(it) })
 
-    /** [seed] is a 64-byte random number; only tests pass in fixed values. */
+    /** [seed] is a 64-byte random number; Only tests pass fixed values. */
     internal fun generateMessage(password: ByteArray, seed: ByteArray): ByteArray {
         check(myMsg == null) { "message already generated" }
         require(seed.size == 64)
@@ -47,7 +47,7 @@ class Spake2(
         return msg.copyOf()
     }
 
-    /** Returns the byte sharing key for 64; the point of the other side is not on the curve to throw [IllegalArgumentException]. */
+    /** Returns a 64-byte shared key; Throw [IllegalArgumentException] when the opponent's point is not on the curve. */
     fun processMessage(theirMsg: ByteArray): ByteArray {
         val msg = checkNotNull(myMsg) { "generateMessage first" }
         check(!done) { "already processed" }
@@ -80,7 +80,7 @@ class Spake2(
         internal val M = requireNotNull(EdPoint.decode(EdPoint.hex("5ada7e4bf6ddd9adb6626d32131c6b5c51a1e347a3478f53cfcf441b88eed12e")))
         internal val N = requireNotNull(EdPoint.decode(EdPoint.hex("10e3df0ae37d8e7a99b5fe74b44672103dbddcbd06af680d71329a11693bc778")))
 
-        /** The constant point is deduced from the seed string: SHA-256 (seed). If the point cannot be solved, then SHA-256 is added to the summary until it falls on the curve. */
+        /** From the seed string, derive the constant point: SHA-256 (seed). If the point cannot be solved, take SHA-256 from the abstract until it falls on the curve. */
         internal fun derivePoint(seed: String): EdPoint {
             var v = MessageDigest.getInstance("SHA-256").digest(seed.toByteArray(Charsets.US_ASCII))
             while (true) {

@@ -46,8 +46,8 @@ class VoiceAdapterRegistry(
 
     companion object {
         /**
-         * Does not rely on device identification protocols. Native voice package ([com.wangzan101.ultronpro.voice.model.adapters.OnDeviceSttAdapter])
-         * The file directory and shared model of the App to be used are additionally added by [VoiceModelEnvironment.get].
+         * Device-independent identification protocol. Local voice package ([com.wangzan101.ultronpro.voice.model.adapters.OnDeviceSttAdapter])
+         * The directory and shared model of the App to be used are additionally added by [VoiceModelEnvironment.get].
          */
         fun defaultSttAdapters(): List<SttAdapter> = listOf(
             AndroidSystemSttAdapter(),

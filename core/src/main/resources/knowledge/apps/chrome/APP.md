@@ -2,10 +2,10 @@
 name: chrome
 display: Chrome
 packages: ["com.android.chrome"]
-aliases: ["chrome", "Chrome"]
+aliases: ["Chrome", "Google Chrome", "chrome"]
 sites: []
 open: Chrome
-description: Web browser on mobile phone
+description: Web browser on the phone
 ---
 ## What is it?
-Chrome Browser,Package Name `com.android.chrome`,
+Chrome browser, package name `com.android.chrome`, used to open web pages, search and manage tabs.

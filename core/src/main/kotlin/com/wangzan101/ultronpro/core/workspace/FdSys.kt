@@ -13,53 +13,53 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 
-/** The type and identity of the file pointed to by the handle (fstat/lstat). */
+/** The type and identity of the file referred to by the handle (fstat/lstat). */
 data class FdStat(val kind: Kind, val nlink: Long, val size: Long, val dev: Long, val ino: Long) {
     enum class Kind { FILE, DIR, LINK, OTHER }
 }
 
-/** Open the handle obtained once; only look at the actual file which is the handle itself (read /proc/self/fd/N on Android), and no longer follow the path again. */
+/** Handle obtained by opening it once; In reality, which file only looks at the handle itself (read /proc/self/fd/N on Android), and does not retrace the path further. */
 interface OpenFd : Closeable {
     fun realPath(): String
     fun stat(): FdStat
-    /** The channel on the file handle (read or write, depending on the opening method); the directory does not. */
+    /** Channel on file handles (read or write, depending on how it is opened); No table of contents. */
     fun channel(): FileChannel
     fun truncate(size: Long)
 }
 
 enum class OpenHow { READ, CREATE_NEW, WRITE, APPEND }
 
-/** The system call error reported by [FdSys] is replaced by the error code of the tool layer from [WorkspaceFileGate]. */
+/** [FdSys] system call error reported by [[WorkspaceFileGate] replaced with an error code from the tool layer. */
 class FdSysException(val kind: Kind, cause: Throwable? = null) : IOException(kind.name, cause) {
     enum class Kind { NOT_FOUND, EXISTS, LINK, NOT_DIR, NOT_FILE }
 }
 
 /**
- * The system call layer. Calls with dir are based on the opened directory. [name] is a single-segment name, and the last segment does not follow the link.
- * The implementation on Android is app(open O_NOFOLLOW + /proc/self/fd/N); [NioFdSys] is an approximation of the path on the JVM and is only used for JVM testing.
+ * The system calls that layer. Calls with dir are based on the directory that is open; [name] is a single-segment name, and the last paragraph does not follow the link.
+ * On Android, the implementation is in the app (open O_NOFOLLOW + /proc/self/fd/N); [NioFdSys] is an approximate path on the JVM, used only for JVM testing.
  */
 interface FdSys {
-    /** The root directory itself (a path given by the caller and unreachable by the sandbox); the last paragraph is LINK. */
+    /** The root directory itself (the path provided by the caller, unreachable by the sandbox); The last paragraph is the link to the LINK Times. */
     fun openRoot(path: File): OpenFd
     fun openDir(dir: OpenFd, name: String, create: Boolean): OpenFd
     fun openFile(dir: OpenFd, name: String, how: OpenHow): OpenFd
-    /** Do not follow the link; null if not present. */
+    /** Do not follow links; Does not exist as null. */
     fun lstat(dir: OpenFd, name: String): FdStat?
     fun readlink(dir: OpenFd, name: String): String?
     fun list(dir: OpenFd): List<String>
-    /** Delete the item itself (file, link or empty directory) without following the link. */
+    /** Delete the item itself (file, link, or empty directory) and do not follow the link. */
     fun remove(dir: OpenFd, name: String)
-    /** Rename in the same directory, replace the entire [to] if it already exists (file or link). */
+    /** If you rename within the same directory, replace the entire file or link if [to] already exists. */
     fun rename(dir: OpenFd, from: String, to: String)
     fun symlink(dir: OpenFd, name: String, target: String)
     fun chmod(fd: OpenFd, mode: Int)
-    /** Change subkey permissions by name. Used to change the read-only directory to writable before deleting the tree (only call lstat for items confirmed to be directories). */
+    /** Change subitem permissions by name. Before deleting a tree, it is used to first change the read-only directory to writable (only calls to the entry in the directory confirmed by lstat). */
     fun chmodAt(dir: OpenFd, name: String, mode: Int)
 }
 
 /**
- * Approximate implementation on JVM: parsed by path, there is a gap between inspection and use. Only for JVM unit testing (no /proc/self/fd on macOS);
- *On mobile phones, it is always implemented using Android in the app.
+ * Approximate implementation on the JVM: parsing by path, checking for gaps between use and use. Only for JVM unit testing (no /proc/self/fd on macOS);
+ * On phones, I always use the Android app in the app.
  */
 object NioFdSys : FdSys {
     private class Fd(val path: Path, private val ch: FileChannel?) : OpenFd {
@@ -102,7 +102,7 @@ object NioFdSys : FdSys {
         val p = fd(dir).path.resolve(name)
         val a = attrs(p)
         if (a?.isSymbolicLink == true) throw FdSysException(if (how == OpenHow.CREATE_NEW) FdSysException.Kind.EXISTS else FdSysException.Kind.LINK)
-        // NIO cannot be opened. O_NONBLOCK: FIFO and the like are rejected first by type to avoid getting stuck during reading and writing.
+        // If NIO can't open, O_NONBLOCK:FIFO and similar apps should be rejected by type first to avoid reading and writing stuck
         if (a != null && !a.isRegularFile) throw FdSysException(if (how == OpenHow.CREATE_NEW) FdSysException.Kind.EXISTS else FdSysException.Kind.NOT_FILE)
         val opts = when (how) {
             OpenHow.READ -> setOf(StandardOpenOption.READ)

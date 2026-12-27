@@ -34,7 +34,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Read and write text messages, call records, and contacts. */
+/** Reading and writing of text messages, call logs, and contacts. */
 internal class CommsData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
 
@@ -77,8 +77,8 @@ internal class CommsData(private val context: Context, private val shell: ShellB
     }
 
     /**
-     * Waiting for verification code SMS: first check the ones received in the last 2 minutes (or after from), if not, check once every second, and wait up to seconds (default 60).
-     * Return the code, sender and original text in the latest text message with verification code; query only looks at the text or sender with these words.
+     * Waiting for verification SMS: first check the last 2 minutes (or after from) received it; if not, check every second, waiting seconds at most (default 60).
+     * Return the code, sender, and original text from the latest SMS with a verification code; Query only looks at the text or sender containing these words.
      */
     suspend fun smsCode(args: JsonObject): JsonObject {
         val wait = (args.i("seconds") ?: 60).coerceIn(1, 600)
@@ -137,7 +137,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         val uri = runCatching { resolver.insert(Telephony.Sms.CONTENT_URI, values) }.getOrNull()
         var id = uri?.lastPathSegment?.takeIf { it.toLongOrNull()?.let { n -> n > 0 } == true && smsRow(it) != null }
         if (id == null) {
-            // When it is not the default SMS App, the system may quietly not write: instead, the assistant (shell has permission to write SMS) writes
+            // When the SMS app is not the default, the system may quietly not write messages: instead, the assistant (the shell has permission to write messages) writes instead
             val binds = listOf("address:s:$address", "body:s:$body", "date:l:$date", "type:i:$box", "read:i:1", "seen:i:1")
                 .joinToString(" ") { "--bind " + PermissionCommands.quote(it) }
             shell.run("content insert --uri content://sms $binds")
@@ -169,7 +169,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
 
     suspend fun send(to: String, text: String, sim: String?): JsonObject {
         val subId = sim?.toIntOrNull()
-        // createForSubscriptionId is only available in Android 12; Android 10 and 11 use the same getSmsManagerForSubscriptionId.
+        // createForSubscriptionId is only available on Android 12; Android 10 and 11 use getSmsManagerForSubscriptionId with the same function.
         val manager = if (Build.VERSION.SDK_INT >= 31) {
             val base = context.getSystemService(SmsManager::class.java)
             subId?.let { base.createForSubscriptionId(it) } ?: base
@@ -203,7 +203,7 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         }
     }
 
-    // ---- Call record ----
+    // ---- Call Logs ----
 
     private val callCols = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION)
 

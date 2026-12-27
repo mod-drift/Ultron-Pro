@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.screen.visual
 import kotlin.math.abs
 
 /**
- * The brightness grid reduced by one frame ([cols]×[rows], row priority): take one before and after the action as circumstantial evidence to judge the effect (mainly based on the interface status).
- * Only use the pixel reading function for sampling, and do not rely on the Android class (can be tested on the JVM); the port takes the ready-made bitmap sampling and does not encode the image.
+ * A brightness grid reduced to a frame ([cols]×[[rows], row priority): One copy before and one after the action is taken as evidence of the effect (mainly based on interface status).
+ * Sampling only uses pixel read functions, without relying on Android classes (can be tested on the JVM); Ports sample ready-made bitmaps without encoding images.
  */
 class FrameGrid(val cols: Int, val rows: Int, val luma: IntArray) {
     init { require(luma.size == cols * rows) }
@@ -12,7 +12,7 @@ class FrameGrid(val cols: Int, val rows: Int, val luma: IntArray) {
     companion object {
         private const val SAMPLES = 2
 
-        /** Cut the [width]×[height] screen into grids, and take the average brightness of 2×2 points for each grid; [pixel] returns the ARGB at (x, y). A screen that is too small is null. */
+        /** Cut the [width]×[[height] image into frames, each frame taking 2×2 points of average brightness; [pixel] Returns the ARGB at (x, y). Images too small are null. */
         fun sample(width: Int, height: Int, pixel: (Int, Int) -> Int): FrameGrid? {
             val cols = FrameTuning.GRID_COLS; val rows = FrameTuning.GRID_ROWS
             val cw = width / cols
@@ -33,24 +33,24 @@ class FrameGrid(val cols: Int, val rows: Int, val luma: IntArray) {
     }
 }
 
-/** Between two frames: the changed grid ratio of the whole screen [whole], the ratio of the target area [region] (no region is null). */
+/** Between two frames: the proportion of the changed grid [whole] on the entire screen, and the proportion of [region] in the target area (null if not specified). */
 data class FrameChange(val whole: Double, val region: Double?) {
-    /** More than a few cells have obviously changed (cursor flashing and one-point ripples are not counted). */
+    /** A few frames or more noticeably change (cursor flicker, ripples at a single point don't count). */
     val visible: Boolean get() = whole >= FrameTuning.FRAME_VISIBLE || (region ?: 0.0) >= FrameTuning.REGION_VISIBLE
-    /** The entire screen area has changed. */
+    /** The entire screen changed drastically. */
     val large: Boolean get() = whole >= FrameTuning.FRAME_LARGE
 }
 
-/** Rough comparison of the two frames before and after the action: if the brightness difference of each frame exceeds [FrameTuning.CELL_DELTA], it is considered that the frame has changed. */
+/** Rough comparison of the two frames before and after the action: If the brightness difference per frame exceeds [FrameTuning.CELL_DELTA], that frame has changed. */
 object FrameDiff {
-    /** [roi] is the target area (0–999 normalized [l,t,r,b]); if the size of the two frames is inconsistent, if one frame is missing, it is null. */
+    /** [roi] is the target region (0–999 normalized [l,t,r,b]); The two frames have inconsistent sizes, and one frame is missing as null. */
     fun compare(before: FrameGrid?, after: FrameGrid?, roi: List<Int>? = null): FrameChange? {
         if (before == null || after == null || before.cols != after.cols || before.rows != after.rows) return null
         val cols = before.cols; val rows = before.rows
         var changed = 0
         var inRegion = 0; var regionChanged = 0
         val box = roi?.takeIf { it.size == 4 }?.let { r ->
-            // Spread out half way so that the little controls don't fall in the grid
+            // Expand half a notch outward to prevent small controls from falling into the gaps in the compartment
             val l = (r[0] * cols / 1000.0 - 0.5).toInt().coerceIn(0, cols - 1)
             val t = (r[1] * rows / 1000.0 - 0.5).toInt().coerceIn(0, rows - 1)
             val rr = (r[2] * cols / 1000.0 + 0.5).toInt().coerceIn(l, cols - 1)

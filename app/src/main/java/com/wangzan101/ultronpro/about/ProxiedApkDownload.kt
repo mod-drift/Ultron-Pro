@@ -20,10 +20,10 @@ import java.net.URI
 import javax.net.SocketFactory
 
 /**
- * In-app update downloads, automatic downloads for Wi-Fi binding and manual downloads using app proxies.
- * Yes. [VerifiedDownload] Previous Fixed Task key ♪ We're gonna get you a bag of ♪:- I'll write it first. `<Objective>.part`,And then it's called the target file.,
- * So, "target file" is fine. There's only one in the process
- * If the download is not completed after the process is killed, it will be considered a failure. The user can try again. Voice packs and other other downloads use other keys, and they do not cancel each other.
+ * In-app update downloads, for automatic Wi-Fi binding downloads and manual downloads using app proxies.
+ * It is a thin wrapper with a task key fixed on [VerifiedDownload]: first write to '<Objective>.part', then rename it to the target file once it's complete,
+ * So 'target file in place' means to download it. There is only one copy in the process (only one is added at the same time, and `start` will cancel the previous one);
+ * If the process is not finished after being killed, it is considered a failure; the user can retry. Voice packs and other downloads use different keys and do not cancel each other.
  */
 class ProxiedApkDownload(
     private val http: OkHttpClient,
@@ -33,8 +33,8 @@ class ProxiedApkDownload(
     @Volatile private var target: File? = null
 
     /**
-     * Download in the order of [sources], if the previous one fails, change to the next one; after downloading each source, go through [verify] (size, summary) first,
-     * Failure also treats this source as failed. When all fails, no target file is left in the process, the status returns to Failed, and the user can try again.
+     * Download in the order [sources]; if the previous fails, switch to the next; After each source, [verify] (size, summary) is passed first,
+     * If it doesn't pass, it also fails as a source. If all fails, the process will leave no target files and the status will return to Failed, allowing the user to retry.
      */
     @Synchronized
     fun start(
@@ -46,18 +46,18 @@ class ProxiedApkDownload(
         require(sources.isNotEmpty()) { "no download source" }
         cancel()
         target = file
-        // Using Wi-Fi's own DNS and socket, the connection failed after disconnecting, and will not be cut to continue downloading the mobile data.
+        // Using Wi-Fi's own DNS and socket, the connection fails after disconnection and does not switch to mobile data to continue downloading.
         val client = wifi?.let { network ->
             wifiBoundClient(http, network.socketFactory, object : Dns {
                 override fun lookup(hostname: String): List<InetAddress> = network.getAllByName(hostname).toList()
             })
         }
-        // Update packages are always re-renewed: the original approach was to overwrite or delete files with the same name, rather than skip the verified version of the voice pack.
+        // Update packages are always re-downloaded: the original approach was to overwrite or delete files with the same name, unlike voice packages that skip verified ones.
         file.delete()
         downloads.start(KEY, listOf(DownloadFile(file, sources, verify)), client)
     }
 
-    /** [file] The status of this copy: is being downloaded, has been downloaded, or failed (not being downloaded, and there is no complete file). */
+    /** [file] Status of this copy: Downloading, Downloading, or Failed (neither downloaded nor complete file). */
     @Synchronized
     fun state(file: File): ApkDownloadState {
         val progress = downloads.progress(KEY).value
@@ -71,7 +71,7 @@ class ProxiedApkDownload(
 
     @Synchronized
     fun cancel() {
-        // And then you cut the link, and you don't read this piece
+        // Cut the connection as a result, and before you can finish reading this part
         downloads.cancel(KEY)
         target?.let { File(it.path + PART).delete() }
     }
@@ -80,7 +80,7 @@ class ProxiedApkDownload(
         private const val PART = ".part"
         private const val KEY = "app-update"
 
-        /** Each route (including redirection) selects a proxy based on the target, and it is forbidden to bypass the SOCKS of the Wi-Fi socket factory. */
+        /** Each route (including redirects) selects a proxy based on the target, prohibiting bypassing the Wi-Fi socket factory's SOCKS. */
         internal fun wifiBoundClient(http: OkHttpClient, sockets: SocketFactory, dns: Dns): OkHttpClient {
             val delegate = http.proxySelector
             val selector = object : ProxySelector() {
@@ -101,7 +101,7 @@ class ProxiedApkDownload(
                 .connectionPool(ConnectionPool()).build()
         }
 
-        /** Download [url] to [file]: report the progress while downloading (downloaded, total, not sure the total is -1); if it is not 2xx, or the download is not complete, an error will be thrown, and the target file will not be left. */
+        /** Move [url] down to [file]: report progress while downloading (already downloaded, total, unknown total -1); If it's not 2xx or incomplete, throw the wrong file, and don't leave the target file. */
         suspend fun fetch(http: OkHttpClient, url: String, file: File, onCall: (Call) -> Unit = {}, progress: (Long, Long) -> Unit) =
             VerifiedDownload.fetch(http, url, file, onCall, progress)
     }

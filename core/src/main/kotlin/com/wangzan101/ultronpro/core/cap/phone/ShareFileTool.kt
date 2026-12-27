@@ -19,13 +19,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Share a file in the workspace to an App (ACTION_SEND + EXTRA_STREAM) and open its sharing page on the ULTRON-PRO screen:
- * Only open, not send; recipients and "send" are done by the model on that page using a screen tool and sent still following the existing confirmation level.
- * The three tools of audio, picture, and video only differ in file type, copywriting, and the call on the screen.
+ * Share a file from the workspace with an app (ACTION_SEND + EXTRA_STREAM), then open its share page on the ULTRON-PRO screen:
+ * Only open, no release; The recipient and "send" are completed by the model on that page using on-screen tools, while sending still goes through the existing confirmation stage.
+ * The audio, image, and video tools only need file types, copywriting, and the on-screen call.
  *
- * @param kind English category word (audio / image / video), spell in parameter description and error report
- * @param kindZh Chinese category words, spelled into observation text
- * @param pathExample The example path in the parameter path description
+ * @param kind: English category words (audio / image / video), parameter explanations and error reports in piny
+ * @param kindZh Chinese category words, enter observation text
+ * @param example path in the path parameter in the pathExample parameter
  */
 internal abstract class ShareFileTool(
     toolName: String,
@@ -44,7 +44,7 @@ internal abstract class ShareFileTool(
         ),
         listOf("package", "path"))
 
-    /** The step to actually open the sharing page on the screen. */
+    /** The step that actually opens the share page on the screen. */
     protected abstract suspend fun share(ctx: ToolContext, packageName: String, path: String, text: String?): ActionResult
 
     override fun offered(ctx: ToolContext) = available(ctx)
@@ -58,7 +58,7 @@ internal abstract class ShareFileTool(
             throw ArgError("path", "must be a workspace $kind path under $prefix")
         }
         val text = a.str("text", max = 2000)
-        // App, not this time
+        // After switching apps, the previously rejected payment declarations are no longer this one
         ctx.refusedPay = null
         val r = ctx.action(share(ctx, p, path, text))
         if (r.content["ok"] != JsonPrimitive(true)) return r
@@ -72,7 +72,7 @@ internal abstract class ShareFileTool(
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         return listOfNotNull((o["package"] as? JsonPrimitive)?.content?.let { p ->
-            Observation(ObsKind.Fact, "$name opened the ${kindZh} sharing page for $p (not sent out yet)", source = PHONE)
+            Observation(ObsKind.Fact, "$name opened the [[[[1] [${kindZh} share page (not posted yet)", source = PHONE)
         })
     }
 }

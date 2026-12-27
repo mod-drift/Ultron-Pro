@@ -107,8 +107,8 @@ phone on the main screen at the same time.
 - Classify blockers before acting: a dismissible promotion, a mandatory login
   wall and a CAPTCHA need different handling. A payment screen is a normal
   step when the task includes payment. A promotion, guide or update dialog that can be closed is not a
-  blocker: close it with its own close control (×, Skip, We'll talk later.).
-- A "Please wait.", "Safety check." or loading page that goes away on its own is not a
+  blocker: close it with its own close control (×, skip, we'll talk later).
+- A "Please wait", "Security verification in progress", or loading page that goes away on its own is not a
   blocker yet: wait a few seconds and look again; only if it stays, classify
   it as below.
 - When you see a login wall, use available signed-in, one-tap or autofill options

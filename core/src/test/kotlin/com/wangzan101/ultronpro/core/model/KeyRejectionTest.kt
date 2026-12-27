@@ -7,14 +7,14 @@ import org.junit.Test
 
 /** Voice, etc., is used to judge and rotate the "this key is rejected" by the dropped ModelError without calling from RawResponse. */
 class KeyRejectionTest {
-    @Test fun `rate limit auth and rejecting server statuses are key rejections, through wrappers`() {
+    @Test fun `rate limit auth and rejecting server statuses are key rejections through wrappers`() {
         assertEquals(KeyRejection(429, 1500L), keyRejectionOf(ModelError.RateLimited(1500L)))
         assertEquals(KeyRejection(401, null), keyRejectionOf(ModelError.Auth()))
         assertEquals(KeyRejection(403, null), keyRejectionOf(ModelError.Server(403)))
         assertEquals(KeyRejection(429, 2000L), keyRejectionOf(IllegalStateException("wrapped", ModelError.RateLimited(2000L))))
     }
 
-    @Test fun `overload, network and unrelated errors are not key rejections`() {
+    @Test fun `overload network and unrelated errors are not key rejections`() {
         assertNull(keyRejectionOf(ModelError.Server(503)))
         assertNull(keyRejectionOf(ModelError.Server(500)))
         assertNull(keyRejectionOf(ModelError.Network()))

@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.core.device.access
 data class AppAccessState(
     val blocked: Set<String> = emptySet(),
     val shareAllowed: Set<String> = emptySet(),
-    /** False when the setting file cannot be read: it is only used to prompt for reset on the setting page and does not block any operations (the list is empty at this time and will be allowed). */
+    /** If the settings file cannot be read, it is false: only used to prompt reset on the settings page, without blocking any operations (the list is empty and will be allowed to proceed). */
     val available: Boolean = true,
     val revision: Long = 0,
 ) {
@@ -16,7 +16,7 @@ data class AppAccessState(
     fun canShare(packageName: String): Boolean = packageName !in blocked || packageName in shareAllowed
 }
 
-/** Read the latest status each time and do not freeze permissions at the beginning of the task. */
+/** Each time the latest status is read, permissions are not frozen at the start of a task. */
 fun interface AppAccessPolicy {
     fun current(): AppAccessState
 
@@ -38,7 +38,7 @@ class AppAccessDenied(val code: String, val packageName: String?) : RuntimeExcep
     },
 ) {
     companion object {
-        /** Application access denial is not an ordinary operation failure: it must be handed over to the model and cannot be treated as a task exception. */
+        /** Application access denial is not a normal operation failure: it must be handed over to the model and not treated as a task exception. */
         fun isAppAccessCode(code: String): Boolean = code == "app_blocked" || code.startsWith("app_access_")
     }
 }

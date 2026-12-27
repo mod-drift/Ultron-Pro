@@ -8,8 +8,8 @@ import com.wangzan101.ultronpro.ui.MdBlock
 import com.wangzan101.ultronpro.ui.findRanges
 
 /**
- * Check the search status of the page: whether it is open or not, what you are searching for, how many hits you have, and the current position.
- * The hit content is calculated by the view being displayed, and then reported using [report]; the input box and counting bar are only read here.
+ * View page search status: whether it's open, what you searched, how many hits, and which location you are currently in.
+ * The hit content is calculated by the currently displayed view, then reported using [report]; Input boxes and count bars are read only here.
  */
 internal class FindState {
     var active by mutableStateOf(false)
@@ -21,7 +21,7 @@ internal class FindState {
     var index by mutableStateOf(0)
         private set
 
-    /** Too many hits, only the first [FIND_LIMIT] is counted. */
+    /** Too many hits, counting only to the first [FIND_LIMIT]. */
     var more by mutableStateOf(false)
         private set
 
@@ -35,7 +35,7 @@ internal class FindState {
         more = false
     }
 
-    /** If you change the search term, start from the first position; wait for the view to be calculated and then fill it in through [report]. */
+    /** If you change the search terms, start from the first point; Count and other views are calculated, then entered into the [report]. */
     fun updateQuery(value: String) {
         if (value == query) return
         query = value
@@ -46,7 +46,7 @@ internal class FindState {
 
     fun prev() { if (count > 0) index = (index + count - 1) % count }
 
-    /**Report after the view counts the hits in this round. */
+    /** View calculates the return after the round's hit count. */
     fun report(hits: Int, more: Boolean) {
         count = hits
         this.more = more
@@ -54,16 +54,16 @@ internal class FindState {
     }
 }
 
-/** A hit in a text file: [chunk] is the paragraph, and range is the position in this paragraph. */
+/** A hit in a text file: [chunk] is the segment, and range is the position within that segment. */
 internal data class TextHit(val chunk: Int, val range: IntRange)
 
-/** All hits of text files; also remember whether they were truncated because there were too many. */
+/** All hits for text files; Also remember if it was cut off because there were too many. */
 internal class TextFinds(val hits: List<TextHit>, val more: Boolean) {
-    /** The positions to be marked in each paragraph are divided by paragraphs. The list only gives the visible paragraphs. */
+    /** Each paragraph should be marked by position, divided by paragraph, and only the visible paragraphs are listed. */
     val byChunk: Map<Int, List<IntRange>> = hits.groupBy({ it.chunk }, { it.range })
 }
 
-/** Find [query] in the text displayed in segments; the position is calculated by segment, and you can go directly to that segment when jumping. */
+/** Find [query] in the segmented displayed text; Positions are calculated by segment, so when you jump, you can go directly to that section. */
 internal fun findInChunks(chunks: List<String>, query: String): TextFinds {
     if (query.isEmpty()) return TextFinds(emptyList(), more = false)
     val hits = ArrayList<TextHit>()
@@ -75,16 +75,16 @@ internal fun findInChunks(chunks: List<String>, query: String): TextFinds {
 }
 
 /**
- * A hit in Markdown: [block] is the top-level block, [text] is the hit text itself,
- * [occurrence] is the first time it appears in this section -- it's shown by these two who recognize "this is the place."
- * [piece] is the paragraph in this block: two paragraphs of the same text (both cells in the table are "yes") are also two different hits.
+ * A hit in Markdown: [block] is the top block, [text] is the text itself that hit,
+ * [occurrence] is how many times it appears in this section — when displayed, these two recognize "the current place."
+ * [piece] is the number of paragraphs in this section of the text: two paragraphs with the same text in the same block (both cells in the table are "Yes") are two different hits.
  */
 internal data class BlockHit(val block: Int, val text: CharSequence, val occurrence: Int, val piece: Int)
 
-/** All Markdown hits; also note whether they were truncated because there were too many. */
+/** All hits on Markdown; Also remember if it was cut off because there were too many. */
 internal class BlockFinds(val hits: List<BlockHit>, val more: Boolean)
 
-/** Find [query] in each paragraph of Markdown text; the hit is recorded on the top-level block, and the block is scrolled to when jumping. */
+/** Find [query] in various Markdown paragraphs; Hits are recorded on the top tile; when jumping, roll to that block. */
 internal fun findInBlocks(blocks: List<MdBlock>, query: String): BlockFinds {
     if (query.isEmpty()) return BlockFinds(emptyList(), more = false)
     val hits = ArrayList<BlockHit>()
@@ -102,7 +102,7 @@ internal fun findInBlocks(blocks: List<MdBlock>, query: String): BlockFinds {
     return BlockFinds(hits, more = false)
 }
 
-/** Markdown arranges each paragraph of text in the order of display: paragraphs, titles, codes, quotations, blocks in lists, and grids in tables. */
+/** Markdown arranges paragraphs of text in display order: paragraph, title, code, references, blocks in lists, and tables. */
 internal fun MdBlock.textPieces(out: MutableList<CharSequence>) {
     when (this) {
         is MdBlock.Para -> out += text

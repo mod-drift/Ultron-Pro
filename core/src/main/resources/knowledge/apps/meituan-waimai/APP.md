@@ -1,25 +1,25 @@
 ---
 name: meituan-waimai
-display: Meituan-waimai
+display: Meituan Waimai
 packages: ["com.sankuai.meituan.takeoutnew"]
-aliases: ["meituan-waimai", "Meituan-waimai"]
+aliases: ["Meituan Waimai", "Meituan Waimai", "Meituan Waimai app"]
 sites: ["meituan.com"]
-open: Meituan-waimai
-description: Information about Meituan-waimai
+open: Meituan Waimai
+description: Takeout search, nearby merchants, discounts, orders, and self-pickup services
 ---
 ## What is it?
-The commissary is a stand-alone delivery. App,Andre's name is... `com.sankuai.meituan.takeoutnew`,With the troupe. App The inside is different from the inside.,
+Meituan Waimai is an independent food delivery app. The Android package name is `com.sankuai.meituan.takeoutnew`, and unlike the delivery channels within the Meituan app, it offers delivery and self-pickup services for dining, supermarkets, pharmaceuticals, and more.
 
 ## Interface
-Top of the front page toggle the head page and take the liberty,;
+At the top of the homepage, you can switch between Home and Self-Pickup, showing your current location and search box. The category grid includes food, desserts and drinks, supermarket convenience stores, fruits and vegetables, medical consultations and medicine, dinner, grouped meals, flash sales, natural stickers, and errands, among others. The lower section includes promotions, special takeout prices, and a list of nearby merchants; The bottom is usually the homepage, Divine Coupons, Orders, and My pages.
 
-## Functions
-- **Search**:,
-- **Help yourself**:,
-- **A nearby businessman.**:
-- **Classification services**:Except for the catering.,
-- **Preferential activities**:
-- **Orders**:
+## Features
+- **Search**: Search by merchant, dish, or category; results change based on your current location.
+- **Self-Pickup**: The top "Self-Pickup" switches to self-pickup content, which differs from the homepage delivery merchant list.
+- **Nearby Merchants**: The merchant card can display monthly sales, ratings, distance, estimated time, starting price, delivery fees, delivery methods, and discounts.
+- **Classified Services**: In addition to dining, you can also enter supermarkets, produce and vegetables, medicine shopping, and errands.
+- **Discount Events**: Relevant events are displayed through portals such as Divine Coupons, Pinhaofan, Flash Sales, and Merchant Discounts.
+- **Orders**: The bottom order portal centrally displays takeout orders.
 
-## Known phenomena
-The default for the first page is the distribution content,;
+## Known Phenomena
+The homepage defaults to delivery content, with "Pickup" at the top rather than the bottom tab. Whether the merchant is in business, delivery range, starting price, delivery fee, estimated time, and discounts all vary by address and time period; Monthly sales and ratings for the same merchant may also change.

@@ -6,27 +6,27 @@ import java.time.ZoneOffset
 import java.util.regex.PatternSyntaxException
 
 /**
- * Check the list item by item: Each item returned is an English sentence, starting with the path where the error occurred (such as `actions.add.table: no table "entry"`),
- * Directly view the model and import interface for creating small applications. An empty list is passed.
+ * Checklist: Each item returned is a sentence in English, starting with the path where the error occurred (e.g., `actions.add.table: no table "entry"`),
+ * Directly show the model and import interface for the small application. An empty list passes.
  */
 object ManifestCheck {
-    /** Name rules shared by table names, column names, action names, and data source ids. */
+    /** Name rules shared by table name, column name, action name, and data source ID. */
     private val NAME = Regex("^[a-z][a-z0-9_]{0,39}$")
     private val HH_MM = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
     private val FILTER_OPS = setOf("=", "!=", "<", "<=", ">", ">=", "like")
     private const val FILTER_FORM = "expected \"<column> <op>\" with op one of = != < <= > >= like"
 
-    /** Columns automatically added to each table at runtime and can be referenced in actions. */
+    /** Columns automatically added to each table during runtime can be referenced in actions. */
     private val INTERNAL_COLUMNS = setOf("_id", "_created", "_updated", "_source")
     private val WRITE_KINDS = setOf(ActionKind.insert, ActionKind.update, ActionKind.delete)
     private val TABLE_KINDS = WRITE_KINDS + setOf(ActionKind.query, ActionKind.aggregate)
 
-    /** These action types must first declare the corresponding capabilities in uses. */
+    /** These action types must first declare their corresponding abilities in uses. */
     internal val KIND_USES = mapOf(ActionKind.ai to "ai", ActionKind.ask_ultronpro to "task", ActionKind.script to "script")
     private const val MIN_EVERY_MINUTES = 15
     private const val MAX_LIMIT = 1000
 
-    /** [files] is the file path in this version of the package (relative to the version directory), used to check whether the ui and scripts are present. */
+    /** [files] is the file path in this version package (relative version directory), used to verify whether the UI and scripts are present. */
     fun issues(m: MiniAppManifest, files: Set<String>): List<String> = buildList {
         if (m.schema != 1) add("schema: unsupported ${m.schema}")
         if (m.name.isBlank()) add("name: empty")
@@ -74,7 +74,7 @@ object ManifestCheck {
                 else -> checkColumns(at, a, table.columns.keys + INTERNAL_COLUMNS)
             }
         }
-        // The params of insert omit the columns that are required and have no default values: if the engine does not provide it, it will be rejected as required, and if it is given, it will be rejected as unknown parameters. This action cannot be written.
+        // The insert params omits a required column without default values: if the engine does not provide it, it rejects as required; if it does, it rejects as unknown. This action cannot be written
         if (a.kind == ActionKind.insert && a.params != null) {
             a.table?.let { m.tables[it] }?.columns.orEmpty().filter { (col, d) -> d.required && d.default == null && col !in a.params }
                 .keys.forEach { add("$at.params: required column \"$it\" has no default and is not a param") }
@@ -82,7 +82,7 @@ object ManifestCheck {
         if (a.limit != null && a.limit !in 1..MAX_LIMIT) add("$at.limit: must be 1..$MAX_LIMIT")
         if (a.kind == ActionKind.ask_ultronpro && a.goal.isNullOrBlank()) add("$at.goal: required for ask_ultronpro")
         if (a.kind == ActionKind.ai && a.prompt.isNullOrBlank()) add("$at.prompt: required for ai")
-        // Templates can only refer to the parameters that were called (design §7.1): everything quoted must be written in params
+        // Templates can only reference the parameters used in this call (Design Draft §7.1): everything referenced must be written into params
         listOfNotNull(a.goal?.takeIf { a.kind == ActionKind.ask_ultronpro }?.let { "goal" to it }, a.prompt?.takeIf { a.kind == ActionKind.ai }?.let { "prompt" to it })
             .forEach { (field, template) ->
                 templateParams(template).filter { it !in a.params.orEmpty() }
@@ -96,7 +96,7 @@ object ManifestCheck {
         a.writes.filter { writeActionIssue(m, it) != null }.forEach { add("$at.writes: \"$it\" is not a write action") }
     }
 
-    /** The columns quoted in the action are in the table (including internal columns); the value of filters is the "collator" */
+    /** All columns referenced in actions must be inside the table (including inner columns); The value of filters is the "column comparator." */
     private fun MutableList<String>.checkColumns(at: String, a: ActionDecl, known: Set<String>) {
         fun refs(field: String, cols: List<String>) = cols.filter { it !in known }.forEach { add("$at.$field: no column \"$it\"") }
         refs("params", a.params.orEmpty())
@@ -121,7 +121,7 @@ object ManifestCheck {
         refs("max", a.max)
     }
 
-    /** If [name] is not a write action, state the reason, otherwise it will be null. */
+    /** [name] is not a reason when writing an action; if so, it is null. */
     private fun writeActionIssue(m: MiniAppManifest, name: String): String? {
         val target = m.actions[name] ?: return "no action \"$name\""
         return if (target.kind in WRITE_KINDS) null else "not a write action"
@@ -146,7 +146,7 @@ object ManifestCheck {
         on.notification?.let { n ->
             try { Regex(n.match) } catch (_: PatternSyntaxException) { add("$at.on.notification.match: bad regex") }
         }
-        // Time, web conditions are taken from an unattended Run. We have to tell it what to do
+        // Timers and webpage conditions are retrieved by the unattended Run, so you have to tell them what to do
         kinds.filter { it != "notification" }.forEach { if (f.goal.isNullOrBlank()) add("$at.goal: required for $it") }
         val issue = writeActionIssue(m, f.then)
         if (issue != null) add("$at.then: $issue")
@@ -159,7 +159,7 @@ object ManifestCheck {
                     if (keyIssue != null) {
                         add("$at.fill: $keyIssue")
                     } else if (groups != null && key !in groups && !(f.ai && key in accepted && !Feeds.present(value))) {
-                        // Only those values that could be covered by other sources are checked; naming groups are involved in matching, leaving the actual notification to decide
+                        // Only check values that no other sources can cover; Whether the named group participates in the match is left to the actual notification
                         fillValueIssue(table, key, value)?.let { add("$at.fill: $it") }
                     }
                 }
@@ -170,29 +170,29 @@ object ManifestCheck {
     }
 
     /**
-     * The notification data source [f] has only three sources when the parameter is hit, which is consistent with [Feeds.matchNotice] and [Feeds.fillExtracted]: written by fill;
-     * The column obtained by the regular named group and collected by the then action; the column filled by the lightweight model when ai is turned on and collected by the action. Required parameters for then action ([Feeds.requiredParams]:
-     * Columns that are required for insert and have no default value, `_id` for update and delete, have no source. Each hit cannot be written and no traces are left. It will be pointed out when saving.
-     * Timing and web page conditions are handled by ULTRON-PRO, and the parameters are given by itself, so don’t go here.
+     * The notification data source [f] has only three sources for the parameters when hit, consistent with [[Feeds.matchNotice], [[Feeds.fillExtracted]: written by fill;
+     * The regular naming group takes the column that is the then action; When AI is enabled, the lightweight model fills in the columns that are action collections. Required parameters for the then action ([Feeds.requiredParams]:
+     * Columns that are required and without default values for insert, and [`_id`) for update and delete, have no source. None of the hits are written or left traces, so they are pointed out when saved.
+     * Timing and web conditions are handled by ULTRON-PRO; parameters are provided by itself, not done here.
      */
     private fun requiredParamIssues(
         m: MiniAppManifest, f: FeedDecl, then: ActionDecl, accepted: Set<String>, groups: Set<String>,
     ): List<String> {
-        // When the required column action of insert is not included, the parameters from where the action comes from cannot be written. This has been reported in actions.*.params and will not be repeated here.
+        // When the required column action itself is not accepted, the parameters for the action cannot be written in. This has already been reported in actions.*.params, so it will not be repeated here
         return Feeds.requiredParams(then, m)
             .filter { p -> p !in f.fill && (if (p in accepted) p !in groups && !f.ai else then.kind != ActionKind.insert) }
             .map { p ->
-                // The line that is changed or deleted can only be fixed by fill: Don't lead to a _id. You have to write down a insert for every notification
+                // The line for 'modify' or 'delete' can only be fixed by fill: don't use it to create a _id; each notification should be marked as an insert
                 if (p == "_id") "${then.kind} action \"${f.then}\" needs \"_id\" in fill: a notification can only " +
                     "${then.kind} one fixed row; to record each notification, use an insert action"
                 else "required param \"$p\" of ${f.then} has no source: put it in fill, " +
-                    "capture it with a named group (?<$p>…) in match, or set \"ai\": true"
+                    "capture it with a named group (?<$p>\u2026) in match, or set \"ai\": true"
             }
     }
 
     /**
-     * The fill key to [key] will not be rejected when writing action to [then] (name [name]), consistent with the rules of the action engine's entry parameters:
-     * _id can only be modified and deleted; other internal columns are filled in by the engine; the rest are columns collected by actions (insert and update are params, and columns of the entire table when not written; delete does not collect columns). null means yes.
+     * Whether the fill key [key] is rejected when assigned to write the action [[then](name [[name]) is consistent with the parameter acceptance rules in action engines:
+     * _id Only modification or deletion; Other internal columns are filled in by the engine; The rest must be columns received by actions (insert and update are params; when not written, the columns of the entire table; delete does not include entries). null means yes.
      */
     private fun fillIssue(name: String, then: ActionDecl, table: TableDecl, key: String): String? = when {
         key == "_id" && then.kind != ActionKind.insert -> null
@@ -202,10 +202,10 @@ object ManifestCheck {
         else -> null
     }
 
-    /** Reuse written column value transformations. The verification only checks whether it can be converted. The values ​​of "now" and "today" are still based on the actual writing time. */
+    /** Reuse write-down column value conversions. Verification only checks whether conversion is possible; "now" and "today" still take values based on the actual write time. */
     private fun fillValueIssue(table: TableDecl, key: String, value: JsonElement): String? {
         if (key == "_id") {
-            // Changed, deleted line numbers to receive only the whole number of JSONs, unlike the normal ref column
+            // The line number parameters for change and deletion differ from the regular ref column; they only accept JSON integers
             val id = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
             return if (id == null) "_id: expected an integer row id" else null
         }
@@ -213,7 +213,7 @@ object ManifestCheck {
         return try {
             Values.toDb(key, column, value, 0L, ZoneOffset.UTC).exceptionOrNull()?.let { it.message ?: "$key: bad value" }
         } catch (_: ArithmeticException) {
-            // Extreme time or amount may spill over when converted to the unit in the library
+            // Extreme times or amounts may overflow when converting to units in the database
             "$key: bad value"
         }
     }

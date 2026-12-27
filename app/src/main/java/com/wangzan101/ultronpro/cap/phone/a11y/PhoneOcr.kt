@@ -19,13 +19,13 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Both sets of built-in models are running on this machine; the same frame is identified in parallel and the bitmap is released after completion. Both sets leave an anomaly when an error occurs (not as empty words).
- * When the interface language is Uyghur, add a set for recognizing Arabic letters ([ArabicScriptOcr]); if it is wrong or not installed, it will not affect the other two sets.
+ * Both built-in models run locally; Recognize the same frame in parallel, and only release the bitmap after completion. If both sets fail, throw an exception (not treated as 'no').
+ * When the interface language is Uyghur, an additional set of Arabic alphabets is added ([ArabicScriptOcr]); If it goes wrong or isn't installed, it doesn't affect the other two sets.
  */
 internal object PhoneOcr {
     private const val TAG = "PhoneOcr"
 
-    /** When the App is started, it is installed; when it is not installed (testing, other processes), there are only two sets of built-in models. */
+    /** Installed when the app launches; Without installing (testing or other processes), there are only two built-in models. */
     @Volatile var arabicScript: ArabicScriptOcr? = null
     private val arabicThread by lazy { Executors.newSingleThreadExecutor { Thread(it, "arabic-ocr").apply { isDaemon = true } } }
 
@@ -60,7 +60,7 @@ internal object PhoneOcr {
                 result?.textBlocks?.forEach { block -> block.lines.forEach { line ->
                     val box = line.boundingBox ?: return@forEach
                     val value = line.text.trim()
-                    // Some of the identification models don't give confidence.(Yes 0),I'll take it as no.
+                    // Some recognition models do not give confidence (0), treating it as none
                     if (value.isNotEmpty()) lines += VisibleTextLine(value, listOf(
                         normalize(box.left, bitmap.width), normalize(box.top, bitmap.height),
                         normalize(box.right, bitmap.width), normalize(box.bottom, bitmap.height),
@@ -69,7 +69,7 @@ internal object PhoneOcr {
                 if (remaining.decrementAndGet() == 0) {
                     val complete = ArabicScriptLines.merge(lines.toList(), arabicLines.toList())
                     bitmap.recycle()
-                    // Both sets of errors were not "no words on screen": the result of the reading was a ocr: failed
+                    // If both sets get errors, it's not 'no text on screen': if you report the error truthfully, the screen reading result can only write 'ocr: failed'
                     if (continuation.isActive) {
                         if (succeeded.get() == 0) continuation.resumeWithException(IllegalStateException("text recognition failed"))
                         else continuation.resume(complete)

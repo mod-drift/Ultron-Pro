@@ -2,9 +2,9 @@ package com.wangzan101.ultronpro.voice
 
 /**
  * Generation token of playback request: Each new playback request (begin) invalidates all previous generations, and the same is true for active stop (invalidate).
- * The file writing completion callback of the old request and the MediaPlayer callback (prepared/completion/error/focus) are first compared with [owns],
- * Discard if you do not match - the old request does not string to the new request when you cross the page and quickly switch.
- * Only read and write in the main thread.
+ * The file writing completion callback of the old request and the MediaPlayer callback (prepared/completion/error/focus) are first compared with [owns].
+ * If it doesn't match, just discard it - old requests will not be linked to new requests when switching across pages or quickly.
+ * Only read and write on the main thread.
  */
 internal class PlaybackTickets {
     private var generation = 0L

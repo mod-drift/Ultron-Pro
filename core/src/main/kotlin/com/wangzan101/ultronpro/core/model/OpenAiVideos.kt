@@ -28,19 +28,19 @@ import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 
 /**
- * OpenAI video interface (`POST /v1/videos`, same as Sora 2). According to OpenAI documentation (Video generation / Videos API):
- * - Submit: `model`, `prompt`, `seconds`("4" / "8" / "12"), `size`(width x height: 720x1280, 1280x720; sora-2-pro also has 1024x1792, 1792x1024);
- * Use multipart when adding the first frame, and put the file in `input_reference` (the image must be the same size as size, if the service provider does not agree, it will be rejected, ULTRON-PRO will not cut it).
- * - Polling `GET /videos/{id}`: queued / in_progress / completed / failed; after completion `GET /videos/{id}/content` gets MP4. Give up on `DELETE /videos/{id}`.
- * Recognized address: OpenAI only official `https://api.openai.com`. Address is "OpenAI Compatible" service provider (Moonshot, Groq, Mistral, Mistral) with the end of `/v1`
- * Most of xAI, OpenRouter, etc. do not have `/videos`. According to the path, they will be listed as capable of generating videos. If selected, 404 will be used; compatible gateways will be used, and explicit switches will be added in the future.
+ * OpenAI's video interface (`POST /v1/videos`, same as Sora 2). According to OpenAI documentation (Video generation / Videos API):
+ * - Submissions: `model`, `prompt`, `seconds`("4" / "8" / "12"), `size` (Width x Height: 720x1280, 1280x720; sora-2-pro also available in 1024x1792 and 1792x1024);
+ *   When using the first frame, use multipart, and place the file in `input_reference` (the image must be the same size as the size; if the provider does not meet the requirements, it will be rejected; ULTRON-PRO does not crop).
+ * - Polling `GET /videos/{id}`: queued / in_progress / completed / failed; After completion, `GET /videos/{id}/content` extract the MP4. When giving up `DELETE /videos/{id}`.
+ * Address recognition: Only recognize OpenAI official service providers ending with `[[[0]]] `/v1' (Moonshot, Groq, Mistral,
+ * xAI, OpenRouter, etc.) mostly do not have `/videos`; by path, they are all listed as capable of generating videos, and if selected, it will be 404; Compatible gateways are required, and an explicit switch will be added later.
  */
 object OpenAiVideos : VideoBackend {
     override val id = "openai-videos"
     override val modelHint = "sora-2"
     override val models = listOf("sora-2", "sora-2-pro")
 
-    /** The document only accepts these three durations; the seconds given by the tool are sent according to the latest time. */
+    /** Documents only accept these three durations; The seconds set by the tool are assigned to the nearest level. */
     internal val SECONDS = listOf(4, 8, 12)
 
     override fun serves(baseUrl: String): Boolean {
@@ -58,10 +58,10 @@ object OpenAiVideos : VideoBackend {
         supportsAudio = false,
     )
 
-    /** The most recent duration; whichever is more recent is the same as the longer one. */
+    /** The most recent slot duration; The same is the closest to the longer one. */
     internal fun seconds(requested: Int): Int = SECONDS.minByOrNull { kotlin.math.abs(it - requested) * 2 - (if (it > requested) 1 else 0) }!!
 
-    /** "1080p" only has 1KK1KT, corresponding to 1792x10243KT 1024x1792 in the document. */
+    /** "1080p" is only available for the Pro, corresponding to the 1792x1024 / 1024x1792 in the documentation. */
     internal fun size(aspect: String, resolution: String): String {
         val portrait = aspect == "9:16"
         return if (resolution == "1080p") (if (portrait) "1024x1792" else "1792x1024") else (if (portrait) "720x1280" else "1280x720")
@@ -74,8 +74,8 @@ object OpenAiVideos : VideoBackend {
 }
 
 /**
- * Billing security photo [ArkSeedanceModel]: Submission will not be automatically resent, and [VideoModelError.Unconfirmed] will be thrown when disconnected; try your best to DELETE when giving up.
- * After completion, return with a link (some gateways give url / video_url) and directly hand it over to the caller for downloading if it is not on the same host, otherwise take `/videos/{id}/content` with Key.
+ * Billing security photo [[ArkSeedanceModel]: Submission does not automatically resend and disconnects [VideoModelError.Unconfirmed]; Try to DELETE when giving up.
+ * After completion, return the link (some gateways provide URLs/video_url) and if not on the same host, directly hand it over to the caller for download; otherwise, use the key to retrieve `/videos/{id}/content`.
  */
 class OpenAiVideosModel(
     baseUrl: String,
@@ -87,7 +87,7 @@ class OpenAiVideosModel(
     private val pollMs: Long = 5_000,
     private val timeoutMs: Long = 30 * 60_000,
     private val keySupplier: (() -> String?)? = null,
-    /** The result of each key is handed over to the key pool for accounting: if it is rejected (429/401/403), it will bring the HTTP status code, and if it is used successfully, it will be reported (see [KeyLedger]). */
+    /** Each key result is submitted to the key pool for accounting: rejected (429/401/403) with HTTP status code, and a successful notification (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : VideoModel {
     override val name: String get() = model
@@ -100,7 +100,7 @@ class OpenAiVideosModel(
     override suspend fun generate(request: VideoRequest, onProgress: suspend (VideoJobStage) -> Unit): VideoOutput {
         if (request.prompt.isBlank()) throw VideoModelError.Unsupported("prompt is empty")
         val seconds = OpenAiVideos.seconds(request.durationSec)
-        // After the task is created, the key used when querying, downloading, and canceling will be used when submitting: use another key to check, the service provider does not recognize the same task.
+        // After creating a task, querying, downloading, and canceling it all uses the same key as the submission: if you use another to check, the provider recognizes the same task
         val submitted = submit(request, seconds)
         val jobId = submitted.jobId
         val done = try {
@@ -119,13 +119,13 @@ class OpenAiVideosModel(
         val durationMs = seconds * 1000L
         val link = done.url?.let { absolute(it) }
         if (link != null && link.host != root.toHttpUrlOrNull()?.host) return VideoOutput(url = link.toString(), jobId = jobId, durationMs = durationMs)
-        // The link to the same gateway may require a right: to bring Key down by itself
+        // Links on the same gateway may require authentication: download them yourself with the Key
         return VideoOutput(bytes = download(link?.toString() ?: "$root/videos/$jobId/content", submitted.key), jobId = jobId, durationMs = durationMs)
     }
 
     /**
-     * Submit: When one key in the key pool is rejected (429/401/403), it will be recorded and replaced with the next key and resent; the network is disconnected and the submission result is uncertain ([VideoModelError.Unconfirmed])
-     * If it is not a matter of the key, throw it away as usual, so that the upper layer will not think it has been submitted and resend it.
+     * Commit: When one key pool is rejected (429/401/403), it is recorded and reissued with the next one; Network disconnection, uncertain submission results ([VideoModelError.Unconfirmed])
+     * If it's not about the key, just throw it away as usual, so the higher-ups don't treat it as uncommitted and reissue it.
      */
     private suspend fun submit(request: VideoRequest, seconds: Int): Submitted = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
         val size = OpenAiVideos.size(request.aspect, request.resolution)
@@ -160,7 +160,7 @@ class OpenAiVideosModel(
         Submitted(str(o, "id") ?: throw VideoModelError.BadResponse("no video id"), key.orEmpty())
     }
 
-    /** The created task and the key used to create it. */
+    /** The completed task and the key used to build it. */
     private class Submitted(val jobId: String, val key: String)
 
     private class Done(val url: String?)

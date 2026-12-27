@@ -9,20 +9,20 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * How to write a sentence with the user screen to the model, only here. Separate from the pictures in the album (attachments, still files):
- * - The user itself wrote "The user just stopped the screen he was watching (App, moment), without the adjective /:..." (not to be stopped when the screen was not actually intercepted);
- * - The words and numbers on the screen are another context ([detail]). If there is no postscript, please follow the rules of guessing the intention by pressing the screen;
- * - There is only one line ([earlier]) left on the screen in the previous rounds: App, time and the first few words on the screen. If you want to look at it again, press the number to look back.
+ * Here's how to write a message to the model with a message from the user's screen. Separate from the images in the album (attachments, still files):
+ * - The user's sentence itself is written as: "The user just captured the screen they are looking at (App, moment), no comment / postscript:..." (when screenshots are not allowed, they truthfully say they didn't capture it);
+ * - The text and numbers on the screen are a separate context ([detail]), and if there is no postscript, the rule of guessing intent from the screen is applied;
+ * - In previous rounds, the screen only had one line ([earlier]): the App, time, and the first few words on the screen. You need to revisit them by number.
  */
 object UserScreenPrompt {
-    /** The beginning of the few words left on the screen from previous rounds. */
+    /** In previous rounds, that screen left a few words at the beginning. */
     const val GIST_CHARS = 40
 
     private val TIME = DateTimeFormatter.ofPattern("MMM d HH:mm", Locale.ENGLISH)
 
     fun time(at: Long, zone: ZoneId): String = TIME.format(Instant.ofEpochMilli(at).atZone(zone))
 
-    /** The user said: [screen] is null, which means the screenshot is no longer there. */
+    /** User's statement: [screen] is null, meaning the screenshot is no longer there. */
     fun said(id: String, screen: UserScreen?, words: String, zone: ZoneId): String {
         if (screen == null) return listOf(Feedback.format("user_screen.missing", "id" to id), words).filter(String::isNotBlank).joinToString("\n")
         val vars = arrayOf("app" to screen.app, "time" to time(screen.takenAt, zone), "words" to words)
@@ -35,8 +35,8 @@ object UserScreenPrompt {
     }
 
     /**
-     * Details of this screen (context text): number, App, time, words on the screen (put an untrustworthy mark: the words on the screen were written by someone else or the App);
-     * When [noWords] is used, it is connected to the rule of guessing the intention by pressing the screen. When [askVision] is used, it is said that if you cannot see the picture, you can ask to see the picture model. The page that does not allow screenshots only says that the screenshot cannot be taken and how to reply.
+     * Details of this screen (main text of the context): number, app, time, text on the screen (with untrusted mark: the words on the screen were written by someone else or the app);
+     * [noWords] continues the rule of guessing intent by pressing the screen; when [askVision] says, if you can't see the image, you can ask the model to see it. Pages that don't allow screenshots only say how to reply if you can't take a screenshot.
      */
     fun detail(screen: UserScreen, noWords: Boolean, askVision: Boolean, zone: ZoneId): String {
         if (screen.blocked) return Feedback["user_screen.blocked_reply"]
@@ -51,7 +51,7 @@ object UserScreenPrompt {
             .joinToString("\n\n")
     }
 
-    /** One screen in previous rounds yields one row; when the screenshot is no longer there, it just says it is no longer there. */
+    /** One screen from previous rounds closed into a line; When the screenshot was gone, he just said it was gone. */
     fun earlier(id: String, screen: UserScreen?, zone: ZoneId): String {
         if (screen == null) return Feedback.format("user_screen.missing", "id" to id)
         val vars = arrayOf("id" to id, "app" to screen.app, "time" to time(screen.takenAt, zone))
@@ -60,13 +60,13 @@ object UserScreenPrompt {
         return Feedback.format("user_screen.earlier", *vars, "gist" to gist)
     }
 
-    /** The first few words on the screen (skipping short fragments) are used for the lines in previous rounds; if there are no words, null. */
+    /** The first few words on the screen (skipping very short fragments) are used for the previous rounds; No words are null. */
     fun gist(screen: UserScreen): String? {
         val text = screen.lines.map { it.text }.filter { it.length >= 2 }.joinToString(" ").ifEmpty { return null }
         return if (text.length <= GIST_CHARS) text else text.takeWhole(GIST_CHARS) + "…"
     }
 
-    /** What the user said in the previous round: Replace the line on the screen with [earlier], and follow the postscript (one line). Returns as-is without screen. */
+    /** In the previous round, the user said: the line on the screen was changed to [earlier], followed by a postscript (one line). Return as is without the screen. */
     fun collapse(text: String, lookup: (String) -> UserScreen?, zone: ZoneId): String {
         val p = UserScreenMessage.parse(text)
         if (!p.hasScreen) return text

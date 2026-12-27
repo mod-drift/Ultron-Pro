@@ -17,13 +17,13 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * The storage format of the final state and interrupt destination in the remote inbox is only used at the incoming layer: field type ([TaskState], [FailKind]) rename, add value and do not change the words on the disk.
- * If the format cannot be read (the format is broken, and the category is written in a newer version), no exception will be thrown, and the failure will be returned if it cannot be read, and the computer will still get a final state.
+ * The storage format of the final status and interrupt destination in the remote inbox is only used at the incoming layer: field type ([TaskState], [FailKind]) to change the name and add value without moving the words on the disk.
+ * If the format cannot be read (the format is broken, the category is written in a newer version), no exception will be thrown, and the failure will be returned if it cannot be read, and the computer will still get a final state.
  */
 internal object RemoteTaskRecord {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** All final states on the disk that cannot be read will be reported as this. */
+    /** Any final state that cannot be read on the disk will always be reported as this. */
     val UNREADABLE: TaskState.Terminal = TaskState.Failed("The saved result of this task could not be read.", FailKind.Environment)
 
     data class Result(val state: TaskState.Terminal, val runId: String? = null)
@@ -70,7 +70,7 @@ internal object RemoteTaskRecord {
         }
     }.getOrDefault(emptyList())
 
-    /** The category name on the disk is determined separately and will not be renamed following the enumeration; the newly added category cannot be compiled here and is forced to determine a name. */
+    /** The category names on the disk are determined separately and are not renamed along with the enumeration; the newly added categories cannot be compiled here and are forced to determine a name. */
     private fun wire(kind: FailKind): String = when (kind) {
         FailKind.GaveUp -> "gave_up"
         FailKind.Model -> "model"
@@ -82,7 +82,7 @@ internal object RemoteTaskRecord {
         FailKind.Interrupted -> "interrupted"
     }
 
-    /** Records that have previously been written with enumeration names directly (such as `Interrupted`) are also recognized; records that are not recognized (written by newer versions) are considered errors in the running environment. */
+    /** Records that previously wrote the enumeration name directly (such as `Interrupted`) are also recognized; records that are unrecognizable (written by newer versions) are considered errors in the operating environment. */
     private fun kind(raw: String?): FailKind = FailKind.entries.firstOrNull { wire(it) == raw }
         ?: FailKind.entries.firstOrNull { it.name == raw } ?: FailKind.Environment
 

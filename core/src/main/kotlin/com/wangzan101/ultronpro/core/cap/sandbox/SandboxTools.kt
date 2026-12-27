@@ -47,15 +47,15 @@ import com.wangzan101.ultronpro.core.workspace.SandboxPaths
 private const val MB = 1L shl 20
 private const val GB = 1L shl 30
 internal const val DEFAULT_TIMEOUT_SEC = 60
-/** The time limit for importing skills to reinstall dependencies before running the script for the first time (large packages such as LibreOffice will need to download several hundred MB). */
+/** Time limit for reinstalling dependencies before the first script run for the import skill (large packages like LibreOffice require several hundred MB). */
 private const val INSTALL_TIMEOUT_MS = 900_000L
-/** Dependency combinations that have been completed in this process: no longer checked every time. */
+/** Dependency combinations already completed in this process: no longer checked every time. */
 private val preparedNeeds: MutableSet<Set<String>> = java.util.Collections.synchronizedSet(HashSet())
 internal const val MAX_READ_BYTES = 262_144
-/** When the running environment is not ready, the tool can wait up to this long (about one or two minutes when unpacking is started for the first time). */
+/** When the runtime environment isn't ready, the tool waits at most this long (about one or two minutes for the first unpacking). */
 internal const val PREPARE_WAIT_MS = 120_000L
 private const val MIN_FREE = 500 * MB
-/** The permission bit of the new file is consistent with the one used by openWrite on the device when creating a new file (0600). */
+/** The permission bit for creating a new file matches the one used when creating openWrite on the device (0600). */
 private const val NEW_FILE_MODE = 384
 private val PERM_BITS = mapOf(
     PosixFilePermission.OWNER_READ to 0x100,
@@ -74,9 +74,9 @@ private const val MAX_IMAGE = 5 * MB
 private const val MAX_SCRIPT_ARGS = 50
 private const val MAX_MATCHES = 100
 private const val MATCH_TEXT = 300
-/** Skip files larger than this when searching. */
+/** Skip files larger than this during search. */
 private const val SEARCH_FILE_MAX = 8 * MB
-/** For files larger than this, read_file does not count sha256, nor does line-by-line reading and edit_file. */
+/** Files larger than this read_file do not count as SHA256, and line reading and edit_file are not done. */
 private const val HASH_MAX = 16 * MB
 private const val DEFAULT_LINES = 200
 internal const val MAX_LINES = 5000
@@ -102,17 +102,17 @@ private const val HINT_KILLED = "Killed by the system (out of memory): the syste
 private fun hintWorkspaceBig(warnBytes: Long, maxBytes: Long): String =
     "The workspace uses more than ${capacity(warnBytes)}; delete files you no longer need (over ${capacity(maxBytes)}, writing is refused)."
 
-/** The upper limit display value: the whole GB is written as "N GB", the rest is taken upward to MB (the slots in the settings are all GB). */
+/** Upper limit display: whole GB is written as "N GB," with the rest rounded up to MB (all settings are full GB). */
 private fun capacity(bytes: Long): String =
     if (bytes >= GB && bytes % GB == 0L) "${bytes / GB} GB" else "${(bytes + MB - 1) / MB} MB"
 
-/** Execution of six sandbox tools; file tools directly read and write the host directory by Kotlin and cannot afford the sandbox process. */
-/** The upper limit of search_files: the maximum number of files to search, how many bytes to read, and how long it takes. */
+/** Execution of six sandbox tools; File tools are read and written directly by Kotlin to the host directory, without sandboxing processes. */
+/** search_files Upper limit: maximum number of files, bytes read, and duration. */
 internal data class SearchLimits(val maxFiles: Int = 5000, val maxBytes: Long = 64 * MB, val timeMs: Long = 10_000)
 
 private class SearchTimeout : RuntimeException(null, null, false, false)
 
-/** Check the time every time you read a word in the regex: write a bad regex (catastrophic backtracking) and stop at the point. */
+/** Regular Script glances at the time every time you read a word: bad regular script (catastrophic backtracking) stops at the point. */
 private class Deadlined(private val s: CharSequence, private val deadline: Long) : CharSequence {
     override val length get() = s.length
     override fun get(index: Int): Char {
@@ -130,20 +130,20 @@ internal class SandboxTools(
     private val search: SearchLimits = SearchLimits(),
     private val onCommand: (String) -> Unit = {},
     private val onProgress: (String) -> Unit = {},
-    /** The operating environment is not ready, the tools are waiting for it (the mission card shows "preparation"). */
+    /** When the runtime environment is not ready and the tool is waiting (the task card shows "Preparation"). */
     private val onPreparing: () -> Unit = {},
-    /** When starting to run the skill script (parameters: skill directory/script and parameters); if not given, press the command to report. */
+    /** When starting to run skill scripts (parameters: skill catalog/script and parameters); If not, report as ordered. */
     private val onScript: ((String) -> Unit)? = null,
     private val prepareWaitMs: Long = PREPARE_WAIT_MS,
     private val folderAccess: Boolean = false,
 ) {
-    /** Device support provides tools: the running environment is prepared in the background when it is first started, and waits for it when the tool is called. */
+    /** Device support provides tools: prepare the runtime environment in the background when it first starts, and wait for it when the tool is called. */
     fun available(): Boolean = sandbox.status() !is SandboxStatus.Unsupported
 
-    /** Tree lock for the sandbox directory. */
+    /** Tree lock in the sandbox directory. */
     val tree get() = sandbox.tree
 
-    /** After the running environment is ready, do [op] in the workspace of this task; if the networking settings change midway through the task, add another sentence in the results. */
+    /** Once the runtime environment is ready, perform [op] in the workspace of this task; Network settings change midway through the task and are recorded separately in the results. */
     suspend fun run(op: suspend SandboxTools.(ws: String, ready: SandboxStatus.Ready) -> ToolExecution): ToolExecution {
         var status = sandbox.status()
         if (status !is SandboxStatus.Ready && status !is SandboxStatus.Unsupported) {
@@ -158,7 +158,7 @@ internal class SandboxTools(
         val result = try { op(ws, ready) } catch (e: SandboxError) {
             fail(e.code, e.message ?: e.code, e.recoverable)
         }
-        // The user turned on and off the Internet in the settings during the task: in the results of the next sandbox tool, please do not make the model in the old state.
+        // Mid-task, the user toggles networking in settings: the next sandbox tool's results say, don't build the model in its old state
         val before = lastNetwork
         lastNetwork = ready.network
         if (before == null || before == ready.network) return result
@@ -203,7 +203,7 @@ internal class SandboxTools(
 
     private var lastNetwork: Boolean? = null
 
-    /** Background command for this task; all abilities will be stopped when the task ends. */
+    /** Backend commands for this task; At the end of the mission, all abilities are disabled. */
     internal val jobs = SandboxJobs()
 
     private fun describe(s: SandboxStatus) = when (s) {
@@ -228,7 +228,7 @@ internal class SandboxTools(
             phoneHandler(callId, sub, tools)), ws)
     }
 
-    /** Starting the command in the background: Immediately hand over the jobId, and the output is collected by [SandboxJobs]; if the mobile phone bridge is not connected, the cumulative time of entering the foreground command will not be counted. */
+    /** Backend command: Immediately return jobId, output received by [SandboxJobs]; If you don't connect to the phone bridge, it doesn't count toward the cumulative time spent on the front desk command. */
     private suspend fun startJob(command: String, ws: String, cwd: String?): ToolExecution {
         if (jobs.full()) return fail("too_many_jobs", "At most $MAX_JOBS background commands can run at once in a task. Stop one with job_stop or wait for one to finish.")
         onCommand(command)
@@ -272,7 +272,7 @@ internal class SandboxTools(
         val running = j.running
         val (bytes, from) = j.read(offset, limit)
         val total = j.totalBytes
-        // When starting from the middle of the word (the previous one is lost), skip the remaining bytes; when the end is not read, the incomplete words at the end are left for the next time
+        // Skip broken bytes starting from the middle of a character (discarding the preceding one); If you don't reach the end, leave the incomplete words for the next time
         var skip = 0
         if (from > offset) while (skip < 3 && skip < bytes.size && (bytes[skip].toInt() and 0xC0) == 0x80) skip++
         val end = maxOf(if (!running && from + bytes.size >= total) bytes.size else utf8Complete(bytes), skip)
@@ -304,8 +304,8 @@ internal class SandboxTools(
             ?: return unavailable("script must be a path inside the source directory, e.g. scripts/tool.py.")
         val skillRel = skillDir.removePrefix("${SandboxPaths.SKILLS}/")
         val rel = path.removePrefix("$skillDir/")
-        // Path to the list for file writing skills directory; only those who write a file name (relative to scripts/) are recognized
-        // Check the skills catalogue into the package: new scripts from the App update are immediately available and changed back to the original
+        // The path under the list file write skill directory; Only the filename (as opposed to scripts/) is also accepted
+        // First, check the skill catalog into the packaged version: the new scripts brought by the app update will be immediately available, and the modified ones will be restored to their original state
         sandbox.prepare()
         val entry = sandbox.scriptManifest(skillRel).firstOrNull { it.file == rel || "scripts/${it.file}" == rel }
             ?: return unavailable("$rel is not listed as a runnable script of $skillRel (knowledge_read or skill_read lists its scripts).")
@@ -315,7 +315,7 @@ internal class SandboxTools(
         if (!runnable) return unavailable("$rel is not runnable now: $why.")
         if (sandbox.hostPath(ws, path, forWrite = false)?.isFile != true) return unavailable("$rel is missing from the source directory.")
         storageLow()?.let { return it }
-        // Imported skills: fill it with the program and library for the first run (this process is over-checked)
+        // Imported skills: Install the required programs and libraries the first time it runs (if the process has passed it, don't check it)
         val installs = entry.needs.filter { n -> listOf("apk:", "py:", "npm:").any(n::startsWith) }
         if (skillRel.startsWith("${ImportedSkillNote.DIR}/") && installs.isNotEmpty() && installs.toSet() !in preparedNeeds) {
             onProgress("preparing what $skillRel needs")
@@ -327,14 +327,14 @@ internal class SandboxTools(
                     (if (!network) ScriptManifest.NEEDS_NETWORK + ", then try again." else "Tell the user; the script was not run."))
             }
         }
-        // /opt/ultronpro/skills can be written in the sandbox (the binding of PRoot can be written), so check the packaged copy byte by byte before running.
+        // /opt/ultronpro/skills can be written in the sandbox (PRoot binding is writable), so before running, I checked the packaged copy byte by byte
         if (!sandbox.verifyScript(skillRel, rel)) return unavailable("$rel differs from the copy that comes with ULTRON-PRO and could not be restored, so it was not run.")
         (onScript ?: onCommand)((listOf("$skillRel/$rel") + args).joinToString(" "))
         return commandResult(sandbox.runWithPhone(ws, listOf(interpreter, path) + args, null, timeout * 1000L, onProgress,
             phoneHandler(callId, sub, tools)), ws)
     }
 
-    /** Which ones can be called are declared by the tool itself ([com.wangzan101.ultronpro.core.tool.ToolInfo.sandboxCallable]); none of them will be opened when no tool table is given. */
+    /** Which can be adjusted is declared by the tool itself ([com.wangzan101.ultronpro.core.tool.ToolInfo.sandboxCallable]); If you don't give a toollist, none of them are open. */
     private fun phoneHandler(callId: String, sub: SubActions?, tools: ToolIndex?): PhoneCommandHandler? = sub?.let { runner ->
         val sequence = AtomicInteger()
         PhoneCommandHandler { requested, args ->
@@ -369,7 +369,7 @@ internal class SandboxTools(
     private suspend fun commandResult(r: CommandResult, ws: String): ToolExecution {
         val (shown, clipped) = OutputClip.clip(r.output)
         val truncated = clipped || r.droppedBytes > 0
-        // If you can't save the full output, you can also hand over the results
+        // If you can't store the full output, you still submit the results
         val full = if (clipped) runCatching { sandbox.tree.shared { sandbox.saveOutput(ws, r.output) } }.getOrNull() else null
         val hints = listOfNotNull(
             HINT_TIMED_OUT.takeIf { r.timedOut },
@@ -389,21 +389,21 @@ internal class SandboxTools(
         })
     }
 
-    /** Reminds you to clean up when the workspace reaches half of the set upper limit; the upper limit itself is determined by Settings › Task Run › Single Workspace Upper Limit. */
+    /** Reminders for cleanup when the workspace reaches half of the set limit; The limit itself is determined by Settings › Task Run › Single Workspace Limit. */
     private fun workspaceHint(ws: String): String? {
         val max = sandbox.workspaceMaxBytes()
         val warn = max / 2
         return hintWorkspaceBig(warn, max).takeIf { sandbox.workspaceBytes(ws) > warn }
     }
 
-    /** Refuse to write when the workspace exceeds the set upper limit (shared by write_file/edit_file); if not, it is null. */
+    /** Write is denied when workspaces exceed the set limit (write_file/edit_file shared); No super is null. */
     private fun workspaceFull(ws: String): ToolExecution? {
         val max = sandbox.workspaceMaxBytes()
         if (sandbox.workspaceBytes(ws) <= max) return null
         return fail("storage_low", "The workspace uses more than ${capacity(max)}, so writing is refused. Delete files you no longer need.", recoverable = false)
     }
 
-    /** The normalized sandbox path is the same as its (root directory, relative path) in the gateway; out-of-bounds (including links pointing to the outside) are null. */
+    /** The normalized sandbox path is the same as its (root, relative path) within the gate; Crossing boundaries (including links pointing outside) is null. */
     private class Target(val path: String, val root: File, val rel: String) {
         val host: File get() = if (rel.isEmpty()) root else File(root, rel)
     }
@@ -411,13 +411,13 @@ internal class SandboxTools(
     private fun resolve(ws: String, raw: String, write: Boolean): Target? {
         val n = SandboxPaths.normalize(raw) ?: return null
         if (write && !SandboxPaths.isWritable(n)) return null
-        // First you cross the border by path, and you give a clear error; you do read and write in the middle of the line again
+        // First, judge the boundary violation by the path and give a clear error; When actually reading and writing, check the barrier again on the handle
         sandbox.hostPath(ws, n, write) ?: return null
         val (root, rel) = sandbox.hostRoot(ws, n, write) ?: return null
         return Target(n, root, rel)
     }
 
-    /** The tool result when the gate is rejected: the error code remains unchanged, and the message carries the sandbox path. */
+    /** Tool result when gate rejection: error code as is, message with sandbox path. */
     private fun refused(path: String, e: SandboxError): ToolExecution = when (e.code) {
         WorkspaceFileGate.FILE_NOT_FOUND -> fail(e.code, "$path does not exist.")
         WorkspaceFileGate.NOT_A_FILE -> fail(e.code, "$path is not a regular file (a directory, link or special file); list directories with run_command (ls). ${e.message}")
@@ -441,7 +441,7 @@ internal class SandboxTools(
         }
     }
 
-    /** The text reading result is added to the sha256 of the entire file (when it does not exceed [HASH_MAX]), and is used for the expectedSha256 of write_file / edit_file. */
+    /** The result of the text read is appended with the entire file's sha256 (when not exceeding [[HASH_MAX]), and is used by expectedSha256 for write_file / edit_file. */
     private fun withSha(r: ToolExecution, g: GatedFile): ToolExecution {
         if (r.content["ok"] != JsonPrimitive(true) || r.image != null || g.size > HASH_MAX) return r
         return ToolExecution(JsonObject(r.content + ("sha256" to JsonPrimitive(hashOf(g)))))
@@ -459,7 +459,7 @@ internal class SandboxTools(
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Read by line: at most [count] lines starting from line [start], and the content does not exceed [limit] characters (give at least one line). */
+    /** Read by line: line [start] up to [count] line, content not exceeding [limit] characters (at least one line is given). */
     private fun readLines(path: String, g: GatedFile, start: Int, count: Int, limit: Int): ToolExecution {
         val size = g.size
         val ext = g.name.substringAfterLast('.', "").lowercase()
@@ -486,7 +486,7 @@ internal class SandboxTools(
         })
     }
 
-    /** Read a picture to the picture-viewing model: do not check whether the main model can read the picture, out of bounds/non-picture/over-large picture read_file rejects. */
+    /** Read a diagram to the model looking at the image: If you don't check if the main model can view the diagram, it will be out of bounds, not a map, or overly large read_file Reject. */
     internal fun readImage(a: Args, ws: String): ToolExecution {
         val t = resolve(ws, a.str("path", max = 4096)!!, write = false) ?: return outside()
         val g = try { sandbox.files.openRead(t.root, t.rel) } catch (e: SandboxError) { return refused(t.path, e) }
@@ -510,7 +510,7 @@ internal class SandboxTools(
             return ToolExecution(okObj { put("path", path); put("size", size); put("type", type) }, image = g.read(0, size.toInt()))
         }
         val bytes = if (offset >= size) ByteArray(0) else g.read(offset.toLong(), minOf(limit.toLong(), size - offset).toInt())
-        // Start reading from the middle of the word: skip the remaining bytes at the beginning
+        // Read from the middle of the character: skip the first broken byte
         var skip = 0
         if (offset > 0) while (skip < 3 && skip < bytes.size && (bytes[skip].toInt() and 0xC0) == 0x80) skip++
         val eof = offset + bytes.size >= size
@@ -523,7 +523,7 @@ internal class SandboxTools(
         })
     }
 
-    /** [b] The length up to the last complete word (the last half word is not counted). */
+    /** The length from [b] to the last complete character (the last half character does not count). */
     private fun utf8Complete(b: ByteArray): Int {
         var i = b.size - 1
         var back = 0
@@ -534,7 +534,7 @@ internal class SandboxTools(
         return if (b.size - i < need) i else b.size
     }
 
-    /** Decode strictly according to UTF-8; if it is not text (cannot be decoded or contains NUL), it is null. When the end of the file is not read, the incomplete words at the end are left for next time. */
+    /** Strictly decoded according to UTF-8; Non-text (unsolvable or containing NUL) is null. If you don't read the end of the file, save the incomplete last word for the next time. */
     private fun decodeUtf8(bytes: ByteArray, from: Int, eof: Boolean): Pair<String, Int>? {
         val dec = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
         val input = ByteBuffer.wrap(bytes, from, bytes.size - from)
@@ -557,8 +557,8 @@ internal class SandboxTools(
         if (content.size > MAX_WRITE) return fail("file_too_large", "content is ${content.size} bytes; at most 1 MB per write. Write in parts with append.")
         workspaceFull(ws)?.let { return it }
         a.str("expectedSha256", max = 64)?.let { expected -> changedSince(t, expected)?.let { return it } }
-        // Non-append: file renamed as a temporary file in the same directory, until the original document, which was half-failed (disk full, process killed), is still in place;
-        // append: The existing file is verified on the handle (ordinary file, a hard link, in the workspace) and then written
+        // Non-append: Write temporary files in the same directory and rename them; if the write fails halfway (disk full, process killed), the original file remains;
+        // append: Verify an existing file on the handle (regular file, a hard link, in the workspace) and then write it
         val size = try {
             if (append) sandbox.files.openWrite(t.root, t.rel, true).use { g -> g.write(content); g.currentSize() }
             else overwrite(t, content)
@@ -577,9 +577,9 @@ internal class SandboxTools(
     }
 
     /**
-     * Replace the entire content of [t]: first verify the existing file (ordinary file, a hard link, in the root directory) according to the original method, and then write a temporary file in the same directory and rename it.
-     * Before the name change is successful, the original file will always have the old content. If the disk is full or the process is killed, only the temporary file will be lost. If the file does not exist, create a new one.
-     * The permission bits of existing files are retained (openWrite does not change permissions on existing files); press [NEW_FILE_MODE] when it cannot be read.
+     * Replace the entire [t] content: first verify existing files (regular files, a hard link, located in the root directory) as before, then rename temporary files in the same directory.
+     * Before successful renaming, the original file was always old content; when the disk was full or the process was killed, only temporary files were lost. If the file does not exist, treat it as new.
+     * Permissions for existing files are retained (openWrite does not change permissions for existing files); Press [NEW_FILE_MODE] if not read.
      */
     private fun overwrite(t: Target, bytes: ByteArray): Long {
         val mode = try {
@@ -592,7 +592,7 @@ internal class SandboxTools(
         return bytes.size.toLong()
     }
 
-    /** The permission bit of [file]; it is null when it cannot be read (the file has just been deleted and the system does not support it). */
+    /** [file] permission bit; If not readable (file just deleted, system not supported), it is null. */
     private fun fileMode(file: File): Int? = runCatching {
         Files.getPosixFilePermissions(file.toPath(), LinkOption.NOFOLLOW_LINKS)
             .fold(0) { m, p -> m or (PERM_BITS[p] ?: 0) }
@@ -601,7 +601,7 @@ internal class SandboxTools(
     private fun changed(path: String) =
         fail("file_changed", "$path changed since it was read (sha256 differs). Nothing was written; read it again and reconcile the changes.")
 
-    /** Reject when the file has changed since the last time it was read (sha256 does not match, or is gone); if not, it becomes null. */
+    /** Rejection when the file has changed from the last read to now (sha256 mismatched or already gone); It did not become null. */
     private fun changedSince(t: Target, expected: String): ToolExecution? {
         val now = try { sandbox.files.openRead(t.root, t.rel).use(::hashOf) } catch (e: SandboxError) {
             if (e.code == WorkspaceFileGate.FILE_NOT_FOUND) return fail("file_changed", "${t.path} no longer exists. Nothing was written.")
@@ -639,7 +639,7 @@ internal class SandboxTools(
         val text = decodeUtf8(before, 0, true)?.first ?: return notText(t.path, before.size.toLong(), "application/octet-stream", "This file is not UTF-8 text.")
         val edited = replaceExact(t.path, text, old, new, count).let { (refusal, out) -> out ?: return refusal!! }
         val bytes = edited.toByteArray(Charsets.UTF_8)
-        // Rename temporary files in the same directory: the original document remains old until half of the time it failed; permissions to remain the same
+        // Write temporary files in the same directory and rename them: if writing fails halfway, the original file will still be the old content; Permission bits are retained from the original
         val size = try {
             sandbox.files.replace(t.root, t.rel, bytes, mode)
             bytes.size.toLong()
@@ -651,7 +651,7 @@ internal class SandboxTools(
         })
     }
 
-    /** When [old] appears exactly [count] times without overlapping in [text], replace it with [new]; if the number of times is incorrect, reject it (write nothing). */
+    /** [old] occurs in [[text] without overlapping, and when exactly [count] occurs, all are replaced with [new]; If the number of attempts is incorrect, reject (write nothing). */
     private fun replaceExact(path: String, text: String, old: String, new: String, count: Int): Pair<ToolExecution?, String?> {
         var found = 0
         var i = text.indexOf(old)
@@ -663,10 +663,10 @@ internal class SandboxTools(
         return ToolExecution(JsonObject(r.content + ("matches" to JsonPrimitive(found)))) to null
     }
 
-    // Path segment starts with '**/"and matches the zero-layer directory.(Java It's... glob Request at least one floor):「**/x.csv* It matches x.csv
+    // The "**/" at the beginning of a path segment also matches a zero-level directory (Java glob requires at least one level): "**/x.csv" matches x.csv
     private fun globMatcher(g: String): PathMatcher {
         val fs = FileSystems.getDefault()
-        // **/ was written in the original {} and can't be used in the same way
+        // When "**/" is already written inside {}, it cannot be overlaid with another {}; use it as is
         return try { fs.getPathMatcher("glob:" + g.replace(Regex("(?<![^/])\\*\\*/"), "{**/,}")) } catch (e: PatternSyntaxException) { fs.getPathMatcher("glob:$g") }
     }
 
@@ -683,7 +683,7 @@ internal class SandboxTools(
         }
         val entries = mutableListOf<JsonObject>()
         var truncated = false
-        //Do not follow symbolic links: links are only listed, not entered
+        // Do not follow symbolic links: links are only listed and not entered
         Files.walk(rootPath, if (recursive) Int.MAX_VALUE else 1).use { stream ->
             val it = stream.iterator()
             while (it.hasNext()) {
@@ -714,7 +714,7 @@ internal class SandboxTools(
         val glob = a.str("glob", max = 300)?.let { g -> globMatcher(g) to ('/' in g) }
         val rootPath = t.host.toPath()
         if (!Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS)) {
-            // The workspace itself is not built: it's empty, not impossible to find it
+            // The workspace itself hasn't been created yet (or cannot be read or not created a directory): it's just empty, so it's not like it can't be found
             if (t.rel.isEmpty() && SandboxPaths.isWritable(base)) return ToolExecution(okObj { put("matches", JsonArray(emptyList())); put("truncated", false) })
             return fail("file_not_found", "$base does not exist.")
         }
@@ -723,7 +723,7 @@ internal class SandboxTools(
         var files = 0
         var bytesRead = 0L
         val deadline = System.nanoTime() + search.timeMs * 1_000_000
-        // No symbolic link: the link may point to outside the workspace; search while walking, without listing the whole tree
+        // Do not follow symbolic links: links may point outside the workspace; Searching as you walk, without listing the entire tree first
         Files.walk(rootPath).use { stream ->
             val it = stream.iterator()
             while (it.hasNext()) {
@@ -731,7 +731,7 @@ internal class SandboxTools(
                 val p = it.next()
                 if (!Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)) continue
                 if (glob != null && !glob.first.matches(if (glob.second) p.relativeTo(rootPath) else p.fileName)) continue
-                // The column directory is used to find files only; reading is closed and is not readable by the link
+                // Listing directories is only for finding files; Reading content at a critical point, if the link is replaced midway, it can't be read
                 val rel = listOf(t.rel, rootPath.relativize(p).joinToString("/") { it.name }).filter { it.isNotEmpty() }.joinToString("/")
                 val g = try { sandbox.files.openRead(t.root, rel) } catch (e: SandboxError) { continue }
                 val bytes = g.use {
@@ -789,7 +789,7 @@ internal class SandboxTools(
         }
         val download = a.bool("download", false)
         val saved = sandbox.share(f, name, download)
-        // Save where to save when you are downloading; the name you are displaying in the dialogue when you are entering it. share saves itself to Download when there is no dialogue to put it back on. Paths go back as they are
+        // Where to save when "Download"; Return the name displayed in the conversation when placed in the conversation. If there are no conversations to place, share saves to "Download" yourself, and the path is still restored
         return ToolExecution(okObj { if (download || saved.startsWith("Download/")) put("savedAs", saved) else put("shown", saved) })
     }
 

@@ -101,7 +101,7 @@ class VendorTtsAdapter(override val protocol: TtsProtocol) : TtsAdapter {
             TtsProtocol.AzureSpeech -> 1000 to VendorTts.azure(binding.region.needRegion(), c.need { apiKey })
             TtsProtocol.TencentVoice -> 140 to VendorTts.tencent(c.need { appId }, c.need { apiKey })
             TtsProtocol.XfyunSynthesis -> 600 to VendorTts.xfyun(c.need { appId }, c.need { apiKey }, c.need { accessKey })
-            // Take your own account when you borrow the dialogue account
+            // When borrowing a conversation account, the address will be the account's own, and the voice account will be the one memorized by the model.
             TtsProtocol.ChatCompletionsAudio ->
                 1000 to VendorTts.chatCompletionsAudio(model.legacyProvider(binding.endpoint).baseUrl, id, c.need { apiKey })
             else -> throw VoiceModelError.Unsupported(VoiceCapability.TTS, protocol.name)

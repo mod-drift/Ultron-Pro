@@ -19,7 +19,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** User selections for Speech to Text, and its access in settings. The specific engine to use is determined by [SpeechResolver] combined with the capabilities of the mobile phone. */
+/** User choices for Speech to Text, and its access in settings. The specific engine to use is determined by [SpeechResolver] combined with the capabilities of the mobile phone. */
 sealed interface SpeechChoice {
     /** Not selected: If there is a mobile phone with built-in recognition, use it. */
     data object Auto : SpeechChoice
@@ -30,18 +30,18 @@ sealed interface SpeechChoice {
     /** No voice input is required. */
     data object Off : SpeechChoice
 
-    /** Use a certain model of a certain service provider to transcribe, [method] determines how to send the request. */
+    /** Translated using a certain model of a certain service provider, [method] determines how to send the request. */
     data class Provider(val providerId: String, val model: String, val method: TranscribeMethod) : SpeechChoice
 
     /** Native streaming ASR, with credentials stored separately from this non-secret selection. */
     data class Doubao(val resourceId: String = "volc.seedasr.sauc.duration") : SpeechChoice
 
-    /** Self-built Fun-ASR real-time service; [url] is a standardized ws(s) address (see [FunAsrProtocol.normalize]), without a key. */
+    /** Self-built Fun-ASR real-time service; [url] is a standardized ws(s) address (see [FunAsrProtocol.normalize]), which does not contain a key. */
     data class FunAsr(val url: String, val language: AsrLanguage = AsrLanguage.Auto) : SpeechChoice
 
     /**
      * Alibaba Cloud Bailian real-time speech recognition; API Key is separately encrypted and stored by region. There are only model, region and business space ID ([workspace],
-     * Standardized, see [BailianProtocol.workspace]; empty string uses universal access point).
+     * For standardized ones, see [BailianProtocol.workspace]; an empty string uses a universal access point).
      */
     data class Bailian(
         val model: String = BailianProtocol.DEFAULT_MODEL,
@@ -52,19 +52,19 @@ sealed interface SpeechChoice {
 }
 
 /**
- * Interface form for service providers to transcribe audio. What is saved is the name, which can only be added later and cannot be renamed or deleted. Only the old settings can be read back.
+ * The service provider transcribes the audio interface form. What is saved is the name, which can only be added later and cannot be renamed or deleted. Only the old settings can be read back.
  * The three types with ChatInputAudio prefix are all input_audio in the dialogue interface, but they are written in different ways. When selecting a model for trial transfer, try them all in sequence:
- * The data of [ChatInputAudio] is exposed to base64 and a transliteration instruction is attached; the data of [ChatInputAudioUri] is replaced with
- * `data:audio/wav;base64,...` data URI (some services only recognize this); [ChatInputAudioOnly] also uses data URI,
- * But only audio is sent without instructions (models specializing in transcription do not accept text blocks).
+ * The data of [ChatInputAudio] is put into base64 and attached with a translation instruction; the data of [ChatInputAudioUri] is replaced with
+ * `data:audio/wav;base64,...` data URI (some services only recognize this kind); [ChatInputAudioOnly] also uses data URI,
+ * But it only sends audio without instructions (models that specialize in transcription do not accept text blocks).
  */
 enum class TranscribeMethod { AudioTranscriptions, ChatInputAudio, GeminiInline, ChatInputAudioUri, ChatInputAudioOnly }
 
 /**
  * Select the setting that exists in [FeatureFlags], a key and a piece of JSON; if it cannot be read, it will be treated as [SpeechChoice.Auto].
- * And a "Cyberphone ID" doesn't respond.([systemSilent]):I kept my service quiet when I was holding on to my speech.,It's connected. [SILENT_STRIKES] I'll write it down again.
+ * Another note is "The phone's built-in recognition does not respond" ([systemSilent]): The service never responded when pressing and talking, and it was recorded [SILENT_STRIKES] times in a row.
  * (A stuck time is probably due to the slow cold start of the recognition service, and this path should not be closed from now on); if there is a reply in the middle, count again.
- * The user has cleared the number and number of times in the settings for "automatic" or "modephones" so that the cell phone that has been replaced with the ID service and updated the system can be retested.
+ * When the user selects "Automatic" or "Included with the phone" in the settings, the marks and times are cleared so that phones that have changed the recognition service and updated the system can try again.
  */
 class SpeechSettings(private val prefs: SharedPreferences, private val cipher: KeyCipher = KeystoreKeyCipher("ultronpro-speech-keys")) {
     private val _choice = MutableStateFlow(read())
@@ -101,13 +101,13 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
         if (_choice.value is SpeechChoice.Doubao) set(SpeechChoice.Off)
     }
 
-    /** The self-built Fun-ASR service address that was used last time. There is no need to refill it after changing to another engine and selecting it again. */
+    /** The self-built Fun-ASR service address you used last time does not need to be filled in again after changing to another engine and selecting it again. */
     val funAsrUrl: String? get() = prefs.getString(FUNASR_URL, null)?.let(FunAsrProtocol::normalize)
 
     /** The recognition language selected for the self-built service last time. */
     val funAsrLanguage: AsrLanguage get() = AsrLanguage.of(prefs.getString(FUNASR_LANGUAGE, null))
 
-    /** Select this self-built Fun-ASR service (the address must be passed [FunAsrProtocol.normalize] first). */
+    /** Select this self-built Fun-ASR service (address [FunAsrProtocol.normalize] first). */
     fun saveFunAsr(url: String, language: AsrLanguage = AsrLanguage.Auto) {
         val choice = SpeechChoice.FunAsr(requireNotNull(FunAsrProtocol.normalize(url)), language)
         prefs.edit().putString(FUNASR_URL, choice.url).putString(FUNASR_LANGUAGE, language.code).putString(KEY, encode(choice).toString())
@@ -115,7 +115,7 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
         _choice.value = choice
     }
 
-    /** Is there any Bailian API Key saved in this region (the Keys in Beijing and Singapore are not universal, so one copy is saved for each). */
+    /** Is there any Bailian API Key saved in this region (the Keys in Beijing and Singapore are not common, so one copy is saved for each). */
     fun hasBailianKey(region: BailianRegion): Boolean = prefs.contains(bailianKeyName(region))
 
     /** Encrypt and save the Bailian API Key of this region and use it; when [apiKey] is empty, the existing one of this region will be used (only the model is changed). Not connected to the Internet. */
@@ -133,14 +133,14 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
         _choice.value = choice
     }
 
-    /** The Bailian model last used in this area; it is the default if it is not available. */
+    /** The Bailian model last used in this area; it is the default when it is not available. */
     fun bailianModel(region: BailianRegion): String =
         prefs.getString(bailianModelName(region), null)?.takeIf(BailianProtocol::validModel) ?: BailianProtocol.DEFAULT_MODEL
 
     /** The last recognition language selected for this region. */
     fun bailianLanguage(region: BailianRegion): AsrLanguage = AsrLanguage.of(prefs.getString(bailianLanguageName(region), null))
 
-    /** The last filled-in business space ID of this region; if it has not been filled in before, it will be an empty string. */
+    /** The last filled-in business space ID for this region; if it has not been filled in before, it will be an empty string. */
     fun bailianWorkspace(region: BailianRegion): String =
         prefs.getString(bailianWorkspaceName(region), null)?.let(BailianProtocol::workspace).orEmpty()
 
@@ -156,11 +156,11 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
     }
 
     /**
-     * The last line of "validated voice recognition" (self-built or refined in a particular area) was used in the dot circle;
-     * If it is no longer used (the address cannot be read, the Key is deleted) or has never been selected, it will be null, and the interface will be changed to the settings page.
+     * For the "Qianwen Real-time Speech Recognition" line, which one was selected last time (self-built or a certain area of Bailian), it will be used when you click the circle;
+     * The one that is no longer used (the address cannot be read, the Key is deleted) or has never been selected is null, and the interface is changed to the settings page.
      */
     val lastLive: SpeechChoice? get() = runCatching {
-        // I don't remember the last time I was using it
+        // I didn't remember that last time, what I was using was
         val stored = prefs.getString(LIVE_LAST, null)?.let { decode(Json.parseToJsonElement(it).jsonObject) } ?: _choice.value
         when (val c = stored) {
             is SpeechChoice.FunAsr -> c
@@ -206,7 +206,7 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
     val systemSilent: StateFlow<Boolean> = _systemSilent.asStateFlow()
 
     fun set(choice: SpeechChoice) {
-        // Both go to the phone and identify themselves: the user chooses, and then gives it another chance
+        // Both of these will use the mobile phone's built-in recognition: if the user actively chooses it, then give it another chance.
         val retry = choice == SpeechChoice.System || choice == SpeechChoice.Auto
         val edit = prefs.edit().putString(KEY, encode(choice).toString())
         if (retry) edit.remove(SILENT).remove(STRIKES)
@@ -215,13 +215,13 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
         if (retry) _systemSilent.value = false
     }
 
-    /** Only the health mark is cleared when retrying system identification; the old selection remains read-only after migration. */
+    /** Only the health mark is cleared when retrying system identification; old selections remain read-only after migration. */
     fun retrySystem() {
         prefs.edit().remove(SILENT).remove(STRIKES).apply()
         _systemSilent.value = false
     }
 
-    /** The built-in recognition of the mobile phone did not give a callback this time: it was recorded as not responding until the [SILENT_STRIKES]th time. */
+    /** The built-in recognition of the mobile phone did not give a single callback this time: it was recorded as not responding until the [SILENT_STRIKES]th time in a row. */
     fun noteSystemSilent() {
         val strikes = prefs.getInt(STRIKES, 0) + 1
         val edit = prefs.edit().putInt(STRIKES, strikes)
@@ -236,7 +236,7 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
      */
     val systemService: String? get() = prefs.getString(SERVICE, null)
 
-    /** The mobile phone comes with the recognition that the call has been answered this time ([service] is the one that answered the call, null is the system default): the previous times of no response are invalid, and the service of the call is remembered. */
+    /** The phone comes with a built-in recognition that the call was answered this time ([service] is the one who answered the call, null is the system default): the previous times of no response are invalid, and the service of the call is remembered. */
     fun noteSystemAnswered(service: String? = null) {
         val edit = prefs.edit()
         var changed = false
@@ -283,7 +283,7 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
         }
     }
 
-    /** If the field is missing, the type is not recognized, or the method name does not exist, null will be returned, and it will be returned automatically by the calling place. */
+    /** If the field is missing, the type is not recognized, or the method name does not exist, null will be returned, and it will be returned automatically by the calling site. */
     private fun decode(obj: JsonObject): SpeechChoice? = when (obj[TYPE]?.jsonPrimitive?.contentOrNull) {
         "auto" -> SpeechChoice.Auto
         "system" -> SpeechChoice.System
@@ -324,7 +324,7 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
         private const val STRIKES = "speech_system_silent_strikes"
         private const val SERVICE = "speech_system_service"
 
-        /** Note down after not responding for so many times. */
+        /** I wrote it down after not responding so many times. */
         const val SILENT_STRIKES = 2
 
         fun get(context: Context) = SpeechSettings(

@@ -76,14 +76,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Floating layer recovery sound routing: only the takeover that actually hands the App to the user will be processed; the takeover object will always exist from the start of the task.
- * Cannot return early simply by being non-null. When waiting for takeover, webpage takeover or no takeover target, it will fall into the ordinary mobile phone audio path.
+ * The floating layer restores the routing of sound: only the takeover that actually hands the App to the user is processed; the takeover object always exists from the start of the task.
+ * You cannot return early simply by being non-null. When waiting for takeover, webpage takeover or no takeover target, it will fall into the ordinary mobile phone audio path.
  */
 internal fun restorePipSound(takeover: Takeover?, restorePhone: () -> Unit) {
     if (takeover?.unmute() != true) restorePhone()
 }
 
-/** The routing of the floating layer and then resting, the conditions are the same as [restorePipSound]. */
+/** The conditions for routing on the floating layer are the same as [restorePipSound]. */
 internal fun mutePipSound(takeover: Takeover?, mutePhone: () -> Unit) {
     if (takeover?.muteBack() != true) mutePhone()
 }
@@ -107,9 +107,9 @@ internal fun taskTranscribePort(
 private val priceBook by lazy { PriceBook(ProviderStore.modelHttp) }
 
 /**
- * All statuses of a task: virtual screen, loop, level, takeover, mute, monitoring. [TaskService] only cares about the service life cycle, intent distribution and notification.
- * The current of this mission is only synchronized with the flow of services to the outside world when it is a "showing" mission ([service.taskState.shownRun])
- * The writing of other tasks or old tasks replaced by new tasks will only fall on your own and will not cover the displayed one.
+ * All statuses of a task: virtual screen, loop, level, takeover, mute, monitoring. [TaskService] only cares about service lifecycle, intent distribution and notification.
+ * This task's own stream is only synchronously written to the service's external stream when it is a "displaying" task ([service.taskState.shownRun]);
+ * The writing of other tasks or old tasks replaced by new tasks only falls on one's own, and will not overwrite the one in the display.
  * [scope] is the scope of the service: the bypass coroutine is hung below it and is not canceled along with the task coroutine. It is canceled by [execute] at the end.
  * [slot] determines its notification number and button request code.
  */
@@ -164,7 +164,7 @@ class TaskRun(
         if (waitingTakeover) takeover?.handBack()
     }
 
-    /** The mission is returned with a clear click on "continue" and the small window will not be cancelled. */
+    /** After explicitly clicking "Continue", the task will be returned after completion, and closing the small window will not cancel it. */
     internal fun continueAfterPipControl(): Deferred<Unit> {
         val session = manualControl.currentSession
         val waiting = takeover?.takeIf { it.stage.value == Takeover.Stage.Waiting }
@@ -174,7 +174,7 @@ class TaskRun(
         }
     }
 
-    /** When the small window exits, it only returns the control it obtained. The task can still wait for the user to confirm the takeover result. */
+    /** When the small window exits, it only returns the control it obtained, and the task can still wait for the user to confirm the takeover result. */
     internal fun releaseScreenControl(session: ManualControl.Session) {
         scope.launch { endScreenControl(session) }
     }
@@ -182,7 +182,7 @@ class TaskRun(
     internal suspend fun pipTargetReady(displayId: Int): Boolean {
         val target = manualTarget ?: return false
         val current = manualTargetNow?.invoke() ?: return false
-        // Preview clarity can be changed and the contact points are still map by the logical size of the same screen.
+        // The preview resolution can be changed, and the touch points are still mapped according to the logical size of the same screen.
         return current.identity == "phone:$displayId" && current.identity == target.identity &&
             current.inputWidth == target.inputWidth && current.inputHeight == target.inputHeight
     }
@@ -206,7 +206,7 @@ class TaskRun(
 
     override suspend fun resizeScreen(width: Int, height: Int): Boolean {
         if (width < 64 || height < 64 || job?.isActive != true) return false
-        // The web page is a live / desktop viewer managed by the browser itself; the back-office screen is adjusted here.
+        // The mobile/desktop viewport of the web page is managed by the browser itself; adjust the background mobile screen here.
         if (runState._webOpen.value) return false
         val display = activePhoneDisplay ?: return false
         val viewport = phoneViewport(width, height, service.resources.displayMetrics.densityDpi)
@@ -218,7 +218,7 @@ class TaskRun(
                 appliedViewport = display.displayId to viewport
                 manualTarget = manualTarget?.takeIf { it.identity == "phone:${display.displayId}" }?.copy(
                     width = display.previewWidth, height = display.previewHeight, inputWidth = display.width, inputHeight = display.height)
-                // The new Surface frame was not accepted for the old video input before it was first entered; the task is still on the same displayId.
+                // The new Surface does not accept input from the old screen until the first frame; the task is still on the same displayId.
                 withTimeoutOrNull(2_000) { display.frames.filterNotNull().first() }
                 true
             }
@@ -246,38 +246,38 @@ class TaskRun(
     internal var provenance = RunProvenance()
     /**
      * The persistent generation of this conversation when it is created (enqueued) is the same as the one stored in the running ledger; write it back with it at the end,
-     * If the dialogue was deleted before the end (the generation number has been increased by one), it cannot be written back in the round.
+     * If the dialogue is deleted before the end (the generation number has been increased by one), it cannot be written back in the round.
      */
     @Volatile internal var conversationEpoch: Long = 0L
     internal var triggerWindowKey: String? = null
     internal var triggerActionGoal: String? = null
-    /** The original text of the condition written by the user when the condition check is running; dialogs and notifications display it, but do not display the generated check goal [goal]. */
+    /** The text of the condition written by the user when the condition check is running; dialogs and notifications show it, not the generated check target [goal]. */
     internal var triggerCondition: String? = null
     internal var preauthorizedCallNumber: String? = null
-    /** Mini application data source Run: Only this small application is allowed to be written (see [com.wangzan101.ultronpro.core.run.RunSpec.miniappScope]); others are null. */
+    /** Run of the applet data source: only this applet can be written (see [com.wangzan101.ultronpro.core.run.RunSpec.miniappScope]); otherwise it is null. */
     internal var miniappScope: String? = null
-    /** Which data source to run for (see [com.wangzan101.ultronpro.core.run.RunSpec.miniappFeed]); others are null. */
+    /** Which data source to run for (see [com.wangzan101.ultronpro.core.run.RunSpec.miniappFeed]); otherwise it is null. */
     internal var miniappFeed: String? = null
     /**
-     * The Run sentence of the mini application data source that is shown to others (for the name of the data source, see [com.wangzan101.ultronpro.core.miniapp.Feeds.runTitle]);
+     * The Run sentence of the data source of the small application is shown to others (for the name of the data source, see [com.wangzan101.ultronpro.core.miniapp.Feeds.runTitle]);
      * [goal] is for unattended Run, with a fixed English ending and small application id. Others are null.
      */
     internal var feedTitle: String? = null
     /**
-     * The user that you're showing.:Conditions check to show the original condition,Data sources Run Show it's name.,Other displays [goal](The invisible mark that entered on the small application page was removed from the front and back of the value.,See [PageValues])。
+     * The user's sentence for people to see: the condition check displays the original text of the condition, the Run of the data source displays its name, and others display [goal] (the pair of invisible tags before and after the value filled in on the mini application page are removed, see [PageValues]).
      * This sentence is displayed in conversations, notifications, capsule cards, browser in-page cards, screen lists, and remote viewing, but [goal] is not displayed.
      */
     internal val shownGoal: String get() = triggerCondition ?: feedTitle ?: PageValues.plain(goal)
     internal var triggerThreadId: String? = null
     internal var mcpExternalId: String? = null
-    /** Supplementary description attached to the mission; ULTRON-PRO is the description of the mission, not the user 's original language. No null. */
+    /** Supplementary instructions attached when dispatching work at the front desk; when entering the task context, it is ULTRON-PRO's instructions, not the user's original words. None is null. */
     internal var brief: String? = null
     internal var channelPeer: ChannelPeer? = null
-    /** The channel dialogue sent when this task asks the owner a question (the channel task is its dialogue; the scheduled task is the private chat bound to the owner); when asked on the mobile phone, it is null. */
+    /** The channel dialogue sent when this task asks questions to the owner (the channel task is its dialogue; the scheduled task is the private chat bound to the owner); when asked on the mobile phone, it is null. */
     @Volatile internal var askThread: String? = null
     /**
-     * For people in the group who are not the owner @ULTRON-PRO, and the owner does not allow others to use their phones (see ChannelRuntime.allowsPhoneTasks): only chat.
-     * No mobile phones, browsers, sandboxes, no tools to touch the master's data (RunSpec.guest), no host's memories, data cards,
+     * People in the group who are not the owner @ULTRON-PRO, and the owner does not allow others to use their mobile phones (see ChannelRuntime.allowsPhoneTasks): only chat.
+     * Do not install mobile phone, browser, sandbox and other capabilities, do not provide tools to touch the host's data (RunSpec.guest), do not include the host's memory, data card, etc. in the prompt words.
      * Personal skills and knowledge notes, nor learning from this round, nor task summaries. Set it at the start of the race and keep it unchanged during the middle of the race.
      */
     @Volatile internal var guest = false
@@ -291,24 +291,24 @@ class TaskRun(
     @Volatile internal var mcpConnections: com.wangzan101.ultronpro.settings.McpConnections? = null
 
     /**
-     * All external MCP endpoints connected to this task are handed over to toolDispatcher. If other sources (future extensions, etc.) also provide such endpoints, please enter them here.
-     * Do not add additional parameters to toolDispatcher; all sources connected must belong to the ResourceScope of the task, and they will be closed together at the end.
+     * Of all the external MCP endpoints connected to this task, this is the only one handed over to toolDispatcher. If other sources (future extensions, etc.) also provide such endpoints, please enter them here.
+     * No additional parameters are given to toolDispatcher; everything connected from each source belongs to the ResourceScope of the task, and is closed together at the end.
      */
     internal fun mcpEndpoints(): List<com.wangzan101.ultronpro.core.cap.mcp.McpConnection> = buildList {
         mcpConnections?.let { addAll(it.connections) }
     }
-    /** The sandbox workspace used by this task (shared with the project dialogue `p:<projectId>`, the rest follow the dialogue workspace). */
+    /** The sandbox workspace used for this task (shares `p:<projectId>` with the project dialogue, and the rest follows the dialogue workspace). */
     internal val workspaceKey: WorkspaceKey by lazy { WorkspaceResolver.resolveFor(service, conversationId) }
 
-    /** Own copy; when displayed, it is written to the external copy of the service simultaneously. [show] Copy the whole copy. */
-    /** The model source, evaluation hook, and screen switch provided by the App. */
+    /** Your own copy; when it is displayed, it is written to the service's external copy simultaneously. [show] Copy the entire copy. */
+    /** The app provides model sources, evaluation hooks, and screen screen switches. */
     internal val env = TaskEnvironment.of(service)
-    /** The external session number of this dialogue: all the models built in this run (main, lightweight, picture viewing, and bypasses such as verification, intention judgment, stop explanation, etc.) use this. */
+    /** The external conversation number of this dialogue: all the models built in this run (main, lightweight, picture viewing, and bypasses such as verification, intention judgment, stop explanation, etc.) use this. */
     internal val session = ModelSession.of(conversationId)
-    /** execute is constructed once at the start; the main/light/visual, backup and failure prompts can only read this one. */
+    /** execute is constructed once at the start; the main/light/visual, backup and failure prompts can only read this. */
     @Volatile internal var modelSnapshot: TaskModelSnapshot? = null
         private set
-    /** The mobile phone service (shared shell connection, "go set" hint), memory, experience route, recovery after abnormal exit. */
+    /** The mobile phone services provided by the App (shared shell connection, "go to settings" prompt), memory, experience route, and recovery after abnormal exit. */
     internal val phoneServices = PhoneServices.of(service)
     internal val memoryRuntime = MemoryRuntime.of(service)
     internal val routeStore = FileRouteStore.shared(service)
@@ -320,7 +320,7 @@ class TaskRun(
     /** Mute and other recovery records are separated according to it, and several tasks are recorded separately. */
     override val key: String = UUID.randomUUID().toString()
     internal val inbox = RunInbox()
-    /** The sending and receiving, destination and withdrawal of interrupts. */
+    /** The sending and receiving, destination and withdrawal of interruptions. */
     private val steerCoordinator = SteerCoordinator(
         service, conversationId, runState, inbox,
         loop = { loop }, stopPressed = { stopPressed }, mcpExternalId = { mcpExternalId },
@@ -336,14 +336,14 @@ class TaskRun(
         key = key,
         setStopPressed = { stopPressed = it },
     )
-    /** Post-finishing explanation and learning. */
+    /** Post-closing explanation and learning. */
     private val runTeardown = RunTeardown(
         service, conversationId, goal, runState,
         kit = { kit }, env = env, memoryRuntime = memoryRuntime, snapshot = { modelSnapshot },
         routeStore = routeStore,
         noticeTainted = { noticeTainted }, provenance = { provenance },
     )
-    /** When running on the mobile phone (overlay sound, mute, target monitoring, browser page touch pause). */
+    /** When running on the mobile phone side (overlay sound, mute, target monitoring, browser page touch pause). */
     internal val phoneRuntime = PhoneRuntime(
         service, conversationId, scope, runState,
         publish = ::publish,
@@ -355,25 +355,25 @@ class TaskRun(
 
     val state: StateFlow<TaskState> get() = runState.state
     val runId: StateFlow<String?> get() = runState.runId
-    /** The file exported by this task; when it ends, it will be saved into the conversation with this round. */
+    /** The file exported by this task; saved into the conversation with this round at the end. */
     val sharedFiles: StateFlow<List<SharedFile>> get() = runState.sharedFiles
-    /** The audio generated by this task and left in the workspace; when it ends, it is saved into the conversation with this round. */
+    /** This task generates audio and leaves it in the workspace; when it ends, it saves the conversation with the round. */
     val audios: StateFlow<List<com.wangzan101.ultronpro.core.agent.GeneratedAudio>> get() = runState.audios
-    /** The graph generated by this task and left in the workspace; when it ends, it is saved into the conversation with this round. */
+    /** A diagram is generated by this task and left in the workspace; it is saved into the conversation with this round at the end. */
     val photos: StateFlow<List<com.wangzan101.ultronpro.core.agent.GeneratedPhoto>> get() = runState.photos
     val videos: StateFlow<List<com.wangzan101.ultronpro.core.agent.GeneratedVideo>> get() = runState.videos
     val miniapps: StateFlow<List<com.wangzan101.ultronpro.core.miniapp.MiniAppMark>> get() = runState.miniapps
     val takeoverStage: StateFlow<Takeover.Stage> get() = runState.takeoverStage
     val frames: StateFlow<Bitmap?> get() = runState.frames
-    /** The thumbnails of the personal assistant only include mobile phone screens that are allowed to be displayed in this task. */
+    /** The thumbnails of the personal assistant only include mobile phone images that are allowed to be displayed for this task. */
     val phoneFrames: StateFlow<Bitmap?> get() = runState.phoneFrames
-    /** The activities of this task up to this moment (actually done things); the cards of the suspended capsule are taken according to the task, not just the one on the display. */
+    /** The activities from this task to this moment (actually done things); the cards of the suspended capsule are taken according to the task, not just the one on the display. */
     val activities: StateFlow<List<RunEvent.Activity>> get() = runState.activities
-    /** The virtual screen number of this task; the screen is created when system commands, event tools, or the first time the app is opened. It is -1 before and after it is released. */
+    /** The virtual screen number of this task; the screen is created when system commands, event tools, or the first time you open the app are used. It is -1 before and after it is released. */
     val displayId: StateFlow<Int> get() = runState.displayId
-    /** The direct operation port of the small window of this task; it is only available after the screen is created, and returns to null after it is released. */
+    /** The direct operation port of this task window; it is available only after the screen is created, and returns to null after it is released. */
     val pipInput: StateFlow<PipInput?> get() = runState.pipInput
-    /** Whether the sound of this task small window target has been restored by the user; the interface thus displays the button as " sound recovery " or " silent " . */
+    /** Whether the sound of the target of this task window has been restored by the user; the interface will display the button as "Restore Sound" or "Mute" accordingly. */
     val pipSoundOn: StateFlow<Boolean> get() = runState.pipSoundOn
     /** The built-in browser is being used at the moment (the interface of the tool is a web page); it is useless and will be false after the task is completed. */
     val webOpen: StateFlow<Boolean> get() = runState.webOpen
@@ -386,14 +386,14 @@ class TaskRun(
         runState.copyOut()
     }
 
-    /** The coroutine that runs [execute] is filled in after the service is started. */
+    /** The coroutine running [execute] is filled in after the service is started. */
     @Volatile var job: Job? = null
         internal set(v) {
             field = v
             if (cancelRequested) v?.cancel()
         }
     @Volatile private var cancelRequested = false
-    /** The user clicked Stop: Interruptions that have not yet been handed over to the model are invalidated and should not be regarded as the next thing. */
+    /** The user clicks stop: the interruptions that have not yet been handed over to the model are invalidated and will not be regarded as the next thing. */
     @Volatile internal var stopPressed = false
     @Volatile internal var loop: AgentLoop? = null
     val activeAsk: Delivery.Ask? get() = runControl.activeAsk
@@ -404,15 +404,15 @@ class TaskRun(
         private set
     @Volatile private var awake: KeepAwake? = null
     /**
-     * There are still tasks lined up at the end: first get a screen lock for the successor and then release your own. At the end of the service, hand it to the one who released it, and it will run away, pick up its own share, and then release it;
-     * No one's taking over or running, and the service is off. Otherwise, the screen will be off when the system is out
-     * The next shift does not turn on the screen, and runs are waiting to unlock the lock. Repeating the release will not be too much of a matter (see [SharedWakeLock]).
+     * At the end of the service, there are still tasks lined up: first pick up a screen lock for the successor and then release your own. When the service ends, hand it to the one who released it, and it will run away, pick up its own share, and then release;
+     * If there is no one to take over, or it ends before running, it will be released by the service. Otherwise, as soon as you release it, the screen will be turned off on the spot if the system's screen-off time has passed.
+     * When taking over, the screen won't light up when I click on the lock. Once I start running, it stops waiting for it to be unlocked. Repeated releases will not overcount (see [SharedWakeLock]).
      */
     @Volatile internal var wakeHandoff: WakeLockPort? = null
-    /** The shell process is gone, and the virtual screen and the above App are gone together; the task cannot be continued. */
+    /** The shell process is gone, and the virtual screen and the App on it are gone together; the task cannot be continued. */
     @Volatile var shellDied = false
         internal set
-    /** The connected mobile phone side; the floating layer restores the sound to find the current target App and clears it at the end. */
+    /** On the connected mobile phone side; the floating layer restores the sound and finds the current target App accordingly, and clears it at the end. */
     @Volatile internal var phone: PhoneSide? = null
 
     fun cancel() {
@@ -447,29 +447,29 @@ class TaskRun(
     /** Sound switch on the floating layer: If the sound has been restored, press it again to silence it; if it has not been restored, press it once to restore it (repeat the click to retry the actual action); it will not move when there is no mobile phone side or target App. */
     fun togglePipSound() = phoneRuntime.togglePipSound()
 
-    /** Answer a question; call [tooLate] when no longer waiting (answer after timeout, already answered) to tell the user that this answer is useless. */
+    /** Answer a question; when you are no longer waiting (answer after timeout or have already answered), call [tooLate] to tell the user that this answer is useless. */
     fun answer(text: String, tooLate: () -> Unit) = runControl.answer(text, tooLate)
 
     /** The channel has checked the question number; it is still answered by the same inbox to avoid bypassing the running life cycle. */
     suspend fun answerFromChannel(text: String, askId: String): Boolean = runControl.answerFromChannel(text, askId)
     suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean = runControl.confirmFromChannel(choice, askId)
 
-    /** The new command replaces the unanswered ordinary question; the old task is ended by canceling, and the queued new command is executed subsequently. */
+    /** The new command replaces the unanswered general question; the old task is ended by canceling, and the queued new command is executed subsequently. */
     fun cancelAsk(askId: String): Boolean = runControl.cancelAsk(askId)
 
     /** New original words of the same conversation while the task is in progress will be handed over to the next model step; the preparation phase will also be queued in Inbox first. */
     fun steer(text: String, messageId: String = UUID.randomUUID().toString()) = steerCoordinator.steer(text, messageId)
 
-    /** Remote append only belongs to the current task; it is mutually exclusive with status publishing, and the inbox will then atomically check whether it has ended/cancelled. */
+    /** Remote append only belongs to the current task; it is mutually exclusive with status publishing, and the inbox is atomically checked to see whether it has ended/cancelled. */
     fun steerRemote(text: String): String? = steerCoordinator.steerRemote(text)
 
-    /** Withdraw the sentence inserted on the mobile phone and the model has not been taken away; the sentence that has been taken away, ended or added by the computer (inbox rejection) returns false, and the destination remains unchanged. */
+    /** Undo the sentence that was inserted on the mobile phone and the model has not been taken away; the sentence that has been taken away, ended or added by the computer (inbox rejection) returns false, and the destination remains unchanged. */
     fun withdrawSteer(messageId: String): Boolean = steerCoordinator.withdrawSteer(messageId)
 
-    /** Mobile phone calls can be transferred to the next task; remote calls can only be used for the current task, and any unconsumed items will be invalidated without changing the source and permissions. */
+    /** Chatting on the mobile phone can be transferred to the next task; remote chatting can only be used for the current task, and any unconsumed items will be invalidated, and the source and permissions will not be changed. */
     fun handoffUnconsumed(cancelled: Boolean = stopPressed) = steerCoordinator.handoffUnconsumed(cancelled)
 
-    /** The ability groups (mobile phone, web page, sandbox) really used in this mission; recorded in this round, and the next round will start in advance. */
+    /** The ability groups (mobile phone, web page, sandbox) that were really used in this mission will be recorded in this round, and the next round will start in advance. */
     @Volatile var usedGroups: List<String> = emptyList()
         private set
 
@@ -478,7 +478,7 @@ class TaskRun(
     /** One-to-one correspondence with [joinedSteers]: the reply that is interrupted by each interruption is an empty string. */
     fun joinedInterrupted(): List<String> = steerCoordinator.joinedInterrupted()
 
-    /** One-to-one correspondence with [joinedSteers]: each interjection is given to the reply that has been finished before the model, and the rest is an empty string. */
+    /** There is a one-to-one correspondence with [joinedSteers]: each interjection is given to the reply that has been finished before the model, and there is no empty string. */
     fun joinedFinished(): List<String> = steerCoordinator.joinedFinished()
 
     /** The interface in the running event should be the same: the actual thing done, and the intervention has been handed over to the model. */
@@ -496,12 +496,12 @@ class TaskRun(
         }
     }
 
-    /** Notification and card buttons all carry the declaration [key] they belong to; clicking on old notifications and old cards that have been replaced does not count. */
+    /** The notification and card buttons all carry the declaration [key] to which they belong; clicking on old notifications and old cards that have been replaced does not count. */
     fun confirm(choice: ConfirmChoice, key: Int?) = runControl.confirm(choice, key)
 
     /**
-     * The final state of the task: [execute] is written after the completion, without [publish]. Regardless of whether it is you or not, first record the running number of this time.
-     * Under your own conversation name ([TaskService.endedRunIds]), press the conversation button when the interface receives the end status; also write [TaskService.endedRunId] when it is displayed.
+     * The final state of the task: [execute] is written after the completion, without going through [publish]. Regardless of whether it is you or not, first record the running number of this time.
+     * Under your own dialogue name ([TaskService.endedRunIds]), press the dialogue button when the interface receives the end status; also write [TaskService.endedRunId] when it is displayed.
      */
     fun end(end: TaskState) = runControl.end(end)
 
@@ -514,7 +514,7 @@ class TaskRun(
 
     internal val audioSettings by lazy { com.wangzan101.ultronpro.settings.VoiceSettings.get(service) }
 
-    /** Unmigrated tasks maintain the original one-time port determination; only the migrated directory selection needs to be dynamically refreshed. */
+    /** Unmigrated tasks retain their original one-time port decisions; only migrated directory selections need to be dynamically refreshed. */
     private val legacyTranscribePort by lazy {
         val voiceModels = com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment.get(service)
         val choice = com.wangzan101.ultronpro.voice.SpeechSettings.get(service).choice.value as? com.wangzan101.ultronpro.voice.SpeechChoice.Provider
@@ -523,7 +523,7 @@ class TaskRun(
         com.wangzan101.ultronpro.media.AndroidTranscribePort(service, conversationId, choice, voiceModels.stt) { workspaceKey }
     }
 
-    /** Transcription port after migration: Directory and execution are determined by the current batch STT. Failure in configuration will only make the transliteration tool unavailable. */
+    /** Transcription port after migration: Directory and execution are determined by the current batch STT. Configuration failure will only make the transliteration tool unavailable. */
     internal val transcribePort: com.wangzan101.ultronpro.core.cap.transcribe.TranscribePort?
         get() {
             if (!OriginCapabilities.of(provenance).media) return null
@@ -539,12 +539,12 @@ class TaskRun(
         }
 
     /**
-     * Audio port for this task: The user configured and opened the sound model, and this was built only when the owner had his own task (cell phone, private chat channel, time).
+     * Audio port for this task: It is created only when the user configures and opens the sound model and this is the owner's own task (mobile phone, private chat channel, timing).
      * Without it in group chat, computer, and subtasks, the audio tool will not be sent to the model.
      */
     internal val imageSettings by lazy { com.wangzan101.ultronpro.settings.ImageModelSettings.get(service) }
 
-    /** Photo port for this task: Users choose photo services and models, which are built when the owner has his own task. */
+    /** The image port of this task: It is built only when the user selects the image service and model and this is the host's own task. */
     internal val imagePort by lazy {
         val state = imageSettings.state.value
         val choice = state.choice
@@ -576,8 +576,8 @@ class TaskRun(
     }
 
     /**
-     * Copy a video in the workspace into a content URI readable by other apps (for sharing), and use the same one as the picture [com.wangzan101.ultronpro.media.ShareFileExporter];
-     * Write while reading, not reading the entire segment into the memory. It is null if it is out of bounds, not a video, or too large.
+     * Copy a video in the workspace into a content URI readable by other apps (for sharing), and use the same [com.wangzan101.ultronpro.media.ShareFileExporter] as the image;
+     * Read and write at the same time, not reading the entire segment into the memory. It is null if it is out of bounds, not a video, or too large.
      */
     internal suspend fun shareWorkspaceVideo(path: String): com.wangzan101.ultronpro.media.ShareableFile? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val trimmed = path.trim()
@@ -597,7 +597,7 @@ class TaskRun(
         }
     }
 
-    /** The video port of this task: only given by the owner’s own task. */
+    /** The video port of this task: only given by the owner's own task. */
     internal val videoPort by lazy {
         if (!OriginCapabilities.of(provenance).media) null
         else com.wangzan101.ultronpro.media.AndroidVideoPort(service, conversationId)
@@ -606,8 +606,8 @@ class TaskRun(
     internal val videoSettings by lazy { com.wangzan101.ultronpro.settings.VideoSettings.get(service) }
 
     /**
-     * Video generation port for this task: Users have selected video services and models, the selected service is still capable of generating video and is built when the owner has his own mission.
-     * Which company and protocol are determined by [com.wangzan101.ultronpro.settings.videoModel] according to the statement of the service provider; if the selection is not correct, the tool will not appear if it is not built.
+     * The video generation port for this task: The user has selected a video service and model, the selected service can still generate videos, and this is the owner's own task.
+     * Which one and what protocol is determined by [com.wangzan101.ultronpro.settings.videoModel] according to the statement of the service provider; if the selection does not match, if it is not built, the tool will not appear.
      */
     internal val videoGenerationPort by lazy {
         val state = videoSettings.state.value
@@ -672,7 +672,7 @@ class TaskRun(
     /** The sandbox exported a file (share_file or `ultronpro share`). */
     fun addShared(f: SharedFile) = runState.addShared(f)
 
-    /** The audio capability generates a piece of audio (called back by the port when written into the workspace). */
+    /** The audio capability generates a piece of audio (called back by the port when written to the workspace). */
     fun addAudio(a: com.wangzan101.ultronpro.core.agent.GeneratedAudio) = runState.addAudio(a)
 
     /** The audio capability saves a piece of audio into the music library: as a file exported in this round, a card appears in the chat. */
@@ -685,16 +685,16 @@ class TaskRun(
 
     fun clearTakeoverStage() = runState.clearTakeoverStage()
 
-    /** The status to be displayed at this moment; empty when it has ended, and the notification will not be redrawn. */
+    /** The status to be displayed at this moment; it is empty when it has ended, and the notification will not be redrawn. */
     fun shownState(): TaskState? = runState.shownState()
 
-    /** The primary model is not tested yet, because the model failed and the primary model was not tested. */
+    /** Because the model fails and the main model has not passed the test at that company, you are prompted to go to that company to "retest" (see [RetestHint]). When testing the main model, the configuration in the settings is not checked. */
     private fun withRetestHint(end: TaskState): TaskState {
         if (end !is TaskState.Failed || env.modelFactory !== TaskEnvironment.defaultModelFactory) return end
         return RetestHint.apply(end, modelSnapshot?.retestProvider) { tr(R.string.fail_model_untested, it) }
     }
 
-    /** The end of execute; split into independent functions to reduce the suspend state machine of execute (oversized suspend functions will be rejected by the ART validator). */
+    /** Execute ends; split into independent functions to reduce the suspend state machine of execute (oversized suspend functions will be rejected by the ART validator). */
     private suspend fun cleanup(c: RunAssembly) {
         withContext(NonCancellable) { manualControl.close() }
         manualTarget = null
@@ -714,7 +714,7 @@ class TaskRun(
         c.shellDeath?.let { d -> runCatching { c.shellBinder?.unlinkToDeath(d, 0) } }
         loop = null
         children = null
-        // Early turn-off: the back end is to wait for screens and web pages; resources is to be closed again (only once, not repeat)
+        // Close it early: you have to wait for the screen and web page to finish later; when resources are closed, they will be closed again (only once, not repeated)
         mcpConnections?.close()
         mcpConnections = null
         c.mcpEvents?.close()
@@ -726,9 +726,9 @@ class TaskRun(
         // Return the borrowed page to the browser page (before closing the web page)
         withContext(Dispatchers.Main + NonCancellable) { runCatching { UserBrowser.existing()?.loans?.end(key) } }
         withContext(Dispatchers.IO + NonCancellable) {
-            // The steps ahead are thrown out, screens and web displays are shown (in reverse order of construction)
+            // If there is an error in the previous step, the screen and web page display will also be displayed (in the reverse order of creation)
             try {
-                // First decide where to keep the apps on the ULTRON-PRO screen (move the remaining apps to the back of the main screen, turn off the ones that are making sounds) and release the screen, then restore to mute: the remaining ones will not suddenly make sounds.
+                // First decide where to keep the apps on the ULTRON-PRO screen (move the remaining apps to the back of the home screen and turn off the ones that are making sounds), release the screen, and then restore to mute: the remaining ones will not suddenly make sounds.
                 val apps = phone?.takeIf { !shellDied }?.let { p ->
                     p.display.current?.let { d -> AppsAfterTaskEnd.finish(p.shell, d.displayId, c.afterTask) }
                 }
@@ -737,7 +737,7 @@ class TaskRun(
                     val cost = c.tally.cost?.let { usage ->
                         val tables = usage.tariffsWithUsage().associateWith { id ->
                             withTimeoutOrNull(2_000L) { priceBook.table(id) }.also {
-                                if (it == null && BuildConfig.DEBUG) Log.d(TAG, "$id price list not available")
+                                if (it == null && BuildConfig.DEBUG) Log.d(TAG, "$id Price list is currently unavailable")
                             }
                         }
                         usage.estimate(tables)
@@ -746,9 +746,9 @@ class TaskRun(
                     r.close()
                     if (BuildConfig.DEBUG) c.runRecords?.mirrorToExternal(r.runId)
                 }
-                // Recovering error also removes running registrations, otherwise this record will never be restored
+                // When recovering an error, you must also remove the "running" registration, otherwise this record will never be restored.
                 try { c.mute?.restoreAll() } finally { recovery.endRun(key) }
-                // No other mission is running, and the system is being reset
+                // Restore the system animation when there are no other tasks running (this process can be written directly, and it can be restored even if the assistant is interrupted)
                 if (c.connection != null) runCatching { recovery.releaseAnimations(phone?.shell?.takeIf { !shellDied }) }
                 c.watcher?.close()
             } finally {
@@ -756,16 +756,16 @@ class TaskRun(
             }
         }
         phone = null
-        // The screen is cleared after release and the public report is closed: the interface sees the screen is gone
+        // Clear the screen after it is released and before the end of the external report: the interface sees that there is no screen when the task ends.
         runState._displayId.value = -1
-        // The two mobile phone missions ended at the same time, and the two other mobile phones were closed
-        // When they turn back, they see each other in their seats and they wait
+        // Put the screen together with the seat (it will be placed again in onEnded, there is no harm in repeating it): otherwise the two tasks using the mobile phone will end at the same time.
+        // When each locked the phone, he saw that the other one was still occupying the seat and both were waiting. The phone never locked.
         service.center.seats.release(key)
         runState._pipInput.value = null
         runState._pipSoundOn.value = false
         runState._appShown.value = false
         if (c.connection != null) phoneServices.sharedShell.release()
-        // This time the locking off the phone is the lockback; there are other missions waiting, and locking back here is over (go back if there's no obligation)
+        // This time, the phone has been unlocked before the lockback task is hung; there are other tasks running and waiting, and they are all completed and locked back here (return immediately when there is no task)
         withContext(Dispatchers.Main + NonCancellable) { service.finishTaskRelock(this@TaskRun) }
     }
 
@@ -785,14 +785,14 @@ class TaskRun(
         )
         sideScope = a.side
         try {
-            // Run as you are now, take the wake-up lock and be the first thing for execute:
-            // The screens remain open during the preparation and reasoning before reading dialogue settings, opening models, reading knowledge, choosing routes, judging intentions, and so forth.
-            // Keep your preparations behind here. Don't move to the lock
+            // When you start running, take the wake lock according to the current state (preparing), and it is the first thing to execute:
+            // The screen does not turn off during preparation and reasoning before the first steps of reading dialogue settings, opening models, reading knowledge, choosing routes, and judging intentions.
+            // All preparations should be done after this. Don't move in front of the lock again.
             awake = KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) }
-            // The last one was for this one, so let go of it
+            // The share that was held for this person in the previous mission, take your own and let it go.
             wakeHandoff?.release()
             wakeHandoff = null
-            // Each time a dialogue is initiated (UI, timed, channel) rereading the dialogue (the dialogue sent by the front desk followed the dialogue); this is the only non-changeable route used for the entire operation thereafter.
+            // Each time it is started (the UI, timing, and channels are the same), the corresponding conversation is reread (the sub-conversation sent by the front desk follows the front desk conversation); after that, only this immutable route is used for the entire run.
             val (choice, effort) = withContext(Dispatchers.IO) {
                 runCatching {
                     val conversations = ConversationStore.shared(service)
@@ -805,7 +805,7 @@ class TaskRun(
             val taskGate = assembleGate(ph)
             val rec = assembleRecord(a)
             val mem = assembleMemory(m, ph)
-            // No web-based tool for WebView in the system
+            // There is no web tool when there is no WebView in the system
             val web = assembleWeb(a, ph)
             if (conditionCheck && web == null) return TaskState.Failed(tr(R.string.fail_no_web), FailKind.Environment)
             lendPage(a, m, ph, web)
@@ -824,36 +824,36 @@ class TaskRun(
     @Volatile internal var handoverRef: Takeover? = null
     @Volatile private var sideScope: CoroutineScope? = null
 
-    /** Used to determine the outcome and learn things after the task is completed; fill in [execute]. */
+    /** After the task is completed, you will determine the outcome and learn things you need to use; fill in [execute]. */
     @Volatile internal var kit: LearnKit? = null
 
-    /** The text that was being written when stopped (the visible text that the model requested has flowed out); taken before the end, the state will be changed to the final state after the end. */
+    /** The text that was being written when stopped (the visible text that the model requested has flowed out); it is taken before the end, and the state is changed to the final state after the end. */
     fun draftText(): String? = runState.draftText()
 
-    /** Is there anything to explain after stopping: I have done at least one thing, or I have written words when I stopped. */
+    /** Is there anything to explain after stopping: I have done at least one thing, or I have already written something when I stopped. */
     fun hasStopMaterial(draft: String?): Boolean = runState.hasStopMaterial(draft)
 
-    /** Breakpoint explanation after real failure: Just press the record to fight, no longer request the model, and do not change the short failure reason to success. */
+    /** Breakpoint explanation after real failure: Just press the record to fight, no longer ask the model, and do not change the short failure reason into success. */
     suspend fun checkpointSummary(): String? = runTeardown.checkpointSummary()
 
     /**
      * After the user stops: Write a few lines to explain what has been done this time (see [StopSummary]), only read the running record, and no longer operate anything.
-     * The lightweight model is given priority, and the main model is not used; if there is no model, error, or timeout, just press the record to fight directly. null if there is nothing to explain.
+     * The lightweight model is given priority, and the main model is not used. If there is no model, error, or timeout, just press the record to fight directly. null if there is nothing to explain.
      */
     suspend fun stopSummary(draft: String?): String? = runTeardown.stopSummary(draft)
 
     /**
-     * The result is sent to the user for call (the answer is no delay, no surrender): the answer is the result as requested by the user ([OutcomeJudge], lightweight model first)
+     * Called after the result is handed over to the user (without delaying or changing the handed-over answer): the answer is determined according to the user's requirements ([OutcomeJudge], lightweight models are given priority),
      * Record the running record and this round of dialogue; only the route that is completed ([LearnGate]) will be recorded, and the replayed route will be recorded as successful.
-     * If there is no judgment for giving up, failure, or cancellation (the ending is already clear), null will be returned; if the judgment is not successful, [RunOutcome.Unknown] will be returned.
+     * If there is no decision to give up, fail, or cancel (the outcome is already clear), null will be returned; if the decision is not successful, [RunOutcome.Unknown] will be returned.
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
     /**
-     * Called after the result notification is sent: write down the results of the personal skills used, retrieve memories, draft skills, and the prompts are hung on the result card of this round and stored in the dialogue.
-     * Runs in the process-level scope and will not be interrupted when the service exits.
+     * Called after the result notification is sent: write down the results of the personal skills used, retrieve memories, draft skills, and the prompts are hung on the result card of this round and saved in the dialogue.
+     * It runs in the process-level scope and will not be interrupted when the service exits.
      */
-    /** Whether there are notification reminders in this conversation when starting work (see [NoticeTurn]); [execute] is initially determined by all the saved rounds. */
+    /** Is there any notification reminder in this conversation when starting work (see [NoticeTurn]); [execute] Initially, it is determined by all the rounds saved. */
     @Volatile internal var noticeTainted = false
 
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) = runTeardown.learnAfter(end, outcome, conversations)
@@ -864,21 +864,21 @@ class TaskRun(
         com.wangzan101.ultronpro.core.model.VideoJobStage.Running -> R.string.task_video_running
     }
 
-    /** The description of the background step is written on the task card (the note of the current step); it does not move when the work is not done (paused/ended). */
+    /** The description of the background step is written on the task card (the note of the current step); it does not move when it is not working (paused/ended). */
     private fun statusNote(text: String) {
         val s = state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
     }
 
     internal fun publish(state: TaskState) {
-        // Before being moved to gate, the loop may be deduced: show a pause to the outside
-        // Looping the final state of your own report not to be sent: the final will only be written by [end] after the login is completed, otherwise the interface is closed and no number is reached
+        // After being moved and before being blocked by the gate, the loop may still be reasoning: first display the pause to the outside world.
+        // The final state reported by the loop itself is not sent out: the final state is only written by [end] after remembering the running number, otherwise the interface receives the end first and cannot get the number.
         if (!TaskService.loopMayPublish(state)) return
         val shown = when {
             state is TaskState.Running && manualControl.state.value in setOf(com.wangzan101.ultronpro.core.run.ManualControl.State.Requesting, com.wangzan101.ultronpro.core.run.ManualControl.State.Manual) ->
                 TaskState.Held(TaskGate.paused(tr(R.string.gate_user_on_page)))
             state is TaskState.Running && gate?.movedAwayPending == true -> TaskState.Held(TaskGate.paused(TaskGate.MOVED_AWAY))
-            // Users operate on borrowed pages: Show pause before level
+            // The user operates on the borrowed page: pause is also displayed before reaching the level.
             state is TaskState.Running && gate?.userOnPagePending == true -> TaskState.Held(TaskGate.paused(TaskGate.USER_ON_PAGE))
             else -> state
         }

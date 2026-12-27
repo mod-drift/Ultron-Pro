@@ -9,8 +9,8 @@ import kotlinx.serialization.json.doubleOrNull
 import java.util.Base64
 
 /**
- * Page Send XHR/fetch Request and its response.[id] It's in the protocol. requestId(Add to the session `Session:` Prefix);
- * [size] is the number of bytes after decoding (null if not available); [body] is only available after fetching the body, [bodyNote] explains why there is no body.
+ * An XHR/fetch request issued by the page and its response. [id] is the requestId in the protocol (subsessions add the 'session:' prefix);
+ * [size] is the number of bytes after decoding (if not obtained, null); [body] Only appears after retrieving the main text, [[bodyNote] explains why there is no main text.
  */
 data class CapturedResponse(
     val id: String,
@@ -32,12 +32,12 @@ data class CapturedResponse(
 }
 
 /**
- * A tag-based webbook (simplified logic, no protocol connection): Feeding to `Network.*`, answering "How long has it been quiet?"
- * And keep the most recent [maxCaptured] XHR/fetch responses. The body is retrieved on demand (the caller uses `Network.getResponseBody` to retrieve it and then hands it to [putBody]),
- * Only JSON/text is accepted, and each individual text does not exceed [maxBodyBytes]; when the total of all texts exceeds [maxTotalBodyBytes], the oldest one is discarded first.
+ * A tag network ledger (pure logic, no protocol connection): feeds in `Network.*` events, answering "Are there any requests in progress?" and "How long has it been quiet?"
+ * And retain the most recent [maxCaptured] XHR/fetch responses. The main text is retrieved as needed (the caller retrieves `Network.getResponseBody` and hands it over to [putBody]),
+ * Only JSON/text is accepted, with no more than [maxBodyBytes]; If the total of all main texts exceeds [maxTotalBodyBytes], the earliest selected one is discarded first.
  *
- * In-transit counting does not count long connections: event streams, media, beacons, prefetching, and those that have not been returned for more than [staleMs] (long polling).
- * Not thread-safe, the caller serializes it himself.
+ * In-transit counts are not considered long connections: event streams, media, beacons, prefetches, and those sent for more than [staleMs] that have not yet been replied to (long polling).
+ * If not thread-safe, the caller will serialize it themselves.
  */
 class NetworkLedger(
     val quietMs: Long = 500,
@@ -74,11 +74,11 @@ class NetworkLedger(
 
     private val flights = HashMap<String, Flight>()
     private val captured = LinkedHashMap<String, Entry>()
-    // Get the text in order to press the earliest drop
+    // Retrieve the order of the main text and discard it according to the earliest order
     private val bodyOrder = ArrayDeque<String>()
     private var bodyTotal = 0
     private var lastBusyMs = Long.MIN_VALUE / 2
-    // Just the requests made since the action
+    // Only requests made since this action are counted
     private var lastActionBusyMs = Long.MIN_VALUE / 2
     private var actionSeq = 0
 
@@ -103,7 +103,7 @@ class NetworkLedger(
                 }
                 val e = captured[key]
                 if (e != null) {
-                    // Redirect: Same requestId with a jump response
+                    // Redirect: The same requestId is sent again with the response from the previous hop
                     e.url = url
                     e.method = m
                 } else if (type in CAPTURED_TYPES) {
@@ -141,16 +141,16 @@ class NetworkLedger(
         }
     }
 
-    /** The number of requests for "net free" is still on the way and will be delayed. */
+    /** Requests that are still in progress and will be delayed by the number of "network idle" requests. */
     fun inFlight(now: Long): Int = flights.values.count { counts(it, now) }
 
-    /** There are no requests in transit, and the start or end of the last request has passed [quietMs]. */
+    /** No in-transit requests, and the most recent request started or ended [[quietMs]. */
     fun isIdle(now: Long): Boolean = inFlight(now) == 0 && now - lastBusyMs >= quietMs
 
-    /** The action begins with a tune: the request that comes after is "since last action." */
+    /** Action Start Tone: Requests made after that are counted as 'since the last action.' */
     /**
-     * The requests issued by this action (since [markAction]) are still in progress, or the last one has not finished yet. [quietMs]: The waiting after the action is extended accordingly.
-     * Actions that are in progress before, long connections, and long polling do not count, nor do the pages themselves that keep changing.
+     * Requests made since the current action ([markAction]) are still pending, or the last one has not yet ended: the wait after the action is extended accordingly.
+     * Actions that are in progress, long links, or long polling do not count, and the page itself is constantly changing also does not count.
      */
     fun actionBusy(now: Long): Boolean =
         flights.values.any { it.actionSeq == actionSeq && counts(it, now) } || now - lastActionBusyMs < quietMs
@@ -169,7 +169,7 @@ class NetworkLedger(
 
     fun get(id: String): CapturedResponse? = captured[id]?.let { view(it) }
 
-    /** The protocol parameters are given when the body should be fetched; it is null when it has been fetched or should not be fetched (non-text, too large, not completed). For the reason, see [CapturedResponse.bodyNote]. */
+    /** Specify protocol parameters when retrieving the main text; If already taken or not allowed (non-text, too large, not completed), it is null; see [CapturedResponse.bodyNote]. */
     fun bodyToFetch(id: String): BodyFetch? {
         val e = captured[id] ?: return null
         if (e.body != null || noBodyReason(e) != null) return null
@@ -243,9 +243,9 @@ class NetworkLedger(
     )
 
     companion object {
-        /** Only accept requests from page scripts. */
+        /** Only accepts requests sent by page scripts. */
         private val CAPTURED_TYPES = setOf("XHR", "Fetch")
-        /** It is a natural thing to stay in the open for a long time, or to keep the page waiting for its request: not to hold up the "web idle". */
+        /** Requests that naturally stay unfinished for a long time or pages don't wait for it: don't drag the 'network idle'. */
         private val LONG_LIVED_TYPES = setOf("EventSource", "WebSocket", "Media", "Ping", "Prefetch", "CSPViolationReport")
         private const val EVENT_STREAM = "text/event-stream"
         private const val MAX_FLIGHTS = 512

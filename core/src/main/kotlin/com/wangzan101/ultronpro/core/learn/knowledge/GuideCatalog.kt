@@ -9,7 +9,7 @@ import com.wangzan101.ultronpro.core.learn.skills.SkillStatus
 import com.wangzan101.ultronpro.core.learn.teach.TeachSkill
 import com.wangzan101.ultronpro.core.model.takeWhole
 
-/** The embedded App knowledge (kind `app`), site knowledge (`site`), skills (`skill`), user's personal skills (`personal`), or plugin skills (`plugin`); [files] is a readable document (main file, the rest of which is attached). */
+/** Built-in app knowledge (kind `app`), site knowledge ([`site`), skills ([`skill`), user's personal skills (`personal`), or plugin skills (`plugin`); [files] is a readable file (the main file comes first, the rest are attachments). */
 data class GuideInfo(
     val kind: String,
     val name: String,
@@ -18,16 +18,16 @@ data class GuideInfo(
     val aliases: List<String>,
     val terms: List<String>,
     val files: List<String>,
-    /** Associated App/site name. */
+    /** The associated app/site name. */
     val apps: List<String> = emptyList(),
     val sites: List<String> = emptyList(),
-    /** Whether to enter the opening index: The original text marked that imported skills that can only be called manually will not be entered (it can also be found by skill_search and read by name). */
+    /** Entry or not: Opening index: The original text marked import skills that can only be called manually (you can also skill_search find and call them aloud). */
     val indexed: Boolean = true,
-    /** Imported from elsewhere (ranked last when the opening index exceeds the budget). */
+    /** Imported from elsewhere (last when the start index exceeds budget). */
     val imported: Boolean = false,
 )
 
-/** A skill states the App (package name) and website (domain name) to be used; both blank means not written. */
+/** A skill sheet specifying the app (package name) and website (domain name) to be used; All empty means no writing is done. */
 data class SkillPlaces(val packages: Set<String> = emptySet(), val domains: Set<String> = emptySet()) {
     val declared: Boolean get() = packages.isNotEmpty() || domains.isNotEmpty()
 }
@@ -41,38 +41,38 @@ sealed interface GuideView {
 }
 
 private const val SKILL_FILE = "SKILL.md"
-/** Documentation may mention tools not natively available; a reminder at the boundary between injection and knowledge_read / skill_read. */
+/** The documentation may mention tools not available on the local machine; Reminders at the boundary between injection and knowledge_read/skill_read. */
 const val UNAVAILABLE_TOOLS_NOTE = "(Note: scripts mentioned in the text and tools this phone does not have are not available; use only the tools in your tool list.)"
-/** Note when the device supports sandbox: skill scripts can be run according to the list. */
+/** Note when devices support sandboxes: skill scripts can be run according to the list. */
 const val SANDBOX_TOOLS_NOTE = "(Note: scripts marked runnable can be run with run_bundled_script; other scripts and tools this phone does not have are not available.)"
 
-/** Notes when injecting reference materials, knowledge_read / skill_read, depending on whether the sandbox tool provides them. */
+/** Inject references, notes when knowledge_read / skill_read, depending on whether sandbox tools are available. */
 fun toolsNote(sandboxAvailable: Boolean): String = if (sandboxAvailable) SANDBOX_TOOLS_NOTE else UNAVAILABLE_TOOLS_NOTE
 const val VIEW_LIMIT = 12_000
 const val FIND_LIMIT = 10
-/** When the task starts, the score threshold for the App/Site Knowledge Index is given based on the task text: the name/display name/alias is at least partially matched. */
+/** At the start of the task, assign the app/site knowledge index score threshold based on the task text: name/display name/alias at least partially matched. */
 const val RECOMMEND_MIN_SCORE = 60
 const val PERSONAL_KIND = "personal"
-/** App and website knowledge (controlled by knowledge_search / knowledge_read); skills are another group (built-in skills and personal skills). */
+/** App and website knowledge (knowledge_search / knowledge_read management); Skills are a separate set (built-in skills versus personal skills). */
 val KNOWLEDGE_KINDS = setOf(KnowledgeIndex.APP, KnowledgeIndex.SITE)
 val SKILL_KINDS = setOf(KnowledgeIndex.SKILL, PERSONAL_KIND, PLUGIN_KIND)
 
 /**
- * Read-only directory: search and read text by name/alias/description. The built-in part comes from the [KnowledgeIndex.RESOURCE] generated at build time and the respective directory,
- * Merges the user ' s personal skills (kind = `personal`, in use; the same name is fully enclosed).
+ * Read-only table of contents: Find and read text by name/alias/description. The built-in part comes from the [KnowledgeIndex.RESOURCE] generated at build time and their respective directories,
+ * Then merge the user's personal skills (kind = `personal`, only those currently in use count; Built-in overall coverage with the same name).
  */
 class GuideCatalog private constructor(
     private val loader: ClassLoader,
     internal val rows: List<IndexEntry>,
     private val personal: PersonalSkills? = null,
-    /** Rewritten when the personal skill text is loaded (the tool name before the renaming is replaced by the current one); the default is as is. */
+    /** Rewrite the main text of your personal skill (change the tool name before the change to the current one); Default as is. */
     private val rewrite: (String) -> String = { it },
-    /** Read-only skills for enabled plug-ins; the name has the plug-in namespace and will not overwrite built-in/personal skills. */
+    /** Read-only skills enabled for plugins; The name includes the plugin namespace and does not override built-in/personal skills. */
     private val plugins: PluginSkills? = null,
 ) {
     private val bundledItems: List<GuideInfo> = rows.map(::info)
 
-    /** Personal and plug-in skills are read every time: accepting, deactivating, starting and stopping plug-ins can happen at any time. Plugins do not override built-in/personal skills. */
+    /** Personal and plugin skills can be read-for-all at any time: require, disable, or activate or stop plugins at any time. Plugins do not override built-in/personal skills. */
     val items: List<GuideInfo>
         get() {
             val mine = personalEntries().map { it.info }
@@ -85,7 +85,7 @@ class GuideCatalog private constructor(
     private fun pluginEntries(): List<GuideInfo> = plugins?.entries().orEmpty()
 
     /**
-     * [route] is for `android`: there is knowledge of the App named [name]; for `browser`: there is knowledge of the site named [name], or the App named [name] is associated with the site.
+     * [route] is `android`: has an App knowledge named [name]; For [`browser`: There is site knowledge named [name], or an app named [name] associated with a site.
      */
     fun hasRoute(name: String, route: String): Boolean = when (route) {
         "android" -> bundledItems.any { it.kind == KnowledgeIndex.APP && it.name == name }
@@ -94,8 +94,8 @@ class GuideCatalog private constructor(
     }
 
     /**
-     * Scoring: The name/display name/alias is the same as the whole word > contains (or appears entirely in the query word) > search term > description; each blank-separated word is scored separately,
-     * Return only if at least one word hits and the total score is not lower than [minScore]. [among] Only check these types when given (see [KNOWLEDGE_KINDS], [SKILL_KINDS]).
+     * Rating: Name/display name/alias Full word identical > Contains (or appears entirely in the query term) > Search term > Description; Each word separated by space is scored separately,
+     * At least one word is correct, and the total score is not less than [minScore] before it is returned. [among] When given, only these few types are checked (see [[KNOWLEDGE_KINDS], [[SKILL_KINDS]).
      */
     fun find(query: String, kind: String? = null, limit: Int = FIND_LIMIT, minScore: Int = 0, among: Set<String>? = null): List<GuideInfo> {
         val tokens = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -113,9 +113,9 @@ class GuideCatalog private constructor(
         return tokens.map { t ->
             when {
                 names.any { it == t } -> 100
-                // A single ASCII character substring hits almost all English names and descriptions, only the exact same count
+                // A single ASCII character as a substring will hit almost all English names and descriptions; only exactly equal characters count
                 t.length == 1 && t[0].code < 128 -> 0
-                // Chinese targets usually do not have spaces, and the entire sentence is one word: if the name appears in the sentence, it is also considered a partial match.
+                // Chinese targets usually have no spaces; the whole sentence is a word: if the name appears in the sentence, it counts as a partial match
                 names.any { it.contains(t) || (it.length >= 2 && t.contains(it)) } -> 60
                 terms.any { it == t } -> 50
                 terms.any { it.contains(t) } -> 40
@@ -125,8 +125,8 @@ class GuideCatalog private constructor(
         }.sum()
     }
 
-    /** [name] Writable `app:meituan` / `site:jd.com` / `skill:documents` / `personal:xxx` / `plugin:<Plugin id>/<Skills>`,You can write only names.(You're wrong when you rename.)。 */
-    /** [note] is a note placed before the text (see [toolsNote]). [among] When given, only read these types. When the names are from another group, please indicate which tool should be used to read them. */
+    /** [name] can be written as 'app:meituan' / ['site:jd.com' / 'skill:documents' / 'personal:xxx' / 'plugin:<plugin id>/<Skills>'], or only the name can be written (duplicate name is ambiguous in the Shibao ). */
+    /** [note] is a note placed before the main text (see [toolsNote]). [among] When given, only these are read; when the name is from another group, specify which tool to use to pronounce. */
     fun view(name: String, file: String? = null, note: String = UNAVAILABLE_TOOLS_NOTE, among: Set<String>? = null): GuideView {
         val n = name.trim()
         val prefixed = n.substringBefore(':', "").takeIf { it in KnowledgeIndex.KINDS || it == PERSONAL_KIND || it == PLUGIN_KIND }
@@ -157,7 +157,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, path, note + "\n" + (if (cut) text.takeWhole(VIEW_LIMIT) + "\n…(truncated; use file_path to view the other files)" else text), cut, text.length)
     }
 
-    // Bad personal skills are clearly misreported and not back to the same name built-in skills
+    // Broken personal skills clearly report errors and do not revert to built-in skills with the same name
     private fun viewPersonal(info: GuideInfo, path: String, note: String): GuideView {
         if (path !in info.files) return GuideView.Failed("file_not_found",
             if (info.files.size == 1) "Personal skill ${info.name} has only $SKILL_FILE." else "No file '$path' in personal:${info.name}. Available: ${info.files.joinToString()}.")
@@ -181,7 +181,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, SKILL_FILE, if (cut) text.takeWhole(VIEW_LIMIT) + "\n…(truncated)" else text, cut, text.length)
     }
 
-    // Plugin skills are third-party content: source identified, text treated as untrustworthy
+    // Plugin skills are third-party content: indicate the source, and the main text is treated as untrustworthy
     private fun viewPlugin(info: GuideInfo, path: String, note: String): GuideView {
         if (path !in info.files) {
             return GuideView.Failed("file_not_found", "No file '$path' in plugin skill ${info.name}. Available: ${info.files.joinToString()}.")
@@ -194,7 +194,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, path, if (cut) text.takeWhole(VIEW_LIMIT) + "\n…(truncated)" else text, cut, text.length)
     }
 
-    /** The main text of the main file (APP.md / SITE.md / SKILL.md), with the header removed. Broken personal skills are null. */
+    /** The main file (APP.md / SITE.md / SKILL.md) body and remove the header. Broken personal skill is null. */
     fun fullText(info: GuideInfo): String? {
         if (info.kind == PERSONAL_KIND) return personalEntries().find { it.info.name == info.name }?.body
         if (info.kind == PLUGIN_KIND) return plugins?.read(info, info.files.first())
@@ -204,7 +204,7 @@ class GuideCatalog private constructor(
     private fun read(info: GuideInfo, file: String): String? =
         resource("${KnowledgeIndex.dirOf(info.kind)}/${info.name}/$file")?.let { FrontMatter.parse(it.toString(Charsets.UTF_8)).second }
 
-    /** The directory in the sandbox (under `/opt/ultronpro/skills`) is also the source parameter of run_bundled_script, such as `skills/documents`, `skills/research`. Plug-in skills do not use this entrance. */
+    /** The directory in the sandbox (under `/opt/ultronpro/skills`) is also the source parameter of the run_bundled_script, such as [`skills/documents`, [`skills/research`. Don't use this entry point for plugin skills. */
     fun scriptSource(info: GuideInfo): String = when {
         info.kind == PLUGIN_KIND -> ""
         info.kind == PERSONAL_KIND -> if (info.imported && personal?.get(info.name)?.standardImport == true) ImportedSkillNote.scriptSource(info.name) else ""
@@ -212,8 +212,8 @@ class GuideCatalog private constructor(
     }
 
     /**
-     * Scripts to be synchronized into the sandbox: each entry with `scripts/manifest.json`, the manifest itself plus the files listed in the manifest.
-     * Keys are relative paths under `/opt/ultronpro/skills`.
+     * Scripts to synchronize into the sandbox: each entry with `scripts/manifest.json`, the list itself plus the files listed in the list.
+     * The key is the relative path beneath `/opt/ultronpro/skills`.
      */
     fun scriptFiles(): Map<String, ByteArray> {
         val out = sortedMapOf<String, ByteArray>()
@@ -227,7 +227,7 @@ class GuideCatalog private constructor(
         return out
     }
 
-    /** List marked as runable(And it's a kind of script that can run.)Scripts,`Contents/Documentation`,Like `skills/documents/scripts/extract_pdf.py`。 */
+    /** Scripts marked in the manifest as runnable (and runnable script types), such as 'directory/file', such as 'skills/documents/scripts/extract_pdf.py'. */
     fun runnableScripts(): Set<String> {
         val out = sortedSetOf<String>()
         for (info in bundledItems) {
@@ -239,12 +239,12 @@ class GuideCatalog private constructor(
         return out
     }
 
-    /** Whether the site command is declared in the built-in site knowledge (if not, the tool for running the site command will not be provided). */
+    /** Whether there are declaring site commands in the built-in site knowledge (if not, no tools are provided to run site commands). */
     fun hasSiteCommands(): Boolean = rows.any { it.kind == KnowledgeIndex.SITE && it.commands.isNotEmpty() }
 
     /**
-     * Host [host] is the site command declared by the site it belongs to, with script text; if not, it is empty. The site and the site knowledge injected are identified according to the same rules ([SiteMatch], the most specific domain name takes precedence),
-     * If there is no command for the recognized site, it will not exist, and it will not be redirected to other sites.
+     * Site command declared by the host [host] site, with script body; Nothing is empty. When injecting site knowledge, follow the same rules ([SiteMatch], with the most specific domain name taking priority).
+     * If a recognized site has no command, it means it doesn't exist and will not be reverted to another site.
      */
     fun siteCommands(host: String): List<SiteCommand> {
         val site = SiteMatch.best(host, rows.filter { it.kind == KnowledgeIndex.SITE }) { it.domains }.firstOrNull()
@@ -255,15 +255,15 @@ class GuideCatalog private constructor(
         }
     }
 
-    /** The pace written by the site knowledge of the host [host] (the rules for identifying the site are the same as [siteCommands]); if not, it is null. */
+    /** The pace written by the host [host] site knowledge (the rules for recognizing the site are the same as [siteCommands]); Not null. */
     fun sitePace(host: String): String? =
         SiteMatch.best(host, rows.filter { it.kind == KnowledgeIndex.SITE }) { it.domains }.firstOrNull()?.pace
 
     /**
-     * For the App and website specified in the header of Personal Skill [name], replace it with the package name and domain name. Each item is identified by the name and alias of the App/Website knowledge (case not counting),
-     * The recognized ones are replaced by the package name and domain name of the knowledge registration, and are counted along with the mutual registration relationship between the App and the website knowledge (writing the website and actually doing it in its App are also counted);
-     * For those that are unrecognizable, those that look like package names and domain names (with dots and no spaces) should be left as they are (self-taught skills to write package names), and others (display names, incorrectly written ones) will not be written.
-     * It's not like one can't match it. Without it, it's not a test.
+     * Personal skills [name] Replace the app and website with the package name and domain name in the header. Each item is identified by the app/website knowledge name and alias (case-incorporate),
+     * For recognized ones, use the package name and domain name of the knowledge register, and calculate along the association between the app and website knowledge (even if you write a website or actually do it in its app);
+     * If you can't recognize it, leave the package name or domain name (with dots and no spaces) as is (self-taught skills write the package name), other ones (display names or misspelled) don't count as writing.
+     * Otherwise, if one thing doesn't match, the skill will never be recognized and you have to follow it. No personal skill (or it is not used or trialed) is null.
      */
     fun skillPlaces(name: String): SkillPlaces? {
         val skill = personal?.get(name)?.takeIf { it.status == SkillStatus.active || it.status == SkillStatus.trial } ?: return null
@@ -277,7 +277,7 @@ class GuideCatalog private constructor(
         val entries = many("apps") + many("sites") + many("domains")
         val apps = entries.flatMap { known(KnowledgeIndex.APP, it) }.toMutableSet()
         val sites = entries.flatMap { known(KnowledgeIndex.SITE, it) }.toMutableSet()
-        // App and website knowledge register each other: Station B App writes sites: [bilibili.com], and the site writes apps: [bilibili]
+        // Apps and website knowledge register each other: Bilibili app writes sites: [bilibili.com], site writes apps: [bilibili]
         apps += sites.flatMap { s -> s.apps.flatMap { known(KnowledgeIndex.APP, it) } }
         sites += apps.flatMap { a -> a.sites.flatMap { known(KnowledgeIndex.SITE, it) } }
         val unresolved = entries.filter { e -> known(KnowledgeIndex.APP, e).isEmpty() && known(KnowledgeIndex.SITE, e).isEmpty() }.mapNotNull(::raw)
@@ -287,17 +287,17 @@ class GuideCatalog private constructor(
         )
     }
 
-    /** Package name [packageName] is written in pace by the App it belongs to (the package name is in its packages); if not, it is null. */
+    /** Package name [packageName] is the pace written by the app's knowledge (the package name is in its packages); Not null. */
     fun appPace(packageName: String): String? =
         rows.firstOrNull { it.kind == KnowledgeIndex.APP && packageName in it.packages }?.pace
 
-    /** The package name of the app that limits the browsing speed (pace: careful) is marked in the built-in app knowledge (the initial content of the operation pace list by application in the settings). */
+    /** The built-in app knowledge is labeled with the package name of the app that limits browsing speed (pace: careful) (the initial content of the app operation rhythm list in settings). */
     fun carefulApps(): List<String> =
         rows.filter { it.kind == KnowledgeIndex.APP && it.pace == "careful" }.flatMap { it.packages }.sorted()
 
     private fun resource(rel: String): ByteArray? = loader.getResourceAsStream(rel)?.use { it.readBytes() }
 
-    /** [body] is null: SKILL.md The header is missing, the name does not match, or the body is empty. */
+    /** [body] is null:SKILL.md header missing, name mismatched, or body text is empty. */
     private class PersonalEntry(val info: GuideInfo, val body: String?)
 
     private fun personalEntries(): List<PersonalEntry> =
@@ -305,7 +305,7 @@ class GuideCatalog private constructor(
             val trialNote = if (s.status == SkillStatus.trial) "[Unverified personal skill draft: use it only as a trial; the result must be checked.]\n" else ""
             val trialTag = if (s.status == SkillStatus.trial) "[unverified: check the result when trying it] " else ""
             if (s.standardImport) {
-                // Other standard format: original text unchanged, name is the one stored and missing description is the same set of rules (see SkillMeta)
+                // Other standard formats: original text unchanged, names based on the stored version, missing descriptions filled in according to the same rules (see SkillMeta)
                 val meta = SkillMeta.of(s.markdown)
                 val text = rewrite(meta.body)
                 return@map PersonalEntry(
@@ -319,7 +319,7 @@ class GuideCatalog private constructor(
                     text.takeIf { it.isNotBlank() || meta.description.isNotBlank() }?.let { trialNote + it },
                 )
             }
-            // The tools that were written before the name was changed to the current. The models read all the names that are available
+            // The tool name written before the change is replaced with the current one, so the model reads only usable names
             val (meta, body) = FrontMatter.parse(s.markdown).let { (m, b) -> m to rewrite(b) }
             fun one(k: String) = meta[k] as? String
             fun many(k: String) = (meta[k] as? List<*>)?.filterIsInstance<String>() ?: listOfNotNull(one(k)?.takeIf { it.isNotEmpty() })
@@ -345,7 +345,7 @@ class GuideCatalog private constructor(
             return GuideCatalog(loader, rows.orEmpty())
         }
 
-        /** Built-in directory + personal skills + plug-in skills; [rewrite] is the rewriting when the personal skill text is loaded (the tool name before the renaming is replaced by the current one). */
+        /** Built-in catalog + personal skills + plugin skills; [rewrite] is a rewrite when loading the main text of a personal skill (the tool name before the change is changed to the current one). */
         fun withPersonal(
             bundled: GuideCatalog,
             personal: PersonalSkills,
@@ -354,7 +354,7 @@ class GuideCatalog private constructor(
         ): GuideCatalog =
             GuideCatalog(bundled.loader, bundled.rows, personal, rewrite, plugins)
 
-        /** Only built-in directory + plug-in skills (testing or scenarios without personal skills). */
+        /** Only built-in catalog + plugin skills (test or scenarios without personal skills). */
         fun withPlugins(bundled: GuideCatalog, plugins: PluginSkills): GuideCatalog =
             GuideCatalog(bundled.loader, bundled.rows, null, { it }, plugins)
 

@@ -7,7 +7,7 @@ import com.wangzan101.ultronpro.core.run.ChannelPeer
 import com.wangzan101.ultronpro.core.run.Delivery
 import com.wangzan101.ultronpro.core.run.SendOutcome
 
-/** Task cards and notifications on mobile phones: The task service still draws the existing interface, and this adapter takes over the delivery of the ledger. */
+/** Task cards and notifications on mobile phones: The task service still draws the existing interface, and this adapter takes over the delivery ledger. */
 class LocalChannel(private val deliverLocal: suspend (ChannelPeer, Delivery) -> SendOutcome) : Channel {
     override val id = ID
     override val confirms = true

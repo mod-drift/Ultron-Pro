@@ -1,21 +1,21 @@
 package com.wangzan101.ultronpro.settings.ui
 
 /**
- * Set the positioning identifier of the internal entries in the page: search index ([SettingsSearchIndex])
- * Share the constants here with the positioning highlighting of each setting subpage to avoid handwritten string misspellings.
+ * Set the positioning identifier for entries inside the page: Search Index ([SettingsSearchIndex])
+ * Sharing the constants here with the positioning highlighting of each setting subpage helps avoid handwriting typos in strings.
  */
 object SettingsFocusKey {
-    // Home Page
+    // Home
 
 
-    // Cellular Operations
+    // Mobile phone operation
     const val AUTONOMOUS = "autonomous"
     const val OPERATING_PACE = "operating_pace"
     const val ACCESSIBILITY = "accessibility"
     const val SHIZUKU = "shizuku"
     const val WIRELESS = "wireless_debugging"
     const val SPLASH_SKIP = "splash_skip"
-    // Cell phone operations, twilight, and when the screens are off and locked,
+    // Phone operation › Screen off and lock screen
     const val LOCK_SCREEN_TASKS = "lock_screen_tasks"
     const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
     const val SCREEN_OFF_BATTERY = "screen_off_battery"
@@ -26,14 +26,14 @@ object SettingsFocusKey {
     const val PERM_PHONE = "perm_phone"
     const val PERM_CONTACTS = "perm_contacts"
 
-    // Languages and Appearances
+    // Language and appearance
     const val APPEARANCE = "appearance"
     const val ACCENT_COLOR = "accent_color"
     const val BACKGROUND_SKIN = "background_skin"
     const val CUSTOM_LOGO = "custom_logo"
     const val APP_LANGUAGE = "app_language"
 
-    // Suspended capsules
+    // Suspension capsules
     const val CAPSULE_IDLE_OPACITY = "capsule_idle_opacity"
     const val CAPSULE_CARD_SIZE = "capsule_card_size"
     const val CAPSULE_HIDE_AT_EDGE = "capsule_hide_at_edge"
@@ -41,16 +41,16 @@ object SettingsFocusKey {
     const val CAPSULE_QUICK_SETTINGS = "capsule_quick_settings"
     const val CAPSULE_HOLD_TO_TALK = "capsule_hold_to_talk"
 
-    // Announcements
+    // Notification
 
-    // Recovery and rehabilitation
+    // Restoration and repair
 
-    // File and computational environment
+    // Files and computing environment
     const val SANDBOX_NETWORK = "sandbox_network"
     const val SANDBOX_USAGE = "sandbox_usage"
     const val SANDBOX_RESET = "sandbox_reset"
 
-    /** All in-page positioning marks, for single testing to check that there are no missing marks or misspellings in the index. */
+    /** All page positioning markers are used for single testing to verify that the index is free of missing marks or spelling errors. */
     val ALL: Set<String> = setOf(
         LOCK_SCREEN_TASKS,
         LOCK_SCREEN_CREDENTIAL,

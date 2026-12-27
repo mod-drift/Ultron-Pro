@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.core.learn.knowledge
 
-/** Parse the header of APP.md: `key: value`, `key: [a, b]`, quoted string. Value is String or List<String>. */
+/** Header of parsing APP.md: `key: value`, [`key: [a, b]`], quoted string. The value is String or List<String>. */
 object FrontMatter {
     fun parse(md: String): Pair<Map<String, Any>, String> {
         val text = md.removePrefix("﻿").replace("\r\n", "\n")
@@ -22,7 +22,7 @@ object FrontMatter {
         return map to lines.drop(end + 1).joinToString("\n").trim()
     }
 
-    // Comma in quotations are not separated; quotation marks are counted only at the beginning of a single item, and the shadows in the word McDonald's are always characters
+    // Commas inside quotation marks are not separated; Quotation marks only count at the beginning of an item; in words like McDonald's, the apostrophe is still a character
     private fun splitList(s: String): List<String> {
         val out = mutableListOf<String>()
         val cur = StringBuilder()

@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 
-/** Only observe the default network when remote access is enabled, do not create a VPN, bind or change the networks of other modules. */
+/** Only observe the default network while remote access is enabled; do not create a VPN, bind it, or change the network of other modules. */
 internal class RelayNetwork(context: Context, private val changed: () -> Unit) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null

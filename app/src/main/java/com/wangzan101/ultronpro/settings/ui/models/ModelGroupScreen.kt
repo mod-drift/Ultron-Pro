@@ -76,7 +76,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** The group member list must be reconstructed along with the editing page: each item is pressed into one line and restored during recovery. */
+/** The group member list must be rebuilt along with the editing page through the process: each item is pressed into a single line, and restored upon restore. */
 private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     save = { members ->
         members.map { m ->
@@ -101,7 +101,7 @@ private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     },
 )
 
-/** Model group list: name, number of members, and what they are used for. Click a line to edit. */
+/** Model group list: name, number of members, and what they are used for. Click Edit on a single line. */
 @Composable
 fun ModelGroupsScreen(
     ui: ModelSetupUi, onBack: () -> Unit, onNew: () -> Unit, onEdit: (String) -> Unit,
@@ -149,8 +149,8 @@ fun ModelGroupsScreen(
 }
 
 /**
- * Group editing page. [groupId] is null to create a new one. When the save fails (the member configuration is gone, the main model group does not meet the full support tool), a description will be left on the page;
- * Delete is another confirmation button, and returns to the list after deletion.
+ * Group edit page. [groupId] is null, which means new. If saving fails (member configuration is missing, or the main model group does not meet the full support tool), leave it on the page for explanation;
+ * Delete is another confirmation button; after deletion, you return to the list.
  */
 @Composable
 fun ModelGroupEditorScreen(
@@ -178,13 +178,13 @@ fun ModelGroupEditorScreen(
         strategy = GroupStrategy.of(strategy),
         members = members.mapIndexed { i, m -> m.copy(priority = i) },
         sticky = sticky,
-        // The edit page does not have any controls for both; save the saved value without resetting it silently
+        // The editing page does not yet have controls for these two items; Keep the saved values when saving and do not silently reset them
         raceReadOnly = existing?.raceReadOnly ?: false,
         limits = existing?.limits ?: GroupLimits(),
     )
     val validMain = ui.usable(group, ModelRole.Main)
     val validVision = ui.usable(group, ModelRole.Vision)
-    // Group that has used the master model cannot lose the tool support; see / light group is not subject to this limitation
+    // Groups already used as the master model must not lose tool support; Image/Lightweight group is not subject to this restriction
     val usedForMain = existing != null && ui.roles.resolveGroup(ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)
 
@@ -204,7 +204,7 @@ fun ModelGroupEditorScreen(
         }
         GroupLabel(ModelsCopy.GROUP_STRATEGY)
         GroupCard {
-            // Cost slots have not been edited, v1 has not been shown; the files and core are readable
+            // The cost tiers don't have an editing interface yet; v1 does not show cost-first for now; The files and core are already readable
             GroupStrategy.entries.filter { it != GroupStrategy.CostFirst }.forEachIndexed { i, s ->
                 RadioRow(ModelsCopy.strategyTitle(s), selected = strategy == s.wire, onClick = { strategy = s.wire }, first = i == 0, subtitle = ModelsCopy.strategyNote(s))
             }
@@ -441,7 +441,7 @@ internal fun availableGroupMemberOptions(
 
 private const val ADD_MEMBER_FILTER_FROM = 8
 
-/** Add members: Lists available models that have not yet been added to the group, displayed in blocks by service provider; searchable when more than a certain number. */
+/** Add members: List available models that have not yet joined the group, displayed by service provider in chunks; Searches can be made when the quantity exceeds a certain amount. */
 @Composable
 private fun AddMemberDialog(
     ui: ModelSetupUi, existing: List<GroupMember>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit,
@@ -462,7 +462,7 @@ private fun AddMemberDialog(
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (showFilter) {
-                    // The list is on surface, and needs to be back to fill to see the outline of the search box
+                    // The list is on the surface of UltronProDialog; you need to revert to fill to see the search box outline
                     CompositionLocalProvider(LocalPlainList provides false) {
                         SearchField(
                             filter, { filter = it }, ModelsCopy.FILTER_HINT,

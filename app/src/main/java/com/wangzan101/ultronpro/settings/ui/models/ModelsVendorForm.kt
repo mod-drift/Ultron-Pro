@@ -45,20 +45,20 @@ import com.wangzan101.ultronpro.ui.openInBrowser
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
-/** Fill in several additional actions required on the Key page (separate from [ModelSetupActions]: only used on this page). */
+/** A few additional actions to fill in the Key page (separate from [ModelSetupActions]: only for this page). */
 internal class VendorFormActions(
     val useCustomUrl: () -> Unit,
-    /** Test and save, save and stay on this page to see the results. */
+    /** Test and save, save it and keep it on this page to see the results. */
     val testAndSave: () -> Unit,
-    /** The results are "completed". */
+    /** After reviewing the results, click "Done." */
     val done: () -> Unit,
 )
 
 /**
- * Fill in the Key page, which is used by all the addition service providers
- * The local models are two Ollama and LM Studio, and one each for custom interface and Cloudflare (the capsule will not be displayed when there is only one).
- * The following sentence says what the Key of this address can be used for; a card contains the interface address (select the interface type first when customizing, and fill in the Account ID for Cloudflare) → API Key → Account remarks;
- * Then "test and save." Then you put it on the same page and change it to the results: which models you get, who you get the main model to.
+ * Fill in the Key page, and add service providers on this page. When entering from a directory, [presets] is a set of addresses for that store (preset), plus a "custom address";
+ * The local models are Ollama and LM Studio, with one custom interface and one each for Cloudflare (if only one is available, the capsule will not be displayed).
+ * The following sentence explains what the key of this address can be used for; Each card contains the interface address (select the interface type when customizing, Cloudflare enters the Account ID), API Key→ → account notes;
+ * Then "test and save." After saving, the same page is replaced with results: which models are obtained, and which main model is set.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,7 +67,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
     val c = UltronProTheme.colors
     val f = ui.form
     var confirmUntested by remember { mutableStateOf(false) }
-    // Only service providers with fixed addresses give "Custom address" (transit, agent); local, customised, Cloudflare is already filled in
+    // Only fixed-address service providers provide "custom addresses" (transit, proxy); Local, custom, and Cloudflare are already filled in by themselves
     val customUrlChip = vendor != null && presets.none { AddForm.presetFor(it).let { p -> p.selfHosted || p.urlEditable } }
     if (presets.size > 1 || customUrlChip) FlowRow(
         Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -78,7 +78,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
         }
         if (customUrlChip) SelectChip(stringResource(R.string.vendor_custom_url), f.customUrl, more.useCustomUrl, Modifier.testTag("preset-custom-url"))
     }
-    // What does Key have to do with this address?
+    // What can the Key of this address be used for: the first is the official address of this company, and anything that can be done counts; The package address is at the back, only for chatting
     val hint = when {
         f.customUrl -> stringResource(R.string.vendor_custom_url_hint)
         f.isCustom -> stringResource(R.string.vendor_custom_sub)
@@ -105,7 +105,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
         }
         ApiKeyField(f, actions.setApiKey, topHairline = true, keySite = false)
         if (f.isCustom) {
-            // Not: Name (host name of address) written in the prompts directly for non-filling
+            // Optional: Directly enter the name used when not filled in in the prompt (the hostname of the address)
             InputRow(
                 ModelSetupCopy.NAME, f.name, actions.setName,
                 if (f.urlProblem == null) f.defaultName else ModelSetupCopy.NAME_HINT,
@@ -155,7 +155,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
             ModelSetupCopy.failed(failed.message), Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).testTag("setup-test-failed"),
             style = UltronProType.Caption, color = c.bad,
         )
-        // We'll just have to "no test, save it."
+        // Only when the test fails is the 'No Test, Save Directly'
         UltronProButton(
             ModelSetupCopy.SAVE_UNTESTED, { confirmUntested = true },
             Modifier.fillMaxWidth().padding(top = 8.dp).testTag("setup-save-untested"),
@@ -178,7 +178,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
     )
 }
 
-/** The test progresses step by step: read the model list, and then (when there is no main model) try to see if the tool can be adjusted. */
+/** Wherever the test progresses, step by step: read the model list, then (if there is no main model) test whether the tool can be adjusted again. */
 @Composable
 private fun TestSteps(p: TestProgress?) {
     val c = UltronProTheme.colors
@@ -197,7 +197,7 @@ private fun TestSteps(p: TestProgress?) {
     }
 }
 
-/** After saving: get how many models and who to set as the main model; list the ones that can chat and those for other purposes separately, and reveal a few of each first. */
+/** After saving: how many models are obtained, and who the main model is; Separate those that can chat and those used for other purposes, showing a few first. */
 @Composable
 private fun VendorSaved(ui: ModelSetupUi, saved: SavedProvider, done: () -> Unit) {
     val c = UltronProTheme.colors

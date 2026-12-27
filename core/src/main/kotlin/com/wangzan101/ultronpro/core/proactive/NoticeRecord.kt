@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.core.proactive
 
 /**
- * A native record of a notification. All text comes from the notification app (anyone can send messages to the user) and is only viewed as data:
- * Not parsing links, improper instructions, and not rendering formats. It is cleaned by [NoticeFilter.sanitize] before entering [NoticeInbox].
+ * Local record of a notification. All text comes from the notification app (anyone can send a message to the user), just as data:
+ * Do not parse links, improper instructions, or render formats. Before entering [NoticeInbox], it must be cleaned by [NoticeFilter.sanitize].
  *
- * [key] is the system's message key (which contains a App custom tag, which may contain any character); [postedAtMs] is the time of dispatch that the system records
- * It is not the display time filled in by the App itself. The following items are notification characteristics used for filtering.
+ * [key] is the notification key provided by the system (it contains a custom tag set by the app, which may contain any characters); [postedAtMs] is the time the system records the issuance time,
+ * Display time not entered by the app itself. The following items are the notification features to filter for.
  */
 data class NoticeRecord(
     val key: String,
@@ -14,7 +14,7 @@ data class NoticeRecord(
     val title: String,
     val text: String,
     val messages: List<NoticeMessage> = emptyList(),
-    /** Notification with session style (MessagingStyle). */
+    /** Notification with MessagingStyle. */
     val conversation: Boolean = false,
     val ongoing: Boolean = false,
     val groupSummary: Boolean = false,
@@ -22,29 +22,29 @@ data class NoticeRecord(
     val clearable: Boolean = true,
     val category: String? = null,
     /**
-     * Who says this: "It is only when you notify yourself who wrote "who" in the text and the name of the session is not the same (a person in a group).
-     * Detached from [NoticeShapes] according to the writing method of App; notifications that cannot be detached, private messages, and not chats are all null. Notifications with session style: When there is a session name, the system writes it in the title
-     * The spokesperson (the latest received message), the sender of each message looks at [messages].
+     * Who said this phrase: Only when notifying yourself to write 'who' in the body text, and the name isn't the same as the conversation (someone in the group).
+     * Extracted from [NoticeShapes] according to the app's syntax; Notifications that can't be split, private chat, or non-chat notifications are all null. Conversation-style notifications: When there is a session name, the system will write it in the title
+     * The spokesperson (the latest message received), and the sender of each message is [messages].
      */
     val sender: String? = null,
-    /** Is this a group chat (true) or a private chat with one person (false); if it cannot be seen, it is null if it is not a chat. Also determined by [NoticeShapes]. */
+    /** Is this a group chat (true) or a private chat with a person (false)? If you can't tell and it's not chatting, it's null. Also determined by [NoticeShapes]. */
     val group: Boolean? = null,
     /**
-     * The message is a session name (group name) that is given to the system in the session style. Sometimes, the system writes "session name: spokesperson" for [title], and the speaker is changing every message
-     * Cannot be used to identify conversations. [NoticeShapes] Replace [title] with it; if there is no conversation style or private chat, it will be null.
+     * The session name (group name) assigned by the system in notifications with session style. When it is present, the system writes [title] as "Session Name: Speaker" — each message of the speaker changes,
+     * It can't be used for conversation. [NoticeShapes] Replace it with [title]; If there is no session style and private chat, it is null.
      */
     val conversationTitle: String? = null,
     /**
-     * For a group chat with conversation style, the system does not give a conversation name: At this time, the system writes [title] as the speaker of the latest message, not the name of the conversation.
-     * Each of the groups is a "meeting" and a private conversation with the same name; so this notification does not include the contact (see [ContactPool.apply]).
+     * In a group chat with a session style, the system does not assign a session name: at this point, the system writes [title] as the spokesperson of the latest message, not the conversation name.
+     * If you use it to recognize conversations, everyone in the group becomes a 'conversation,' and it can even be mixed with private chats with the same name; Therefore, such notifications do not record contacts (see [ContactPool.apply]).
      */
     val titleIsSpeaker: Boolean = false,
-    /** The system says the notice is silent and silent (the level of importance is below "default"); it is heard when it is not known. See [LiveUpdates]. */
+    /** The system says this notification is silent and won't pop up (its importance is below "default"); I don't know if Shidang will make a sound. See [LiveUpdates]. */
     val silent: Boolean = false,
 ) {
-    /** The one that shows people and models: who says the tape in the group says the other is the text. */
+    /** The sentence shown to people and models: 'Who said it in the group ('Zhang San: See you tomorrow'), and the rest is the main text. */
     val said: String get() = if (sender.isNullOrBlank()) text else "$sender: $text"
 }
 
-/** A message in conversation style; [sender] may not have it (sent it by yourself or not by the App). */
+/** A message in a session style; [sender] Probably not (either self-issued or not provided by the app). */
 data class NoticeMessage(val sender: String?, val text: String, val atMs: Long)

@@ -4,21 +4,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** What did the user do with this system notification: We saw it from the system ourselves (the reason for the removal of the monitor), not what was written in the notification. */
+/** What did the user do with this system notification: it was something we saw ourselves from the system (the reason for the removal of the monitor), not something written in the notification. */
 enum class LearnOutcome {
-    /** The project is being implemented in the following areas: */
+    /** Still in the notification bar, or cleared by "Clear All" (doesn't explain anything). */
     None,
-    /** Clicked. */
+    /** He clicked on it. */
     Opened,
-    /** Crossed out individually. */
+    /** Individually crossed out. */
     Dismissed,
 }
 
 /**
- *Leave a note to be summarized. [title] and [text] are the cleaned notification text (written by a third party and cannot be trusted). They are cleared after summarizing ([state] is Done).
- * Only leave the topics ([topics]) it is classified to, so that those topics can be counted when clicking/crossing out later.
- * [sig] is the fingerprint of the current text of this key (the first 8 bytes of SHA-256; the text is cleared after the text is summarized, so it can only be compared), the same text of the same key
- * Only remembered once within [LearnTuning.REPEAT_WINDOW_MS].
+ * A notice to be summarized. [title], [[[text] are cleaned notification text (written by a third party, not trusted). After summarizing ([state] is Done), then clear it.
+ * Only leave which topics it is assigned to ([topics]), so that later clicks/cross-outs can also be counted on those topics.
+ * [sig] is the fingerprint of the text at the time of this key (the first 8 bytes of SHA-256; Once the text is summarized, it is cleared; it can only be compared), the same key, the same text
+ * Only once is recorded within [LearnTuning.REPEAT_WINDOW_MS].
  */
 data class LearnEvent(
     val seq: Long,
@@ -31,47 +31,47 @@ data class LearnEvent(
     val state: State = State.Pending,
     val topics: Set<String> = emptySet(),
     val sig: Long = 0,
-    /** Whether this notification comes from a group chat (true) or a private chat (false); it is not visible and is null (see [NoticeRecord.group]). We dismantled it according to the way the notice was written, not what the model said. */
+    /** Is this notification from a group chat (true) or a private message (false)? It is not noticeable as null (see [NoticeRecord.group]). We broke it down according to the notification's wording, not the model's explanation. */
     val group: Boolean? = null,
-    /** The last time this text appeared (reposting it as it is is counted): it is considered new only if it appears long enough (see [LearnTuning.REPEAT_WINDOW_MS]). */
+    /** The most recent time this text appeared (even if reposted as-is): only when it appeared long enough before it is considered new (see [LearnTuning.REPEAT_WINDOW_MS]). */
     val seenAtMs: Long = postedAtMs,
-    /** [title] is the name of the speaker, not the session (see [NoticeRecord.titleIsSpeaker]): do not use it to identify the contact. */
+    /** [title] is the speaker's name, not the conversation's name (see [NoticeRecord.titleIsSpeaker]): do not use it as the contact person. */
     val titleIsSpeaker: Boolean = false,
 ) {
     enum class State { Pending, Sending, Done }
 }
 
 /**
- * The event buffer used for summary: only in memory (it will be gone when the process is gone, it is acceptable: summary is to save statistics), and the inbox is managed separately——
- * After the records in the inbox are clicked or crossed out, the events here are still there. The maximum number is [capacity]. When it is full, the oldest ones that have been summarized will be discarded first, and then the oldest ones that are yet to be summarized (the ones that are being sent will not be discarded).
- * Not thread-safe: all are raised in the ProactiveRuntime serial coroutine; the interface is read-only [state].
+ * Event buffers for induction: only in memory (if the process disappears, it's gone, acceptable: induction is basically about collecting statistics), and inbox each manages their own way—
+ * Even after the records in the inbox are opened or crossed out, the events here still remain. At most [capacity] bars, when full, discard the oldest inductive, then discard the oldest induction (not discarded after sending).
+ * Non-thread-safe: all the proactiveRuntime serial coroutines are upscaled; Interface read-only [state].
  */
 class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
-    /** Number given to the interface: There are a few left in total, and several of them need to be summarized. */
+    /** Number for the interface: a total of several entries remain, some of which are to be summarized. */
     data class Summary(val total: Int = 0, val pending: Int = 0)
 
     private val events = ArrayList<LearnEvent>()
-    /** The key that has just been recognized as status display and the event has been removed (see [forgetKey]): it will not be searched back when it is clicked or crossed out. */
+    /** Keys that have just been identified as status display or have been removed from events (see [forgetKey]): When clicked or crossed out, do not look back. */
     private val withdrawn = HashSet<String>()
     private var seq = 0L
     private val mutable = MutableStateFlow(Summary())
     val state: StateFlow<Summary> = mutable.asStateFlow()
 
     /**
-     * One message has been received in the inbox (cleaned). The same title and text with the same key are only recorded once within [LearnTuning.REPEAT_WINDOW_MS]
-     * (The ones that have been sent for a longer period of time are new ones, such as the same sentence sent again the next day); they are all empty and not remembered. Make a note of returning true.
+     * An inbox received one (already cleaned). The same key and the same title and body text are recorded only once within [LearnTuning.REPEAT_WINDOW_MS].
+     * (The longer interval is a new one, like the same message sent again the next day); All are empty and forgotten. Noted that it returns true.
      *
-     * [newMessages] are the few messages in the message list of this notification that are only seen this time (conversation style notifications; see [NoticeDedup.admit]): if any,
-     * The sentence used to summarize is them (from old to new, leaving the new one if it can’t be put down), not the text of the notice - the text is often empty, or only the last sentence,
-     * If you only read the text, you won’t be able to summarize the first few sentences you saved while locking the screen. The original text of the judgment and notification also depends on the message list.
+     * [newMessages] are the few items in the notification list that I just saw this time (session-style notifications; See [NoticeDedup.admit]): If there is,
+     * The phrase used for summarization is these (from old to new, keeping new when you can't let go), not the body of the notification—the body is often empty or only has the last sentence,
+     * If you only read the main text, the first few sentences saved during the lock screen can't be summarized. The original text of the judgment and notification is also based on the message list.
      */
     fun capture(record: NoticeRecord, newMessages: List<NoticeMessage> = emptyList()): Boolean {
         val title = NoticeFilter.clean(record.title, LearnTuning.TITLE_MAX)
         val text = NoticeFilter.clean(if (newMessages.isEmpty()) record.said else lines(newMessages), LearnTuning.TEXT_MAX)
         if (title.isEmpty() && text.isEmpty()) return false
         val sig = fingerprint(title + "\u0000" + text)
-        // The same text: "It was only reissued as soon as it last appeared (a circular that was not run by a person was reissued by App, not every half day), so just write down "just happened again"
-        // It's the new one when it's quiet enough to show up again
+        // Same text: the last time it appeared is just a resend (a notification that no one manages is repeatedly reposted by the app and can't be counted every half day). Just note "just appeared again";
+        // Only after long silence did it reappear again
         val i = events.indexOfLast { it.key == record.key && it.sig == sig }
         if (i >= 0 && kotlin.math.abs(record.postedAtMs - events[i].seenAtMs) < LearnTuning.REPEAT_WINDOW_MS) {
             events[i] = events[i].copy(seenAtMs = maxOf(events[i].seenAtMs, record.postedAtMs))
@@ -87,7 +87,7 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
         return true
     }
 
-    /** Combine several messages into one sentence (with who said it, from oldest to newest): at most [LearnTuning.NEW_LINES_MAX] messages, with a total of no more than [LearnTuning.TEXT_MAX] words. Leave a new message if it cannot fit. */
+    /** Several messages combined into one sentence (with someone saying it, from old to new): up to [LearnTuning.NEW_LINES_MAX] words, no more than [LearnTuning.TEXT_MAX] in total; if you can't let go, keep the new one. */
     private fun lines(messages: List<NoticeMessage>): String {
         val picked = ArrayList<String>()
         var chars = 0
@@ -104,11 +104,11 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
     }
 
     /**
-     * The system says that this notification has been clicked/crossed out: it will be recorded on the latest event of this key (the user clicked on the current text in the notification bar), and will only be recorded once.
-     * For the item that has been summarized, the topic to which it belongs is returned (added to the topic pool by the caller); otherwise, empty is returned.
+     * The system says this notification has been clicked/crossed out: it is recorded on the latest event (the user clicked the current text in the notification bar), only once.
+     * For the already summarized item, return the topic it is assigned to (the caller adds it to the topic pool); Otherwise, it returns empty.
      */
     fun outcome(key: String, outcome: LearnOutcome): Set<String> {
-        // The situation is a state of affairs: its events have been removed, and finding back only leads to earlier, unrelated notifications on the same key, and then cutting this point off to the subject
+        // What was handled was a status display: its event has been removed. Searching back will only find earlier, unrelated notifications on the same key, and counting this open/cross-off notification as the header of that topic
         if (withdrawn.remove(key)) return emptySet()
         if (outcome == LearnOutcome.None) return emptySet()
         val i = events.indexOfLast { it.key == key }
@@ -120,8 +120,8 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
     }
 
     /**
-     * Which App should be sent now: only look at [eligible] recognized Apps to be summarized; enough [LearnTuning.DUE_COUNT] items have been saved, or the oldest one has been passed
-     * [LearnTuning.DUE_AGE_MS], even if it expires. When several expire, the oldest one is issued first. Null if not expired.
+     * Which app should you post now: only look at the apps you recognize [eligible] and those to summarize; Accumulate enough [LearnTuning.DUE_COUNT] bars, or the oldest one has passed
+     * [LearnTuning.DUE_AGE_MS], even if it expires. When all of them expire, the oldest one is sent first. Null if not expiring.
      */
     fun due(nowMs: Long, eligible: (String) -> Boolean): String? = events
         .filter { it.state == LearnEvent.State.Pending && eligible(it.packageName) }
@@ -133,19 +133,19 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
     val pendingCount: Int get() = events.count { it.state == LearnEvent.State.Pending }
 
     /**
-     * This key is actually a status display that is repeatedly resent (see [LiveUpdates]): it is collected from [sinceMs] and removes the ones that have not yet been sent out.
-     * The earlier batch that is being sent is not moved (the batch that is being sent is canceled first by the caller). Returns true if removed.
-     * Clicking on or crossing out this notification does not count as feedback on a topic (see [outcome]) until a new one is accepted on this button.
+     * This key is actually a repeatedly resent state display (see [LiveUpdates]): it retracts from [sinceMs] and removes the few that have not yet been sent for summarization.
+     * The earlier batch that is currently being sent remains unmoved (the incoming batch cancels it first). Returns true for those removed.
+     * After this notification, it is clicked and crossed out, which does not count as feedback on the topic (see [outcome]), until a new one is accepted on that key.
      */
     fun forgetKey(key: String, sinceMs: Long): Boolean {
         withdrawn += key
-        // Only the re-transmitting: a lot of Apps, all push-offs are shared with a notice key, and the normal notice on the same key earlier cannot be lost
+        // Just remove this batch of reposts received: many apps share a notification button for all push notifications, and the earlier normal notification on the same button cannot be dropped along with it
         val gone = events.removeAll { it.key == key && it.state == LearnEvent.State.Pending && it.postedAtMs >= sinceMs }
         if (gone) publish()
         return gone
     }
 
-    /** Open a batch: The oldest of this App has the most [LearnTuning.BATCH_MAX] items to be summarized, and is marked as in progress. */
+    /** Open a batch: The oldest items in this app have the most [LearnTuning.BATCH_MAX] entries, marked as in progress. */
     fun begin(packageName: String): List<LearnEvent> {
         check(events.none { it.state == LearnEvent.State.Sending }) { "a batch is already in flight" }
         val picked = events.filter { it.state == LearnEvent.State.Pending && it.packageName == packageName }
@@ -157,17 +157,17 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
         return sending()
     }
 
-    /** The current batch as it is sent (clicking on/crossing out may have arrived after it was sent out), in the order when it was sent out. */
+    /** The current appearance of the batch (clicking/crossing it off may have arrived after it was sent), in the order it was sent. */
     fun sending(): List<LearnEvent> = events.filter { it.state == LearnEvent.State.Sending }
         .sortedWith(compareBy({ it.postedAtMs }, { it.seq }))
 
-    /** This batch was not shipped (the lock screen was cancelled, the budget was used up, the switch was changed): it is still to be summarized. */
+    /** This batch didn't work out (lock screen canceled, budget ran out, switches changed): as usual, just to summarize. */
     fun abort() {
         events.replaceAll { if (it.state == LearnEvent.State.Sending) it.copy(state = LearnEvent.State.Pending) else it }
         publish()
     }
 
-    /** This batch failed (timeout, model error, reply cannot be read): discard, do not try again. Returned and lost a few. */
+    /** This batch failed (timeout, model error, unreadable reply): discarded, no retry. Returned several lost lines. */
     fun fail(): Int {
         val before = events.size
         events.removeAll { it.state == LearnEvent.State.Sending }
@@ -175,7 +175,7 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
         return before - events.size
     }
 
-    /** This batch is summarized: write down the topics that each item belongs to according to seq, and clear the text. */
+    /** This batch is summarized: jot down each topic by seq, clear the text. */
     fun finish(topicsBySeq: Map<Long, Set<String>>) {
         events.replaceAll {
             if (it.state != LearnEvent.State.Sending) it
@@ -184,18 +184,18 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
         publish()
     }
 
-    /** The topic [from] is merged into [into] by the user: the one pointed to in the event is changed to the one it refers to (the click/crossout that arrived later is counted as that one). */
+    /** Topic [from] was merged by the user into [[into]: the event points to which one it refers to (later when clicked/crossed out counts to that one). */
     fun remapTopic(from: String, into: String) {
         events.replaceAll { if (from in it.topics) it.copy(topics = it.topics - from + into) else it }
     }
 
-    /** The topic has been deleted: it is no longer pointed to in the event. */
+    /** The topic was deleted: the event no longer points to it. */
     fun forgetTopics(ids: Set<String>) {
         if (ids.isEmpty()) return
         events.replaceAll { if (it.topics.any(ids::contains)) it.copy(topics = it.topics - ids) else it }
     }
 
-    /** Events from apps that are no longer being collected (unchecked and not summarized from it) are removed together; the batch that is being sent is not moved (cancelled by the caller first). */
+    /** Remove events from apps you no longer accept (unchecked, do not summarize from it); The batch that was sent remains unchanged (canceled by the caller first). */
     fun purge(keep: (String) -> Boolean) {
         if (events.removeAll { it.state != LearnEvent.State.Sending && !keep(it.packageName) }) publish()
     }
@@ -219,10 +219,10 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
     }
 
     private companion object {
-        /** Separation between two messages when merging into one sentence (cleaning will merge line breaks into spaces, so no line breaks are needed). */
+        /** When merging into one sentence, the separation between two messages (cleaning will merge line breaks into spaces, so no line breaks are needed). */
         const val LINE_BREAK = " / "
 
-        /** Text fingerprint: SHA-256 ex-8 bytes (in 32 bits, two different sentences, "Aa" and "BB" will be hit). Only used in memory. */
+        /** Text fingerprint: the first 8 bytes of SHA-256 (with 32-bit hashCode, two different sentences like "Aa" and "BB" collide). Only used in memory. */
         fun fingerprint(s: String): Long {
             val d = java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8))
             var out = 0L

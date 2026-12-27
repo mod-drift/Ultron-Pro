@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * An item in the conversation flow on the call page: a sentence (you/ULTRON-PRO, the half-sentence is partial), or a service step card.
- * The page is only in this channel; the entire conversation is on the chat page, and the previous calls are in the "call logs".
+ * The call page only displays the content of this call; the entire conversation is on the chat page, and previous calls are in the "Call History".
  */
 sealed interface VoiceCallFeedItem {
     val id: Long
@@ -35,11 +35,11 @@ sealed interface VoiceCallFeedItem {
 }
 
 /**
- * Conversation flow on the call page: line up the transcription of the conversation (including the half-sentence) with the tasks assigned by the front desk, and draw bubbles directly on the page.
- * Show, do not write, store (writing back and chat is about [VoiceCallTranscript]). The callbacks may come from different threads, locking in.
+ * Conversation flow on the call page: line up the transcript of the conversation (including the half-sentence) with the tasks assigned by the front desk, and draw bubbles directly on the page.
+ * Just display, don't write to store (writing back to chat is [VoiceCallTranscript]'s job). Each callback may come from different threads and is locked internally.
  *
  * - What you said: replace the partial paragraph with the same one, and final is settled.
- * - ULTRON-PRO says: The draft replaces the same one paragraph by paragraph, and the final (or non-final when interrupted) is settled.
+ * - ULTRON-PRO says: The draft replaces the same paragraph paragraph by paragraph, and the final (or non-final when interrupted) is settled.
  * - Service: One card for each task sent by the front desk, see [onTasks].
  */
 class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
@@ -48,9 +48,9 @@ class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
 
     private val lock = Any()
     private var nextId = 0L
-    /** The task number that has been completed when the task board is received for the first time (sent before, not on the card); it is null if it has not been received yet. */
+    /** The task number that has been completed when the task board is received for the first time (sent before, not on the card); if it has not been received yet, it is null. */
     private var ignored: Set<String>? = null
-    // There are only 3 recent records. When the collector merges and loses intermediate snapshots, the intermediate steps will be rolled over; the full steps that come with the snapshot are the complete accounts.
+    // There are only 3 recent entries. When the collector merges and loses intermediate snapshots, the intermediate steps will be rolled over; the full steps that come with the snapshot are the complete accounts.
     private fun steps(view: DeskTaskView) =
         (view.steps.map { it.text } + listOfNotNull(view.line)).distinct()
 
@@ -58,18 +58,18 @@ class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
 
     fun onAssistantDraft(text: String) = said(VoiceCallFeedItem.Speaker.UltronPro, text, partial = true)
 
-    /** The assistant’s words are settled; what was interrupted is also settled, and whatever is said is settled. */
+    /** The assistant's words are settled; what was interrupted is also settled, and whatever is said is settled. */
     fun onAssistant(text: String) = said(VoiceCallFeedItem.Speaker.UltronPro, text, partial = false)
 
     /**
-     * The task board for this dialogue at the front desk: one card for each task (according to task number), which will be queued to the end of the dialogue flow when it appears for the first time.
-     * After that, every time a new sentence appears, add one step and the stage will change accordingly. When I first received it, it was an old task that had been completed and was not on the card.
+     * The task board for this conversation at the front desk: one card for each task (according to task number), which is queued to the end of the conversation flow when it appears for the first time.
+     * After that, every time there is a new progress, add one step and the stage will change accordingly. When I first received it, it was an old task that had been completed and was not on the card.
      */
     fun onTasks(views: List<DeskTaskView>) {
         synchronized(lock) {
             val baseline = ignored ?: views.filter { it.state in ENDED }.map { it.taskId }.toSet().also { ignored = it }
             var current = _items.value
-            // The card is the same as the card; the one that has been closed is earlier, not more
+            // The ones that have been carded on this channel will still change accordingly; the ones that have not been carded and have been closed are earlier and have not been carded.
             for (view in views.filter { it.taskId !in baseline || hasCard(current, it.taskId) }) current = withTask(current, view)
             if (current !== _items.value) publish(current)
         }
@@ -105,7 +105,7 @@ class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
         }
     }
 
-    /** When there are more than [maxItems] items, only the latest ones will be kept (the entire paragraph is in the chat page). */
+    /** If there are more than [maxItems] entries, only the latest ones will be kept (the entire paragraph will be in the chat page). */
     private fun publish(items: List<VoiceCallFeedItem>) {
         _items.value = if (items.size > maxItems) items.takeLast(maxItems) else items
     }

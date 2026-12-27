@@ -23,7 +23,7 @@ internal fun callCompletedTitle(context: Context, number: String?, direction: Ca
     return "${context.getString(titleRes)} · $caller"
 }
 
-/** Short text of call summary: use the same text for notification and push to the phone owner channel. */
+/** A short text summarizing the call: use the same text for notification and push to the phone owner channel. */
 internal fun callSummaryText(context: Context, value: CallSummary): String? = buildList {
     value.purpose?.takeIf(String::isNotBlank)?.let { add("${context.getString(R.string.calls_summary_purpose)}: $it") }
     value.highlights.take(3).forEach { add("• $it") }
@@ -54,8 +54,8 @@ internal class CallNotifications(private val context: Context) {
     }.getOrDefault(false)
 
     /**
-     * Ask the owner for the channel on the phone: The other party is waiting on the phone and wants to pop up (high importance).
-     * When the user closes this channel or the entire notification, false is returned. The caller changes it to only write to the session and reminds to open it in the session.
+     * Ask the owner for the channel on the phone: the other party is waiting on the other side of the phone and wants to pop up (high importance).
+     * When the user closes the channel or the entire notification, false is returned. The caller changes it to only write to the session and reminds to open it in the session.
      */
     fun ownerAskReady(): Boolean = runCatching {
         val notificationManager = manager ?: return false
@@ -152,11 +152,11 @@ internal class CallNotifications(private val context: Context) {
         }
     }
 
-    /** After the first AI call, ask "Is the two voices sound normal?" The two buttons go back to [CallNotificationAction]; click on the phone log. */
+    /** After the first AI call is over, ask "Are the voices on both sides normal?". The two buttons return to [CallNotificationAction]; click to view the record of this call. */
     fun audioCheck(callId: String) {
         runCatching {
             val notificationManager = manager ?: return@runCatching
-            ready() // The channel that ends the call; the channel is here
+            ready() // Use the channel for call end notification; create the channel here by the way
             fun answer(ok: Boolean): Notification.Action {
                 val intent = Intent(context, CallNotificationAction::class.java).setAction(ACTION_AUDIO_CHECK)
                     .setData(Uri.fromParts(AUDIO_CHECK_SCHEME, if (ok) AUDIO_OK else AUDIO_BAD, null))
@@ -182,7 +182,7 @@ internal class CallNotifications(private val context: Context) {
         }
     }
 
-    /** The answer was "normal" and "normal" was replaced by "unusual" and automatically answered, and later disappeared. */
+    /** I have answered: "Normal" to put away the notification; "Abnormal" is replaced with a sentence and the automatic answer is turned off, and it disappears after a while. */
     fun audioCheckAnswered(turnedOff: Boolean) {
         runCatching {
             val notificationManager = manager ?: return@runCatching

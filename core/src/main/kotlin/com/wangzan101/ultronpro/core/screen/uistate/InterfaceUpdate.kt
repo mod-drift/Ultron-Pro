@@ -7,17 +7,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** If the ratio of the difference text exceeds the full amount, the full amount will be sent: the difference will not save much, and it will be more difficult to read. */
+/** If the difference exceeds the total amount, then the full amount is issued: the difference doesn't save much, and it's even harder to read. */
 private const val MAX_DIFF_RATIO = 0.5
 private const val DEFAULT_MAX_ELEMENTS = 200
 
 /**
- * The difference between the two screens (aligned by stable number), given to the `screen` field of the write operation result:
- * `{"snapshotId","base","currentApp","full":false,"added":[Elements],"removed":[{ref,name,role}],"changed":[Elements+"was"],"unchanged":N}`。
- * If there is no base, [baseVisible] is false (the model can no longer see the screen reading that the difference depends on), the front-end App has changed, or the difference text exceeds half of the full amount, the full amount is sent:
+ * The difference between the two screens (aligned by stable numbering), write the `screen` field for the operation result:
+ * '{"snapshotId","base","currentApp","full":false,"added":[element],"removed":[{ref,name,role}],"changed":[element+"was"],"unchanged":N}'.
+ * If there is no base, [baseVisible] is false (the model no longer sees the screen reading that the difference depends on), the frontend app has changed, or the difference text exceeds half of the total amount, then send full volume:
  * `{"snapshotId","currentApp","full":true,"elements":[…],"truncated"}`。
- * The difference is calculated based on the complete element list of the two screens. The total number of added/changed during output does not exceed [maxElements], and the excess is marked truncated.
- * When the mobile phone snapshot has a window tree, the full result will have tree, and the difference result will have treeChanges; the caller passes the complete number of elements to the mobile phone.
+ * The difference is calculated as the complete element list of both screens. The total added/changed output does not exceed [maxElements] times, and any excess is truncated.
+ * When a mobile snapshot has a window tree, the full result is tree, and the difference result is treeChanges; The caller sends the complete number of elements to the phone.
  */
 object InterfaceUpdate {
     fun between(base: ModelSnapshot?, current: ModelSnapshot, baseVisible: Boolean, maxElements: Int = DEFAULT_MAX_ELEMENTS): JsonObject {

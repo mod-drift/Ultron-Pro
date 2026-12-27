@@ -75,7 +75,7 @@ internal class PipInputImpl(
         )
     }
 
-    // Only read and modify within the input lock of ManualControl.
+    // Read and modify only within the ManualControl's input lock.
     private var activeTouch: Touch? = null
 
     override val controlState: StateFlow<ManualControl.State> get() = manualControl.state
@@ -133,7 +133,7 @@ internal class PipInputImpl(
         }
     }
 
-    /** The caller holds the input lock, including return, resize, and close screen. */
+    /** The caller holds the input lock, including returns, resizing, and closing the screen. */
     suspend fun cancelActiveTouch() {
         val touch = activeTouch ?: return
         activeTouch = null
@@ -200,7 +200,7 @@ internal class PipInputImpl(
 }
 
 /**
- * When running on the mobile phone: floating layer sound, mute rules, target App monitoring, browser page touch pause, and several mobile assistants.
+ * When running on the mobile phone side: floating layer sound, mute rules, target App monitoring, browser page touch pause, and several mobile side assistants.
  * The corresponding functions in the original TaskRun are moved here as a whole; the TaskRun transient fields that need to be read/written are injected via lambda.
  */
 internal class PhoneRuntime(
@@ -218,7 +218,7 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** Sound switch on the floating layer: If there is sound at the moment ([pipSoundOn]), press it once to silence it. If it is really silent, press it once to restore it (repeat the click to retry the real action); it will not move when there is no mobile phone side or target App. */
+    /** Sound switch on the floating layer: If there is sound at the moment ([pipSoundOn]), press it once to silence it. If it is really silent, press it once to restore it (repeat the click to retry the actual action); it will not move when there is no mobile phone side or target App. */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
             val soundOn = pipSoundOn()
@@ -243,7 +243,7 @@ internal class PhoneRuntime(
 
     /**
      * The current object of the small window has sound at the moment: look at the handed-over package during the reception, otherwise look at the virtual screen object; the key selection method is the same as unmute/muteAgain.
-     * Only those that are truly silent ([AppMuter.silenced]: silent, verified and not making any sound) are considered silent; those that have been restored by the user, are not silent, and are still making noise after being silent are all considered as having sound.
+     * Only those that are truly silent ([AppMuter.silenced]: quiet, checked and not making any sound) are considered silent; those that have been restored by the user, are not quiet, and are still making noise after being quiet are all considered to have sound.
      */
     fun pipSoundOn(): Boolean {
         val p = phone() ?: return false
@@ -272,8 +272,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * The mute rules of this task (see [AppMuter]): ULTRON-PRO itself will not mute; system packages without desktop entrance will not mute (system interface, selection box, etc.);
-     * If the user can see that there is no silence on the home screen; if there is no silence, the task progress prompt may sound.
+     * The muting rules for this task (see [AppMuter]): ULTRON-PRO itself is not muted; system packages that do not have a desktop entry are not muted (system interfaces, selection boxes, etc.);
+     * If the user can see it on the home screen, it is not quiet; if it is not quiet, the task progress prompt may sound.
      */
     fun appMuter(shell: IUltronProShell, audio: AudioMute): AppMuter {
         val pm = service.packageManager
@@ -293,12 +293,12 @@ internal class PhoneRuntime(
         )
     }
 
-    /** The user to whom the task belongs → Which copy to mute: the original copy (or cannot be read) is null, and the user number in the other copy is that user number. */
+    /** The user to whom the task belongs → Which copy to mute: the original copy (or cannot be read) is null, and the one in the other user copy is that user number. */
     fun copyUser(userId: Int): Int? = userId.takeIf { it >= 0 && it != AppCopyReader.myUser }
 
     /**
-     * The system asks the user which one to open on the home screen (see [AndroidScreen.userPick]): stop here, ask the user to select one on the screen, and continue automatically after selecting;
-     * The selected App needs to be handled by the user personally and will be left on the home screen. Please continue after the user has finished handling it. Return directly without waiting.
+     * The system asks the user on the home screen which one to open (see [AndroidScreen.userPick]): Stop here. The user is asked to select the capsule on the screen, and it will automatically continue after selecting;
+     * The selected App needs to be handled by the user personally and will be left on the home screen. Please continue when the user is finished. Return directly without waiting.
      */
     suspend fun awaitUserPick(screen: AndroidScreen, gate: TaskGate, setWaiting: (TaskState?) -> Unit) {
         val pick = screen.userPick.value ?: return
@@ -316,7 +316,7 @@ internal class PhoneRuntime(
         side.launch(Dispatchers.IO) {
             p.screen.foregroundApps().collect { t ->
                 if (handoverRef()?.handedOver == true) return@collect
-                // The user point notification, icon open App, dropped on the ULTRON-PRO screen (the system is open here when the focus is on this screen): Move back to the user main screen, the task is not taken off
+                // The app opened by the user by clicking on the notification and icon on the home screen falls on the ULTRON-PRO screen (the system opens here when the focus is on this screen): Moved back to the user's home screen, the task will not be pushed away
                 if (p.screen.openedByUser(t) && p.screen.sendToMain(t)) {
                     Log.i(TAG, "user-opened ${t.packageName} moved off ULTRON-PRO's display")
                     return@collect
@@ -325,7 +325,7 @@ internal class PhoneRuntime(
                 delay(FOREGROUND_GAP_MS)
             }
         }
-        // Quiet App running to the user screen to see (open, move, dot): Window returns the sound as soon as it changes, whether the job is working or stopping
+        // The muted app can be seen on the user's home screen (open it, move it, click on the notification): the sound will be returned as soon as the window changes, regardless of whether the task is working or stopped.
         side.launch(Dispatchers.IO) {
             p.a11y.windowChanges().conflate().collect {
                 p.audio.releaseShownOnMain()
@@ -338,7 +338,7 @@ internal class PhoneRuntime(
                 state._pipSoundOn.value = pipSoundOn()
             }
         }
-        // Is it really quiet: the system reports are still making a sound, taking a second path, and the window is changing (see AppMuter.check)
+        // Is the silent one really silent? If the system reports that the sound is still being heard, take the second path and change the small window accordingly (see AppMuter.check)
         side.launch(Dispatchers.IO) {
             while (true) {
                 delay(PLAYBACK_CHECK_MS)
@@ -364,7 +364,7 @@ internal class PhoneRuntime(
 
     /**
      * The user touches the page assigned to this task on the browser page: it displays pause immediately while working, and stops before the next tool that will change the screen.
-     * The user point "go on" is then followed (see [TaskGate.onUserOnPage]). The user answers, takes over the medium-size status. The main thread is still.
+     * The user clicks "Continue" and continues (see [TaskGate.onUserOnPage]). Waiting for the user to answer, taking over, and other states remain unchanged. main thread.
      */
     fun userOnPage() {
         if (state._state.value !is TaskState.Running) return
@@ -373,14 +373,14 @@ internal class PhoneRuntime(
         publish(state._state.value)
     }
 
-    /** The title of the top window of the package on the home screen; windows are arranged from top to bottom. */
+    /** The title of the top window of this package on the Home screen; windows are arranged from top to bottom. */
     fun mainWindowTitle(a11y: ScreenAccessibility, packageName: String): String? = runCatching {
         a11y.windowsOn(Display.DEFAULT_DISPLAY).firstNotNullOfOrNull { w ->
             w.title?.toString()?.takeIf { it.isNotBlank() && w.root?.packageName?.toString() == packageName }
         }
     }.getOrNull()
 
-    /** The description of the sandbox step is written on the task card (the note of the current step). */
+    /** The instructions for the sandbox step are written on the task card (note for the current step). */
     fun sandboxNote(text: String) {
         val s = state._state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
@@ -389,8 +389,8 @@ internal class PhoneRuntime(
     fun sandboxOnline() = (sandbox().status() as? SandboxStatus.Ready)?.network == true
 
     /**
-     * When another mission was released: the external progress writing "when another mission is run out of [app]", it was still Running, not suspended, nor did you deal with it
-     * Put the last sentence back. You'll be out of work before you stop, for example.
+     * During the period of waiting for another task to be released [app]: the external progress is written as "waiting for another task to be released [app]", which is still Running, not paused, and does not require you to deal with it;
+     * After waiting (let go, unable to wait, stopped), put back the sentence before waiting. Don't change it until you are no longer working (for example, it has stopped and asked you to handle it).
      */
     suspend fun <T> waitingForApp(app: String, wait: suspend () -> T): T {
         val before = state._state.value as? TaskState.Running ?: return wait()
@@ -410,11 +410,11 @@ internal class PhoneRuntime(
 
     private companion object {
         const val TAG = "UltronProTask"
-        /** There must be at least this long between rereads of the front-end app on the ULTRON-PRO screen. */
+        /** It takes at least this long between rereads of the front-end app on the ULTRON-PRO screen. */
         const val FOREGROUND_GAP_MS = 300L
-        /** After the window changes, check once to see if there is an app that has been silenced on the home screen. There should be at least this long between the two times. */
+        /** After the window changes, check once on the home screen to see if there is an app that has been silenced. There should be at least this much time between the two attempts. */
         const val MAIN_CHECK_GAP_MS = 500L
-        /** Check whether the app on Jingshang is really silent; it only counts if it makes noise twice in a row. */
+        /** Check whether the silent app is really silent; it only counts if it makes sound twice in a row. */
         const val PLAYBACK_CHECK_MS = 3_000L
     }
 }

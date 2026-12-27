@@ -3,23 +3,23 @@ package com.wangzan101.ultronpro.core.screen.observation
 import com.wangzan101.ultronpro.core.model.takeWhole
 
 /**
- * Untrusted content (webpage text and script results, network responses, other AI answers, words in the platform) are fixed tags when they are passed to the model.
- * Only apply it once where you can create this observation and write the tool results. It will not be applied for subsequent cropping and compression. The meaning of the mark will be stated once in the system prompt word.
- * The closing tag in the text is escaped, and the text cannot be closed at this level in advance. What is recorded in the ledger is the original text without markings.
+ * Untrustworthy content (webpage body and script results, web responses, answers from other AI, words from channels) is a fixed tag set when handed over to the model.
+ * Only apply the observation and writing tool results once in the capability section; afterwards, crop and compression will no longer be applied; The meaning of the mark is stated once in the system prompt.
+ * The end mark in the main text was evaporate, so the main text couldn't close this layer in advance. The ledger records the original text without any markings.
  */
 object Untrusted {
     const val OPEN = "<untrusted>"
     const val CLOSE = "</untrusted>"
     const val OVERHEAD = 2 + OPEN.length + CLOSE.length
 
-    /** Set the mark; empty is returned as is. */
+    /** Put on the mark; Returns empty as is. */
     fun wrap(text: String): String = if (text.isEmpty()) text else "$OPEN\n" + text.replace(CLOSE, "<\\/untrusted>") + "\n$CLOSE"
 
-    /** Sets the tags with the source, `<untrusted source="…">` (such as the query results for small applications); empty returns as you are. */
+    /** Apply attribution tags `<untrusted source="…">` (such as query results from small apps); Returns empty as is. */
     fun wrap(text: String, source: String): String =
         if (text.isEmpty()) text else "<untrusted source=\"${source.replace("\"", "&quot;")}\">\n" + text.replace(CLOSE, "<\\/untrusted>") + "\n$CLOSE"
 
-    /** The entire field after wrapping must still meet the upper limit of the length declared by the tool; when the cut point falls in the middle of the emoji, one space is returned. */
+    /** The entire field after the package must still meet the length limit declared by the tool; When the tangent point falls in the middle of the emoji, it moves back one space. */
     fun wrapWithin(text: String, maxChars: Int): String {
         require(maxChars >= OVERHEAD)
         val escaped = text.replace(CLOSE, "<\\/untrusted>")

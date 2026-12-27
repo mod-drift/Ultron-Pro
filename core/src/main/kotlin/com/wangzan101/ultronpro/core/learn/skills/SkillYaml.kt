@@ -8,9 +8,9 @@ import org.snakeyaml.engine.v2.api.LoadSettings
 import org.snakeyaml.engine.v2.common.FlowStyle
 
 /**
- * The head of other skills SKILL.md: first parse according to the real YAML (block text `>` `|`, nested metadata, multi-line list),
- * The line-by-line resolution of the failure to resolve [FrontMatter] (which is often written with a "finger" in its description) is no longer considered to have a head (as is Claude Code).
- * The values are unified into String / List / Map, which is convenient for fetching by field later.
+ * Other skill SKILL.md headers: first use the actual YAML parsing (block text `>` [`|`, nested metadata, multi-line lists),
+ * Parsing fails and returns [FrontMatter] line-by-line parsing (the common phrase "colon in description" is actually recognized), and if that fails, it pretends there is no header (Claude Code is the same).
+ * Values are unified as String / List / Map, making it easier to retrieve items by field later.
  */
 object SkillYaml {
     data class Parsed(val fields: Map<String, Any?>, val body: String, val hadHeader: Boolean, val lenient: Boolean)
@@ -32,7 +32,7 @@ object SkillYaml {
         return if (loose.isNotEmpty()) Parsed(loose, body, true, true) else Parsed(emptyMap(), text.trim(), false, true)
     }
 
-    /** Fields are written back into header (block style, maintain order) + body. */
+    /** Write the field back to the header (block style, keep order) + body. */
     fun render(fields: Map<String, Any?>, body: String): String {
         val yaml = Dump(DumpSettings.builder().setDefaultFlowStyle(FlowStyle.BLOCK).setWidth(4096).build()).dumpToString(fields).trimEnd()
         return "---\n$yaml\n---\n\n$body\n"
@@ -46,7 +46,7 @@ object SkillYaml {
         else -> v.toString()
     }
 
-    /** The field is taken as a piece of text: the list is connected with commas, Map is not counted. */
+    /** Fields are taken as a paragraph: lists are connected by commas, and Map is not counted. */
     fun text(fields: Map<String, Any?>, vararg keys: String): String? = keys.firstNotNullOfOrNull { k ->
         when (val v = fields[k]) {
             is String -> v.trim().takeIf { it.isNotEmpty() }
@@ -55,7 +55,7 @@ object SkillYaml {
         }
     }
 
-    /** Take the fields into a string: take the list as it is, and separate a piece of text separated by commas or spaces. */
+    /** Fields are taken as a string: the list is taken directly, separated by commas or spaces. */
     fun list(fields: Map<String, Any?>, vararg keys: String): List<String> = keys.flatMap { k ->
         when (val v = fields[k]) {
             is List<*> -> v.filterNotNull().map { it.toString().trim() }

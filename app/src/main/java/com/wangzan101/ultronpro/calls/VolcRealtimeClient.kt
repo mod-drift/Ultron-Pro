@@ -276,9 +276,9 @@ class VolcRealtimeSession internal constructor(
     }
 
     /**
-     * Tips for the model, let it interpret it: add a system text item to the real-time protocol and then ask it to reply. If it is not finished, it will be tracked like a report.
+     * Tips given to the model, relayed by it: Add a real-time protocol that can add system text items, and then ask it to reply. If it is not finished, follow it up like a report.
      * The only text that the duplex conversation protocol can give to the model is the speech_text_buffer, and there is no text input for the model to reply: return false
-     * (The phone receptionist changes the model accordingly and asks for instructions to get the reply, see [PhoneDesk.canCue]).
+     * (The phone receptionist changed the model accordingly and asked for instructions to get the reply, see [PhoneDesk.canCue]).
      */
     @Synchronized override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (!openAi || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
@@ -294,7 +294,7 @@ class VolcRealtimeSession internal constructor(
         return send(OpenAiCallProtocol.systemNote(text))
     }
 
-    /** The report after the playback is not confirmed; only the response clearly related to the server will be recognized, and the next audio piece will not be guessed as your own. */
+    /** The report that the playback is completed is not confirmed; only the response that is clearly related to the server is recognized, and the next piece of audio is not guessed as your own. */
     private class PendingNotice(val id: String, val ended: (Boolean) -> Unit) {
         var responseId: String? = null
         var playing = false
@@ -306,7 +306,7 @@ class VolcRealtimeSession internal constructor(
     private fun trackNotice(id: String, ended: (Boolean) -> Unit) {
         val pending = PendingNotice(id, ended)
         notices.addLast(pending)
-        // If the selected associated field is missing or is not on the air after it is associated, return to the upper level and write back, without blocking the follow-up report.
+        // When the optional association field is missing, or the broadcast has not been started after association, the write-back session will be returned to the upper layer without blocking subsequent reports.
         pending.timeout = cleanupScope.launch {
             while (true) {
                 delay(noticeMatchTimeoutMs)
@@ -622,7 +622,7 @@ class VolcRealtimeSession internal constructor(
                 } else publish(VolcRealtimeEvent.Audio(pcm))
             }
             VolcRealtimeProtocol.AUDIO_DONE -> if (!isRetiredResponse(responseId)) {
-                // The anonymous end continues to be played according to the original rules, but does not prove that a particular report has been broadcast.
+                // After the anonymous end, the broadcast will still be processed according to the original rules, but it cannot prove that a certain report has been broadcast.
                 if (!openAi) noticeResponseDone(responseId, completed = true)
                 if (audioActive && (responseId == null || responseId == audioId || audioId == null)) {
                     audioActive = false

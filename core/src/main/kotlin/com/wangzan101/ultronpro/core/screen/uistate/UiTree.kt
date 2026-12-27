@@ -1,6 +1,6 @@
 package com.wangzan101.ultronpro.core.screen.uistate
 
-/** One accessible window on one screen. When the root node cannot be read, the window is still retained to let the model know that there is an obstruction or a loading interface. */
+/** One accessible window on one screen. The root node remains open even if unreadable, letting the model know there is an occlusion or loading interface. */
 data class UiWindowTree(
     val id: Int,
     val type: String,
@@ -12,7 +12,7 @@ data class UiWindowTree(
     val nodes: List<UiTreeNode>,
 )
 
-/** Visible accessible nodes; only nodes that can be parsed from the element table of this screen have [ref]. */
+/** Accessible nodes are visible; Only nodes that can be parsed from the element list on this screen will have [ref]. */
 data class UiTreeNode(
     val role: String,
     val bounds: List<Int>,
@@ -30,13 +30,13 @@ data class UiTreeNode(
     val enabled: Boolean = true,
     val focused: Boolean = false,
     val secret: Boolean = false,
-    /** It looks like a scroll wheel selector (time, date, region... rotated one by one): use the scroll wheel tool to move to the value at a time. */
+    /** Looks like a scroll wheel selector (rotate time, date, region, ...... one by one): use the scroll wheel tool to turn the value at once. */
     val wheel: Boolean = false,
-    /** Nodes that can only be long-pressed (press and hold to bring up the menu list row). */
+    /** Nodes that can only be long-pressed (list rows that open the menu after holding down). */
     val longClickable: Boolean = false,
     val children: List<UiTreeNode> = emptyList(),
 ) {
-    /** The stable number only replaces the model address; the node itself and the reference table on the Android side remain unchanged. */
+    /** Stable numbering only replaces the model address; The node itself remains untouched by the reference table on the Android side. */
     fun withRefs(refs: Map<String, String>): UiTreeNode = copy(
         ref = ref?.let { refs[it] ?: it },
         children = children.map { it.withRefs(refs) },

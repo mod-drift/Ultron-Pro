@@ -14,16 +14,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The title of the dialogue: Please name it once when the first sentence is spoken, and do not change it after that. The model only gets the text of the first sentence (without the screen, history and other content);
- * If you can't get up (no model, error, time lapse, not like title, see [clean]), you can't even remember anything, and the interface will be the first sentence.
+ * The title of the dialogue: Please ask the model to mention it once when the first sentence is sent out, and do not change it after that. The model only gets the text of the first sentence (without the screen, history and other content);
+ * If you can't get it out (no model, error, timeout, the response doesn't look like the title, see [clean]), just change to the next model. If it doesn't work, just remember nothing, and the interface will still use the first sentence.
  */
 object ConversationTitler {
     const val TIMEOUT_MS = 8_000L
     private const val MAX_INPUT = 400
 
     /**
-     * When the conversation [id] does not have a title and has not saved any rounds, press [first] to start a record. [models] Try them in order (lightweight model first, main model at the bottom).
-     * Can’t afford it when only the screen is sent and no text is sent. Never throw (throw out as usual if cancelled).
+     * When the dialogue [id] does not have a title and has not saved any rounds, press [first] to start a note. [models] Try them in order (lightweight models first, main models as backup).
+     * I can't afford it when I only send the screen and no text. Never throw (throw out as usual if cancelled).
      */
     suspend fun ensure(
         store: ConversationStore,
@@ -43,7 +43,7 @@ object ConversationTitler {
         timeoutMs: Long = TIMEOUT_MS,
         language: String? = null,
     ): String? {
-        // Web description does not count the first sentence; only selected words, starting with the selected word if you do not write
+        // The description of the webpage is not the first sentence; it only contains the selected word. When there is no words, press the selected word to start.
         val page = AttachedPage.parse(first)
         val said = page.words.ifBlank { page.page?.selection.orEmpty() }
         val words = UserScreenMessage.parse(said).words.take(MAX_INPUT)
@@ -69,6 +69,6 @@ object ConversationTitler {
 
     private val TAG = Regex("</?\\s*message\\s*>", RegexOption.IGNORE_CASE)
 
-    /** When replying, whether to accept the title or not, see [ModelName] for rules: over-long (in answer, explanation, rejection instead of title), empty is null, do not cut off a paragraph to make up the number. */
+    /** Whether to accept the reply title is as follows: rules [ModelName]: if the reply is too long (in answers, explanations, or rejections rather than the title), empty ones are null, and no clips are added to fill the quota. */
     fun clean(raw: String): String? = ModelName.accept(raw, ModelName.Title)
 }

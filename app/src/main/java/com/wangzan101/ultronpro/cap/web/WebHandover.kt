@@ -11,21 +11,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Web page takeover: Move the **same** WebView from the background host to [WebTakeoverPage] on the home screen for user operation, and put it back after use.
- * Page state (one-time tokens in forms, scrolling, login processes) is retained as is. There can be at least one takeover in the process at the same time.
+ * Web takeover: Move the **same** WebView from the backend host to the main screen's [WebTakeoverPage] for user operation, then put it back after use.
+ * Page states (forms, scrolling, one-time tokens in login processes) remain unchanged. At most one takeover in a process at the same time.
  *
- * Two usages:
- * - Task takeover ([show]): The buttons on the interface are handed over to the task service via [Session.onAction] (processed / I finished it myself / cancel the task / leave the return button first);
- * When handing back, [end] is called by the takeover state machine, the number of operations and page title during the takeover are obtained, and the view is returned to [Session.home].
- * - Set page login ([showLogin]): A new visible label is only "completed" ; a look at the page when it is completed and write it as already logged in without it.
- * When taking over and handing over the task, it must be clearly visible on the page that you have logged in ([LoginProbe]), otherwise it will not be remembered (the user may only process the verification code).
+ * Two uses:
+ * - Task Takeover ([[show]): Buttons on the interface are [Session.onAction] handed over to the task service (handled / I finished it myself / cancel task / leave the back key for now);
+ *   During return, the takeover state machine calls [end], retrieves the number of operations during takeover and the page title, and returns the view [[Session.home].
+ * - Settings page login ([[showLogin]): Create a new visible tab, only "Done"; When finished, glance at the page; if you don't see you still logged in, mark the site as logged in.
+ * When task handover is returned, it must be visible on the page as logged in ([LoginProbe]) to be remembered; if not, it is omitted (the user may only handle the verification code).
  */
 object WebHandover {
     enum class Action { HandBack, FinishedMyself, Cancel, PutAside, Done }
 
     /**
-     * A takeover. When [home] is null, there is no background host (settings page login), and the tag is destroyed when it ends. [reason] is null to set the page login mode.
-     * [message] is a description for the user (bring it along with payment information).
+     * Take over once. [home] When null, there is no background host (login on the settings page); the tag is destroyed upon exit. [reason] is null for the setup page login mode.
+     * [message] is a description for the user (including payment information).
      */
     class Session internal constructor(
         val tab: WebTab,
@@ -35,11 +35,11 @@ object WebHandover {
         val waitKey: Int,
         val onAction: (Action) -> Unit,
     ) {
-        /** The number of times the user touches the page and presses keys in the takeover interface. */
+        /** The number of touches and keystrokes users have on the page in the takeover interface. */
         @Volatile var inputs: Int = 0
             internal set
 
-        /** Take over the page address and title recorded at any time on the main thread of the interface: it may be on another thread at the end and the WebView cannot be read. */
+        /** Take over the interface and record page addresses and titles on the main thread at any time: at the end, the WebView may be on another thread and cannot be read. */
         @Volatile var url: String? = null
             internal set
         @Volatile var title: String? = null
@@ -48,17 +48,17 @@ object WebHandover {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    /** Sets the limit for page returns after page entry point "completed". */
+    /** Set the maximum number of replies to the page after the login point is "Finished." */
     private const val CONFIRM_WAIT_MS = 1_500L
 
-    /** The web site login is on: the mission's web page is waiting for it to be closed. */
+    /** The website login on the settings page is open: the task webpage takeover must wait for it to close. */
     val loginOpen: Boolean get() = _session.value?.loginMode == true
     private val _session = MutableStateFlow<Session?>(null)
     val session: StateFlow<Session?> = _session.asStateFlow()
 
     /**
-     * Task takeover: Open the takeover interface and move the label over. Returns false if there is already a takeover in progress, the label does not belong to [taskId], or it is no longer available.
-     * [currentKey] gives the waiting number of the task at the moment: when the button is pressed, it has changed (this wait has passed) and it will not take action.
+     * Task takeover: Open the takeover interface and move the tag over. Returns false when a takeover is in progress, the tag is not [taskId], or is no longer available.
+     * [currentKey] Assign the task's current waiting number: when the button is pressed, it has already changed (this wait has passed), and it will not act.
      */
     fun show(
         context: Context, tab: WebTab, home: WebHost, reason: String, message: String?, waitKey: Int, taskId: String,
@@ -68,7 +68,7 @@ object WebHandover {
         if (_session.value != null || tab.crashed || tab.destroyed || home.closed || tab.ownerTaskId != taskId) return false
         val guarded: (Action) -> Unit = { a ->
             val now = currentKey?.invoke()
-            // Cancel the mission, and count it out every time you wait
+            // "Cancel Task" counts no matter which wait you wait
             if (a != Action.Cancel && currentKey != null && now != waitKey) android.util.Log.i("UltronProWebHandover", "ignored $a for a past wait ($waitKey, now $now)")
             else onAction(a)
         }
@@ -77,7 +77,7 @@ object WebHandover {
         return true
     }
 
-    /** Sets the page " Opens the login " : Opens a visible tab on the main screen, login by the user, and ends with a " finish " call. */
+    /** Settings page "Open Login": Open a visible tab on the main screen, log in by the user, and click "Finish" to finish. Main thread call. */
     fun showLogin(context: Context, host: String, onDone: (String) -> Unit = { WebSites.registry(context).markLoggedIn(it) }): Boolean {
         if (_session.value != null) return false
         val url = "https://${host.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')}/"
@@ -89,7 +89,7 @@ object WebHandover {
                 end()
                 return@Session
             }
-            // Press the button on the main thread: the user says it's done and the page is not visible and not yet posted; read and turn off the tag
+            // Button pressed on the main thread: the user says it's done, but if the page doesn't show it's still logged in, it's recorded; Read it before closing the tag
             val fallback = (tab.view.url ?: _session.value?.url)?.let(WebUrlPolicy::host)
             val decided = java.util.concurrent.atomic.AtomicBoolean(false)
             fun finish(host: String?, state: LoginState) {
@@ -105,12 +105,12 @@ object WebHandover {
     }
 
     /**
-     * End this takeover: the interface is turned off and the view is returned to the background host (the label will be destroyed when logging in to the settings page). Returns the number of operations and page title during the takeover;
-     * null if no takeover is in progress. When [loggedIn] (the user submitted it), put the view back and take a look at the page. You can see that you have logged in and then record it in [registry]. Any thread is adjustable.
+     * End this takeover: Close the interface, return the view to the backend host (delete tags when logging in on the settings page). Returns the number of operations and page titles during takeover;
+     * No takeover is null in progress. [loggedIn] (User has returned it) After putting the view back and glancing at the page, you can see that you are logged in, so you can record it in [[registry]. Any thread is adjustable.
      */
     fun end(loggedIn: Boolean = false, registry: SiteRegistry? = null, tab: WebTab? = null): HandoverActivity? {
         val s = _session.value ?: return null
-        // If [tab] is given, only the takeover of this tag will be ended (other tasks will not move during parallel operation); only one time will be ended at the same time.
+        // [tab] If given, only the takeover of this tag ends (other tasks remain unchanged during parallel); Each session only ends once
         if (tab != null && s.tab !== tab) return null
         if (!_session.compareAndSet(s, null)) return null
         main.post {
@@ -123,7 +123,7 @@ object WebHandover {
         return HandoverActivity(s.inputs, s.title?.takeIf { it.isNotBlank() }, s.url?.takeIf { it.isNotBlank() })
     }
 
-    /** The view is returned to the background host; if there is no host (settings page login), it will be destroyed. */
+    /** Return the view to the backend host; Destroy without a host (login from the settings page). */
     internal fun restore(s: Session) {
         if (s.tab.destroyed) return
         val home = s.home
@@ -131,7 +131,7 @@ object WebHandover {
             s.tab.destroy()
             return
         }
-        // Label crashes or host closed (mission closed): not hang back, leave the label pool to clean
+        // If the tag crashes or the host is closed (task completed): do not re-hang, leave it to the tag pool to clean up
         if (s.tab.crashed || home.closed) {
             (s.tab.view.parent as? android.view.ViewGroup)?.removeView(s.tab.view)
             return

@@ -1,29 +1,29 @@
 package com.wangzan101.ultronpro.core.proactive
 
 /**
- * Recognized as "state display": the same notification was reissued over and over again by App, with several words each time -- navigational "300 back right" -- and distributions with several stations, points, countdowns.
- * They are not one thing at a time. If you collect one sentence every time you change a word, there will be hundreds of useless things in a few minutes. Judgment, summary and notification are all in the original text.
+ * Recognize "status display": the same notification is repeatedly sent by the app, changing a few words each time—navigation "turn right after 300 meters," how many stops are left for delivery, score, countdown.
+ * They are not individual matters; if you accept one item every time you change characters, within minutes there are hundreds of useless items, all of which are judgments, summaries, and notifications in the original text.
  *
- * For permanent, front-end service, non-clearable, and categories with navigation or progress, [NoticeFilter] is no longer accepted. What’s in charge here are those that don’t have anything marked:
- * The navigation report of a map app seen on the real device is an ordinary clearable notification, has no category, is silent, and is resent every two or three seconds.
- * It's the only thing that can be said about it, "how dense it is." So look at it, not the App, what it says in the title:
- * - Silent notification ([NoticeRecord.silent]): Resent to [SILENT_POSTS] times in one minute;
- * - Audible notification: Resent to [LOUD_POSTS] times in one minute (human messages cannot be sent so densely).
- * After recognition, this key will not be accepted until it becomes quiet [QUIET_MS].
+ * Resident, front-end service, non-purgable, and categories labeled as navigation or progress, [NoticeFilter] are no longer accepted. This section deals with those with nothing marked:
+ * On the real device, the navigation announcement from a map app is just a regular clearable notification, no categories, silent, and resent every two or three seconds.
+ * The only thing you can recognize is "how frequently you repost," so you only look at that, not which app or what the title says:
+ * - Silent notification ([NoticeRecord.silent]): Resent to [SILENT_POSTS] within one minute;
+ * - Notifications that speak out: resend to [LOUD_POSTS] times per minute (messages can't be sent this frequently).
+ * After recognizing it, I didn't take back the keys until it went quiet [QUIET_MS].
  *
- * Chat does not count: the notification of a conversation is originally updated once. With conversational style, the category is message/email/social, and has been split according to the chat writing method
- * ([NoticeRecord.group] is not empty) Do not look at it. For chat apps that do not have these marks and have not been tested, it will take [LOUD_POSTS] one keystroke per minute to be displayed as a status.
- * (Its notifications are [SILENT_POSTS] when the user sets them to silent).
+ * Chats don't count: a session notification is basically an update with a single sentence. Conversation-styled messages, emails, social categories, and broken down according to chat style
+ * ([NoticeRecord.group] Not for emptiness) I don't look at all. Chat apps without these markers and untested require a button for a minute to be displayed as status bars
+ * (Its notifications are set by the user to be silent as [[[0]])
  *
- * Only in the memory, not saved to disk; press the notification key to confirm, up to [capacity] keys will be remembered. Not thread-safe: Use it on the ProactiveRuntime serial coroutine.
+ * Only in memory, no trade; Press the notification key to recognize, with a maximum of [capacity] keys. Not thread-safe: used on the ProactiveRuntime serial coroutine.
  */
 class LiveUpdates(private val capacity: Int = 200) {
     enum class Verdict {
         /** Collect as usual. */
         Normal,
-        /** This resending made it recognized as a status display: this one is not accepted, and the ones just received before it should also be removed. */
+        /** This repost caused it to be recognized as showing status: this one is not accepted, and the previous ones it just collected should also be removed. */
         BecameLive,
-        /** The recognized status is displayed: not accepted. */
+        /** It has already been recognized as a status display: Not accepted. */
         Live,
     }
 
@@ -33,12 +33,12 @@ class LiveUpdates(private val capacity: Int = 200) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Track>) = size > capacity
     }
 
-    /** [record] is cleaned and disassembled. It will not be counted as more than once if you read it again if it is sent at the same time (same time of sending). */
+    /** [record] is cleaned and disassembled. If you send it the same time (same time as the sender), watch it again, and don't count it as an extra time. */
     fun observe(record: NoticeRecord): Verdict {
         if (conversation(record)) return Verdict.Normal
         val at = record.postedAtMs
         val t = tracks.getOrPut(record.key) { Track() }
-        // The clocks are being called back a lot: they were never compared
+        // The clock was turned back many times: the old memories couldn't compare, so I started over
         if (at < t.lastPostedAtMs - WINDOW_MS) { t.posts.clear(); t.liveUntilMs = Long.MIN_VALUE; t.lastPostedAtMs = Long.MIN_VALUE }
         val live = at <= t.liveUntilMs
         if (at != t.lastPostedAtMs) {
@@ -59,9 +59,9 @@ class LiveUpdates(private val capacity: Int = 200) {
     }
 
     /**
-     * The user clicks on or crosses out the notification on this key: this one ends here, and the next one for the same key is counted from the beginning (the ones that were originally recognized as status display are also recognized again).
-     * If not: many Apps are all sent with a single notice key, and several irrelevant notifications that the user has processed in one piece are counted as "same article re-is re-issued".
-     * App does not count for its own withdrawal (mostly re-run), but only if the user moves it. The real state shows it's cut off and then focused on it, and then it's recognized again for the first few times.
+     * The user clicks and crosses out the notification on this key: this entry ends here, and the next entry on the same key is counted from the beginning (those previously recognized as status displays are also recognized).
+     * Otherwise: many apps share a notification button for all push notifications, and several unrelated notifications handled by users will be counted as "reposting the same notification."
+     * Apps that revert and repost themselves don't count (most likely reposts); only users who do so do the same. If the real status shows are crossed out and then reposted, counting to the number of times it will still be recognized.
      */
     fun ended(key: String) {
         tracks.remove(key)
@@ -70,18 +70,18 @@ class LiveUpdates(private val capacity: Int = 200) {
     fun clear() = tracks.clear()
 
     companion object {
-        /** Window for counting the number of retransmissions. */
+        /** Window for counting reposts. */
         const val WINDOW_MS = 60_000L
-        /** Silent notification: The status will be displayed in the window after the number of resends. */
+        /** Silent notifications: The number of times the notification is resent in the window counts as the status is displayed. */
         const val SILENT_POSTS = 4
-        /** Audible notification: The number of times the message is resent in the window counts. */
+        /** Notifications that will be spoken: How many times the window reposts counts. */
         const val LOUD_POSTS = 12
-        /** After the recognition status is displayed, it takes a long time for it to be closed again as usual. */
+        /** After recognizing the status display, it was quiet for so long before returning to the usual collection. */
         const val QUIET_MS = 5 * 60_000L
 
         private val CONVERSATION_CATEGORIES = setOf("msg", "email", "social")
 
-        /** This is a session notification (update once is what it looks like). */
+        /** This is a session notification (with a single phrase to update it as it is). */
         internal fun conversation(r: NoticeRecord): Boolean =
             r.conversation || r.messages.isNotEmpty() || r.group != null || r.category in CONVERSATION_CATEGORIES
     }

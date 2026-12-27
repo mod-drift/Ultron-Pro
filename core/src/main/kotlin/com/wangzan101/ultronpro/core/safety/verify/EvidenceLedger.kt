@@ -8,18 +8,18 @@ import com.wangzan101.ultronpro.core.screen.observation.Observation
 import com.wangzan101.ultronpro.core.run.record.Redactor
 
 /**
- * All materials actually read by the assistant in a task (evidence ledger): screen reading, web page reading, command output and read files, and facts in tool results.
- * The runtime verifier and the evaluation verification use the same set of ledgers and the same selection rules ([forAnswer]), and both sides will not look at each other.
+ * All materials actually read by the assistant in a task (evidence ledger): screen reading, web page reading, command output, and facts in the reading file and tool results.
+ * The runtime checker and review use the same ledger and selection rules ([forAnswer]), so neither side looks at the other.
  *
- * - Before making a deposit, cover up the string in the shape of the API Key ([Redactor.text]; leave the verification code and order number as they are, as users often ask about them), and truncate each string according to the source; only keep the most recent version of the same original text (the source will be updated accordingly).
- * Words in the input box read after taking over that are not typed by the assistant (filled in by the user when taking over) will not be remembered; lines in the command output that appear as they are in the command itself (echoed) will not be remembered.
- * - The total amount has an upper limit ([capChars]): if it exceeds, the oldest one will be discarded. This is a safe upper limit on memory that cannot be touched by normal tasks.
- * - Items submitted for verification ([forAnswer]): each item containing a fact in the answer (not missing any), the item closest to each App or URL mentioned in the answer
- * (Later reading may conflict with the answer), [RECENT] items read recently. Arrange in order of reading. To check the code, see the full text of these entries;
- * The verification model only looks at their excerpts ([excerpt]: the line that corresponds to the above fact and the lines before and after, the total number of words has an upper limit), and the source (which step, which source, which App or website, web page title).
- * The selection only determines which ones to show, and the verification rules ([Grounding]) remain unchanged: things that have not been read before are not in the ledger, and no matter how much you choose, they cannot be verified.
- * - The words entered by the assistant into the input box are not supported by the answer: the words in the input box, the input box, and the associated lines starting with these words when the focus is on will be removed during selection;
- * Titles that happen to be the same as the search terms are still retained in the results. I don’t know which ones are in the input boxes (old records). I’ll delete the entire line equal to the typed words.
+ * - Before depositing, hide strings like API keys ([Redactor.text]; The verification code and tracking number are kept as they are, and users often ask about them), each message is truncated by source; The same original text is only kept for the most recent time (updates follow the source).
+ *   After taking over, input boxes read that are not typed by the assistant (those filled in by the user during takeover) are not recorded; Lines (echoes) that appear in the command itself in the command output are not remembered.
+ * - Total amount has a limit ([capChars]): Starting from the earliest throw exceeded. This is the safety limit on memory, which normal tasks cannot reach.
+ * - Entries submitted for verification ([forAnswer]): contains every single fact in the answer (not missing a single one), and the most recent entry to each app or website mentioned in the answer
+ *   (Later readings may contradict the answers), and recently read [RECENT] entries. Arrange in order of reading. Code verification can be found in the full text of these entries;
+ *   The verification model only looks at excerpts ([excerpt]: the line of facts and the number of lines before and after, with a total word limit), and the source (which step, source, app or URL, webpage title).
+ *   Choosing only what to show is not changed by the verification rule ([Grounding]): Things you haven't read are not in the account book, no matter how many you pick, you can't prove it.
+ * - The assistant does not provide an answer for the input box: for the word in the input box, or the focus in the input box, any associated line starting with these characters should be removed when selected;
+ *   The title that happened to match the search term in the results was still retained. I don't know which are from the input box (old records), so remove the entire line equivalent to the type typed.
  */
 class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
     private val entries = ArrayDeque<Observation>()
@@ -32,27 +32,27 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
     val isEmpty: Boolean get() = entries.isEmpty()
 
     /**
-     * Remember an observation; if it is empty after desensitization and truncation, do not remember it, return to the one you wrote down (fill in the number, step, and time; [step] and [atMs] are at this moment).
-     * [Observation.inputs] in the observation is the words in the input box at that time; [Observation.authored] is what the assistant wrote himself (the running command): the lines that appear as they are are echoed and not recorded.
+     * Record an observation; Leave blanks after desensitization or truncation; return to the item you recorded (fill in the number, step, and time; [step], [[atMs] are the ones at this moment).
+     * The [Observation.inputs] in the observation is the word in the input box that time; [Observation.authored] is something the assistant wrote themselves (run commands): lines that appear inside as are echo displays, not remembered.
      */
     fun add(o: Observation, step: Int = o.step, atMs: Long = o.atMs): Observation? {
         val ins = o.inputs?.names?.map(::norm)?.filter { it.isNotEmpty() }
         var lines = Redactor.text(o.text).lines()
-        // The user fills the word (not in the input box) when taking over
+        // When taking over, the words the user filled in themselves (the input box was not typed by the assistant) are not kept
         if (afterTakeover && ins != null) lines = lines.filterNot { l -> norm(l).let { n -> n in ins && typed.none { it in n } } }
         o.authored?.let(::norm)?.takeIf { it.isNotEmpty() }?.let { a -> lines = lines.filterNot { l -> norm(l).let { it.isNotEmpty() && it in a } } }
         val t = clip(o.kind, lines.joinToString("\n"))
         if (t.isBlank()) return null
         val place = o.place?.let { it.copy(name = Redactor.text(it.name)) }
-        // The recollection has been removed. This one is no longer with the assistant's own writing
+        // The flashback has been removed, and the note I took no longer includes what the assistant wrote himself
         return insert(o.copy(text = t, place = place, step = step, atMs = atMs, id = ++seq, authored = null,
             inputs = ins?.let { InputHints(it, o.inputs.focused?.let(::norm)?.takeIf { f -> f.isNotEmpty() }) },
             title = o.title?.let(Redactor::text)?.takeIf { it.isNotBlank() }))
     }
 
     /**
-     * Put back an observation that has been recorded during the run as it is (the observed in the run record has been desensitized, truncated, and the echo has been removed, and the number is also from that time):
-     * No more filtering, just remove the same old one as when you make the payment, and keep the total limit. It is used to reconstruct the ledger offline, which is the same as the ledger at runtime.
+     * Return as is, a note already recorded during the run (observed in the runlog, now desensitized, truncated, and echoed removed, and numbered from that time):
+     * No more filtering; just remove the same old entries as when you made the payment, and maintain the total volume limit. Offline rebuilding ledger is used just like the runtime ledger.
      */
     fun restore(o: Observation): Observation {
         seq = maxOf(seq, o.id)
@@ -67,25 +67,25 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         return stored
     }
 
-    /** The original text of this paragraph (processed as it was when it was entered into the account, after being truncated) is already in the ledger. */
+    /** This original text (processed as when receiving the account and truncated) is already in the ledger. */
     fun has(kind: ObsKind, text: String): Boolean = clip(kind, Redactor.text(text)).let { t -> entries.any { it.text == t } }
 
-    /** The words typed in by the assistant using type_text; only the words that are not in the password box are remembered. */
+    /** Words typed by the assistant with type_text; Only note that it is not a password box. */
     fun noteTyped(text: String) {
         norm(text).takeIf { it.isNotEmpty() }?.let { typed += it }
     }
 
-    /** Handed over to the user: words entered in the input box in the screen reading that were not typed by the assistant will no longer be credited. */
+    /** Handed over to the user: afterwards, input boxes in the screen reading that were not typed by the assistant will no longer be credited. */
     fun noteTakeover() {
         afterTakeover = true
     }
 
-    /** A copy of the same ledger (used when handing the ledger to the verifier at runtime, subsequent screen readings will not affect this copy). */
+    /** A copy of the same ledger (used when handing the ledger to the checker during runtime; subsequent screen reads do not affect this copy). */
     fun copy(): EvidenceLedger = EvidenceLedger(capChars).also { c ->
         c.entries.addAll(entries); c.typed.addAll(typed); c.total = total; c.seq = seq; c.afterTakeover = afterTakeover
     }
 
-    /** Items submitted for verification: see class description. The input box of each item that has been removed will be displayed; if there is no word after being removed, it will not be selected. */
+    /** Entries submitted for verification: See category description. Each input box has been removed and displayed in return; Don't choose anything without text after removing it. */
     fun forAnswer(goal: String, answer: String): List<Observation> {
         val cands = entries.mapNotNull(::withoutEcho)
         val holds = cands.indices.filter { i -> Grounding.check(goal, answer, listOf(cands[i].text)).let { it.claims.size > it.unmatched.size } }
@@ -96,13 +96,13 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         return (holds + latest + recent).distinct().sorted().map { cands[it] }
     }
 
-    /** The number of the most recently credited item (0 if it has not yet been credited); used with [readSince] to determine whether it has been re-read after a certain time. */
+    /** The number of the most recently received entry (0 if not yet received); Together with [readSince], determine whether a reread has occurred after a certain moment. */
     val lastId: Int get() = seq
 
-    /** Something has been read since number [id] (reading screens, web pages, command output, and files; facts reported by tools do not count). */
+    /** Reading things after numbering [id] (screen reading, web pages, command output and files; Facts reported by tools do not count as reading). */
     fun readSince(id: Int): Boolean = entries.any { it.id > id && it.kind != ObsKind.Fact }
 
-    /** Entries in which the facts in the answer match (the input box echo has been removed, in the order of reading); it is empty when there are no verifiable facts in the answer. The source of the answer comes from it. */
+    /** Entries that match the facts in the answers (input boxes have been removed, followed by reading order); The answer is empty when there are no verifiable facts. The source of the answer is found by it. */
     fun supporting(goal: String, answer: String): List<Observation> =
         entries.mapNotNull(::withoutEcho).filter { e -> Grounding.check(goal, answer, listOf(e.text)).let { it.claims.size > it.unmatched.size } }
 
@@ -111,9 +111,9 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         val lines = e.text.lines()
         val ins = e.inputs?.names
         val kept = if (ins == null) lines.filterNot { norm(it) in typed } else {
-            // Enter box with typed words, each line removed (same text with the title)
+            // Insert the input box containing the entered characters, removing one line each (the resulting title of the same character is kept as usual)
             val left = ins.filter { n -> typed.any { it in n } }.groupingBy { it }.eachCount().toMutableMap()
-            // And the focus input box is the typed word: the line starting with the word, the longer line is the link
+            // Also, the input box for focus shows the words you type: lines starting with these words and longer ones are associations
             val suggesting = e.inputs?.focused?.let { f -> typed.filter { it in f } }.orEmpty()
             lines.filterNot { l ->
                 val n = norm(l)
@@ -125,21 +125,21 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
     }
 
     companion object {
-        /** The safe upper limit of the total number of words in the ledger. */
+        /** Security upper limit for the total word count in the ledger. */
         const val STORE_CHARS = 400_000
-        /** The target upper limit of the total number of words in the excerpts submitted to the verification model (no entries containing answers to facts will be lost, and each entry will be shortened if it cannot fit). */
+        /** The target maximum number of total words for excerpts handed to the verification model (not a single item containing a factual answer is lost; if it cannot be placed, each is shortened). */
         const val EXCERPT_CHARS = 6_000
-        /** When excerpting, leave a few lines before and after the line that matches the fact (gradually reduce it to 0 when it cannot fit). */
+        /** When excerpting, leave a few lines before and after the line that matches the facts (if you can't fit them, gradually reduce to zero). */
         const val EXCERPT_CONTEXT = 2
-        /** Entries that do not match the facts (most recent somewhere, most recently read) are only given so many words at the beginning. */
+        /** Entries without facts (the most recent or most recent reading somewhere) only give this many words at the beginning. */
         const val HEAD_CHARS = 600
-        /** Leave at least this many words for each excerpt if you can’t fit it. */
+        /** When I couldn't put them down, each excerpt would leave at least this many words. */
         const val MIN_EXCERPT = 300
         /** The most recent items submitted for verification. */
         const val RECENT = 1
-        /** Screen reading, web page, and other AI responses can have at most this many words each. */
+        /** Screen readers, web pages, and other AI responses can be at most this many words per sentence. */
         const val READ_CHARS = 6_000
-        /** Each of the command output, file content, and tool facts can have at most this many words (truncated from beginning to end). */
+        /** Command output, file content, and tool facts can be as many words as many words per entry (truncated by beginning and end). */
         const val OUTPUT_CHARS = 4_000
 
         private val WS = Regex("\\s+")
@@ -147,14 +147,14 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         private val PLACE_SPLIT = Regex("[^\\p{L}\\p{N}]+")
         private val PLACE_NOISE = setOf("com", "cn", "net", "org", "www", "http", "https", "android", "app", "html", "m")
 
-        /** Words in the app or website that can be mentioned in questions and answers (paragraphs of package names and domain names, those that are too short and too common will not be counted). */
+        /** Words mentioned in the app or website that can be mentioned in the question or answer (package name, domain name paragraphs; those that are too short or common do not count). */
         private fun placeNames(where: String): List<String> =
             where.lowercase().split(PLACE_SPLIT).filter { it.length >= 3 && it !in PLACE_NOISE }
 
         /**
-         * Extract from the verification model: [text] lines and the [context] lines, save a line "[Excussion of N lines]; no line on line
-         * (or [withHead]) Give additional starting [HEAD_CHARS] characters.
-         * [cap] is the maximum number of characters in this paragraph (truncated by line, the truncated parts are also marked).
+         * Excerpt for the verification model: [text] [hits] and the [2]]] lines before and after, with the omitted line written as "[omitting N lines]"; When there is no matching row
+         * (or [withHead]) additionally add the initial [HEAD_CHARS] character.
+         * [cap] is the maximum number of characters per line (cut by line; truncated items are also marked).
          */
         fun excerpt(text: String, hits: Set<Int>, context: Int, cap: Int = Int.MAX_VALUE, withHead: Boolean = false): String {
             val ls = text.lines()
@@ -164,14 +164,14 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
             val keep = if (hits.isEmpty() || withHead) head + near else near
             val out = StringBuilder()
             var skipped = 0
-            fun flush() { if (skipped > 0) { out.append("[Leave $skipped Line] \n"); skipped = 0 } }
+            fun flush() { if (skipped > 0) { out.append("[Omitting $skipped row] \n"); skipped = 0 } }
             var room = cap
             for (i in ls.indices) {
                 if (i !in keep || room <= 0) { skipped++; continue }
                 flush()
                 val l = ls[i]
                 if (l.length <= room) { out.append(l).append('\n'); room -= l.length + 1 }
-                else { out.append(l.take(room)).append("[Leave ${l.length - room} words behind line] \n"); room = 0 }
+                else { out.append(l.take(room)).append("[Omitting ${l.length - room} characters at the end of this line] \n"); room = 0 }
             }
             flush()
             return out.toString().trimEnd()
@@ -180,7 +180,7 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         private fun clip(kind: ObsKind, t: String): String = when (kind) {
             ObsKind.Read, ObsKind.Reply, ObsKind.UserSaid, ObsKind.Attachment -> t.take(READ_CHARS)
             ObsKind.Output, ObsKind.Fact ->
-                if (t.length <= OUTPUT_CHARS) t else t.takeWhole(OUTPUT_CHARS * 3 / 4) + "\n... (intermediate omitted) \n" + t.takeLastWhole(OUTPUT_CHARS / 4)
+                if (t.length <= OUTPUT_CHARS) t else t.takeWhole(OUTPUT_CHARS * 3 / 4) + "\n… (Omitted in the middle)... \n" + t.takeLastWhole(OUTPUT_CHARS / 4)
         }
     }
 }

@@ -5,7 +5,7 @@ import com.wangzan101.ultronpro.core.model.ModelRole
 import com.wangzan101.ultronpro.settings.modelFor
 import kotlinx.coroutines.CancellationException
 
-// Telephones running: call logs and summaries
+// Phone runtime: call logs and call summaries
 suspend fun CallRuntime.setHistoryHandled(id: String, handled: Boolean): CallActionResult = onMain {
     historyResult(records.setHandled(id, handled), if (handled) CallMsg.HISTORY_MARKED_HANDLED() else CallMsg.HISTORY_MARKED_PENDING())
 }
@@ -65,7 +65,7 @@ internal suspend fun CallRuntime.summarizeCall(id: String, transcript: List<Call
         val saved = records.setSummary(id, summary, SummaryStatus.READY) == CallHistory.Result.SAVED
         if (saved) records.state.value.firstOrNull { it.id == id }?.let {
             notifications.updateCompletedSummary(id, it.number, it.direction, summary, failed = false)
-            // When the owner tied the information, he also pushed it past
+            // When the owner binds a message channel, a copy of the summary will be pushed there (nothing will be done if it is not bound).
             callSummaryText(app, summary)?.let { text ->
                 com.wangzan101.ultronpro.channel.pushToOwnerChannel(app, "call-summary:$id",
                     "${callCompletedTitle(app, it.number, it.direction)}\n$text")

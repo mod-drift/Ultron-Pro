@@ -27,19 +27,19 @@ import com.wangzan101.ultronpro.voice.SpeechChoice
 import com.wangzan101.ultronpro.voice.SystemCapability
 import com.wangzan101.ultronpro.voice.model.VoiceCatalogSnapshot
 
-/** The progress of the column model ( "test and save" or refresh a service provider). */
+/** Column the progress of the model ("Test and Save" or refresh a service provider). */
 sealed interface ListState {
     data object Idle : ListState
     data object Running : ListState
     data class Failed(val message: String) : ListState
 }
 
-/** Account logged in with ChatGPT: [email] comes from the verified ID token (may be empty); [signedIn] is false after logging out. */
+/** Account logged in with ChatGPT: [email] from a verified ID token (may be empty); After logging out, [signedIn] is false. */
 data class ChatGptAccount(val email: String, val signedIn: Boolean)
 
 /**
- * In addition to ChatGPT, there are several companies that use accounts to log in: xAI / Grok uses device code (check the short code in the browser), and OpenRouter uses official PKCE authorization (local callback to change the key).
- * There is another set of logins for ChatGPT (see [ModelSetupViewModel.signInWithChatGpt]), which is side by side with them on the interface.
+ * Besides ChatGPT, several companies logged in with accounts: xAI / Grok uses device codes (verify shortness in browsers), OpenRouter uses official PKCE authorization (local key recall).
+ * ChatGPT has another login system (see [ModelSetupViewModel.signInWithChatGpt]), which is displayed alongside them in the interface.
  */
 enum class AccountProvider(val target: SignInTarget) {
     Xai(SignInTarget.Xai), OpenRouter(SignInTarget.OpenRouter);
@@ -49,12 +49,12 @@ enum class AccountProvider(val target: SignInTarget) {
     }
 }
 
-/** The account used to log in to an account. [label] is the account name that people can see (email, etc., it may be empty); after logging out, [signedIn] is false. This is null if there is no such provider. */
+/** An account logged in from one account. [label] is the account name (email, etc., may be empty); After logging out, [signedIn] is false. Null when this service provider is absent. */
 data class SubscriptionAccount(val label: String, val signedIn: Boolean)
 
 /**
- * Account login in progress or just failed. [provider] is null when not logged in or failed.
- * When logging in with device code, [userCode] is the short code shown to the user, [openUrl] is the verification page that has been checked against the host, and [expiresAtMs] is the time when the short code expires.
+ * Account logins in progress or just failed. If not logged in or failed, [provider] is null.
+ * When logging in with the device code, [userCode] is the short code shown to the user, [openUrl] is the verification page of the verified host, and [expiresAtMs] is the time the short code expired.
  */
 data class AccountSignInUi(
     val provider: AccountProvider? = null,
@@ -66,17 +66,17 @@ data class AccountSignInUi(
 )
 
 /**
- * System capabilities required to log in with an account: open the authorization page in the browser, return to ULTRON-PRO after logging in, and the web page displayed in the browser after the local callback is received.
- * The interface is given (Context is required); if it is not given in the test, you will not be able to log in.
+ * System capabilities required to log in with an account: open the authorization page in the browser, return to ULTRON-PRO after logging in, and local callback to the webpage displayed in the browser after receiving it.
+ * The interface provides (requires Context); If you don't get it during testing, you can't log in.
  */
 interface SignInBrowser {
     fun open(url: String)
     fun returnToApp()
-    /** The web page returned to the browser after the callback is processed: [failure] is null if the login is successful, otherwise it is the reason for failure (the same sentence as on the interface). */
+    /** After the callback is processed, the webpage returned to the browser: [failure] is null means login was successful; otherwise, it is the reason for failure (same sentence as shown on the interface). */
     fun page(failure: String?): String
 }
 
-/** Verify the service provider interface address: a prompt will be returned when it is empty, the protocol is not http/https, the Cloudflare account is not filled in, or the format is illegal. */
+/** Prompt will be returned when verifying service provider interface address: empty, protocol not http/https, Cloudflare account not entered, or invalid formatting. */
 internal fun baseUrlProblem(raw: String): String? {
     val trimmed = raw.trim()
     return when {
@@ -90,8 +90,8 @@ internal fun baseUrlProblem(raw: String): String? {
 }
 
 /**
- * Add a service provider form. [noList] does not include a model for the last test at the time of the test. It can be filled in to continue configuration of [model].
- * When [manual] is true, manual model names are also displayed. [name] is the name of the customized service provider (only required for customization, optional, see [providerName]).
+ * "Add Service Provider" form. If [noList] is true, the model was not listed in the last test, so you can fill in [model] to continue configuring.
+ * If [manual] is true, the hand-filled model name is also displayed. [name] is the name of the custom service provider (only for custom services, optional; see [providerName]).
  */
 data class AddForm(
     val preset: String,
@@ -99,7 +99,7 @@ data class AddForm(
     val baseUrl: String,
     val apiKey: String,
     /**
-     * Tips for the latest Key change: the zero width has been removed, or there are still characters that cannot fit into the request header (including newlines).
+     * Most recent key change prompt: zero width was removed, or characters that couldn't fit in the request header (including line breaks) remained.
      * [ApiKeyText.Notice.IllegalCharacters] cannot be tested or saved.
      */
     val keyNotice: ApiKeyText.Notice = ApiKeyText.Notice.None,
@@ -109,15 +109,15 @@ data class AddForm(
     val name: String = "",
     val manual: Boolean = false,
     val nickname: String = "",
-    /** The name of the person is "Customs": or the preset, which is filled out by itself (transit, agent). */
+    /** If you select 'Custom Address': still this is the default setup, and you can fill in the address yourself (relay, proxy). */
     val customUrl: Boolean = false,
-    /** Which step of the test is going on (fill in the Key page and write it out step by step); it is null when not testing. */
+    /** At what stage the test is completed (write out step by step on the Key page); Not null during testing. */
     val progress: TestProgress? = null,
 ) {
-    /** Show the "model name" column: no model is listed or the user has to fill it in. */
+    /** Display the "Model Name" column: Model not listed, or the user must fill in manually. */
     val showModel: Boolean get() = noList || manual
 
-    /** The filled in model name; it does not count when that column is not displayed. */
+    /** Filled model name; If that column is not displayed, it does not count. */
     val typedModel: String get() = if (showModel) model.trim() else ""
 
     val isCloudflare: Boolean get() = preset == "Cloudflare Workers AI"
@@ -129,40 +129,40 @@ data class AddForm(
 
     val isCustom: Boolean get() = preset == ProviderPresets.custom.label
 
-    /** Service running on the user ' s own machine (see [ProviderPreset.selfHosted]): The address prefills the default port of the machine and it is possible to change it to that machine. */
+    /** Services running on the user's own machine (see [ProviderPreset.selfHosted]): The address is pre-filled with the default port of the machine, and it must be changed to that machine. */
     val isSelfHosted: Boolean get() = presetFor(preset).selfHosted
 
-    /** The address needs to be filled in or changed by the user: customized, a service run by oneself, or a preset address containing parameters. Cloudflare displays the Account ID input separately. */
+    /** Address to be filled in or changed by the user: customized, run the service yourself, or a preset address with parameters. Cloudflare displays the Account ID input separately. */
     val urlEditable: Boolean get() = (customUrl || isCustom || isSelfHosted || presetFor(preset).urlEditable) && !isCloudflare
 
     val urlProblem: String?
         get() = baseUrlProblem(baseUrl)
 
-    /** Plain text http is not an address of this machine or LAN: a reminder, don’t block it (see [LocalHosts]). */
+    /** Plaintext http is not a local or LAN address: just a reminder, don't block it (see [LocalHosts]). */
     val unencryptedWarning: String?
         get() = if (urlProblem == null && LocalHosts.unencryptedRemote(baseUrl)) tr(R.string.model_url_unencrypted) else null
 
-    /** You don’t need to fill in the Key for services you run and custom OpenAI compatible interfaces (mostly local services), but the rest are required. */
+    /** For services you run yourself and custom OpenAI-compatible interfaces (mostly local services), you can omit a key; everything else is required. */
     val keyRequired: Boolean get() = !isSelfHosted && !(isCustom && kind == ProviderConfig.Kind.OpenAiCompat)
 
-    /** There are characters in the Key that cannot be placed in the request header: neither the two save actions can send a request, nor can the Key be saved. */
+    /** There are also characters in the Key that can't fit into the request header: neither save action can send a request or save the Key. */
     val keyRejected: Boolean get() = keyNotice == ApiKeyText.Notice.IllegalCharacters
 
     val canTest: Boolean get() =
         urlProblem == null && !keyRejected && (!keyRequired || apiKey.isNotBlank()) && test != ListState.Running && (!noList || model.isNotBlank())
 
-    /** It can be saved without testing: the address format is correct, the Key should be included, and the Key can be put into the request header. Different from [canTest], it does not check the test progress and does not require filling in the model name. */
+    /** You can save without testing: address format matches, keys that should be keys, keys can be placed in the request header. Unlike [canTest], it does not check test progress and does not require filling in the model name. */
     val canSaveUntested: Boolean get() =
         urlProblem == null && !keyRejected && (!keyRequired || apiKey.isNotBlank()) && test != ListState.Running
 
-    /** The custom address is the official address of a certain service provider (the host name matches, see [ProviderPresets.forHost]): it is recommended to use that default instead. */
+    /** The custom address is the official address of a certain service provider (hostnames match, see [ProviderPresets.forHost]): It is recommended to use that preset instead. */
     val suggestedPreset: ProviderPreset? get() = if (isCustom && urlProblem == null) ProviderPresets.forHost(baseUrl) else null
 
-    /** The address is the address of [suggestedPreset], but the selected interface type is different from it: it will definitely not work in this way. */
+    /** The address is the one [suggestedPreset], but the interface type chosen is different: if this is done, it definitely won't work. */
     val presetKindMismatch: Boolean
         get() = suggestedPreset?.let { s -> ProviderPresets.forBaseUrl(baseUrl.trim()) == s && kind != s.kind } == true
 
-    /** Take the example of model name, which type of interface to press: if the address matches a certain preset, press that preset, otherwise press the selected interface type. */
+    /** For example, for model names, use which type of interface: if the address matches a certain preset, use that preset; otherwise, use the selected interface type. */
     val exampleKind: ProviderConfig.Kind get() = suggestedPreset?.kind ?: kind
 
     val defaultName: String
@@ -175,8 +175,8 @@ data class AddForm(
         }
 
     /**
-     * The name used when saving as a service provider: Use the default name for default, use the filled-in name for customization, and use [defaultName] if not filled in.
-     * Service providers are grouped according to interface type, address and name. The same address with different names means two providers (for example, two keys of the same transfer station).
+     * Name used when saving as a service provider: preset uses the preset name, custom uses the filled name, or does not use [defaultName].
+     * Service providers are grouped by interface type, address, and name; if the same address has different names, it means two companies (for example, two keys at the same relay station).
      */
     val providerName: String
         get() = when {
@@ -185,10 +185,10 @@ data class AddForm(
             else -> preset
         }
 
-    /** This company needs to put the request header name of the session number: use it if the selected default is declared; if the customized address matches a certain default, use that default. */
+    /** The first request for the session number is used: the selected preset is declared and used accordingly; Custom addresses matching a preset also use that preset. */
     val sessionHeader: String? get() = presetFor(preset).sessionHeader ?: ProviderPresets.forBaseUrl(baseUrl.trim())?.sessionHeader
 
-    /** The word in the model name of the model (see [ProviderPreset.familyTokens]): the preset is given to it, or the preset is given by the address. */
+    /** The word in this company's own model name (see [ProviderPreset.familyTokens]): If you choose a preset, use it; otherwise, use the preset that matches the address. */
     val familyTokens: List<String> get() = presetFor(preset).familyTokens.ifEmpty { ModelOptions.familyOf(baseUrl) }
 
     companion object {
@@ -197,16 +197,16 @@ data class AddForm(
     }
 }
 
-/** Where to go when testing and saving: [listed] Read several models (when [fromCatalog] is true, it is a built-in list), [trying] is testing the one that can be the main model. */
+/** Test and save where the process goes: [listed] reads several models ([fromCatalog] is a built-in manifest when true), [trying] is testing whether it can serve as the master model. */
 data class TestProgress(val listed: Int? = null, val fromCatalog: Boolean = false, val trying: String? = null)
 
-/** Fill in the Key page and save it: The page is reserved for viewing the results (which models are obtained and who is set as the main model). */
+/** Fill in the key page for the company you saved: keep the page for the results (which models were obtained, which main model was set). */
 data class SavedProvider(val id: String, val fromCatalog: Boolean)
 
 /**
- * Configure the model (when getting started) and settings › All states shared by the model: connected service provider, add service provider form, three purposes.
- * [providers], [configs], [roles] are snapshots of [ProviderStore], [keyed] is the service provider id where the Key is stored;
- * [listing] is the progress of each service provider refreshing the list (by service provider id).
+ * Configure the model (getting started) and settings › All shared states of the model: connected vendors, add vendor form, three purposes.
+ * [providers], [[configs], [roles] are snapshots of [ProviderStore], [keyed] is the service provider ID where the Key is stored;
+ * [listing] is the progress of each provider's refresh list (by provider ID).
  */
 data class ModelSetupUi(
     val form: AddForm,
@@ -217,66 +217,66 @@ data class ModelSetupUi(
     val groups: List<ModelGroup> = emptyList(),
     val keyed: Set<String> = emptySet(),
     val providerKeyMap: Map<String, List<String>> = emptyMap(),
-    /** Keys in each service provider pool that have been rejected by the upstream (401/403) and will no longer participate in rotation in this run are based on service provider ID. */
+    /** Keys in each provider's pool that have been rejected by upstream (401/403) and no longer participate in rotation in this run are based on the service provider's ID. */
     val rejectedProviderKeys: Map<String, Set<String>> = emptyMap(),
     val listing: Map<String, ListState> = emptyMap(),
-    /** The account number of the ChatGPT service provider; if there is no such service provider, it will be null. */
+    /** ChatGPT service provider accounts; If you don't have this house, it is null. */
     val chatGptAccount: ChatGptAccount? = null,
     /** Progress of logging in with ChatGPT. */
     val chatGptSignIn: ListState = ListState.Idle,
-    /** The first login was successful, and it was "your ChatGPT package" once, and the point "know" was closed. */
+    /** After the first successful login, it will indicate "I am using your ChatGPT package" and click "Got it" to collapse. */
     val chatGptWelcome: Boolean = false,
-    /** When logging out, ChatGPT did not confirm the logout (the local token has been cleared). */
+    /** When logging out, ChatGPT did not confirm logout (the local token was cleared). */
     val chatGptRevokeUnconfirmed: Boolean = false,
-    /** The connected Grok subscription; null if there is no such home. */
+    /** Connected Grok subscriptions; If you don't have this house, it is null. */
     val xaiAccount: SubscriptionAccount? = null,
-    /** The company to which the OpenRouter account is authorized to connect; if not, it is null. */
+    /** The one you connected with an authorized OpenRouter account; Null when not available. */
     val openRouterAccount: SubscriptionAccount? = null,
-    /** xAI, OpenRouter login progress. */
+    /** login progress for xAI and OpenRouter. */
     val accountSignIn: AccountSignInUi = AccountSignInUi(),
-    /** Open the details page of the service provider ID: interface that you just successfully logged in with your account (look at the account and model, set the main model), and clear it after opening. */
+    /** After successfully logging in with your account, open the service provider's ID: interface and its details page (view account and model, set main model). After opening, clear it. */
     val signedInProvider: String? = null,
     /**
-     * Instructions when saving the service provider: There is no main model yet, and the recommended one has not been passed (see [ModelSetupViewModel.testAndSave]),
-     * Or this is saved without testing (see [ModelSetupViewModel.saveWithoutTest]). Cleared when the main model is selected.
+     * Notes when saving the service provider: no master model yet, the recommended one failed to pass the trial call (see [ModelSetupViewModel.testAndSave]),
+     * Or this one was saved by skipping tests (see [ModelSetupViewModel.saveWithoutTest]). Clear the main model when selected.
      */
     val probeNote: String? = null,
-    /** The service provider who has just saved the recommended model and failed to pass the id: interface to the "select the master model" portal; it was cleared. */
+    /** The service provider ID: interface for newly saved or recommended models that failed to pass provides the entry point for "Select Main Model"; Once you've chosen, clear it out. */
     val pickToProbe: String? = null,
-    /** Fill in the Key page that was just saved (see [SavedProvider]); clear it when closing the form. */
+    /** Fill in the one that was just saved on the Key page (see [SavedProvider]); Clear when closing the form. */
     val saved: SavedProvider? = null,
     /**
-     * Select the page, use it as a panel to save the model, by the service provider id. The main model is to be tested for call (see [ModelSetupViewModel.pick])
-     * At this time it is [ListState.Running]; if it fails, it is [ListState.Failed].
+     * Select the page, then the "As" panel saves the progress of the model by provider ID. Let the main model be called first (see [ModelSetupViewModel.pick]),
+     * At this time, it is [ListState.Running]; Failure is [ListState.Failed].
      */
     val manualPick: Map<String, ListState> = emptyMap(),
-    /** The test progress of the service provider page, according to the service provider id and model name. */
+    /** Test progress on the service provider page, organized by service provider ID and model name. */
     val retest: Map<Pair<String, String>, ListState> = emptyMap(),
-    /** The current option for speech-to-text, and the phone’s built-in recognition capability (for usage cards and selection pages). */
+    /** Voice-to-text now allows you to select and recognize the phone's built-in recognition capabilities (for cards and selection pages). */
     val speech: SpeechChoice = SpeechChoice.Auto,
     val systemSpeech: SystemCapability = SystemCapability(available = false, onDevice = false),
-    /** The voice directory after migration; null means the old settings are still used. */
+    /** Migration voice directory; null means the old settings are still used. */
     val sttCatalog: VoiceCatalogSnapshot? = null,
-    /** The ID of the service provider that is trying to transfer a short piece of recording; if not available, it is null. */
+    /** Service provider ID currently trying to transfer a short recording segment; Null when not available. */
     val speechTesting: String? = null,
-    /** The main selection and backup that the call "want" to be kept alone is not intended for global use. */
+    /** The call "want" is saved separately as primary and backup options, and does not belong to global use. */
     val thinkConfigIds: Set<String> = emptySet(),
 ) {
-    /** The form is always expanded when there is no service provider yet. */
+    /** When there is no service provider, the form always expands. */
     val showForm: Boolean get() = formOpen || providers.isEmpty()
 
-    /** The main model is chosen to "take the next step." */
+    /** Once the main model is chosen, you can move on to the next step. */
     val canNext: Boolean get() = roles.hasMain
 
-    /** The configuration actually used for this use (the main model is used; the group is the first member to enable). */
+    /** This is the configuration actually used for this purpose (when "using the main model," it is the main model; The group is the first enabled member). */
     fun configFor(role: ModelRole): ProviderConfig? =
         (roles.resolveConfig(role) ?: groups.firstOrNull { it.id == roles.resolveGroup(role) }?.enabledMembers?.firstOrNull()?.configId)
             ?.let { id -> configs.firstOrNull { it.id == id } }
 
-    /** Configure the configuration corresponding to the id; it is used by members in the group and the selection page. */
+    /** Configuration ID corresponding to the configuration; Members in the group and the selection page all use it. */
     fun configOf(id: String): ProviderConfig? = configs.firstOrNull { it.id == id }
 
-    /** Whether the group can be used for this purpose (the main model requires all members to support the tool, and to view pictures requires at least one person to be able to view pictures). */
+    /** Can the group be used for this purpose? (The main model requires everyone to support the tool, and at least one person must be able to view the image). */
     fun usable(group: ModelGroup, role: ModelRole): Boolean =
         group.usableFor(role) { id ->
             configOf(id)?.let { cfg -> cfg.withEffectiveVision(providerOf(cfg)).capabilities }
@@ -284,45 +284,45 @@ data class ModelSetupUi(
 
     fun providerOf(cfg: ProviderConfig): Provider? = providers.firstOrNull { it.id == cfg.providerId }
 
-    /** Optional model for conversation purposes. The service provider details also display the TTS model. */
+    /** Optional models for conversational use. Service provider details also display the TTS model. */
     fun options(p: Provider): List<ModelOption> = ModelOptions.ofProvider(p, configs)
 
-    /** All models of a service provider are listed first, and the rest remain in their original order. */
+    /** All models of a service provider are listed before the used ones, while the rest remain in their original order. */
     fun sortedOptions(p: Provider): List<ModelOption> = ModelOptions.ofProvider(p, configs, includeTts = true)
         .sortedBy { if (rolesOf(p.id, it.id).isNotEmpty() || usedForThink(p.id, it.id)) 0 else 1 }
 
     fun usedForThink(providerId: String, model: String? = null): Boolean =
         configs.any { it.providerId == providerId && (model == null || it.model == model) && it.id in thinkConfigIds }
 
-    /** The actual use of this model (which includes the "main model" following) is in the order of the main model, the view, the light. */
+    /** In actual use, the purpose of this model (including 'using the main model' is followed) is in the order of master model, image viewing, and lightweight. */
     fun rolesOf(providerId: String, model: String): List<ModelRole> =
         ModelRole.entries.filter { role -> configFor(role)?.let { it.providerId == providerId && it.model == model } == true }
 
-    /** The actual purpose of using this service provider. */
+    /** This is actually the purpose of this service provider. */
     fun rolesOf(p: Provider): List<ModelRole> = ModelRole.entries.filter { configFor(it)?.providerId == p.id }
 
-    /** The image is only implicit when the viewing uses the specific model, including when following the master model. */
+    /** Graph viewing is only implicitly possible when the purpose of the analysis is to the specific model, including when "using the main model" to follow a single model. */
     fun usedForVision(providerId: String, model: String): Boolean {
         val id = roles.resolveConfig(ModelRole.Vision) ?: return false
         return configOf(id)?.let { it.providerId == providerId && it.model == model } == true
     }
 
-    /** The conversation model being used by this company, including fallbacks for various purposes. */
+    /** The conversational model in use by this company includes redundancy for various purposes. */
     fun usedChatModels(p: Provider): List<String> =
         (roles.referenced + thinkConfigIds).mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }
             .distinct().filter { it.isNotBlank() }
 
-    /** A hand-filled model that is in use, has no model list, and is not verified. */
+    /** Manually filled models in use, without a model list, and unvalidated. */
     fun unverified(p: Provider): List<String> = usedChatModels(p).filter(p::untested)
 
     /**
-     * This company skips the test and saves it directly (see [ModelSetupViewModel.saveWithoutTest]): no model is listed, and no model has passed the test.
-     * The service provider page says, "Not measured," rather than "not provided with a list of models" in general — the latter is wrong about it.
-     * If the model is listed once or passed once, it will not count (see [ProviderStore.rememberModels], [ProviderStore.markVerified]).
+     * This company skipped the tests and saved it directly (see [ModelSetupViewModel.saveWithoutTest]): it has never listed a model, nor has a single model passed through trial.
+     * The service provider page says "not tested yet," rather than a general "no model list provided"—the latter is incorrect.
+     * If the model is listed once or the model passes once afterward, it does not count (see [ProviderStore.rememberModels], [[ProviderStore.markVerified]).
      */
     fun untested(p: Provider): Boolean = p.savedUntested
 
-    /** The company that logged in with the account has logged out (the tokens of ChatGPT and xAI have been cleared, and the Key of OpenRouter has been deleted). */
+    /** The one who logged in with an account has already logged out (ChatGPT and xAI tokens have been cleared, and OpenRouter keys have been deleted). */
     fun signedOut(p: Provider): Boolean = when {
         p.kind == ProviderConfig.Kind.ChatGpt -> chatGptAccount?.signedIn != true
         p.kind == ProviderConfig.Kind.Xai -> xaiAccount?.signedIn != true
@@ -330,7 +330,7 @@ data class ModelSetupUi(
         else -> false
     }
 
-    /** This is a model that is clearly chosen for this purpose (not counting the "main model"). */
+    /** This purpose clearly selects whether this model is the one ('using the main model' does not count). */
     fun picked(role: ModelRole, providerId: String, model: String): Boolean {
         val id = (roles[role] as? RoleChoice.Model)?.configId ?: return false
         return configs.firstOrNull { it.id == id }?.let { it.providerId == providerId && it.model == model } == true

@@ -37,7 +37,7 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
-/** The current status of the computer connection: it is closed, which port it is listening on, or it cannot be opened (the port is occupied, etc.). */
+/** The current state of the computer connection: off, monitoring a certain port, or unable to turn on (port occupied, etc.). */
 sealed interface McpServerState {
     data object Off : McpServerState
     data class Listening(val port: Int) : McpServerState
@@ -45,9 +45,9 @@ sealed interface McpServerState {
 }
 
 /**
- * Computer connection (MCP) switches and services: one copy of the entire process. For the monitoring range of LAN ([settings]) and USB ([usb]), see [McpModes],
- * The remote gateway ([relaySettings]) uses independent outbound channels. There is a front-end service [McpService] that starts when it is turned on.
- * Local monitoring and outbound connections are determined by their respective switches; they will stop when both are turned off. Tasks in the three modes share [tasks] and the same protocol entry.
+ * Computer Connection (MCP) switches and services: the entire process is one copy. The listening ranges for LAN ([settings]) and USB ([[usb]) are shown in [McpModes],
+ * The remote gateway ([relaySettings]) uses an independent outbound channel. There is a type of front desk service that starts up as soon as it's open,
+ * Local monitoring and outbound connections are determined by their respective switches; Once everything is closed, it stops. The three types of tasks share [tasks] and the same protocol entry point.
  */
 class McpRuntime(
     private val context: Context, val settings: McpSettings, val usb: McpUsbSettings, private val tasks: RemoteTasks,
@@ -64,30 +64,30 @@ class McpRuntime(
     @Volatile private var host: RemoteHost? = null
     private var hostListen = McpModes.Listen.Off
     private val records: RunExportSource? = (tasks as? RemoteTaskHub)?.let { hub -> RemoteRunExport(hub) { (context.applicationContext as com.wangzan101.ultronpro.UltronProApp).runRecords } }
-    /** Remote mission log: one in each job on the computer, read on the "computer connection" page. */
+    /** Remote Task Log: For each task opened on the computer, check the "Computer Connection" page. */
     val taskLog = RemoteTaskLog(File(context.filesDir, RemoteTaskLog.FILE))
     /**
-     * The tokens entered AI (name, route, when used), "let AI appear in ULTRON-PRO" and one can be removed.
-     * Copy the connection description and the token issued to each AI during configuration are also here. Only the summary is saved; the name is not a secret and is saved in plain text.
+     * AIs connected via tokens (name, route used, when used) are listed in the "Let AI use ULTRON-PRO" and can be removed one by one.
+     * Copy connection instructions and the tokens issued to each AI during configuration are also here, with only a summary stored; The name is not a secret, clearly written in the script.
      */
     val tokenClients = com.wangzan101.ultronpro.core.remote.TokenClients(
         load = { File(context.filesDir, TOKEN_CLIENTS_FILE).takeIf { it.isFile }?.readText() },
         save = { text -> com.wangzan101.ultronpro.core.workspace.AtomicFiles.write(File(context.filesDir, TOKEN_CLIENTS_FILE), text.toByteArray(), durable = false) })
     private val endpoints = RemoteEndpoints(tasks, BuildConfig.VERSION_NAME, device = device.access, history = history, records = records, calls = calls, companion = companion,
         log = taskLog, tokenClients = tokenClients,
-        // Small application tools: each request for an immediate port, neither available nor available
+        // Mini app tools: Every time you request a port on the spot, if you can't get it, it's just because these tools are absent
         miniapps = {
             runCatching { com.wangzan101.ultronpro.miniapp.MiniApps.get(context).port }
                 .onFailure { UltronProLog.w("McpRuntime", "mini apps unavailable over MCP", it) }.getOrNull()
         },
-        // The computer delivered .ultronproapp along the same path as the import page (cleaning up, checking and running the storage, copying the data with them) and recording the source import
+        // The .ultronproapp submitted by the computer follows the same path as the import page (binding, saver check and test run, verify and copy the data as before), and record the source as imported
         miniappInstall = { content ->
             com.wangzan101.ultronpro.miniapp.MiniAppTransfer.install(context, content, com.wangzan101.ultronpro.core.miniapp.AppOrigin.Imported)
         },
         protocol = McpEndpoint,
-        // Other AIs are sent to the front desk of the dialogue (and typed in the ULTRON-PRO); files handed by the computer are uploaded in the task interface section
+        // Messages from other AIs are sent to the forefront of the conversation (the same way as typing in ULTRON-PRO); Files submitted from the computer are uploaded in blocks using the task interface
         desk = com.wangzan101.ultronpro.frontdesk.ExternalDeskEntry(context.applicationContext as com.wangzan101.ultronpro.UltronProApp, tasks.fileAccess?.uploads))
-    /** Authorization of the web version of AI: the authorization code and authorized list are all here; the public network address (given by Tailscale or the gateway) is the address of the authorized service. */
+    /** Authorization for web version AI: authorization codes and authorized lists are all here; The public address (provided by Tailscale or gateway) is the address of the authorized service. */
     val oauth = com.wangzan101.ultronpro.core.remote.RemoteOAuth(
         issuer = { publicBase() },
         resourcePath = McpEndpoint.path,
@@ -95,7 +95,7 @@ class McpRuntime(
         save = { text -> oauthStore?.save(text) })
     private val relayAccess = RemoteAccess(token = { if (relaySettings.config.value.enabled) settings.token() else null }, oauth = oauth, protocol = McpEndpoint,
         grants = { t -> if (relaySettings.config.value.enabled) tokenClients.grantFor(t) else null })
-    // To turn on the screen and unlock the screen, just look at the switch in the phone operation (DeviceAccess makes your own judgment), do not press the connection method to set it separately.
+    // Screen activation and unlocking depend on the switch in phone operation (Device Access determines it yourself), not by the connection method
     private val relay = RelayClient(CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->
         oauth.handle(req) ?: relayAccess.handle(req) { endpoints.handle(it) }
     })
@@ -104,7 +104,7 @@ class McpRuntime(
 
     private val tailscaleAccess = RemoteAccess(token = { if (tailscaleOn) settings.token() else null }, oauth = oauth, protocol = McpEndpoint,
         grants = { t -> if (tailscaleOn) tokenClients.grantFor(t) else null })
-    /** "With Tailscale": The cell phone is structured with the program (arm64), and there is no self-built gateway. */
+    /** "Using Tailscale": This phone's architecture only comes with that program (arm64); if not, you only have to build your own gateway. */
     val tailscale: TailscaleNode? = File(context.applicationInfo.nativeLibraryDir, TailscaleNode.BINARY).takeIf { it.isFile }?.let { bin ->
         TailscaleNode(bin, File(context.noBackupFilesDir, "tailscale"), CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->
             oauth.handle(req) ?: tailscaleAccess.handle(req) { endpoints.handle(it) }
@@ -112,7 +112,7 @@ class McpRuntime(
     }
     private val tailscaleNetwork = TailscaleNetwork(context) { tailscale?.networkChanged(it) }
 
-    /** The "Link" method for remote pages: Click if you have selected; no old twinkling gateway is selected, or Tailscale. */
+    /** Remote page 'linking method': if selected, click select; If you haven't selected a paired gateway, press Gateway; for others, press Tailscale. */
     val remoteMode: String get() = when {
         tailscale == null -> TailscaleSettings.GATEWAY
         else -> tailscaleSettings.config.value.mode ?: if (relaySettings.config.value.paired) TailscaleSettings.GATEWAY else TailscaleSettings.TAILSCALE
@@ -120,10 +120,10 @@ class McpRuntime(
     private val relayOn get() = remoteMode == TailscaleSettings.GATEWAY && relaySettings.config.value.enabled
     private val tailscaleOn get() = remoteMode == TailscaleSettings.TAILSCALE && tailscale != null && tailscaleSettings.config.value.on
     private val active get() = listen() != McpModes.Listen.Off || relayOn || tailscaleOn
-    /** Remote access (according to the current connection method) is on: the notification says remote. */
+    /** Remote access (according to current connection method) enabled: the notification says remote. */
     internal val remoteOn get() = relayOn || tailscaleOn
 
-    /** The public network address of the web version of the AI connection (without the trailing slash): according to the current connection method; null if not yet (not paired, Tailscale is not ready). */
+    /** The public address of the web version AI link (without trailing slash): follow the current linking method; If not yet (not paired, Tailscale not ready), it is null. */
     fun publicBase(): String? = if (remoteMode == TailscaleSettings.TAILSCALE)
         (tailscale?.state?.value as? TailscaleNode.State.Ready)?.url
     else relaySettings.config.value.gateway?.let { g -> runCatching { RelayGateway.parse(g).toString().removeSuffix("/") }.getOrNull() }
@@ -139,7 +139,7 @@ class McpRuntime(
         if (on) apply()
     }
 
-    /** Exiting the Tailscale: phone from the user 's Tailscale network, off-putting remote access; authorization is given to this address and cancelled. */
+    /** Log out of Tailscale: The phone is logged out of the user's Tailscale network, and remote access is turned off; The authorization is given to this address and is revoked together. */
     fun logoutTailscale() {
         tailscaleNetwork.stop()
         tailscale?.logout()
@@ -148,10 +148,10 @@ class McpRuntime(
         oauth.revokeAll()
     }
 
-    /** The most recently connected client and the last request; empty when not listening. */
+    /** Recently connected clients and last request; Empty when not monitored. */
     val activity: RemoteActivity get() = if (active) endpoints.activity.value else RemoteActivity()
 
-    /** Pairing only saves credentials, the user must enable remote access separately. */
+    /** Pairing only stores credentials; users must enable remote access separately. */
     suspend fun pairRelay(gateway: String, code: String) {
         check(!relaySettings.config.value.paired) { "Unpair the previous gateway first" }
         val remote = RelayGateway(RelayGateway.parse(gateway), RelayGateway.http())
@@ -173,7 +173,7 @@ class McpRuntime(
         setRelayEnabled(false)
         relaySettings.pairing()?.let { RelayGateway(RelayGateway.parse(it.gateway), RelayGateway.http()).unpair(it.deviceToken) }
         relaySettings.clear()
-        // The authorization was given to this gateway. The switch is not going to pass
+        // Authorization is given to this gateway; don't bring it over when switching gateways
         oauth.revokeAll()
     }
 
@@ -185,20 +185,20 @@ class McpRuntime(
         apply()
     }
 
-    /** The USB switch on the settings page (the computer uses the [McpService] action via the adb switch, the same set). */
+    /** The USB switch on the settings page (the computer uses the adb switch to perform [McpService], same as the one). */
     fun setUsbEnabled(on: Boolean) {
         if (on) usb.enable() else usb.disable()
         apply()
     }
 
-    /** Change the listening port: save and rewrite the script running on the computer according to the new port; if there is a connection open, restart the service according to the new port and resend the connection information. */
+    /** Change the listening port: save and rewrite scripts running on the computer using the new port; There is a type of connection that restarts while the service reboots and resends connection information on the new port. */
     fun setPort(port: Int) {
         settings.setPort(port)
         writeUsbScript()
         apply()
     }
 
-    /** Switch changed: There is also a way to let the service press the new switch to re-monitor if it is turned on, and stop the service if it is turned off. */
+    /** Switch changes: Another option is to have the service press a new switch to listen while on, and stop the service once it's all off. */
     private fun apply() {
         if (active) ensureRunning() else {
             context.stopService(Intent(context, McpService::class.java))
@@ -207,8 +207,8 @@ class McpRuntime(
     }
 
     /**
-     * There is a way to start the service when it is turned on (if it is already running, just press the switch to readjust it). The front-end service may be rejected by the system from the background, and then it will be recorded as not started.
-     * Wait until you open the ULTRON-PRO interface next time.
+     * One type starts service while running (if it's already running, press the switch to re-engage it). Starting from the background, the frontend service may be rejected by the system, so it is recorded as not running.
+     * Next time I open the ULTRON-PRO interface, it will start again.
      */
     fun ensureRunning() {
         if (!active) return
@@ -220,12 +220,12 @@ class McpRuntime(
     }
 
     /**
-     * Adjusted by [McpService]: synchronize local monitoring and remote channels. The service is reused when the listening range does not change, and connection information is published when USB is turned on.
-     * Returns false if neither the local listening nor the remote channel is enabled or fails to start.
+     * Tuned by [McpService]: Synchronize local listeners and remote channels. If the monitoring range remains unchanged, the service is reused; when the USB is on, connection information is published.
+     * Returns false when both local listening and remote channels are not enabled or fail to start.
      */
     @Synchronized internal fun sync(): Boolean {
         val want = listen()
-        // We'll re-tie the port
+        // If the port is changed, it must be rebounded (RemoteHost binds to the exact port, boundPort is the port that actually listens).
         if (host != null && (hostListen != want || host!!.boundPort != settings.port)) stopListener()
         if (want == McpModes.Listen.Off) _state.value = McpServerState.Off
         val ok = want != McpModes.Listen.Off && (host != null || startServer(want))
@@ -276,7 +276,7 @@ class McpRuntime(
         if (_state.value is McpServerState.Listening) _state.value = McpServerState.Off
     }
 
-    /** Script for running a computer "USB Connect": without secrets, App is written once on startup (jump if external storage is not available). */
+    /** Script for the computer to run via USB: no secret, written once when the app starts (skips if external storage is unavailable). */
     fun writeUsbScript() {
         val dir = context.getExternalFilesDir(null) ?: return
         val f = File(dir, McpUsb.SCRIPT)
@@ -291,19 +291,19 @@ class McpRuntime(
         check(AtomicFiles.write(f, text, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.DeleteAndRetry)) { "rename failed" }
     }
 
-    /** The command to be run on the computer (it is what is displayed on the settings page). */
+    /** The command you want to run on your computer (the one shown on the settings page) is the one you want to run. */
     fun usbCommand(): String {
         val path = context.getExternalFilesDir(null)?.let { File(it, McpUsb.SCRIPT).absolutePath }
             ?: "/storage/emulated/0/Android/data/${context.packageName}/files/${McpUsb.SCRIPT}"
         return "adb shell sh " + shortPath(path)
     }
 
-    /** Send a new token to the AI to be connected (when copying the connection description, request header, configuration, and command line token), [token] comes from [TokenClients.newToken]. */
+    /** Send a new token to the AI to be connected (when copying connection description, request header, configuration, command line token), [token] from [TokenClients.newToken]. */
     fun issueToken(token: String, source: String) = tokenClients.issue(token, source)
 
     /**
-     * Remove an AI that accesses with a token: its own token is invalidated on the spot. Use the one that used to share the token, replace the shared token, and disconnect it together (explain it clearly on the page first).
-     * The authorization of web version AI has been removed in [oauth].
+     * Remove an AI accessed via token: its own token becomes invalid on the spot. Use the previously shared token, replace the shared token, and disconnect it together (explained on the page).
+     * The authorization for the web version of AI is removed in [oauth].
      */
     fun removeTokenClient(id: String) {
         val c = tokenClients.clients.value.firstOrNull { it.id == id } ?: return
@@ -318,10 +318,10 @@ class McpRuntime(
         private const val TAG = "UltronProMcp"
         private const val TOKEN_CLIENTS_FILE = "token-clients.json"
 
-        /** The external storage of the main user in shell is also called /sdcard; the command is short (like a script "to be started with a computer"). */
+        /** The external storage of the main user in the shell is also called /sdcard; Commands shown are shortened (similar to the script for "start from computer"). */
         private fun shortPath(path: String) = HelperHandoff.usbScriptCommand(path).removePrefix("adb shell sh ")
 
-        /** The address that the computer can connect to: the LAN and private network IPv4 address on the enabled network card. */
+        /** Addresses the computer can connect to: LAN or private IPv4 address on the active network card. */
         fun addresses(): List<String> = runCatching {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
                 .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
@@ -334,7 +334,7 @@ class McpRuntime(
 
         fun url(address: String, port: Int) = "http://$address:$port${McpRpc.PATH}"
 
-        /** Configuration fragment for the MCP client on the computer: address plus Authorization header. */
+        /** Configuration snippet for the MCP client on the computer: address followed by the Authorization header. */
         fun clientConfig(url: String, token: String): String = """
             {
               "mcpServers": {

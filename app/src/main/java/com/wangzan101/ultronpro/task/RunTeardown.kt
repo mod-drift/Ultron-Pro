@@ -64,7 +64,7 @@ internal class RunTeardown(
     private val noticeTainted: () -> Boolean,
     private val provenance: () -> RunProvenance,
 ) {
-    /** Breakpoint explanation after real failure: Just press the record to fight, no longer request the model, and do not change the short failure reason to success. */
+    /** Breakpoint explanation after real failure: Just press the record to fight, no longer ask the model, and do not change the short failure reason into success. */
     suspend fun checkpointSummary(): String? {
         val k = kit()
         val runId = state._runId.value
@@ -88,7 +88,7 @@ internal class RunTeardown(
 
     /**
      * After the user stops: Write a few lines to explain what has been done this time (see [StopSummary]), only read the running record, and no longer operate anything.
-     * The lightweight model is given priority, and the main model is not used; if there is no model, error, or timeout, just press the record to fight directly. null if there is nothing to explain.
+     * The lightweight model is given priority, and the main model is not used. If there is no model, error, or timeout, just press the record to fight directly. null if there is nothing to explain.
      */
     suspend fun stopSummary(draft: String?): String? {
         val k = kit()
@@ -96,7 +96,7 @@ internal class RunTeardown(
         val recorded = withContext(Dispatchers.IO) { runId?.let { id -> runCatching { k?.runRecords?.events(id) }.getOrNull() } }
         val events = recorded?.takeIf { e -> e.any { it is RunEvent.Activity } } ?: synchronized(state.activityLog) { state.activityLog.toList() }
         if (!StopSummary.worthSaying(events, draft)) return null
-        // The pre-assembly stop-ups are also made by opening photos and never rereading the changed settings at the end.
+        // If you stop before the assembly is completed, use the opening snapshot, and never reread the changed settings at the end.
         val (main, light) = if (k != null) k.model to k.light else snapshot()?.let { it.oneShotMain to it.oneShotLight } ?: (null to null)
         val lang = com.wangzan101.ultronpro.i18n.AppLanguage.resolved(service).tag
         val labels = ToolLabels()
@@ -106,10 +106,10 @@ internal class RunTeardown(
     }
 
     /**
-     * The result is sent to the user for call (the answer is no delay, no surrender): the answer is the result as requested by the user ([OutcomeJudge], lightweight model first)
+     * Called after the result is handed over to the user (without delaying or changing the handed-over answer): the answer is determined according to the user's requirements ([OutcomeJudge], lightweight models are given priority),
      * Record the running record and this round of dialogue; only the route that is completed ([LearnGate]) will be recorded, and the replayed route will be recorded as successful.
-     * Return null directly in case of abandonment, failure, or cancellation. Ordinary tasks are also skipped when the hands have not been touched (see [AgentLoop.handsOn]).
-     * Unable to be [RunOutcome.Unknown].
+     * Abandonment, failure, or cancellation directly returns null. It is also skipped even if the normal task has not been done (see [AgentLoop.handsOn]).
+     * It cannot be judged to be [RunOutcome.Unknown].
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
@@ -123,7 +123,7 @@ internal class RunTeardown(
                 .onFailure { UltronProLog.w(TAG, "could not save run outcome", it) }
         }
         k.agent.noteOutcome(judged.outcome)
-        // Only completed will be marked as a route; taken from the landing disc operation
+        // Only those that are completed will be recorded as routes; they will be taken from the running events placed on the disk.
         if (runId != null && LearnGate.shouldSaveRoute(k.routesOn, end, judged.outcome, runId, goal)) k.runRecords?.let { s ->
             saveRoute(goal, withContext(Dispatchers.IO) { s.events(runId) }, k.dispatcher.index)
         }
@@ -131,8 +131,8 @@ internal class RunTeardown(
     }
 
     /**
-     * Called after the result notification is sent: write down the results of the personal skills used, retrieve memories, draft skills, and the prompts are hung on the result card of this round and stored in the dialogue.
-     * Runs in the process-level scope and will not be interrupted when the service exits.
+     * Called after the result notification is sent: write down the results of the personal skills used, retrieve memories, draft skills, and the prompts are hung on the result card of this round and saved in the dialogue.
+     * It runs in the process-level scope and will not be interrupted when the service exits.
      */
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) {
         rememberTask()
@@ -147,7 +147,7 @@ internal class RunTeardown(
             screenMaps = memoryRuntime.screenMaps(),
             routes = routeStore,
             ids = { UUID.randomUUID().toString() },
-            // Once you have a running mission, you can read it
+            // Wait until there are no running tasks on hand before learning: take a look at the task list as soon as it changes (queued ones are not counted, and have the same caliber as hasActiveRuns)
             yieldToForeground = { service.taskState.runs.first { !service.hasActiveRuns() } },
         )
         val notes = learning.learn(RunAftermath(
@@ -173,7 +173,7 @@ internal class RunTeardown(
      */
     private suspend fun rememberTask() {
         val runId = state._runId.value ?: return
-        // The switch set when this wheel runs is on: not when the master runs the TaskRun.guest, not when the master's job is in the master's summary
+        // The switch set at the beginning of this run must be on: it is not turned off when the host is talking in the round (TaskRun.guest), and the host's task summary is not entered.
         if (kit()?.switches?.taskMemoryEnabled == false) return
         val events = withContext(Dispatchers.IO) { runCatching { kit()?.runRecords?.events(runId) }.getOrNull() } ?: return
         val labels = ToolLabels()
@@ -187,7 +187,7 @@ internal class RunTeardown(
         }
     }
 
-    /** Successful operations are recorded as routes; failure to record them (should not be recorded, disk writing failure) does not affect the task outcome. */
+    /** Successful runs are recorded as routes; failed runs (should not be recorded, disk writing failed) will not affect the task outcome. */
     private suspend fun saveRoute(goal: String, events: List<RunEvent>, tools: ToolIndex) = withContext(Dispatchers.IO) {
         runCatching {
             val route = RouteRecorder.record(goal, events, System.currentTimeMillis(), tools) ?: return@runCatching

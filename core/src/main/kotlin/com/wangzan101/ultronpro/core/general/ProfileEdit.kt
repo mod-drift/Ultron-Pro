@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
 
-/** Accepts only the image changes supported by the current round of user words, and when you fail, there are entries for user selection. */
+/** Only profile modifications supported by the user's original speech for this round are accepted; if unsuccessful, the current entry will be displayed for the user to choose from. */
 internal object ProfileEdit : AgentTool {
     override val verb = Verb.ProfileEdit
     override val risk = Risk.Read

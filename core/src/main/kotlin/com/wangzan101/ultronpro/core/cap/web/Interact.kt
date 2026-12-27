@@ -34,8 +34,8 @@ import com.wangzan101.ultronpro.core.screen.uistate.dwellStopped
 private val CLIPBOARD_KEYS = setOf("KeyC", "KeyX", "KeyV")
 
 /**
- * web_interact: Verify parameters by action (extra parameters will report an error and will not be ignored silently), and the coordinates will be replaced by view pixels based on the latest screen.
- * When stable numbering is on, the numbers at both ends are first translated into port numbers. Key combinations, dragging, and drop-down selections may trigger submission, which must be determined by the target to determine whether it is irreversible.
+ * web_interact: Verify parameters by action (errors occur if too many parameters are given, do not ignore them silently), change coordinates to view pixels by most recent screen,
+ * When the stable number is on, the numbers at both ends are first translated into port numbers. Key combinations, dragging, and dropdown selections may trigger submissions; the target must be determined as irreversible.
  */
 internal object Interact : WebTool {
     override val verb = Verb.Interact
@@ -83,11 +83,11 @@ internal object Interact : WebTool {
             "key" -> {
                 val spec = a.str("key", max = 60) ?: throw ArgError("key", "required for action key")
                 val combo = CdpKeys.parseCombo(spec) ?: throw ArgError("key", "not a supported key or combination: '$spec'. Use names like Enter, Escape, Tab, ArrowDown, Control+A, Shift+Tab")
-                // Clipboard shortcuts hand over the user clipboard to the web page (or change the clipboard): do not do
+                // Clipboard shortcuts hand over the content from the user's clipboard to the webpage (or modify the clipboard): Do not do it
                 if (combo.modifiers.any { it == KeyModifier.Control || it == KeyModifier.Meta } && combo.key.code in CLIPBOARD_KEYS) {
                     throw ArgError("key", "clipboard shortcuts (copy, cut, paste) are not allowed; use web_type_text to enter text")
                 }
-                // Keys like the car return may be submitted, page change: fill this page with the same click
+                // Keys like Enter may be used to submit or page break: just like clicking, you first fill in the page dwelling
                 try { ctx.dwell?.before(port = w) } catch (e: DwellStop) { return dwellStopped(e) }
                 ctx.action(w.pressCombo(combo))
             }
@@ -111,7 +111,7 @@ internal object Interact : WebTool {
         }
     }
 
-    /** A drop point: number ([refKey], shared by snapshotId) or 0-999 coordinates; if both are given, an error will be reported if only half of the coordinates are given, and if neither is given, it will be null. */
+    /** One drop point: number ([refKey], shared by snapshotId) or coordinates 0–999; If both are given, but only half of the coordinates are given, an error is reported; neither is given as null. */
     private suspend fun point(a: Args, ctx: ToolContext, refKey: String, xKey: String, yKey: String): WebPoint? {
         val ref = a.str(refKey)
         val x = a.coord(xKey); val y = a.coord(yKey)
@@ -127,7 +127,7 @@ internal object Interact : WebTool {
         return WebPoint.Xy(toPx(x, s.width), toPx(y!!, s.height))
     }
 
-    /** When the stable number is on, the model number is translated first; the cause of the failure is handed over to the unified ref_expired result as it is, and no action is performed. */
+    /** When the stable number is enabled, the model number is translated first; The failure cause is submitted to a unified ref_expired result and no action is taken. */
     private suspend fun withPortPoint(p: WebPoint, ctx: ToolContext, act: suspend (WebPoint) -> ToolExecution): ToolExecution {
         val st = ctx.session.stabilizer
         if (p !is WebPoint.Ref || st == null) return act(p)

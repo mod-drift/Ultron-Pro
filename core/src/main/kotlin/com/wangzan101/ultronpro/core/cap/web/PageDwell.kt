@@ -10,15 +10,15 @@ import com.wangzan101.ultronpro.core.screen.uistate.PageLimitReached
 import com.wangzan101.ultronpro.core.screen.uistate.PlacePace
 
 /**
- * Press [PagePacing] to stay in a task: Looking at the address of the page ([seen]), I recognize a new page, and when scrolling down, the page itself pulls in a batch of content ([loadedMore])
- * Also counts as one page; before the page change action [before] makes up for the time that the page has not stopped, how long it has been stopped and handed over to [onWait] (recorded as the wait for this call).
- * [pace] gives a site-based view of the speed of the site's view by host name.
- * When [idle] is given and the action is not performed according to the screen coordinates (the port is handed over), the page will be gently scrolled a few times according to its arrangement during the stay ([WebPort.idleScroll]), and then handed over to [onIdleScroll] after a few scrolls.
- * When the number of pages from this task on the same website reaches the upper limit, [before] no longer waits and throws [PageLimitReached]: the caller does not perform this action;
- * The upper limit only applies to browsing: external actions (sending, submitting, between [outwardStart] and [outwardEnd]) are not blocked.
- * This task will no longer have an upper limit after completing external actions on this website.
- * The user interrupts during the stay ([waitOrSteer]), [before] no longer waits, throws [DwellInterrupted]: the caller also does not perform this action;
- * The part that is not paused on this page is not considered paused, and will be filled in before changing the page next time.
+ * In a task, press [PagePacing] to stay: Look at the page address ([[seen]) and recognize a new page; as you scroll down, the page pulls in another batch of content ([loadedMore])
+ * Also counts as a page; Before the page change action, [before] makes up for the time that the page has not paused, and the pause is passed on to [onWait] (recorded as waiting for this call).
+ * [pace] Provides site knowledge by hostname and describes how fast the site is browsed.
+ * If you give [idle] and the action does not follow the screen coordinates (after handing over the port), pause and gently scroll the page a few times ([WebPort.idleScroll]) according to its arrangement, then hand over to [onIdleScroll].
+ * If the page in this task on the same website reaches the limit, [before] will not wait any longer, throw [PageLimitReached]: the caller does not perform this action;
+ * Limit browsing: Ongoing external actions (send, submit, between [outwardStart] and [[outwardEnd]) are not blocked,
+ * After completing external actions on this website, there is no longer a cap.
+ * While dwelling, the user interjects ([waitOrSteer]), [before] no longer waiting, throws [DwellInterrupted]: the caller also does not perform this action;
+ * The parts left unpaused on this page are not paused; they will be supplemented before the next page changes.
  */
 internal class PageDwell(
     private val pacing: PagePacing,
@@ -27,13 +27,13 @@ internal class PageDwell(
     private val clock: () -> Long = System::currentTimeMillis,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
-    /** Called after stopping (the parameter is the number of milliseconds to stop). */
+    /** Called after pause (parameter is how many milliseconds the pause has been held). */
     var onWait: (Long) -> Unit = {}
 
-    /** Called after gently scrolling the page while staying (the parameter is the number of scrolls). */
+    /** Scroll the page slightly while staying in the room and call it (the parameter is a few scrolls). */
     var onIdleScroll: (Int) -> Unit = {}
 
-    /** Called after gently scrolling through the page while staying, and before taking action (revisit the appearance before the action to avoid counting scrolling as the effect of the action). */
+    /** Scroll gently across the page while staying in the room and call it before performing an action (rewatch how it looks before the action to avoid counting scrolling as an action). */
     var afterIdle: suspend () -> Unit = {}
 
     private var lastUrl: String? = null
@@ -42,7 +42,7 @@ internal class PageDwell(
 
     val paced: Boolean get() = pacing.paced
 
-    /** I saw the address of the page at the moment (the result of reading the screen and opening the web page): it is different from the last time I saw it (not counting the # after), it is a new page. */
+    /** Seeing the current address of the page (screen read, opening the page): different from the last time (excluding #), means a new page has arrived. */
     @Synchronized
     fun seen(url: String?) {
         val u = url?.substringBefore('#')?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return
@@ -51,30 +51,30 @@ internal class PageDwell(
         pacing.noteLoad(u, clock(), paceOf(u))
     }
 
-    /** The address has not changed, and the page itself has pulled in a batch of content (scroll down to load more). */
+    /** The address hasn't changed, but the page itself pulls in another batch of content (scroll down to load more). */
     @Synchronized
     fun loadedMore() {
         lastUrl?.let { pacing.noteLoad(it, clock(), paceOf(it)) }
     }
 
-    /** The user replied: The number of pages on each website will be recalculated. */
+    /** User answered: The number of pages on each website is recalculated. */
     fun userAnswered() = pacing.userAnswered()
 
-    /** The website where the external action is being performed (registerable domain name); if not, null. */
+    /** The website where the external action is being performed (domain name can be registered); Not null. */
     @Volatile private var outwardNow: String? = null
 
-    /** Make an external action on [site] (website host name): this time it is not restricted by the page limit. */
+    /** On [site] (website hostname), perform an external action: this time it is not blocked by the page limit. */
     fun outwardStart(site: String) { outwardNow = siteKey(site) }
 
-    /** When the external action is completed; [done] (done), this website will no longer have a page limit. */
+    /** Finish the external movement; [done] (Once completed), the website no longer has a page limit. */
     fun outwardEnd(site: String, done: Boolean) {
         outwardNow = null
         if (done) pacing.outwardDone(site)
     }
 
     /**
-     * Before changing the page: If the page is not stopped enough, make up for it; [target] is the URL to be opened (when opening the web page), not the website of this page at the moment. Returns how long it was paused.
-     * When [port] is given (the action is not based on the screen coordinates), you can gently scroll the page a few times while staying. When [gate], first check the page limit, and then throw [PageLimitReached].
+     * Before changing pages: if this page isn't enough, make up for it; [target] is the URL to open (when opening a webpage), not the current page that is clicked. How long the return stopped.
+     * [port] When (actions are not based on screen coordinates), you can gently scroll through the page a few times while staying. [gate] first check the page limit, then discard [PageLimitReached].
      */
     suspend fun before(target: String? = null, port: WebPort? = null, gate: Boolean = true): Long {
         val site = target ?: synchronized(this) { lastUrl } ?: return 0
@@ -90,14 +90,14 @@ internal class PageDwell(
         return wait
     }
 
-    /** Stop [ms] milliseconds; it will not stop after the user interrupts, throw [DwellInterrupted]. */
+    /** Stop [ms] milliseconds; Once the user interrupts, it will not stop and will be tossed [DwellInterrupted]. */
     private suspend fun pause(ms: Long) {
         waitOrSteer { sleep(ms) } ?: throw DwellInterrupted()
     }
 
     /**
-     * Pause [wait] milliseconds, during which time scroll lightly a few times according to the arrangement of [plan]; if the port says it is not convenient to scroll at this time (pop-up box, input box holding the focus, etc.), it will stop scrolling, and it still stops enough.
-     * When the user interpolates the stop, the rolling results are reported in the same way, and the screen sample in the model is marked as obsolete.
+     * Pause for [wait] milliseconds, and gently roll a few times according to the arrangement of [plan]; The port said it's not convenient to scroll now (pop-up or input box holding focus, etc.), so it stopped scrolling and still stopped as usual.
+     * When the user interrupts and the stay is interrupted, the few scroll clicks still report out, and the screen in the model's hand is still marked as outdated.
      */
     private suspend fun idleWait(port: WebPort, plan: IdleScroll, wait: Long) {
         val start = clock()
@@ -129,7 +129,7 @@ internal class PageDwell(
 
     private fun hostOf(site: String): String = UrlHost.of(if ("://" in site) site else "https://$site") ?: site
 
-    /** Before scrolling down, write down the response that the page has received; use [afterScroll] after scrolling. If there are new batches of data, more data has been loaded. */
+    /** Before scrolling down, note the responses received on the page; After rolling, using [afterScroll] means there is new batch data loaded. */
     suspend fun scrollMark(port: WebPort): Set<String>? = if (!paced) null else try {
         port.captures(null, null, false).mapTo(HashSet()) { it.id }
     } catch (e: CancellationException) {
@@ -144,7 +144,7 @@ internal class PageDwell(
         if (fresh.any { it.id !in mark && batch(it) }) loadedMore()
     }
 
-    /** A response like a batch of list data: successfully received, JSON or text, not too small (small responses such as statistics and heartbeats are not counted). */
+    /** Responses to a batch of list data: successfully received, JSON or text, not too small (small responses like statistics or heartbeat do not count). */
     private fun batch(c: CapturedResponse): Boolean {
         if (c.state != CapturedResponse.State.DONE || c.status !in 200..299) return false
         val mime = c.mime?.lowercase().orEmpty()
@@ -153,7 +153,7 @@ internal class PageDwell(
     }
 
     private companion object {
-        /** The response is at least as big as "a new batch of content". */
+        /** At least this much is the response that counts as "another batch of content." */
         const val MORE_MIN_BYTES = 2_048L
     }
 }

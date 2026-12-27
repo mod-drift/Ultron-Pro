@@ -21,10 +21,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * `do_each`: Run the same step (open → operate → return) for each item in the list, one step at a time, so that the model does not go over it one by one.
- * The loop engine (find the next → skip what has been done → scroll to find more → stop when it reaches the end) is [EachRunner]/ScrollCursor. This tool is only responsible for three things:
- * Press item to match the items on the current screen, hand the entire body segment to phone_run (reuse its stepwise search and conditional waiting), and scroll to find more.
- * Give a compact summary at the end of each article, and press N rounds into 1 round, instead of taking screenshots one by one.
+ * `do_each`: Run the same step for each entry in the list (open→ operation→ return), one cycle at a time, preventing the model from mentally going through each item.
+ * The loop engine (searching for the next → skipping done → scrolling to find more →stop immediately after the end) is [EachRunner]/ScrollCursor. This tool only handles three things:
+ * Match items to the current screen entries by item, hand over the entire body section to phone_run (reuse its step-by-step research and conditional waiting), and scroll to find more.
+ * Each end with a compact summary, pressing N rounds into one round, instead of taking screenshots one by one.
  */
 internal object DoEach : PhoneTool {
     override val verb = Verb.DoEach
@@ -92,7 +92,7 @@ internal object DoEach : PhoneTool {
 
         val runner = EachRunner(role, text, onError)
         var subIndex = 0
-        // @item Press ref and click:read to read the screen using registration type (ref can be parsed by tap), and give the snapshotId of this screen to this round of action.
+        // @item Pressing ref to click: read uses a register-style screen read (ref can be tapped to parse), and passes the snapshotId of that screen to this action.
         var currentSnapshotId: String? = null
         val summary = runner.run(
             read = {
@@ -131,7 +131,7 @@ internal object DoEach : PhoneTool {
         })
     }
 
-    /** Replace the @item in the body that refers to the entry of this round with the ref + snapshotId of this item (click directly, do not search by name); leave the rest as it is, and hand the entire paragraph to phone_run. */
+    /** Replace the @item in the body that refers to the current entry with the ref + snapshotId of this entry (click directly, no search by name); The rest as is, the entire paragraph is handed over to phone_run. */
     private fun resolveItem(step: JsonElement, item: EachCursor.Item, snapshotId: String?): JsonElement {
         val o = step as? JsonObject ?: return step
         val tt = (o["targetText"] as? JsonPrimitive)?.takeIf { it.isString }?.content

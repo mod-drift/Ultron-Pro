@@ -1,23 +1,23 @@
 ---
 name: baidu.com
-display: Baidu Search
-description: Web pages and information searches,Provide key word results and consolidated answers
+display: Search on Baidu
+description: Web and information search, providing keyword results and integrated answers
 domains: ["baidu.com"]
-aliases: ["Baidu.com"]
+aliases: ["Baidu", "Search on Baidu", "Baidu"]
 apps: ["baidu"]
 open: www.baidu.com
 mode: desktop
 ---
 ## What is it?
-The 100-degree search is a common search site., `top.baidu.com`
+Baidu Search is a general search website that allows you to search web pages, news, and common knowledge. Baidu Hot Search and other rankings are on the independent `top.baidu.com` website.
 
-## Pages and Web sites
-- Home Page:`https://www.baidu.com/`
-- Search Results:`https://www.baidu.com/s?wd=<URLCoded Keywords>`
+## Pages and URLs
+- Home: `https://www.baidu.com/`.
+- Search result: `https://www.baidu.com/s?wd=<Keywords encoded in the URL>`.
 
-## Functions
-- **Keyword Search**:
-- **Consolidated answer**:The outcome page of some keywords gives a consolidated content first.,
+## Features
+- **Keyword Search**: Basic searches and public results require no login. Results vary with keywords, time, and page version.
+- **Integrated Answers**: Some keywords' result pages will first show a summary of the content, while the remaining results and entry points are displayed below or on the side of the same page.
 
-## Known phenomena
-The home page and search results contain dynamic content,
+## Known Phenomena
+The homepage and search results contain dynamic content; reading only to the header or footer does not mean there are no results. The results page should be based on the actual keywords, answers, and result entries that appear.

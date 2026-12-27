@@ -20,8 +20,8 @@ import com.wangzan101.ultronpro.ui.components.ValueTone
 import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 
 /**
- *ChatGPT connection: account (email), log out or log in again, manage usage (open ChatGPT usage page).
- * After logging out, only the token on this phone will be cleared, and the service provider, model and purpose will be retained.
+ * ChatGPT connection: account (email), logout or re-login, usage management (open ChatGPT's usage page).
+ * Log out and log in only with the token on this phone; keep the service provider, model, and purpose.
  */
 @Composable
 internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: ProviderDetailActions) {
@@ -53,8 +53,8 @@ internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: Pro
 }
 
 /**
- * Connections entered with a xAI or OpenRouter account number: account number, status, set as the main model, open each other ' s account page (OpenRouter is Keys page), exit or re-entry.
- * Exiting will only clear the login information on this phone (xAI token, Key exchanged from OpenRouter), and the service provider, model and purpose will be retained.
+ * Connections for logging in with an xAI or OpenRouter account: account, status, setting as main model, opening the other party's account page (OpenRouter is the Keys page), logging out, or logging in again.
+ * Logout only clears the login information on this phone (xAI token, key exchanged for OpenRouter), retaining the service provider, model, and purpose.
  */
 @Composable
 internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?, actions: ProviderDetailActions) {
@@ -75,10 +75,10 @@ internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?,
         }
     }
     GroupCard(note = ModelsCopy.accountNote(kind, signedIn)) {
-        // If the main model is already here, this line will not be placed.
+        // The main model is already in this company, so I won't put it in this line
         val isMain = ui.configFor(ModelRole.Main)?.providerId == p.id
         if (signedIn && !isMain && ui.options(p).isNotEmpty()) {
-            // The main model is tested and transferred once (see ModelSetupViewModel.useAsMain)
+            // Let the main model try calling once first (see ModelSetupViewModel.useAsMain)
             val pick = ui.manualPick[p.id]
             ListRow(
                 null, ModelsCopy.SET_MAIN, if (pick == ListState.Running) ModelSetupCopy.TESTING else ModelsCopy.SET_MAIN_NOTE,

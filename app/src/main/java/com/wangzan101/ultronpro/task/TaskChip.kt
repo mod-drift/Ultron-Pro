@@ -11,7 +11,7 @@ import com.wangzan101.ultronpro.ui.ToolLabels
 private val tools by lazy { knownTools() }
 private val labels by lazy { ToolLabels(tools) }
 
-/** When collapsed, the items that need to be processed by the user are displayed first, and the current major stage is displayed during operation. */
+/** When it is collapsed, the items that need to be processed by the user are displayed first, and the current major stage is displayed when it is running. */
 internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = null): String? {
     if (origin != RunOrigin.Ui) return null
     val label = when (state) {
@@ -20,7 +20,7 @@ internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = n
         is TaskState.WaitingTakeover -> R.string.chip_take_over
         is TaskState.Held -> when {
             state.reason.queued -> return null
-            // When the cell phone seat is still working: same as running
+            // Waiting for the phone seat to still be working: same as running
             state.reason.waitingSeat -> return stage?.compact ?: tr(R.string.task_running)
             state.reason == TaskGate.LOCKED -> R.string.task_wait_unlock
             state.reason.needsYou -> R.string.screens_needs_you
@@ -33,7 +33,7 @@ internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = n
     return tr(label)
 }
 
-/** When there is no narration, you can understand the current action by expanding the card; when waiting for the model, the tool name from the previous step will not be used. */
+/** When there is no narration, you can expand the card to understand the current action; when waiting for the model, the tool name from the previous step will not be used. */
 internal fun chipDetail(state: TaskState.Running, stage: TaskStage? = null): String {
     if (stage != null) return "${stage.ordinal} · ${stage.detail}"
     val tool = state.tool

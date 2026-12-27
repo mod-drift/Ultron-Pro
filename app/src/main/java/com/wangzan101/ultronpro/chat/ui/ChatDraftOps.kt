@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import com.wangzan101.ultronpro.chat.ui.ChatReduce.state
 
-/** The input box draft shares the incoming draft with the system. */
+/** Input box drafts are shared with the system's draft. */
 internal class ChatDraftOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val drafts = session.drafts
@@ -41,7 +41,7 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         _ui.update { it.copy(input = text, sharedDraft = updatedShared) }
     }
 
-    /** Restore text through Android saved state like the original input box; attachment authorization is still only retained in the current process. */
+    /** Restores text via Android saved state just like in the original input box; Attachment authorization is still only retained in the current process. */
     internal fun saveDraftTexts(): List<String> {
         val ui = _ui.value
         val texts = drafts.value.mapValues { it.value.input } + listOfNotNull(ui.conversationId?.let { it to ui.input }).toMap()
@@ -49,7 +49,7 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
     }
 
     internal fun restoreDraftTexts(saved: List<String>) {
-        // When Activity is rebuilt, the status in the process is updated more recently, and the old snapshot is not overwritten.
+        // When rebuilding an activity, the state in the process is updated more recently, without overwriting the old snapshot.
         if (draftStateChanged || saved.isEmpty()) return
         draftStateChanged = true
         saved.drop(1).chunked(2).filter { it.size == 2 }.forEach { (id, text) ->
@@ -63,10 +63,10 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
     }
 
     /**
-     * System sharing enters the dialogue draft: only the input box/attachment is pre-filled, and the sharing content itself will never start the task.
-     * - [inCurrentConversation] is false (cold start sharing when the interface does not survive in the background): Enter a new conversation draft, and the tasks running in the old conversation remain in place.
-     * - [inCurrentConversation] is true (the interface has survived in the background): put the currently opened session; if the current session already has a draft, hang [ChatUi.pendingSharedDraft],
-     *   The user is given the option of "replacement" or "cancellation" by the interface window.
+     * System sharing to enter the draft of the conversation: only pre-fill input boxes/attachments; the shared content itself will never start the task.
+     * - [inCurrentConversation] is false (cold start sharing when the interface is not alive in the background): enters a new dialogue draft, and the tasks running in the old dialogue are kept in place.
+     * - [inCurrentConversation] is set to true (interface is already alive in the background): Insert the currently open session; If the current session already has a draft, attach [ChatUi.pendingSharedDraft],
+     *   The interface pop-up allows users to choose "Replace" or "Cancel."
      */
     fun openSharedDraft(
         prepared: SharedDraft,
@@ -114,7 +114,7 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         return true
     }
 
-    /** The user has placed a "replacement" in the window to replace the draft: the current session draft is covered with a shared content to be confirmed. */
+    /** The user clicked "Replace" in the Replace Draft popup: overwrite the current session draft with the pending shared content. */
     fun confirmPendingSharedDraft(): Boolean {
         val pending = _ui.value.pendingSharedDraft ?: return false
         val failures = session.pendingSharedFailures
@@ -122,7 +122,7 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         return applySharedDraftToCurrent(pending, failures, overLimit)
     }
 
-    /** Users have placed "cancellation" or closing windows in the window that replaced the draft: retain the original draft and clear the provisional copy of the shared attachment. */
+    /** Users click "Cancel" or close the pop-up in the draft replacement window: Keep the original draft and clear the temporary attachment copy shared this time. */
     fun cancelPendingSharedDraft() {
         val pending = _ui.value.pendingSharedDraft
         session.pendingSharedFailures = emptyList()
@@ -183,7 +183,7 @@ internal class ChatDraftOps(private val vm: ChatViewModel, private val session: 
         _ui.update { current ->
             if (current.sharedDraft == draft) current.copy(
                 sharedDraft = null,
-                // Private sharing annexes are deleted with drafts; generic pending annexes remain global input boxes.
+                // Private sharing attachments are deleted along with the draft; Regular pending attachments still belong to the global input box.
                 attachments = current.attachments.filterNot { it.uri in sharedUris },
             ) else current
         }

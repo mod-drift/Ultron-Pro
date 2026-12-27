@@ -40,7 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The item drawn below in the conversation: a card of the saved mini application, and a batch of lines written in it. */
+/** Draw the following item in the conversation: save a small application on a card, and write in batches one by one. */
 internal sealed interface MiniAppChatItem {
     val id: String
     val name: String
@@ -50,8 +50,8 @@ internal sealed interface MiniAppChatItem {
 }
 
 /**
- * Several things written down in one round ([MiniAppMark]) are combined into several items to be drawn, in order of first appearance: the same mini application has been saved several times and only one card is drawn.
- * (The name is the last one saved), each batch written is one line, and the same batch is not repeated.
+ * Several things written down in one round ([MiniAppMark]) are combined into several items to be drawn, in order of first appearance: the same small application has been saved several times and only draws one card.
+ * (The name is the last one saved). Each batch is written in one line, and the same batch is not repeated.
  */
 internal fun miniAppChatItems(marks: List<MiniAppMark>): List<MiniAppChatItem> {
     val lastName = marks.filter { it.batch == null }.associate { it.id to it.name }
@@ -65,8 +65,8 @@ internal fun miniAppChatItems(marks: List<MiniAppMark>): List<MiniAppChatItem> {
 }
 
 /**
- * Answer the following small application card (design draft §8.4): `miniapp_save` saves the drawing into a card (icon, name, click to open); `miniapp_run` writes in
- * Draw "Recorded"<Name> · Undo the line.,Open by name,Pull back the numbers from the backstage.,Undo it and replace it with "Returned.",Can't do any more.
+ * Answer the following small application card (design draft §8.4): `miniapp_save` The saved drawing is turned into a card (icon, name, click to open); `miniapp_run` is written in
+ * Draw the line "Already recorded in <name> · Undo", click the name to open it, and click Undo to remove the batch in the background. After removal, it will be replaced by "Undo", and it cannot be clicked again.
  */
 @Composable
 fun MiniAppCards(marks: List<MiniAppMark>) {
@@ -108,7 +108,7 @@ private fun WroteLine(item: MiniAppChatItem.Wrote) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val text = stringResource(R.string.miniapp_chat_wrote, item.name)
-    // No more cancellations when removed (this time opening the middle of the dialogue); again when reopened, the port "has been canceled" is replaced by "undoed"
+    // Once you cancel it (you clicked it when opening the conversation this time), it will no longer be undoed; click it again after reopening the conversation, and when the port returns "Already Cancelled", it will also be replaced by "Cancelled".
     var undone by rememberSaveable(item.id, item.batch) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     Row(
@@ -145,6 +145,6 @@ private fun WroteLine(item: MiniAppChatItem.Wrote) {
     }
 }
 
-/** The result of the withdrawal is not "revocationed": it has been withdrawn or has been withdrawn (otherly, after the resumption of the dialogue). */
+/** The result of the revocation is not counted as "revoked": it has been withdrawn, or it has been withdrawn before (withdrawn elsewhere, or clicked again after reopening the conversation). */
 internal fun undoneBy(r: ActionResult?): Boolean =
     r is ActionResult.Wrote || (r is ActionResult.Rejected && r.code == "already_undone")

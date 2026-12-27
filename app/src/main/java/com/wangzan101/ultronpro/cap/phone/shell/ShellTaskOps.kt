@@ -22,8 +22,8 @@ import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.ACTIVITY_
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.resolveTargetUid
 import com.wangzan101.ultronpro.cap.phone.shell.ShellService.Companion.sameCopy
 
-// Assistant services: task stack queries, screen shifts, backstage and closing
-/** This package has visible tasks on the home screen, or is the top task on the home screen. When [userId] is not empty, only look at that user (see [sameCopy]). */
+// Assistant services: task stack query, screen shifting, staying in the background, and closing off
+/** This package has visible tasks on the home screen, or it is the task at the very top of the main screen. [[userId] When not empty, only look at the user (see [sameCopy]). */
 internal fun ShellService.inUseOnMainScreen(packageName: String, userId: Int? = null): Boolean {
     val visibleField = runCatching { TASK_INFO.getField("isVisible") }.getOrNull()
     return tasksOn(Display.DEFAULT_DISPLAY).withIndex().any { (index, task) ->
@@ -32,8 +32,8 @@ internal fun ShellService.inUseOnMainScreen(packageName: String, userId: Int? = 
 }
 
 /**
- * IActivityTaskManager.getTasks: Sorted by recent use, the shell holds REAL_GET_TASKS and can see all App tasks.
- * API 33+ has an overload with displayId, use it first; earlier versions take all and filter by TaskInfo.displayId.
+ * IActivityTaskManager.getTasks: Sorted by recent usage, the shell holds REAL_GET_TASKS and shows all tasks in the app.
+ * API 33+ has overloads with displayId, so prioritize using it; Earlier versions take all and filter again by TaskInfo.displayId.
  */
 internal fun ShellService.tasksOn(displayId: Int): List<Any> {
     val methods = taskManager.javaClass.methods.filter { it.name == "getTasks" }
@@ -47,7 +47,7 @@ internal fun ShellService.tasksOn(displayId: Int): List<Any> {
     return tasks.filterNotNull().filter { displayField.getInt(it) == displayId }
 }
 
-/** Tasks on all screens: Overloaded transmission with screen number INVALID_DISPLAY means no screen filtering. */
+/** All on-screen tasks: Overload transmission with screen number INVALID_DISPLAY means no screen filtering. */
 internal fun ShellService.allTasks(): List<Any> {
     val methods = taskManager.javaClass.methods.filter { it.name == "getTasks" }
     val withDisplay = methods.firstOrNull { it.parameterTypes.size == 4 }
@@ -67,7 +67,7 @@ internal fun ShellService.task(taskId: Int): Any? {
 internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, close: Array<String>?): Sorting {
     val closed = ArrayList<String>()
     val notes = LinkedHashSet<String>()
-    // Moved to the back of the main screen; error in the middle is recorded, next time it's open and connected
+    // Moved behind the main screen; If you make a mistake midway, remember it and you'll be able to connect it next time
     val moved = ArrayList<AppsAfterTask.Fate>()
     val hidden = HashSet<Int>()
     try {
@@ -92,7 +92,7 @@ internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, clos
                 }
             }
         }
-        // Moved and loud (not marked keep): Move the screen back and turn it off; turn it off if you can't
+        // If it makes a sound again after moving it (never marked keep): move it back to this screen and turn it off with the screen; If you can't move it back, just close it directly
         val playingNow = if (moved.isEmpty()) null else playingUids()
         val nowLoud = moved.map { f -> AppsAfterTask.recheck(f, task(f.task.id)?.let { playingIn(it, playingNow) }) }.filter { !it.keep }
         for (f in nowLoud) {
@@ -108,15 +108,15 @@ internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, clos
 }
 
 /**
- * The last paragraph of [finishDisplay], in the lock: press [SettleBehind.closeOut] to set it again. If you can still see it after the timeout, move the screen back and turn it off.
- * (The same path as moving over and making a sound, not staying in front of the user), recorded as not left ([AppsAfterTask.Why.StillInFront]); those that are no longer on the home screen are not remembered;
- * Take note of what is left and release the screen. If you cannot wait (cannot read the task list, [settled] is null), leave it as it is, and the result will indicate that it was not checked.
+ * The last paragraph of [finishDisplay] in the lock: press [SettleBehind.closeOut] to set it again. When the timeout is over, you can still see it and move it back to this screen, then turn it off as the screen goes
+ * (Same path as moving over and making a sound, not left in front of the user), recorded as not left behind ([AppsAfterTask.Why.StillInFront]); Don't remember those who are no longer on the home screen;
+ * Record the leftover screen. If I couldn't wait (couldn't read the task list, [settled] is null), I kept it as is, but the result clearly stated that it wasn't verified.
  */
 internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: SettleBehind.Plan.Done?): Bundle {
     val (moved, closed, notes) = Triple(sorting.moved, sorting.closed, sorting.notes)
     if (settled == null) notes += AppsAfterTask.NOTE_SETTLE_UNKNOWN
     else try {
-        // When you wait, you don't lock it. Go back to the lock and look at it again
+        // Don't occupy the lock while waiting: Go back to the lock and check again. If you have taken it from other tasks or have already completed them, don't touch them
         val ids = moved.mapTo(LinkedHashSet()) { it.task.id }
         val final = SettleBehind.closeOut(ids, settled.fallback, seenOnMain(ids))
         for (f in moved.filter { it.task.id in final.fallback }) {
@@ -131,7 +131,7 @@ internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: Se
         UltronProLog.e(TAG, "finishDisplay: cannot recheck the main screen", t)
         notes += "error ${t.javaClass.simpleName}"
     }
-    // Undo Undo: Leave the main screen but not visible in the latest task. Next time to open the same one, resumeKept moves back to fill the undiscovery
+    // Unhide but not done: Stay on the main screen but not visible in recent tasks. Next time you open the same copy, move resumeKept back to unhide it
     val hidden = moved.count { it.task.id in sorting.hidden }
     if (hidden > 0) notes += "$hidden ${AppsAfterTask.NOTE_LEFT_HIDDEN}"
     val keptAt = SystemClock.elapsedRealtime()
@@ -144,12 +144,12 @@ internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: Se
     }
 }
 
-/** Move the tasks that are not left back to the ULTRON-PRO screen [displayId] and close them with the screen; if they cannot be moved back, they will be closed directly. */
+/** Tasks left unattended are moved back to the ULTRON-PRO screen [displayId], and turned off as the screen is removed; If you can't move it back, just close it directly. */
 internal fun ShellService.sendBackToClose(taskId: Int, displayId: Int) {
     if (!moveRoot(taskId, displayId)) removeTask(taskId)
 }
 
-/** The task line is for [AppsAfterTask.decide]: Keys, regular App page, or ULTRON-PRO own, silent at this time. */
+/** A line of tasks is [AppsAfterTask.decide]: key, whether it's a regular app page, whether it's ULTRON-PRO's own, or whether it plays right now. */
 internal fun ShellService.afterTaskRow(t: Any, playing: Map<Int, Set<String>>?): AppsAfterTask.Task {
     val user = runCatching { TASK_INFO.getField("userId").getInt(t) }.getOrDefault(myUser)
     val pkgs = packagesOf(t).distinct()
@@ -164,7 +164,7 @@ internal fun ShellService.afterTaskRow(t: Any, playing: Map<Int, Set<String>>?):
     )
 }
 
-/** The App of this task (in the same user) is making a sound at the moment; if it cannot be read, it is null. */
+/** The app for this task (within the same user) is now speaking; Cannot read as null. */
 internal fun ShellService.playingIn(task: Any, playing: Map<Int, Set<String>>?): Boolean? {
     playing ?: return null
     val user = runCatching { TASK_INFO.getField("userId").getInt(task) }.getOrNull()
@@ -173,9 +173,9 @@ internal fun ShellService.playingIn(task: Any, playing: Map<Int, Set<String>>?):
 }
 
 /**
- * The uid being played at this moment → the package of this uid. Ask the audio service first (AudioManager.getActivePlaybackConfigurations,
- * The uid is only given when MODIFY_AUDIO_ROUTING is used); when the obtained uid is hidden, read `dumpsys audio` instead. Only recognize player status as started
- * (Whatever is muted by ULTRON-PRO is still playing: muting means no sound, restoring it will sound). None can be read as null.
+ * The UID currently playing → the package of this UID. First, ask the audio service (AudioManager.getActivePlaybackConfigurations,
+ * The uid is only given when MODIFY_AUDIO_ROUTING is included); When the obtained uid is hidden, it is reread `dumpsys audio`. Only recognizes players with the status 'started'
+ * (Even muted by ULTRON-PRO still counts as playback: mute means no sound, but when restored, it plays). None of them are read as null.
  */
 internal fun ShellService.playingUids(): Map<Int, Set<String>>? {
     val uids = runCatching {
@@ -194,8 +194,8 @@ internal fun ShellService.playingUids(): Map<Int, Set<String>>? {
 }
 
 /**
- * Move the task [row] on the ULTRON-PRO screen to the back of the main screen. After the move is successful, reorder/unhide the tasks that are not completed and do not delete them: those that are still visible can be handed over to [settleBehind] and other transitions.
- * Then move it to the back; return [Behind.HIDDEN] that has been hidden, and the result will be stated that it will be unhidden next time [resumeKept] is moved back.
+ * Move the task [row] on the ULTRON-PRO screen to the very back of the main screen. After successful move, reorder/unhiding, undoing tasks, or deleting tasks: those still visible are given to [settleBehind] and other transitions.
+ * Then move to the back; The return [Behind.HIDDEN] that has been hidden is clearly stated in the result that the next time [resumeKept] is moved back, the hidden option will be unhidden.
  */
 internal fun ShellService.keepBehind(row: Any): Behind {
     val id = TASK_INFO.getField("taskId").getInt(row)
@@ -205,19 +205,19 @@ internal fun ShellService.keepBehind(row: Any): Behind {
         transact { wct -> wctCall(wct, "setHidden", token, false) }
         return Behind.UNSUPPORTED
     }
-    // Hide reorder and cancel it, or the system won't move it; two steps in the same business.
+    // If you want to hide reorder, unhide it; otherwise, the system will not move it; Two steps are placed in the same transaction.
     val placed = transact { wct ->
         wctCall(wct, "reorder", token, false)
         wctCall(wct, "setHidden", token, false)
     }
     if (placed) return Behind.OK
-    // Don't leave it in hiding; cancel the hidden ones up there and give them to settleBehind and line them up back.
+    // Don't leave it hidden; After unhiding, the ones above are given to settleBehind and then placed at the back.
     if (transact { wct -> wctCall(wct, "setHidden", token, false) }) return Behind.OK
     UltronProLog.w(TAG, "task $id is still hidden on the main screen; resumeKept will unhide it")
     return Behind.HIDDEN
 }
 
-/** The missions in [ids] are still on the screen at this time, and they can't see; when they can't read isVisible, they are read as "are not the top of the screen" (the tasks there are as recently used, only as a retreat). */
+/** [ids] the tasks still on the home screen at this moment, and whether they can be seen; If you can't read isVisible, click 'Is this the task at the top of the main screen' to check (tasks there are sorted by recent use, only as a backup route). */
 internal fun ShellService.seenOnMain(ids: Set<Int>): List<SettleBehind.Seen> {
     if (ids.isEmpty()) return emptyList()
     val idField = TASK_INFO.getField("taskId")
@@ -229,8 +229,8 @@ internal fun ShellService.seenOnMain(ids: Set<Int>): List<SettleBehind.Seen> {
 }
 
 /**
- * Tasks waiting to be moved to the home screen [moved] are retreated to a place where the user cannot see them. See [SettleBehind] for the rules. Not in [launchLock]: Wait at most [SettleBehind.TIMEOUT_MS].
- * Returns null when the task list cannot be read (the caller leaves it alone, and the result indicates that it was not checked).
+ * When a task moved to the home screen [moved] retreats to a place the user cannot see; the rules are shown in [SettleBehind]. Not in [launchLock]: wait for the most [SettleBehind.TIMEOUT_MS].
+ * If the task list cannot be read, it returns null (the caller keeps the data, but the result states it was not verified).
  */
 internal fun ShellService.settleBehind(moved: Set<Int>): SettleBehind.Plan.Done? = try {
     val start = SystemClock.uptimeMillis()
@@ -260,7 +260,7 @@ internal fun ShellService.settleBehind(moved: Set<Int>): SettleBehind.Plan.Done?
     null
 }
 
-/** Arrange these tasks on the home screen to the end (if the transition is not completed, it is not considered a failure, and you will see it in the next round). */
+/** Move the tasks on the main screen to the end (transitions that aren't over aren't considered failures; we'll check the next round). */
 internal fun ShellService.sendToBack(ids: Set<Int>) {
     val idField = TASK_INFO.getField("taskId")
     for (row in tasksOn(Display.DEFAULT_DISPLAY)) {
@@ -272,10 +272,10 @@ internal fun ShellService.sendToBack(ids: Set<Int>) {
     }
 }
 
-/** IActivityTaskManager.moveRootTaskToDisplay; returns `am display move-stack` (same call) when the interface is not available. */
+/** IActivityTaskManager.moveRootTaskToDisplay; Returns `am display move-stack` when the interface is not present (same call). */
 internal fun ShellService.moveRoot(taskId: Int, displayId: Int): Boolean = moveTask(taskId, displayId)
 
-/** IActivityTaskManager.removeTask (turn off the task, the same as crossing out the most recent task); if not possible, return to `am stack remove`. */
+/** IActivityTaskManager.removeTask (close the task, just like crossing it off in the recent task); If not, return `am stack remove`. */
 internal fun ShellService.removeTask(taskId: Int): Boolean = try {
     taskManager.javaClass.getMethod("removeTask", Int::class.java).invoke(taskManager, taskId) as Boolean
 } catch (t: Throwable) {
@@ -283,7 +283,7 @@ internal fun ShellService.removeTask(taskId: Int): Boolean = try {
     exec("am", "stack", "remove", "$taskId") == 0
 }
 
-/** Create a WindowContainerTransaction and hand it over to the system via IWindowOrganizerController.applyTransaction; return false if any step fails. */
+/** Create a WindowContainerTransaction and pass it to the system via IWindowOrganizerController.applyTransaction; Returns false for any step that fails. */
 @SuppressLint("PrivateApi")
 internal fun ShellService.transact(build: (Any) -> Unit): Boolean = try {
     val wct = WCT.getConstructor().newInstance()
@@ -301,7 +301,7 @@ internal fun ShellService.wctCall(wct: Any, method: String, token: Any, flag: Bo
     WCT.getMethod(method, Class.forName("android.window.WindowContainerToken"), Boolean::class.javaPrimitiveType).invoke(wct, token, flag)
 }
 
-/** The task of this App that is on the home screen (not in front of the user) and left from the last task. What the user has used later does not count and will no longer be remembered. */
+/** The tasks left by the app on the home screen (not in front of the user's eyes) from the previous task. Afterwards, users don't count what they have used themselves, nor do they remember it. */
 internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any> {
     if (synchronized(kept) { kept.isEmpty() }) return emptyList()
     val idField = TASK_INFO.getField("taskId")
@@ -310,7 +310,7 @@ internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any
     val activeField = runCatching { TASK_INFO.getField("lastActiveTime") }.getOrNull()
     val all = allTasks()
     val ids = synchronized(kept) {
-        // The absence of the mission, the user's own mission, the front desk, is no longer remembered
+        // Tasks that no longer exist or those users have brought to the foreground are no longer remembered
         val alive = all.associateBy { idField.getInt(it) }
         kept.entries.removeAll { (id, k) ->
             val t = alive[id] ?: return@removeAll true
@@ -325,12 +325,12 @@ internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any
     }
 }
 
-/** Move the task left behind the main screen back to the ULTRON-PRO screen; if it is not available or cannot be moved, it returns false (the caller starts as usual). */
+/** Move the task left behind the main screen back to the ULTRON-PRO screen; Returns false if not or cannot be moved (caller starts as usual). */
 internal fun ShellService.resumeKept(displayId: Int, packageName: String, userId: Int): Boolean {
     val row = runCatching { keptOnMain(packageName, userId).firstOrNull() }.getOrNull() ?: return false
     val id = TASK_INFO.getField("taskId").getInt(row)
     if (!moveRoot(id, displayId)) return false
-    // We didn't close it before we could cancel the hidden ones and move back to make it up.
+    // If you didn't have time to unhide it at the end, move it back and make up for it.
     val token = runCatching { TASK_INFO.getField("token").get(row) }.getOrNull()
     if (token != null && !transact { wct -> wctCall(wct, "setHidden", token, false) }) {
         UltronProLog.w(TAG, "task $id is still hidden after moving it back to display $displayId")
@@ -339,7 +339,7 @@ internal fun ShellService.resumeKept(displayId: Int, packageName: String, userId
     return true
 }
 
-/** Turn off the last one left behind the main screen before the cold starts (ULTRON-PRO left itself, not the user's state). */
+/** Before cold starting, turn off the last task left behind the main screen (left by ULTRON-PRO itself, not the user's state). */
 internal fun ShellService.dropKept(packageName: String, userId: Int) {
     keptOnMain(packageName, userId).forEach { t ->
         val id = TASK_INFO.getField("taskId").getInt(t)
@@ -347,7 +347,7 @@ internal fun ShellService.dropKept(packageName: String, userId: Int) {
     }
 }
 
-/** All on-screen tasks are replaced with [MainScreenLog.Task]; when the page type cannot be read, it is treated as a normal App page. */
+/** All tasks on the screen are replaced with [MainScreenLog.Task]; If the page type cannot be read, it is treated as a regular app page. */
 internal fun ShellService.taskRows(): List<MainScreenLog.Task> {
     val id = TASK_INFO.getField("taskId")
     val display = TASK_INFO.getField("displayId")
@@ -366,7 +366,7 @@ internal fun ShellService.taskRows(): List<MainScreenLog.Task> {
     }
 }
 
-/** The uid of the task at the top of the virtual screen (target of directional injection); if not resolved, return null (return to non-directional injection). */
+/** UID (Directed Injection Target) of the virtual screen top task; Parsing failed to return null (rollback to non-directed injection). */
 internal fun ShellService.topTaskUid(displayId: Int): Int? = try {
     val task = tasksOn(displayId).firstOrNull() ?: return null
     val top = TASK_INFO.getField("topActivity").get(task) as? ComponentName

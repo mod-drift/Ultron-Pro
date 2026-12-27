@@ -4,19 +4,19 @@ enum class ScreenState(val wire: String) {
     NORMAL("normal"),
     /** No window or no readable elements. */
     BLANK("blank"),
-    /** The interface is continuously changing and has not finished loading. */
+    /** The interface kept changing and hadn't finished loading yet. */
     LOADING("loading"),
-    /** Anti-screenshot page with clear basis. */
+    /** Anti-screenshot pages with clear evidence and recognition. */
     PROTECTED("protected"),
-    /** The screen continues to be unavailable; the black pixels themselves cannot prove that it is anti-screenshot or that the virtual screen has not synthesized the content. */
+    /** Images remain unavailable; Black pixels themselves cannot prove whether the screen is anti-screenshot or if the virtual screen has not been synthesized into content. */
     CAPTURE_UNAVAILABLE("capture_unavailable"),
-    /** Login, verification code, payment and other pages that need to be handled by the user personally. */
+    /** Pages that require users to personally handle login, verification codes, payments, etc. */
     NEEDS_HUMAN("needs_human"),
 }
 
 /**
- * [takeoverReason] is the reason recommended for hand_to_user; [cause] is a short description of the basis for the determination.
- * Exception: [ScreenDiagnosis.UNSUPPORTED_BROWSER] (the website rejects the built-in browser) does not require people, state is NORMAL, needsHuman is false, it is time to change the route.
+ * [takeoverReason] is the reason recommended for hand_to_user; [cause] is a brief explanation of the basis for determination.
+ * Exception: [ScreenDiagnosis.UNSUPPORTED_BROWSER] (Website refuses built-in browser) No need for people, state NORMAL, needsHuman false, route change.
  */
 data class ScreenCheck(
     val state: ScreenState,
@@ -27,9 +27,9 @@ data class ScreenCheck(
 )
 
 /**
- * Facts collected by the port. [blackFrames] is the result of whether the screen is completely black every time the interface is quiet, in chronological order; it is empty when the screen is not available.
- * [hasWindow] is an App window with the root node that can be read; [anyWindow] is an App window (it does not count if the root node cannot be read).
- * [foregroundApp] is the foreground App that is known by pressing the focus window or the top task when the window cannot be read; it is null if it is not known.
+ * Facts collected by the port. [blackFrames] is the result of whether the screen is completely black each time the screen is quiet, in chronological order; If you can't get the image, it's empty.
+ * [hasWindow] is an app window that can read the root node; [anyWindow] means there is an App window (even if the root node cannot read it).
+ * [foregroundApp] is a foreground app that you can find when the window is unreadable by pressing the focus window or the topmost task; Not sure if it is null.
  */
 data class ScreenFacts(
     val currentApp: String?,
@@ -44,25 +44,25 @@ data class ScreenFacts(
 )
 
 object ScreenDiagnosis {
-    /** There is no App window on the screen (this was the case when the virtual screen was first built). */
+    /** There isn't a single app window on the screen (this is how it was when the virtual screen was first built). */
     const val NO_WINDOW = "no window"
     const val UNREADABLE_WINDOW = "unreadable window"
     const val DISPLAY_CAPTURE_UNAVAILABLE = "display_capture_unavailable"
     const val DISPLAY_CAPTURE = "display_capture"
-    /** Web page: The website does not support the built-in browser (requires changing browser or downloading App). */
+    /** Webpage: The website does not support the built-in browser (requires switching browsers or downloading the app). */
     const val UNSUPPORTED_BROWSER = "unsupported_browser"
 
     private val CAPTCHA = listOf(
-        "captcha", "human-machine verification", "security verification", "slider verification", "drag the slider", "swipe right to complete", "please complete verification", "verify you are human", "not a robot",
+        "captcha", "Human-machine verification", "Security verification", "Slider verification", "Drag the slider", "Swipe right to finish", "Please complete the verification", "verify you are human", "not a robot",
     )
     private val PAYMENT = listOf(
-        "payment password", "confirm payment", "confirm payment", "pay now", "enter password to pay", "payment password", "confirm payment", "pay now",
+        "Payment password", "Confirm payment", "Confirm payment", "Pay now", "Enter the password for payment", "payment password", "confirm payment", "pay now",
     )
     private val SMS_CODE = listOf(
-        "Get the message", "Get the message", "Get the message", "get code", "send code", "verification code",
+        "Obtain the verification code", "Send the verification code", "SMS verification code", "get code", "send code", "verification code",
     )
 
-    /** The first payment word in the on-screen text (confirm payment, payment password, etc.); if not, it is null. */
+    /** The first payment text on the screen (confirmation payment, payment password, etc.); Not null. */
     fun paymentText(texts: List<String>): String? {
         val text = Hant.fold(texts.joinToString("\n")).lowercase()
         return PAYMENT.firstOrNull { it in text }
@@ -73,7 +73,7 @@ object ScreenDiagnosis {
         fun hit(words: List<String>) = words.firstOrNull { it in text }
         fun human(reason: String, cause: String) = ScreenCheck(ScreenState.NEEDS_HUMAN, f.currentApp, true, reason, cause)
 
-        // The image can also be black for short periods of time when page switching: the interface is still changing and pressing for loading
+        // When switching pages, the screen may briefly go completely black: if the interface is still changing, press 'loading' to handle it
         if (f.changing && f.blackFrames.any { it }) {
             return ScreenCheck(ScreenState.LOADING, f.currentApp, false, cause = "black frame while the screen keeps changing")
         }
@@ -84,8 +84,8 @@ object ScreenDiagnosis {
             hit(SMS_CODE) != null -> "login" to "verification code text: ${hit(SMS_CODE)}"
             else -> null
         }
-        // Both times of silence are completely black, which can only confirm that the screen cannot be used. Black pixels cannot differentiate between safe windows and virtual screen synthesis failures.
-        // A downgraded control is available for trees; users are required to take over on their own screens only when the tree has no information.
+        // Both times during quiet periods, it was completely black, so I could only confirm that the screen was unusable. Black pixels cannot distinguish between safe windows and virtual screen compositing failures.
+        // If the tree is sufficient, downgrade and run the controls; Only when the tree has no information does the user need to take over on their own screen.
         if ((f.hasWindow || f.anyWindow || f.foregroundApp != null) && f.blackFrames.size >= 2 && f.blackFrames.all { it }) {
             val needsHuman = human != null || f.readableElements == 0
             return ScreenCheck(

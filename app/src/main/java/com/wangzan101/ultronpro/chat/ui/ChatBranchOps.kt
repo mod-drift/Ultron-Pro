@@ -30,19 +30,19 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     private val branchTitle = vm.branchTitle
     private val io = vm.io
 
-    /** This dialog on the screen cannot be separated at this moment: it has not been saved, there are tasks running or queued, it has been deleted or is being deleted, and the input box is busy. */
+    /** The dialogue on the screen is inseparable: not saved yet, tasks running or queued, deleted or in progress, input box busy. */
     private fun branchBlocked(): Boolean {
         val ui = _ui.value
         val id = ui.conversationId ?: return true
-        // Branches take the historical sub-task number. They look at the taskboard when they're dispatched, and they look at the conversation when they're not on board.
+        // The branch will take away the subtask number in the history. Look at the task board when you are just dispatched, and look at the chat when you switch back to the conversation and haven't connected to the task board.
         if (ui.deskTasks.any { it.inProgress } || id in vm.runningByShown.value) return true
         return id in activeConversations.value || id in deleted.value || id in deleting || session.busy()
     }
 
-    /** The long presses the message that [key] can return the wheel when it can "beam here"; the menu shows that [branchFrom] uses the same judgment. */
+    /** The long-pressed message [key] can return to the round when "branching from here"; the menu is displayed accordingly, and [branchFrom] uses the same judgment. */
     fun branchTurn(key: String): Int? = branchableTurn(_ui.value.exchanges, key, branchBlocked())
 
-    /** The long message [key] can return the wheel when asked from here; the menu shows that [branchBefore] uses the same judgment. */
+    /** Long-pressing the message [key] returns the turn when "ask again from here"; The menu is displayed accordingly, and [branchBefore] uses the same judgment. */
     fun retryTurn(key: String): Int? = retryableTurn(_ui.value.exchanges, key, branchBlocked())
 
     /** Clear the prompt for the last branch copy workspace. */
@@ -51,17 +51,17 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     }
 
     /**
-     * Branch from the [throughTurn] round (from 0, including this round) of the current conversation: copy the round and title/webpage source, then copy the workspace inbox/, and switch to the new conversation after success.
-     * Returns the new conversation number; [canBranchAt] is not established (there are tasks running or queued, being deleted, the input box is busy, the round is out of bounds, the round is not over yet) or null when the copy fails.
+     * Branch from the [throughTurn] round (from 0, including this round) of the current conversation: copy the round and title/web page source, then copy the workspace inbox/, and switch to the new conversation after success.
+     * Returns the new conversation number; [canBranchAt] is not true (there are tasks running or queued, being deleted, the input box is busy, the round is out of bounds, the round has not ended yet) or null when the copy fails.
      * The results of workspace copying (exceeding the upper limit, etc.) are placed in [branchCopy] and are not regarded as failures.
      */
     suspend fun branchFrom(throughTurn: Int): String? =
         branchInto(throughTurn, afterTurn = true, allowed = ::canBranchAt)
 
     /**
-     * From the current dialogue 's [turn] user message "Revisit": Copy the rotation before this round, return the new dialogue number and text to be prefilled, and do not automatically send.
-     * The attachments/screens of the original message will not be brought into the input box. Use [BranchRetry.needsReattach] to tell the interface to prompt for re-adding.
-     * If [canRetryAt] is not established (same as [branchFrom], plus it is empty for this round of users) or null when the copy fails.
+     * "Ask again" from user message [turn] of the current conversation: Copy the round before this one, return the new conversation number and the text to be prefilled, and do not send it automatically.
+     * Attachments/screens from the original message will not be brought into the input box; use [BranchRetry.needsReattach] to prompt the interface to re-add.
+     * [canRetryAt] is not established (same as [branchFrom], plus it is empty for this round of users) or null when the copy fails.
      */
     suspend fun branchBefore(turn: Int): BranchRetry? {
         val exchanges = _ui.value.exchanges
@@ -91,8 +91,8 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     }
 
     /**
-     * [branchFrom] and [branchBefore] share: [allowed] creates a new dialogue when it is established, and copies it to the [turn] round (when [afterTurn] includes this round, otherwise it only goes before it),
-     * Add a suffix to the title, write the branch source, copy the workspace inbox/, and then switch to a new conversation. Returns the new conversation number; if it is not allowed or the copy fails, it will be null and it will not be cut.
+     * [branchFrom] and [branchBefore] share: [allowed] creates a new dialogue when it is established, and copies it to the [turn] round (when [afterTurn], this round is included, otherwise only before it),
+     * Add a suffix to the title, write the branch source, then copy the workspace inbox/, and switch to the new dialog. Returns the new conversation number; if it is not allowed or the copy fails, it will be null and it will not be cut.
      */
     private suspend fun branchInto(
         turn: Int, afterTurn: Boolean, allowed: (List<Exchange>, Int, Boolean) -> Boolean,

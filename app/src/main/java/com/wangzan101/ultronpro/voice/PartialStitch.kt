@@ -8,16 +8,16 @@ import kotlin.math.floor
  *
  * [carried] is the word that has been retained, [tail] is the part that is still changing, and the two parts are directly connected on the interface. When the window moves back and a new result comes in:
  * 1. First find where the beginning of the new result falls in the displayed words: only letters and numbers (punctuation, spaces, and capitalization are not counted),
- * Get the words starting with [LOOK] in the new result and pair them one by one. The position with the most pairs counts (allowing individual words to be rewritten). If there are the same number of words, the position closest to the time estimate is taken;
+ * Pair the characters starting with [LOOK] in the new result position by position, and count the position with the most pairs (allowing individual words to be rewritten). If there are the same number of words, the position closest to the time estimate is taken;
  * If less than half of the items matched, or less than 3, are found, they will be returned and estimated in proportion to time.
- * 2. In the overlapping section, the first words [HOLD] will continue to be displayed: the beginning of the new result is at the front of the window, and the previous text has been cut off, which is the easiest to make mistakes and duplicates;
- * The same cut-off text appears before it in the previous version, which is more credible. Later, find two places with the same word [RUN] before changing to a new result.
- * (The two copies can be staggered by [SLACK] words; do not switch between English words or numbers). [REACH] If the same result cannot be found within characters, replace it with the new result from the beginning of the window.
+ * 2. In the overlapping section, the first [HOLD] words are used as shown: the beginning of the new result is at the front of the window, and the previous text is cut off, making it easy to make mistakes and duplicates;
+ * The same cut-off appears earlier in the previous version, which is more credible. After finding two copies with the same character [RUN], it will be replaced with a new result.
+ * (The two copies can be staggered by [SLACK] words; do not switch between English words or numbers). If the same result cannot be found within [REACH] characters, replace the entire result from the beginning of the window with the new result.
  *
  * Only used for preview while pressed; final text does not pass here.
  */
 internal class PartialStitch {
-    /** Already retained words: Usually only added to the end; when the new result does not match the displayed one, or the same place cannot be found in the overlap, it returns to the beginning of the window. */
+    /** Words that have been retained: usually only added to the end; when the new result does not match the displayed one, or the same place cannot be found in the overlap, it will be returned to the beginning of the window. */
     var carried = ""
         private set
 
@@ -25,18 +25,18 @@ internal class PartialStitch {
     var tail = ""
         private set
 
-    /** The beginning of the window of the previous result falls within [carried] + [tail]. */
+    /** The beginning of the window of the previous result falls at the position [carried] + [tail]. */
     private var anchor = 0
     private var lastStart = 0L
     private var lastDuration = 0L
     private var seen = false
 
-    /** Changed a paragraph (the previous paragraph has been finalized): Start from the beginning, not aligned with the previous paragraph. */
+    /** Changed a paragraph (the previous paragraph has been settled in its entirety): Start from the beginning and do not align with the previous paragraph. */
     fun reset() {
         carried = ""; tail = ""; anchor = 0; lastStart = 0; lastDuration = 0; seen = false
     }
 
-    /** An intermediate result [partial], its window is from [startMs] to [durationMs] (if missing, the previous one will be used); if it is empty, it will not be counted. */
+    /** An intermediate result [partial], its window is from [startMs] to [durationMs] (if missing, the previous one will be used); empty ones are not counted. */
     fun feed(partial: String, startMs: Long?, durationMs: Long?) {
         if (partial.isEmpty()) return
         val start = startMs ?: lastStart
@@ -69,7 +69,7 @@ internal class PartialStitch {
             if (at < 0 || score > atScore || (score == atScore && distance < atDistance)) { at = k; atScore = score; atDistance = distance }
         }
         if (at < 0) {
-            // Incorrect: time-scaled window start
+            // Not right: estimate the beginning of the window in proportion to time
             val k = floor(estimate + 0.5).toInt().coerceIn(from, old.size)
             val cut = if (k < old.size) old[k].index else shown.length
             carried = shown.substring(0, cut); tail = next; anchor = cut
@@ -100,19 +100,19 @@ internal class PartialStitch {
     private fun latin(c: Char) = c.code < 128 && c.isLetterOrDigit()
 
     companion object {
-        /** Correct the position of so many characters at the beginning of the new result. */
+        /** Correct the position with so many words at the beginning of the new result. */
         const val LOOK = 12
 
-        /** If there are so many words at the beginning of the overlapping section, the displayed ones will be used. */
+        /** If there are so many words at the beginning of the overlapping section, the ones already shown will be used. */
         const val HOLD = 8
 
         /** Then find two identical places within so many words. */
         const val REACH = 12
 
-        /** Only change if there are so many words that are the same. */
+        /** Change the words after so many words are the same. */
         const val RUN = 2
 
-        /** The two copies can be staggered by at most this many characters. */
+        /** The two copies can be staggered by at most this many words. */
         const val SLACK = 2
 
         private val SHIFTS = (-SLACK..SLACK).sortedBy { abs(it) }

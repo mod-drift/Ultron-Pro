@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 
-/** The maximum number of small pictures on the card per second. */
+/** There are at most a few small pictures on the card per second. */
 const val PREVIEW_FPS = 5
 
 /**

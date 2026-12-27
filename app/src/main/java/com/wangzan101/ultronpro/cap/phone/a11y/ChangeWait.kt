@@ -3,20 +3,20 @@ package com.wangzan101.ultronpro.cap.phone.a11y
 import com.wangzan101.ultronpro.cap.phone.display.FrameMath
 
 /**
- * After the action, wait for the interface to stabilize before judging whether there is any change. Just watching the event quiet is not enough: a slow-responsive page may not have started drawing when it is quiet.
- * will be misjudged as unchanged, and the model will repeat.
+ * After the action, wait until the interface stabilizes to check if there are any changes. Just looking at the event is quiet enough: slow-response pages may not even start drawing when quiet,
+ * It will be misjudged as unchanged, and the model will repeat the dots.
  *
- * - The control tree has changed, the picture is different from before the action, and the two frames before and after have stopped: the event [SETTLED_QUIET_MS] is judged to have changed (the transition is completed, there is no need to wait for the full [QUIET_MS]).
- * - Accessibility events are quiet [QUIET_MS] and the control tree has changed: it will be judged as changed immediately, without waiting for the picture to stop (video and live broadcast pictures are always moving).
- * - Only the picture has changed (self-drawn interface): it must be similar between the two frames before it is judged to have changed, so as not to regard the transition in the middle of the painting as the result.
- * - "No change" is going to be quiet and steady until then.
- * - When [CAP_MS] is reached, no matter whether the event is still coming or the screen is still moving, the conclusion will be drawn according to the current state:
- * If the control tree or screen is different from before the action, it has changed. Pages with non-stop events (progress bar, timer) will not cause the action to get stuck exceeding the upper limit.
- * - When the backup action [fallback] is given: If there is still no tree or screen change by [PROBE_MS], and the event is quiet and the screen is stable (the first channel does not cause a reaction),
- * Execute [fallback] once; if it is successfully issued, press [CAP_MS] and other changes from now on, otherwise continue to wait for the original window to finish.
+ * - The control tree changes, the screen is different from before the action, and the two frames before and after have stopped: the event is quiet [SETTLED_QUIET_MS], so it is considered changed (the transition is done, no need to wait for the full [QUIET_MS]).
+ * - Accessibility events are quiet [QUIET_MS] and the control tree has changed: immediately marked as changed, without waiting for the screen to stop (video and live streams always keep moving).
+ * - Only the image has changed (self-drawn interface): The two frames must be close before and after to be considered changed, so that halfway through the transition is not mistaken.
+ * - The judgment "unchanged" requires the event to be quiet and the screen stable; wait until [CAP_MS].
+ * - At [CAP_MS], regardless of whether the event is still happening or the screen is still moving, the conclusion is drawn based on the current state:
+ *   If the control tree or screen is different from before the action, it means it has changed. Pages with continuous events (progress bars, timers) will not cause actions to get stuck beyond the limit.
+ * - When backup action [fallback] is given: If there is still no tree or screen change at [[PROBE_MS], and the event is quiet and the screen is stable (the first channel does not trigger a response),
+ *   execute once [fallback]; If it is successfully issued, from now on press [CAP_MS] and other changes again; otherwise, continue waiting for the original window.
  *
- * The only difference is that when the event is quiet, sleep according to the remaining quiet time. The normal page will return about [QUIET_MS] after the last event.
- * Clock, waiting, and frame fetching are all injected by the caller to facilitate testing on the JVM.
+ * All that is needed is to sleep during the remaining quiet time when the event is quiet; the normal page can return about [QUIET_MS] after the last event.
+ * Clock, wait, and frame retrieving are all injected by the caller, making it easy to test on the JVM.
  */
 internal object ChangeWait {
     const val POLL_MS = 150L
@@ -27,11 +27,11 @@ internal object ChangeWait {
     private const val MIN_SLEEP_MS = 10L
 
     /**
-     * @param frame The brightness grid of the current preview frame, null when there is no picture (at this time, only the control tree and events are quiet)
-     * @param quietForMs How long has passed since the last interface event
-     * @param treeChanged Whether the control tree fingerprint is different from before the action
-     * @param beforeFrame the brightness grid before the action
-     * @param fallback A backup channel that is tried once when the first channel is still quiet and unchanged after [PROBE_MS]; returns true to indicate that a backup action has been issued
+     * @param frame: The brightness grid of the current preview frame; null when there is no frame (in this case, only the control tree and events remain silent).
+     * @param quietForMs How long has it been since the last interface event?
+     * @param treeChanged Whether the tree fingerprint of the control tree differs from before the action
+     * @param beforeFrame brightness grid before the action
+     * @param fallback: an alternate channel attempted once when the first channel remains quiet and unchanged after [PROBE_MS]; Returning true means an alternate action has been issued
      */
     suspend fun awaitStableChange(
         now: () -> Long,
@@ -58,7 +58,7 @@ internal object ChangeWait {
             if (quiet && treeDiff) return true
             val stable = if (prev == null || cur == null) prev == null && cur == null else !FrameMath.differs(prev, cur)
             val frameChanged = FrameMath.differs(beforeFrame, cur)
-            // The trees and images have changed, and the images have stabilized: the transition has been drawn, and a shorter silence is enough
+            // Both the tree and the scene have changed, and the scene has stopped: the transition is done, and a shorter silence is enough
             if (treeDiff && frameChanged && stable && cur != null && quietFor >= SETTLED_QUIET_MS) return true
             if (quiet && stable && frameChanged) return true
             if (treeDiff || frameChanged) probePending = false
@@ -72,7 +72,7 @@ internal object ChangeWait {
                 }
             }
             if (now() >= deadline) return frameChanged || treeDiff
-            // It's still quiet: sleep at the nearest threshold
+            // Still Quiet: Sleep by the nearest threshold (when the screen or tree changes, first look at the short threshold).
             val target = if (treeDiff && frameChanged && quietFor < SETTLED_QUIET_MS) SETTLED_QUIET_MS else QUIET_MS
             wait = if (quiet) POLL_MS else minOf(POLL_MS, target - quietFor).coerceAtLeast(MIN_SLEEP_MS)
             prev = cur

@@ -15,21 +15,21 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** The saved page of bookmarks: URL, title (can be empty, use website name when displayed), time of addition; [edited] means the title has been changed by the user. */
+/** A saved bookmark: URL, title (can be empty, display site name), date of addition; [edited] is the user who has changed the title themselves. */
 data class PageBookmark(val url: String, val title: String, val addedAtMs: Long, val edited: Boolean = false)
 
 /**
- * Bookmarks of browser pages: specific web pages saved by the user, with the most recently added first, only one of the same URL (excluding the # following), and at most [limit].
- * Only http/https web pages. There is a JSON file in the App private directory; files are broken and restarted from an empty table.
+ * Browser page bookmarks: specific webpages saved by the user, with the most recently added first. The same URL (excluding #) should be left with only one page, up to [limit].
+ * Only http/https web pages are accepted. Stored in a JSON file in the app's private directory; If the file is corrupted, restart from the empty table.
  */
 class PageBookmarks(dir: File, private val limit: Int = LIMIT, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
     private val _entries = MutableStateFlow(load())
 
-    /** Most recently added first. */
+    /** The most recent additions are at the front. */
     val entries: StateFlow<List<PageBookmark>> = _entries.asStateFlow()
 
-    /** Add bookmark; false when the URL is not an http/https web page. If you save the same URL again, it will be moved to the front and the title will be replaced with a new one. */
+    /** Add to bookmark; False if the URL is not an http/https webpage. If you save the same URL again, it will move to the front and the title will be changed to a new one. */
     @Synchronized
     fun add(url: String, title: String?): Boolean {
         val u = clean(url) ?: return false
@@ -39,7 +39,7 @@ class PageBookmarks(dir: File, private val limit: Int = LIMIT, private val clock
         return true
     }
 
-    /** Add the title of the current page when the time comes: only change the existing one, do not move the position; if the user has changed the title himself, it will not move. */
+    /** Add the current page title later: only change the existing one, do not move it; Users have changed the title themselves without moving. */
     @Synchronized
     fun retitle(url: String, title: String) {
         val key = key(url)
@@ -48,7 +48,7 @@ class PageBookmarks(dir: File, private val limit: Int = LIMIT, private val clock
         save(_entries.value.map { if (key(it.url) == key) it.copy(title = t) else it })
     }
 
-    /** Users can change the title themselves; empty titles will not take effect. After the change, the page title will not be changed and will not be overwritten. */
+    /** Users can change their own titles; Empty headers are not valid. After making changes, the page title will not be overwritten even if it changes. */
     @Synchronized
     fun rename(url: String, title: String) {
         val t = title.trim()
@@ -58,7 +58,7 @@ class PageBookmarks(dir: File, private val limit: Int = LIMIT, private val clock
         save(_entries.value.map { if (key(it.url) == key) it.copy(title = t, edited = true) else it })
     }
 
-    /** Delete an item; false if there is no such item. */
+    /** Delete one; False if this entry does not exist. */
     @Synchronized
     fun remove(url: String): Boolean {
         val key = key(url)
@@ -104,7 +104,7 @@ class PageBookmarks(dir: File, private val limit: Int = LIMIT, private val clock
         _entries.value = list
         file.parentFile?.mkdirs()
         val json = JsonArray(list.map { buildJsonObject { put("url", it.url); put("title", it.title); put("at", it.addedAtMs); put("edited", it.edited) } }).toString()
-        // Write the temporary file first and then rename it. If it is killed halfway through writing, half of the file will not be left.
+        // Write the temporary file first and then rename it. If it is killed in the middle of writing, half of the file will not be left.
         AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
     }
 

@@ -54,12 +54,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Things to bring when opening the import page: pre-filled text in the input box, or a file shared by the system. */
+/** What is brought when opening the import page: pre-filled text in the input box, or a file shared by the system. */
 data class SkillImportRequest(val text: String? = null, val fileName: String? = null, val bytes: ByteArray? = null)
 
 /**
- * "Import skills" page: sticky links or full text, selected files, selected folders, skills found (multi-selection, search) single preview (source, permission, file, what to load,
- * [autoSource] gives it to the non-input box, read it directly (skill market).
+ * "Import skills" page: Paste link or full text, select file, select folder → found skills (multiple selection, search) → single preview (source, license, file, what to install,
+ * Corrections and tips, rendered text) → "Join Trial" to enter the trial directly. [autoSource] If given, the input box will not be displayed and the input box will be read directly (Skill Market).
  */
 @Composable
 internal fun SkillImportScreen(
@@ -205,7 +205,7 @@ private fun Preview(flow: SkillImportFlow, origin: SkillOrigin, c: ImportCandida
             detailColor = UltronProTheme.colors.warn)
         c.blocked?.let { ListRow(null, stringResource(R.string.skill_import_blocked), blockedLabel(it), titleColor = UltronProTheme.colors.bad) }
     }
-    // Buttons before text: Long skills need not be turned to the bottom to join
+    // The button is placed in front of the text: long skills can be added without scrolling to the end.
     RowActions(Modifier.padding(top = 12.dp)) {
         UltronProButton(stringResource(R.string.skill_import_add), onAdd, enabled = c.blocked == null, size = ButtonSize.Small)
         UltronProButton(stringResource(R.string.skill_import_rewrite), onRewrite, kind = ButtonKind.Tonal, size = ButtonSize.Small)
@@ -216,7 +216,7 @@ private fun Preview(flow: SkillImportFlow, origin: SkillOrigin, c: ImportCandida
     }
 }
 
-/** What to do when the rules cannot handle it: Give the original text to Dialogue, and let ULTRON-PRO rewrite it into its own format and save another copy (the original copy remains unchanged). */
+/** What to do when the rules can't handle it: Give the original text to Dialogue and let ULTRON-PRO rewrite it in its own format and save another copy (the original copy won't be left alone). */
 private fun rewrite(context: Context, c: ImportCandidate) {
     val text = tr(R.string.skill_rewrite_prompt, c.markdown.take(90_000))
     context.startActivity(Intent(Intent.ACTION_SEND).setClass(context, MainActivity::class.java)

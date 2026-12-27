@@ -28,8 +28,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 
 /**
- * The system context of the shell process. The system service checks "Papernames belong to the caller uid" and the system service is used to track the system's content
- * So the public newspaper com.android.shell, instead of ULTRON-PRO's own package name.
+ * The system context inside the shell process. The system service will verify that the package name belongs to the caller's UID,
+ * So the package name is com.android.shell (uid 2000) instead of ULTRON-PRO's own package name.
  */
 internal class ShellContext private constructor(base: Context) : ContextWrapper(base) {
     override fun getPackageName(): String = SHELL_PACKAGE
@@ -46,7 +46,7 @@ internal class ShellContext private constructor(base: Context) : ContextWrapper(
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         fun create(): Context {
             val at = Class.forName("android.app.ActivityThread")
-            //UserService process usually already has ActivityThread; if not, create one by app_process method
+            // The UserService process usually already has an ActivityThread; If not, create one as app_process
             val thread = at.getMethod("currentActivityThread").invoke(null) ?: newActivityThread(at)
             val system = at.getDeclaredMethod("getSystemContext").invoke(thread) as Context
             val ctx = ShellContext(system)

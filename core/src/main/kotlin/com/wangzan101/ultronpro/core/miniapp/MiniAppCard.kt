@@ -7,15 +7,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * Small application business cards (designs §10.1T1KT with §id, §10.2 binding the opening of the dialogue): compact text for the model -
- * Description, table structure and number of rows, actions and parameters, data sources and switches, interface file size and outline. The full text of the file is not displayed. Click the file to read when you want to read it.
+ * The "business card" of the mini application (Design Draft §10.1 miniapp_open with ID, §10.2 Bound Dialogue Opening): Compact text for the model—
+ * Description, table structure and number of rows, actions and parameters, data sources and switches, interface file size and outline. Do not display the full document; read it as needed to read it.
  */
 object MiniAppCard {
     private val TAG = Regex("<(ultronpro-[a-z0-9-]+)")
     private val FUNCTION = Regex("""\bfunction\s+([A-Za-z_$][\w$]*)|\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(""")
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-    /** [counts] is the number of rows in each table; [files] is the number of bytes of the interface and script files; [outline] is the outline of each file (calculated by [outline]). The time is written in [zone]. */
+    /** [counts] is the number of rows per table; [files] is the number of bytes in interface and script files; [outline] is the outline of each document (calculated by [[[3]]). Time is written as [zone]. */
     fun render(
         entry: MiniAppEntry,
         m: MiniAppManifest,
@@ -58,8 +58,8 @@ object MiniAppCard {
     }.trimEnd()
 
     /**
-     * The data source that is still closed is open to whom and where (`miniapp.feeds_off`, in the notification category): Only users can open it in the "data source" of the small application page, which is not open by ULTRON-PRO;
-     * The notification class also notifies the usage rights. are all on (or have no data sources) is null. Business cards and saved results all carry this sentence. When the model is asked to open, it will tell the user where to go without trying it.
+     * Who and where to open data sources that are still closed (`miniapp.feeds_off`, with notifications [`miniapp.feeds_off_notification`): Only users can open it in the "Data Sources" section of the mini app page; ULTRON-PRO cannot open it;
+     * The notification category also requires notification of usage rights. All are enabled (or no data source) as null. Business cards and saved results both include this sentence: when the model is asked to open, it tells the user where to go and not to try.
      */
     fun feedsOffNote(m: MiniAppManifest, states: Map<String, FeedState>): String? {
         val off = m.feeds.filter { states[it.id]?.enabled != true }
@@ -68,14 +68,14 @@ object MiniAppCard {
         return Feedback.format(key, "feeds" to off.joinToString(", ") { "${it.id} (${it.title})" })
     }
 
-    /** Outline of interface file: `ultronpro-*` Component name (demotional, sequential), reconnect `function Name` and `const Name = (` Name. */
+    /** Outline of the interface file: The component name 'ultronpro-*' appears (deduplicated, in order), followed by the names of 'function name' and 'const name = ('. */
     fun outline(html: String): List<String> {
         val tags = TAG.findAll(html).map { it.groupValues[1] }
         val functions = FUNCTION.findAll(html).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }
         return (tags + functions).distinct().toList()
     }
 
-    /** `amount money required`、`category enum(Eat.|Transport) default Other`、`product ref→products`。 */
+    /** 'amount money required', 'category enum (meals | transportation) default, other', 'product ref→products'. */
     private fun column(name: String, d: ColumnDecl): String = buildString {
         append(name).append(' ').append(d.type.name)
         if (d.type == ColType.enum) append(d.values.joinToString("|", "(", ")"))
@@ -84,7 +84,7 @@ object MiniAppCard {
         d.default?.let { append(" default ").append((it as? JsonPrimitive)?.content ?: it.toString()) }
     }
 
-    /** `add(amount*, category) insert entries · Remember.`；* It is the parameters that are rejected without giving. */
+    /** `add(amount*, category) insert entries · Record a stroke; * is a parameter that will be rejected if not given. */
     private fun action(name: String, a: ActionDecl, m: MiniAppManifest): String {
         val table = a.table?.let { m.tables[it] }
         val params: List<String> = when (a.kind) {
@@ -94,7 +94,7 @@ object MiniAppCard {
             }
             ActionKind.update -> listOf("_id*") + (a.params ?: table?.columns?.keys?.toList().orEmpty())
             ActionKind.delete -> listOf("_id*")
-            // Filter parameters with rows and comparers (from: at >=): only the date < and <= are given a day away and the model can be seen
+            // Filter parameters with the ratio column and comparator (from: at >=): When only the date is given, < and <= differ by a whole day, so the model must see it
             ActionKind.query, ActionKind.aggregate -> a.filters.map { (param, expr) -> "$param: ${expr.trim()}" }
             ActionKind.ask_ultronpro, ActionKind.ai -> {
                 val used = templateParams(a.goal.orEmpty() + "\n" + a.prompt.orEmpty()).toSet()

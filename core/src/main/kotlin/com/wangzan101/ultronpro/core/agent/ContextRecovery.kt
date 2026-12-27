@@ -6,8 +6,8 @@ import com.wangzan101.ultronpro.core.model.Part
 import com.wangzan101.ultronpro.core.model.Role
 
 /**
- * The certainty after compression: not one of the user’s original words (including interjections) and fixed knowledge/skill rules can disappear.
- * Do not look at the runtime status when comparing (folding will remove it, the same message is still counted); if it is really missing, it will be put back to its position in the complete history, not connected to the end.
+ * Compressed deterministic safety net: the user's original speech (including interjections) and fixed knowledge/skill rules must not disappear.
+ * Runtime status is not checked during comparison (folding removes it, but the same message still counts); If something really disappears, put it back in its place in the full history, without ending it.
  */
 internal object ContextRecovery {
     fun ensure(full: List<Message>, compressed: List<Message>): List<Message> {
@@ -27,7 +27,7 @@ internal object ContextRecovery {
         val out = compressed.toMutableList()
         val at = origins.toMutableList<Int?>()
         for (i in missing) {
-            // Put it in front of the first message from after it; do not interlude between call and result
+            // Place it before the first message that comes from it; Do not be caught between the call and the result
             var pos = at.indexOfFirst { it != null && it > i }.let { if (it < 0) out.size else it }
             while (pos < out.size && out[pos].role == Role.Tool) pos++
             out.add(pos, ContextBuilder.withoutRuntimeState(full[i]))
@@ -36,7 +36,7 @@ internal object ContextRecovery {
         return out
     }
 
-    /** Which piece of the complete history each compressed message comes from (recognize by call number or as is; newly written ones such as summary are null). */
+    /** Each compressed message is from which entry in the complete history (by call number or as is; Abstracts and similar new ones are written as null). */
     private fun origins(full: List<Message>, compressed: List<Message>): List<Int?> {
         val byId = HashMap<String, Int>()
         val byKey = HashMap<Message, ArrayDeque<Int>>()

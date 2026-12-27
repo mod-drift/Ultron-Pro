@@ -12,10 +12,10 @@ import android.os.Process
 import java.lang.reflect.Method
 
 /**
- * The shell process directly accesses the system clipboard. In some systems, ClipboardManager will read Settings before reading the clipboard.
- * But app_process does not have the process registration of a normal App, and cannot obtain ContentProvider through ActivityThread.
- * Binder still checks permissions by package name, uid, user and device; here it just avoids the extra Settings query of the Java wrapper layer.
- * Unrecognized interfaces (e.g. signatures from earlier versions) fall back to ClipboardManager, with the same behavior as before.
+ * The shell process directly accesses the system clipboard. In some systems, ClipboardManager reads Settings before reading the clipboard,
+ * However, app_process does not have process registration for regular apps, so it cannot obtain ContentProvider via ActivityThread.
+ * Binder still checks permissions by package name, UID, user, and device; Here, only the additional Settings queries in the Java wrapper layer are avoided.
+ * Unrecognized interfaces (such as signatures from earlier versions) are returned to ClipboardManager, behaving as before.
  */
 @SuppressLint("PrivateApi")
 internal class ShellClipboard(private val context: Context) {
@@ -46,11 +46,11 @@ internal class ShellClipboard(private val context: Context) {
     val primaryClipDescription: ClipDescription?
         get() = getDescription.let { if (it == null) manager.primaryClipDescription else call(it) as ClipDescription? }
     fun hasPrimaryClip(): Boolean = hasClip.let { if (it == null) manager.hasPrimaryClip() else call(it) as Boolean }
-    // Writes the original ClipData preparation and emptying process that still takes the frame, replacing only the reading path with an additional Settings query.
+    // Writing still follows the original ClipData preparation and clearing process of the framework, only replacing the read path with additional Settings queries.
     fun setPrimaryClip(clip: ClipData) = manager.setPrimaryClip(clip)
     fun clearPrimaryClip() = manager.clearPrimaryClip()
 
-    /** Find the interface based on capabilities: first identify the original signature, and then identify the known extended signature; if neither is the case, null will be returned, and the caller will return to ClipboardManager. */
+    /** Find interfaces by capability: first recognize the original signature, then recognize the known extension signature; If not, it returns null, and the caller returns to ClipboardManager. */
     private fun method(name: String): Method? {
         if (service == null) return null
         val type = runCatching { Class.forName("android.content.IClipboard") }.getOrNull() ?: return null
@@ -61,7 +61,7 @@ internal class ShellClipboard(private val context: Context) {
             arrayOf(s, s, i, i),
             // Android 12–13: package name, attributionTag, userId
             arrayOf(s, s, i),
-            // Some systems expand reading to: package name, application name, privacy warehouse, attributionTag, userId, deviceId, user-operated
+            // Some systems expand reads to: package name, application name, privacy stack, attributionTag, userId, deviceId, and whether user is operating it
             arrayOf(s, s, s, s, i, i, Boolean::class.javaPrimitiveType!!),
         )
         return candidates.firstNotNullOfOrNull { runCatching { type.getMethod(name, *it) }.getOrNull() }
@@ -70,9 +70,9 @@ internal class ShellClipboard(private val context: Context) {
     private fun call(method: Method): Any? {
         val userId = Process.myUid() / 100_000
         val args: Array<Any?> = when (method.parameterTypes.size) {
-            // The backstage saves / returns without "painting" the user point, without forging a user operation; the privacy stack is empty as the frame default.
+            // Backend saving/restore is not a user clicking "paste," so no fake user actions are allowed; The privacy stack is empty, just like the default values of the framework.
             7 -> arrayOf(ShellContext.SHELL_PACKAGE, callerLabel, "", null, userId, 0, false)
-            // ShellContext is the system context of the default device, which is consistent with the device used by the original ClipboardManager.
+            // ShellContext is the system context of the default device, consistent with the device used by the original ClipboardManager.
             4 -> arrayOf(ShellContext.SHELL_PACKAGE, null, userId, 0)
             else -> arrayOf(ShellContext.SHELL_PACKAGE, null, userId)
         }

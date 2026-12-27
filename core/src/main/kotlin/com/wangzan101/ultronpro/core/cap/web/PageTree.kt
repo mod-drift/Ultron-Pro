@@ -17,13 +17,13 @@ import kotlin.math.roundToInt
 import com.wangzan101.ultronpro.core.screen.uistate.WebInfo
 
 /**
- * Page script output → ScreenSnapshot. The input is in the form
- * `{"els":[{"r":"button","n":"Search","x":120,"y":40,"w":80,"h":32,"id":"go","c":1,"e":0,"s":0}],"vw":412,"vh":915,"dpr":2.625,"trunc":false,"mut":17}`,
- *Coordinates are in CSS pixels. Center is replaced by WebView pixels (converted by viewportW / vw first, followed by dpr), and is clamped in the viewport; bounds is normalized to 0-999 according to the viewport, which is the same coordinate system as the mobile phone.
- * There are optional tags: `ph`=name is the prompt (placeholder) of the input box rather than the filled content, `f`=has input focus; `r` of the file selection control is "file";
- * `st`=space-separated states (names in [UiStates], others are discarded), `u`=link target.
- * ref is numbered according to the array position: the broken entry also occupies a number, which matches the numbering table in the page script.
- * Bad input is given to the empty list, no exception is thrown: screen reading failure should not cause the entire round to crash.
+ * Page script output → ScreenSnapshot. Input the form 'Ru'
+ * '{"els":[{"r":"button","n":"search","x":120,"y":40,"w":80,"h":32,"id":"go","c":1,"e":0,"s":0}],"vw":412,"vh":915,"dpr":2.625,"trunc":false,"mut":17}',
+ * Coordinates are CSS pixels. Center is replaced with WebView pixels (prioritized by viewport W / vw conversion, followed by dpr), and placed inside the viewport; bounds are unified to the viewport from 0–999, matching the same coordinate system as the phone.
+ * There are also optional tags: `ph`=name is the place holder in the input box, not the filled content; `f` = has input focus; The file selection control `r` is set to "file";
+ * `st` = separated space (name in [UiStates], discard others), `u` = link target.
+ * ref Numbering by array position: Broken entries also count as one number, matching the numbering table in the page script.
+ * Bad input is empty list, no exceptions thrown: screen reading failures shouldn't cause the entire turn to crash.
  */
 object PageTree {
     fun parse(json: String, viewportW: Int, viewportH: Int, snapshotId: String, info: WebInfo): ScreenSnapshot {
@@ -72,7 +72,7 @@ object PageTree {
         )
     }
 
-    /** Pages may give a number of values or be infinite: hold them back and then pick them up, so that the whole spill is not counted to the sky. */
+    /** The number given on the page can be huge or infinite: hold it first, then round up, don't let the rounding overflow or the center point be calculated to the horizon. */
     private fun px(css: Double?, scale: Double): Int = ((css ?: 0.0) * scale).coerceIn(-PX_LIMIT, PX_LIMIT).roundToInt()
 
     private const val PX_LIMIT = 1e6
@@ -82,7 +82,7 @@ object PageTree {
         (this?.get(key) as? JsonPrimitive)?.doubleOrNull?.let { if (it.isFinite()) it.coerceIn(-PX_LIMIT, PX_LIMIT) else 0.0 }
 
 
-    /** Accepts both 0/1 and true/false. */
+    /** Both 0/1 and true/false are accepted. */
     private fun JsonObject?.flag(key: String): Boolean {
         val p = this?.get(key) as? JsonPrimitive ?: return false
         return p.booleanOrNull ?: ((p.intOrNull ?: 0) != 0)

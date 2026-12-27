@@ -2,35 +2,35 @@ package com.wangzan101.ultronpro.core.frontdesk
 
 import com.wangzan101.ultronpro.core.agent.TaskState
 
-/** A change in the background task that is worthy of being known to the front desk; [taskId] is the number of this task. */
+/** Backend tasks are worth knowing about at least one change for the front office; [taskId] is the number of this task. */
 sealed interface DeskEvent {
     val taskId: String
 
-    /** Started (including queuing for turn). */
+    /** Started doing it (including lining up for your turn). */
     data class Started(override val taskId: String) : DeskEvent
-    /** Ranked at the back, [position] starts from 1, indicating how many items are ahead. */
+    /** Ranked last, [position] starts from 1, indicating how many items are ahead. */
     data class Queued(override val taskId: String, val position: Int) : DeskEvent
-    /** A sentence about what you are doing, the original words of the task (only remove the coordinates and harvest lines). */
+    /** A sentence about what you're doing, the exact words of the task (just remove coordinates and form a line). */
     data class Progress(override val taskId: String, val line: String) : DeskEvent
-    /** The task asks the user a question, and when [options] is non-empty, there are several options available. */
+    /** When a task asks the user a question, [options] is optional when it is not null. */
     data class NeedsAnswer(override val taskId: String, val prompt: String, val options: List<String>?) : DeskEvent
-    /** Requires the user to take action on the mobile phone (confirm, take over, meet prerequisites). */
+    /** Require users to take action on their phones (confirm, take over, meet prerequisites). */
     data class NeedsAction(override val taskId: String, val kind: ActionKind) : DeskEvent
-    /** The background has been completed and the answer has been given. [answer] is the complete original text. */
+    /** The backend has already wrapped up and provided an answer, [answer] is the full original text. */
     data class Succeeded(override val taskId: String, val answer: String) : DeskEvent
-    /** Failed; [progress] is written after the completion, and the progress has been confirmed before failure, and is not null. */
+    /** It was not accomplished; [progress] is the progress completed after closing and confirmed before failure; it is not null. */
     data class Failed(override val taskId: String, val reason: String, val progress: String? = null) : DeskEvent
-    /** Stopped; [note] is the explanation written after the end (what step was done before stopping), original text; it is null when nothing has been done or written. */
+    /** Stopped; [note] is the explanation added after the end (what step was reached before stopping); original text; Nothing has been done or written in, null. */
     data class Cancelled(override val taskId: String, val note: String? = null) : DeskEvent
 }
 
-/** Categories that require the user to take action: agree to an irreversible operation, take over the phone, and let the preconditions be met. */
+/** Several types requiring user intervention: agreeing to a one-time irreversible operation, taking over the phone, and ensuring prerequisites are met. */
 enum class ActionKind { Confirm, Takeover, Prerequisite }
 
 object DeskEvents {
     /**
-     * Classify the task status change from [previous] to [next] as a foreground event; it is null if there is no change, or this change does not need to be known by the foreground.
-     * [previous] is null to indicate seeing this task for the first time. Queuing is not judged from the status: the ranking is only known when initiating, and is given by the initiator [DeskEvent.Queued].
+     * Change the task status from [previous] to [next] as a foreground event; No changes, or this time the change is null when the front desk doesn't know about it.
+     * [previous] means null means this task is being seen for the first time. Queueing is not determined by status: only the initiator knows the rank, and the initiator gives it [DeskEvent.Queued].
      */
     fun classify(taskId: String, previous: TaskState?, next: TaskState): DeskEvent? {
         if (previous == next) return null
@@ -52,7 +52,7 @@ object DeskEvents {
         }
     }
 
-    /** If the progress description has words after cleaning and is different from the previous sentence after cleaning, the new progress is considered (only the difference in coordinates does not count as a change). */
+    /** The progress statement only counts as new progress if there is text after cleaning and differs from the previous sentence after cleaning (only the coordinates remain unchanged). */
     private fun progressLine(before: String?, after: String?): String? {
         val line = deskLine(after) ?: return null
         return line.takeIf { it != deskLine(before) }

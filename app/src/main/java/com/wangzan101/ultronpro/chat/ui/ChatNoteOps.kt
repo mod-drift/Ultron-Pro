@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Memory and skill prompts after the task is over: undo, approve, restore, delete. */
+/** Memory and skill prompts after completing the task: undo, approve, restore, delete. */
 internal class ChatNoteOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val ui get() = vm.ui
@@ -14,10 +14,10 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
     private val learning = vm.learning
     private val memoryItems = vm.memoryItems
 
-    /** The text of this line is drawn from the memory of the moment; the text is written "a deleted memory" when it has been deleted. */
+    /** The text in this line is taken from memory at this moment; When the one has already been deleted, it says "a deleted memory." */
     fun noteText(note: MemoryNote): String = note.text(memoryItems.value.find { it.id == note.memoryId })
 
-    /** Undo this memory change; only "undo" is removed when the token has expired (restarted). */
+    /** Revert this memory change; When the token is invalid (restarted), only remove "Revoke." */
     fun undoNote(runId: String, note: MemoryNote) {
         val token = note.undoToken ?: return
         scope.launch {
@@ -26,7 +26,7 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** The content of the "n memory" point is opened; deleted from the column. */
+    /** Contents when clicking "Use n memories"; Deleted items are not listed. */
     fun usedMemoryTexts(ids: List<String>): List<String> {
         val byId = memoryItems.value.associateBy { it.id }
         return ids.mapNotNull { byId[it]?.content }

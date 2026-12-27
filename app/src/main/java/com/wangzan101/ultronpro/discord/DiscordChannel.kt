@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Discord robot channel: only accept private messages from the owner; only accept messages from @ULTRON-PRO in the server channel, and the group chat must be turned on ([DiscordStore.groups]).
- * The receiving rules (question number, stop, pictures cannot be received) use the shared [ChannelInbox], which is consistent with WeChat and Telegram.
+ * Discord bot channel: private messages only accepted from the owner; Only @ULTRON-PRO messages are received in the server channel, and the group chat switch must be toggled to receive ([[DiscordStore.groups]).
+ * The submission rules (question number, stop, image not accepted) use the shared [ChannelInbox], which is the same as WeChat and Telegram.
  */
 class DiscordChannel(
     private val api: DiscordApi,
@@ -65,14 +65,14 @@ class DiscordChannel(
                             UltronProLog.w(TAG, "Skipping unverified outbound Discord image: ${delivery.uri}")
                             return@withContext SendOutcome.Failed
                         }
-                        // Local reading image error: definitely not sent
+                        // Error in local image reading: it must not have been sent.
                         val bytes = try { images.read(peer, delivery) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) {
                             UltronProLog.w(TAG, "Failed to read outbound Discord image", e)
                             return@withContext SendOutcome.Failed
                         }
                         val fileName = delivery.name.ifBlank { delivery.uri.substringAfterLast('/') }.ifBlank { "image.jpg" }
-                        // The same text: the picture from the channel also quotes the @ULTRON-PRO
+                        // Placed in the same place as the text: the image from that round in the channel also references the @ULTRON-PRO one
                         api.sendPhoto(account.botToken, targetOf(peer), bytes, fileName, replyToMessageId = replyTo)
                     }
 
@@ -99,12 +99,12 @@ class DiscordChannel(
         return api.sendMessage(account.botToken, targetOf(peer), body, replyTo)
     }
 
-    /** Which Discord channel to send to: In the group, return to that server channel, and in private chat, return to the private message channel. */
+    /** Send to which Discord channel: return to that server channel in the group round, and return to the private message channel for private chats. */
     private fun targetOf(peer: ChannelPeer): String = peer.group ?: peer.threadId
 
     /**
-     * A message received by the gateway. When reception has not started (not yet registered to the gateway), it will not be processed or marked, leaving it for reissue after reconnection.
-     * If there is no @ULTRON-PRO in the server channel, or the message is not allowed to be received by the switch, it will be ignored directly: no placement, no confirmation, and no reply.
+     * A message received by the gateway. If reception has not started (not yet registered with the gateway), it is not processed or marked and is left for re-reconnection and re-issue.
+     * If there is no @ULTRON-PRO in the server channel or messages that are not allowed to be received by the switch, ignore them directly: no disk placement, no confirmation, no reply.
      */
     suspend fun handleIncoming(message: DiscordMessage) {
         val input = sink ?: return
@@ -150,7 +150,7 @@ class DiscordChannel(
                 val saved = images.saveIncoming(message, peer, imageDownloadLimit())
                 if (saved.isEmpty()) throw IOException("No Discord image could be saved")
                 if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                    // The question changed during the collection: this is not the answer to the question, just to confirm it
+                    // The question was changed during the photo collection process: this is no longer the answer to that question, only a confirmation of acceptance.
                     store.acknowledge(message.id)
                     return
                 }
@@ -170,8 +170,8 @@ class DiscordChannel(
     }
 
     /**
-     * After reconnection, catch up the master messages missed during the offline period: get the history of private messages after the last one received,
-     * Go through the same entrance as real-time messages ([handleIncoming]), and remove duplicates by message number.
+     * After reconnecting, recover the owner messages missed during the offline period: retrieve the private message history after the last one received,
+     * Goes through the same entry point as the real-time message ([handleIncoming]), and deduplicates by message number.
      */
     suspend fun catchUp() {
         sink ?: return
@@ -180,7 +180,7 @@ class DiscordChannel(
         for (message in api.messagesAfter(account.botToken, account.dmChannelId, after)) handleIncoming(message)
     }
 
-    /** After connecting (or continuing to connect) to the gateway, submit the unconfirmed messages again. */
+    /** After connecting (or reconnecting) the gateway, submit the previously unconfirmed message again. */
     suspend fun replayPending() {
         val input = sink ?: return
         for (pending in store.pending()) {
@@ -195,7 +195,7 @@ class DiscordChannel(
     private suspend fun dispatch(pending: PendingChannelMessage, input: ChannelInputSink) =
         inbox.dispatch(pending, input, acknowledge = { store.acknowledge(pending.messageId) })
 
-    /** The [body] in the server channel is the part after @ULTRON-PRO is removed. */
+    /** The [body] in the server channel is the segment after removing @ULTRON-PRO. */
     private fun composePromptText(message: DiscordMessage, body: String = message.content.trim()): String {
         val quoted = message.referencedMessage?.content?.trim()?.takeIf { it.isNotEmpty() } ?: return body
         return if (body.isEmpty()) quoted else "> $quoted\n\n$body"

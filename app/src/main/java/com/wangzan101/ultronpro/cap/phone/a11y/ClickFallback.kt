@@ -5,18 +5,18 @@ import com.wangzan101.ultronpro.core.screen.uistate.Hant
 import kotlin.math.hypot
 
 /**
- *Purely logical criteria for clicking the bottom of the channel:
- * - [mayBeOutward]: Button text or resource ID does not add a second channel when performing external or irreversible actions such as sending, submitting, paying, deleting, confirming, etc., rather try only once;
- * - [pickTarget]: When there is no response when clicking on the coordinates, select a node with the smallest area and not exceeding the upper limit of the entire screen ratio among the pointable targets containing (x, y) to click.
+ * Pure logical criteria for bottom-line clicking:
+ * - [mayBeOutward]: For button text or resource ID actions such as sending, submitting, paying, deleting, confirming, etc., the second channel is not added; it is better to try only once;
+ * - [pickTarget]: When coordinate clicks have no response, select the smallest pointable target containing (x, y) and not exceeding the screen ratio limit, and click the redirected node.
  */
 internal object ClickFallback {
-    /** When checking coordinates for clickable nodes, the target area does not exceed the entire screen, and the height does not exceed the screen height (excluding full-screen or half-screen background containers). */
+    /** When looking up coordinates backwards to point nodes, the target area does not exceed the entire screen by this amount, and the height does not exceed the screen height (excluding full-screen or half-screen background containers). */
     const val MAX_AREA_SHARE = 0.35
     const val MAX_HEIGHT_SHARE = 0.50
     private const val MAX_BUTTON_LABEL_LEN = 24
 
     private val CONFIRM_WORDS = setOf(
-        "Confirm", "OK", "Complete", "Okay", "Okay", "Allow", "Agree",
+        "Confirm", "Confirm", "Done", "Okay", "Alright", "Allowed", "Agreed",
         "ok", "okay", "confirm", "done", "yes", "allow", "agree",
     )
     private val OUTWARD_ID_WORDS = setOf(
@@ -25,17 +25,17 @@ internal object ClickFallback {
     )
 
     /**
-     * Switch button: Clicking the second channel again will turn it back to the newly opened state (favorite, follow, like, mute),
-     * Or initiate repeatedly (answering, dialing). When only changing the color of the self-drawn icon, the screen difference is less than 3 blocks, and the tree remains unchanged, so it can only be blocked by name.
+     * Switch buttons: Clicking the second channel again will turn off the previously opened state (favorites, follow, like, mute),
+     * Or repeatedly initiate (answer, call). When the self-drawn icon only changes color, the screen difference is less than 3 frames, and the tree remains unchanged—you can only block it by name.
      */
-    private val STATEFUL_CJK = setOf("Attention", "Subscriptions", "Collection", "- That's great", "Yeah", "Mute", "Answer", "Call", "Hang up")
+    private val STATEFUL_CJK = setOf("Attention", "Subscribe", "Collection", "Thumbs up", "I like it", "Mute", "Answer", "Dial", "Hang up")
     private val STATEFUL_EN = setOf(
         "follow", "following", "unfollow", "like", "liked", "favorite", "favourite",
         "subscribe", "subscribed", "mute", "muted",
     )
     private val ID_SPLIT = Regex("(?=[A-Z])|[/_\\-.:]+")
 
-    /** Clickable candidates containing one point: [item] caller object, [left]/[top]/[right]/[bottom] are the pixel boundaries cropped to the screen. */
+    /** Pointable candidates containing a point: [item] caller object, [left]/[[top]/[right]/[[bottom] are pixel boundaries cropped into the screen. */
     data class Candidate<T>(
         val item: T,
         val left: Int,
@@ -56,18 +56,18 @@ internal object ClickFallback {
     }
 
     /**
-     * Returns true when the name or resource ID is a send, submit, pay, delete, confirm button, or a switch button,
-     * Do not automatically replenish the second channel: I would rather not click this time than click back to the newly opened state or initiate it again.
-     * When [clickable] is true (default), [label] and the irreversible determination before the point (elementHit of IrreversibleDetector) check the same type of name:
-     * The pointable node, its pointable ancestors, candidates, and unnamed pointable containers are connected by the words of the child nodes. At this time, the irreversible word does not look at the total length like there:
-     * English buttons often carry objects(「Send message to …」),The name of the container is always the amount.("Since the payment is made. ¥1,299.00 (Including freight...)」)。
-     * Passing false is the text that cannot be clicked in the clicked piece, and only searches within the words [MAX_BUTTON_LABEL_LEN].
+     * Returns true when the name or resource ID is a send, submit, pay, delete, confirm button, or toggle a type button,
+     * Do not automatically re-tap the second channel: Better not to click this time than to reopen or reactivate it.
+     * When [clickable] is true (default), [label] and the irreversible judgment before the point (elementHit in IrreversibleDetector) look up the same class name:
+     * Nodes, their pointable ancestors, candidates, and unnamed pointable containers are connected by the words of child nodes. At this point, the irreversible word is just like over there, not looking at the chief:
+     * English buttons often include the target ("Send message to ..."), and the container name usually includes the amount ("Pay now ¥1,299.00 (including shipping...)").
+     * False is the only text that cannot be clicked in the section, only checking within [MAX_BUTTON_LABEL_LEN].
      */
     fun mayBeOutward(label: String?, resourceId: String?, clickable: Boolean = true): Boolean {
         val trimmed = label?.trim().orEmpty()
         val short = trimmed.isNotEmpty() && trimmed.length <= MAX_BUTTON_LABEL_LEN
         if ((short || (clickable && trimmed.isNotEmpty())) && IrreversibleDetector.matchName(trimmed) != null) return true
-        // Confirming words, whole string of English switches, Chinese switches by the equivalent of "12" and easily present in long text, all short
+        // Confirmation words, English toggle words by whole string ratio, Chinese toggle words by inclusion ratio ("Like (12)"), which often appears in long text passages and only checks short ones
         if (short) {
             val norm = Hant.fold(trimmed).filterNot(Char::isWhitespace).lowercase().trimEnd { !it.isLetterOrDigit() }
             if (norm in CONFIRM_WORDS) return true
@@ -82,8 +82,8 @@ internal object ClickFallback {
     }
 
     /**
-     * Select the smallest clickable target that contains ([x], [y]), non-scrolling container, non-WebView, non-external action and not too large in size from the candidates;
-     * When the areas are the same, select the one whose center is closest to ([x], [y]).
+     * Select the minimum pointable target from the candidates that includes ([[x], [[y]), non-scrolling containers, non-WebView, non-external actions, and not too large in size;
+     * When areas are the same, choose the center closest to ([x], [[y]).
      */
     fun <T> pickTarget(
         x: Int,

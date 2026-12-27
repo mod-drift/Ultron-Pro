@@ -7,8 +7,8 @@ import com.wangzan101.ultronpro.core.agent.TaskState
 import com.wangzan101.ultronpro.i18n.tr
 
 /**
- * Failure code → Copywriting of the current interface language; core failure and stop reasons are taken from here (load [com.wangzan101.ultronpro.core.agent.FailureTexts] at startup).
- * Failure without code (the reason for abandonment stated by the model itself, the text stored in the old record) is displayed as it is.
+ * Failure code → The copy of the current interface language; the core's failure and stop reasons are all taken from here (load [com.wangzan101.ultronpro.core.agent.FailureTexts] at startup).
+ * Failures without codes (the reason for abandonment stated by the model itself, the text stored in the old record) are displayed as they are.
  */
 internal fun failureText(code: FailureCode): String = when (code) {
     is FailureCode.StepLimit -> tr(R.string.task_fail_step_limit, code.maxSteps)
@@ -82,7 +82,7 @@ private fun guardWhy(why: GuardWhy): String = tr(
     },
 )
 
-/** Before publishing and saving the results, press the failure code to change to the current language; there is no code as it is. */
+/** Before publishing and saving the results, press the failure code to change to the current language; leave it as it is without the code. */
 internal fun localizeTaskFailure(state: TaskState): TaskState {
     if (state !is TaskState.Failed) return state
     val code = state.code ?: return state

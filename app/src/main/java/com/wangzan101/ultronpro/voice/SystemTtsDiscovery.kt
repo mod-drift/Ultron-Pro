@@ -19,7 +19,7 @@ data class SystemTtsEngineInfo(
     val isDefault: Boolean = false,
 )
 
-/** A voice provided by the engine; [name] is [android.speech.tts.Voice.getName], and it is the one that is saved in the settings. */
+/** A tone provided by the engine; [name] is [android.speech.tts.Voice.getName], and it is the one that saves the settings. */
 data class SystemTtsVoiceInfo(
     val name: String,
     val locale: Locale? = null,
@@ -27,11 +27,11 @@ data class SystemTtsVoiceInfo(
 )
 
 /**
- * List the speech synthesis engines on the mobile phone and the timbres of a certain engine, only use the public interface: engine button [TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE]
- * Check services (this action is registered in the `<queries>` on the list). The sound is used as [TextToSpeech.getVoices]. No name is recognized for any particular manufacturer.
+ * List the speech synthesis engines on the mobile phone and the timbres of a certain engine, only use the public interface: engine press [TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE]
+ * Check the service (this action is registered in `<queries>` in the list), and use [TextToSpeech.getVoices] for the timbre. Does not recognize any specific manufacturer's package name.
  */
 object SystemTtsDiscovery {
-    /** The upper limit for waiting for engine initialization; a cold-started engine must start the process first. */
+    /** The upper limit of waiting for engine initialization; the cold-started engine must start the process first. */
     const val VOICES_TIMEOUT_MS = 5_000L
 
     /** For installed engines, the default engine comes first, and the others are arranged by name. Empty if not found. */
@@ -65,8 +65,8 @@ object SystemTtsDiscovery {
         engines.sortedWith(compareByDescending<SystemTtsEngineInfo> { it.isDefault }.thenBy { it.label.lowercase() })
 
     /**
-     * The timbres of [enginePackage] (empty = default engine); only those with installed data are listed, and those with the same language as [preferred] are listed first.
-     * If the engine is not installed, initialization fails or times out, an empty table will be returned. After checking, it will be shut down.
+     * [enginePackage] timbres (empty = default engine); only those with installed data are listed, and those with the same language as [preferred] are listed first.
+     * If the engine is not installed, initialization fails or times out, an empty list will be returned. After checking, it will be shut down.
      */
     suspend fun voices(context: Context, enginePackage: String, preferred: Locale?): List<SystemTtsVoiceInfo> =
         withContext(Dispatchers.Main) {

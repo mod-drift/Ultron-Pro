@@ -10,7 +10,7 @@ import com.wangzan101.ultronpro.core.cap.phone.GesturePacing
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-// Bottom touch: Accessible clicks, gestures, and when not, inoculated by an in-house assistant. All the extensions are on [AndroidScreen], and it's the same.
+// Underlying touch: Seamless tapping and gestures; when unavailable, the built-in assistant injects touch. are extensions on [AndroidScreen] and are packaged together.
 
 internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
@@ -18,7 +18,7 @@ internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boole
 internal fun AndroidScreen.isLongClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isLongClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK })
 
-/** When there is no response when clicking on the coordinates, check the smallest clickable control at the point and change it to a barrier-free click; no points will be added when the external/irreversible button or large container is hit. */
+/** If coordinate clicks do not respond, check the smallest pointable control at that point and switch to Accessibility Click; No points are added when hitting the outward/irreversible button or large container. */
 internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boolean {
     if (!hasDisplay || handedOver() || textInput.imeBounds()?.contains(x, y) == true) return false
     val window = ScreenReader.contentWindows(windows()).firstOrNull {
@@ -53,7 +53,7 @@ internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boole
     return picked.performAction(AccessibilityNodeInfo.ACTION_CLICK)
 }
 
-/** Prioritize clicking on the node (or the nearest pointable ancestor); if not, gesture at its center, and finally inject touch. */
+/** Priority is given to nodes (or the nearest clickable ancestors); If not, make a gesture at the center of the center and finally add touch. */
 internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
     val target = ancestorOrSelf(node) { isClickableTarget(it) }
     if (target != null && target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
@@ -64,13 +64,13 @@ internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
 internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): Boolean = touch(pacing.near(x, y))
 
 /**
- * At this point, hold [holdMs] in place for milliseconds and then raise your hand (long press): hold the stroke with the same starting point and end point. When walking according to the rhythm, it will only lengthen but not shorten.
- * Rhythmic strokes are injected by the assistant according to the moment. When the injection cannot be completed, the accessibility gesture is returned and the holding time remains unchanged.
+ * At this point, hold [holdMs] in place for milliseconds, then raise your hand (long press): hold the same start and end points in one stroke. When moving rhythmically, only lengthen, not shorten.
+ * Rhythmic strokes are injected by the assistant at the scheduled time; if not, the gesture returns to the barrier-free gesture and holds for the duration unchanged.
  */
 internal suspend fun AndroidScreen.holdAt(at: Pair<Int, Int>, holdMs: Long): Boolean =
     drag(listOf(at, at), holdMs.coerceAtLeast(1), bow = false)
 
-/** Click at this point: pause for a moment, then lower your finger, and hold for a random moment. Built-in assistant injects touch when accessibility gestures fail. */
+/** Tap here: pause for a moment, then drop your finger, and hold for a short moment. When accessibility gestures fail, the built-in assistant injects touch. */
 internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
     val (x, y) = at
     delay(pacing.approach())
@@ -81,8 +81,8 @@ internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
 }
 
 /**
- * Slide one finger along [points]. When you have a rhythm, press [GesturePacing.stroke] to arrange the time of each point, and the built-in assistant will inject it point by point (the App will see the real speed of first fast and then slow);
- * When the assistant cannot pay attention, return to the barrier-free gesture and walk along the same arc (the system follows the path at a constant speed, only the speed is missing). Without rhythm, it is the same as before: the barrier-free gesture moves at a constant speed for a given duration.
+ * One finger slides along [points]. When there is a rhythm, press [GesturePacing.stroke] to schedule the moment at each point, and the built-in assistant injects it point by point (the app sees the true speed of fast then slow speed);
+ * If the assistant cannot annotate, it returns to the barrier-free gesture and walks along the same arc (the system follows the path at a constant speed, only the speed is lost). When not adding rhythm, it's the same as before: Barrier-free gestures follow a constant curve for a given duration.
  */
 internal suspend fun AndroidScreen.drag(points: List<Pair<Int, Int>>, durationMs: Long, bow: Boolean): Boolean {
     if (!pacing.paced) return a11y.gesture(displayId, pathOf(points), durationMs)

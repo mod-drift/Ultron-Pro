@@ -13,18 +13,18 @@ import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The one where the inner assistant is staring at the main screen: the top of the main screen ([MainScreenLog]) changed the job for a short time before and after the action of Agent.
- * When an App opens another App not from its own page on the ULTRON-PRO screen, but from the background (services, notification jumps, system selectors), the system puts it on the home screen;
- * The ULTRON-PRO side is recognized and moved back based on this record.
+ * The built-in assistant that streaks at the home screen: which tasks change at the top of the screen during a short period before and after the agent's actions ([MainScreenLog]).
+ * The app is not opened from your own page on the ULTRON-PRO screen, but from the background (services, notification redirects, system selector) when you open another app, and the system places it on the home screen;
+ * The ULTRON-PRO side recognized this record and moved it back.
  *
- * Check once the task changes: register the task stack listener with the system (ITaskStackListener, the shell has permission to manage tasks),
- * (a) Listening is only for "changed" signals, without decomposition of parameters (the different methods are in different order), and re-read the list of tasks when received;
- * When registration fails, return to watching every [POLL_MS] during the period of staring. When querying ([arrivals]), look at it again on the spot, so as not to miss the final appearance.
- * Do not look at the task list while not staring.
+ * Check every task change: register the task stack listener with the system (ITaskStackListener, the shell has task management permissions),
+ * Monitoring is only used as a "changed" signal, without parsing parameters (the order of methods varies by version), and the task list is reviewed again upon receipt;
+ * If registration fails, it will be returned and checked once every [POLL_MS] during the period of watching. When querying ([arrivals]), check again on the spot without missing the final appearance.
+ * Don't look at the task list when you're not staring.
  */
 internal class MainScreenWatch(
     private val taskManager: () -> Any,
-    /** All tasks on the screen at the moment are arranged by most recently used. */
+    /** At this moment, all tasks on the screen are sorted by recently used. */
     private val tasks: () -> List<MainScreenLog.Task>,
 ) {
     private val log = MainScreenLog()
@@ -32,13 +32,13 @@ internal class MainScreenWatch(
     private val handler = Handler(thread.looper)
     /** When to watch (uptimeMillis). */
     @Volatile private var until = 0L
-    /** If the task stack monitor is registered, it will be true, if it is not registered, it will be false, and if it has not been tried yet, it will be null. */
+    /** The task stack monitor registers as true, but if not, it is false. I haven't tried it with null. */
     @Volatile private var listening: Boolean? = null
     private val queued = AtomicBoolean(false)
     private val polling = AtomicBoolean(false)
     private val signal = StackSignal()
 
-    /** Stare at [windowMs] from now on; return to the top task on the home screen at the moment (-1 if not). */
+    /** From now on, keep an eye on [windowMs]; Return to the task at the top of the main screen at this moment (not -1). */
     fun watch(windowMs: Int): Int {
         val now = SystemClock.uptimeMillis()
         val top = synchronized(log) {
@@ -52,8 +52,8 @@ internal class MainScreenWatch(
     }
 
     /**
-     * [since] After that, the tasks that appear on the top of the main screen are arranged one after another; each task also shows which screen it is on at the moment (it is -1 if it is not there), and whether this record is obtained by monitoring or polling.
-     * See [toBundle] for fields.
+     * [since] Then the main screen shows the top task, arranged in order; Each record also shows which screen it is currently on (-1 when gone), and whether this record was obtained through listening or polling.
+     * Fields are shown in [toBundle].
      */
     fun arrivals(since: Long): Bundle = synchronized(log) {
         val now = SystemClock.uptimeMillis()
@@ -80,7 +80,7 @@ internal class MainScreenWatch(
         synchronized(log) { scanLocked(now, record = true) }
     }
 
-    /** The task stack has changed: merge it and view it again, and only view a series of changes once. */
+    /** Task stack changes: merge and then review, a series of changes only be viewed once. */
     private fun onSignal() {
         if (SystemClock.uptimeMillis() >= until) return
         if (queued.compareAndSet(false, true)) handler.postDelayed({ queued.set(false); scan() }, COALESCE_MS)
@@ -107,8 +107,8 @@ internal class MainScreenWatch(
     }
 
     /**
-     * The system returns to Binder using an interface with ITaskStackListener. Only "a callback" is recognized, without reading parameters;
-     * These callbacks are one-way, no reply is required. The descriptor is filled in according to the name of the interface, and the system packages it according to it.
+     * The system calls back the binder via the ITaskStackListener interface. It only acknowledges 'one callback' and does not read parameters;
+     * These callbacks are one-way and require no reply. Fill in the descriptor according to the interface name, and the system will wrap it accordingly.
      */
     private inner class StackSignal : Binder() {
         init { attachInterface(null, DESCRIPTOR) }
@@ -127,7 +127,7 @@ internal class MainScreenWatch(
         private const val DESCRIPTOR = "android.app.ITaskStackListener"
         const val POLL_MS = 100L
         private const val COALESCE_MS = 30L
-        /** Check again after the window has passed, and still check it on the spot: ULTRON-PRO will take a while to complete the judgment. */
+        /** After the window passed, I checked again, and I checked it on the spot: it took some time for ULTRON-PRO to finish the judgment. */
         private const val GRACE_MS = 2_000L
         private const val MAX_WINDOW_MS = 30_000
 
@@ -142,7 +142,7 @@ internal class MainScreenWatch(
         const val KEY_NOW = "now"
         const val KEY_LISTENING = "listening"
 
-        /** A set of records is organized into a parallel array (there is no object list in the Bundle); [now] is which screen the task is on at the moment. */
+        /** A set of records arranged as parallel arrays (there is no object list in the Bundle); [now] is which screen the quest is currently on. */
         fun toBundle(list: List<MainScreenLog.Arrival>, now: (Int) -> Int, listening: Boolean): Bundle = Bundle().apply {
             putIntArray(KEY_TASK, list.map { it.taskId }.toIntArray())
             putStringArray(KEY_PACKAGE, list.map { it.packageName }.toTypedArray())

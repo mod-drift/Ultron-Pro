@@ -8,8 +8,8 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.File
 
 /**
- * Which websites are switched to mobile version (default is desktop version). According to the host name, remove the www. at the beginning; follow the superior subdomain name
- * (example.com, m.example.com is also on a mobile phone version. In a JSON file with a private App directory, it starts with an empty watch.
+ * Which websites have switched to mobile versions (desktop versions by default). Record by hostname, remove the starting 'www.'; Subdomains follow their superiors
+ * (Remembered example.com, m.example.com also uses the mobile version). It exists in a JSON file in the app's private directory. If it gets corrupted, it starts from an empty table.
  */
 class SiteModes(dir: File) {
     private val file = File(dir, FILE)
@@ -36,7 +36,7 @@ class SiteModes(dir: File) {
         }
     }
 
-    /** Note which version of this website is used; when changing to the desktop version, remove the record of the upper-level domain name together, otherwise it will follow the upper-level domain name. */
+    /** Note which version of the website you use; When switching to the desktop version, even the record of the parent domain is removed; otherwise, it will follow the parent domain. */
     @Synchronized
     fun set(host: String, mobile: Boolean) {
         val k = key(host) ?: return

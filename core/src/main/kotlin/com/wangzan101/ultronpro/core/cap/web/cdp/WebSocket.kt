@@ -13,8 +13,8 @@ import java.util.Base64
 class WebSocketException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /**
- * RFC 6455 client, running on any [CdpStream]. Extensions and subprotocols are not negotiated.
- * [receive] is only called by one thread; the write operation is internally serialized and can be sent by any thread.
+ * RFC 6455 client, running on any [CdpStream]. Non-negotiating extensions and sub-agreements.
+ * [receive] Call only to one thread; Write operations are internal serial, and any thread can send them.
  */
 class WebSocketConnection private constructor(
     private val stream: CdpStream,
@@ -27,7 +27,7 @@ class WebSocketConnection private constructor(
     @Volatile private var closeSent = false
     @Volatile private var aborted = false
 
-    /** The status code and reason in the peer close frame; if not received, it is null. */
+    /** Status codes and reasons in the frame closed on the other side; Not received as null. */
     @Volatile var closeCode: Int? = null
         private set
     @Volatile var closeReason: String = ""
@@ -39,8 +39,8 @@ class WebSocketConnection private constructor(
     }
 
     /**
-     * Block until the next complete data message. Ping automatically returns pong, and shards are automatically spliced.
-     * When the peer sends a close frame, it returns a close frame and returns null.
+     * Block to the next complete data message. ping automatically returns to pong, and slices are automatically splintered.
+     * Return a closed frame and return null when sending a closed frame to the end.
      */
     fun receive(): String? {
         var assembling: ByteArrayOutputStream? = null
@@ -93,12 +93,12 @@ class WebSocketConnection private constructor(
             if (fin && assembling == null) return payload.toString(Charsets.UTF_8)
             if (assembling == null) assembling = ByteArrayOutputStream(maxOf(payload.size * 2, 1024))
             assembling.write(payload)
-            // ByteArrayOutputStream.toString(Charset) only available in Android 13
+            // ByteArrayOutputStream.toString(Charset) is available only on Android 13
             if (fin) return String(assembling.toByteArray(), Charsets.UTF_8)
         }
     }
 
-    /** Send a close frame; then the close frame returned by the peer is collected by [receive]. Only sent once. */
+    /** Send the closing frame; Afterwards, the closed frame for the end loop is taken by [receive]. Only sent once. */
     fun sendClose(code: Int = CLOSE_NORMAL, reason: String = "") {
         val r = reason.toByteArray(Charsets.UTF_8).let { if (it.size > 123) it.copyOf(123) else it }
         synchronized(writeLock) {
@@ -108,7 +108,7 @@ class WebSocketConnection private constructor(
         }
     }
 
-    /** Directly disconnect the underlying stream, blocking [receive] will throw an error. */
+    /** If you directly disconnect the underlying flow, the [receive] in the blocking will be thrown incorrectly. */
     fun abort() {
         aborted = true
         runCatching { stream.close() }
@@ -175,7 +175,7 @@ class WebSocketConnection private constructor(
         fun acceptFor(key: String): String =
             Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray(Charsets.US_ASCII)))
 
-        /** Perform upgrade handshake on [stream]; on failure, close the stream and throw [WebSocketException]. block. */
+        /** Perform an upgrade handshake on [stream]; Close the stream and throw [WebSocketException] on failure. Blockage. */
         fun connect(
             stream: CdpStream,
             path: String,
@@ -188,7 +188,7 @@ class WebSocketConnection private constructor(
                     "Sec-WebSocket-Key: $key\r\nSec-WebSocket-Version: 13\r\n\r\n"
                 stream.output.write(req.toByteArray(Charsets.US_ASCII))
                 stream.output.flush()
-                // The frame behind the handshake may have been buffered, and it's all been read from this buffer
+                // The frame after handshake may have already entered the buffer, and subsequent feeds will be read from this buffer
                 val input = stream.input.buffered(64 * 1024)
                 val status = Http.readLine(input) ?: throw WebSocketException("no handshake response")
                 if (status.split(' ').getOrNull(1) != "101") throw WebSocketException("handshake rejected: $status")

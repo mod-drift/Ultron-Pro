@@ -6,8 +6,8 @@ import com.wangzan101.ultronpro.core.prompt.PersonaPrompt
 import com.wangzan101.ultronpro.settings.FeatureFlags
 
 /**
- * The personality used by the front desk at the moment is the same as the background task (see RunPrepStages): the one selected in the settings is the same for all conversations;
- * When the personality function is turned off or not selected, it is the default title and there is no personality layer. Take it once for each round of chat and each time the call is connected.
+ * The persona used by the front end at this moment is the same as the backstage task (see RunPrepStages): the set you choose in the settings is the same for all conversations;
+ * When the personality function is disabled or not selected, it is the default form of address, and there is no personality layer. Withdraw once each chat round and call is answered once each time.
  */
 fun deskPersona(app: UltronProApp): DeskPersona {
     val persona = if (FeatureFlags.get(app).persona()) app.personas.active() else null

@@ -1,7 +1,7 @@
 package com.wangzan101.ultronpro.voice
 
 /**
- * During the press and hold period, the recognition service will end itself for a period and then restart, and put the segments together.
+ * During the press and hold period, the recognition service ends by itself for a period and then restarts to put the segments together.
  * Chinese and Japanese paragraphs are directly connected, and a space is added between paragraphs in other texts (English, etc.). Pure logic, no touching the system.
  */
 class Segments {
@@ -20,11 +20,11 @@ class Segments {
         pending = ""
     }
 
-    /** Each completed segment plus the intermediate result of the unfinished segment; use it after releasing it when you cannot wait for the final result. */
+    /** Each completed section plus the intermediate results of the unfinished section; use it after releasing it when you cannot wait for the final result. */
     fun full(): String = join(done, pending).trim()
 
     companion object {
-        /** There are so many characters at the end (by code point) that may be changed by the recognition service, and the interface will be painted lighter. */
+        /** So many characters at the end (by code points) may be changed by the recognition service, and the interface will be painted lighter. */
         private const val TAIL = 4
 
         fun split(full: String): SpeechEvent.Partial {
@@ -44,7 +44,7 @@ class Segments {
         /** Punctuation that immediately follows the previous text and is not preceded by a space. */
         private const val ATTACHED = ",.!?;:)"
 
-        /** Itself is blank, or it belongs to text that does not use spaces to segment words (kanji, kana and full-width punctuation). */
+        /** It is a blank space itself, or it is a text that does not use spaces as participles (kanji, kana and full-width punctuation). */
         private fun noSpace(cp: Int): Boolean {
             if (Character.isWhitespace(cp)) return true
             when (Character.UnicodeScript.of(cp)) {

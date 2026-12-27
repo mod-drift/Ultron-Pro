@@ -18,18 +18,18 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface DayResult {
-    /** [NoteSignal.entries] of each sentence in [lines] is the segmented summary it is based on (the subscript in this request). */
-    /** [brief]: A summary of this section (see [CitedLines.Parsed.brief]); if not null. */
+    /** The [NoteSignal.entries] in each sentence in [lines] is the paragraph induction it relies on (the subscript in this request). */
+    /** [brief]: a one-sentence summary of this document (see [CitedLines.Parsed.brief]); Not null. */
     data class Done(val lines: List<NoteSignal>, val dropped: Map<NoteDrop, Int>, val brief: String? = null) : DayResult
     data class Failed(val unreachable: Boolean = false) : DayResult
     data object BudgetExhausted : DayResult
 }
 
 /**
- * 2 level, which is summarized in the current day 's message: a single segment of the day 's App ([DigestNote], 1 level) is consolidated with one of the same day.
- * This is the first time that multiple apps put in the same request: only the first-level sentences (the model was written according to the notification and verified) were put in, and the original text of the notification was not included.
- * The sentence itself still comes from the words written by others, so it is still applied to [Untrusted], without tools, and only requested once; the output of each sentence must point to the several sentences it is based on and summarize it in sections.
- * Don’t use it if you can’t point it out (see [CitedLines] for pronunciation). The name of the App is read from the system by the package name ([appLabel]) by the caller and written outside the untrusted area.
+ * Level 2 of the day's message summary: Summarize the segments of each app throughout the day ([DigestNote], Level 1) into one for the day.
+ * This is the first time multiple apps have put the same request: only level 1 sentences (written by the model according to the notification and verified), without the original notification text.
+ * The sentence itself still comes from words written by others, so it is still applied [Untrusted], without tools, and only requested once; Each sentence must point to the sentences it is based on and summarize in segments,
+ * Don't point to something you can't (see [CitedLines]). The app name is read by the caller from the system according to the package name ([appLabel]), written outside the untrusted section.
  */
 class NoticeDay(private val model: ChatModel, private val language: String, private val timeoutMs: Long = LearnTuning.TIMEOUT_MS) {
     suspend fun digest(notes: List<DigestNote>, zone: ZoneId, appLabel: (String) -> String): DayResult {
@@ -62,8 +62,8 @@ class NoticeDay(private val model: ChatModel, private val language: String, priv
         private fun untrusted(s: String): String = Untrusted.wrap(s.replace(TAG, "(untrusted"))
 
         /**
-         * Input sent to the model: language, then listed sentence by sentence by time. Time is our own; conversational names and sentences are in the untrustworthy section;
-         * The App name is outside, it is the name given by the App itself, and it is only collected once ([NoticeFilter.appName]).
+         * Input sent to the model: language, then listed sentence by sentence by chronology. Time is our own; Conversation names and sentences are in the untrustworthy section;
+         * The app name is outside, the name the app itself gave up, and it has only been accepted once ([NoticeFilter.appName]).
          */
         fun buildInput(notes: List<DigestNote>, language: String, zone: ZoneId, appLabel: (String) -> String): String = buildString {
             appendLine("Language for the digest: $language")

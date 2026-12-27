@@ -2,29 +2,29 @@ package com.wangzan101.ultronpro.core.proactive
 
 import com.wangzan101.ultronpro.core.model.ChatModel
 
-/** Determine the actual service provider and model used (lightweight model, no main model); [providerName] only tells the interface which one it is. */
+/** Determine the actual service providers and models used (lightweight models, no main models); [providerName] Only tell the interface which company it is. */
 data class TriageTarget(val providerId: String, val providerName: String, val model: String)
 
 /**
- * What kind of model request is there in the background. There is a huge difference in the length of the reply: judging and summarizing the topic will reply with a few short tags; summarizing by segment, day, week, and month will reply
- * More than a dozen sentences, each with hundreds of words ([long]). Set the upper limit of recovery accordingly when building the model. You cannot have one upper limit for everything.
+ * Which type of backend model request is used? How long a reply is varies greatly: judging or summarizing topics is answered with a few short marks; Segments, days, weeks, and months summarize as follows
+ * A dozen or so sentences, each over a hundred words ([long]). When building the model, the recovery limit is set accordingly; no single limit can control everything.
  */
 enum class ProactiveCall(val long: Boolean) {
     Triage(false), Learn(false), Notes(true), Day(true), Span(true),
 }
 
-/** The built model and the service provider and model it uses: both come from the same read configuration. Check and agree with this [target] before sending a request. */
+/** The built model and its service provider/model: both come from the same read configuration, and before sending the request, check for consent on this [target]. */
 class TargetedModel(val target: TriageTarget, val model: ChatModel)
 
 /**
- * Which model is sent to which company this time: when the read notification is on, it will be the one selected on the model page (no additional questions). Make a note of the request when you send it out, and check it when you come back.
- * If you change the model or turn off the switch midway, the results this time will not be used.
+ * This time, which model is sent to: when the read notification is open, it's the model selected on the model page (no need to ask separately). Record requests when sending them and check them when you return,
+ * I changed the model or turned off the switch midway, but this time I didn't need it.
  */
 data class TriageConsent(val providerId: String, val model: String) {
-    /** Counts if the model is available; does not count if there is no model. */
+    /** If you have a model to use, count it; It does not count when there is no model. */
     fun covers(target: TriageTarget?): Boolean = target != null
 
-    /** Make a note of whether the model belongs to the same company (if the connection fails, note who cannot connect, and try again immediately if it is changed). */
+    /** Note whether the model is exactly for this brand (if you can't connect, note who can't connect; if you replace it, try again immediately). */
     fun isFor(target: TriageTarget?): Boolean = target != null && target.providerId == providerId && target.model == model
 
     companion object {
@@ -32,12 +32,12 @@ data class TriageConsent(val providerId: String, val model: String) {
     }
 }
 
-/** Whether background model requests (judgment and induction) can be sent now. */
+/** Can the backend model requests (judgments and inductions) be sent now? */
 enum class TriageGate {
     Off,
-    /** On, but no model configured. */
+    /** It's on, but it doesn't come with a model. */
     NoModel,
-    /** It is turned on, but it has not been agreed yet (it is turned on when the model is not configured, and confirmed on the page after it is configured). */
+    /** Running, but haven't agreed yet (opened before modeling, confirmed on the page after setup). */
     NeedsConsent,
     Ready;
 

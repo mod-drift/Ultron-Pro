@@ -25,7 +25,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.lastSnapshot
 import com.wangzan101.ultronpro.core.screen.uistate.screen
 import com.wangzan101.ultronpro.core.screen.uistate.session
 
-/** Read this screen: element table (observe screenshot according to configuration), separate screenshot. */
+/** Read this screen: element table (observe to supplement screenshots according to configuration), individual screenshots. */
 internal class Observe(f: ScreenFamily) : ScreenTool(f, "observe") {
     override val verb = Verb.Observe
     override val label = "Look at the screen"
@@ -83,7 +83,7 @@ internal class Screenshot(f: ScreenFamily) : ScreenTool(f, "screenshot") {
             catch (e: SandboxError) { return fail(e.code, e.message ?: e.code, e.recoverable) }
         val s = ctx.lastSnapshot
         val shots = ctx.shots
-        // Log in like a screen, and when the old one is cut, you can still press screenshotId; the chart on the payment page is not left
+        // Just like screen readers, you can register and review them for viewing; if old images are cropped, you can still click screenshotId to retrieve them; Images on the payment page are not kept
         val shotId = shots.next()
         shots.remember(Recall(shotId, ctx.currentStep, s?.packageName, png, s?.let(::screenText).orEmpty()))
         return ToolExecution(okObj {

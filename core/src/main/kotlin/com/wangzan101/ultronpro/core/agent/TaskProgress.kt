@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
-/** Quantity or boundary progress; when the total is unknown, only the confirmed quantity and latest boundary are reported. */
+/** Quantity or boundary progress; If the total is unknown, only the confirmed quantity and the latest boundary are reported. */
 internal data class ProgressMetric(
     val name: String,
     val done: Int? = null,
@@ -33,7 +33,7 @@ internal data class ProgressMetric(
     fun state() = RunProgress.Task(name, done, total, boundary)
 }
 
-/** Multiple targets are confirmed one by one; only when the task-level quantity of a single target is reached, it can be concluded accordingly. */
+/** Multiple targets are confirmed item by item; Only when the number of single-target task levels is reached can it be used to close the game. */
 internal data class CompletionPlan(
     val criteria: List<String> = emptyList(),
     val metric: ProgressMetric? = null,
@@ -76,7 +76,7 @@ internal data class CompletionUpdate(
     val confirmed: Set<Int> = emptySet(),
 )
 
-/** Only bring the target to be confirmed in normal model requests. Completions are not extrapolated based on the number of operations, tool successes, or free text. */
+/** Only include the pending target in the normal model request. Do not calculate completion counts based on operation count, tool success, or free-text design. */
 internal class TaskProgressTracker(private val now: () -> Long, private val emit: (RunEvent) -> Unit) {
     var plan = CompletionPlan()
         private set
@@ -105,7 +105,7 @@ internal class TaskProgressTracker(private val now: () -> Long, private val emit
         return parsed.text
     }
 
-    /** Handle a parsed progress block (which may come from a literal block or a `task_progress` call that was mistakenly written as a tool call). Returns whether it is valid. */
+    /** Process the parsed progress block (which may come from a text block or from a `task_progress` call that was mistakenly written as a tool call). Returns whether it is valid. */
     fun acceptParsed(parsed: CompletionPlanBlock.Extracted, step: Int): Boolean {
         var valid = parsed.errors.isEmpty()
         fun invalid(reason: String) {
@@ -130,8 +130,8 @@ internal class TaskProgressTracker(private val now: () -> Long, private val emit
 }
 
 /**
- * The <task_progress> JSON block written out by the main model along with the actual tool call or final answer. It is not a tool and does not add requests or schema;
- * After the code is taken away, only the ordinary instructions outside will be seen in the interface and subsequent history.
+ * The JSON block written by the main model as the actual tool calls or final <task_progress> responses. It is not a tool and does not add requests or schemas;
+ * After removing the code, the interface and subsequent history only show the normal external instructions.
  */
 internal object CompletionPlanBlock {
     private const val OPEN = "<task_progress>"
@@ -141,7 +141,7 @@ internal object CompletionPlanBlock {
 
     class Extracted(val text: String, val updates: List<CompletionUpdate>, val errors: List<String>, val stage: Int?)
 
-    /** Flow text may also only reach half the start mark; neither complete blocks nor unfinished blocks at the end are displayed. */
+    /** Streaming text may also only reach halfway to the start mark; Complete blocks and unwritten blocks at the end are not displayed. */
     fun visible(text: String): String {
         val complete = BLOCK.replace(text, "")
         val incomplete = incompleteStart(complete)
@@ -246,22 +246,22 @@ private const val MAX_NAME = 80
 private const val MAX_BOUNDARY = 200
 
 /**
- * Collecting data has stopped without a single new data. Reset the count when you read new content that you have not seen: command output, subtikt returns, connector results
- * It is also considered that the task is progressing, only the progress description written by the model itself does not count (it does not enter the observation). Other tools do not increment the count.
- * Scroll and slide are moving forward (the list is still loading, and it is common to scroll to the bottom and change directions). Reading new content will still be cleared, and not reading it will not be counted once.
+ * No new data collection stopped continuously. Reset counts when reading new content you haven't seen before: command output, sub-agent reports, connector results, and so on
+ * Similarly, the task is considered progressing, but only the progress statement written by the model itself does not count (it does not enter observation). Other tools do not increase the count.
+ * Scrolling and swiping are moving forward (the list is still loading, scrolling to the bottom to change direction is common), and reading new content still resets to zero; missing it doesn't count as one time.
  */
 internal class NewDataTracker {
     private val seen = mutableSetOf<Long>()
     var stale = 0
         private set
 
-    /** Return true to indicate that the continuous no new data limit has been reached. Failed calls without text do not interrupt or increment the count. */
+    /** Returning true means the continuum has reached no new data limit. Failures or calls without text are neither interrupted nor counted. */
     fun after(verb: Verb?, exec: ToolExecution): Boolean {
         if (exec.content["ok"] != JsonPrimitive(true)) return false
         val reads = exec.observations.filter { it.kind != ObsKind.Fact && it.text.isNotBlank() }
         if (reads.isEmpty()) return false
         val fresh = reads.map { seen.add(fingerprint(it)) }.any { it }
-        // Call(s) outside collection (command, subt. Agent, connector...) are not read over and over again: read new content indicates that the mission is moving forward
+        // Calls outside of collection (commands, sub-agents, connectors......) It's not about repeatedly reading the same thing: reading new content means the task is progressing
         if (verb !in COLLECTION_VERBS) {
             if (fresh) stale = 0
             return false

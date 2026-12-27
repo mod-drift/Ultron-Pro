@@ -23,7 +23,7 @@ data class ExtractReport(
     val dirs: Int,
     val symlinks: Int,
     val hardlinksCopied: Int,
-    /** At most [RootfsExtractor.MAX_SKIPPED_NAMES] names; see [skippedTotal] for the total. */
+    /** Up to [RootfsExtractor.MAX_SKIPPED_NAMES] names; The total number is [skippedTotal]. */
     val skipped: List<String>,
     val skippedTotal: Int = skipped.size,
 )
@@ -31,14 +31,14 @@ data class ExtractReport(
 class UnsafeArchiveException(msg: String) : Exception(msg)
 
 /**
- * Stream root filesystem tar.gz to dest.
+ * Stream the root file system tar.gz to dest.
  *
- * - The target of the symbolic link is left intact (even if it is an absolute path, it is interpreted as the root file system in PRoot).
- * - The App on Android cannot create hard links, and the hard links will copy the solved target instead.
- * - Device file, FIFO skipped, recorded as skipped.
- * - Any entry (and hard link target) that is not in dest after normalization, or passes through an unresolved symbolic link, throws UnsafeArchiveException;
- * The extracted content is deleted by the caller using [deleteTree] - File.deleteRecursively cannot be used, it will be deleted outside dest following the (absolute) symbolic link.
- * - If the number of entries exceeds maxEntries, or the total number of bytes of ordinary files and hard link copies exceeds maxBytes, an UnsafeArchiveException will also be thrown.
+ * - The target of the symbolic link is preserved as is (even if it is an absolute path, which is interpreted by the root filesystem in PRoot).
+ * - On Android, apps cannot create hard links; hard links are replaced by copying the solved target.
+ * - Skip device files and FIFO, and record as skipped.
+ * - Any entry (and hard link target) that is not in dest after normalization, or must pass through a desolved symbolic link, throwing an UnsafeArchiveException;
+ *   The resolved content is deleted by the caller using [deleteTree] — not with File.deleteRecursively, which will follow the (absolute) symbolic link outside the dest.
+ * - If the number of entries exceeds maxEntries, or if the total bytes of a regular file and a hardlink copy exceed maxBytes, an UnsafeArchiveException is also thrown.
  */
 object RootfsExtractor {
     const val MAX_SKIPPED_NAMES = 1000
@@ -50,7 +50,7 @@ object RootfsExtractor {
         maxEntries: Int = 200_000,
     ): ExtractReport = extractTar(GzipCompressorInputStream(BufferedInputStream(tarGz), true), dest, maxBytes, maxEntries)
 
-    /** Same as [extract], the input is the decompressed tar stream (the caller decodes xz, etc. by himself). */
+    /** Same as [extract], the input is a decompressed tar stream (the caller decrypts xz, etc.). */
     fun extractTar(
         input: InputStream,
         dest: File,
@@ -81,7 +81,7 @@ object RootfsExtractor {
                 val entry = tar.nextEntry ?: break
                 if (++entries > maxEntries) throw UnsafeArchiveException("archive has more than $maxEntries entries")
                 val rel = relativeName(entry.name)
-                if (rel.isEmpty()) continue // "/" is a dest
+                if (rel.isEmpty()) continue // "./" itself is dest
                 val target = resolveInside(root, rel, entry.name)
                 when {
                     entry.isDirectory -> {
@@ -107,23 +107,23 @@ object RootfsExtractor {
                         if (attrs.isRegularFile) addBytes(attrs.size(), rel)
                         prepareParent(target)
                         removeIfLinkOrFile(target, dirOk = false)
-                        // NOFOLLOW_LINKS: If the target is a symbolic link, copy the link itself instead of what it points to
+                        // NOFOLLOW_LINKS: If the target is a symbolic link, copy the link itself, not what it points to
                         Files.copy(source, target, LinkOption.NOFOLLOW_LINKS, StandardCopyOption.COPY_ATTRIBUTES)
                         hardlinks++
                     }
-                    // Before isFile: Commons2KT against device entry isFile may also be true
+                    // Before isFile: Commons Compress may also be true for device entries using isFile
                     entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO -> skip(rel)
                     entry.isFile -> {
-                        // The library will only read the bytes of the entries, so the maximum by the stated size card is enough
+                        // The library only reads the number of bytes declared by the entry, so the maximum size limit is sufficient
                         addBytes(entry.size, rel)
                         prepareParent(target)
                         removeIfLinkOrFile(target, dirOk = false)
-                        // CREATE_NEW: If a symbolic link appears on the path, you would rather fail than follow the past.
+                        // CREATE_NEW: If symbolic links appear on the path, I'd rather fail than follow them
                         Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { tar.copyTo(it) }
                         setMode(target, entry.mode, isDir = false)
                         files++
                     }
-                    else -> skip(rel) // Other types you don't know
+                    else -> skip(rel) // Other unfamiliar types
                 }
             }
         }
@@ -131,13 +131,13 @@ object RootfsExtractor {
     }
 
     /**
-     * Delete the entire tree and never follow symbolic links (the link itself is deleted and the thing pointed to does not move); before deleting, change each directory to be readable, writable and accessible by the owner.
-     * Otherwise, the contents in the read-only directory cannot be deleted. Do nothing if dest does not exist.
+     * Delete the entire tree, never follow symbolic links (the link itself is deleted, and the pointing thing remains unchanged); Before deleting, change each directory to be accessible, writtable, and accessible.
+     * Otherwise, you won't be able to delete items in the read-only directory. Do nothing when dest is not present.
      */
     fun deleteTree(dest: File) {
         val root = dest.toPath()
         if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return
-        // Do not pass FOLLOW_LINKS: symbolic links (including when root itself is a link) are handed to visitFile as ordinary files
+        // Do not pass FOLLOW_LINKS: Symbolic links (including root itself) are passed to visitFile as regular files
         Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
             override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
                 val perms = Files.getPosixFilePermissions(dir, LinkOption.NOFOLLOW_LINKS).toMutableSet()
@@ -166,7 +166,7 @@ object RootfsExtractor {
             throw UnsafeArchiveException("invalid symlink target: ${e.message}")
         }
 
-    /** Remove the "./" at the beginning and "/" at the end; absolute paths are directly rejected. */
+    /** Remove the starting "./" and the trailing "/"; Absolute path outright rejection. */
     private fun relativeName(name: String): String {
         if (name.startsWith("/")) throw UnsafeArchiveException("absolute path in archive: $name")
         var n = name
@@ -182,7 +182,7 @@ object RootfsExtractor {
             throw UnsafeArchiveException("invalid path in archive: ${e.message}")
         }
         if (!p.startsWith(root)) throw UnsafeArchiveException("path escapes destination: $original")
-        // If a certain level in the middle is a symbolic link that has been solved, writing it in may fall outside dest.
+        // If a level in the middle is a deciphered symbolic link, writing it may end up outside the dest
         var cur = root
         for (part in root.relativize(p).toList().dropLast(1)) {
             cur = cur.resolve(part)
@@ -199,13 +199,13 @@ object RootfsExtractor {
         if (Files.isSymbolicLink(target)) {
             Files.delete(target)
         } else if (Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
-            if (!dirOk) Files.delete(target) // The non-empty directory will throw IOException to the caller
+            if (!dirOk) Files.delete(target) // Non-empty directories will throw IOException to the caller
         } else if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             Files.delete(target)
         }
     }
 
-    /** Only takes 0777; the owner can always read and write, and the directory can always be entered, otherwise it cannot be written or deleted later. */
+    /** Only 0777 is taken; The main user can always be read and written, and the directory can always be accessed; otherwise, it cannot be written or deleted later. */
     private fun setMode(target: Path, tarMode: Int, isDir: Boolean) {
         var m = (tarMode and 0x1ff) or 0x180
         if (isDir) m = m or 0x40

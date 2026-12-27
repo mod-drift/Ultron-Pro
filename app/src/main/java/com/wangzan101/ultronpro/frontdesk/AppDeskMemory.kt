@@ -7,18 +7,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The total number of relevant memories put into the foreground context can be up to this many words. */
+/** The most relevant memories placed in the front context are this many words in total. */
 const val DESK_MEMORY_MAX_CHARS = 1_500
 
-/** Each sentence can fetch up to this many related memories. */
+/** Each sentence can take at most as many related memories. */
 private const val DESK_MEMORY_ITEMS = 5
 
-/** The maximum time to wait for a memory check is this long; when reading the memory file and getting stuck, only this paragraph will be missing, and the front desk will talk as usual. */
+/** Checking my memory would take at most this long; When the memory file gets stuck reading it, only this segment is missing; the front desk speaks as usual. */
 const val DESK_MEMORY_TIMEOUT_MS = 3_000L
 
 /**
- * (a) The memory of each user in the front page: search by this sentence, one line, for a total length of not more than [DESK_MEMORY_MAX_CHARS];
- * It is null when it has not been retrieved or has not been read out after [timeoutMs]. Read only local memory, not connected to the Internet.
+ * Relevant memory of each user's original quote in the front end: search by sentence, line by line, total length not exceeding [DESK_MEMORY_MAX_CHARS];
+ * If not retrieved or exceeds [timeoutMs] before it is read, it is null. Reads only local memory, no internet connection.
  */
 class AppDeskMemory(
     private val items: () -> List<MemoryItem>,
@@ -36,7 +36,7 @@ class AppDeskMemory(
             val line = "- " + item.content
             val next = if (out.isEmpty()) line else "\n$line"
             if (out.length + next.length > DESK_MEMORY_MAX_CHARS) {
-                // The first is to be placed in short-term for too long, and the rest is to be kept.
+                // For the first one, just cut it short and put it in when it's super long; if you can't fit anything else, just skip it.
                 if (out.isEmpty()) out.append(line.takeWhole(DESK_MEMORY_MAX_CHARS))
                 break
             }

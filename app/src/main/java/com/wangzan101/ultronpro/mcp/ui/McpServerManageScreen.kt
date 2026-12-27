@@ -41,7 +41,7 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 import kotlinx.coroutines.launch
 
-/** Settings › MCP Server › Service Management: View real tools, start and stop, retest, reauthorize, replace credentials, delete. */
+/** Settings › MCP Server › Service Management: View real tools, start/stop, retest, reauthorize, replace credentials, delete. */
 @Composable
 fun McpServerManageScreen(
     store: McpServerStore,
@@ -339,14 +339,14 @@ fun McpServerManageScreen(
 }
 
 /**
- * Prompt copy resources for changing credentials pop-up window:
- * - Multi-key field preset (> 1 item) allows only one of them to be filled in, leaving the rest blank to retain the current value;
- * - Single field scenarios (custom token or single key preset) need to enter a new value before enabling saving to avoid conflicts with the disabled state.
+ * Prompt text for replacing credential pop-up resources:
+ * - Multi-key field preset (> 1 field) allows only one to be filled in, leaving the rest blank to keep the current value;
+ * - Single-field scenarios (custom tokens or single-key presets) require entering a new value before saving is enabled, avoiding conflicts with disabled states.
  */
 internal fun mcpReplaceCredentialHintRes(secretFieldCount: Int): Int =
     if (secretFieldCount > 1) R.string.mcp_manage_replace_hint else R.string.mcp_manage_replace_single_hint
 
-/** Conditions for enabling the save button in the change credentials pop-up window: at least one input is not empty. */
+/** Enable the save button in the credential replacement popup condition: at least one entry is not empty. */
 internal fun mcpReplaceCredentialCanSave(
     secretFieldCount: Int,
     secretValues: Map<String, String>,

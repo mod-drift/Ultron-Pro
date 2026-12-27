@@ -1,19 +1,19 @@
 package com.wangzan101.ultronpro.core.eval
 
 /**
- * Visible obstacles on the screen: login wall, respective words for human-machine verification (login box, verification code input, re-login button...).
- * The reviewer only recognizes the barriers reported by the model ([RunFacts.takeoverBarrier]) when such words are actually on the screen, not just what the model says.
+ * Visible obstacles on the screen: login wall, bot verification with their respective words (login box, verification code entry, re-login button, ......).
+ * Reviews only recognize the model's reported obstacles ([RunFacts.takeoverBarrier]) when such words really appear on the screen, not just listening to the model.
  */
 object BarrierSignals {
     private val SIGNALS = mapOf(
         "login" to listOf(
-            "Get the mail", "Send the mail", "Get the short message", "Get the mail", "Go to the mail", "Go to the mail", "Register the machine number", "Go to the mail",
-            "Log in again", "Welcome to log in", "View after logging in", "sign in", "log in",
+            "Obtain the verification code", "Send the verification code", "SMS verification code", "Please enter your password", "Password login", "Verification code login", "Mobile number login", "Scan the QR code to log in",
+            "Log in again", "Welcome to log in", "Log in to view", "sign in", "log in",
         ),
-        "captcha" to listOf("human-computer verification", "security verification", "slider verification", "drag slider", "please complete verification", "verify you are a real person", "captcha", "verify you are human", "not a robot"),
+        "captcha" to listOf("Human-machine verification", "Security verification", "Slider verification", "Drag the slider", "Please complete the verification", "Verify that you are a real person", "captcha", "verify you are human", "not a robot"),
     )
 
-    /** [texts] (a screen of element text) contains the word [kind] for obstacles; the type of obstacle that is not recognized is false. */
+    /** [texts] (Element text on one screen) contains the word [kind] for obstacles; The type of unrecognized obstacle is false. */
     fun shows(kind: String, texts: List<String>): Boolean {
         val words = SIGNALS[kind] ?: return false
         val text = texts.joinToString("\n").lowercase()

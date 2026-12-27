@@ -5,26 +5,26 @@ import com.wangzan101.ultronpro.core.search.WebSearchProvider
 import com.wangzan101.ultronpro.voice.model.VoiceVendor
 import com.wangzan101.ultronpro.voice.model.VoiceVendors
 
-/** What a service provider can do. Reading pictures is the skill of the model (some models from the same company can, and some cannot), not here. */
+/** Something a service provider can use to do it. Reading images is the model's skill (some models from the same company can be viewed, some cannot), not here. */
 enum class Ability { Chat, Image, Video, Listen, Speak, Realtime, Search }
 
 /**
- * Which interface should this company use to produce pictures and which models should be given first (written according to official documents). When [presets] is not null, only these chat preset addresses can produce pictures.
- * (For example, the package address can only chat).
+ * This company uses which interface to use when producing images and which models to provide first (according to official documentation). [presets] When not null, only these preset chat addresses can produce images
+ * (For example, the package address can only be chatted).
  */
 data class ImageLine(val protocol: ImageProtocol, val models: List<String>, val presets: List<String>? = null)
 
 /**
- * One service provider: name, what to do, how to connect to each. The interface 's service provider' only recognizes this form: a line, write what this Key can do
- * For each purpose (picture, video, listening, speaking, real-time, search), only the service providers that can do this are listed in the list, no more guessing based on interface type.
+ * A service provider: name, what they can do, how to handle each item. The "service provider" on the interface only recognizes this table: one per line, clearly stating what this key can be used for;
+ * For each use (image production, video, listening, speaking, real-time, search), only the service provider that can do this is listed in the list, no longer guessing by interface type.
  *
- * Data is not moved: the chat service provider still exists in [ProviderStore], the voice account is in the voice directory, and the search key is in the search settings; they are only recognized as the same company here.
- * - [presets]: This family's chat preset (label for ProviderPresets); the added server recognizes the preset by address and then which one.
- * - [voice]: This company’s voice account (the id of [VoiceVendors]). Check [VoiceVendor.chatAccounts] to see if the voice account and chat have the same key.
- * - [image], [video]: interface for exporting pictures and videos; video is the id of [VideoBackends].
+ * Data does not migrate: chat service providers still exist [ProviderStore], voice accounts are in voice directories, search keys are in search settings; Here, they are simply identified as the same family.
+ * - [presets]: This company's chat preset (ProviderPresets label); Recognized by the added service provider by address and then identified which one it is.
+ * - [voice]: The voice account of this company (the ID of [VoiceVendors]). Check whether voice accounts and chat are the same key [VoiceVendor.chatAccounts].
+ * - [image], [[video]: interfaces for image and video output; The video is the ID of [VideoBackends].
  * - [search]: Web search service.
- * - [separate]: Those items that need to be opened separately and filled in separately (for example, the voice of the volcano requires App ID and Token).
- * - [keyUrl]: Page to apply for Key.
+ * - [separate]: The items that need to be created separately and filled out separately (for example, the voice of the volcano requires App ID and Token).
+ * - [keyUrl]: The page for applying for Keys.
  */
 data class Vendor(
     val id: String,
@@ -39,12 +39,12 @@ data class Vendor(
 ) {
     val voiceVendor: VoiceVendor? get() = voice?.let(VoiceVendors::byId)
 
-    /** Can this added service provider produce pictures according to [image]? If the package address, etc. are not in [ImageLine.presets], it will not work. */
+    /** Can this added service provider follow the image of [image]: package addresses and other items not in [ImageLine.presets]? No. */
     fun imageFor(p: Provider): ImageLine? = image?.takeIf { line ->
         line.presets == null || ProviderPresets.forBaseUrl(p.baseUrl)?.label in line.presets
     }
 
-    /** What this company can do is in order of [Ability]. The voice is calculated according to the model built into the voice account (only those who have heard it can be heard). */
+    /** What this family can do is in the order [Ability]. Voice is calculated based on the model built into the voice account (only those who have heard it count as listening). */
     val abilities: List<Ability> by lazy {
         val v = voiceVendor?.preview.orEmpty()
         buildList {
@@ -60,7 +60,7 @@ data class Vendor(
 
     fun can(a: Ability) = a in abilities
 
-    /** This is the same Key used for chat (you can use it after adding a chat service provider, no need to fill it in again). If there is no chat with a family, everything will be treated separately. */
+    /** This also uses the same key as the chat (you can use it if you add a chat service provider, no need to fill in more). For families without chatting, each one was considered to be handled individually. */
     fun sharesKey(a: Ability): Boolean = presets.isNotEmpty() && a !in separate && when (a) {
         Ability.Listen, Ability.Speak, Ability.Realtime -> voiceVendor?.chatAccounts?.isNotEmpty() == true
         else -> true
@@ -79,30 +79,30 @@ object Vendors {
     val all: List<Vendor> = listOf(
         Vendor("deepseek", "DeepSeek", presets = listOf("DeepSeek"), search = WebSearchProvider.DeepSeek,
             keyUrl = "https://platform.deepseek.com/api_keys"),
-        Vendor("bailian", "Ari Yen Yen Yen", presets = listOf("General Yi Chi", "Ariyun Plumbing Token Plan"), voice = "bailian",
-            image = ImageLine(ImageProtocol.DashScope, listOf("wan2.7-image", "wan2.7-image-pro", "qwen-image-2.0", "qwen-image-2.0-pro"), listOf("General Yi Chi")),
+        Vendor("bailian", "Qwen · Alibaba Cloud Bailian", presets = listOf("Qwen", "Alibaba Cloud Bailian Token Plan"), voice = "bailian",
+            image = ImageLine(ImageProtocol.DashScope, listOf("wan2.7-image", "wan2.7-image-pro", "qwen-image-2.0", "qwen-image-2.0-pro"), listOf("Qwen")),
             video = listOf(DASHSCOPE_WAN),
             keyUrl = "https://bailian.console.aliyun.com/?tab=model#/api-key"),
-        Vendor("ark", "The volcano ark", presets = listOf("The volcano ark", "Volcanic Ark Coding Plan", "Volcanic Ark Agent Plan"), voice = "volc",
-            image = ImageLine(ImageProtocol.Seedream, listOf("doubao-seedream-5-5-261028"), listOf("The volcano ark")),
+        Vendor("ark", "Volcengine Ark", presets = listOf("Volcengine Ark", "Volcengine Ark Coding Plan", "Volcengine Ark Agent Plan"), voice = "volc",
+            image = ImageLine(ImageProtocol.Seedream, listOf("doubao-seedream-5-5-261028"), listOf("Volcengine Ark")),
             video = listOf(ARK_SEEDANCE), separate = setOf(Ability.Listen, Ability.Speak, Ability.Realtime),
             keyUrl = "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey"),
-        Vendor("zhipu", "Thinking", presets = listOf("Thinking", "Thinkbook Coding Plan"), voice = "zhipu",
-            image = ImageLine(ImageProtocol.Zhipu, listOf("glm-image", "cogview-4-250304", "cogview-3-flash"), listOf("Thinking")),
+        Vendor("zhipu", "Zhipu", presets = listOf("Zhipu", "Zhipu Coding Plan"), voice = "zhipu",
+            image = ImageLine(ImageProtocol.Zhipu, listOf("glm-image", "cogview-4-250304", "cogview-3-flash"), listOf("Zhipu")),
             video = listOf(ZHIPU_COGVIDEO),
             keyUrl = "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"),
         Vendor("kimi", "Kimi", presets = listOf("Kimi"), keyUrl = "https://platform.moonshot.cn/console/api-keys"),
-        Vendor("siliconflow", "Silicon flow", presets = listOf("Silicon flow"), voice = "siliconflow",
+        Vendor("siliconflow", "SiliconFlow", presets = listOf("SiliconFlow"), voice = "siliconflow",
             image = ImageLine(ImageProtocol.SiliconFlow, listOf("Qwen/Qwen-Image", "Kwai-Kolors/Kolors", "Qwen/Qwen-Image-Edit-2509")),
             video = listOf(SILICONFLOW_VIDEO),
             keyUrl = "https://cloud.siliconflow.cn/account/ak"),
         Vendor("minimax", "MiniMax", presets = listOf("MiniMax"), voice = "minimax",
             image = ImageLine(ImageProtocol.MiniMax, listOf("image-01")), video = listOf(MINIMAX_HAILUO),
             keyUrl = "https://platform.minimaxi.com/user-center/basic-information/interface-key"),
-        Vendor("stepfun", "The stars of the steps", presets = listOf("The stars of the steps"), keyUrl = "https://platform.stepfun.com/interface-key"),
-        Vendor("hunyuan", "♪ To the twilight ♪", presets = listOf("I'm a twirling bastard"), voice = "tencent",
+        Vendor("stepfun", "StepFun", presets = listOf("StepFun"), keyUrl = "https://platform.stepfun.com/interface-key"),
+        Vendor("hunyuan", "Tencent Hunyuan · Tencent Cloud", presets = listOf("Tencent Hunyuan"), voice = "tencent",
             separate = setOf(Ability.Listen, Ability.Speak, Ability.Realtime)),
-        Vendor("qianfan", "- I'm a hundred thousand sails", presets = listOf("- I'm a hundred thousand sails"), keyUrl = "https://console.bce.baidu.com/iam/#/iam/apikey/list"),
+        Vendor("qianfan", "Baidu Qianfan", presets = listOf("Baidu Qianfan"), keyUrl = "https://console.bce.baidu.com/iam/#/iam/apikey/list"),
         Vendor("openai", "OpenAI", presets = listOf("OpenAI"), voice = "openai",
             image = ImageLine(ImageProtocol.OpenAiImages, listOf("gpt-image-1", "gpt-image-1-mini")),
             video = listOf(OPENAI_VIDEOS), keyUrl = "https://platform.openai.com/api-keys"),
@@ -121,11 +121,11 @@ object Vendors {
         Vendor("azure", VoiceVendors.byId("azure")?.name ?: "Azure", voice = "azure"),
         Vendor("elevenlabs", "ElevenLabs", voice = "elevenlabs"),
         Vendor("deepgram", "Deepgram", voice = "deepgram"),
-        Vendor("kling", "Clint", video = listOf(KLING), keyUrl = "https://app.klingai.com/global/dev/api-key"),
+        Vendor("kling", "Kling", video = listOf(KLING), keyUrl = "https://app.klingai.com/global/dev/api-key"),
         Vendor("you", "You.com", search = WebSearchProvider.You, keyUrl = "https://you.com/platform"),
         Vendor("exa", "Exa", search = WebSearchProvider.Exa, keyUrl = "https://dashboard.exa.ai/api-keys"),
         Vendor("jina", "Jina", search = WebSearchProvider.Jina, keyUrl = "https://jina.ai/api-dashboard"),
-        Vendor("ollama-cloud", "Ollama Web Search", search = WebSearchProvider.Ollama, keyUrl = "https://ollama.com/settings/keys"),
+        Vendor("ollama-cloud", "Ollama web search", search = WebSearchProvider.Ollama, keyUrl = "https://ollama.com/settings/keys"),
     )
 
     fun byId(id: String?): Vendor? = all.firstOrNull { it.id == id }
@@ -136,9 +136,9 @@ object Vendors {
 
     fun bySearch(p: WebSearchProvider?): Vendor? = all.firstOrNull { it.search != null && it.search == p }
 
-    /** Which chat service provider has been added: Recognize the default by address. The custom address (transit, self-built) is not recognized and is null. */
+    /** Which chat service provider has been added: recognize the preset by address. Custom addresses (relay, self-built) are not recognized, null. */
     fun of(provider: Provider): Vendor? = byPreset(ProviderPresets.forBaseUrl(provider.baseUrl)?.label)
 
-    /** A service provider that can do [a]. */
+    /** Service providers capable of [a]. */
     fun offering(a: Ability): List<Vendor> = all.filter { it.can(a) }
 }

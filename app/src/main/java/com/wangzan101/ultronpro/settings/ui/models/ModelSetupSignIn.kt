@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.wangzan101.ultronpro.ui.MainActivity
 
-/** Please explain once after successfully logging in with ChatGPT for the first time: The usage in ULTRON-PRO will be used for your ChatGPT package. */
+/** After successfully logging in with ChatGPT for the first time, the instructions are made again: the usage amount in ULTRON-PRO will apply to your ChatGPT package. */
 @Composable
 internal fun ChatGptWelcome(onDismiss: () -> Unit) {
     UltronProDialog(
@@ -32,8 +32,8 @@ internal fun ChatGptWelcome(onDismiss: () -> Unit) {
 }
 
 /**
- * System capabilities required for login: the authorization page is opened with the system browser; the callback page (given after the token is changed) writes the reason for success or failure, and then puts a link back to ULTRON-PRO (intent link, click to open ULTRON-PRO with the browser);
- * After logging in (success or failure), bring ULTRON-PRO back to the front desk. Android restricts the background opening interface and cannot bring it back when the user clicks the link of the callback page or returns from the recent task.
+ * System capabilities required for login: The authorization page opens with the system browser; The callback page (only provided after changing the token) explains the reasons for success or failure, and then places a link back to ULTRON-PRO (intent link, click to open ULTRON-PRO in the browser);
+ * After logging in (success or failure), bring ULTRON-PRO back to the front end. Android restricts the backend opening interface; if you can't get back, you can click the link back to the page or return from recent tasks.
  */
 internal class AndroidSignInBrowser(private val context: Context) : SignInBrowser {
     override fun open(url: String) {
@@ -61,7 +61,7 @@ internal class AndroidSignInBrowser(private val context: Context) : SignInBrowse
     }
 }
 
-/** The page in the browser after the callback: Add a button to return to the App in one sentence. The text is escaped and put in. */
+/** After the callback, the browser page: one sentence plus a button to return to the app. Text is translated and then put in. */
 internal object SignInPage {
     fun html(title: String, text: String, back: String, backUrl: String): String {
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

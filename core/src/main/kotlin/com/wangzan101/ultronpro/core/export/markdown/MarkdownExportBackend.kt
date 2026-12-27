@@ -47,7 +47,7 @@ class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.Engl
     }
 
     private fun user(out: Appendable, block: ExportBlock.UserMessage) {
-        out.appendLine("## ${labels.user}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}")
+        out.appendLine("## ${labels.user}${block.atMs?.let { " \u00b7 ${labels.time(it)}" }.orEmpty()}")
         block.quote?.let { q ->
             out.appendLine("> **${labels.quote}:**")
             q.text.lines().forEach { out.appendLine("> ${MarkdownText.plain(it)}") }
@@ -80,7 +80,7 @@ class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.Engl
     }
 
     private fun answer(out: Appendable, block: ExportBlock.Answer) {
-        out.appendLine("## ${labels.ultronpro}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}")
+        out.appendLine("## ${labels.ultronpro}${block.atMs?.let { " \u00b7 ${labels.time(it)}" }.orEmpty()}")
         block.model?.takeIf { it.isNotBlank() }?.let { out.appendLine("*${labels.model}: ${MarkdownText.plain(oneLine(it))}*"); out.appendLine() }
         when (val o = block.outcome) {
             AnswerOutcome.Succeeded -> Unit

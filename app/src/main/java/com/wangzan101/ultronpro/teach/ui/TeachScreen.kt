@@ -61,7 +61,7 @@ import com.wangzan101.ultronpro.chat.ui.draft
 import com.wangzan101.ultronpro.skills.ui.SkillReadingView
 import com.wangzan101.ultronpro.skills.ui.skillPreviewBody
 
-/** The things to be displayed on the summary page are separated from the runtime to facilitate separate preview and testing. */
+/** What the summary page displays is separated from the runtime, making it easier to preview and test separately. */
 internal data class TeachSummaryView(
     val display: String,
     val description: String,
@@ -94,7 +94,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
             } else {
                 Summarizing(failed = true, notice = ui.notice, onRetry = runtime::retry, onDiscard = runtime::discard)
             }
-            // Take it and come in with a new target: the new target, not the last one, the "learning."
+            // After accepting, come back with a new goal: the question is about a new goal, not just the previous "already learned"
             TeachPhase.Saved -> if (showDone(session, ui.hint)) TeachDonePage(
                 name = ui.acceptedName ?: metaValue(draft, "display") ?: session.goal,
                 description = metaValue(draft, "description").orEmpty(),
@@ -106,7 +106,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
     }
 }
 
-/** The "learning" page was stopped when it was taken and no new targets were brought in. */
+/** Only when you have accepted it and have not brought in a new goal will you stop at the "Learned" page. */
 internal fun showDone(session: TeachSession?, hint: String?): Boolean =
     session?.phase == TeachPhase.Saved && (hint.isNullOrBlank() || hint == session.goal)
 
@@ -146,7 +146,7 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("teach-form"),
         ) {
-            // First: icons, one sentence, what is this?
+            // Beginning: Icon, one sentence clearly explains what this is
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(UltronProIcons.Hand, null, Modifier.size(34.dp), tint = c.ink)
                 Spacer(Modifier.height(10.dp))
@@ -154,13 +154,13 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.teach_intro_body), style = UltronProType.Caption, color = c.ink3, textAlign = TextAlign.Center)
             }
-            // Three steps: After reading this, you will know what will happen after clicking start.
+            // Step 3: After reading, you'll know what happens after clicking 'Start'
             UltronProCard {
                 TeachStep(1, stringResource(R.string.teach_step1), stringResource(R.string.teach_step1_note), first = true)
                 TeachStep(2, stringResource(R.string.teach_step2), stringResource(R.string.teach_step2_note))
                 TeachStep(3, stringResource(R.string.teach_step3), stringResource(R.string.teach_step3_note))
             }
-            // Tell me what's worth teaching: ULTRON-PRO can't touch it
+            // Clearly stating what is worth teaching: what ULTRON-PRO cannot touch on its own
             Text(
                 stringResource(R.string.teach_good_for),
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = UltronProType.Caption, color = c.ink3,
@@ -184,7 +184,7 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
             if (empty) {
                 Text(stringResource(R.string.teach_need_goal), Modifier.padding(start = 16.dp, top = 6.dp), style = UltronProType.Caption, color = c.bad)
             }
-            // Privacy: a line of small words, click on the full description
+            // Privacy: A single line of small text, click to read the full description
             Row(
                 Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp).clip(UltronProShapes.Tile)
                     .clickable { detailed = !detailed }.padding(horizontal = 4.dp, vertical = 4.dp).testTag("teach-disclosure"),
@@ -205,7 +205,7 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
     }
 }
 
-/** One of the three steps: the black background serial number on the left, the title and a description on the right. */
+/** One of the three steps: a black serial number on the left, a title and a description on the right. */
 @Composable
 private fun TeachStep(n: Int, title: String, note: String, first: Boolean = false) {
     val c = UltronProTheme.colors
@@ -227,7 +227,7 @@ private fun TeachStep(n: Int, title: String, note: String, first: Boolean = fals
     }
 }
 
-/** The main button at the bottom of the page: full, white text on black background, consistent with the black switch and radio selection in the settings. */
+/** The main button at the bottom of the page: Fill, black background with white text, matches the black switch and radio select in settings. */
 @Composable
 internal fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = UltronProTheme.colors

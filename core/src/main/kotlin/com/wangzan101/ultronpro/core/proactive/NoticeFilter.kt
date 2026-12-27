@@ -1,29 +1,29 @@
 package com.wangzan101.ultronpro.core.proactive
 
-/** Conclusion of [NoticeFilter.decide]: keep it, or why throw it away. */
+/** [NoticeFilter.decide] conclusion: to stay, or why to throw it away. */
 enum class NoticeDecision {
     Keep,
-    /** Not in the App selected by the user. */
+    /** Not in the app selected by the user. */
     NotWhitelisted,
-    /** ULTRON-PRO itself (all kinds of packages) was not received either. */
+    /** Notifications from ULTRON-PRO themselves (various installation packages) are checked but not accepted. */
     SelfPackage,
-    /** The video is a good one for the video, but it is not a good one. */
+    /** Apps disabled under "App Access." */
     AppBlocked,
     Ongoing,
     GroupSummary,
     ForegroundService,
     NotClearable,
-    /** Categories such as progress, playback control, background services, incoming calls, alarm clock, navigation, and stopwatch. */
+    /** Categories include progress, playback control, background services, incoming calls, alarms, navigation, stopwatch, and similar categories. */
     Category,
-    /** Both title and body are empty. */
+    /** Both the title and body are empty. */
     Blank,
     /** Authentication secrets must never reach the inbox, journal or models. */
     AuthenticationSecret,
 }
 
 /**
- * Notification filtering: pure function, first look at the package name (whitelist → self → application access disabled), then check the notification characteristics, and finally check whether there is any content.
- * The package name level ([decidePackage]) is done before reading the notification content: notifications that are not in the whitelist will not even read the content.
+ * Notification filtering: pure function. First look at the package name (whitelist → self → app access disabled), then check notification features, and finally check if there is content.
+ * For the package name stage ([decidePackage]), do this before reading the notification content: notifications not on the whitelist don't even read the content.
  */
 object NoticeFilter {
     const val SELF_PREFIX = "com.wangzan101.ultronpro"
@@ -31,13 +31,13 @@ object NoticeFilter {
     const val TEXT_MAX = 2_000
     const val MESSAGES_MAX = 20
 
-    /** Category that is not collected (the value is the same as android.app.Notification.CATEGORY_*). */
+    /** Categories not accepted (value the same as android.app.Notification.CATEGORY_*). */
     val DROPPED_CATEGORIES = setOf("progress", "transport", "service", "call", "alarm", "navigation", "stopwatch")
 
-    /** ULTRON-PRO owns its own package: official edition, .KK1KT, .dev.test, etc. */
+    /** ULTRON-PRO Own Bag: Official Version, dev、. dev.test etc. */
     fun isSelf(packageName: String): Boolean = packageName.startsWith(SELF_PREFIX)
 
-    /** The only level to read the package name is the one that is disabled in the "Application Access" section. */
+    /** Only look at the package name stage; [blocked] is the package name disabled in "Application Access." */
     fun decidePackage(packageName: String, whitelist: Set<String>, blocked: Set<String>): NoticeDecision = when {
         packageName !in whitelist -> NoticeDecision.NotWhitelisted
         isSelf(packageName) -> NoticeDecision.SelfPackage
@@ -45,7 +45,7 @@ object NoticeFilter {
         else -> NoticeDecision.Keep
     }
 
-    /** . [record] should have passed [sanitize], only the title of the control character is empty. */
+    /** The conclusion of the whole article. [record] should have passed [sanitize], and titles with only control characters are also considered empty. */
     fun decide(record: NoticeRecord, whitelist: Set<String>, blocked: Set<String>): NoticeDecision {
         val byPackage = decidePackage(record.packageName, whitelist, blocked)
         if (byPackage != NoticeDecision.Keep) return byPackage
@@ -61,7 +61,7 @@ object NoticeFilter {
         }
     }
 
-    /** Cleaning: Remove control characters, bidirectional text control characters and invisible format characters, merge blanks into one space, and truncate according to length; only the most recent [MESSAGES_MAX] messages will be retained. */
+    /** Cleaning: Remove control characters, bidirectional text control characters, and invisible formatting characters, merge blanks into a single space, truncated by length; Only the most recent [MESSAGES_MAX] messages are retained. */
     fun sanitize(record: NoticeRecord): NoticeRecord = record.copy(
         title = clean(record.title, TITLE_MAX),
         conversationTitle = record.conversationTitle?.let { clean(it, TITLE_MAX) }?.ifBlank { null },
@@ -73,11 +73,11 @@ object NoticeFilter {
     )
 
     private val BIDI = Regex("[\\u202A-\\u202E\\u2066-\\u2069\\u200E\\u200F\\u061C]")
-    // Invisible formatting characters: soft hyphens, Mongolian vowels separator, word connector to invisible operator. The adhesion in the end mark makes it look like it is not marked;
-    // Remove with the two-way control before merging the blanks(U+180E It's still empty on some platforms.)。U+200C / U+200D No, I'm not.:emoji And some words.
+    // Invisible format characters: soft hyphens, Mongolian vowel separators, word connectors to invisible operators. Clipping it into the end marker makes it look less like a marker;
+    // Remove spaces together with bidirectional controllers before merging (U+180E counts as space on some platforms). U+200C / U+200D No: used in emojis and some text
     private val INVISIBLE = Regex("[\\u00AD\\u180E\\u2060-\\u2064]")
-    // No (?U): Andre's regular engine (ICU) does not recognize this switch, and drops it off once loaded; here you can list the blank character of Unicode directly
-    // It's on the computer. JVM Same as the Andre.\p{Z} All kinds of spaces and lines, segments separator,Add zero wide spaces and BOM。
+    // No need (? U): Android's built-in regular engine (ICU) does not recognize this switch and throws an error as soon as it loads; Here, we list the whitespace characters from Unicode directly,
+    // The JVM on PC produces the same results as on Android. \p{Z} is a variety of spaces and line and paragraph separators, plus zero-width spaces and BOM.
     private val SPACES = Regex("[\\s\\p{Z}\\u200B\\uFEFF]+")
 
     internal fun clean(s: String, max: Int): String {
@@ -87,22 +87,22 @@ object NoticeFilter {
     }
 
     /**
-     * The display name of the App, please collect it before showing it to the model. The name was written by the installed app in the installation package (a third-party word), but we wrote it outside the untrusted mark.
-     * Use it as your own tag: clean and cut it to [APP_NAME_MAX] characters, and remove the symbols that can create tags and structures (angle brackets, square brackets, curly brackets, quotation marks, backtick marks,
-     * colon, comma, semicolon). This just makes it unable to match the format of our input, but does not make it credible - the words in the name are still there.
+     * The app's display name, before showing it to the model, collect it. The name is written by the app itself in the installation package (third-party words), but we put it outside the untrusted mark.
+     * Use it as your own label: clean, truncate [APP_NAME_MAX] characters, and remove any symbols that can form marks or structures (angle brackets, square brackets, curly brackets, quotation marks, backquotes,
+     * colon, comma, semicolon). This only makes it hard to format the input used, not to make it credible—the words in the name remain intact.
      */
     fun appName(raw: String): String =
         clean(buildString(raw.length) { for (ch in raw) append(if (ch in APP_NAME_MARKUP) ' ' else ch) }, APP_NAME_MAX)
 
-    /** Same as above; if it is empty after collection (the names are all symbols), use [packageName] on top, leaving no empty tag. */
+    /** Same as above; If the name is empty after collecting (all names are symbols), use [packageName] above it, leaving no blank label. */
     fun appName(raw: String, packageName: String): String = appName(raw).ifEmpty { packageName }
 
     const val APP_NAME_MAX = 40
-    // Character-by-character, no regular: every notification in this category is loaded, and Andre's regular engine is picking up JVM on the writing computer (see comment on SPACES below)
-    // A writing method that works fine on a computer may throw an exception as soon as it is loaded on a mobile phone.
+    // Character by character, no regex needed: This class loads every incoming notification. Android's built-in regular script engine is more demanding than the JVM on computers (see the SPACES notes below).
+    // A method that works fine on a computer might throw an error when loaded on a phone
     private const val APP_NAME_MARKUP = "<>[]{}\"'`:：,，;；"
 
-    /** Cut to within [max] UTF-16 units without cutting the proxy in half. */
+    /** Cut within [max] UTF-16 units, without splitting the proxy pair in half. */
     internal fun cap(s: String, max: Int): String {
         if (s.length <= max) return s
         val end = if (Character.isHighSurrogate(s[max - 1])) max - 1 else max

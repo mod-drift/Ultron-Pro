@@ -1,7 +1,7 @@
 package com.wangzan101.ultronpro.ui.components
 
-// Sample mapping layers are rereflected: the edge of the round corner is rereflected internally, with RGB taking different shifts; only minor amplification is done at the centre.
-// The hero surface (GlassHeroMaterial of UltronProGlass) and the update page (UpdateGlassSurface) share this shader.
+// Sample drawing layers for refraction: rounded edges are refracted inward, RGB offsets are different; Only slightly zoom in on the center.
+// The hero face (UltronProGlass's GlassHeroMaterial) and the update page (UpdateGlassSurface) share this shader.
 internal const val GLASS_SHADER = """
     uniform shader image;
     uniform float2 extent;
@@ -9,11 +9,11 @@ internal const val GLASS_SHADER = """
     uniform float2 filter;
     uniform float4 backdropTone;
 
-    half3 sampleAt(float2 p) {
+half3 sampleAt(float2 p) {
         return image.eval(clamp(p, float2(0.5), extent - 0.5)).rgb;
     }
 
-    half4 main(float2 p) {
+half4 main(float2 p) {
         float2 halfSize = extent * 0.5;
         float radius = min(lens.x, min(halfSize.x, halfSize.y));
         float2 center = p - halfSize;
@@ -35,7 +35,7 @@ internal const val GLASS_SHADER = """
         );
         half gray = dot(rgb, half3(0.2126, 0.7152, 0.0722));
         half3 filtered = clamp(mix(half3(gray), rgb, half(filter.x)) * half(filter.y), 0.0, 1.0);
-        // maintains readability with the background colour of the corresponding subject, and retains the true texture and edge refraction.
+        Maintain readability with the underlying color of the theme, while preserving true textures and edge refractions.
         return half4(mix(half3(backdropTone.rgb), filtered, half(backdropTone.a)), 1.0);
     }
 """

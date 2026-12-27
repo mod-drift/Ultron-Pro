@@ -8,7 +8,7 @@ import com.wangzan101.ultronpro.core.prompt.Prompts
 import com.wangzan101.ultronpro.core.tool.AgentTool
 import com.wangzan101.ultronpro.core.tool.ToolContext
 
-/** Audio capabilities: synthesize text into audio files and save audio into the music library. If the sound model is not configured, the entire capability will not be installed. */
+/** Audio capabilities: Synthesize text into audio files and save audio to your music library. Without configuring the sound model, the entire capability is not installed. */
 const val AUDIO = "audio"
 
 internal class AudioCapability(

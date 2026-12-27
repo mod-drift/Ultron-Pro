@@ -7,7 +7,7 @@ import com.wangzan101.ultronpro.core.learn.teach.TeachTrace
 import com.wangzan101.ultronpro.core.workspace.AtomicFiles
 import java.io.File
 
-/** A demonstration track, leaving only the merged steps. Abandon, reject, delete or delete the entire directory after acceptance. */
+/** A demonstration trajectory, leaving only the merged steps. Delete, reject, delete, or accept the entire directory. */
 class TeachFiles(dir: File) {
     private val root = File(dir, "teach")
     private val file = File(root, "session.json")

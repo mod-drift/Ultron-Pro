@@ -3,16 +3,16 @@ package com.wangzan101.ultronpro.voice
 /*
  * Cut the text to be read into segments: cut while closing during a call ([SentenceSplitter]), and cut according to length when reading the entire answer ([splitForSpeech]).
  * The cutting methods on both sides are different (one is to open the mouth early, and the other is to not exceed a single request). The punctuation of the end of the sentence and the clauses are determined here.
- * The period ".." is only the end of the sentence if the space is followed (to avoid the cutting of 3.14, web site).
+ * The period "." only counts as the end of the sentence when it is followed by a blank space (to avoid cutting off 3.14, URL).
  */
 
-/** The following is a list of the points at the end of the sentence (a different line, a blank "..." in the back of the sentence). */
+/** Punctuation at the end of the sentence (also a line break, followed by a blank "."). */
 private const val SENTENCE_END = "。！？!?…"
 
 /** Punctuation of clauses. */
 private const val CLAUSE_END = "，,、：:"
 
-/** Semicolons count as clauses when reading the entire answer aloud. */
+/** When reading the entire answer aloud, semicolons count as clauses. */
 private const val READ_CLAUSE_END = CLAUSE_END + "；;"
 
 /**
@@ -57,7 +57,7 @@ class SentenceSplitter(private val minClause: Int = 8, private val maxPiece: Int
     private fun emit(text: String): String? = clean(text).takeIf { it.isNotEmpty() }
 
     companion object {
-        /** When speaking and cutting, the semicolon is also used as the end of the sentence: speak earlier during the call. */
+        /** Use a semicolon as the end of a sentence when you are speaking: speak earlier during the call. */
         private const val STRONG = SENTENCE_END + "；;\n"
         private const val WEAK = CLAUSE_END
         private val DECORATION = Regex("""[*#`_~>|]+|\[(\d+)]""")

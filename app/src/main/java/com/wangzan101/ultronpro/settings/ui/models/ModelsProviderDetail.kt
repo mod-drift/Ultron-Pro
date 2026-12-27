@@ -67,42 +67,42 @@ class ProviderDetailActions(
     val changeKey: (String) -> Unit = {},
     val addKey: (String) -> Unit = {},
     val removeKey: (String) -> Unit = {},
-    /** Let this Key that has been rejected by the upstream re-participate in the rotation. */
+    /** This key company, which had been rejected by upstream, was re-entered into rotation. */
     val reactivateKeys: () -> Unit = {},
     val remove: () -> Unit = {},
     /**
-     * A model of this family is used for a certain purpose ( "used as a point in" panels), stored and then adjusted the last parameter. The main model is tested and called
-     * Progress and reason are in [ModelSetupUi.manualPick].
+     * Use one of the models from this house for a specific purpose (the one clicked in the "Use" panel), save it, and adjust the last parameter. The main model first tries calling it,
+     * Progress and reasons are at [ModelSetupUi.manualPick].
      */
     val use: (ModelRole, String, () -> Unit) -> Unit = { _, _, _ -> },
-    /** Clears the result of the last saved or tried call (when the panel is "used" is open). */
+    /** Clear the results of the last saved or trial call (when the "Use" panel is open). */
     val clearPick: () -> Unit = {},
-    /** The user said that a model of the family could look at the picture ("used as a switch" in the panel). */
+    /** Users ask whether one of their models can be viewed ('used' as a switch in the panel). */
     val setVision: (String, Boolean) -> Unit = { _, _ -> },
     val setServiceTier: (String, OpenAiServiceTier?) -> Boolean = { _, _ -> false },
     val showAll: () -> Unit = {},
-    /** Test the model confirmed by the user. */
+    /** Test the user-confirmed model. */
     val retestModel: (String) -> Unit = {},
-    /** Reference to the voice model capabilities under the name of this service provider; preview which voice models will be deleted before deletion. */
+    /** Reference to the voice model capability under this provider's name; Preview which voice models will be deleted before deletion. */
     val voiceUsage: (String) -> List<VoiceModelRef> = { emptyList() },
-    /** Service providers with account numbers (ChatGPT, xAI, OpenRouter): re-entry, exit login, opening the other party ' s usage or account page. */
+    /** Log in with your account with the service provider (ChatGPT, xAI, OpenRouter): log in again, log out, or open the other party's usage or account page. */
     val signIn: () -> Unit = {},
     val signOut: () -> Unit = {},
     val manageUsage: () -> Unit = {},
     /** Set this default model as the main model (the line in the account login details). */
     val useAsMain: () -> Unit = {},
-    /** Change the remark of this company; null means to remove the remark. */
+    /** Change the note for this house; null means removing the note. */
     val rename: (String?) -> Unit = {},
-    /** Change this interface address locally. */
+    /** Change the interface address of this company on the spot. */
     val updateBaseUrl: (String) -> BaseUrlUpdate = { BaseUrlUpdate.Unchanged },
 )
 
 /**
- * Key Area of the Key Pool: Title by Key number in the pool, with a line for each Key (which can be removed separately when many times more) and a "add" at the end.
- * [keys] is the original text of the Key in the pool. The clear text is displayed only when [showKeys] is true.
- * The last line of the [rejected], which was rejected upstream (401/403), which no longer rotates in this operation, is "Dejected" and the title is "Re-enabled".
- * The service provider details and decision model settings page (several keys filled in by yourself) share it; when [onRemove] and [onAdd] are null, only the status is viewed, and cannot be added or deleted here.
- * (The Key of the decision model is changed in the input box above).
+ * Key area of the key pool: The title speaks according to the number of keys in the pool, with one line per key (if multiple, it can be removed individually), and the end is always marked "Add."
+ * [keys] is the original key text in the pool, and [showKeys] is displayed in plaintext only when true.
+ * [rejected] refers to Key: line suffixes that were rejected by upstream (401/403) and no longer participate in rotation this run, with the header line set to "Re-enabled."
+ * The service provider details and decision model settings page (a few keys you fill in) are shared with it; When [onRemove], [[onAdd] is null, only the state is considered; add/delete cannot be added or deleted here
+ * (Change the Key of the decision model in the input box above.)
  */
 @Composable
 internal fun KeyPoolSection(
@@ -179,8 +179,8 @@ internal fun KeyPoolSection(
 }
 
 /**
- * One service provider: Connection (state, interface, address, Key reversible), several models (up to [MODEL_PREVIEW] in the front, the rest "see all") deleted.
- * Click a model to pop up from the bottom. The page length is basically fixed, and the model will not squeeze the deletions far.
+ * One service provider: connections (status, interface, address, key can be replaced), several models (active ones first, up to [MODEL_PREVIEW] at most, others click "View All"), delete.
+ * Click a model that pops up from the bottom as "Used." Page length is basically fixed, and no matter how many models there are, deletions won't be pushed too far.
  */
 @Composable
 fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
@@ -268,7 +268,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             }
             ManualModel(p, state = null, first = list.isEmpty()) { using = it }
         }
-        // Skipping the test is a direct: say it's not measured, not "the family doesn't provide the model list" -- that's not true
+        // Skip the test and save it directly: clearly state it hasn't been tested yet, don't say "this company doesn't provide a model list"—that statement doesn't hold up for it
         val untested = ui.untested(p)
         val unverified = ui.unverified(p)
         if (untested) {
@@ -287,7 +287,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             (retest as? ListState.Failed)?.let { FooterNote(it.message, Modifier.testTag("provider-retest-failed"), color = c.bad) }
         }
         when {
-            // Skipping the model that was left behind in the test, you can't use it as evidence that this house doesn't provide a list
+            // Skipping the test saved time without listing the model can't be used as evidence that "this company does not provide a list."
             p.models?.isEmpty() == true && !untested -> FooterNote(ModelsCopy.NO_LIST_NOTE)
             p.models == null && list.isEmpty() && state != ListState.Running -> FooterNote(ModelsCopy.NOT_LISTED)
         }
@@ -489,7 +489,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     }
 }
 
-/** Change account remark: saving it blank means removing the remark. The number of characters is truncated by [Provider.MAX_NICKNAME] when typing. */
+/** Change account notes: Save blank to remove notes. Word counts are cut by pressing [Provider.MAX_NICKNAME] when entering. */
 @Composable
 internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
     var text by remember { mutableStateOf(current.orEmpty()) }
@@ -515,7 +515,7 @@ internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onCon
     )
 }
 
-/** Change the interface address of the saved service provider locally; do local verification first, and then close the pop-up window after saving successfully. */
+/** Change the interface address of the saved service provider locally; First, perform local verification, and only close the pop-up after saving successfully. */
 @Composable
 internal fun ProviderBaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> BaseUrlUpdate) {
     val c = UltronProTheme.colors

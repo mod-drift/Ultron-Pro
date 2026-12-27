@@ -27,8 +27,8 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 /**
- * The new phone records of this conversation are on: the moment of connection, the following line is long (the "interview" is still in service, with no mention of the words).
- * Click one to go to the beginning of the call in the chat without opening a new playback page.
+ * The call record of this conversation, the new one is at the top: the connection time, and the duration in the bottom line (the ones that are still connected are "in call", and those that are not talking are marked).
+ * Click one to go to the beginning of the call in the chat without opening a new replay page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

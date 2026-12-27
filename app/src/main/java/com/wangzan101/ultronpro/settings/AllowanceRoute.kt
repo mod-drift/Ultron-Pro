@@ -4,7 +4,7 @@ import com.wangzan101.ultronpro.core.net.LocalHosts
 import com.wangzan101.ultronpro.core.model.usage.AllowanceSource
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** Where to check the balance of a service provider: If the official address is recognized and the other party has an interface for checking the balance, [source]; the service record [selfHosted] in the local area network or local area network. */
+/** Where to check a service provider's balance: If the official address is recognized and the other party has an interface to check the balance, send [source]; Local machine and LAN service records [[selfHosted]. */
 internal data class AllowanceRoute(
     val source: AllowanceSource? = null,
     val selfHosted: Boolean = false,
@@ -19,12 +19,12 @@ internal data class AllowanceRoute(
             if (LocalHosts.bypassesProxy(url.host) && (preset?.selfHosted == true || provider.name in selfHostedNames)) {
                 return AllowanceRoute(selfHosted = true)
             }
-            // DeepSeek lists both addresses without /v1 and addresses with /v1 as official access addresses.
+            // DeepSeek lists both addresses without /v1 and with /v1 as official access addresses.
             val label = if (url.toString().trimEnd('/') == "https://api.deepseek.com/v1") "DeepSeek" else preset?.label
             return when (label) {
                 "DeepSeek" -> AllowanceRoute(AllowanceSource.DeepSeek)
                 "Kimi" -> AllowanceRoute(AllowanceSource.Kimi)
-                "SiliconFlow" -> AllowanceRoute(AllowanceSource.SiliconFlow)
+                "Silicon-based flow" -> AllowanceRoute(AllowanceSource.SiliconFlow)
                 "OpenRouter" -> AllowanceRoute(AllowanceSource.OpenRouter)
                 else -> AllowanceRoute()
             }

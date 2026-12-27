@@ -47,7 +47,7 @@ private const val TRACE_REFRESH_MS = 1_000L
 internal fun RunTraceSection(runId: String) {
     val context = LocalContext.current
     val store = (context.applicationContext as UltronProApp).detailedTraces.store
-    // Run process pages are open when the job is running: rereading in seconds while still recording, and stop for the last time after recording and reading
+    // The running process page can be opened while the task is running: while recording, reread by the second, and after recording, read the last time and stop.
     val loaded by produceState<Pair<TraceArchive, List<TraceRow>>?>(null, runId) {
         var archive: TraceArchive? = null
         while (true) {

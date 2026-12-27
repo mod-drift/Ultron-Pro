@@ -77,7 +77,7 @@ class ListenerGrantTest {
         assertEquals(0, f.rebinds)
     }
 
-    @Test fun `an inner timeout inside the runner is helper unavailable, not a cancellation`() = runTest {
+    @Test fun `an inner timeout inside the runner is helper unavailable not a cancellation`() = runTest {
         val f = Fake()
         val r = ListenerGrant.run("cmd", { withTimeout(1) { awaitCancellation() } }, f.authorized, { f.enabled++ }, { f.rebinds++ })
         assertEquals(GrantResult.HelperUnavailable, r)

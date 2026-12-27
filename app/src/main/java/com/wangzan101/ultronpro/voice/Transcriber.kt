@@ -24,9 +24,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Base64
 
 /**
- * A recording is translated into text using a service model and the interface is in [TranscribeMethod].
- * Error reporting and dialogue models use the same set of mapping ([ModelHttp]), and the interface can directly reuse existing statements.
- * [headers] are the headers carried by each request (client identification, etc., see ClientHeaders). The Key header is added here according to the interface type.
+ * Use the service provider's model to convert a recording into text. See [TranscribeMethod] for the interface form.
+ * Error reporting and dialogue models use the same set of mappings ([ModelHttp]), and the interface can directly reuse existing statements.
+ * [headers] is the header carried by each request (client identification, etc., see ClientHeaders). The Key header is added here according to the interface type.
  */
 class Transcriber(
     private val http: OkHttpClient,
@@ -35,8 +35,8 @@ class Transcriber(
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * Transfer a piece of audio; if failed, [ModelError] is thrown (same as the dialogue model). The text returned may be an empty string (no words were heard).
-     * [mime]/[filename] Shows the file type to the service provider; the default is the recorded WAV, which is the type of file transcribed and transferred to the original file.
+     * Transfer a piece of audio; if failed, throw [ModelError] (the same as the dialogue model). The text returned may be an empty string (no words were heard).
+     * [mime]/[filename] Show the file type to the service provider; by default, the recorded WAV will be used to transfer the file type to the original file.
      */
     suspend fun transcribe(
         p: Provider, key: String?, model: String, method: TranscribeMethod, wav: ByteArray, language: String?,
@@ -47,7 +47,7 @@ class Transcriber(
         val format = formatOf(mime)
         val request = when (method) {
             TranscribeMethod.AudioTranscriptions -> {
-                // Service provider's offline model replaced (see RetiredVoiceModels) with old configurations that have not moved into voice catalogues
+                // Replace the models that have been offline by the service provider (see RetiredVoiceModels), and retain the old configurations that have not been moved to the voice directory.
                 val sent = RetiredVoiceModels.current(RetiredVoiceModels.hostOf(base), VoiceCapability.STT, model)
                 val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                     .addFormDataPart("file", filename, wav.toRequestBody(mime.toMediaType()))
@@ -69,7 +69,7 @@ class Transcriber(
                                     put("type", "input_audio")
                                     putJsonObject("input_audio") { put("data", data); put("format", format) }
                                 })
-                                // Models specialized in transliteration do not accept text blocks; general models without this command will treat it as a chat reply
+                                // Models specialized in transliteration do not accept text blocks; general models without this command will treat it as a chat reply.
                                 if (method != TranscribeMethod.ChatInputAudioOnly) {
                                     add(buildJsonObject { put("type", "text"); put("text", INSTRUCTION) })
                                 }
@@ -92,7 +92,7 @@ class Transcriber(
                         })
                     })
                 }
-                // Like the dialogue adapter: /v1beta is added here; already taken at the end of the address (speak service's own address) is removed without repetition
+                // The same as the conversation adapter: /v1beta is added here; the address that is already at the end of the address (the address that comes with the voice service) is removed first to avoid duplication.
                 builder("${base.removeSuffix("/v1beta")}/v1beta/models/$model:generateContent", key, gemini).post(payload.toString().toRequestBody(JSON)).build()
             }
         }
@@ -120,7 +120,7 @@ class Transcriber(
                 val msg = ((root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject)?.get("message") as? JsonObject
                 when (val c = msg?.get("content")) {
                     is JsonPrimitive -> c.contentOrNull
-                    // The contents are in blocks: put the text blocks together
+                    // The content is an array of blocks: put the text blocks together
                     is JsonArray -> c.mapNotNull { (it as? JsonObject)?.str("text") }.joinToString("")
                     else -> null
                 }
@@ -128,7 +128,7 @@ class Transcriber(
             TranscribeMethod.GeminiInline -> {
                 val cand = (root["candidates"] as? JsonArray)?.firstOrNull() as? JsonObject
                 val parts = (cand?.get("content") as? JsonObject)?.get("parts") as? JsonArray
-                // No text blocks (e.g., for reasons that end when silent) press empty strings; not even a candidate is in the wrong format
+                // If there is no text block (for example, only the end reason is returned when muting), press the empty string; if there are no candidates, the format is incorrect.
                 if (cand == null) null else parts.orEmpty().mapNotNull { (it as? JsonObject)?.str("text") }.joinToString("")
             }
         }
@@ -139,7 +139,7 @@ class Transcriber(
 
     private fun base64(b: ByteArray): String = Base64.getEncoder().encodeToString(b)
 
-    /** OpenAI recognizes only a few format names; no wav is recognized. */
+    /** OpenAI's input_audio only recognizes a few format names; it does not recognize wav. */
     private fun formatOf(mime: String): String = when (mime.substringAfter('/', "").substringBefore(';').lowercase()) {
         "mpeg", "mp3" -> "mp3"
         "mp4", "m4a", "x-m4a" -> "m4a"
@@ -152,13 +152,13 @@ class Transcriber(
         private val JSON = "application/json".toMediaType()
 
         /**
-         * The field name of the specified language in the entire transcription: the gpt-transcribe family (including the dated version) uses the array `languages[]` instead of a single `language`,
-         * Both cannot be sent at the same time (OpenAI speech-to-text document); other models are still `language`.
+         * The field name of the specified language in the entire transcription: the gpt-transcribe family (including the dated version) uses an array `languages[]` instead of a single `language`,
+         * Both cannot be sent at the same time (OpenAI speech-to-text document); other models remain as usual `language`.
          */
         internal fun languageField(model: String): String =
             if (model.startsWith("gpt-transcribe")) "languages[]" else "language"
 
-        /** Instructions sent to the model: Just the original words, no explanation (the model is in English). */
+        /** Instructions given to the model: Just the exact words, no explanation required (the model is in English). */
         private const val INSTRUCTION = "Transcribe this recording word for word. Output only the transcript text."
 
         /** Can this company do speech-to-text conversion? OpenAI compatibility with Key, Responses, and Gemini are OK; Anthropic and account login are not. */

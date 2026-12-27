@@ -16,16 +16,16 @@ import com.wangzan101.ultronpro.voice.model.VoiceModelEnvironment
 import com.wangzan101.ultronpro.voice.model.VoiceSelections
 
 /**
- * The headline (chats and calls) is a reflection model: the self-determined / light / master model and its support chain, selected in the "Cell-Cell" mode.
- * When the light model is selected but not matched, return to the main model (and press the switch to bring up the main model backup chain). If the main model is not configured or the custom model is not configured, null is returned.
- * Always include one layer [RetryingChatModel]: If a temporary failure occurs, retry on the same model first, then switch to backup, and use the same set of rules as the main task cycle; retry only on one model.
+ * Front-end (chat and call) thinking model: build the custom/light/main model and its backup chain selected in "Call Mode".
+ * If you select a light model but don't have it, return to the main model (and press the switch to attach the main model backup chain). Returns null if neither main model is configured or custom model is not matched.
+ * Always wrap one layer [RetryingChatModel]: For temporary failures, retry on the same model, then switch to backup, following the same rules as the main task loop; Only one model was also retried.
  */
 fun deskModel(
     context: Context,
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-    /** Go through the last consideration level for each use (AI phone use [phoneEffortCap]); custom models, main models, and light models all take effect. */
+    /** Go through the final thinking level for each use (AI calls use [phoneEffortCap]); Custom models, master models, and light models all apply. */
     effortCap: ((String?) -> String?)? = null,
 ): ChatModel? {
     val selections = VoiceModelEnvironment.get(context).catalog.state.value.selections
@@ -34,8 +34,8 @@ fun deskModel(
 }
 
 /**
- * AI: each other waits online, and a few seconds to respond. Slower slots than low (including no slots, defaults for walkers)
- * All requests are based on low, and none/minimal/low are already set; when the model does not recognize low, it still has no gear.
+ * AI call thinking mode: The other party waits online, and after a single reply, they think for several seconds and the silence drops. Slower than low (including those without settings or default by service provider)
+ * All requests are set to low, so none / minimal / low is immobile; When the model doesn't recognize LOW, it still doesn't have gears.
  */
 val phoneEffortCap: (String?) -> String? = { effort -> if (effort in FAST_EFFORTS) effort else "low" }
 
@@ -62,11 +62,11 @@ internal fun resolveDeskModelList(
     effortCap: ((String?) -> String?)? = null,
 ): List<ChatModel> {
     val useChain = selections.thinkUseFallbackChain
-    // Custom model is built at the level of the master global model (no dialogue with the slot of its choice); upper limit when the upper slot is available
+    // Custom models are still built according to the global master model's gear level (without dialogue with the user's chosen gear); Press the upper limit when there is a speed limit
     val ownEffort = store.effectiveRoles(effortCap = effortCap).reasoningEffort(ModelRole.Main)
     return when (selections.think) {
         ThinkModel.Own -> {
-            // The main selection of the old directory may have been deleted and jumped as if it had been disabled.
+            // The main candidate in the old directory may have been deleted and skipped like a dead backup.
             val backups = if (useChain) selections.thinkOwnFallbacks else emptyList()
             val ids = listOfNotNull(selections.thinkOwnConfigId) + backups
             ids.distinct().mapNotNull { store.modelForRoleConfig(ModelRole.Main, it, session, ownEffort) }

@@ -13,7 +13,7 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * A call template saved by the user: write a task for the type of calls you often make, fill in the target with one click on the outbound dialing page, and the Agent can also name it when dialing.
+ * A call template saved by the user: write a task for the type of phone calls you often make, and fill in the target with one click on the outbound dialing page. The Agent can also name and apply it when dialing.
  * [scene] is [PhoneCallScene.id] (empty = no classification); [number] is an optional pre-stored number, [contact] is the contact name when selecting a number from the address book.
  */
 @Serializable
@@ -68,7 +68,7 @@ class CallTemplateStore internal constructor(
         }
     }
 
-    /** Create or modify a template; remove the leading and trailing blanks from the name and task, throw [IllegalArgumentException] when it exceeds the limit or is empty, and throw [IllegalStateException] when the old data cannot be read. */
+    /** Create or modify a template; remove the leading and trailing blanks from the name and task. If it exceeds the limit or is empty, [IllegalArgumentException] will be thrown. If the old data cannot be read, [IllegalStateException] will be thrown. */
     @Synchronized fun save(draft: CallTemplate): CallTemplate {
         check(load()) { "Call templates could not be read; not overwriting them." }
         val row = draft.copy(
@@ -89,7 +89,7 @@ class CallTemplateStore internal constructor(
         persist(mutable.value.filterNot { it.id == id })
     }
 
-    /** Used for the description of the Agent dialing tool; it is empty when it cannot be read. */
+    /** Used for the description of the Agent dialing tool; if it cannot be read, it will be empty. */
     fun forAgent(): List<PhoneCallTemplate> = if (load()) mutable.value.map(CallTemplate::toPort) else emptyList()
 
     private fun persist(next: List<CallTemplate>) {
@@ -100,7 +100,7 @@ class CallTemplateStore internal constructor(
     companion object {
         const val MAX_TEMPLATES = 30
         const val MAX_NAME_CHARS = 40
-        /** The same as the upper limit of the dial task target: after application, the entire paragraph is filled in with the target. */
+        /** It is the same as the upper limit of the dial task target: after application, the entire section is filled with the target. */
         const val MAX_TASK_CHARS = 400
         private const val MAX_STORAGE_CHARS = 100_000
 

@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.settings
 import com.wangzan101.ultronpro.core.workspace.AtomicFiles
 import java.io.File
 
-/** The authorization record of the web version of AI (the archive of [com.wangzan101.ultronpro.core.remote.RemoteOAuth]) is saved in entire encrypted atomic form. The token originally only stores the digest. */
+/** The authorization record for the web-based AI (archive of [com.wangzan101.ultronpro.core.remote.RemoteOAuth]) is fully encrypted atomically saved. Tokens are originally only stored as summaries. */
 class RelayOAuthStore(private val dir: File, private val cipher: KeyCipher) {
     private val file = File(dir, "remote-oauth.bin")
 

@@ -7,8 +7,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * The transit area uploaded on the web page:The files in the area. [gate] Open it once, check it on the handle.,Copy from this handle to [root]/<Random>/ Down.
- * [root] is in a private App cache directory, and the sandbox is not reached; this is the only copy that is given to the page, and it does not affect how the files are changed in the workspace after checking.
+ * Web upload transfer area: Files in the workspace have been opened once by [gate], verified on the handle, and copied from this handle to [root]/<Random>/.
+ * [root] In the app's private cache directory, the sandbox cannot be accessed; Only this copy is handed to the page; after checking, no matter how many files are changed in the workspace, it won't affect it.
  */
 class UploadStaging(
     private val root: File,
@@ -16,7 +16,7 @@ class UploadStaging(
     private val maxFileBytes: Long = 100L shl 20,
     private val maxTotalBytes: Long = 200L shl 20,
 ) {
-    /** A copy of one upload: [dir] The entire directory will be deleted after use. */
+    /** Copy uploaded at once: [dir] Delete the entire directory once used up. */
     class Staged(val dir: File, val files: List<File>)
 
     sealed interface Result {
@@ -36,7 +36,7 @@ class UploadStaging(
                 val g = try { gate.openRead(workspaceDir, rel) } catch (e: SandboxError) { return refuse(dir, codeOf(e), p) }
                 g.use {
                     if (g.size > maxFileBytes || total + g.size > maxTotalBytes) return refuse(dir, FILE_TOO_LARGE, p)
-                    // Directory level for each file: each file with the same name in the different directory will retain its original name
+                    // Each file has one directory: files with the same name in different directories retain their original names
                     val target = File(File(dir, i.toString()).apply { mkdirs() }, g.name)
                     var copied = 0L
                     target.outputStream().use { o ->
@@ -46,7 +46,7 @@ class UploadStaging(
                             val n = input.read(buf)
                             if (n < 0) break
                             copied += n
-                            // After verification, the file got bigger: it was always up to the ceiling
+                            // After verification, the file grew larger again: still calculated at the upper limit
                             if (copied > maxFileBytes || total + copied > maxTotalBytes) return refuse(dir, FILE_TOO_LARGE, p)
                             o.write(buf, 0, n)
                         }
@@ -66,7 +66,7 @@ class UploadStaging(
         staged.dir.deleteRecursively()
     }
 
-    /** Delete all copies (clear the ones left by the last process when starting). */
+    /** Delete all copies (clear the last process at startup). */
     fun clear() {
         root.deleteRecursively()
     }
@@ -84,7 +84,7 @@ class UploadStaging(
 
     companion object {
         const val FILE_TOO_LARGE = "file_too_large"
-        /** The staging area under the cache directory; FileProvider only opens this directory (res/xml/web_files.xml). */
+        /** Transiting area in the cache directory; FileProvider only opens this one directory (res/xml/web_files.xml). */
         const val DIR = "webupload"
     }
 }

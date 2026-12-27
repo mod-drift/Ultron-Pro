@@ -32,11 +32,11 @@ import com.wangzan101.ultronpro.ui.theme.UltronProTheme
 import com.wangzan101.ultronpro.ui.theme.UltronProType
 
 class RolePickerActions(
-    /** (service provider id, model name) */
+    /** (Service provider ID, model name) */
     val pick: (String, String) -> Unit = { _, _ -> },
-    /** Manually filled model name (service provider id, model name): try calling first, and then select it after it passes. */
+    /** Manually filled model name (service provider ID, model name): Try calling first and select only after it works. */
     val pickManual: (String, String) -> Unit = { _, _ -> },
-    /** View pictures, lightweight fixed options (use main model, not use). */
+    /** Viewing drawings, lightweight fixed options (using the main model, not needed). */
     val choose: (RoleChoice) -> Unit = {},
     /** Select a model group. */
     val chooseGroup: (String) -> Unit = {},
@@ -45,7 +45,7 @@ class RolePickerActions(
     val addProvider: () -> Unit = {},
 )
 
-/** Select the fixed options on the top of the page: the view "Main model" "no" and light "Main model" are not available. */
+/** Select the pinned option at the top of the page: 'Use Master Model' or 'Not Use' when viewing the image; 'Use Master Model' for lighter options; The main model does not. */
 internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
     ModelRole.Main -> emptyList()
     ModelRole.Vision -> listOf(RoleChoice.SameAsMain, RoleChoice.Off)
@@ -53,8 +53,8 @@ internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
 }
 
 /**
- * Select the purpose of the conversation and display optional models grouped by service providers. See pictures, lightweight also provides fixed options.
- * When selecting the main model, try calling it first (see [ModelSetupViewModel.pick]), and the progress and reason will be displayed under that one.
+ * Select the conversation purpose and display optional models grouped by service provider. Viewing images, lightweight also offers fixed options.
+ * When selecting the main model, first try calling (see [ModelSetupViewModel.pick]), and the progress and reasons are displayed under which one is located.
  */
 @Composable
 fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActions, onBack: () -> Unit,
@@ -121,7 +121,7 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
     }
 }
 
-/** Radio list grouped by service provider. */
+/** A radio list grouped by service provider. */
 @Composable
 internal fun ModelPickerRows(
     groups: List<Pair<Provider, List<ModelOption>>>,
@@ -165,7 +165,7 @@ internal fun ModelPickerRows(
         val state = listing[provider.id]
         when {
             manual is ListState.Failed -> FooterNote(manual.message, Modifier.testTag("manual-model-failed"), color = c.bad)
-            // Select the main model to test first; hand-fill the line to show progress
+            // Select the main model and try calling first; Fill in the line by hand to display your own progress
             manual == ListState.Running && shown.isNotEmpty() -> FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("pick-probe-running"))
             state == ListState.Running -> FooterNote(ModelsCopy.LISTING)
             state is ListState.Failed -> FooterNote(ModelSetupCopy.failed(state.message), color = c.bad)
@@ -175,7 +175,7 @@ internal fun ModelPickerRows(
     if (q.isNotEmpty() && !anyShown) FooterNote(ModelsCopy.NO_MATCH)
 }
 
-/** The model name that cannot be found in the hand-filled list will be submitted by the caller; [state] is the progress (try calling first when setting the main model). */
+/** If the model name cannot be found in the hand-filled list, the caller processes and submits; [state] is the progress (try calling first when setting the main model). */
 @Composable
 internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -193,7 +193,7 @@ internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: 
 private const val FILTER_FROM = 8
 private const val PICK_AT_MOST = 80
 
-/** The service provider details a maximum of several models; the rest is on the "All Models" page. */
+/** The service provider details can include up to a few models; The rest go to the "All Models" page. */
 internal const val MODEL_PREVIEW = 3
 
-// ---------- a service provider ----------
+// ---------- A service provider ----------

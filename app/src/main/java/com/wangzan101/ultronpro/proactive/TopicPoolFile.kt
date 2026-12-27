@@ -7,21 +7,21 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The summarized topic pool is saved in its entirety as `proactive/topics.bin` (plain text, officially used as `PlainData.codec("ultronpro-proactive-topics")`).
- * It only contains the topic name, category, count and time, without the original text of the notification. Follow [com.wangzan101.ultronpro.memory.EncryptedMemoryFile]’s approach:
- * After writing the temporary file, rename it atomically; if it is indeed broken, rename it and save it from scratch; if it cannot be read at the moment (the keystore is busy, there is an error in retrieving the key), it will be thrown as usual, and the file will not move (see [StoreCodec] for what is considered bad).
- * The remaining old file interface does not see or read back, but leaves a bottom: the user deletes everything ([dropBroken]) and deletes everything ([wipe]) when "empty"
+ * The summarized topic pool is stored as a whole `proactive/topics.bin` (plaintext, formally `PlainData.codec("ultronpro-proactive-topics")`).
+ * It only shows the topic name, type, count, and time, without notifying the original text. Follow the method of [com.wangzan101.ultronpro.memory.EncryptedMemoryFile]:
+ * Rename atoms after writing temporary files; If it really breaks, rename it and save it, starting from empty; If it can't be read at this time (the keystore is busy, key retrieval errors), throw it as usual, and the file won't be moved (see which ones are considered bad [StoreCodec]).
+ * Saved old files cannot be seen or restored in the interface; they are just a backup: when the user deletes anything, they delete it together ([[dropBroken]), when "clear all," the entire file is deleted ([wipe]).
  */
 class TopicPoolFile(dir: File, private val cipher: KeyCipher, private val clock: () -> Long = System::currentTimeMillis) : TopicPoolStore {
     private val poolDir = File(dir, "proactive")
     private val file = File(poolDir, FILE)
     private val tmp = File(poolDir, "$FILE.tmp")
 
-    /** Read out; no files are in the empty pool. Bad files will also be empty pools after being saved. */
+    /** Read aloud; No files are empty pools. Bad files saved as a separate file are also empty pools. */
     @Synchronized
     override fun load(): TopicPoolData {
         if (!file.exists()) return TopicPoolData()
-        val bytes = file.readBytes() // It's a IO failure. Throw it as usual
+        val bytes = file.readBytes() // If it can't be read, it's an IO failure, so it will be thrown as usual
         return StoreCodec.read(bytes, cipher, TopicPoolData.serializer(), VERSION) ?: run {
             moveAside()
             TopicPoolData()
@@ -35,13 +35,13 @@ class TopicPoolFile(dir: File, private val cipher: KeyCipher, private val clock:
         AtomicFiles.write(file, bytes, durable = true, temp = tmp)
     }
 
-    /** Delete the old saved file (`$FILE.broken-…`). */
+    /** Delete the saved old file (`$FILE.broken-…`). */
     @Synchronized
     override fun dropBroken() {
         poolDir.listFiles { f -> f.name.startsWith("$FILE.broken-") }.orEmpty().forEach(::delete)
     }
 
-    /** Delete the entire file: files, temporary files, and old files saved separately. */
+    /** Delete the entire file: files, temporary files, and saved old files. */
     @Synchronized
     override fun wipe() {
         delete(file)
@@ -59,13 +59,13 @@ class TopicPoolFile(dir: File, private val cipher: KeyCipher, private val clock:
 
     companion object {
         /**
-         * Which version is the current writing method of this save? If you read the newer version, do not touch it (see [StoreCodec]). Add one when the writing method has been changed, old code will make errors when reading, or things are lost.
-         * Version 2: Added merged topic names ([TopicPoolData.merged]). Only the code of version 1 can be read in, but it will be lost the next time it is saved.
-         * The merged name will be renamed into a new topic.
+         * What edition is this archive currently written? If you read the update, don't touch it (see [StoreCodec]). Changed the wording; adding one when reading old code causes errors or loses things.
+         * 2nd Edition: Added and removed topic titles ([TopicPoolData.merged]). Only the first version of the code can be read, but the next time you save it, you throw it away.
+         * The merged names will be repurposed as a new topic.
          */
         const val VERSION = 2
 
-        /** According to which version this content should be written: if there are no merged names and they are exactly the same as those written in the first version, just write 1 (it can be read as usual after switching back to the old version). */
+        /** This content should be written according to the edition: if the name is not merged and exactly matches the first version, then write 1 (it can still be read as usual in the old version). */
         fun versionOf(data: TopicPoolData): Int = if (data.merged.isEmpty()) 1 else VERSION
         const val FILE = "topics.bin"
         const val KEY_ALIAS = "ultronpro-proactive-topics"

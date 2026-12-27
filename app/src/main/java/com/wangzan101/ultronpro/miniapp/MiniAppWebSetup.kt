@@ -23,17 +23,17 @@ import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
- * Small Apply Pages WebView Settings (design drafts) §8.1、§8.3: Interface directory map to `https://app.ultronpro.local/`，
- * Map the assembly library (assets `miniapp-lib/`) along APK; only other addresses are listed
- * Only `uses: net` and https are allowed, otherwise 403 will be returned. Interception can only see ordinary requests, WebSocket cannot see: every file returned by the small application address has
+ * WebView settings of the mini application page (design draft §8.1, §8.3): The interface directory is mapped to `https://app.ultronpro.local/`，
+ * The component library that comes with the APK (assets `miniapp-lib/`) is mapped to `https://lib.ultronpro.local/`； Other addresses only have manifest declarations
+ * `uses: net` Only allow it if it is https, otherwise 403 will be returned. Interception can only see ordinary requests, WebSocket cannot see: every file returned by the small application address has
  * [contentSecurityPolicy], when net is not declared, the page can only connect itself and the component library. WebRTC is not under the control of CSP, nor is it something that net should let go of:
- * Regardless of whether the statement declares net, its constructor will be removed at the beginning of the document, and the iframe added by the page itself will be removed as soon as it is inserted into the document; the same is not the pre-connection managed by CSP
- * (`<link rel=preconnect|dns-prefetch>`) is removed before entering the document ([GUARD]).
- * No file addresses or new windows are allowed; the jump away from app.ultronpro.local is blocked and the real interface is handed over to the system browser ([handOffExternal]).
+ * Regardless of whether the statement declares net, its constructor is removed at the beginning of the document, and the iframe added by the page itself is also removed as soon as it is inserted into the document; the same is true for pre-connections that are not managed by CSP
+ * (`<link rel=preconnect|dns-prefetch>`) and remove ([GUARD]) before entering the document.
+ * File addresses and new windows are not allowed; the jump away from app.ultronpro.local is blocked, and the real interface is handed over to the system browser ([handOffExternal]).
  *
- * [install] Only set up WebView, do not load it; load [entryUrl]. When trying to run (`bridge == null`), put a fake `window.ultronpro` before the page script:
+ * [install] Only set the WebView and do not load it; load [entryUrl]. When trying to run (`bridge == null`), put a fake `window.ultronpro` before the page script:
  * The query is given to an empty table, and the write is successful but does not touch any library. The schema is the tables and actions in the list; the page adjusts the actions that are not in the list and records them.
- * `window.__ultronproProbeErrors`. Real interface to [Look]: Before the page script, put the theme variables on :root and put `window.ultronproStrings`.
+ * `window.__ultronproProbeErrors`. The real interface is [Look]: before the page script, put the theme variable on :root and put `window.ultronproStrings`.
  */
 object MiniAppWebSetup {
     const val APP_HOST = "app.ultronpro.local"
@@ -42,10 +42,10 @@ object MiniAppWebSetup {
     /** The address of the entrance to the mini application interface. */
     fun entryUrl(manifest: MiniAppManifest): String = "https://$APP_HOST/" + manifest.ui.trimStart('/')
 
-    /** True interface gives the page appearance and fixed text: [vars] are `--ultronpro-*` variable names to CSS values, [strings] are those keys from the component library FALLBACK. */
+    /** True Interface gives the page a look and feel with fixed text: [vars] are `--ultronpro-*` variable names to CSS values, [strings] are those keys for the component library FALLBACK. */
     data class Look(val vars: Map<String, String>, val strings: Map<String, String>)
 
-    /** [appId] is only used for logging: the bridge recognizes the small application by itself. [look] Only gives the real interface (the theme and text are not included in the trial run). */
+    /** [appId] is only used for logging: the bridge recognizes small applications by itself. [look] Only the real interface is given (the theme and text are not included in the trial run). */
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     fun install(
         web: WebView,
@@ -93,7 +93,7 @@ object MiniAppWebSetup {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 return when (url.host) {
-                    // Go back to 404 when two of your addresses are not available, and don't let WebView really get it online
+                    // When the file cannot be found at its two addresses, it returns 404, preventing WebView from actually fetching it online.
                     APP_HOST -> if (url.scheme == "https") withCsp(appLoader.shouldInterceptRequest(url) ?: notFound(), csp) else forbidden()
                     LIB_HOST -> if (url.scheme == "https") libLoader.shouldInterceptRequest(url) ?: notFound() else forbidden()
                     else -> if (net && url.scheme == "https") null else forbidden()
@@ -102,8 +102,8 @@ object MiniAppWebSetup {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (navigationAllowed(request.url)) return false
-                // The test can only be stopped; the user-pointed external link in the real interface is given to the system browser. The script does not work:
-                // Otherwise, the page can encode the data into the address and open the browser without the user.
+                // The trial run can only be blocked; the external links clicked by the user in the real interface are handed over to the system browser. The script jumps by itself (without user gestures) and does not deliver:
+                // Otherwise, the page can encode data into the address and open the browser without the user.
                 if (!probeMode && request.hasGesture()) handOffExternal(view, request.url)
                 return true
             }
@@ -116,7 +116,7 @@ object MiniAppWebSetup {
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                // Old WebView no document starts script: page is added at the beginning (possibly later than the top of the page)
+                // The old WebView does not have a document start script: it is added as soon as the page starts (maybe later than the script at the front of the page)
                 if (!documentStart && url != null && Uri.parse(url).host == APP_HOST) {
                     scripts.forEach { view.evaluateJavascript(it, null) }
                 }
@@ -124,11 +124,11 @@ object MiniAppWebSetup {
         }
     }
 
-    /** Only jumps in small applications' own address. */
+    /** Only jump to the small application's own address. */
     private fun navigationAllowed(url: Uri): Boolean = url.scheme == "https" && url.host == APP_HOST
 
     /**
-     * External links are clicked in the real interface (not trial run): only http and https are given to the system browser (the user can see where they go), other protocols (intent:,
+     * External links are clicked in the real interface (not trial run): only http and https are handed over to the system browser (the user can see where to go), other protocols (intent:,
      * javascript:, custom scheme) can only be blocked. Trial runs will never be tuned here.
      */
     private fun handOffExternal(web: WebView, url: Uri) {
@@ -142,10 +142,10 @@ object MiniAppWebSetup {
     }
 
     /**
-     * CSP for mini-app pages. No declaration of net: scripts, styles, pictures, and connections (including WebSocket) can only be made by yourself and component libraries;
+     * CSP for mini app pages. No declaration of net: scripts, styles, pictures, and connections (including WebSocket) can only be made by yourself and component libraries;
      * Declare net: pictures, media, fonts, connections and then release https (in CSP3, https: is also allowed, wss:, ws:, http: are still not allowed).
-     * Write yourself as `https://app.ultronpro.local` instead of 'self': the source of the iframe of about:blank and srcdoc follows the parent page, and is written to death without inheritance.
-     * Frame allows only app.ultronpro.local to run its own page (where the document starts running the script as well).
+     * Write self as `https://app.ultronpro.local` instead of 'self': the source of the iframe of about:blank and srcdoc follows the parent page, and is written to death without inheritance.
+     * The framework only allows app.ultronpro.local's own pages (the document start script there still runs).
      * Pages and components have inline scripts and styles, so leave 'unsafe-inline'; eval, plug-ins, workers, and form submissions are not allowed.
      */
     internal fun contentSecurityPolicy(net: Boolean): String {
@@ -172,13 +172,13 @@ object MiniAppWebSetup {
         responseHeaders = responseHeaders.orEmpty() + (CSP_HEADER to csp) + (DNS_PREFETCH_HEADER to "off")
     }
 
-    /** Things to run before the page script: remove WebRTC and pre-connection; put the theme and text in the real interface, and try to run the holiday `window.ultronpro`. */
+    /** What needs to be run before the page script: remove WebRTC and pre-connection; put the theme and text on the real interface, and try to run the holiday `window.ultronpro`. */
     private fun documentStartScripts(manifest: MiniAppManifest, fakeBridge: Boolean, look: Look?): List<String> =
         listOfNotNull(GUARD, look?.let(::lookScript), fakeUltronPro(manifest).takeIf { fakeBridge })
 
     /**
-     * Put the theme variables on the inline style of :root (the variable with the same name on :root in the page style sheet cannot cover it; the page needs to be changed on the body),
-     * `window.ultronproStrings` frozen. The documentElement may not be available when the document starts: put it in after it is available.
+     * The theme variables are placed on the inline style of :root (the variable with the same name on :root in the page style sheet cannot cover it; the page needs to be changed on the body),
+     * `window.ultronproStrings` Freeze. The documentElement may not be available when the document starts: put it in after it is available.
      */
     internal fun lookScript(look: Look): String {
         val vars = JsonObject(look.vars.mapValues { JsonPrimitive(it.value) })
@@ -201,7 +201,7 @@ object MiniAppWebSetup {
         """.trimIndent()
     }
 
-    /** Fake `window.ultronpro`: The same set of interfaces as the bridge of the component library, all returns Promise, and does not touch any library. */
+    /** False `window.ultronpro`: The same set of interfaces as the bridge of the component library, all returns Promise, and does not touch any library. */
     internal fun fakeUltronPro(manifest: MiniAppManifest): String {
         val schema = MiniAppBridge.schema(manifest)
         val kinds = buildJsonObject { manifest.actions.forEach { (name, a) -> put(name, JsonPrimitive(a.kind.name)) } }
@@ -250,35 +250,35 @@ object MiniAppWebSetup {
 
     /**
      * There are two lines of defense installed at the beginning of the document, exits that CSP cannot control (regardless of whether net is declared or not):
-     * - WebRTC: sending a request to any STUN/TURN server can also bring out the data; it will not be given even if net is declared. Once removed, the page cannot be changed back if it is reassigned.
-     * The document start script in the about:blank and srcdoc iframes added by the page itself will not run. The window there must be removed before the page code gets it again:
-     * Before calling methods of inserting and moving (appendChild, append, replaceWith, moveBefore, insertNode...), write down the node inserted as a parameter.
-     * iframes/frames (including document fragments and noted shadow roots) are removed one by one after the native call returns (the same batch of element objects are moved over);
+     * - WebRTC: Data can be taken out by sending a request to any STUN/TURN server; it will not be given even if net is declared. Once removed, the page cannot be changed back if it is reassigned.
+     * The document start script in the about:blank and srcdoc iframes added by the page itself will not run. The window there must be removed before the page code can get it again:
+     * Before calling the methods of inserting and moving (appendChild, append, replaceWith, moveBefore, insertNode...), write down the node inserted as a parameter.
+     * The iframe/frame (including the document fragment and the noted shadow root) will be removed one by one after the native call returns (the same batch of element objects are moved over);
      * Range.surroundContents moves the existing content in the range, and finds it in newParent after returning; execCommand (formatBlock, indent...
-     * Existing iframes will also be moved) and searched in the entire document; for writing methods such as innerHTML and document.write, searched in the subtree where they are located;
+     * Existing iframes will also be moved) and searched in the entire document after completion; writing methods such as innerHTML and document.write are searched in the subtree after completion;
      * The values of contentWindow and contentDocument are also removed first. The page code may also run in the native call and before returning, and be blocked separately:
-     * The script inserted with the frame is first replaced with placeholder comments, and the frame is removed and then replaced before running; the life cycle callback of the custom element is wrapped in a layer when defining,
-     * First remove the top-level document and the frames in the document (if it cannot be included, define will not be allowed); input, focus, blur, focusin, focusout are the possibilities
-     * Events dispatched synchronously do the same thing first in the capture phase of the window, as does load. After the framework changes the document (srcdoc, jump), get it again on load:
-     * The capture phase monitor on the document is mounted first when the document starts, and each frame also mounts one of its own (the frame in the shadow root cannot load the document).
-     * Finally, MutationObserver comes to the rescue. These are also installed in the removed window, and the original method borrowed from iframe cannot be bypassed.
-     * Only the native methods (localName, querySelectorAll,
+     * Scripts inserted with the frame are first replaced with placeholder comments, and the frame is removed and then replaced before running; the life cycle callback of the custom element is wrapped in a layer when defining,
+     * First remove the top-level document and the frames in the document (if it cannot be included, define will not be allowed); input, focus, blur, focusin, focusout are the possibilities.
+     * Synchronously dispatched events do the same thing first in the window's capture phase, as does load. After the framework changes the document (srcdoc, jump), get it again on load:
+     * The capture phase monitor on the document is first mounted when the document starts, and each frame also mounts one of its own (the frame in the shadow root cannot load the document).
+     * Finally, there's MutationObserver to take care of that. These are also installed in the removed window, and the original method borrowed from iframe cannot be bypassed.
+     * To find the framework, mount the listener, and callback MutationObserver, we only use the native methods (localName, querySelectorAll,
      * addEventListener, the value of MutationRecord, Array.prototype.slice), use a prototype-less object to write the descriptor: change the page tagName,
      * querySelectorAll, array method, addEventListener, Function.prototype.call/apply, Object.defineProperty,
-     * Or adding get/set to Object.prototype will not affect it (the windows obtained by `window[n]` and `frames[n]` have also been removed).
-     *   Indefensible: srcdoc documents run their own scripts before load, and the new window is still undisposed (WebView documents start scripting srcdoc)
-     * The frame has not been confirmed on the real machine); from before load to load, the parent page may also get the new window; the iframe of the `javascript:` address has not been checked;
-     * document.write scripts written with the framework are run when they are written; before WebView 127, there were synchronous change events (DOMNodeInserted, etc.);
+     * Or adding get/set to Object.prototype will not affect it (the windows obtained by `window[n]` and `frames[n]` have also been removed.
+     * Unpreventable: The srcdoc document's own script is run before load, and the new window has not been removed at this time (whether the document start script of WebView enters srcdoc
+     * The frame has not been confirmed on the real machine); from before load to load, the parent page may also get the new window; the iframe at the `javascript:` address has not been checked;
+     * document.write scripts written together with the framework are run when they are written; before WebView 127, there were synchronous change events (DOMNodeInserted, etc.);
      * The prototype of the constructor is a custom element of Proxy. The callback read by define may not be the same as the one wrapped.
-     * If the page defines the subscript setter on Array.prototype, it will only make relList.add add less (more conservative), and will not let go more.
+     * If the page defines the subscript setter on Array.prototype, it will only make relList.add add less (more conservative) and will not let go.
      * - Pre-connection: `<link rel=preconnect|dns-prefetch|prerender>` is not under the control of CSP. WebView will still resolve domain names and establish TLS connections (checked on real machine).
-     * Encode the data into the domain name and take it out. Remove these words before a link is entered into the document and before the rel is changed: the insertion method first goes through the node to be inserted.
-     *   (with template content, shadow root written down, srcdoc) The location where the HTML string is written is first deciphered, removed and handed over inert template,
+     * The data is compiled into the domain name and taken out. Remove these words before a link is entered into the document and before the rel is changed: the insertion method first goes through the node to be inserted.
+     * (Including the template content, the noted shadow root, and the srcdoc of the iframe), where the HTML string is written, it is first parsed in the lazy template, removed, and then handed over.
      * The ways to change attributes such as setAttribute, rel, relList, Attr, and attributes are also filtered first. Hard-coded links in page HTML are provided by MutationObserver
-     * Remove before the next script on the page: the hard-coded connection will still occur, but its address is fixed and no data can be brought out.
+     * Remove it before the next script on the page: the hard-coded connection will still occur, but its address is fixed and no data can be brought out.
      * The native methods used are selected at the beginning of the document, and page changes to the built-in prototypes (Methods of Array, RegExp, WeakMap, etc.) will not affect the filtering itself.
      * Try your best: Only the writing method (asynchronous) that MutationObserver can handle can still be obtained in the same script before the end; the writing method that is hard-coded in the page HTML,
-     * The links and iframes in the closed declarative shadow root are not on these paths.
+     * The links and iframes in closed's declarative shadow root are not on these paths.
      */
     private val GUARD = """
         (function () {
@@ -302,7 +302,7 @@ object MiniAppWebSetup {
           var MO = MutationObserver, observe = MutationObserver.prototype.observe;
           var mrType = d(MutationRecord.prototype, 'type').get, mrTarget = d(MutationRecord.prototype, 'target').get;
           var mrAdded = d(MutationRecord.prototype, 'addedNodes').get;
-          // original contentWindow take-out (iframe also uses across realm); below hook wraps the page that it sees
+          // \u539f\u59cb\u7684 contentWindow \u53d6\u503c\uff08\u8de8 realm \u7684 iframe \u4e5f\u80fd\u7528\uff09\uff1b\u4e0b\u9762 hook \u628a\u9875\u9762\u770b\u5230\u7684\u90a3\u4e2a\u5305\u8d77\u6765
           var cwGets = [d(HTMLIFrameElement.prototype, 'contentWindow').get];
           if (window.HTMLFrameElement) cwGets[1] = d(HTMLFrameElement.prototype, 'contentWindow').get;
           var getAttr = Element.prototype.getAttribute, setAttr = Element.prototype.setAttribute;
@@ -314,17 +314,17 @@ object MiniAppWebSetup {
           var tplContent = d(HTMLTemplateElement.prototype, 'content').get;
           var inner = d(Element.prototype, 'innerHTML');
           var top = document;
-          var lists = new WeakMap(); // link to relList →
-          var maps = new WeakMap(); attributes Zen elements of // elements
-          var shadows = new WeakMap(); // host → Shadow root (including closed)
+          var lists = new WeakMap();   // \u94fe\u63a5\u7684 relList \u2192 \u94fe\u63a5
+          var maps = new WeakMap();    // \u5143\u7d20\u7684 attributes \u2192 \u5143\u7d20
+          var shadows = new WeakMap(); // \u5bbf\u4e3b \u2192 \u5f71\u5b50\u6839\uff08\u542b closed\uff09
           var shadowCount = 0;
           var watched = new WeakSet();
-          var sweptFns = new WeakSet(); // packaged custom element echoes
+          var sweptFns = new WeakSet(); // \u5305\u8fc7\u7684\u81ea\u5b9a\u4e49\u5143\u7d20\u56de\u8c03
           var SKIP = {};
           var CE_CALLBACKS = ['connectedCallback', 'disconnectedCallback', 'adoptedCallback', 'attributeChangedCallback',
                               'connectedMoveCallback', 'formAssociatedCallback', 'formResetCallback', 'formDisabledCallback',
                               'formStateRestoreCallback'];
-          // Native DOM calls events within which the distribution may be synchronized, allowing page code to run before the insertion method returns
+          // \u539f\u751f DOM \u8c03\u7528\u91cc\u9762\u53ef\u80fd\u540c\u6b65\u6d3e\u53d1\u3001\u8ba9\u9875\u9762\u4ee3\u7801\u5728\u63d2\u5165\u65b9\u6cd5\u8fd4\u56de\u4e4b\u524d\u5c31\u8dd1\u8d77\u6765\u7684\u4e8b\u4ef6
           var SYNC_EVENTS = ['input', 'focus', 'blur', 'focusin', 'focusout'];
 
           function loop(a, f) { for (var i = 0; i < a.length; i++) f(a[i]); }
@@ -363,14 +363,14 @@ object MiniAppWebSetup {
           }
           function cleanHtml(v) {
             var s = '' + v;
-            // tags, attribute names, and not write to character entities: no preconnection will be solved without < link and srcdoc
+            // \u6807\u7b7e\u540d\u3001\u5c5e\u6027\u540d\u90fd\u4e0d\u80fd\u5199\u6210\u5b57\u7b26\u5b9e\u4f53\uff1a\u6ca1\u6709\u5b57\u9762\u7684 <link \u548c srcdoc \u5c31\u4e0d\u4f1a\u89e3\u6790\u51fa\u9884\u8fde\u63a5
             if (!hit(LINK_TAG, s) && !hit(SRCDOC, s)) return s;
             var t = R(createEl, top, ['template']);
             R(inner.set, t, [s]);
             strip(R(tplContent, t, []));
             return R(inner.get, t, []);
           }
-          // re-sign: rel remove preconnection, srcdoc filter first
+          // \u6539\u5c5e\u6027\uff1arel \u53bb\u6389\u9884\u8fde\u63a5\uff0ciframe \u7684 srcdoc \u5148\u8fc7\u6ee4
           function attrValueFor(el, name, value) {
             var n = lower(name);
             if (n === 'rel' && named(el, 'link')) return cleanRel(value);
@@ -401,13 +401,13 @@ object MiniAppWebSetup {
             return null;
           }
           function guardFrame(f) { try { var w = rawWindow(f); if (w) guard(w); } catch (e) {} }
-          /** The frame has changed the document (srcdoc, jump) and it is a new window: take it again after loading (the frame in the shadow root, the load event cannot reach the document). */
+          /** \u6846\u67b6\u6362\u4e86\u6587\u6863\uff08srcdoc\u3001\u8df3\u8f6c\uff09\u662f\u4e00\u4e2a\u65b0\u7a97\u53e3\uff1a\u52a0\u8f7d\u5b8c\u518d\u62ff\u4e00\u6b21\uff08\u5f71\u5b50\u6839\u91cc\u7684\u6846\u67b6\uff0cload \u4e8b\u4ef6\u5230\u4e0d\u4e86 document\uff09\u3002 */
           function watchFrame(f) {
             if (R(wsHas, watched, [f])) return;
             R(wsAdd, watched, [f]);
             try { R(addEL, f, ['load', function () { guardFrame(f); }]); } catch (e) {}
           }
-          /** [node] The iframe/frame in itself, in the subtree, and in the recorded shadow root is recorded in [L] (a table without a prototype, and the page cannot be changed to write it). */
+          /** [node] \u81ea\u5df1\u3001\u5b50\u6811\u91cc\u3001\u8bb0\u4e0b\u7684\u5f71\u5b50\u6839\u91cc\u7684 iframe/frame\uff0c\u8bb0\u8fdb [L]\uff08\u65e0\u539f\u578b\u7684\u8868\uff0c\u9875\u9762\u6539\u4e0d\u5230\u5b83\u7684\u5199\u5165\uff09\u3002 */
           function collect(node, L) {
             var t = type(node);
             if (t !== 1 && t !== 9 && t !== 11) return L;
@@ -427,16 +427,16 @@ object MiniAppWebSetup {
           function guardAll(L) { for (var i = 0; i < L.n; i++) { guardFrame(L[i]); watchFrame(L[i]); } }
           function frames(node) { guardAll(collect(node, list())); }
           /**
-           * The page code may run in native calls (custom element callbacks, synchronously dispatched events), and at this time, the frame that has just been inserted or moved has not yet had its turn to be inserted:
-           * First remove the top-level document and the frames in the document where [node] is located.
+           * \u9875\u9762\u4ee3\u7801\u53ef\u80fd\u5728\u539f\u751f\u8c03\u7528\u91cc\u9762\u5c31\u8dd1\u8d77\u6765\uff08\u81ea\u5b9a\u4e49\u5143\u7d20\u56de\u8c03\u3001\u540c\u6b65\u6d3e\u53d1\u7684\u4e8b\u4ef6\uff09\uff0c\u6b64\u65f6\u521a\u63d2\u8fdb\u6216\u642c\u52a8\u7684\u6846\u67b6\u8fd8\u6ca1\u8f6e\u5230\u63d2\u5b8c\u518d\u62ff\uff1a
+           * \u5148\u628a\u9876\u5c42\u6587\u6863\u548c [node] \u6240\u5728\u6587\u6863\u91cc\u7684\u6846\u67b6\u90fd\u62ff\u6389\u3002
            */
           function sweep(node) {
             frames(top);
             try { var doc = type(node) === 9 ? node : R(ownerDocGet, node, []); if (doc && doc !== top) frames(doc); } catch (e) {}
           }
           /**
-           * Scripts (including SVG) inserted with the frame will run in the native insertion, before the frame is removed: first replace it with placeholder comments, and then change it back after the frame is removed.
-           * Only runs at this time. [from]..[to) is the parameter that is actually inserted; replace the parameter when the parameter itself is a script, and [added] replace the return value back to the original script.
+           * \u548c\u6846\u67b6\u4e00\u8d77\u63d2\u8fdb\u6765\u7684\u811a\u672c\uff08\u542b SVG \u7684\uff09\u5728\u539f\u751f\u63d2\u5165\u91cc\u9762\u5c31\u4f1a\u8fd0\u884c\uff0c\u90a3\u65f6\u6846\u67b6\u8fd8\u6ca1\u62ff\u6389\uff1a\u5148\u6362\u6210\u5360\u4f4d\u6ce8\u91ca\uff0c\u6846\u67b6\u62ff\u6389\u4e4b\u540e\u518d\u6362\u56de\u53bb\uff0c
+           * \u8fd9\u65f6\u624d\u8fd0\u884c\u3002[from]..[to) \u662f\u771f\u6b63\u88ab\u63d2\u8fdb\u53bb\u7684\u53c2\u6570\uff1b\u53c2\u6570\u672c\u8eab\u662f\u811a\u672c\u65f6\u6362\u6389\u53c2\u6570\uff0c[added] \u628a\u8fd4\u56de\u503c\u6362\u56de\u539f\u6765\u7684\u811a\u672c\u3002
            */
           function holdScripts(a, from, to) {
             var H = list();
@@ -462,7 +462,7 @@ object MiniAppWebSetup {
               try { var p = R(parentGet, H[i + 1], []); if (p) R(rawReplace, p, [H[i], H[i + 1]]); } catch (e) {}
             }
           }
-          /** The life cycle callback of the custom element [sweep] before running; if it is not packaged (non-configurable own attributes), define will not be allowed. */
+          /** \u81ea\u5b9a\u4e49\u5143\u7d20\u7684\u751f\u547d\u5468\u671f\u56de\u8c03\u5148 [sweep] \u518d\u8dd1\uff1b\u5305\u4e0d\u4e0a\uff08\u4e0d\u53ef\u914d\u7f6e\u7684\u81ea\u6709\u5c5e\u6027\uff09\u5c31\u4e0d\u8ba9 define\u3002 */
           function sweepFirst(f) {
             var g = function () { sweep(this); return R(f, this, R(slice, arguments, [])); };
             R(wsAdd, sweptFns, [g]);
@@ -481,7 +481,7 @@ object MiniAppWebSetup {
               if (proto[k] !== g) return SKIP;
             }
           }
-          /** Package a method: [pre] first pass the parameters (can be changed; return SKIP without adjusting the original method and return false), [post] and then read after adjusting (the fourth parameter is the return value of [pre], replace the return value when it returns non-undefined). */
+          /** \u5305\u4e00\u4e2a\u65b9\u6cd5\uff1a[pre] \u5148\u8fc7\u4e00\u904d\u53c2\u6570\uff08\u53ef\u6539\uff1b\u8fd4\u56de SKIP \u5c31\u4e0d\u8c03\u539f\u65b9\u6cd5\u3001\u56de false\uff09\uff0c[post] \u8c03\u5b8c\u518d\u770b\uff08\u7b2c\u56db\u4e2a\u53c2\u6570\u662f [pre] \u7684\u8fd4\u56de\u503c\uff0c\u8fd4\u56de\u975e undefined \u65f6\u6362\u6389\u8fd4\u56de\u503c\uff09\u3002 */
           function wrap(proto, name, pre, post) {
             var orig = proto && proto[name];
             if (typeof orig !== 'function') return;
@@ -496,7 +496,7 @@ object MiniAppWebSetup {
               } });
             } catch (e) {}
           }
-          /** Contains a setter for an attribute ([pre] returns the value to be actually written), [post] will be read after writing. */
+          /** \u5305\u4e00\u4e2a\u5c5e\u6027\u7684 setter\uff08[pre] \u8fd4\u56de\u8981\u771f\u6b63\u5199\u8fdb\u53bb\u7684\u503c\uff09\uff0c[post] \u5199\u5b8c\u518d\u770b\u3002 */
           function wrapSet(proto, name, pre, post) {
             var p = proto && d(proto, name);
             if (!p || !p.set) return;
@@ -510,8 +510,8 @@ object MiniAppWebSetup {
             } catch (e) {}
           }
           /**
-           * Before inserting: filter the [from]..[to) nodes to be inserted, and note the frames among them (the document fragment will be empty after inserting, and you will not find it if you look for it after inserting);
-           * If you have a framework, first download the script that is inserted together. Reference nodes and replaced old nodes are not counted.
+           * \u63d2\u5165\u4e4b\u524d\uff1a\u8fc7\u6ee4 [from]..[to) \u8fd9\u51e0\u4e2a\u8981\u63d2\u7684\u8282\u70b9\uff0c\u5e76\u8bb0\u4e0b\u5176\u4e2d\u7684\u6846\u67b6\uff08\u6587\u6863\u7247\u6bb5\u63d2\u5b8c\u5c31\u7a7a\u4e86\uff0c\u63d2\u5b8c\u518d\u627e\u5c31\u627e\u4e0d\u5230\uff09\uff1b
+           * \u6709\u6846\u67b6\u5c31\u5148\u6263\u4e0b\u4e00\u8d77\u63d2\u7684\u811a\u672c\u3002\u53c2\u8003\u8282\u70b9\u3001\u88ab\u6362\u6389\u7684\u65e7\u8282\u70b9\u4e0d\u7b97\u3002
            */
           function ins(from, to) {
             return function (self, a) {
@@ -521,7 +521,7 @@ object MiniAppWebSetup {
             };
           }
           var ALL = 1e9;
-          /** After inserting: remove the noted frames one by one, and then put back the script below; when the parameter itself is a script, replace the return value with it. */
+          /** \u63d2\u5b8c\uff1a\u9010\u4e2a\u62ff\u6389\u8bb0\u4e0b\u7684\u6846\u67b6\uff0c\u518d\u653e\u56de\u6263\u4e0b\u7684\u811a\u672c\uff1b\u53c2\u6570\u672c\u8eab\u662f\u811a\u672c\u65f6\u628a\u8fd4\u56de\u503c\u6362\u56de\u5b83\u3002 */
           function added(self, a, r, p) {
             if (!p) return;
             guardAll(p.L);
@@ -535,7 +535,7 @@ object MiniAppWebSetup {
           function hook(w) {
             try {
               var E = w.Element.prototype;
-              // parameters are inserted and moved nodes: the frame is recorded and removed before plugging (the same element objects, moving past the new window)
+              // \u53c2\u6570\u5c31\u662f\u88ab\u63d2\u3001\u88ab\u642c\u7684\u8282\u70b9\uff1a\u63d2\u4e4b\u524d\u8bb0\u4e0b\u5176\u4e2d\u7684\u6846\u67b6\uff0c\u63d2\u5b8c\u62ff\u6389\uff08\u540c\u4e00\u6279\u5143\u7d20\u5bf9\u8c61\uff0c\u642c\u8fc7\u53bb\u540e\u662f\u65b0\u7a97\u53e3\uff09
               loop(['appendChild', 'insertBefore', 'replaceChild'], function (n) { wrap(w.Node.prototype, n, ins(0, 1), added); });
               loop(['append', 'prepend', 'after', 'before', 'replaceWith', 'replaceChildren'], function (n) { wrap(E, n, ins(0, ALL), added); });
               wrap(E, 'moveBefore', ins(0, 1), added);
@@ -547,27 +547,27 @@ object MiniAppWebSetup {
               wrap(w.Document.prototype, 'moveBefore', ins(0, 1), added);
               wrap(w.DocumentFragment.prototype, 'moveBefore', ins(0, 1), added);
               wrap(w.Range.prototype, 'insertNode', ins(0, 1), added);
-              // surroundContents moves the existing content in the range into newParent (not a parameter): search in newParent after inserting
+              // surroundContents \u628a range \u91cc\u5df2\u6709\u7684\u5185\u5bb9\u642c\u8fdb newParent\uff08\u4e0d\u662f\u53c2\u6570\uff09\uff1a\u63d2\u5b8c\u5728 newParent \u91cc\u627e
               wrap(w.Range.prototype, 'surroundContents', ins(0, 1), function (self, a, r, p) { added(self, a, r, p); frames(a[0]); });
-              // Write HTML String: Finish in the tree where you are looking
+              // \u5199 HTML \u5b57\u7b26\u4e32\uff1a\u5199\u5b8c\u5728\u6240\u5728\u5b50\u6811\u91cc\u627e
               wrap(E, 'insertAdjacentHTML', htmlAt(1), around);
               wrap(E, 'setHTMLUnsafe', htmlAt(0), around);
               if (w.ShadowRoot) wrap(w.ShadowRoot.prototype, 'setHTMLUnsafe', htmlAt(0), function (self) { frames(self); });
               loop(['write', 'writeln'], function (n) { wrap(w.Document.prototype, n, htmlAll, function (doc) { frames(doc); }); });
-              // execCommand (formatBlock, indent, list...) will move the existing iframe into a new block: find it in the entire document when done
+              // execCommand\uff08formatBlock\u3001indent\u3001\u5217\u8868\u2026\u2026\uff09\u4f1a\u628a\u5df2\u6709\u7684 iframe \u642c\u8fdb\u65b0\u5757\uff1a\u505a\u5b8c\u5728\u6574\u7bc7\u6587\u6863\u91cc\u627e
               wrap(w.Document.prototype, 'execCommand', function (self, a) { if (lower(a[0]) === 'inserthtml' && a.length > 2) a[2] = cleanHtml(a[2]); },
                    function (self) { sweep(self); });
               loop(['innerHTML', 'outerHTML'], function (n) {
                 wrapSet(E, n, function (self, v) { return cleanHtml(v); }, function (self, parent) { frames(self); frames(parent); });
               });
               if (w.ShadowRoot) wrapSet(w.ShadowRoot.prototype, 'innerHTML', function (self, v) { return cleanHtml(v); }, function (self) { frames(self); });
-              // Original Caller Page Code Run-Up: Custom element back-up sweep; Synchronization event at the capture stage of the window, first sweep at the start of the document
+              // \u539f\u751f\u8c03\u7528\u91cc\u9762\u8dd1\u8d77\u6765\u7684\u9875\u9762\u4ee3\u7801\uff1a\u81ea\u5b9a\u4e49\u5143\u7d20\u56de\u8c03\u5148 sweep\uff1b\u540c\u6b65\u4e8b\u4ef6\u5728\u7a97\u53e3\u7684\u6355\u83b7\u9636\u6bb5\u3001\u6587\u6863\u5f00\u59cb\u65f6\u6700\u5148 sweep
               if (w.CustomElementRegistry) wrap(w.CustomElementRegistry.prototype, 'define', wrapCallbacks, null);
               var wd = w.document;
               loop(SYNC_EVENTS, function (n) {
                 R(addEL, w, [n, function (e) { var t = null; try { t = R(targetGet, e, []); } catch (x) {} sweep(type(t) ? t : wd); }, true]);
               });
-              Several paths for // to change attribute
+              // \u6539\u5c5e\u6027\u7684\u51e0\u6761\u8def
               wrap(E, 'setAttribute', function (self, a) { if (a.length > 1) { a[0] = '' + a[0]; a[1] = attrValueFor(self, a[0], a[1]); } }, null);
               wrap(E, 'setAttributeNS', function (self, a) { if (a.length > 2) { a[1] = '' + a[1]; a[2] = attrValueFor(self, a[1], a[2]); } }, null);
               loop(['setAttributeNode', 'setAttributeNodeNS'], function (n) { wrap(E, n, function (self, a) { fixAttrNode(self, a[0]); }, null); });
@@ -617,12 +617,12 @@ object MiniAppWebSetup {
                   var win = R(cw.get, this, []); if (win) guard(win); return R(cd.get, this, []);
                 } });
               });
-              // load: fetch it again after the framework changes the document; the load of other elements (which may be dispatched synchronously in the native call) is swept first.
-              // capture phase, first page on the document, and then the page on document can't stop it (load without window)
+              // load\uff1a\u6846\u67b6\u6362\u6587\u6863\u540e\u518d\u62ff\u4e00\u6b21\uff1b\u522b\u7684\u5143\u7d20\u7684 load\uff08\u53ef\u80fd\u5728\u539f\u751f\u8c03\u7528\u91cc\u9762\u540c\u6b65\u6d3e\u53d1\uff09\u5148 sweep\u3002
+              // \u6355\u83b7\u9636\u6bb5\u3001\u6587\u6863\u5f00\u59cb\u65f6\u6700\u5148\u6302\u4e0a\uff0c\u9875\u9762\u5728 document \u4e0a stopImmediatePropagation \u4e5f\u62e6\u4e0d\u4f4f\u5b83\uff08load \u4e0d\u7ecf\u8fc7 window\uff09
               R(addEL, wd, ['load', function (e) {
                 try { var t = R(targetGet, e, []); if (named(t, 'iframe') || named(t, 'frame')) guardFrame(t); else sweep(t); } catch (x) {}
               }, true]);
-              //: The link is written in the page HTML, unpacked. Filter list uses the window's own Array (and the page has not touched it)
+              // \u515c\u5e95\uff1a\u9875\u9762 HTML \u91cc\u5199\u6b7b\u7684 link\u3001\u4e0a\u9762\u6ca1\u5305\u5230\u7684\u5199\u6cd5\u3002\u8fc7\u6ee4\u5217\u8868\u7528\u90a3\u4e2a\u7a97\u53e3\u81ea\u5df1\u7684 Array\uff08\u6b64\u65f6\u9875\u9762\u8fd8\u6ca1\u78b0\u8fc7\u5b83\uff09
               var mo = new MO(function (records) {
                 for (var i = 0; i < records.length; i++) {
                   try {

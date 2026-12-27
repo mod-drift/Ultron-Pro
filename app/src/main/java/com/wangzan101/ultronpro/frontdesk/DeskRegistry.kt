@@ -35,23 +35,23 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 
-/** Copy the files in the workspace inbox/ of the foreground session [parent] into the child session [child], and return the copied (sandbox path, number of bytes). */
+/** Copy files from the foreground session [parent] workspace inbox/ into the subsession [child], and return the copied (sandbox path, bytes). */
 internal suspend fun carryInboxFiles(workspace: AndroidBranchWorkspace, parent: String, child: String): List<Pair<String, Long>> =
     workspace.copyWholeInbox(parent, child)
         .filter { it.status == RetryAttachmentStatus.COPIED && it.sizeBytes != null }
         .map { it.path to it.sizeBytes!! }
 
 /**
- * Each session has a permanent front desk, which is lazily built according to the session number: the `deskTasks` recorded in the session during creation are used to retrieve the previously assigned tasks.
- * Each entrance (chat page, voice call...) takes the same front desk, its tool executor, and the background before each model adjustment from here; after the session is deleted, its front desk is also removed.
- * Each front desk runs in its own [SupervisorJob] scope. An error in one front desk coroutine will not affect others.
+ * Each session has one permanent frontend, numbered by session number: when building, retrieve previously assigned tasks from the `deskTasks` recorded in the session.
+ * Each entry point (chat page, voice call ......) From here, you get the same foreend, its tool executor, and the background before each model adjustment; After deleting the session, its frontend is also closed.
+ * Each foreend runs within its own [SupervisorJob] scope; an error in one foreground coroutine does not affect others.
  */
 class DeskRegistry(
     private val conversations: ConversationStore,
     private val tasks: DeskTaskPort,
     private val sink: DeskSink,
     private val memory: suspend (String) -> String?,
-    /** Small user application, name and usefulness of each line (in line by user); null when no, total switch is on. */
+    /** User mini apps, each line with a name and purpose (arranged by the user's sentence); No, the master switch is null when off. */
     private val miniApps: suspend (String) -> String? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     context: CoroutineContext = Dispatchers.Default,
@@ -65,7 +65,7 @@ class DeskRegistry(
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
             { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
-            //The upper limit of the total number of tasks: Set according to the device when starting the process. The task service will still publish it every time it decides to start or queue. Both sides see the same number (mobile phone seats are not included).
+            // Total task limit: When starting a process, set by device. The task service publishes as soon as you decide whether to start or queue. Both sides see the same number (phone seats counted separately).
             { app.taskState.parallelLimit.value.max },
             scope,
             { tr(R.string.desk_task_not_started) },
@@ -95,30 +95,30 @@ class DeskRegistry(
         scope.launch { conversations.deletions.collect(::forget) }
     }
 
-    /** The front desk of this session; it is created when it is requested for the first time, and takes back the tasks recorded in the session. */
+    /** The front desk of this session; The first time is to build time and accept the task recorded in the conversation. */
     fun desk(conversationId: String): FrontDesk = entry(conversationId).desk
 
-    /** The front desk of this session has already been built; if it has not been built yet, it is null (it will not be built for it when just looking at it). */
+    /** The front desk for this session has already been established; Never built it as null (not for it when only looking at it). */
     fun existing(conversationId: String): FrontDesk? = synchronized(desks) { desks[conversationId]?.desk }
 
     /**
-     * A front-end tool executor for the entrance: share the ledger with the front-end, and hand over the assigned tasks to the front-end for follow-up.
-     * [words] are given by the entrance (check that this paragraph is indeed said by the user in this entrance, and hand over the entire sentence).
+     * Provide a front-end tool executor for the entry: share the ledger with the front-end and assign assigned tasks to the front-end for follow-up.
+     * [words] Provided by the entry (verify that this passage was indeed said by the user at this entrance, hand over the full sentence).
      */
     fun executor(conversationId: String, words: DeskWords): DeskToolExecutor {
         val entry = entry(conversationId)
         return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId) { entry.desk.track(it.taskId, it.title) }
     }
 
-    /** Background for the front desk before each transfer: the taskboard for this session, the relevant memory of this sentence and the user ' s small application. */
+    /** Before each model adjustment, the front-end provides background: the task board for this session, the relevant memory of the sentence, and the user's small app. */
     fun background(conversationId: String): DeskBackground =
         deskBackground({ desk(conversationId).active.value }, memory, miniApps)
 
     /**
-     * When running [runKey] ends with [end], is there a front desk that is following this run at the moment and will tell the ending (say it in the chat when the page is open,
-     * If you don’t send a circular in the meantime, then the front desk is the only voice, and the mission is no longer “mission accomplished”.
-     * Not counted: another run opened directly in the sub-session (the port is not connected to it), the front-end session has been deleted (the front-end has been closed), the process has not been retrieved after restarting,
-     * The cancellation was made by the user himself (the front desk will not tell you), or it has not yet been completed.
+     * When running [runKey] ends with [[end], is there a frontwoman who is currently following this run and will say the ending (the page is open and spoken in chat,
+     * A notification will be sent as a backup when you're not around). If so, the front desk is the only voice; the task no longer sends "Mission complete" by itself.
+     * Not counted: another run directly opened in a subsession (port not with it), foreground session deleted (frontend removed), process restart but not reconnected,
+     * Users cancel it themselves (the front desk doesn't mention it), and some haven't finished yet.
      */
     fun reportsEnding(runKey: String, end: TaskState): Boolean {
         if (end !is TaskState.Terminal || !ReportPolicy.saysEnding(end)) return false
@@ -126,7 +126,7 @@ class DeskRegistry(
         return synchronized(desks) { desks.values.any { it.desk.tracks(taskId) } }
     }
 
-    /** The session is deleted: close its foreground (without touching background tasks). */
+    /** Session deleted: Removed its foreground (no background tasks). */
     fun forget(conversationId: String) {
         val removed = synchronized(desks) { desks.remove(conversationId) } ?: return
         removed.scope.cancel()
@@ -136,21 +136,21 @@ class DeskRegistry(
         synchronized(desks) { desks[conversationId]?.let { return it } }
         val restored = restoredEntries(conversationId)
         val entry = synchronized(desks) {
-            // When two entrances come at the same time, only the one that was put in first will be kept.
+            // When two entrances come at the same time, only the one that went in first is left behind.
             desks[conversationId]?.let { return it }
             val deskScope = CoroutineScope(scope.coroutineContext + SupervisorJob(root))
             val ledger = DeskLedger()
             Desk(FrontDesk(conversationId, deskScope, tasks, ledger, ReportPolicy(clock), sink, clock), ledger, deskScope)
                 .also { desks[conversationId] = it }
         }
-        // The lock is not taken from the session where the session is to be read; the return itself can be repeated without prejudice to the entrance to the front desk.
+        // Return to read the session and don't take up this lock; The return process itself can be repeated, and getting to the front desk entrance first won't be affected.
         entry.desk.restore(restored)
         return entry
     }
 
     /**
-     * Tasks recorded in the session and assigned by the front desk (in order of first appearance). The title takes the title of the sub-session. If not, use the first sentence of the sub-session.
-     * There is no need to use the words spoken by the user in the round of placing orders; the original words are taken from the first sentence of the conversation.
+     * Tasks remembered in the conversation and assigned by the front desk (in order of first appearance). Title is taken from the sub-session's title; if not, use the first sentence of the sub-session.
+     * No more words from users in the order dispatch round; Original speech takes the first sentence of the session.
      */
     private fun restoredEntries(conversationId: String): List<DeskTaskEntry> {
         val firstSeen = LinkedHashMap<String, com.wangzan101.ultronpro.core.agent.Turn>()
@@ -166,8 +166,8 @@ class DeskRegistry(
 }
 
 /**
- * Add a sentence to the running task, and use the local machine to interrupt: accept it in the inbox (bring it with you in the next step) or convert it to the next thing after the task is completed, it will be accepted.
- * It is not considered confiscated unless the task has been stopped, this sentence is invalid, or it has not been recorded at all. Non-remote append: The required task has an MCP external number, but the subtask sent by the front desk does not.
+ * A quick note for tasks you are running: the local interjection: 'Accept the inbox (bring it next) or the next thing after the task is closed, it counts as accepted.'
+ * The task has been stopped, the phrase is void, or not recorded at all to be considered confiscated. No remote append: that requires tasks to have an external MCP number; subtasks sent by the front desk do not.
  */
 internal fun steerLocally(words: String, steer: (text: String, messageId: String) -> Unit, notes: () -> List<SteerNote>): Boolean {
     val id = UUID.randomUUID().toString()
@@ -178,7 +178,7 @@ internal fun steerLocally(words: String, steer: (text: String, messageId: String
     }
 }
 
-/** A task in the task service, used by the front desk port. */
+/** A task in the task service for frontend ports. */
 private class TaskRunDesk(private val app: UltronProApp, private val run: TaskRun) : DeskRun {
     override val conversationId: String get() = run.conversationId
     override val key: String get() = run.key

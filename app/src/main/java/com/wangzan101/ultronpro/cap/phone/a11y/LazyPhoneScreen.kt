@@ -19,14 +19,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** There is currently no need to operate the mobile app (built-in assistant, accessibility); [hint] is a sentence that tells the model and the user how to do it. */
+/** What you need to operate the mobile app (built-in assistant, accessibility) is currently missing; [hint] is a sentence that tells the model and user how to do it well. */
 class PhoneUnavailable(val hint: String) : Exception(hint)
 
 /**
- * The mobile phone port that is connected only when used: [acquire] is called only when launching_app / open_link for the first time, or system command or event tool (connect the built-in assistant, wait for accessibility, and prepare the virtual screen; the screen is not built until these actions are used);
- * No built-in helpers and accessibility required from start to finish using only web or sandbox tasks. Before connecting, the reading screen is a blank screen, and other actions report no_app_open,
- * Same as before opening the app after connecting. When unable to connect, this action reports phone_unavailable (attached is how to fix it). Please try again next time.
- * Just ask the package manager ([listApps]) for which apps are installed, and do not need to connect them; when the App in another user is not connected, ask [appCopies] (the built-in assistant is only available if it is connected, and does not connect it for it).
+ * Phone ports connected only when needed: first launch_app / open_link, or system commands or event tools, only set [acquire] (with built-in assistants, etc., and have a virtual screen ready; The screen is only built when these actions are used);
+ * Web-only or sandbox-only tasks require no built-in assistants or accessibility from start to finish. Before connecting, the screen reading was an empty screen, and the rest of the action reported no_app_open,
+ * Just like when you connect and haven't opened the app yet. If you can't connect, this action will phone_unavailable (with instructions on how to fix it), try again next time.
+ * Which apps are installed only ask the package manager ([listApps]]), no need to connect; Another user asks [appCopies] when the app is not connected (the built-in assistant is already connected, so I don't connect it for it).
  */
 class LazyPhoneScreen(
     private val width: Int,
@@ -37,17 +37,17 @@ class LazyPhoneScreen(
     override val canShareImage: Boolean = false,
     override val canShareVideo: Boolean = false,
     private val calendarBulkWriter: (suspend (List<SystemAction.AddCalendarEvent>) -> SystemActionResult)? = null,
-    /** Volume and media keys (valid for the whole machine): they can be pressed without connecting the phone; when null, they are cast to the screen like other keys. */
+    /** Volume and media buttons (active on the whole device): can be pressed without connecting to a phone; When null, it is projected onto the screen just like any other key. */
     private val deviceKey: ((Int) -> ActionResult)? = null,
     private val acquire: suspend () -> ScreenPort,
 ) : ScreenPort {
     private val lock = Mutex()
     @Volatile private var port: ScreenPort? = null
 
-    /** When the task under the model is completed, each App will be left or gone; at the end, the task will be handed over to the built-in assistant for execution (if the phone is not connected, there will be nothing to process). */
+    /** The retention or departure of each app at the end of tasks under model tags; At the end, tasks are handed over to the built-in assistant (if you haven't connected to your phone, there's nothing to handle). */
     override val afterTask = AfterTaskMarks()
 
-    /** This task used a mobile phone (connected). */
+    /** This task has been done using a mobile phone (already connected). */
     val acquired: Boolean get() = port != null
 
     private suspend fun built(): ScreenPort? = lock.withLock {
@@ -73,7 +73,7 @@ class LazyPhoneScreen(
     override suspend fun presentToUser(): ActionResult = port?.presentToUser() ?: ActionResult.Failed("nothing_to_present")
     override suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult =
         built()?.openAppCopy(packageName, userId, cold) ?: unavailable()
-    // It's just another task to wait. The phone's already on; nothing to wait without it
+    // Only when other tasks take over do you wait; by then, your phone has already been connected; If you don't connect, there's nothing left to wait for
     override suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait =
         port?.awaitAppFree(packageName, userId, timeoutMs) ?: AppWait.Unsupported
     override suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult =
@@ -93,7 +93,7 @@ class LazyPhoneScreen(
     override suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         port?.setWheel(ref, snapshotId, value) ?: WheelOutcome(false, null, null, 0, "none", error = "no_app_open")
 
-    // ---------- Before connecting: App that has not been opened ----------
+    // ---------- Before connecting: Apps not yet opened----------
 
     override suspend fun snapshot(): ScreenSnapshot = port?.snapshot() ?: empty()
     override suspend fun peek(): ScreenSnapshot = port?.peek() ?: empty()
@@ -136,7 +136,7 @@ class LazyPhoneScreen(
         return screen.systemCommand(command)
     }
     override suspend fun listApps(): List<Pair<String, String>> = port?.listApps() ?: listApps.invoke()
-    // Ask the in-house assistant: do not answer for it before it is unconnected (please set it), open App before it is available
+    // If you ask about the built-in assistant: don't connect it before it connects (if it can't, you'll need to set it up); only after opening the app does it appear
     override suspend fun otherProfiles(): Map<String, List<String>> = port?.otherProfiles() ?: emptyMap()
     override suspend fun appCopies(): List<AppCopy> = port?.appCopies() ?: appCopies.invoke()
     override suspend fun checkScreen(): ScreenCheck? = port?.checkScreen()
