@@ -1,47 +1,61 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**Android üchün özlükidin bashqurulidighan shexsiy sün’iy eqil yardemchisi**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+ULTRON-PRO arqa tereptiki mewhum ékranda ép’lerni bashquridu, téléfon sanliq melumatlirini oquydu we yazidu, torni köridu, Linux qorallirini ijra qilidu, téléfon chaqiriqlirini bir terep qilidu we CLI yaki MCP arqiliq kompyutérgha ulinidu. Hissiyatliq basquchlar hemishe sizning testiqingizni teleb qilidu.
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## Omumiy chüshenche
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+‏ULTRON-PRO Android üchün özlükidin bashqurulidighan shexsiy sün’iy eqil yardemchisi. U ép’lerni bashquridu, téléfon sanliq melumatlirini ishlitidu, torni köridu, Linux qorallirini ijra qilidu, chaqiriqlarni bir terep qilidu we kompyutérlargha ulinidu.
 
-## Build and test
+## Qandaq ishleydi
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+Barlik telepler bir tutash wezipe yolidin ötidu: FrontDesk söhbet we awazliq chaqiriqlarni yollaydu, TaskCenter ijralarni nöwetke tizidu, AgentLoop modelni chaqiridu we qoghdilidighan qorallarni ijra qilidu, Outbox netijelerni ishenchilik yetküzidu.
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## Iqtidarlar
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+Iqtidarlargha arqa tereptiki téléfon kontroli, téléfon sanliq melumatlirigha biwasite ziyaret, ichki torkörgüch, Linux qumluqi, leylime kapsul, awazliq we sün’iy eqilliq chaqiriqlar, kichik ép’ler, és we maharetler, waqitliq wezipiler, uchur qanalliri, uqturush xulasiliri, model guruppiliri we chiqirish kiridu.
 
-## Design and identity
+## Qurulma
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+Sanduq core (sap Kotlin matori), app (Android méhmani), companions (CLI, Feishu ulighuchi, Tailscale we özi bashquridighan arqiliq ulighuchi), plugins, eval, tools we docs qisimlirigha bölünidu.
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## Yiraqtin ziyaret we yardemchi qorallar
 
-## License and attribution
+Python CLI we Agent Skill ni ishliting, MCP ni USB, Wi-Fi/LAN, Tailscale yaki özi bashquridighan Go ulighuchi arqiliq ulañ, shundaqla Feishu ulighuchidin paydilinig.
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## Bixeterlik we delillesh
 
-## Built-in knowledge
+Sorash haliti xeterlik basquchlarni jezmesh-türüdu. Özlükidin halet adettiki eskertishlerni atlaydu, emma pul tölesh, chaqiriq, sirttqa ewetish, öchürüsh, épni chiqiriwétish, hissiyatliq sanliq melumat we ijazet özgertish hemishe testiq teleb qilidu. Axirqi jawablar menbe delillinishtin ötidu.
 
-See README.md for the generated list.
+## Telepler
 
-## Supported model providers
+Söhbet, tor we hüjjet wezipiliri üchün Android 10 yaki uningdin yuqiri; téléfon kontroli üchün Android 12 yaki uningdin yuqiri (14 yaki uningdin yuqiri tewsiye qilinidu); Linux qumluqi we torsiz awaz tonush üchün arm64-v8a; model qoral chaqirishni qollishi kerek.
 
-See README.md for the generated list.
+## Qurush we sinash
+
+JDK 17, Android SDK Platform 36 we Build Tools 35.0.0 lazim. core sinaqliri, app sinaqliri, elle sh neshr we tools/check.sh ni ijra qiling. Imzalinighan neshr qoyush basquchliri docs/dev/release.md da.
+
+## Dizaýn we kimlik
+
+Dizaýn qara obsidian we grafit yüzleri bilen élektrikliq kök yoruqluq rengni ishlitidu. Ép kimliki com.ultronpro.app; aldinqi qachilashni ornida yéñilighili bolmaydu.
+
+## Ichki bilim we model teminligüchiler
+
+Töwendiki tizimlikler ./gradlew updateReadme terepidin menbe kodidin hasi qilinidu. Ép ichide ép, tor békette we maharet bilimliri bar hemde köp model teminligüchiler aldin belgilimiliri we özgiche OpenAI mas, Anthropic, Gemini we OpenAI Responses uchurilirini qollaydu.
+
+## Hüjjetler
+
+Ishletküchi qollanmiliri we échishchi hüjjetliri docs/ da bolup, qurulma, iqtidarlar, MCP, CLI we neshr qoyushni öz ichige alidu.
+
+## Ijazet we ataq
+
+Bu tür Apache License 2.0 boyiche ijazetlendürülgen. LICENSE, NOTICE, licenses/THIRD_PARTY_NOTICES.md we qoshumche exletlerning uqturushlirini saqlañ.

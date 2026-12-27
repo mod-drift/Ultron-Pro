@@ -1,4 +1,6 @@
+Alibaba Cloud Bailian Token Plan	https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
 Anthropic	https://api.anthropic.com
+Baidu Qianfan	https://qianfan.baidubce.com/v2
 Cloudflare Workers AI	https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1
 DeepSeek	https://api.deepseek.com
 Gemini	https://generativelanguage.googleapis.com
@@ -11,15 +13,13 @@ Ollama	http://127.0.0.1:11434/v1
 OpenAI	https://api.openai.com/v1
 OpenCode Go	https://opencode.ai/zen/go/v1
 OpenRouter	https://openrouter.ai/api/v1
+Qwen	https://dashscope.aliyuncs.com/compatible-mode/v1
+SiliconFlow	https://api.siliconflow.cn/v1
+StepFun	https://api.stepfun.com/v1
+Tencent Hunyuan	https://tokenhub.tencentmaas.com/v1
+Volcengine Ark	https://ark.cn-beijing.volces.com/api/v3
+Volcengine Ark Agent Plan	https://ark.cn-beijing.volces.com/api/plan/v3
+Volcengine Ark Coding Plan	https://ark.cn-beijing.volces.com/api/coding/v3
+Zhipu	https://open.bigmodel.cn/api/paas/v4
+Zhipu Coding Plan	https://open.bigmodel.cn/api/coding/paas/v4
 xAI	https://api.x.ai/v1
-Genre https://open.bigmodel.cn/api/paas/v4
-Thinkbook Coding Plan https://open.bigmodel.cn/api/coding/paas/v4
-Volcanic Ark https://ark.cn-beijing.volces.com/api/v3
-Volcanic Ark Coding Plan https://ark.cn-beijing.volces.com/api/coding/v3
-Volcanic Ark Agent Plan https://ark.cn-beijing.volces.com/api/plan/v3
-100 degrees of sails, https://qianfan.baidubce.com/v2
-Silicon flow https://api.siliconflow.cn/v1
-https://tokenhub.tencentmaas.com/v1
-https://dashscope.aliyuncs.com/compatible-mode/v1
-Step Star https://api.stepfun.com/v1
-Ariyun Pilgrim Token Plan https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1

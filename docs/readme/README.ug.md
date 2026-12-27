@@ -1,47 +1,61 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**ئاندرويد ئۈچۈن ئۆزلۈكىدىن باشقۇرۇلىدىغان شەخسىي سۈنئىي ئەقىل ياردەمچىسى**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+ULTRON-PRO ئارقا تەرەپتىكى مەۋھۇم ئېكراندا ئەپلەرنى باشقۇرىدۇ، تېلېفون سانلىق مەلۇماتلىرىنى ئوقۇيدۇ ۋە يازىدۇ، تورنى كۆرىدۇ، Linux قوراللىرىنى ئىجرا قىلىدۇ، تېلېفون چاقىرىقلىرىنى بىر تەرەپ قىلىدۇ ۋە CLI ياكى MCP ئارقىلىق كومپيۇتېرغا ئۇلىنىدۇ. ھېسسىياتلىق باسقۇچلار ھەمىشە سىزنىڭ تەستىقىڭىزنى تەلەپ قىلىدۇ.
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## ئومۇمىي چۈشەنچە
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+‏ULTRON-PRO ئاندرويد ئۈچۈن ئۆزلۈكىدىن باشقۇرۇلىدىغان شەخسىي سۈنئىي ئەقىل ياردەمچىسى. ئۇ ئەپلەرنى باشقۇرىدۇ، تېلېفون سانلىق مەلۇماتلىرىنى ئىشلىتىدۇ، تورنى كۆرىدۇ، Linux قوراللىرىنى ئىجرا قىلىدۇ، چاقىرىقلارنى بىر تەرەپ قىلىدۇ ۋە كومپيۇتېرلارغا ئۇلىنىدۇ.
 
-## Build and test
+## قانداق ئىشلەيدۇ
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+بارلىق تەلەپلەر بىر تۇتاش ۋەزىپە يولىدىن ئۆتىدۇ: FrontDesk سۆھبەت ۋە ئاۋازلىق چاقىرىقلارنى يوللايدۇ، TaskCenter ئىجرالارنى نۆۋەتكە تىزىدۇ، AgentLoop مودېلنى چاقىرىدۇ ۋە قوغدىلىدىغان قوراللارنى ئىجرا قىلىدۇ، Outbox نەتىجىلەرنى ئىشەنچلىك يەتكۈزىدۇ.
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## ئىقتىدارلار
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+ئىقتىدارلارغا ئارقا تەرەپتىكى تېلېفون كونترولى، تېلېفون سانلىق مەلۇماتلىرىغا بىۋاسىتە زىيارەت، ئىچكى توركۆرگۈچ، Linux قۇملۇقى، لەيلىمە كاپسۇل، ئاۋازلىق ۋە سۈنئىي ئەقىللىق چاقىرىقلار، كىچىك ئەپلەر، ئېس ۋە ماھارەتلەر، ۋاقىتلىق ۋەزىپىلەر، ئۇچۇر قاناللىرى، ئۇقتۇرۇش خۇلاسىلىرى، مودېل گۇرۇپپىلىرى ۋە چىقىرىش كىرىدۇ.
 
-## Design and identity
+## قۇرۇلما
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+ساندۇق core (ساپ Kotlin ماتورى)، app (ئاندرويد مېھمانى)، companions (CLI، Feishu ئۇلىغۇچى، Tailscale ۋە ئۆزى باشقۇرىدىغان ئارقىلىق ئۇلىغۇچ)، plugins، eval، tools ۋە docs قىسىملىرىغا بۆلۈنىدۇ.
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## يىراقتىن زىيارەت ۋە ياردەمچى قوراللار
 
-## License and attribution
+Python CLI ۋە Agent Skill نى ئىشلىتىڭ، MCP نى USB، Wi-Fi/LAN، Tailscale ياكى ئۆزى باشقۇرىدىغان Go ئۇلىغۇچى ئارقىلىق ئۇلاڭ، شۇنداقلا Feishu ئۇلىغۇچىدىن پايدىلىنىڭ.
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## بىخەتەرلىك ۋە دەلىللەش
 
-## Built-in knowledge
+سوراش ھالىتى خەتەرلىك باسقۇچلارنى جەزملەشتۈرىدۇ. ئۆزلۈكىدىن ھالەت ئادەتتىكى ئەسكەرتىشلەرنى ئاتلايدۇ، ئەمما پۇل تۆلەش، چاقىرىق، سىرتقا ئەۋەتىش، ئۆچۈرۈش، ئەپنى چىقىرىۋېتىش، ھېسسىياتلىق سانلىق مەلۇمات ۋە ئىجازەت ئۆزگەرتىش ھەمىشە تەستىق تەلەپ قىلىدۇ. ئاخىرقى جاۋابلار مەنبە دەلىللىنىشىدىن ئۆتىدۇ.
 
-See README.md for the generated list.
+## تەلەپلەر
 
-## Supported model providers
+سۆھبەت، تور ۋە ھۆججەت ۋەزىپىلىرى ئۈچۈن Android 10 ياكى ئۇنىڭدىن يۇقىرى؛ تېلېفون كونترولى ئۈچۈن Android 12 ياكى ئۇنىڭدىن يۇقىرى (14 ياكى ئۇنىڭدىن يۇقىرى تەۋسىيە قىلىنىدۇ)؛ Linux قۇملۇقى ۋە تورسىز ئاۋاز تونۇش ئۈچۈن arm64-v8a؛ مودېل قورال چاقىرىشنى قوللىشى كېرەك.
 
-See README.md for the generated list.
+## قۇرۇش ۋە سىناش
+
+JDK 17، Android SDK Platform 36 ۋە Build Tools 35.0.0 لازىم. core سىناقلىرى، app سىناقلىرى، ئەللەش نەشرى ۋە tools/check.sh نى ئىجرا قىلىڭ. ئىمزالانغان نەشر قويۇش باسقۇچلىرى docs/dev/release.md دا.
+
+## دىزاين ۋە كىملىك
+
+دىزاين قارا ئوبسىدىيان ۋە گرافىت يۈزلىرى بىلەن ئېلېكترلىق كۆك يورۇقلۇق رەڭنى ئىشلىتىدۇ. ئەپ كىملىكى com.ultronpro.app؛ ئالدىنقى قاچىلاشنى ئورنىدا يېڭىلىغىلى بولمايدۇ.
+
+## ئىچكى بىلىم ۋە مودېل تەمىنلىگۈچىلەر
+
+تۆۋەندىكى تىزىملىكلەر ./gradlew updateReadme تەرىپىدىن مەنبە كودىدىن ھاسىل قىلىنىدۇ. ئەپ ئىچىدە ئەپ، تور بېكەت ۋە ماھارەت بىلىملىرى بار ھەمدە كۆپ مودېل تەمىنلىگۈچى ئالدىن بەلگىلىمىلىرى ۋە ئۆزگىچە OpenAI ماس، Anthropic، Gemini ۋە OpenAI Responses ئۇچلىرىنى قوللايدۇ.
+
+## ھۆججەتلەر
+
+ئىشلەتكۈچى قوللانمىلىرى ۋە ئېچىشچى ھۆججەتلىرى docs/ دا بولۇپ، قۇرۇلما، ئىقتىدارلار، MCP، CLI ۋە نەشر قويۇشنى ئۆز ئىچىگە ئالىدۇ.
+
+## ئىجازەت ۋە ئاتاق
+
+بۇ تۈر Apache License 2.0 بويىچە ئىجازەتلەندۈرۈلگەن. LICENSE، NOTICE، licenses/THIRD_PARTY_NOTICES.md ۋە قوشۇمچە ئەخلەتلەرنىڭ ئۇقتۇرۇشلىرىنى ساقلاڭ.

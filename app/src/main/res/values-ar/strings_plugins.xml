@@ -23,11 +23,19 @@
     <string name="plugins_error_missing_manifest">The package has no manifest.json at its root.</string>
     <string name="plugins_error_invalid">The package is not a valid plugin.</string>
     <plurals name="plugins_skill_count">
+        <item quantity="zero">%1$d skills</item>
         <item quantity="one">%1$d skill</item>
+        <item quantity="two">%1$d skills</item>
+        <item quantity="few">%1$d skills</item>
+        <item quantity="many">%1$d skills</item>
         <item quantity="other">%1$d skills</item>
     </plurals>
     <plurals name="plugins_count">
+        <item quantity="zero">%1$d plugins</item>
         <item quantity="one">%1$d plugin</item>
+        <item quantity="two">%1$d plugins</item>
+        <item quantity="few">%1$d plugins</item>
+        <item quantity="many">%1$d plugins</item>
         <item quantity="other">%1$d plugins</item>
     </plurals>
     <string name="env_vars_title">Environment variables</string>

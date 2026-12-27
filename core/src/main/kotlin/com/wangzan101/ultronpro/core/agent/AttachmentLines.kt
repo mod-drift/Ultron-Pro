@@ -9,7 +9,7 @@ object AttachmentLines {
     private const val PREFIX = "Attachments:"
 
     /** Names can include parentheses ("Report (1).csv"): only the last pair of parentheses in "number + B/KB/MB" is recognized; The path is under /workspace in the sandbox. */
-    private val LINE = Regex("^\u9644\u4ef6:(/workspace/.+)\\((\\d+(?:\\.\\d+)? (?:B|KB|MB))\\)$")
+    private val LINE = Regex("^(?:\u9644\u4ef6|Attachments):(/workspace/.+)\\((\\d+(?:\\.\\d+)? (?:B|KB|MB))\\)$")
 
     /** A broken sentence: [files] is the path of each attachment and the size of the message ("2 KB"), in order of appearance; [words] is outside the attachment line (remove the leading and trailing spaces). */
     data class Parsed(val files: List<Pair<String, String>>, val words: String)

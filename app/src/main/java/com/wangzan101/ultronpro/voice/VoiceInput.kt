@@ -119,7 +119,13 @@ class VoiceInput(
                 val pack = if (system.usable) null else {
                     val tag = speechTag()
                     if (autoPack != null) autoPack.invoke(tag)
-                    else runCatching { OnDeviceAuto.installedPack(models, tag) }.getOrNull()
+                    else try {
+                        OnDeviceAuto.installedPack(models, tag)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
                 SpeechResolver.resolve(SpeechChoice.Auto, system, emptyList(), pack)
             }
@@ -185,25 +191,26 @@ class VoiceInput(
             SttSelection.Off -> return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.Off))
             is SttSelection.Model -> selection.ref
         }
-        val hooks = if (ref == SttSelectionController.SYSTEM_STT_REF) {
-            SttHooks(
-                onNoResponse = settings::noteSystemSilent,
-                onAnswered = settings::noteSystemAnswered,
-                systemCapability = systemCapability(),
-                rememberedService = settings.systemService,
-                compatibility = systemCompatibility(),
-                serviceWithoutMic = { named, onDevice -> SpeechServiceMic.missing(context, named, onDevice) },
-            )
-        } else {
-            SttHooks()
-        }
         return try {
+            val hooks = if (ref == SttSelectionController.SYSTEM_STT_REF) {
+                SttHooks(
+                    onNoResponse = settings::noteSystemSilent,
+                    onAnswered = settings::noteSystemAnswered,
+                    systemCapability = systemCapability(),
+                    rememberedService = settings.systemService,
+                    compatibility = systemCompatibility(),
+                    serviceWithoutMic = { named, onDevice -> SpeechServiceMic.missing(context, named, onDevice) },
+                )
+            } else {
+                SttHooks()
+            }
             // Automatically does not require a backup chain: it chooses between its own recognition and voice packets
             val backups = if (selection == SttSelection.Auto) emptyList() else models.stt.backupsFor(ref)
             models.stt.start(context, ref, tag, hooks, backups)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
+            onDeviceWhy(error)?.let { return FailedSession(SpeechFailure.Unavailable(it)) }
             FailedSession(SpeechFailure.Provider(VoiceModelError.from(error)))
         }
     }

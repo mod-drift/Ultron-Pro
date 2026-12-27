@@ -422,6 +422,124 @@ class VoiceInputUnifiedTest {
         assertTrue(event.why is SpeechFailure.Provider)
     }
 
+    @Test fun `system capability lookup throwing while building migrated hooks returns failed session`() = runBlocking {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        val registry = VoiceAdapterRegistry(sttAdapters = listOf(RecordingAdapter(SttProtocol.AndroidSystem)))
+        val env = voiceTestEnvironment(catalog, registry = registry)
+        env.stt.select(SpeechChoice.System)
+        var calls = 0
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = env,
+            systemCapability = {
+                calls++
+                if (calls == 1) SystemCapability(available = true, onDevice = false)
+                else throw IllegalStateException("hook capability boom")
+            },
+            systemCompatibility = { false },
+            appSpeechTag = { "en-US" },
+        )
+
+        val event = voice.start("en-US").events.single() as SpeechEvent.Failed
+        assertTrue(event.why is SpeechFailure.Provider)
+        assertTrue(calls >= 2)
+    }
+
+    @Test fun `system compatibility lookup throwing while building migrated hooks returns failed session`() = runBlocking {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        val registry = VoiceAdapterRegistry(sttAdapters = listOf(RecordingAdapter(SttProtocol.AndroidSystem)))
+        val env = voiceTestEnvironment(catalog, registry = registry)
+        env.stt.select(SpeechChoice.System)
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = env,
+            systemCapability = { SystemCapability(available = true, onDevice = false) },
+            systemCompatibility = { throw IllegalStateException("compat boom") },
+            appSpeechTag = { "en-US" },
+        )
+
+        val event = voice.start("en-US").events.single() as SpeechEvent.Failed
+        assertTrue(event.why is SpeechFailure.Provider)
+    }
+
+    @Test fun `system hook preparation failure returns failed session without crashing`() = runBlocking {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        val factory: SttSessionFactory = { _, _, _, _ -> throw IllegalStateException("system hook setup boom") }
+        val registry = VoiceAdapterRegistry(sttAdapters = listOf(AndroidSystemSttAdapter(factory)))
+        val env = voiceTestEnvironment(catalog, registry = registry)
+        env.stt.select(SpeechChoice.System)
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = env,
+            systemCapability = { SystemCapability(available = true, onDevice = false) },
+            systemCompatibility = { false },
+            appSpeechTag = { "en-US" },
+        )
+
+        val event = voice.start("en-US").events.single() as SpeechEvent.Failed
+        assertTrue(event.why is SpeechFailure.Provider)
+    }
+
+    @Test fun `cancellation during migrated hook setup is rethrown`() {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        val registry = VoiceAdapterRegistry(sttAdapters = listOf(RecordingAdapter(SttProtocol.AndroidSystem)))
+        val env = voiceTestEnvironment(catalog, registry = registry)
+        env.stt.select(SpeechChoice.System)
+        var calls = 0
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = env,
+            systemCapability = {
+                calls++
+                if (calls == 1) SystemCapability(available = true, onDevice = false)
+                else throw kotlinx.coroutines.CancellationException("cancelled during hook setup")
+            },
+            systemCompatibility = { false },
+            appSpeechTag = { "en-US" },
+        )
+
+        var cancelled = false
+        try {
+            voice.start("en-US")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+        assertTrue(calls >= 2)
+    }
+
+    @Test fun `cancellation during auto pack lookup is rethrown`() {
+        val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        val env = voiceTestEnvironment(catalog)
+        env.stt.select(SpeechChoice.Auto)
+        val voice = VoiceInput(
+            context = context,
+            settings = SpeechSettings(MemoryPrefs()),
+            providers = legacyStore(),
+            voiceModels = env,
+            systemCapability = { SystemCapability(available = false, onDevice = false) },
+            systemCompatibility = { false },
+            autoPack = { throw kotlinx.coroutines.CancellationException("cancelled during auto pack") },
+            appSpeechTag = { "en-US" },
+        )
+
+        var cancelled = false
+        try {
+            voice.start("en-US")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+    }
+
     @Test fun `cancellation during voice environment resolution is rethrown`() {
         val voice = VoiceInput(
             context = context,

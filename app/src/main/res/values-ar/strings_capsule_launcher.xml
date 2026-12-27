@@ -16,7 +16,11 @@
     <string name="capsule_arc_result_untitled">See result · %1$s</string>
     <string name="capsule_arc_kept_page">See background page</string>
     <plurals name="capsule_arc_notices">
+        <item quantity="zero">See reminders · %1$d</item>
         <item quantity="one">See reminders · %1$d</item>
+        <item quantity="two">See reminders · %1$d</item>
+        <item quantity="few">See reminders · %1$d</item>
+        <item quantity="many">See reminders · %1$d</item>
         <item quantity="other">See reminders · %1$d</item>
     </plurals>
     <string name="capsule_arc_saved_send">Send now</string>

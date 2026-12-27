@@ -139,4 +139,82 @@ class VoiceHoldSafetyTest {
         assertEquals(0, started)
         assertEquals(VoiceSheet.Unavailable(SpeechEngineSpec.Why.NoSystemNoModel), vh.sheet)
     }
+
+    @Test fun `abort clears holding cancels session and allows a new start`() = runTest {
+        val first = FakeSession(events = emptyFlow())
+        var starts = 0
+        val source = object : VoiceSource {
+            override fun spec(): SpeechEngineSpec = SpeechEngineSpec.System(onDevice = true)
+            override fun start(language: String?): SpeechSession {
+                starts++
+                return first
+            }
+        }
+        val vh = VoiceHold(source, backgroundScope, clock = { 0L })
+
+        vh.begin()
+        assertTrue(vh.holding)
+        vh.abort()
+        assertFalse(vh.holding)
+        assertTrue(first.cancelled > 0)
+
+        vh.begin()
+        assertTrue(vh.holding)
+        assertEquals(2, starts)
+        vh.abort()
+        assertFalse(vh.holding)
+    }
+
+    @Test fun `restart cancels the previous collector and session`() = runTest {
+        val sessions = listOf(FakeSession(), FakeSession())
+        var index = 0
+        val source = object : VoiceSource {
+            override fun spec(): SpeechEngineSpec = SpeechEngineSpec.System(onDevice = true)
+            override fun start(language: String?): SpeechSession = sessions[index++]
+        }
+        val vh = VoiceHold(source, backgroundScope, clock = { 0L })
+
+        vh.begin()
+        runCurrent()
+        assertTrue(vh.holding)
+        vh.end()
+        assertFalse(vh.holding)
+        vh.hold.reset()
+        vh.begin()
+        runCurrent()
+        assertTrue(vh.holding)
+        assertTrue(sessions[0].cancelled > 0)
+        vh.abort()
+        assertFalse(vh.holding)
+    }
+
+    @Test fun `cancellation during startup clears the previous collector and session`() = runTest {
+        val first = FakeSession(events = emptyFlow())
+        var calls = 0
+        val source = object : VoiceSource {
+            override fun spec(): SpeechEngineSpec = SpeechEngineSpec.System(onDevice = true)
+            override fun start(language: String?): SpeechSession {
+                calls++
+                if (calls == 2) throw kotlinx.coroutines.CancellationException("cancelled during start")
+                return first
+            }
+        }
+        val vh = VoiceHold(source, backgroundScope, clock = { 0L })
+
+        vh.begin()
+        runCurrent()
+        assertTrue(vh.holding)
+        vh.end()
+        assertFalse(vh.holding)
+
+        var cancelled = false
+        try {
+            vh.begin()
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
+        assertFalse(vh.holding)
+        assertTrue(first.cancelled > 0)
+    }
 }

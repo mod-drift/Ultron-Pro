@@ -34,6 +34,6 @@
   "storageError": "Could not close temporary folder: %s",
   "confirmHint": "Please enter the management key again to confirm the unpairing.",
   "oauthOfflineTitle": "The phone cannot be connected now",
-  "oauthOfflineBody": "On the phone. ULTRON-PRO It's... Settings › Jean. AI Use ULTRON-PRO › Other links › Self-build the tunnel. Open "Access to Remote Access" and go back. AI Reconnect in.",
+  "oauthOfflineBody": "在手機的 ULTRON-PRO 中開啟「設定 › 從其他 AI 使用 ULTRON-PRO › 其他連線方式 › 自建閘道」，開啟「允許遠端存取」，然後返回 AI 重新連線。",
   "oauthUpdateBody": "The ULTRON-PRO version on the mobile phone is too old and cannot authorize the web version of AI. After updating ULTRON-PRO, go back to AI and reconnect. "
 }

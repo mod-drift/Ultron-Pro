@@ -14,12 +14,16 @@
     <string name="metrics_last_10">Last 10</string>
     <plurals name="metrics_runs">
         <item quantity="one">%1$d</item>
+        <item quantity="few">%1$d</item>
+        <item quantity="many">%1$d</item>
         <item quantity="other">%1$d</item>
     </plurals>
     <string name="duration_h_m">%1$d h %2$d min</string>
     <string name="metrics_total">%1$s total</string>
     <plurals name="metrics_round_trips">
         <item quantity="one">%1$d model round trip</item>
+        <item quantity="few">%1$d model round trips</item>
+        <item quantity="many">%1$d model round trips</item>
         <item quantity="other">%1$d model round trips</item>
     </plurals>
     <string name="metrics_first_feedback_at">first feedback %1$s</string>
@@ -32,6 +36,8 @@
     <string name="metrics_all_http_calls">All HTTP requests</string>
     <plurals name="metrics_all_calls_value">
         <item quantity="one">%1$d (incl. side calls and retries)</item>
+        <item quantity="few">%1$d (incl. side calls and retries)</item>
+        <item quantity="many">%1$d (incl. side calls and retries)</item>
         <item quantity="other">%1$d (incl. side calls and retries)</item>
     </plurals>
     <string name="metrics_steps">Steps</string>
@@ -40,6 +46,8 @@
     <string name="metrics_counted">Counted</string>
     <plurals name="metrics_n_runs">
         <item quantity="one">%1$d run</item>
+        <item quantity="few">%1$d runs</item>
+        <item quantity="many">%1$d runs</item>
         <item quantity="other">%1$d runs</item>
     </plurals>
     <string name="metrics_success_rate">Success rate</string>
@@ -51,6 +59,8 @@
     <string name="metrics_avg_tokens">Avg. tokens</string>
     <plurals name="metrics_copied">
         <item quantity="one">Copied the summary of %1$d run</item>
+        <item quantity="few">Copied the summaries of %1$d runs</item>
+        <item quantity="many">Copied the summaries of %1$d runs</item>
         <item quantity="other">Copied the summaries of %1$d runs</item>
     </plurals>
     <string name="metrics_export_failed">Couldn’t export; the data may be too large. Try a smaller range.</string>
@@ -60,11 +70,15 @@
     <string name="metrics_export">Export</string>
     <plurals name="metrics_summary_of">
         <item quantity="one">Summary of these %1$d run</item>
+        <item quantity="few">Summary of these %1$d runs</item>
+        <item quantity="many">Summary of these %1$d runs</item>
         <item quantity="other">Summary of these %1$d runs</item>
     </plurals>
     <string name="metrics_summary_sub">One entry per run, for your own analysis</string>
     <plurals name="chat_steps_n">
         <item quantity="one">%1$d step</item>
+        <item quantity="few">%1$d steps</item>
+        <item quantity="many">%1$d steps</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
 </resources>

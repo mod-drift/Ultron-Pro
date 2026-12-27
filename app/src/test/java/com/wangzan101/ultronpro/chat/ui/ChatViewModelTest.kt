@@ -506,7 +506,7 @@ class ChatViewModelTest {
         assertEquals("", vm.ui.value.input)
         // I'm back: I'm on the next line
         assertTrue(vm.send("Order me an alarm clock", ok))
-        assertTrue("start: ordered me an alarm clock" in calls)
+        assertTrue("start:Order me an alarm clock" in calls)
     }
 
     @Test fun failedSendKeepsDraftAndSuccessfulSendOnlyClearsItsConversation() = runTest {
@@ -968,7 +968,7 @@ class ChatViewModelTest {
         // Not a call is not a way out
         assertTrue(vm.send("Check the weather", Prerequisites.check(ready.copy(notificationsAllowed = false), hasMainModel = true)))
         assertNull(vm.ui.value.blocked)
-        assertEquals(listOf("start: check the weather"), calls)
+        assertEquals(listOf("start:Check the weather"), calls)
     }
 
     @Test fun showsStepsFromState() = runTest {
@@ -986,7 +986,7 @@ class ChatViewModelTest {
         assertTrue(vm.ui.value.exchanges.single().steps.isEmpty())
         did(1, "act", "phone_launch_app", "com.chat", "place_changed")
         steps = vm.ui.value.exchanges.single().steps
-        assertEquals(StepRow(1, "Open App. Chat", "", StepState.Run), steps.single())
+        assertEquals(StepRow(1, "Open app · Chat", "", StepState.Run), steps.single())
 
         // Read: No "see screen" appears; read the same line connected; no information on where to read is not available
         emit(TaskState.Running(2, "I'll open the settings first"))
@@ -995,7 +995,7 @@ class ChatViewModelTest {
         did(2, "observe", "phone_diagnose", "com.chat", title = "Session List")
         did(2, "observe", "phone_observe", null)
         steps = vm.ui.value.exchanges.single().steps
-        assertEquals(listOf("Open App. Chat", "Reads the list of chat sessions"), steps.map { it.text })
+        assertEquals(listOf("Open app · Chat", "Viewed Session List in Chat"), steps.map { it.text })
         assertEquals(listOf(StepState.Ok, StepState.Run), steps.map { it.state })
 
         emit(TaskState.WaitingTakeover("captcha", "Slider validation code"))
@@ -1020,8 +1020,8 @@ class ChatViewModelTest {
         runCurrent()
         emit(TaskState.Succeeded("Found it"))
         val steps = vm.ui.value.exchanges.single().steps
-        assertEquals(StepRow(1, "Called Team notes MCP", "", StepState.Ok), steps[0])
-        assertEquals(StepRow(2, "Called Team notes MCP", tr(R.string.step_failed), StepState.Ok), steps[1])
+        assertEquals(StepRow(1, "Called Team notes via MCP", "", StepState.Ok), steps[0])
+        assertEquals(StepRow(2, "Called Team notes via MCP", tr(R.string.step_failed), StepState.Ok), steps[1])
         // The wrong code is not visible
         assertFalse(steps.joinToString().contains("some_error") || steps.joinToString().contains("mcp_demo"))
     }
@@ -1048,14 +1048,14 @@ class ChatViewModelTest {
         emit(TaskState.Succeeded("Power 86%, charging. Source: Setup Zip Battery"))
         val ex = vm.ui.value.exchanges.single()
         assertEquals(ExchangeStatus.Done("Power 86%, charging. Source: Setup Zip Battery", null), ex.status)
-        assertEquals(listOf(StepRow(1, "I watched the chat", "", StepState.Ok)), ex.steps)
+        assertEquals(listOf(StepRow(1, "Viewed Chat", "", StepState.Ok)), ex.steps)
         assertEquals(ComposerMode.Idle, vm.ui.value.composer)
 
         assertEquals("No basis paragraph" to null, splitEvidence("No basis paragraph"))
         // The old record (dialogue paper) is written: a single line starts with "Base: " and is broken down as usual
-        assertEquals("The brightness has been moved to 50%. \n has been turned off." to "Sets the Zip Shows the Brightness Slide of the page with 50% and the Autolight Switch is the switch",
-            splitEvidence("The brightness has been moved to 50%. \n automatic brightness has been closed. \n is based on: Set the Zip Shows the Lightness Block of the page displaying 50%, with the automatic brightness switch being the switch"))
-        assertEquals("Conclusions." to "From Search Results Number 1", splitEvidence("Conclusion. Evidence: From Search Results Number 1"))
+        assertEquals("The brightness was set to 50%.\nAuto-brightness was turned off." to "Settings › Display brightness slider at 50%, auto-brightness off",
+            splitEvidence("The brightness was set to 50%.\nAuto-brightness was turned off.\nbased on: Settings › Display brightness slider at 50%, auto-brightness off"))
+        assertEquals("Conclusion." to "From the first search result", splitEvidence("Conclusion. Evidence: From the first search result"))
     }
 
 
@@ -1066,7 +1066,7 @@ class ChatViewModelTest {
         emit(TaskState.Succeeded("Balance 10", verified = false, note = "The result page is protected by the system screen"))
         val ex = vm.ui.value.exchanges.single()
         assertEquals(ExchangeStatus.Done("Balance 10", null, verified = false, note = "The result page is protected by the system screen"), ex.status)
-        assertEquals("Done, but not verified: result page protected by system screen", (ex.status as ExchangeStatus.Done).unverifiedLine)
+        assertEquals("Done, but couldn’t verify: The result page is protected by the system screen", (ex.status as ExchangeStatus.Done).unverifiedLine)
         assertEquals(PipMode.Done, vm.ui.value.pip.mode)
 
         vm.send("Check again", ok)
@@ -1086,7 +1086,7 @@ class ChatViewModelTest {
         screen.value = true
         runCurrent()
         var ex = vm.ui.value.exchanges.single()
-        assertEquals(StepRow(1, "Open App", "", StepState.Run, "Open 12306"), ex.steps.single())
+        assertEquals(StepRow(1, "Open app · cn.railway", "", StepState.Run, "Open 12306"), ex.steps.single())
 
         // Models request neutral states on the way and do not create new steps.
         emit(TaskState.Running(2, ""))
@@ -1116,7 +1116,7 @@ class ChatViewModelTest {
         did(2, "act", "phone_wait", null)
         val ex = vm.ui.value.exchanges.single()
         assertEquals("Chat", vm.livePlace(ex))
-        assertEquals("Operating Chat" to ChatCopy.Tone.Accent, ChatCopy.subtitle(ex, vm.livePlace(ex)))
+        assertEquals("Working in Chat" to ChatCopy.Tone.Accent, ChatCopy.subtitle(ex, vm.livePlace(ex)))
     }
 
 
@@ -1146,16 +1146,16 @@ class ChatViewModelTest {
         val done = vm.ui.value.exchanges.single().status as ExchangeStatus.Done
         assertEquals("Coffee beans. 79", done.answer)
         assertNull(done.evidence)
-        assertEquals("There's no confirmation of these: 79", done.unverifiedLine)
+        assertEquals("Couldn’t confirm: 79", done.unverifiedLine)
     }
 
 
     @Test fun answerPartsPrefersAStructuredEvidence() {
-        assertEquals("86%" to "Settings, tatteries, batteries", answerParts("86%\n based on: set the t-bar"))
+        assertEquals("86%" to "set the t-bar", answerParts("86%\n based on: set the t-bar"))
         assertEquals("86%" to "Battery Page", answerParts("86% ", evidence = " Battery Page "))
         assertEquals("86%\n based on: set the t-bar" to "Battery Page", answerParts("86%\n based on: set the t-bar", evidence = "Battery Page"))
         // If you give it to the empty, you can take it from the answer
-        assertEquals("86%" to "Settings, tatteries, batteries", answerParts("86%\n based on: set the t-bar", evidence = " "))
+        assertEquals("86%" to "set the t-bar", answerParts("86%\n based on: set the t-bar", evidence = " "))
         assertEquals("There's no basis" to null, answerParts("There's no basis"))
     }
 
@@ -1366,7 +1366,7 @@ class ChatViewModelTest {
         assertTrue(vm.send("This is a map", ok))
         runCurrent()
         assertEquals(listOf(listOf("content://ultronpro.shared/shared.jpg")), imported)
-        assertEquals(listOf("start: describes the attachment to this figure \n: /workspace/inbox/photo.jpg (3 B)"), calls)
+        assertEquals(listOf("start:This is a map\nAttachments:/workspace/inbox/photo.jpg(3 B)"), calls)
         assertNull(drafts.read())
         assertFalse(drafts.attachmentFile("shared.jpg")!!.exists())
     }
@@ -1405,7 +1405,7 @@ class ChatViewModelTest {
 
         assertTrue(restored.send("", ok))
         runCurrent()
-        assertEquals(listOf("start: Annex: /workspace/inbox/ Weekly newspaper.pdf (3 B)"), calls)
+        assertEquals(listOf("start:Attachments:/workspace/inbox/Weekly.pdf(3 B)"), calls)
         assertNull(drafts.read())
         assertFalse(file.exists())
     }
@@ -1670,7 +1670,7 @@ class ChatViewModelTest {
         assertTrue(vm.send("Let's watch it together", ok))
         runCurrent()
         assertEquals(listOf(listOf("content://ultronpro.shared/a.jpg", "content://ultronpro.shared/c.png")), imported)
-        assertEquals(listOf("start: read \n Annex: /workspace/inbox/a.jpg (2 B) \n Annex: /workspace/inbox/c.png (1 B)"), calls)
+        assertEquals(listOf("start:Let's watch it together\nAttachments:/workspace/inbox/a.jpg(2 B)\nAttachments:/workspace/inbox/c.png(1 B)"), calls)
         assertNull(drafts.read())
         assertFalse(drafts.attachmentFile("a.jpg")!!.exists())
         assertFalse(drafts.attachmentFile("c.png")!!.exists())
@@ -1731,7 +1731,7 @@ class ChatViewModelTest {
         val vm = ChatViewModel(backgroundScope, state, stage, actions, ConversationStore(tmp.newFolder()),
             shownTask = shown, activeConversations = active).also { runCurrent() }
         assertTrue(vm.send("Room reservations", ok))
-        assertEquals(listOf("start: reservation room"), calls)
+        assertEquals(listOf("start:Room reservations"), calls)
         val mine = vm.ui.value.conversationId!!
         // The mission starts first, and it shows in service: without this conversation
         active.value = listOf("remote")
@@ -1774,9 +1774,9 @@ class ChatViewModelTest {
     @Test fun historyLoadsWhenOpeningConversation() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val id = store.newConversation()
-        store.append(id, Turn("Check the weather", "SkyK0KT by Weather App", "succeeded"))
+        store.append(id, Turn("Check the weather", "Clear\nbased on: Weather App", "succeeded"))
         store.append(id, Turn("Tickets", "The authentication code is not working", "failed"))
-        store.append(id, Turn("Balance check", "Balance 10 dollar \n based on: Wallet Page", "unverified", note = "Block screens"))
+        store.append(id, Turn("Balance check", "Balance 10\nbased on: Wallet Page", "unverified", note = "Block screens"))
         val vm = vm(store)
         vm.openConversation(id)
         val ex = vm.ui.value.exchanges
@@ -1786,7 +1786,7 @@ class ChatViewModelTest {
         assertEquals(ExchangeStatus.Failed("The authentication code is not working"), ex[1].status)
 
         vm.send("Check again", ok)
-        assertEquals("start:, check again", calls.last())
+        assertEquals("start:Check again", calls.last())
         assertEquals(id, vm.ui.value.conversationId)
     }
 
@@ -1798,7 +1798,7 @@ class ChatViewModelTest {
         val waiting = TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.send, "Zhang San", "See you tomorrow", null, "com.chat"))
         emit(waiting)
         val ex = vm.ui.value.exchanges.last()
-        assertEquals(ExchangeStatus.NeedsConfirmation("You agree: Send", "On \n: Three \n content: see you tomorrow", ConfirmationNotifier.requestKey(waiting)), ex.status)
+        assertEquals(ExchangeStatus.NeedsConfirmation("Needs your OK: Send", "In Chat\nTo: Zhang San\nContent: See you tomorrow", ConfirmationNotifier.requestKey(waiting)), ex.status)
         assertEquals(StepState.Wait, ex.steps.last().state)
         assertEquals(PipMode.NeedsYou, vm.ui.value.pip.mode)
         assertEquals(ComposerMode.Busy, vm.ui.value.composer)
@@ -1935,11 +1935,11 @@ class ChatViewModelTest {
         val imported = mutableListOf<Pair<String, List<String>>>()
         val workspace = tmp.newFolder()
         val inbox = File(workspace, "inbox").apply { mkdir() }
-        val existing = File(inbox, "Statement. csv").apply { writeText("Original Document") }
+        val existing = File(inbox, "Report.csv").apply { writeText("Original Document") }
         val otherInbox = tmp.newFolder("other", "inbox")
         val otherFile = File(otherInbox, "Report (2).csv").apply { writeText("Another session") }
         val data = mapOf(
-            "content://x/1" to ("Statement. csv" to "new".toByteArray()),
+            "content://x/1" to ("Report.csv" to "new".toByteArray()),
             "content://x/2" to ("big.iso" to ByteArray(9)),
             "content://x/3" to ("extra.txt" to ByteArray(1)),
         )
@@ -2001,7 +2001,7 @@ class ChatViewModelTest {
         runCurrent()
         assertEquals(id to listOf("content://x/1"), imported.last())
         val sent = File(inbox, "Report (2).csv")
-        assertEquals(listOf("start: summarizes \n attachments: /workspace/inbox/${sent.name} (3 B)"), calls)
+        assertEquals(listOf("start:Let's get this together\nAttachments:/workspace/inbox/${sent.name}(3 B)"), calls)
         assertEquals(setOf(existing.name, sent.name), inbox.list()!!.toSet())
         assertEquals("new", sent.readText())
         assertEquals("Original Document", existing.readText())
@@ -2047,7 +2047,7 @@ class ChatViewModelTest {
         assertTrue(vm.send("Let's get this together", ok))
         runCurrent()
         assertEquals(listOf(uris), imports)
-        assertEquals(listOf("start:Let's get this together.\nAnnex:/workspace/inbox/a.txt(1 B)\nAnnex:$existing(2 B)\nAnnex:/workspace/inbox/b.txt(1 B)"),
+        assertEquals(listOf("start:Let's get this together\nAttachments:/workspace/inbox/a.txt(1 B)\nAttachments:$existing(2 B)\nAttachments:/workspace/inbox/b.txt(1 B)"),
             calls.filter { it.startsWith("start:") })
     }
 
@@ -2064,13 +2064,13 @@ class ChatViewModelTest {
             sandboxReady = MutableStateFlow(true),
             importAttachments = { _, uris ->
                 val r = Attachments.importBatch(
-                    workspace, JVM_GATE, uris.asSequence().map { "Statement. csv" to { "new".toByteArray().inputStream() } },
+                    workspace, JVM_GATE, uris.asSequence().map { "Report.csv" to { "new".toByteArray().inputStream() } },
                     freeBytes = { Attachments.MIN_FREE }, workspaceBytes = { 0 }, limits = AttachmentLimits(),
                 )
                 release.await()
                 r
             },
-            describeAttachments = { uris -> uris.map { PendingAttachment(it, "Statement. csv", 3L) } },
+            describeAttachments = { uris -> uris.map { PendingAttachment(it, "Report.csv", 3L) } },
             shownTask = shown, activeConversations = active,
         ).also { runCurrent() }
         vm.openConversation(id)
@@ -2081,7 +2081,7 @@ class ChatViewModelTest {
         // Switch to another conversation during reproduction: no copy deleted; drafts and attachments selected both when returned
         assertTrue(vm.send(vm.ui.value.input, ok))
         runCurrent()
-        assertEquals(listOf("Statement. csv"), inbox.list()!!.toList())
+        assertEquals(listOf("Report.csv"), inbox.list()!!.toList())
         vm.openConversation(other)
         release.complete(Unit)
         runCurrent()
@@ -2108,8 +2108,8 @@ class ChatViewModelTest {
         emit(TaskState.Succeeded("Okay"))
         assertTrue(vm.send(vm.ui.value.input, ok))
         runCurrent()
-        assertEquals(listOf("start: Summary \n Annex: /workspace/inbox/ Statement.csv(3 B)"), calls.filter { it.startsWith("start:") })
-        assertEquals(listOf("Statement. csv"), inbox.list()!!.toList())
+        assertEquals(listOf("start:Summary\nAttachments:/workspace/inbox/Report.csv(3 B)"), calls.filter { it.startsWith("start:") })
+        assertEquals(listOf("Report.csv"), inbox.list()!!.toList())
     }
 
     @Test fun attachmentsAloneCanBeSent() = runTest {
@@ -2121,7 +2121,7 @@ class ChatViewModelTest {
         assertTrue(vm.toggleAttachment(PendingAttachment("content://m/1", "a.jpg", 1L)))
         assertTrue(vm.send("", ok))
         runCurrent()
-        assertEquals(listOf("start: Annex: /workspace/inbox/a.jpg (3.0 MB)"), calls)
+        assertEquals(listOf("start:Attachments:/workspace/inbox/a.jpg(3.0 MB)"), calls)
     }
 
     @Test fun failedImportWithTextKeepsDraftAndCanBeRetried() = runTest {
@@ -2145,7 +2145,7 @@ class ChatViewModelTest {
         fails = false
         assertTrue(vm.send(vm.ui.value.input, ok))
         runCurrent()
-        assertEquals(listOf("start: analyzes the \n attachment to this document: /workspace/inbox/a.pdf (1 B)"), calls)
+        assertEquals(listOf("start:Analyse this file\nAttachments:/workspace/inbox/a.pdf(1 B)"), calls)
         assertTrue(vm.ui.value.attachments.isEmpty())
     }
 
@@ -2433,7 +2433,7 @@ class ChatViewModelTest {
         vm.newConversation()
         assertEquals(ComposerMode.Idle, vm.ui.value.composer)
         assertTrue(vm.send("New Alarm Bell", ok))
-        assertEquals("start: New Alarm", calls.last())
+        assertEquals("start:New Alarm Bell", calls.last())
     }
 
     /** Change the conversation and rebuild the whole ChatUi: The device supports attachment capabilities, which do not change with the conversation. The plus sign cannot be lost after switching the conversation once. */
@@ -2488,10 +2488,10 @@ class ChatViewModelTest {
         notesFlow.value = mapOf("r1" to com.wangzan101.ultronpro.memory.RunNotes("c1", "r1", listOf(remembered)))
         runCurrent()
         val note = vm.ui.value.exchanges.single().memoryNotes.single()
-        assertEquals("Remember: the user order no cilantro", vm.noteText(note))
+        assertEquals("Remembered: The user order no cilantro", vm.noteText(note))
         // The article is deleted and reads "a deleted memory."
         items.value = items.value.filter { it.id != "a" }
-        assertEquals("Remember: a memory that has been deleted", vm.noteText(note))
+        assertEquals("Remembered: A deleted memory", vm.noteText(note))
         // Read back from the round that was saved when reopening the conversation (species and numbers only)
         val store = ConversationStore(tmp.newFolder())
         store.append("c2", Turn("Takeout", "ok", "succeeded", runId = "r2", memoryNotes = listOf(remembered), usedMemory = listOf("a")))
@@ -2635,7 +2635,7 @@ class ChatViewModelTest {
             shownTask = shown, activeConversations = active,
         ).also { runCurrent() }
         assertTrue(vm.send("Set Version Number", ok))
-        assertEquals("start: version number", calls.last())
+        assertEquals("start:Set Version Number", calls.last())
         val first = vm.ui.value.conversationId
         active.value = listOf(first!!)
         runCurrent()
@@ -2643,7 +2643,7 @@ class ChatViewModelTest {
         vm.newConversation()
         assertTrue(vm.ui.value.conversationId != first)
         assertTrue(vm.send("New Alarm Bell", ok))
-        assertEquals("start: New Alarm", calls.last())
+        assertEquals("start:New Alarm Bell", calls.last())
     }
 
     // If you get a run-off conversation, you'll let the service show it
@@ -2874,7 +2874,7 @@ class ChatViewModelTest {
         // I got this before the model went any further
         steerFlow.value = listOf(SteerNote("s1", "Change it to the day after tomorrow", SteerState.Joined))
         runCurrent()
-        assertEquals("Add to current task", steerLabel(vm.ui.value.exchanges.single().steers.single().state))
+        assertEquals("Added to the current task", steerLabel(vm.ui.value.exchanges.single().steers.single().state))
 
         // And then, you're gonna finish the job: this is not in the hands of the mission, and as a next thing,
         steerFlow.value = listOf(SteerNote("s1", "Change it to the day after tomorrow", SteerState.Joined), SteerNote("s2", "And order lunch", SteerState.Pending))
@@ -2882,7 +2882,7 @@ class ChatViewModelTest {
         emit(TaskState.Succeeded("It's set"))
         ex = vm.ui.value.exchanges.single()
         assertEquals(listOf(SteerState.Joined, SteerState.Next), ex.steers.map { it.state })
-        assertEquals("The current mission is over. We're on the next line", steerLabel(ex.steers.last().state))
+        assertEquals("The current task has ended; queued as the next one", steerLabel(ex.steers.last().state))
         assertEquals(1, vm.ui.value.exchanges.size)
     }
 
@@ -2914,7 +2914,7 @@ class ChatViewModelTest {
         runCurrent()
         val note = vm.ui.value.exchanges.single().steers.single()
         assertEquals(SteerState.Received, note.state)
-        assertEquals("Copy that. Next step is to adjust the current mission", steerLabel(note.state))
+        assertEquals("Got it — the next step will adjust the current task", steerLabel(note.state))
         emit(TaskState.Succeeded("It's set"))
         assertEquals(SteerState.Next, vm.ui.value.exchanges.single().steers.single().state)
     }
@@ -2949,8 +2949,8 @@ class ChatViewModelTest {
         emit(TaskState.Running(1, "", "phone_tap"))
         did(1, "act", "phone_tap", "com.chat", "ref_expired", failed = true)
         val row = vm.ui.value.exchanges.single().steps.single()
-        assertEquals("Click . Chat", row.title)
-        assertEquals("It didn't work", row.subtitle)
+        assertEquals("Tap · Chat", row.title)
+        assertEquals("Failed", row.subtitle)
         assertFalse(row.toString().contains("ref_expired"))
     }
 
@@ -2964,14 +2964,14 @@ class ChatViewModelTest {
         did(3, "observe", "memory_edit", null, "edit_not_requested", failed = true)
         did(4, "observe", "memory_edit", null, "not_found", failed = true)
         val rows = vm.ui.value.exchanges.single().steps
-        assertEquals(listOf("Writing Memory", "Writing Memory", "Modify Memory", "Modify Memory"), rows.map { it.title })
-        assertEquals(listOf("You didn't say it yourself. It wasn't written", "Sensitive information, not written", "You didn't change or delete. You didn't change", "It didn't work"), rows.map { it.subtitle })
+        assertEquals(listOf("Write to memory", "Write to memory", "Edit memory", "Edit memory"), rows.map { it.title })
+        assertEquals(listOf("Not written: not your own words", "Not written: sensitive information", "Not changed: you did not ask for it", "Failed"), rows.map { it.subtitle })
         assertFalse(rows.toString().contains("content_not_from_user") || rows.toString().contains("memory_save"))
         // One step in the way, one step in the way, one step in the way
-        assertEquals("You didn't say it yourself. It wasn't written", ChatCopy.effectLabel("quote_not_from_user"))
-        assertEquals("It didn't work", ChatCopy.effectLabel("memory_full"))
+        assertEquals("Not written: not your own words", ChatCopy.effectLabel("quote_not_from_user"))
+        assertEquals("Failed", ChatCopy.effectLabel("memory_full"))
         // "Let ULTRON-PRO put it together." But it didn't
-        assertEquals("It's not written", ChatCopy.effectLabel("inference_not_requested"))
+        assertEquals("Not written: this message did not ask ULTRON-PRO to remember", ChatCopy.effectLabel("inference_not_requested"))
     }
 
     // Interruptions that have not been handed over to the task when stopping are also invalidated and marked as canceled.
@@ -2984,7 +2984,7 @@ class ChatViewModelTest {
         vm.cancel()
         assertEquals("cancel@${vm.ui.value.conversationId}", calls.last())
         assertEquals(SteerState.Cancelled, vm.ui.value.exchanges.single().steers.single().state)
-        assertEquals("Canceled", steerLabel(SteerState.Cancelled))
+        assertEquals("Cancelled", steerLabel(SteerState.Cancelled))
         emit(TaskState.Cancelled)
         assertEquals(SteerState.Cancelled, vm.ui.value.exchanges.single().steers.single().state)
     }
@@ -2998,7 +2998,7 @@ class ChatViewModelTest {
         assertTrue(calls.isEmpty())
 
         assertTrue(vm.send("You want an umbrella?", ok))
-        val goal = "> [Quoting your earlier reply]\n> There's a rain tomorrow.\n\nYou want an umbrella?"
+        val goal = "> [Quoting your earlier reply]\n> There's a rain tomorrow\n\nYou want an umbrella?"
         assertEquals(listOf("start:$goal"), calls)
         assertEquals(goal, vm.ui.value.exchanges.single().goal)
         assertNull(vm.ui.value.quote)
@@ -3008,7 +3008,7 @@ class ChatViewModelTest {
         vm.quote(QuoteMessage.From.UltronPro, "x")
         vm.clearQuote()
         vm.send("Faster", ok)
-        assertEquals("start:, faster", calls.last())
+        assertEquals("start:Faster", calls.last())
     }
 
     // Every word is written back: you type it in the original form, or the controlled input box deletes the space that you just hit (screw the message to the end blank)
@@ -3085,7 +3085,7 @@ class ChatViewModelTest {
                 QuoteMessage.From.UltronPro,
                 listOf(QuoteMessage.AnnotatedQuote("I suggest you bring an umbrella", "Is it really clear this afternoon?")),
             ),
-            "Do you want to bring an umbrella?"
+            "You want an umbrella?"
         )
         assertEquals(listOf("start:$goal"), calls)
         assertNull(vm.ui.value.quote)
@@ -3126,7 +3126,7 @@ class ChatViewModelTest {
         vm.openConversation(id)
         val ex = vm.ui.value.exchanges.single()
         assertEquals(listOf("It's bigger"), ex.steers.map { it.text })
-        assertEquals("Add to current task", steerLabel(ex.steers.single().state))
+        assertEquals("Added to the current task", steerLabel(ex.steers.single().state))
     }
 
     // The reply to the interruptive bullet was saved with the round and was reopened with the insert; the uninterrupted sentence was not
@@ -3365,7 +3365,7 @@ class ChatViewModelTest {
         state.value = shown.value!!.second
         runCurrent()
         did(1, "act", "phone_launch_app", "com.chat")
-        assertEquals(listOf("Open App. Chat"), vm.ui.value.exchanges.last().steps.map { it.text })
+        assertEquals(listOf("Open app · Chat"), vm.ui.value.exchanges.last().steps.map { it.text })
         // Go back to the front desk and do it again: no more
         vm.refresh()
         assertEquals(2, vm.ui.value.exchanges.size)
@@ -3419,7 +3419,7 @@ class ChatViewModelTest {
         emit(TaskState.Running(2, "Open Chat", tool = "phone_launch_app", progress = com.wangzan101.ultronpro.core.agent.RunProgress.WaitingForApp("Chat")))
         val ex = vm.ui.value.exchanges.single()
         assertEquals(ExchangeStatus.Working, ex.status)
-        assertEquals("Wait till another job is finished", ex.line)
+        assertEquals("Waiting for another task to finish with Chat", ex.line)
         assertEquals(ComposerMode.Busy, vm.ui.value.composer)
     }
 
@@ -3564,7 +3564,7 @@ class ChatViewModelTest {
         assertEquals(target, vm.ui.value.conversationId)
         assertEquals(listOf("One", "Two"), vm.ui.value.exchanges.map { it.goal })
         assertEquals(listOf("One", "Two", "III"), store.turns(source).map { it.userText })
-        assertEquals("· Branch", store.title(target!!))
+        assertEquals("Original dialogue • Branches", store.title(target!!))
         assertEquals(BranchOrigin(source, 1, afterTurn = true, at = 123L), store.branchOrigin(target))
         assertEquals(listOf(source to target), workspace.calls)
     }
@@ -3646,7 +3646,7 @@ class ChatViewModelTest {
         vm.openConversation(source)
         val target = vm.branchFrom(0)
         assertNotNull(target)
-        assertEquals("Help me organize the invoices", store.title(target!!))
+        assertEquals("Help me with the invoices • Branches", store.title(target!!))
     }
 
     /** The task is running, the input box is busy, the round is out of bounds, the round is not over yet, and there is no dialogue: no branch will be made. */
@@ -3725,7 +3725,7 @@ class ChatViewModelTest {
         assertEquals("Two", result.prefill)
         assertFalse(result.needsReattach)
         assertEquals(listOf("One"), store.turns(branch).map { it.userText })
-        assertEquals("· Branch", store.title(branch))
+        assertEquals("Original dialogue • Branches", store.title(branch))
         assertEquals(BranchOrigin(source, 1, afterTurn = false, at = 7L), store.branchOrigin(branch))
         assertEquals(branch, vm.ui.value.conversationId)
         assertEquals(listOf("One"), vm.ui.value.exchanges.map { it.goal })
@@ -3736,7 +3736,7 @@ class ChatViewModelTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
         val paths = listOf("/workspace/inbox/a.pdf", "/workspace/inbox/b.jpg", "/workspace/inbox/c.jpg")
-        store.append(source, Turn(paths.joinToString("\n") { "Annex: $it (2 B)" }, "Okay", "succeeded"))
+        store.append(source, Turn(paths.joinToString("\n") { "Attachments:$it(2 B)" }, "Okay", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
@@ -3757,7 +3757,7 @@ class ChatViewModelTest {
         assertTrue(vm.send("The issue with the modifications", ok))
         runCurrent()
         assertEquals(0, imports)
-        assertEquals("start: modified \n Annex: ${paths[0]} (2 B) \n Annex: ${paths[2]} (2 B)", calls.last { it.startsWith("start:") })
+        assertEquals("start:The issue with the modifications\nAttachments:${paths[0]}(2 B)\nAttachments:${paths[2]}(2 B)", calls.last { it.startsWith("start:") })
         assertFalse(result.needsReattach)
     }
 
@@ -3766,7 +3766,7 @@ class ChatViewModelTest {
         val source = store.newConversation()
         val first = "/workspace/inbox/a.pdf"
         val missing = "/workspace/inbox/b.jpg"
-        store.append(source, Turn("Original \n Annex: $first (2 B) \n Annex: $missing (2 B)", "Okay", "succeeded"))
+        store.append(source, Turn("Original\nAttachments:$first(2 B)\nAttachments:$missing(2 B)", "Okay", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
@@ -3791,8 +3791,8 @@ class ChatViewModelTest {
         val source = store.newConversation()
         val previous = "/workspace/inbox/old.pdf"
         val current = "/workspace/inbox/new.jpg"
-        store.append(source, Turn("Former \n attachment: $previous (2 B)", "Okay", "succeeded"))
-        store.append(source, Turn("Now \n Attachment: $current", "Okay", "succeeded"))
+        store.append(source, Turn("Former\nAttachments:$previous(2 B)", "Okay", "succeeded"))
+        store.append(source, Turn("Now\nAttachments:$current(2 B)", "Okay", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
@@ -3811,7 +3811,7 @@ class ChatViewModelTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
         val path = "/workspace/inbox/a.pdf"
-        store.append(source, Turn("Look at \n attachment: $path", "Okay", "succeeded"))
+        store.append(source, Turn("Look at\nAttachments:$path(2 B)", "Okay", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
@@ -3822,10 +3822,10 @@ class ChatViewModelTest {
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, branchWorkspace = workspace, shownTask = shown, activeConversations = active).also { runCurrent() }
         vm.openConversation(source)
         vm.branchBefore(0)!!
-        assertTrue(vm.send("Look at that", ok))
+        assertTrue(vm.send("Look at", ok))
         runCurrent()
         assertTrue(calls.none { it.startsWith("start:") })
-        assertEquals("Look at that", vm.ui.value.input)
+        assertEquals("Look at", vm.ui.value.input)
         assertEquals(listOf("a.pdf"), vm.ui.value.rejectedAttachments.map { it.name })
         assertEquals(1, vm.ui.value.attachments.size)
     }
@@ -3835,7 +3835,7 @@ class ChatViewModelTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
         val path = "/workspace/inbox/a.pdf"
-        val original = "Look at \n attachment: $path"
+        val original = "Look at\nAttachments:$path(2 B)"
         store.append(source, Turn(original, "Okay", "succeeded"))
         store.append(source, Turn("Later", "Good", "succeeded"))
         val workspace = object : BranchWorkspace {
@@ -3868,7 +3868,7 @@ class ChatViewModelTest {
     @Test fun branchBeforeTheFirstTurnIsEmptyAndFlagsAttachments() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
-        store.append(source, Turn("Look at this \n attachment: /workspace/inbox/a.pdf", "Okay", "succeeded"))
+        store.append(source, Turn("Look at this\nAttachments:/workspace/inbox/a.pdf(2 B)", "Okay", "succeeded"))
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, branchTitle = { it + " • Branches" }, shownTask = shown, activeConversations = active).also { runCurrent() }
         vm.openConversation(source)
 

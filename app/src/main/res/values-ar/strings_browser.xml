@@ -18,7 +18,11 @@
     <string name="browser_open_url">Open URL</string>
     <string name="browser_just_now">Just now</string>
     <plurals name="browser_minutes_ago">
+        <item quantity="zero">%1$d minutes ago</item>
         <item quantity="one">%1$d minute ago</item>
+        <item quantity="two">%1$d minutes ago</item>
+        <item quantity="few">%1$d minutes ago</item>
+        <item quantity="many">%1$d minutes ago</item>
         <item quantity="other">%1$d minutes ago</item>
     </plurals>
     <string name="browser_today_at">Today %1$s</string>

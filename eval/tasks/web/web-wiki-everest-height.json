@@ -1,6 +1,6 @@
 {
   "id": "web-wiki-everest-height",
-  "goal": "Check the altitude of Mount Everest in meters on Wikipedia",
+  "goal": "在维基百科上查珠穆朗玛峰的海拔是多少米",
   "apps": [],
   "category": "read",
   "partition": "holdout",

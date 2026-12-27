@@ -103,7 +103,7 @@ class Client:
         req = urllib.request.Request(self.base + path, data=data, method=method, headers={
             "Authorization": "Bearer " + self.token,
             "Accept": accept, "Content-Type": "application/json",
-            "X-ULTRON-PRO-Client": "ultronpro-cli/" + VERSION,
+            "X-Ultronpro-Client": "ultronpro-cli/" + VERSION,
         })
         try:
             with self.opener.open(req, timeout=timeout or self.timeout) as response:

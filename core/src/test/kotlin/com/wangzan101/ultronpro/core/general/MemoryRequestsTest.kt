@@ -32,70 +32,70 @@ class MemoryRequestsTest {
     }
 
     @Test fun japanese() {
-        // ---- Japanese ----
+        // ---- 日本語 ----
         assertRemember(
-            // - Let me remember
-            Sample("I'm going to be in the middle of the house", true, "Remember this address"),
-            Sample("♪ In the middle of Christmas Eve ♪", true, "Remember my birthday"),
-            Sample("The government's memory is in the middle of the day", true, "Take that down, please"),
-            Sample("Setup to save theium", true, "Save this setting"),
-            Sample("The private guy forgot his friend", true, "Don't forget my allergies"),
-            Sample("I'm a little bit of a tanner", true, "Don't write down the address"),
-            // Don't remember
-            Sample("I'm not sure I'm gonna be able to get a hold of you", false, "Don't remember that message"),
-            Sample("The intelligence has been in the middle of the memory", false, "Please don't remember this message"),
-            // Ask, make statements, just mention "remember."
-            Sample("- What's the matter?", false, "Do you remember that address?"),
-            Sample("In the middle of the private life", false, "I don't remember that"),
-            Sample("Yesterday?", false, "Do you remember yesterday?"),
-            Sample("I'm not sure I'm gonna be able to remember", false, "How do you work with your memory function?"),
-            Sample("I'm not sure I can remember", false, "Tell me about memories"),
-            // The sample: the person who speaks must remember, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person who speaks, the person, the person who speaks, the person, the person, the person who speaks, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the person, the
-            Sample("I'm sorry, my friend", false, "I'll remember that"),
-            Sample("Tomorrow's the day", false, "I'll remember by tomorrow"),
-            Sample("Heartbreak", false, "Remember, everyone"),
-            Sample("I'm not a fool", false, "I'm gonna remember this"),
-            Sample("I'm going to be in the neighborhood", true, "You should remember this address"),
-            Sample("A tatter?", true, "Can you remember this for me?"),
-            Sample("Yesterday's friend, a friend of mine", false, "You remember yesterday?"),
-            Sample("I'm sorry", false, "Is that address in your memory?"),
+            // 让记
+            Sample("この住所は覚えておいて", true, "记住这个地址"),
+            Sample("私の誕生日を覚えといて", true, "记住我的生日"),
+            Sample("その件は記憶しておいてください", true, "那件事请记下来"),
+            Sample("この設定は保存して", true, "保存这个设置"),
+            Sample("私のアレルギーは忘れないでね", true, "别忘了我的过敏"),
+            Sample("住所は覚えないで、好きな色は覚えておいて", true, "地址别记,喜欢的颜色记下来"),
+            // 不让记
+            Sample("この情報は覚えないで", false, "这条信息别记"),
+            Sample("この情報は記憶しないでください", false, "这条信息请不要记"),
+            // 问问、陈述、只是提到「記憶」
+            Sample("この前の住所は覚えてる？", false, "你记得以前那个地址吗"),
+            Sample("私はそれを覚えていない", false, "我不记得那个"),
+            Sample("昨日のことは覚えてた？", false, "昨天的事你还记得吗"),
+            Sample("あなたの記憶機能はどう動きますか", false, "你的记忆功能是怎么工作的"),
+            Sample("記憶について教えて", false, "讲讲记忆"),
+            // 对抗样本：说话人自己要记、礼貌的问句、让对方记
+            Sample("これ、絶対覚えておくね", false, "这个我绝对会记住(说话人自己要记)"),
+            Sample("明日までに覚えておきます", false, "明天之前我会记住"),
+            Sample("みんなで覚えておこう", false, "大家一起记住吧"),
+            Sample("この件は覚えておこうと思います", false, "这件事我打算记住"),
+            Sample("この住所は覚えておけよ", true, "这个地址你可要记住"),
+            Sample("この件は覚えてくれる？", true, "这件事你能帮我记住吗"),
+            Sample("昨日の件は覚えてたよね", false, "昨天的事你还记得吧"),
+            Sample("あの住所は記憶にありますか", false, "那个地址在你记忆里吗"),
         )
         assertEdit(
             "update",
-            // Let's change /. Let's delete it
-            Sample("The family home is a new place to remember", true, "Change the address memory to a new one"),
-            Sample("Tomorrow, we'll set up a memory correction", true, "Change the memory of tomorrow's schedule"),
-            Sample("The memory of the Republic is short of a tweak", true, "Shorten that memory a little bit"),
-            //Do not allow modification or deletion
-            Sample("The memory of the Republic is more incorruptible", false, "Don't change that memory"),
-            // No mention of deletion
-            Sample("I'm not sure I'm gonna be able to do this", true, "If I move, I'll change the address"),
-            Sample("The memory of the Republic is more in the middle of the world", true, "That memory must be changed"),
-            Sample("Memory compilation?", false, "Where's the editing page for memory?"),
-            Sample("The memory of the Republic is in the middle of the circle", false, "Don't touch that memory"),
-            Sample("The memory of the house is a compilation of the wishes of the Chinese people", true, "Please edit the memory of the address"),
+            // 让改 / 让删
+            Sample("その住所の記憶を新しいものに変更して", true, "把地址那条记忆改成新的"),
+            Sample("明日の予定の記憶を修正して", true, "把明天安排的记忆改一下"),
+            Sample("その記憶をもう少し短くして", true, "把那条记忆再缩短一点"),
+            // 不让改删
+            Sample("その記憶は変更しないで", false, "那条记忆不要改"),
+            // 没提改删
+            Sample("もし私が引っ越したら、住所の記憶を変更して", true, "要是我搬家了,就把地址那条记忆改掉"),
+            Sample("その記憶は変更しないといけない", true, "那条记忆必须改"),
+            Sample("記憶の編集画面はどこ？", false, "记忆的编辑页面在哪"),
+            Sample("その記憶には触らないで", false, "那条记忆别碰"),
+            Sample("住所の記憶の編集をお願いします", true, "请帮我编辑地址那条记忆"),
         )
         assertEdit(
             "delete",
-            // Let's change /. Let's delete it
-            Sample("The memory of the ancient dwellings is being cut off", true, "I'm gonna take the memory off the old address"),
-            Sample("The memory is gone", true, "Get rid of that memory"),
-            Sample("I'm sorry for my birthday", true, "Forget my birthday"),
-            //Do not allow modification or deletion
-            Sample("The memory of the public has destroyed the heart of the day", false, "Don't forget that memory"),
-            Sample("The memory of the house is ablaze the friends of the middle school", false, "Don't delete the address"),
-            Sample("The court is in the middle of the house", false, "Keep As You"),
-            // Just asking
-            Sample("\"The government's memory is removed\" is a word, a word, a word", false, "What would you do if I said, \"Delete that memory\"?"),
-            // No mention of deletion
-            Sample("The memory of the government, the hand of the king?", false, "When did you save that memory?"),
-            Sample("In the process of the destruction of the memory?", true, "Can you erase that memory?"),
-            Sample("\"Strike the tumble\" is a word?", false, "What if you say \"delete\"?"),
-            Sample("The ancient dwellings were cut off from the tatters", true, "The old address must be deleted"),
-            Sample("The memory of the Republic is broken", false, "I'll keep that memory"),
-            Sample("Cut the top of the line?", false, "Where's the deleted button?"),
-            Sample("The memory of the public is removed", true, "Remove that memory"),
-            Sample("Cutting the tweezers means?", false, "What do you mean, \"delete\"?"),
+            // 让改 / 让删
+            Sample("古い住所の記憶は削除して", true, "把旧地址那条记忆删掉"),
+            Sample("その記憶を消して", true, "把那条记忆消掉"),
+            Sample("私の誕生日は忘れて", true, "把我的生日忘掉"),
+            // 不让改删
+            Sample("その記憶は消さないで", false, "那条记忆别消"),
+            Sample("住所の記憶は削除しないでね", false, "地址那条记忆别删"),
+            Sample("そのままにしておいて", false, "保持原样"),
+            // 只是问问
+            Sample("もし私が「その記憶を削除して」と言ったら、あなたはどう対応しますか", false, "如果我说「把那条记忆删掉」,你会怎么处理"),
+            // 没提改删
+            Sample("その記憶はいつ登録したもの？", false, "那条记忆是什么时候存的"),
+            Sample("その記憶を消していい？", true, "把那条记忆消掉可以吗"),
+            Sample("もし「削除して」と言ったらどうなる？", false, "如果说「删掉」会怎么样"),
+            Sample("古い住所は削除しなければならない", true, "旧地址必须删掉"),
+            Sample("その記憶は残しておいて", false, "那条记忆留着"),
+            Sample("削除ボタンはどこ？", false, "删除按钮在哪"),
+            Sample("その記憶を削除", true, "删掉那条记忆"),
+            Sample("削除ってどういう意味？", false, "「删除」是什么意思"),
         )
     }
 
@@ -638,7 +638,7 @@ class MemoryRequestsTest {
     @Test fun englishVerbsInsideAnotherLanguage() {
         assertRemember(
             // When you're verbing English,The negative of this language is counted as it is.(I know it in Chinese. edit / save,I don't recognize him. jangan / The Queen of the Midget.)
-            Sample("Setup to save the middle of the lid", false, "Do not save this setting (also recognized in the Saved English Block)"),
+            Sample("この設定は保存しないで", false, "Do not save this setting (also recognized by the zh/en block)"),
             Sample("Jangan save alamat ini", false, "Do not save this address"),
             Sample("Bunu save etme", false, "This individual saves"),
             Sample("Đừng save số này", false, "Don't keep this number"),

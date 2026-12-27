@@ -368,6 +368,10 @@ internal class VoiceHold(
         val session = try {
             voice.start()
         } catch (error: CancellationException) {
+            holding = false
+            collector?.cancel()
+            collector = null
+            hold.dispose()
             throw error
         } catch (error: Exception) {
             holding = false

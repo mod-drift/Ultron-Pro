@@ -24,4 +24,4 @@ fun splitEvidence(answer: String): Pair<String, String?> {
 }
 
 // After punctuation at the beginning or end of a paragraph, you can use markdown prefixes like **, #, -, etc
-private val EVIDENCE = Regex("""(^|\n|[\u3002.!\uff01?\uff1f]\s*)[\s*#>\-]*\**(?:\u4f9d\u636e|\u8bc1\u636e|\u6765\u6e90)\**\s*[:\uff1a]\**""")
+private val EVIDENCE = Regex("""(^|\n|[\u3002.!\uff01?\uff1f]\s*)[\s*#>\-]*\**(?:\u4f9d\u636e|\u8bc1\u636e|\u6765\u6e90|based on|evidence|source)\**\s*[:\uff1a]\**""", RegexOption.IGNORE_CASE)

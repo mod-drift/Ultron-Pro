@@ -12,7 +12,11 @@
     <string name="recover_delivery_failed">The last task finished, but its result notification failed. Check the chat.</string>
     <string name="recover_maybe_delivered">The last result may already have been delivered. Check the chat first to avoid doing it twice.</string>
     <plurals name="recover_images_failed">
+        <item quantity="zero">The last task’s text result was delivered, but %1$d images couldn’t be sent. Check the chat.</item>
         <item quantity="one">The last task’s text result was delivered, but %1$d image couldn’t be sent. Check the chat.</item>
+        <item quantity="two">The last task’s text result was delivered, but %1$d images couldn’t be sent. Check the chat.</item>
+        <item quantity="few">The last task’s text result was delivered, but %1$d images couldn’t be sent. Check the chat.</item>
+        <item quantity="many">The last task’s text result was delivered, but %1$d images couldn’t be sent. Check the chat.</item>
         <item quantity="other">The last task’s text result was delivered, but %1$d images couldn’t be sent. Check the chat.</item>
     </plurals>
     <string name="recover_interrupted_turn">The task was interrupted. You can start it again.</string>
@@ -26,7 +30,11 @@
     <string name="gate_move_back_failed">Couldn’t move the app back to ULTRON-PRO’s screen. Tap Continue to retry</string>
     <string name="gate_shell_down">Phone control disconnected. Tap Continue once it reconnects (or fix it in Settings)</string>
     <plurals name="queue_ahead">
+        <item quantity="zero">Queued: %1$d tasks ahead</item>
         <item quantity="one">Queued: %1$d task ahead</item>
+        <item quantity="two">Queued: %1$d tasks ahead</item>
+        <item quantity="few">Queued: %1$d tasks ahead</item>
+        <item quantity="many">Queued: %1$d tasks ahead</item>
         <item quantity="other">Queued: %1$d tasks ahead</item>
     </plurals>
     <string name="fail_no_main_model">No usable main model yet. Add a model with tool calling in Settings.</string>
@@ -48,11 +56,19 @@
     <string name="task_may_make_sound">This app may make sound</string>
     <string name="task_notif_title">ULTRON-PRO: %1$s</string>
     <plurals name="task_active">
+        <item quantity="zero">%1$d tasks running</item>
         <item quantity="one">%1$d task running</item>
+        <item quantity="two">%1$d tasks running</item>
+        <item quantity="few">%1$d tasks running</item>
+        <item quantity="many">%1$d tasks running</item>
         <item quantity="other">%1$d tasks running</item>
     </plurals>
     <plurals name="task_behind">
+        <item quantity="zero">%1$d more tasks need you</item>
         <item quantity="one">%1$d more task needs you</item>
+        <item quantity="two">%1$d more tasks need you</item>
+        <item quantity="few">%1$d more tasks need you</item>
+        <item quantity="many">%1$d more tasks need you</item>
         <item quantity="other">%1$d more tasks need you</item>
     </plurals>
     <string name="task_interrupted">The task was interrupted. You can start it again</string>

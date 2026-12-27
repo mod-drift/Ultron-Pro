@@ -49,11 +49,19 @@
     <string name="proactive_apps_none">Deselect all</string>
     <string name="proactive_apps_none_body">Topics and contacts learned from their notifications will be deleted too.</string>
     <plurals name="proactive_apps_count">
+        <item quantity="zero">%1$d apps</item>
         <item quantity="one">%1$d app</item>
+        <item quantity="two">%1$d apps</item>
+        <item quantity="few">%1$d apps</item>
+        <item quantity="many">%1$d apps</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
     <plurals name="proactive_apps_none_q">
+        <item quantity="zero">Stop reading these %1$d apps?</item>
         <item quantity="one">Stop reading %1$d app?</item>
+        <item quantity="two">Stop reading these %1$d apps?</item>
+        <item quantity="few">Stop reading these %1$d apps?</item>
+        <item quantity="many">Stop reading these %1$d apps?</item>
         <item quantity="other">Stop reading these %1$d apps?</item>
     </plurals>
     <string name="proactive_unauthorized">Notification access is off</string>

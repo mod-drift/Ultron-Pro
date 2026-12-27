@@ -58,7 +58,8 @@ class RowTrailingWidthTest {
         row(title)
         val rowWidth = width("row")
         val titleWidth = compose.onNodeWithText(title).getUnclippedBoundsInRoot().let { (it.right - it.left).value }
-        assertTrue("Value should not be above half line: ${width()"value")} / $rowWidth", width("value") <= rowWidth * 0.52f)
+        val valueWidth = width("value")
+        assertTrue("Value should not be above half line: $valueWidth / $rowWidth", valueWidth <= rowWidth * 0.52f)
         assertTrue("The title should not be squeezed away: $titleWidth / $rowWidth", titleWidth >= rowWidth * 0.4f)
     }
 }

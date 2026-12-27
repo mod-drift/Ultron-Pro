@@ -172,7 +172,7 @@ class DocsConsistencyTest {
      * To make a list, use the paragraph generated in README (`./gradlew updateReadme`); add [countOk] at the end of the line where you really want to write the number and explain why.
      */
     private val hardCount = Regex(
-        """\d+\s*Many?\s*(Part|Person|Dao|Home)\s*(Built-in)?\s*(App|app|Website|Site|Skill|Tool|Service Provider|Default|(Real Machine)? Evaluation Question)""" +
+        """\d+\s*多?\s*(份|个|道|家)\s*(内置)?\s*(App|app|网站|站点|技能|工具|服务商|预设|(真机)?评测题)""" +
             """|\b\d+\+?\s+(built-in\s+)?(apps?|websites?|sites?|skills?|tools?|providers?|presets?|(on-device\s+)?eval\s+tasks?)\b""",
         RegexOption.IGNORE_CASE,
     )
@@ -188,11 +188,11 @@ class DocsConsistencyTest {
     }
 
     @Test fun countPatternCatchesTypicalWording() {
-        listOf("18", "12 site", "4 skills", "60 Multiple Tools", "128 machine evaluation question", "7 Home Servicer",
+        listOf("18 份 App", "12 份网站", "4 份技能", "60 多个工具", "128 道真机评测题", "7 家服务商",
             "18 apps", "12 websites", "4 skills", "60 tools", "60+ tools", "7 providers", "18 built-in apps", "128 eval tasks").forEach {
             assertTrue(it, hardCount.containsMatchIn(it))
         }
-        listOf("Maximum 3 knowledge", "9 at once", "Most 3 per assignment, associated skills",
+        listOf("最多 3 条知识", "一次最多 9 个", "每个任务最多 3 份,关联的技能",
             "Android 13 and later", "python3 tools/x.py", "up to 3 notes", "arm64 devices").forEach {
             assertTrue(it, !hardCount.containsMatchIn(it))
         }

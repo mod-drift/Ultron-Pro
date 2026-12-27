@@ -1,47 +1,61 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**Android için otonom kişisel yapay zekâ ajanı**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+ULTRON-PRO arka planda sanal bir ekranda uygulamaları yönetir, telefon verilerini kullanır, webde gezinir, Linux araçlarını çalıştırır, aramaları yönetir ve CLI ya da MCP ile bilgisayarınıza bağlanır. Hassas adımlar her zaman onayınızı gerektirir.
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## Genel bakış
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+ULTRON-PRO, Android için otonom bir kişisel yapay zekâ ajanıdır. Uygulamaları yönetir, telefon verilerini kullanır, webde gezinir, Linux araçlarını çalıştırır, aramaları yönetir ve bilgisayarlara bağlanır.
 
-## Build and test
+## Nasıl çalışır
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+Tüm istekler tek bir görev hattından geçer: FrontDesk sohbet ve sesli aramaları yönlendirir, TaskCenter çalışmaları sıraya alır, AgentLoop modeli çağırır ve korumalı araçları çalıştırır, Outbox sonuçları güvenilir biçimde iletir.
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## Özellikler
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+Arka planda telefon denetimi, doğrudan telefon verisi, yerleşik tarayıcı, Linux sandbox, yüzen kapsül, sesli ve yapay zekâlı aramalar, mini uygulamalar, bellek ve beceriler, zamanlanmış görevler, mesajlaşma kanalları, bildirim özetleri, model grupları ve dışa aktarma içerir.
 
-## Design and identity
+## Mimari
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+Depo core (saf Kotlin motoru), app (Android ana makinesi), companions (CLI, Feishu bağlayıcısı, Tailscale ve kendi barındırılan aktarıcı), plugins, eval, tools ve docs bölümlerinden oluşur.
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## Uzaktan erişim ve yardımcı araçlar
 
-## License and attribution
+Python CLI ve Agent Skill kullanın; USB, Wi-Fi/LAN, Tailscale veya kendi barındırdığınız Go aktarıcısı üzerinden MCP bağlayın ve Feishu botunu bağlayın.
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## Güvenlik ve doğrulama
 
-## Built-in knowledge
+Sor modu riskli adımları onaylatır. Otonom mod rutin istemleri atlar, ancak ödemeler, aramalar, dışa gönderimler, silmeler, kaldırmalar, hassas veriler ve izin değişiklikleri her zaman onay gerektirir. Son yanıtlar kaynak doğrulamasından geçer.
 
-See README.md for the generated list.
+## Gereksinimler
 
-## Supported model providers
+Sohbet, web ve dosya görevleri için Android 10 veya üzeri; telefon denetimi için Android 12 veya üzeri (14+ önerilir); Linux sandbox ve çevrimdışı konuşma tanıma için arm64-v8a gerekir. Model araç çağrılarını desteklemelidir.
 
-See README.md for the generated list.
+## Derleme ve test
+
+JDK 17, Android SDK Platform 36 ve Build Tools 35.0.0 gerekir. core testlerini, app testlerini, hata ayıklama derlemesini ve tools/check.sh betiğini çalıştırın. İmzalı sürüm adımları docs/dev/release.md içindedir.
+
+## Tasarım ve kimlik
+
+Tasarım koyu obsidyen ve grafit yüzeylerle elektrik camgöbeği vurgular kullanır. Uygulama kimliği com.ultronpro.app; önceki bir kurulum yerinde yükseltilemez.
+
+## Yerleşik bilgi ve model sağlayıcıları
+
+Aşağıdaki listeler ./gradlew updateReadme ile kaynaktan üretilir. Uygulama yerleşik uygulama, web sitesi ve beceri bilgisi içerir; birçok sağlayıcı ön ayarını ve özel OpenAI uyumlu, Anthropic, Gemini ve OpenAI Responses uç noktalarını destekler.
+
+## Belgeler
+
+Kullanıcı kılavuzları ve geliştirici belgeleri docs/ altındadır; mimari, özellikler, MCP, CLI ve sürüm bilgilerini içerir.
+
+## Lisans ve atıf
+
+Proje Apache License 2.0 ile lisanslanmıştır. LICENSE, NOTICE, licenses/THIRD_PARTY_NOTICES.md ve bileşen bildirimlerini koruyun.

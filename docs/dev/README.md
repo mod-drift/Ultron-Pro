@@ -1,66 +1,64 @@
 # Development documentation
 
-CREDIT Chinese
-
-Write to someone who wants to read, change, and complete their knowledge. User documents are on [Upper](../README.md).
+For anyone who wants to read, change, or contribute to the project. User documentation starts at the [project README](../README.md).
 
 ## Read first
 
-| Document | What? |
+| Document | What it covers |
 | --- | --- |
-| [architecture.md](architecture.md) | Overall structure by code status, with class names and file paths: main cycle, tools, mobile phone operations, browsers, sandboxes, computer connections, knowledge and skills |
-| [roadmap.md](roadmap.md) | Completed, followed, known problems and moratoriums |
-| [capabilities.md](capabilities.md) | Competency module (%)architecture I'm sorry. 6 Section: Cell phones, web pages, sandboxes, viewers, videos, subtasks, computer connections |
-| [ui.md](ui.md) | Interface and Visibility (No. 15 Sections: themes, navigation, dialogue pages, suspension capsules, diagnostic information, interface language, etc. |
-| [voice-input.md](voice-input.md) | Voice input (No. 16 Section removed: voice catalogue, engine selection, offline recognition |
-| [calls.md](calls.md) | AI telephone and voice calls (discovered from 19) |
+| [architecture.md](architecture.md) | Overall structure by code area, with class names and file paths: main loop, tools, phone control, browser, sandbox, computer connections, knowledge and skills |
+| [roadmap.md](roadmap.md) | Completed work, planned work, known problems and deferred items |
+| [capabilities.md](capabilities.md) | Capability modules (6 sections): phone, web, sandbox, browser, video, subtasks, computer connections |
+| [ui.md](ui.md) | UI and visibility (15 sections): themes, navigation, conversation pages, floating capsule, diagnostics, UI language and more |
+| [voice-input.md](voice-input.md) | Voice input (16 sections): voice catalog, engine selection, offline recognition |
+| [calls.md](calls.md) | AI phone calls and voice calls (19 sections) |
 
-## Write knowledge and skills
+## Writing knowledge and skills
 
-| Document | What? |
+| Document | What it covers |
 | --- | --- |
-| [knowledge-format.md](knowledge-format.md)（[English](knowledge-format.en.md)） | Format for internal App knowledge (`APP.md`), web knowledge (`SITE.md`) and skills (`SKILL.md`) |
-| [skill-scripts.md](skill-scripts.md) | How do you put your own scripts of knowledge and skills in the sandbox? |
+| [knowledge-format.md](knowledge-format.md) ([English](knowledge-format.en.md)) | Format for built-in App knowledge (`APP.md`), web knowledge (`SITE.md`) and skills (`SKILL.md`) |
+| [skill-scripts.md](skill-scripts.md) | How to include your own scripts in knowledge and skills for use in the sandbox |
 
-## Topic description
+## Topic guides
 
-| Document | What? |
+| Document | What it covers |
 | --- | --- |
-| [phone-data.md](phone-data.md) | Directly read: text message, phone call, contact, calendar, health, setting, switch, App management, notification, system sound |
-| [main-screen.md](main-screen.md) | Take the App on the user screen, and put it back on the user screen |
-| [app-access.md](app-access.md) | Application of access rules, active sharing of authorizations and standard mobile phone tools to limit borders |
-| [foldables.md](foldables.md) | Collapse screen layout rules, chain-resistance, state continuity and equipment acceptance |
-| [persona.md](persona.md) | Personality (named custom directive): Phrasing location, storage, dialogue binding on the security boundary |
-| [account-signin.md](account-signin.md) | Login of model service provider design (not Key) with account numbers, and clearly not done |
-| [chatgpt-signin-check.md](chatgpt-signin-check.md) | Before you get on the phone, use the same code on the computer and go "entry with the ChatGPT" |
-| [remote-mcp.md](remote-mcp.md) | Hosting remote CLI / MCP deployment, cell phone recognition and breakline semantics; [English deployment instructions](../../companions/relay/README.md) |
-| [teach-ultronpro.md](teach-ultronpro.md) | Manual demonstration of how to harvest knowledge-based skills that need to be identified |
-| [anywhere.md](anywhere.md) | Read-only endpoints for the Web console: contract for dialogue and operational status, secure boundaries, known limitations and authentication; see LD0KL on the side of the gateway |
-| [assistant.md](assistant.md) | Default Digital Assistant: Impact of transmission and speech recognition of long-time power-based key calls, system-generated screens and capsule sharing |
-| [capsule-controls.md](capsule-controls.md) | Suspended capsules: half-round side, fast-fixed disks, full-screen automatic hide, sector entrances and small zooming of dialogue pages |
-| [model-groups.md](model-groups.md) | Model group: one use with multiple models, selected by policy, replaced by one if failure occurs |
-| [doubao-asr.md](doubao-asr.md) | Bean-package speech recognition: certificate configuration, real-time identification path and cost boundary |
-| [live-asr.md](live-asr.md) | The question is, how does the self-building recognition service deploy and connect Ali Yuncheng? |
-| [wechat-images.md](wechat-images.md) | Wei-shin himself received and sent pictures in the private chat channel |
-| [adb-logs.md](adb-logs.md) | Read the full running log on the USB connected cell phone with the ULTRON-PRO Logs check box |
-| [release.md](release.md) | Release: re-number, sign-out package, release to GitHub; release key, change key certificate and backup |
+| [phone-data.md](phone-data.md) | Direct reads: SMS, call log, contacts, calendar, health, settings, switches, App management, notifications, system sounds |
+| [main-screen.md](main-screen.md) | Taking over the App on the user's screen and returning it to the user |
+| [app-access.md](app-access.md) | App access rules, sharing authorizations, and boundaries for standard phone tools |
+| [foldables.md](foldables.md) | Foldable screen layout rules, drag resistance, state continuity and device acceptance |
+| [persona.md](persona.md) | Personas (named custom instructions): wording, storage, conversation binding and safety boundaries |
+| [account-signin.md](account-signin.md) | Model provider account sign-in design (not API keys) and what is intentionally not done |
+| [chatgpt-signin-check.md](chatgpt-signin-check.md) | Checking ChatGPT sign-in on a computer with the same code before using it on the phone |
+| [remote-mcp.md](remote-mcp.md) | Remote CLI / MCP deployment, phone authentication and relay semantics; see also the [English deployment instructions](../../companions/relay/README.md) |
+| [teach-ultronpro.md](teach-ultronpro.md) | Manually demonstrating tasks to harvest reusable knowledge and skills |
+| [anywhere.md](anywhere.md) | Read-only endpoints for the web console: conversation and status contracts, safety boundaries, known limits and authentication |
+| [assistant.md](assistant.md) | Default digital assistant: handoff and speech recognition on long-press key calls, system-generated screens and capsule sharing |
+| [capsule-controls.md](capsule-controls.md) | Floating capsule: half-round side handle, quick-fix disc, auto-hide in full screen, sector entries and small zoom on conversation pages |
+| [model-groups.md](model-groups.md) | Model groups: one group with multiple models, selected by policy with failover |
+| [doubao-asr.md](doubao-asr.md) | Doubao speech recognition: certificate configuration, real-time recognition path and cost boundary |
+| [live-asr.md](live-asr.md) | Deploying the self-hosted recognition service and connecting it to Alibaba Cloud |
+| [wechat-images.md](wechat-images.md) | Receiving and sending images in private chat channels on WeChat |
+| [adb-logs.md](adb-logs.md) | Reading full runtime logs from a USB-connected phone with the ULTRON-PRO Logs option |
+| [release.md](release.md) | Release process: version bump, signing, publishing to GitHub; release key, certificate and backups |
 
-## Record
+## Records
 
-The one-time record by date is a description of the situation and is not updated by code.
+One-time records are dated descriptions of a situation and are not updated with the code.
 
-| Document | What? |
+| Document | What it covers |
 | --- | --- |
-| [remote-device-access-check.md](remote-device-access-check.md) | Remote light screen and unlocking authentication log (2026-10-31) |
-| [flashphone-v1.1.6-v1.1.12.md](flashphone-v1.1.6-v1.1.12.md) | Transplant FlashPhone v1.1.6-v1.1.13 call changes (English) |
-| [triage-2026-11-18.md](triage-2026-11-18.md) | Remote issue Analysis (2026-11-18) |
-| [triage-2026-11-29.md](triage-2026-11-29.md) | open issue Dialog (2026-11-29) |
-| [miniapps-acceptance-2026-12-01.md](miniapps-acceptance-2026-12-01.md) | Acceptance of small applications (2026-12-01) |
+| [remote-device-access-check.md](remote-device-access-check.md) | Remote screen viewing and unlock authentication log (2026-10-31) |
+| [flashphone-v1.1.6-v1.1.12.md](flashphone-v1.1.6-v1.1.12.md) | Ported FlashPhone v1.1.6–v1.1.13 call changes (English) |
+| [triage-2026-11-18.md](triage-2026-11-18.md) | Remote issue analysis (2026-11-18) |
+| [triage-2026-11-29.md](triage-2026-11-29.md) | Open issue review (2026-11-29) |
+| [miniapps-acceptance-2026-12-01.md](miniapps-acceptance-2026-12-01.md) | Mini-app acceptance (2026-12-01) |
 
 ## Development documentation elsewhere in the repository
 
-- [`eval/README.md`](../../eval/README.md): Real device evaluation.
-- [`docs/experience/README.md`](../experience/README.md): Project experience, what are the signals, what mechanisms, and to what extent have the various types of problems that have been investigated been verified.
-- [`tools/sandbox/README.md`](../../tools/sandbox/README.md): Reconstruction of sandbox native programs and built-in runtime environment.
+- [`eval/README.md`](../../eval/README.md): real-device evaluation.
+- [`docs/experience/README.md`](../experience/README.md): project experience — symptoms, mechanisms, and how each class of investigated problem was verified.
+- [`tools/sandbox/README.md`](../../tools/sandbox/README.md): rebuilding sandbox native programs and the bundled runtime environment.
 
-The application UI is English-only (while multilingual voice recognition and spoken-language settings remain preserved). Individual development docs below reflect the current codebase; see [calls.md](calls.md) for English and Chinese call persona support.
+The Android application UI is English-only. Multilingual speech recognition and spoken-language settings remain separate and preserved; the voice call language is chosen by the call language tag and the voice catalog, not by the UI language. English and Chinese call personas are supported, with a safe English fallback for missing or unknown language tags; see [calls.md](calls.md) for details.

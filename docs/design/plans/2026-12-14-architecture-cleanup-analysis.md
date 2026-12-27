@@ -284,7 +284,7 @@ ARCH-1, 2, 3 and PATCH-4 are the same thing, suggesting that a task be combined:
 - **: A chain of "Classes before Answers" is produced, each level is in a single state and the cycle is only one-off; two inline reminders are moved into `feedback/loop.md`.
 - **Risk**: Medium, sequence sensitive, relied on existing snapshot testing. **Confirmation**: Medium.
 
-### There are two sets of implementations and two tag tables for ARCH-15 tool call leakage into text.
+### ARCH-15: Tool call leakage into text has two implementations and two tag tables
 
 - **Location**: `C/model/LeakedToolMarkup.kt` (only called by `OpenAiCompatModel.kt:377,470,492`) and `C/agent/LeakedToolCall.kt:12-18` (called by `AgentLoop.kt:621`).
 - **Evidence**: The former is restored or stripped according to DeepSeek DSML and Qwen `<tool_call>`; the latter is returned with another copy of `<|python_tag|>`, `[TOOL_CALLS]` and other tags. Only compatible interfaces can be restored.

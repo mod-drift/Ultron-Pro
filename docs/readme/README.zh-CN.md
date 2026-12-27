@@ -1,57 +1,75 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**面向 Android 的自主个人 AI 助手**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+ULTRON-PRO 能在后台虚拟屏幕上操作 App、读写手机数据、浏览网页、运行 Linux 工具、处理语音和 AI 电话，并可通过 CLI 或 MCP 连接电脑。敏感操作始终需要你的批准。
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## 概览
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+ULTRON-PRO 是一个面向 Android 的自主个人 AI 助手。它会操作 App、使用手机数据、浏览网页、运行 Linux 工具、处理电话，并连接电脑客户端。
 
-## Build and test
+## 工作方式
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+每个请求都进入同一条任务管线：FrontDesk 分派对话与语音通话，TaskCenter 排队运行，AgentLoop 调用模型并执行受保护的工具有，Outbox 可靠地交付结果。
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## 功能
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+主要功能包括后台手机控制、直接读取手机数据、内置浏览器、Linux 沙箱、悬浮胶囊、语音与 AI 电话、小应用、记忆与技能、定时任务、消息渠道、通知摘要、模型组和导出。
 
-## Design and identity
+## 架构
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+仓库分为 core（纯 Kotlin 引擎）、app（Android 宿主）、companions（CLI、飞书连接器、Tailscale 和自建中继）、plugins、eval、tools 与 docs。
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## 远程访问与配套工具
 
-## License and attribution
+可使用 Python CLI 与 Agent Skill，通过 USB、Wi-Fi/局域网、Tailscale 或自建 Go 中继接入 MCP，并可连接飞书机器人。
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## 安全与验证
 
-## Built-in knowledge
+询问模式会在风险步骤前确认。自主模式跳过日常提示，但支付、电话、对外发送、删除、应用卸载、敏感数据访问和权限变更始终需要批准。最终回答会经过来源验证。
+
+## 系统要求
+
+聊天、浏览网页和文件任务需要 Android 10 或更高版本；手机控制需要 Android 12 或更高版本（推荐 Android 14+）；Linux 沙箱和离线语音识别需要 arm64-v8a；语言模型需支持工具调用。
+
+## 构建与测试
+
+需要 JDK 17、Android SDK Platform 36 和 Build Tools 35.0.0。可运行 core 测试、app 测试、调试构建和 tools/check.sh。签名发布步骤见 docs/dev/release.md。
+
+## 设计与标识
+
+界面默认使用深色黑曜石与石墨表面搭配电光青强调色。应用 ID 为 com.ultronpro.app；旧版本无法原地升级，需要重新配置或导入数据。
+
+## 内置知识与模型服务商
 
 <!-- generated:knowledge:start -->
-<!-- Generated by ./gradlew updateReadme; do not edit by hand -->
-| Category | Built in |
+<!-- 这一段由 ./gradlew updateReadme 生成，不要手改 -->
+| 类别 | 内置 |
 |---|---|
-| **Apps** | Alibaba-1688, Alipay, Amazon, Android-settings, Baidu, Baijiahao, Bilibili, Boss-zhipin, ChatGPT, Chrome, Dedao, Dianping, Discord, Douyin, Feishu, GitHub, Gmail, Google-calendar, Google-maps, Instagram, JD.com, Jike, Kuaishou, Linkedin, Meituan, Meituan-waimai, Netflix, Pinduoduo, QQ, QQ Mail, QQ Music, Reddit, Slack, Spotify, Taobao, Telegram, TikTok, Toutiao, Uber, Uber-eats, WeChat, Weibo, WhatsApp, X, Xianyu, Xiaoheihe, Xiaohongshu, YouTube, Zhihu |
-| **Websites** | China Railway 12306, 1688, Amazon, Baidu Search, Bilibili, Google Calendar, Ctrip, Dianping, Douban, Douyin, GitHub, Instagram, JD.com, Gmail, Google Maps, Meituan, Taobao, Telegram, Baidu Tieba, Baidu Hot Search, Weibo, Sogou WeChat, WhatsApp, Xiaohongshu, Xiaoyuzhou, QQ Music, YouTube, Zhihu, Boss Zhipin |
-| **How-to skills** | Built-in app functions, Change ULTRON-PRO settings, Organize content into text, Process PDF documents, Investigate a subject, Messages and email, Create small apps, Write skills |
+| **App** | Alibaba、Alipay、Amazon、Android settings、Baidu、The Hundred Families are called 'Baijia'、Bilibili、BOSS Zhipin、ChatGPT、Chrome、Obtained、Dianping、Discord、TikTok、A letter was sent by air、GitHub、Gmail、Google Calendar、Google Maps、Instagram、JD.com、Immediately、Quick、LinkedIn、Meituan、Meituan Waimai、Netflix、Pinduoduo、QQ、QQ Mailbox、QQ Music、Reddit、Slack、Spotify、Taobao、Telegram、TikTok、Today's Headlines、Uber、Uber Eats、WeChat、Weibo、WhatsApp、X、Idle fish、Little black box、Xiaohongshu、YouTube、Zhihu |
+| **网站** | Railway 12306、1688、Amazon、Search on Baidu、Bilibili、Google Calendar、Ctrip travel、Dianping、Douban、TikTok、GitHub、Instagram、JD.com、Gmail、Google Maps、Meituan、Taobao、Telegram、Baidu Tieba、Baidu trending search、Weibo、Sogou WeChat、WhatsApp、Xiaohongshu、The cosmos、QQ Music、YouTube、Zhihu、BOSS Zhipin |
+| **通用做法**（技能） | The app comes with built-in functions、Change ULTRON-PRO's own settings、Organize the content into text、Processing PDF documents、Find out one thing、Messages and mail、Make small apps、Write skills |
 <!-- generated:knowledge:end -->
 
-## Supported model providers
-
 <!-- generated:providers:start -->
-<!-- Generated by ./gradlew updateReadme; do not edit by hand -->
-Presets for DeepSeek, General Yi Chi, Ariyun Plumbing Token Plan, Kimi, Thinking, Thinkbook Coding Plan, Silicon flow, The volcano ark, Volcanic Ark Coding Plan, Volcanic Ark Agent Plan, MiniMax, The stars of the steps, I'm a twirling bastard, - I'm a hundred thousand sails, OpenRouter, OpenCode Go, Anthropic, Gemini, OpenAI, xAI, Mistral, Groq, Cloudflare Workers AI, Ollama, LM Studio and more; for any other provider pick Custom (Custom), which takes any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint.
+<!-- 这一段由 ./gradlew updateReadme 生成，不要手改 -->
+内置 DeepSeek、Qwen、Alibaba Cloud Bailian Token Plan、Kimi、Zhipu、Zhipu Coding Plan、SiliconFlow、Volcengine Ark、Volcengine Ark Coding Plan、Volcengine Ark Agent Plan、MiniMax、StepFun、Tencent Hunyuan、Baidu Qianfan、OpenRouter、OpenCode Go、Anthropic、Gemini、OpenAI、xAI、Mistral、Groq、Cloudflare Workers AI、Ollama、LM Studio 等服务商预设；其他服务商选「自定义」，OpenAI 兼容、Anthropic、Gemini、OpenAI Responses 接口都能接。
 <!-- generated:providers:end -->
+
+下方清单由 ./gradlew updateReadme 根据源码生成。应用内置 App、网站和技能知识，并支持多种模型服务商预设以及自定义 OpenAI 兼容、Anthropic、Gemini 和 OpenAI Responses 接口。
+
+## 文档
+
+用户指南与开发文档位于 docs/，包括架构、功能、MCP、CLI 和发布说明。
+
+## 许可证与署名
+
+本项目采用 Apache License 2.0。请保留 LICENSE、NOTICE、licenses/THIRD_PARTY_NOTICES.md 以及各配套程序的声明。

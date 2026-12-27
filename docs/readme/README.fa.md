@@ -1,47 +1,61 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**یک عامل هوش مصنوعی شخصی خودگردان برای اندروید**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+‏ULTRON-PRO برنامه‌ها را روی یک نمایشگر مجازی پس‌زمینه اجرا می‌کند، داده‌های گوشی را می‌خواند و می‌نویسد، در وب می‌گردد، ابزارهای لینوکس را اجرا می‌کند، تماس‌ها را مدیریت می‌کند و با CLI یا MCP به رایانه متصل می‌شود. مراحل حساس همیشه نیاز به تأیید شما دارند.
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## نمای کلی
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+‏ULTRON-PRO یک عامل هوش مصنوعی شخصی خودگردان برای اندروید است. برنامه‌ها را کنترل می‌کند، از داده‌های گوشی استفاده می‌کند، در وب می‌گردد، ابزارهای لینوکس را اجرا می‌کند، تماس‌ها را مدیریت می‌کند و به رایانه‌ها وصل می‌شود.
 
-## Build and test
+## نحوه کار
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+همه درخواست‌ها از یک خط لوله وظیفه عبور می‌کنند: FrontDesk گفتگو و تماس صوتی را مسیردهی می‌کند، TaskCenter اجراها را صف می‌کند، AgentLoop مدل را صدا می‌زند و ابزارهای محافظت‌شده را اجرا می‌کند، و Outbox نتایج را مطمئن تحویل می‌دهد.
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## قابلیت‌ها
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+قابلیت‌ها شامل کنترل پس‌زمینه گوشی، دسترسی مستقیم به داده‌های گوشی، مرورگر داخلی، محیط ایزوله لینوکس، کپسول شناور، تماس صوتی و هوش مصنوعی، برنامه‌های کوچک، حافظه و مهارت‌ها، وظایف زمان‌بندی‌شده، کانال‌های پیام، خلاصه اعلان‌ها، گروه‌های مدل و خروجی است.
 
-## Design and identity
+## معماری
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+مخزن به core (موتور خالص Kotlin)، app (میزبان اندروید)، companions (CLI، اتصال‌دهنده Feishu، Tailscale و رله خودمیزبان)، plugins، eval، tools و docs تقسیم می‌شود.
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## دسترسی راه دور و همراه‌ها
 
-## License and attribution
+از CLI پایتون و Agent Skill استفاده کنید، MCP را از USB، Wi-Fi/LAN، Tailscale یا رله Go خودمیزبان وصل کنید و از اتصال‌دهنده Feishu بهره ببرید.
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## امنیت و تأیید
 
-## Built-in knowledge
+حالت پرسش مراحل پرخطر را تأیید می‌کند. حالت خودگردان از پیام‌های معمول صرف‌نظر می‌کند، اما پرداخت‌ها، تماس‌ها، ارسال خارجی، حذف، حذف برنامه، داده‌های حساس و تغییر مجوزها همیشه تأیید می‌خواهند. پاسخ نهایی از نظر منبع بررسی می‌شود.
 
-See README.md for the generated list.
+## پیش‌نیازها
 
-## Supported model providers
+برای گفتگو، وب و فایل‌ها اندروید 10 یا بالاتر لازم است؛ برای کنترل گوشی اندروید 12 یا بالاتر (14+ توصیه می‌شود)؛ برای محیط لینوکس و تشخیص گفتار آفلاین arm64-v8a؛ و مدل باید فراخوانی ابزار را پشتیبانی کند.
 
-See README.md for the generated list.
+## ساخت و آزمون
+
+‏JDK 17، Android SDK Platform 36 و Build Tools 35.0.0 لازم است. آزمون‌های core و app، ساخت اشکال‌زدایی و tools/check.sh را اجرا کنید. مراحل امضای انتشار در docs/dev/release.md آمده است.
+
+## طراحی و هویت
+
+طراحی از سطوح تیره ابسیدین و گرافیت با تأکید فیروزه‌ای الکتریکی استفاده می‌کند. شناسه برنامه com.ultronpro.app است؛ نصب قبلی را نمی‌توان درجا ارتقا داد.
+
+## دانش داخلی و ارائه‌دهندگان مدل
+
+فهرست‌های زیر توسط ./gradlew updateReadme از کد منبع ساخته می‌شوند. برنامه دانش برنامه‌ها، وب‌سایت‌ها و مهارت‌ها را همراه دارد و از پیش‌تنظیم‌های بسیاری از ارائه‌دهندگان و نقاط پایانی سفارشی سازگار با OpenAI، Anthropic، Gemini و OpenAI Responses پشتیبانی می‌کند.
+
+## مستندات
+
+راهنماهای کاربر و مستندات توسعه‌دهندگان در docs/ هستند و معماری، قابلیت‌ها، MCP، CLI و انتشار را پوشش می‌دهند.
+
+## مجوز و انتساب
+
+این پروژه تحت مجوز Apache License 2.0 است. فایل‌های LICENSE، NOTICE، licenses/THIRD_PARTY_NOTICES.md و اعلان‌های اجزا را نگه دارید.

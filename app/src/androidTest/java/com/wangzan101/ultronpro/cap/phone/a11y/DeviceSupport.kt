@@ -81,7 +81,7 @@ object DeviceSupport {
         val enabled = sh("settings get secure $key").trim().split(':')
         if (enabled.none { it == full || it == short }) return
         try {
-            sh("settings put secure $key ${enabled.filter { it != full && it != short }.joinToString(":").ifEmpty { "\"\"" }}")"
+            sh("settings put secure $key ${enabled.filter { it != full && it != short }.joinToString(":").ifEmpty { "\"\"" }}")
             Thread.sleep(500)
         } finally {
             sh("settings put secure $key ${enabled.joinToString(":")}")

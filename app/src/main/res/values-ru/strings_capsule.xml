@@ -15,6 +15,8 @@
     <string name="card_hint_continue">Keep talking…</string>
     <plurals name="capsule_behind">
         <item quantity="one">After this, %1$d more is waiting for you</item>
+        <item quantity="few">After this, %1$d more are waiting for you</item>
+        <item quantity="many">After this, %1$d more are waiting for you</item>
         <item quantity="other">After this, %1$d more are waiting for you</item>
     </plurals>
     <string name="capsule_hold">On hold</string>
@@ -45,6 +47,8 @@
     <string name="capsule_replay">Following a route %1$d/%2$d</string>
     <plurals name="capsule_batch">
         <item quantity="one">%1$d step at once</item>
+        <item quantity="few">%1$d steps at once</item>
+        <item quantity="many">%1$d steps at once</item>
         <item quantity="other">%1$d steps at once</item>
     </plurals>
     <string name="and_more">" and more"</string>

@@ -58,7 +58,11 @@
     <string name="duration_m_s">%1$d min %2$d s</string>
     <string name="timeline_title">How it went</string>
     <plurals name="timeline_total_steps">
+        <item quantity="zero">%1$d steps</item>
         <item quantity="one">%1$d step</item>
+        <item quantity="two">%1$d steps</item>
+        <item quantity="few">%1$d steps</item>
+        <item quantity="many">%1$d steps</item>
         <item quantity="other">%1$d steps</item>
     </plurals>
     <string name="timeline_criteria">What counts as done</string>
@@ -69,17 +73,29 @@
     <string name="expand">Expand</string>
     <string name="timeline_model_calls">Model calls</string>
     <plurals name="times">
+        <item quantity="zero">%1$d times</item>
         <item quantity="one">%1$d time</item>
+        <item quantity="two">%1$d times</item>
+        <item quantity="few">%1$d times</item>
+        <item quantity="many">%1$d times</item>
         <item quantity="other">%1$d times</item>
     </plurals>
     <string name="timeline_memory_used">Memory used</string>
     <plurals name="items">
+        <item quantity="zero">%1$d items</item>
         <item quantity="one">%1$d item</item>
+        <item quantity="two">%1$d items</item>
+        <item quantity="few">%1$d items</item>
+        <item quantity="many">%1$d items</item>
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="timeline_timing_note">Step times count model waits and tool runs, not time spent waiting for you.</string>
     <plurals name="timeline_viewed_times">
+        <item quantity="zero">Viewed %1$d times</item>
         <item quantity="one">Viewed %1$d time</item>
+        <item quantity="two">Viewed %1$d times</item>
+        <item quantity="few">Viewed %1$d times</item>
+        <item quantity="many">Viewed %1$d times</item>
         <item quantity="other">Viewed %1$d times</item>
     </plurals>
     <string name="effect_small_change">Changed a little</string>

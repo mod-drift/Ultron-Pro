@@ -63,7 +63,7 @@ class A11yOnDisplayTest {
             val enabled = shellCommand("settings get secure $key").trim().split(':')
             if (ultronpro !in enabled) return
             try {
-                shellCommand("settings put secure $key ${enabled.filter { it != ultronpro }.joinToString(":").ifEmpty { "\"\"" }}")"
+                shellCommand("settings put secure $key ${enabled.filter { it != ultronpro }.joinToString(":").ifEmpty { "\"\"" }}")
                 Thread.sleep(500)
             } finally {
                 // Restore the original full list in any case (including other App services)

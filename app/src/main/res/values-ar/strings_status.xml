@@ -4,7 +4,11 @@
     <string name="progress_replay">Replaying a known route (step %1$d/%2$d)</string>
     <string name="progress_waiting_app">Waiting for another task to finish with %1$s</string>
     <plurals name="progress_batch">
+        <item quantity="zero">Running %1$d steps at once</item>
         <item quantity="one">Running %1$d step at once</item>
+        <item quantity="two">Running %1$d steps at once</item>
+        <item quantity="few">Running %1$d steps at once</item>
+        <item quantity="many">Running %1$d steps at once</item>
         <item quantity="other">Running %1$d steps at once</item>
     </plurals>
     <string name="payment_item">Item: %1$s</string>
@@ -16,7 +20,11 @@
     <string name="channel_progress">Task progress</string>
     <string name="channel_computer">Computer connection</string>
     <plurals name="notif_lowered">
+        <item quantity="zero">%1$d won’t pop up</item>
         <item quantity="one">%1$d won’t pop up</item>
+        <item quantity="two">%1$d won’t pop up</item>
+        <item quantity="few">%1$d won’t pop up</item>
+        <item quantity="many">%1$d won’t pop up</item>
         <item quantity="other">%1$d won’t pop up</item>
     </plurals>
     <string name="state_turned_off">Off</string>

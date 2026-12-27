@@ -121,14 +121,20 @@
     <string name="model_fallback_remove_desc">Remove backup</string>
     <plurals name="model_keys_count">
         <item quantity="one">%1$d key</item>
+        <item quantity="few">%1$d keys</item>
+        <item quantity="many">%1$d keys</item>
         <item quantity="other">%1$d keys</item>
     </plurals>
     <plurals name="model_keys_detected_change">
         <item quantity="one">✓ Key Pool: %1$d API key detected (auto-rotating on 429/timeout)</item>
+        <item quantity="few">✓ Key Pool: %1$d API keys detected (auto-rotating on 429/timeout)</item>
+        <item quantity="many">✓ Key Pool: %1$d API keys detected (auto-rotating on 429/timeout)</item>
         <item quantity="other">✓ Key Pool: %1$d API keys detected (auto-rotating on 429/timeout)</item>
     </plurals>
     <plurals name="model_key_add_count">
         <item quantity="one">Add %1$d Key</item>
+        <item quantity="few">Add %1$d Keys</item>
+        <item quantity="many">Add %1$d Keys</item>
         <item quantity="other">Add %1$d Keys</item>
     </plurals>
 </resources>

@@ -140,7 +140,7 @@ class TranslationCliTest(unittest.TestCase):
         )
         self.write_resources(
             "values-ja",
-            '<string-array name="choices"><item>3KT',
+            '<string-array name="choices"><item>はい</item></string-array>',
         )
         result = self.run_cli("check")
         self.assertEqual(1, result.returncode, result.stderr)

@@ -8,21 +8,6 @@
     <string name="language_prompt_confirm">Confirm</string>
     <string name="language_prompt_dismiss">Not now</string>
     <string name="language_system">Follow system</string>
-    <string name="language_simplified_chinese" translatable="false">CREDIT Chinese</string>
-    <string name="language_traditional_chinese" translatable="false">Chinese</string>
-    <string name="language_uyghur" translatable="false">ئۇيغۇرچە</string>
-    <string name="language_uyghur_latin" translatable="false">Uyghurche</string>
-    <string name="language_english" translatable="false">English</string>
-    <string name="language_japanese" translatable="false">Japanese</string>
-    <string name="language_korean" translatable="false">한국어</string>
-    <string name="language_spanish" translatable="false">Español</string>
-    <string name="language_portuguese" translatable="false">Português</string>
-    <string name="language_russian" translatable="false">Русский</string>
-    <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
-    <string name="language_arabic" translatable="false">العربية</string>
-    <string name="language_persian" translatable="false">فارسی</string>
-    <string name="language_turkish" translatable="false">Türkçe</string>
-    <string name="language_vietnamese" translatable="false">Tiếng Việt</string>
     <string name="settings_language_appearance">Language &amp; appearance</string>
     <string name="settings_model">Model</string>
     <string name="settings_not_set">Not set</string>
@@ -208,7 +193,11 @@
     <string name="settings_advanced_other">Other</string>
 
     <plurals name="settings_attachment_file_limit_mb_n">
+        <item quantity="zero">%1$d MB</item>
         <item quantity="one">%1$d MB</item>
+        <item quantity="two">%1$d MB</item>
+        <item quantity="few">%1$d MB</item>
+        <item quantity="many">%1$d MB</item>
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_search_hint">Search settings</string>
@@ -216,11 +205,19 @@
     <string name="settings_splash_skip">Skip splash ads</string>
     <string name="settings_splash_skip_sub">When you open an app yourself, ULTRON-PRO taps Skip</string>
     <plurals name="settings_memory_count">
+        <item quantity="zero">%1$d items</item>
         <item quantity="one">%1$d item</item>
+        <item quantity="two">%1$d items</item>
+        <item quantity="few">%1$d items</item>
+        <item quantity="many">%1$d items</item>
         <item quantity="other">%1$d items</item>
     </plurals>
     <plurals name="settings_skills_count">
+        <item quantity="zero">%1$d skills</item>
         <item quantity="one">%1$d skill</item>
+        <item quantity="two">%1$d skills</item>
+        <item quantity="few">%1$d skills</item>
+        <item quantity="many">%1$d skills</item>
         <item quantity="other">%1$d skills</item>
     </plurals>
     <string name="appearance_images_group">Images</string>

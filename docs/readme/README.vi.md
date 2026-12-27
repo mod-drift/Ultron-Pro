@@ -1,47 +1,61 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**Trợ lý AI cá nhân tự chủ cho Android**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+ULTRON-PRO điều khiển ứng dụng trên màn hình ảo chạy nền, đọc và ghi dữ liệu điện thoại, duyệt web, chạy công cụ Linux, xử lý cuộc gọi và kết nối với máy tính qua CLI hoặc MCP. Các bước nhạy cảm luôn cần sự phê duyệt của bạn.
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## Tổng quan
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+ULTRON-PRO là trợ lý AI cá nhân tự chủ cho Android. Nó điều khiển ứng dụng, dùng dữ liệu điện thoại, duyệt web, chạy công cụ Linux, xử lý cuộc gọi và kết nối với máy tính.
 
-## Build and test
+## Cách hoạt động
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+Mọi yêu cầu đi qua một quy trình tác vụ thống nhất: FrontDesk định tuyến trò chuyện và cuộc gọi thoại, TaskCenter xếp hàng các lượt chạy, AgentLoop gọi mô hình và thực thi công cụ được bảo vệ, Outbox giao kết quả đáng tin cậy.
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## Tính năng
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+Tính năng gồm điều khiển điện thoại chạy nền, truy cập trực tiếp dữ liệu điện thoại, trình duyệt tích hợp, hộp cát Linux, viên nang nổi, cuộc gọi thoại và AI, ứng dụng nhỏ, bộ nhớ và kỹ năng, tác vụ theo lịch, kênh nhắn tin, tóm tắt thông báo, nhóm mô hình và xuất dữ liệu.
 
-## Design and identity
+## Kiến trúc
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+Kho mã chia thành core (lõi Kotlin thuần), app (máy chủ Android), companions (CLI, trình kết nối Feishu, Tailscale và relay tự lưu trữ), plugins, eval, tools và docs.
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## Truy cập từ xa và thành phần đi kèm
 
-## License and attribution
+Dùng CLI Python và Agent Skill, kết nối MCP qua USB, Wi-Fi/LAN, Tailscale hoặc relay Go tự lưu trữ, và dùng trình kết nối Feishu.
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## An toàn và xác minh
 
-## Built-in knowledge
+Chế độ Hỏi sẽ xác nhận các bước rủi ro. Chế độ Tự chủ bỏ qua lời nhắc thường lệ, nhưng thanh toán, cuộc gọi, gửi ra ngoài, xóa, gỡ cài đặt, dữ liệu nhạy cảm và thay đổi quyền luôn cần phê duyệt. Câu trả lời cuối được xác minh nguồn.
 
-See README.md for the generated list.
+## Yêu cầu
 
-## Supported model providers
+Trò chuyện, web và tệp cần Android 10 trở lên; điều khiển điện thoại cần Android 12 trở lên (khuyến nghị 14 trở lên); hộp cát Linux và nhận dạng giọng nói ngoại tuyến cần arm64-v8a; mô hình phải hỗ trợ gọi công cụ.
 
-See README.md for the generated list.
+## Xây dựng và kiểm thử
+
+Cần JDK 17, Android SDK Platform 36 và Build Tools 35.0.0. Chạy kiểm thử core, kiểm thử app, bản dựng gỡ lỗi và tools/check.sh. Quy trình ký phát hành có trong docs/dev/release.md.
+
+## Thiết kế và bản sắc
+
+Thiết kế dùng bề mặt đen hắc diện thạch và than chì với điểm nhấn xanh lam điện. Mã ứng dụng là com.ultronpro.app; bản cài đặt cũ không thể nâng cấp tại chỗ.
+
+## Kiến thức tích hợp và nhà cung cấp mô hình
+
+Các danh sách bên dưới do ./gradlew updateReadme tạo từ mã nguồn. Ứng dụng có kiến thức về ứng dụng, trang web và kỹ năng, hỗ trợ nhiều nhà cung cấp đặt trước và điểm cuối tùy chỉnh tương thích OpenAI, Anthropic, Gemini và OpenAI Responses.
+
+## Tài liệu
+
+Hướng dẫn người dùng và tài liệu phát triển nằm trong docs/, gồm kiến trúc, tính năng, MCP, CLI và phát hành.
+
+## Giấy phép và ghi công
+
+Dự án dùng Giấy phép Apache 2.0. Giữ lại LICENSE, NOTICE, licenses/THIRD_PARTY_NOTICES.md và thông báo của các thành phần đi kèm.

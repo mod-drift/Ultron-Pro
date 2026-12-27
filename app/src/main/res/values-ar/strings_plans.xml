@@ -58,7 +58,11 @@
     <string name="plans_result_pending">Result needs checking</string>
     <string name="plans_every_day">Every day</string>
     <plurals name="plans_every_minutes">
+        <item quantity="zero">Every %1$d minutes</item>
         <item quantity="one">Every %1$d minute</item>
+        <item quantity="two">Every %1$d minutes</item>
+        <item quantity="few">Every %1$d minutes</item>
+        <item quantity="many">Every %1$d minutes</item>
         <item quantity="other">Every %1$d minutes</item>
     </plurals>
     <string name="plans_once">Once</string>
@@ -113,7 +117,11 @@
     <string name="plans_preauth_call_foot">Only this exact number can be dialed automatically when this schedule fires. Any other number still requires live confirmation.</string>
     <string name="plans_preauth_call_invalid">Enter a phone number: 7–15 digits, optionally starting with +</string>
     <plurals name="plans_screen_off_pending">
+        <item quantity="zero">%1$d items to fix</item>
         <item quantity="one">%1$d item to fix</item>
+        <item quantity="two">%1$d items to fix</item>
+        <item quantity="few">%1$d items to fix</item>
+        <item quantity="many">%1$d items to fix</item>
         <item quantity="other">%1$d items to fix</item>
     </plurals>
     <string name="settings_permissions">Permissions</string>
@@ -137,11 +145,19 @@
     <string name="perm_all_on">All on</string>
     <string name="perm_go">Turn on</string>
     <plurals name="perm_missing">
+        <item quantity="zero">%1$d to fix</item>
         <item quantity="one">%1$d to fix</item>
+        <item quantity="two">%1$d to fix</item>
+        <item quantity="few">%1$d to fix</item>
+        <item quantity="many">%1$d to fix</item>
         <item quantity="other">%1$d to fix</item>
     </plurals>
     <plurals name="perm_screen_off_hint">
+        <item quantity="zero">%1$d permissions are off, so tasks may stop with the screen off</item>
         <item quantity="one">%1$d permission is off, so tasks may stop with the screen off</item>
+        <item quantity="two">%1$d permissions are off, so tasks may stop with the screen off</item>
+        <item quantity="few">%1$d permissions are off, so tasks may stop with the screen off</item>
+        <item quantity="many">%1$d permissions are off, so tasks may stop with the screen off</item>
         <item quantity="other">%1$d permissions are off, so tasks may stop with the screen off</item>
     </plurals>
     <string name="reminder_notifications_off">Reminder notifications are off. Without a connected messaging channel, reminders will only appear in chat. Tap to open notification settings.</string>

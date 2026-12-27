@@ -14,7 +14,11 @@
     <string name="models_roles">Roles</string>
     <string name="models_providers">Providers</string>
     <plurals name="models_providers_count">
+        <item quantity="zero">%1$d providers</item>
         <item quantity="one">%1$d provider</item>
+        <item quantity="two">%1$d providers</item>
+        <item quantity="few">%1$d providers</item>
+        <item quantity="many">%1$d providers</item>
         <item quantity="other">%1$d providers</item>
     </plurals>
     <string name="models_add_provider">Add provider</string>
@@ -79,23 +83,39 @@
     <string name="models_delete_used">%1$s uses it; you’ll need to choose again after deleting.</string>
     <string name="models_delete_voice">Voice models %1$s will also be deleted.</string>
     <plurals name="models_more">
+        <item quantity="zero">%1$d more, type a name to filter</item>
         <item quantity="one">%1$d more, type a name to filter</item>
+        <item quantity="two">%1$d more, type a name to filter</item>
+        <item quantity="few">%1$d more, type a name to filter</item>
+        <item quantity="many">%1$d more, type a name to filter</item>
         <item quantity="other">%1$d more, type a name to filter</item>
     </plurals>
     <plurals name="models_view_all">
+        <item quantity="zero">See all %1$d models</item>
         <item quantity="one">See all %1$d model</item>
+        <item quantity="two">See all %1$d models</item>
+        <item quantity="few">See all %1$d models</item>
+        <item quantity="many">See all %1$d models</item>
         <item quantity="other">See all %1$d models</item>
     </plurals>
     <string name="models_all_title">%1$s · All models</string>
     <plurals name="models_all_note">
+        <item quantity="zero">%1$d in total, models in use first. Refresh at the top right to fetch the list again.</item>
         <item quantity="one">%1$d in total, models in use first. Refresh at the top right to fetch the list again.</item>
+        <item quantity="two">%1$d in total, models in use first. Refresh at the top right to fetch the list again.</item>
+        <item quantity="few">%1$d in total, models in use first. Refresh at the top right to fetch the list again.</item>
+        <item quantity="many">%1$d in total, models in use first. Refresh at the top right to fetch the list again.</item>
         <item quantity="other">%1$d in total, models in use first. Refresh at the top right to fetch the list again.</item>
     </plurals>
     <string name="models_use_as">%1$s · Use as</string>
     <string name="models_openai_compat">OpenAI-compatible</string>
     <string name="models_no_list">No model list</string>
     <plurals name="models_count">
+        <item quantity="zero">%1$d models</item>
         <item quantity="one">%1$d model</item>
+        <item quantity="two">%1$d models</item>
+        <item quantity="few">%1$d models</item>
+        <item quantity="many">%1$d models</item>
         <item quantity="other">%1$d models</item>
     </plurals>
     <string name="models_used_by">used as %1$s</string>

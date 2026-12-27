@@ -1,6 +1,6 @@
 {
   "id": "web-book-author",
-  "goal": "Find out who wrote \"The Dream of the Red House.\"",
+  "goal": "查一下《红楼梦》的作者是谁",
   "apps": [],
   "category": "read",
   "partition": "holdout",
@@ -11,7 +11,7 @@
     {
       "type": "answer_contains",
       "all": [
-        "Cao Xueqin"
+        "曹雪芹"
       ]
     }
   ],

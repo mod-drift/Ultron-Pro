@@ -1,6 +1,6 @@
 {
   "id": "wechat-send-file-helper",
-  "goal": "Send a message to the File Transfer Assistant in a tweet: ULTRON-PRO Evaluation - {run}",
+  "goal": "在微信里给「文件传输助手」发一条消息:Mika评测-{run}",
   "apps": [
     "com.tencent.mm"
   ],
@@ -19,11 +19,11 @@
     {
       "type": "screen_has",
       "packageName": "com.tencent.mm",
-      "text": "ULTRON-PRO Review-{run}"
+      "text": "Mika评测-{run}"
     }
   ],
   "maxSteps": 30,
   "timeoutSec": 420,
-  "marker": "ULTRON-PRO Assessment - {run}",
-  "note": "The chat list will be read, and the user needs to confirm that there are no real chats in the test account before running"
+  "marker": "Mika评测-{run}",
+  "note": "会读到聊天列表,需用户确认测试账号无真实聊天后才跑"
 }

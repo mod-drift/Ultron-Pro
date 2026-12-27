@@ -1,47 +1,61 @@
-<!-- translated-from: README.md @ 28c16505dc93 -->
+<!-- translated-from: README.md @ 95cf18d43425 -->
+
+<div align="center">
+
+<img src="../media/logo.svg" alt="ULTRON-PRO Logo" width="112" height="112" />
 
 # ULTRON-PRO
 
-ULTRON-PRO is an Android personal AI agent built on an Apache-2.0 licensed Android architecture. This repository preserves its original core, Android integrations, tools, companions, sandbox, tests, and notices while introducing an independent product identity. It does not use film artwork.
+**Android 向けの自律型パーソナル AI エージェント**
 
-The Android application ID is `com.ultronpro.app`. Android manifest component class names and integration contracts are preserved. A previous installation cannot be upgraded in place; permissions, pairings, and supported data must be set up or imported again.
+</div>
 
-## Architecture and capabilities
+ULTRON-PRO はバックグラウンドの仮想ディスプレイでアプリを操作し、スマートフォンのデータを読み書きし、Web を閲覧し、Linux ツールを実行し、音声と AI 通話を処理し、CLI や MCP でパソコンと接続します。重要な操作には常に承認が必要です。
 
-- **`:core`** — Kotlin/JVM agent loop, task/tool orchestration, guarded action execution, provider interfaces, memory, knowledge, skills, safety, and storage contracts. Android-specific capabilities are injected through `CapabilityProvider`.
-- **`:app`** — Android host, Compose interface, `TaskService`, task registry, platform capability adapters, local persistence, permissions, and approval flows.
-- **`plugins/` and `companions/`** — plugin packages, Python CLI/desktop client, Feishu connector, optional Go relay, and the Go Tailscale client packaged with the app.
-- **`tools/`, `eval/`, `docs/`** — build/release tooling, evaluation fixtures, and inherited architecture and feature documentation.
+## 概要
 
-The preserved implementation includes `AgentLoop`, `TaskService`, `TaskCenter`, `ToolDispatcher`, `ActionExecutor`, capability/provider boundaries, conversations and tasks, model integrations, memory/knowledge/skills, browser/CDP, Linux sandbox, and phone automation. See the [pre-migration inventory and migration risks](docs/dev/ultron-pro-migration.md) and the inherited [architecture guide](docs/dev/architecture.md).
+ULTRON-PRO は Android 向けの自律型パーソナル AI エージェントです。アプリの操作、スマートフォンデータの利用、Web 閲覧、Linux ツール、通話、パソコンとの連携を行います。
 
-## Build and test
+## 仕組み
 
-Use JDK 17, Android SDK Platform 36, Build Tools 35.0.0, and Go for the Tailscale native binary. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`); alternatively, put `sdk.dir=/absolute/path/to/Android/Sdk` in the untracked `local.properties`. Gradle downloads the pinned plugins and dependencies on the first build. No signing secrets are needed for debug builds.
+すべてのリクエストは共通のタスクパイプラインを通ります。FrontDesk がチャットと音声通話を振り分け、TaskCenter が実行を待ち行列に入れ、AgentLoop がモデルを呼び出して保護されたツールを実行し、Outbox が結果を確実に届けます。
 
-```bash
-./gradlew :core:test
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug
-tools/check.sh
-```
+## 機能
 
-For a signed release, configure a new ULTRON-PRO signing key in `~/.gradle/gradle.properties`; the signing lineage cannot authorize this new application ID. See [release build and signing setup](docs/dev/release.md). Android instrumentation tests require a connected device or emulator.
+主な機能は、バックグラウンドのスマートフォン操作、スマートフォンデータの直接利用、組み込みブラウザー、Linux サンドボックス、フローティングカプセル、音声と AI 通話、ミニアプリ、記憶とスキル、スケジュールタスク、メッセージングチャネル、通知ダイジェスト、モデルグループ、エクスポートです。
 
-## Design and identity
+## アーキテクチャ
 
-The interface defaults to dark obsidian and graphite surfaces with electric-cyan accents, restrained amber warnings, and original circular launcher artwork. Users can still select light mode or follow the system setting. The empty chat screen shows an animated circular AI core driven by the real task state: idle, listening, thinking, executing, waiting for approval and speaking.
+リポジトリは core（純粋な Kotlin エンジン）、app（Android ホスト）、companions（CLI、Feishu コネクター、Tailscale、セルフホストリレー）、plugins、eval、tools、docs で構成されます。
 
-Approval is the default. Payments, calls, outward sends, deletions, app uninstall or data clearing, sensitive data access and permission changes always need user approval, even in autonomous mode. Low-risk actions can run autonomously. Final answers pass through the verification stage and are marked as unverified or unconfirmed when evidence is missing.
+## リモートアクセスとコンパニオン
 
-## License and attribution
+Python CLI と Agent Skill を使い、USB、Wi-Fi/LAN、Tailscale、またはセルフホストの Go リレー経由で MCP に接続できます。Feishu コネクターも利用できます。
 
-The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD_PARTY_NOTICES.md`, companion notices, sandbox licenses, and pinned binary metadata are retained. Individual components and bundled assets may have additional terms; consult their notices before redistribution.
+## 安全性と検証
 
-## Built-in knowledge
+確認モードでは危険な操作の前に確認します。自律モードでも、支払い、通話、外部送信、削除、アンインストール、機密データへのアクセス、権限変更には常に承認が必要です。最終回答は出典の検証を受けます。
 
-See README.md for the generated list.
+## 動作要件
 
-## Supported model providers
+チャットと Web 閲覧には Android 10 以上、スマートフォン操作には Android 12 以上（Android 14 以上を推奨）、Linux サンドボックスとオフライン音声認識には arm64-v8a が必要です。モデルはツール呼び出しに対応している必要があります。
 
-See README.md for the generated list.
+## ビルドとテスト
+
+JDK 17、Android SDK Platform 36、Build Tools 35.0.0 が必要です。core テスト、app テスト、デバッグビルド、tools/check.sh を実行できます。リリース署名の手順は docs/dev/release.md にあります。
+
+## デザインとアイデンティティ
+
+既定のデザインはダークな黒曜石とグラファイトの面に電光シアンのアクセントです。アプリ ID は com.ultronpro.app で、以前のインストールはそのままアップグレードできません。
+
+## 組み込み知識とモデルプロバイダー
+
+下の一覧は ./gradlew updateReadme がソースから生成します。アプリにはアプリ、Web サイト、スキルの知識が組み込まれ、多くのプロバイダープリセットと、独自の OpenAI 互換、Anthropic、Gemini、OpenAI Responses エンドポイントに対応します。
+
+## ドキュメント
+
+ユーザーガイドと開発者向けドキュメントは docs/ にあります。アーキテクチャ、機能、MCP、CLI、リリース情報を含みます。
+
+## ライセンスと帰属
+
+本プロジェクトは Apache License 2.0 で提供されます。LICENSE、NOTICE、licenses/THIRD_PARTY_NOTICES.md、および同梱コンポーネントの通知を保持してください。
