@@ -43,7 +43,7 @@ The inherited source is Apache-2.0. Root `LICENSE` and `NOTICE`, `licenses/THIRD
 | Category | Built in |
 |---|---|
 | **Apps** | Alibaba-1688, Alipay, Amazon, Android-settings, Baidu, Baijiahao, Bilibili, Boss-zhipin, ChatGPT, Chrome, Dedao, Dianping, Discord, Douyin, Feishu, GitHub, Gmail, Google-calendar, Google-maps, Instagram, JD.com, Jike, Kuaishou, Linkedin, Meituan, Meituan-waimai, Netflix, Pinduoduo, QQ, QQ Mail, QQ Music, Reddit, Slack, Spotify, Taobao, Telegram, TikTok, Toutiao, Uber, Uber-eats, WeChat, Weibo, WhatsApp, X, Xianyu, Xiaoheihe, Xiaohongshu, YouTube, Zhihu |
-| **Websites** | China Railway 12306, 1688, Amazon, Baidu Search, Bilibili, Google Calendar, Ctrip, Dianping, Douban, Douyin, GitHub, Instagram, JD.com, Gmail, Google Maps, Meituan, Taobao, Telegram, Baidu Tieba, Baidu Hot Search, Weibo, Sogou WeChat, WhatsApp, Xiaohongshu, Xiaoyuzhou, QQ Music, YouTube, Zhihu, Boss Zhipin |
+| **Websites** | China Railway 12306, 1688, Amazon, Baidu Search, Bilibili, Google Calendar, Ctrip, Dianping, Douban, Douyin, GitHub, Instagram, JD.com, Gmail, Google Maps, Meituan, Taobao, Telegram, Baidu Tieba, Baidu Hot Search, Weibo, Sogou WeChat, WhatsApp, Xiaoyuzhou, QQ Music, YouTube, Zhihu, Boss Zhipin |
 | **How-to skills** | Built-in app functions, Change ULTRON-PRO settings, Organize content into text, Process PDF documents, Investigate a subject, Messages and email, Create small apps, Write skills |
 <!-- generated:knowledge:end -->
 
