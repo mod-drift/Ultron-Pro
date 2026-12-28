@@ -8,7 +8,7 @@ import java.util.Locale
  * A separate "cancel" does not count: it often responds to ULTRON-PRO's options.
  */
 object ChannelCommands {
-    private val STOP = setOf("Stop", "Stop the task", "Cancel the task", "Stop everything", "/Stop", "stop", "/stop", "/cancel")
+    private val STOP = setOf("停止", "停止任务", "取消任务", "全部停止", "/停止", "Stop", "Stop the task", "Cancel the task", "Stop everything", "/Stop", "stop", "/stop", "/cancel")
 
     fun isStop(text: String): Boolean = text.trim().lowercase(Locale.ROOT) in STOP
 

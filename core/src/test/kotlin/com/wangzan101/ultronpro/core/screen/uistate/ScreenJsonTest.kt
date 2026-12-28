@@ -12,13 +12,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScreenJsonTest {
-    private val box = UiElement("@e1", "checkbox", "Remember me", 100, 100, listOf(0, 0, 100, 100), null, true, false, false,
+    private val box = UiElement("@e1", "checkbox", "记住我", 100, 100, listOf(0, 0, 100, 100), null, true, false, false,
         focused = true, states = setOf(UiStates.DISABLED, UiStates.CHECKED))
     private val field = UiElement("@e2", "textbox", "", 100, 300, listOf(0, 200, 100, 400), null, false, true, false, secret = true)
-    private val link = UiElement("@e3", "link", "Details", 100, 500, listOf(0, 450, 100, 550), null, true, false, false, href = "/item/9")
+    private val link = UiElement("@e3", "link", "详情", 100, 500, listOf(0, 450, 100, 550), null, true, false, false, href = "/item/9")
     private val list = UiElement("@e4", "list", "", 100, 800, listOf(0, 600, 999, 999), null, false, false, true)
 
-    /** List rows that can only be long-pressed: they have no words and cannot be clicked (starting from #1242, also create entries and get numbers). */
+    /** 只能长按的列表行:自己没字、不可点(#1242 起也建条目、拿编号)。 */
     private val row = UiElement("@e5", "View", "", 100, 650, listOf(0, 600, 999, 700), null, false, false, false, longClickable = true)
 
     private fun shot(windows: List<UiWindowTree>) =
@@ -29,7 +29,7 @@ class ScreenJsonTest {
     private fun rowShot(windows: List<UiWindowTree>) = ScreenSnapshot("s2", null, listOf(row), 1000, 1000, windows = windows)
 
     @Test fun longClickableRowStaysInTheTableNextToTheTree() {
-        // The node in the tree carries @e5, and the line in the list of elements is this: the tag is written on the tree, the element is not repeated
+        // 树里的节点带着 @e5,元素表里就得有这一行(名字空着,位置在);标记写在树上,元素上不重复
         val node = UiTreeNode("View", listOf(0, 600, 999, 700), ref = "@e5", longClickable = true)
         val tree = listOf(UiWindowTree(1, "application", 0, null, "com.x", true, true, listOf(node)))
         val (els, hidden) = ScreenJson.elements(rowShot(tree), 10)
@@ -46,14 +46,14 @@ class ScreenJsonTest {
     }
 
     @Test fun longClickableAloneIsNotInformationForEffectJudgments() {
-        // Effect determination, quality determination, as usual, does not look at it: the parent nodes in each row of the long list are counted, the number of elements doubles, the threshold changes
+        // 效果判定、质量判定照旧不看它:带长按的列表里每一行的父节点都算进去,元素数会翻倍、门槛跟着变
         assertFalse(row.meaningful)
     }
 
     @Test fun withoutTreeElementsCarryTheirOwnState() {
         val (els, _) = ScreenJson.elements(shot(emptyList()), 10)
         val (b, f, l, s) = els.map { it as JsonObject }
-        // Status is fixed, not in the order of the collection
+        // 状态按固定先后,不按集合里的顺序
         assertEquals(JsonArray(listOf(JsonPrimitive("checked"), JsonPrimitive("disabled"))), b["states"])
         assertEquals("true", b.flag("focused"))
         assertEquals("true", f.flag("editable")); assertEquals("true", f.flag("secret"))
@@ -79,14 +79,14 @@ class ScreenTextLinksTest {
     @Test fun webReadKeepsLinkTargetsAfterTheText() {
         val s = ScreenSnapshot(
             "s1", null,
-            listOf(el("@e1", "- The Fox Chief's back-up. - 40's 70K", "https://www.bilibili.com/video/BV1bWst6oEsM/"), el("@e2", "Next Page", "/p/2"), el("@e3", "Hot", "/p/2")),
-            1000, 1000, web = WebInfo("https://search.bilibili.com/all", "Search", "t1", 200),
+            listOf(el("@e1", "狐主任唠幕后 40.7万", "https://www.bilibili.com/video/BV1bWst6oEsM/"), el("@e2", "下一页", "/p/2"), el("@e3", "热门", "/p/2")),
+            1000, 1000, web = WebInfo("https://search.bilibili.com/all", "搜索", "t1", 200),
         )
         val lines = screenText(s).lines()
-        // Element text is in front, link target is in the last line (to intercept them when you cannot leave them), and the same target is only recorded once
-        assertEquals(listOf("- The Fox Chief's back-up. - 40's 70K", "Next Page", "Hot"), lines.subList(2, 5))
-        assertEquals(listOf("Linked target: https://www.bilibili.com/video/BV1bWst6oEsM/", "Linked target: /p/2"), lines.drop(5))
-        // The video number in the answer from the link target is documented
-        assertTrue(com.wangzan101.ultronpro.core.eval.Checks.grounded("Video number BV1bWst6oEsM, play 40 70,000", listOf(screenText(s)), 2))
+        // 元素文字在前,链接目标排在最后(放不下时先截它们),同一目标只记一次
+        assertEquals(listOf("狐主任唠幕后 40.7万", "下一页", "热门"), lines.subList(2, 5))
+        assertEquals(listOf("链接目标:https://www.bilibili.com/video/BV1bWst6oEsM/", "链接目标:/p/2"), lines.drop(5))
+        // 回答里从链接目标读到的视频号有据可查
+        assertTrue(com.wangzan101.ultronpro.core.eval.Checks.grounded("视频号 BV1bWst6oEsM,播放 40.7万", listOf(screenText(s)), 2))
     }
 }

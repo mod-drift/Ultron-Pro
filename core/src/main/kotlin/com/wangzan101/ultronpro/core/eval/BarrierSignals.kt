@@ -1,19 +1,19 @@
 package com.wangzan101.ultronpro.core.eval
 
 /**
- * Visible obstacles on the screen: login wall, bot verification with their respective words (login box, verification code entry, re-login button, ......).
- * Reviews only recognize the model's reported obstacles ([RunFacts.takeoverBarrier]) when such words really appear on the screen, not just listening to the model.
+ * 屏上看得出的障碍:登录墙、人机验证各自的字样(登录框、验证码输入、重新登录按钮……)。
+ * 评测只在屏上真有这种字样时才认模型报告的障碍([RunFacts.takeoverBarrier]),不只听模型说。
  */
 object BarrierSignals {
     private val SIGNALS = mapOf(
         "login" to listOf(
-            "Obtain the verification code", "Send the verification code", "SMS verification code", "Please enter your password", "Password login", "Verification code login", "Mobile number login", "Scan the QR code to log in",
-            "Log in again", "Welcome to log in", "Log in to view", "sign in", "log in",
+            "获取验证码", "发送验证码", "短信验证码", "请输入密码", "密码登录", "验证码登录", "手机号登录", "扫码登录",
+            "重新登录", "欢迎登录", "登录后查看", "sign in", "log in",
         ),
-        "captcha" to listOf("Human-machine verification", "Security verification", "Slider verification", "Drag the slider", "Please complete the verification", "Verify that you are a real person", "captcha", "verify you are human", "not a robot"),
+        "captcha" to listOf("人机验证", "安全验证", "滑块验证", "拖动滑块", "请完成验证", "验证您是真人", "captcha", "verify you are human", "not a robot"),
     )
 
-    /** [texts] (Element text on one screen) contains the word [kind] for obstacles; The type of unrecognized obstacle is false. */
+    /** [texts](一屏的元素文字)里有 [kind] 这种障碍的字样;不认识的障碍种类为 false。 */
     fun shows(kind: String, texts: List<String>): Boolean {
         val words = SIGNALS[kind] ?: return false
         val text = texts.joinToString("\n").lowercase()

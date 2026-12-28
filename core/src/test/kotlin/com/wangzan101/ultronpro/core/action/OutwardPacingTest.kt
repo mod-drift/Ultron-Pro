@@ -5,9 +5,6 @@ import com.wangzan101.ultronpro.core.safety.guard.OperationGuards
 import com.wangzan101.ultronpro.core.model.Part
 import com.wangzan101.ultronpro.core.run.record.RunEvent
 import com.wangzan101.ultronpro.core.run.record.RunSink
-import com.wangzan101.ultronpro.core.safety.gate.ConfirmationGate
-import com.wangzan101.ultronpro.core.safety.gate.ConfirmationRequest
-import com.wangzan101.ultronpro.core.safety.gate.IrrevAction
 import com.wangzan101.ultronpro.core.tool.FakeScreen
 import com.wangzan101.ultronpro.core.tool.execute
 import com.wangzan101.ultronpro.core.screen.uistate.ActionResult
@@ -21,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** The interval between external actions: the first time, the interval is enough, and other websites are counted separately. The interval has an upper and lower limit and becomes longer with the number of times; the execution entry waits according to it, and the waiting time is recorded as waiting. */
+/** 对外动作之间的间隔:第一次不等、隔够了不等、别的网站各算各的,间隔有上下限且随次数变长;执行入口照它等,等的时间记成等待。 */
 class OutwardPacingTest {
     private val limits = OutwardPacing.Limits()
 
@@ -39,7 +36,7 @@ class OutwardPacingTest {
             p.noteDone("example.com", 1_000)
             val gap = p.waitBefore("example.com", 1_000)
             assertTrue("$gap", gap in limits.firstGapMs)
-            // The time spent reading the page and thinking about the next step is included in the interval.
+            // 中间读页面、想下一步花掉的时间算在间隔里
             assertEquals(gap - 3_000, p.waitBefore("example.com", 4_000))
             assertEquals(0, p.waitBefore("example.com", 1_000 + gap))
         }
@@ -70,20 +67,19 @@ class OutwardPacingTest {
         assertEquals(null, OutwardPacing.siteOf(null, web = false))
     }
 
-    /** One screen: an "immediate communication" and a normal button; and a note of what. */
+    /** 一屏:一个「立即沟通」、一个普通按钮;记下点了什么。 */
     private class GreetPage : ScreenPort by FakeScreen() {
         val taps = mutableListOf<String>()
         private val shown = listOf(
-            UiElement("@e1", "button", "Get in touch now", 900, 130, listOf(800, 100, 999, 160), null, true, false, false),
-            UiElement("@e2", "button", "Next", 900, 1300, listOf(800, 500, 999, 560), null, true, false, false),
-            UiElement("@e3", "EditText", "See you tomorrow", 500, 1800, listOf(0, 1700, 999, 1900), null, false, true, false),
+            UiElement("@e1", "button", "立即沟通", 900, 300, listOf(800, 100, 999, 160), null, true, false, false),
+            UiElement("@e2", "button", "下一个", 900, 1300, listOf(800, 500, 999, 560), null, true, false, false),
         )
         override suspend fun snapshot() = ScreenSnapshot("s1", "com.jobs", shown, 1080, 2400)
         override suspend fun peek() = snapshot()
         override suspend fun tapRef(ref: String, snapshotId: String) = ActionResult.Ok(changed = true).also { taps += ref }
     }
 
-    // Separate external movements by user consent: wait enough before second "immediate communication" is recorded as waiting for this call, not counting operational times; common hits vary
+    // 自主执行时也照判定隔开:第二次「立即沟通」前等够间隔,记成这次调用的等待,不算进操作用时;普通点击不等
     @Test fun executorWaitsBetweenOutwardTapsAndRecordsTheWait() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
@@ -91,32 +87,23 @@ class OutwardPacingTest {
         val tools = toolDispatcher(screen)
         tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
         val pacing = OutwardPacing.human(Random(9))
-        val gate = ConfirmationGate()
-        fun approveSend() {
-            gate.declare(ConfirmationRequest(IrrevAction.submit, "Get in touch now", "", null, "com.jobs"), "com.jobs")
-            gate.decide(true, 0)
-        }
-        val executor = ActionExecutor(tools, OperationGuards(), gate, gate = {}, recorder = ActionRecorder(sink, { currentTime }), pacing = pacing)
+        val executor = ActionExecutor(tools, OperationGuards(), null, gate = {}, recorder = ActionRecorder(sink, { currentTime }), autonomous = true, pacing = pacing)
         suspend fun tap(id: String, ref: String) = executor.run(Part.ToolCall(id, "phone_tap", """{"ref":"$ref","snapshotId":"s1"}"""), Origin.Model(1))
-        approveSend()
-        val first = tap("c1", "@e1")
-        assertTrue("$first", first is ActionOutcome.Ran)
+        tap("c1", "@e1")
         val gap = pacing.waitBefore("com.jobs", currentTime)
         assertTrue("$gap", gap in limits.firstGapMs)
         val before = currentTime
         tap("c2", "@e2")
         val spent = currentTime - before
-        approveSend()
-        val third = tap("c3", "@e1")
-        assertTrue("$third", third is ActionOutcome.Ran)
+        tap("c3", "@e1")
         assertEquals(listOf("@e1", "@e2", "@e1"), screen.taps)
         val results = events.filterIsInstance<RunEvent.ToolResult>().associateBy { it.callId }
         assertEquals(0L, results.getValue("c1").waitMs)
         assertEquals(0L, results.getValue("c2").waitMs)
-        // The time spent on a regular click is counted in the interval, but only the part that is not filled
+        // 普通点击花掉的时间算在间隔里,只补不够的部分
         assertEquals(gap - spent, results.getValue("c3").waitMs)
         assertTrue(results.getValue("c3").durationMs < results.getValue("c3").waitMs)
-        // The action points out which actions are external: the number of times sent when the case is stopped
+        // 活动上标出哪几次是对外动作:停止后交代时按它数发出了几次
         val outward = events.filterIsInstance<RunEvent.Activity>().associate { it.callId to it.outward }
         assertEquals(mapOf("c1" to true, "c2" to false, "c3" to true), outward)
     }

@@ -2,12 +2,12 @@
 name: calendar.google.com
 display: Google Calendar
 domains: ["calendar.google.com"]
-aliases: ["Google Calendar", "Google Calendar"]
+aliases: ["Google Calendar", "谷歌日历"]
 apps: ["google-calendar"]
 open: calendar.google.com
 mode: desktop
-description: Google's online calendar, which reads and maintains calendar events.
+description: Google 的在线日历,读取和维护日历事件。
 ---
-## What is it?
+## 是什么
 
-Google's online calendar, which reads and maintains calendar events.
+Google 的在线日历,可读取和维护日历事件。

@@ -1,74 +1,74 @@
 package com.wangzan101.ultronpro.core.safety.verify
 
 /**
- * Code back-up: After the checker passes the test, it uses a rule unrelated to the model to re-check the textual evidence. Code only checks what it can approve—literally whether it exists,
- * It does not determine whether a value belongs to what the answer said (that is the verification of the model, see the verifier prompt). In the answer body (before "Basis:"):
- * - The original text in quotation marks ("..." "..." "...", except for those already in the title) must be found in a certain source;
- *   In quotation marks, a letter is used instead of answering the number you have written ('Today +N' refers to 'Today +2,271' in the main text), which means answering your own writing style, not the words on the screen;
- * - Numbers with units, currency, percent signs, or orders of magnitude (ten thousand/hundred/thousand), decimals, integers with three or more digits, numbering placed inside letters, must be found in the entire word somewhere in the material;
- * - Date and time (October 23, 2026-10-23, 14:05) are also to be found.
- * Only citations are checked in "Basis:": Each citation must be found in a certain part of the material (the citation ... Divide it into several sections, each in the same place);
- * The remaining characters in the basis (source, URL, reading time, count in the description) are not facts to verify; if they match, they can help locate the location; if not, they are not rejected.
- * Integers within two digits without units are not required anywhere. The numbers in the question and the original text are considered known.
- * The other two sources are also known, each only proving the day it proves: the title or evidence states "tomorrow" or "Tuesday," calculated by the clock;
- * The result of the equation written in the answer (a, operator b = c, both a and b are matched in the evidence) is clearly stated as a rounding of divisors (approximations, ≈).
- * Unified notation for the first two sides: full-width half-width (NFKC), zero-width characters, citation numbers and footnotes, thousandths, tens of thousands to billions, punctuation and whitespace; both sides were to follow the proper ranks,
- * The line of the answer should not be joined with the next line (the list number at the beginning of the line should be removed by row), and the material should not be joined as a whole string; The "Current App:" line is not considered on-screen text.
- * The boundary of the reference number is made with explicit back-and-back assertions, not \b:Java's \b treating Chinese characters as word characters. The 46 in "@e46 display" will be treated as a number in the answer.
+ * 代码兜底:核查器判 pass 之后,用一条与模型无关的规则再对一遍文字证据。代码只核它核得准的——字面上有没有,
+ * 不判断一个值是不是属于回答说的那个东西(那是核查模型的事,见 verifier 提示词)。回答正文(「依据:」之前)里:
+ * - 引号里的原文(「…」『…』“…”"…"‘…’,题目里本来就有的除外)要在某一处材料里找到;
+ *   引号里用一个字母代替回答自己写过的数(「今日 +N」指正文里的「今日 +2,271」),是在说回答自己的写法,不是屏上的字;
+ * - 带单位、货币、百分号或数量级(万/亿/千)的数,小数,三位以上的整数,夹在字母里的编号,要按整个词在某处材料里找到;
+ * - 日期和时刻(10月23日、2026-10-23、14:05)同样要找到。
+ * 「依据:」里只核引文:每段引文都要在某一处材料里找到(引文里的 … 把它分成几段,各段都要在同一处);
+ * 依据里其余的字(来源、网址、读取时间、叙述里的计数)不是要核对的事实,对上了可以帮着定位,对不上也不否决。
+ * 两位以内、不带单位的整数无论在哪都不要求。题目里的数和原文视为已知。
+ * 另外两种来源也算已知,各自只证它证得了的:题目或证据里写了「明天」「周二」,按运行时钟换算出的那一天;
+ * 回答里写明的算式(a 运算符 b = c,a、b 都在证据里对上)的结果,和明说是约数(约、≈)的取整。
+ * 比对前两边统一写法:全角半角(NFKC)、零宽字符、引用编号与脚注、千分位、万/亿折算、标点与空白;两边都按行比,
+ * 回答的一行不和下一行拼起来(行首的列表编号按行去掉),材料不拼成一整串;「当前 App:」这一行不算屏上文字。
+ * 引用编号的边界用显式的前后断言,不用 \b:Java 的 \b 把汉字当作单词字符,「@e46显示」里的 46 会被当成回答里的数。
  */
 internal object Grounding {
-    private val QUOTED = Regex("\u300c([^\u300d]*)\u300d|\u300e([^\u300f]*)\u300f|\u201c([^\u201d]*)\u201d|\"([^\"]*)\"|\u2018([^\u2019]*)\u2019")
-    private val EVIDENCE = Regex("\u4f9d\u636e\\**\\s*[:\uff1a]")
+    private val QUOTED = Regex("「([^」]*)」|『([^』]*)』|“([^”]*)”|\"([^\"]*)\"|‘([^’]*)’")
+    private val EVIDENCE = Regex("依据\\**\\s*[:：]")
     /**
-     * The numbers after 'billion', 'tens of thousands', or 'thousands' are orders of magnitude (only spaces exist in between; apps are often listed as '15.61 million popularity'); If punctuation is separated, it's not);
-     * In "kilometer," "kilogram," and "kilowatt," the thousand is part of a unit, not an order of magnitude. At the beginning of the line and at the beginning of the quotation ("5 Spirited Away"), first click [ORDINAL] to remove it.
+     * 数后面的亿/万/千是数量级(中间只能隔空白,App 常排成「1561 万热度」;隔了标点就不是);
+     * 「千米」「千克」「千瓦」里的千是单位的一部分,不是数量级。行首、引文开头的序号(「5 千与千寻」)先按 [ORDINAL] 去掉。
      */
-    private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[\u4ebf\u4e07]|\u5343(?![\u7c73\u514b\u74e6\u5361\u5e15\u7126])))?")
+    private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[亿万]|千(?![米克瓦卡帕焦])))?")
     private val THOUSANDS = Regex("^\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?$")
     private val DIGITS = Regex("\\d+")
-    /** Characters immediately following a number indicate that it is a quantity (the number will not be followed by them): units, orders of magnitude, measure words. */
-    private const val UNIT_WORDS = "\u516c\u91cc|\u5343\u7c73|\u7c73|\u5398\u7c73|\u6beb\u7c73|\u516c\u65a4|\u5343\u514b|\u65a4|\u514b|\u5428|\u5143|\u5757|\u89d2|\u5c0f\u65f6|\u5206\u949f|\u79d2|\u5c81|\u5ea6|\u5206|\u4eba|\u6b21|\u4e2a|\u6761|\u4ef6|\u4e07|\u4ebf|\u5343[\u7c73\u514b\u74e6\u5361\u5e15\u7126]|[A-Za-z%\u2103\u00b0]"
+    /** 紧跟在数后面、说明它是个量的字(序号后面不会是它们):单位、数量级、量词。 */
+    private const val UNIT_WORDS = "公里|千米|米|厘米|毫米|公斤|千克|斤|克|吨|元|块|角|小时|分钟|秒|岁|度|分|人|次|个|条|件|万|亿|千[米克瓦卡帕焦]|[A-Za-z%℃°]"
 
-    /** The sequence number is not a number to be verified: Nth item/step/name..., first N/item..., Top N, No.N, #N, list numbers at the beginning of the line (1, 2, 3)). "2026" is a value, not counted. */
+    /** 序号不是要核对的数:第N条/步/名…、前N个/条…、Top N、No.N、#N、行首的列表编号(1. 2、 3))。「第2026届」是值,不算。 */
     private val ORDINAL = Regex(
-        "\u7b2c[ \\t]*\\d+[ \\t]*(?=[\u6761\u4e2a\u96c6\u9875\u9879\u5f20\u7bc7\u6b65\u540d\u4f4d\u884c\u7ae0\u8282\u8f6e\u6b21\u9898])|\u524d[ \\t]*\\d+[ \\t]*(?=[\u4e2a\u6761\u540d\u4f4d\u9879\u7bc7\u5f20])|(?i:top)[ \\t]*\\d+|(?i:no)\\.[ \\t]*\\d+|#\\d+" +
-            "|(?m)^[ \\t]*\\d+[ \\t]*[.\u3001)\uff09](?!\\d)" +
-            // The number at the beginning of a line or at the beginning of a quotation is followed by a space indicating the name ("5 Spirited Away..."): not a value
-            "|(?m)(?:^|(?<=[\u300c\u300e\u201c\"\u2018]))[ \\t]*\\d{1,3}[ \\t]*[.\u3001](?!\\d)|(?m)(?:^|(?<=[\u300c\u300e\u201c\"\u2018]))[ \\t]*\\d{1,3}[ \\t]+(?=\\p{L})(?!$UNIT_WORDS)",
+        "第[ \\t]*\\d+[ \\t]*(?=[条个集页项张篇步名位行章节轮次题])|前[ \\t]*\\d+[ \\t]*(?=[个条名位项篇张])|(?i:top)[ \\t]*\\d+|(?i:no)\\.[ \\t]*\\d+|#\\d+" +
+            "|(?m)^[ \\t]*\\d+[ \\t]*[.、)）](?!\\d)" +
+            // 行首或引文开头的序号后面隔个空格就是名字(「5 千与千寻…」):不是值
+            "|(?m)(?:^|(?<=[「『“\"‘]))[ \\t]*\\d{1,3}[ \\t]*[.、](?!\\d)|(?m)(?:^|(?<=[「『“\"‘]))[ \\t]*\\d{1,3}[ \\t]+(?=\\p{L})(?!$UNIT_WORDS)",
     )
-    /** Date and time; Use . Those separated only recognize the age. Month. Three segments of the day, so as not to mistake 1561.5 for a date. */
+    /** 日期和时刻;用 . 分隔的只认年.月.日三段,免得把 1561.5 当成日期。 */
     private val DATE = Regex(
-        "(?<!\\d)(?:\\d{4}\\s*[-/\u5e74]\\s*\\d{1,2}(?:\\s*[-/\u6708]\\s*\\d{1,2}\\s*[\u65e5\u53f7]?)?|\\d{4}\\.\\d{1,2}\\.\\d{1,2}" +
-            "|\\d{1,2}\\s*\u6708\\s*\\d{1,2}\\s*[\u65e5\u53f7]?|\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?)(?!\\d)",
+        "(?<!\\d)(?:\\d{4}\\s*[-/年]\\s*\\d{1,2}(?:\\s*[-/月]\\s*\\d{1,2}\\s*[日号]?)?|\\d{4}\\.\\d{1,2}\\.\\d{1,2}" +
+            "|\\d{1,2}\\s*月\\s*\\d{1,2}\\s*[日号]?|\\d{1,2}\\s*:\\s*\\d{2}(?:\\s*:\\s*\\d{2})?)(?!\\d)",
     )
-    /** Immediately following the count indicates it is a unit of measure (the quantifiers "Strip" and "Individual" used for counting do not count: those are counted by oneself). */
+    /** 紧跟在数后面、说明它是个量值的单位(计数用的量词「条」「个」不算:那是回答自己数出来的)。 */
     private val UNIT_AFTER = Regex(
-        "^\\s*(?:%|\u2030|\u5143|\u5757|\u89d2|\u7f8e\u5143|\u6b27\u5143|\u65e5\u5143|\u6e2f\u5143|\u82f1\u9551|\u2103|\u00b0|\u5ea6|\u516c\u91cc|\u5343\u7c73|\u7c73|\u5398\u7c73|\u6beb\u7c73|\u516c\u65a4|\u5343\u514b|\u65a4|\u514b|\u5428|\u5c0f\u65f6|\u5206\u949f|\u79d2|\u6beb\u79d2|\u5c81|\u82f1\u5bf8|\u5bf8|\u6298|\u661f" +
+        "^\\s*(?:%|‰|元|块|角|美元|欧元|日元|港元|英镑|℃|°|度|公里|千米|米|厘米|毫米|公斤|千克|斤|克|吨|小时|分钟|秒|毫秒|岁|英寸|寸|折|星" +
             "|(?:km|cm|mm|kg|mAh|GB|MB|KB|TB|Hz|ms|[kKwWmgGM])(?![A-Za-z]))",
     )
-    private val CURRENCY_BEFORE = Regex("[\u00a5$\u20ac\u00a3]\\s*$")
+    private val CURRENCY_BEFORE = Regex("[¥$€£]\\s*$")
     private val ZERO_WIDTH = Regex("[\\u200B\\u200C\\u200D\\uFEFF\\u2060]")
-    /** The emphasis and code tags in the answers (**bold**, __bold__, ~~delete~~, ['Code') are just formatting, not content; A single * may be a multiplication sign and not moved. */
+    /** 回答里的强调与代码标记(**粗**、__粗__、~~删~~、`码`)只是排版,不是内容;单个 * 可能是乘号,不动。 */
     private val MARKUP = Regex("\\*\\*|__|~~|`")
     private val FRAGMENT_BREAK = Regex("[^\\p{L}]+")
     private val PIECE_BREAK = Regex("[^\\p{L}\\p{N}]+")
     /**
-     * Different model references include element numbering (@e16, @v2, possibly enclosed in parentheses), bracket footnotes ([1], [^2], [3]).
-     * If it's not the content of the answer, remove it before comparison. Boundaries should be asserted with front-and-back statements: the following Chinese characters (@e46 display) must also be recognized.
+     * 不同模型引用的写法:元素编号(@e16、@v2,可能套在括号里)、方括号脚注([1]、[^2]、【3】)。
+     * 不是回答的内容,比对前去掉。边界用前后断言:后面紧跟汉字(@e46显示)也要认出来。
      */
     private val REF_CITATION = Regex(
-        "[(\\[\u3010]\\s*@[ev]\\d+(?:\\s*[,\u3001]\\s*@[ev]\\d+)*\\s*[)\\]\u3011]|(?<![A-Za-z0-9_])@[ev]\\d+(?!\\d)",
+        "[(\\[【]\\s*@[ev]\\d+(?:\\s*[,、]\\s*@[ev]\\d+)*\\s*[)\\]】]|(?<![A-Za-z0-9_])@[ev]\\d+(?!\\d)",
     )
-    private val FOOTNOTE = Regex("\\[\\^?\\d{1,3}]|\u3010\\d{1,3}\u3011")
-    private val MAGNITUDE = mapOf("\u4ebf" to 8, "\u4e07" to 4, "\u5343" to 3)
-    const val APP_HEADER = "\u5f53\u524d App:"
-    /** If the text fragments inside the basis are too short, they happen to match any screen ('on-screen' or 'settings'), so it doesn't count. */
+    private val FOOTNOTE = Regex("\\[\\^?\\d{1,3}]|【\\d{1,3}】")
+    private val MAGNITUDE = mapOf("亿" to 8, "万" to 4, "千" to 3)
+    const val APP_HEADER = "当前 App:"
+    /** 依据里的文字片段太短会碰巧和任何屏幕都对得上(「屏上」「设置」),不算。 */
     private const val MIN_FRAGMENT = 4
-    /** When a line appears in the reference list on the screen, it must contain at least a few words. */
+    /** 屏上的一行出现在依据里时,这一行至少要有几个字。 */
     private const val MIN_LINE_IN_BASIS = 2
 
     private data class Num(val value: String, val magnitude: String) {
-        /** Value converted with units (53,000 is the same as 53,000); Cannot be calculated as null. */
+        /** 带单位折算后的值(5.3万 与 53000 相同);算不出为 null。 */
         val scaled: String? = value.toBigDecimalOrNull()?.let { v ->
             (MAGNITUDE[magnitude]?.let { v.movePointRight(it) } ?: v).stripTrailingZeros().toPlainString()
         }
@@ -76,34 +76,34 @@ internal object Grounding {
             (scaled != null && scaled == screen.scaled)
     }
 
-    /** [Token]: The number sandwiched inside the English letters (G7541, a3f899c), measured by a single word, not by number. [Quote] Includes citations from the reference. */
+    /** [Token]:夹在英文字母里的编号(G7541、a3f899c),整个按一个词比,不按数比。[Quote] 含依据里的引文。 */
     enum class Kind { Quote, Number, Date, Token }
 
-    /** A specific fact in the answer. Numbers and dates are values that can be written in text; Only citations without numbers may only appear on the screen (such as when a radio box is selected). */
+    /** 回答里的一条具体事实。数和日期是能写成文字的值;不带数字的引文才可能只在画面上(如单选框选中的状态)。 */
     data class Claim(val kind: Kind, val text: String) {
         val visualOnly: Boolean get() = kind == Kind.Quote && text.none(Char::isDigit)
     }
 
     /**
-     * The result is a safety net. [unmatched] is a fact that cannot be found in any source of evidence; [anchored] indicates that at least one of the facts or evidence matches up.
-     * [found]: Matches true, does not false, and the answer contains no verifiable items (or only number pairs, no citations or positioning) null.
-     * [items] is the number of verifiable entries in the answer (answer_grounded for reviews, see [check]).
+     * 兜底的结果。[unmatched] 是在哪个证据来源里都找不到的事实;[anchored] 表示至少有一条事实或依据里的一处对上了。
+     * [found]:对得上 true,对不上 false,回答里没有可核对的东西(或只有数对上、没有引文或依据定位)null。
+     * [items] 是回答里有据可查的条目数(评测的 answer_grounded 用,见 [check])。
      */
     class Result(
         val found: Boolean?, val claims: List<Claim>, val unmatched: List<Claim>, val anchored: Boolean, val located: Boolean = false, val items: Int = 0,
     )
 
-    /** After NFKC ... It is already ... */
+    /** NFKC 之后 … 已是 ...。 */
     private const val CUT = "..."
-    /** Right next to the answer ... (at least a few characters before comparing). */
-    private val BEFORE_CUT = Regex("([^\\n.\u300c\u300d\u300e\u300f\u201c\u201d\"]{2,20})\\.\\.\\.")
+    /** 回答里紧挨着 ... 的那段字(至少几个字才拿去比)。 */
+    private val BEFORE_CUT = Regex("([^\\n.「」『』“”\"]{2,20})\\.\\.\\.")
 
     private fun isCut(line: String) = line.trimEnd().endsWith(CUT)
 
     /**
-     * Is the answer based on the truncated text: the answer is immediately next to ... The original text in quotation marks (removing the ending ...) only appears on the screen in the truncated line,
-     * And it continues all the way to the cutoff. The truncated text is only part of the value and cannot be verified as a complete value.
-     * Just check if the text on the screen is truncated: Answer yourself using ... The latter half of the quote is omitted, but the line on the screen is complete and not truncated.
+     * 回答是不是建立在被截断的文字上:回答里紧挨着 ... 的那段字、引号里的原文(去掉首尾的 ...),在屏上只出现在被截断的行里,
+     * 而且一直连到截断处。截断的文字只是值的一部分,不能当完整的值核实。
+     * 只看屏上的字是否被截断:回答自己用 ... 省略引文的后半句,而屏上那一行是完整的,不算截断。
      */
     fun builtOnTruncated(answer: String, screens: List<String>): Boolean {
         val a = canon(answer)
@@ -114,7 +114,7 @@ internal object Grounding {
             val hits = raw.filter { p in norm(it) }
             return hits.isNotEmpty() && hits.all { l -> isCut(l) && norm(l.trimEnd().removeSuffix(CUT)).endsWith(p) }
         }
-        // The quotation is ... Beginning (the first half of the line on screen is cut off): This paragraph only appears in ... In the first line
+        // 引文以 ... 开头(屏上那一行前半截被截掉):这段字只出现在以 ... 开头的行里
         fun onlyOnHeadCutLines(piece: String): Boolean {
             val p = norm(piece)
             if (p.length < 2) return false
@@ -125,7 +125,7 @@ internal object Grounding {
         if (quoted.any { q -> q.endsWith(CUT) && onlyOnCutLines(q.removeSuffix(CUT)) }) return true
         if (quoted.any { q -> q.startsWith(CUT) && onlyOnHeadCutLines(q.removePrefix(CUT).removeSuffix(CUT)) }) return true
         if (quoted.any(::onlyOnCutLines)) return true
-        // Adjacent to ... The word may be preceded by a response to the person ("Request Kotlin + Jetpack..."): take the longest tail segment that appears on the screen for comparison
+        // 紧挨着 ... 的字前面可能连着回答自己的话(「要求 Kotlin + Jetpack...」):取在屏上出现过的最长的那段尾巴来比
         return BEFORE_CUT.findAll(a).any { m ->
             val cap = m.groupValues[1]
             val tail = cap.indices.map { cap.substring(it) }.firstOrNull { t -> norm(t).length >= 2 && raw.any { norm(t) in norm(it) } }
@@ -133,18 +133,18 @@ internal object Grounding {
         }
     }
 
-    /** Remove citation numbers and footnotes (not the content of the answer). */
+    /** 去掉引用编号与脚注(不是回答的内容)。 */
     fun stripRefs(s: String): String = s.replace(REF_CITATION, " ").replace(FOOTNOTE, " ")
 
-    /** Remove zero-width characters and typographic marks (such as **bold**, 'Code'), leaving the text as seen by readers. */
+    /** 去掉零宽字符和排版标记(**粗**、`码` 这类),剩下读者看到的字。 */
     fun plain(s: String): String = s.replace(ZERO_WIDTH, "").replace(MARKUP, "")
 
-    /** Unified writing before double-sided alignment: full-width half-width (NFKC), zero-width characters, typesetting marks, citation numbers, and footnotes. */
+    /** 两边比对前统一写法:全角半角(NFKC)、零宽字符、排版标记、引用编号与脚注。 */
     private fun canon(s: String): String = stripRefs(plain(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC)))
 
     private fun norm(s: String) = s.filter { it.isLetterOrDigit() }
 
-    // The empty quotes (the "", "" in JSON) have no verifiable original text: skip, and the entire task must not be interrupted as a result
+    // 空引号(JSON 里的 ""、「」)没有可核对的原文:跳过,不能让整个任务因此异常中断
     private fun quotes(s: String) = QUOTED.findAll(s).mapNotNull { m -> m.groupValues.drop(1).firstOrNull { it.isNotEmpty() } }.toList()
 
     private fun num(m: MatchResult): Num {
@@ -155,8 +155,8 @@ internal object Grounding {
     private fun numbers(s: String): List<Num> = NUMBER.findAll(s).map(::num).toList()
 
     /**
-     * Numbers counted as facts in [s]: decimal numbers with orders of magnitude, units, or currency symbols, integers with three or more digits.
-     * Integers without units within two digits are counted, numbered, or ranked, and do not count.
+     * [s] 里算作事实的数:带数量级、单位或货币符号的,小数,三位以上的整数。
+     * 两位以内不带单位的整数是计数、序号、排名,不算。
      */
     private fun valueNumbers(s: String, known: Set<String>): List<Num> = NUMBER.findAll(s).mapNotNull { m ->
         val n = num(m)
@@ -174,9 +174,9 @@ internal object Grounding {
     private fun Char.isAsciiAlnum() = isAsciiLetter() || this in '0'..'9'
 
     /**
-     * On the screen, whether the number from [start] to [end] (excludes) is a complete word: the preceding character cannot be an English letter or number; When followed by an English letter,
-     * It can only end with a string of letters (unit, e.g., 128GB), and no numbers can be added. Hashes, URLs, and IDs like a3f899c do not count as numbers on the screen.
-     * The decimal point and thousandth in the count do not affect it.
+     * 屏上 [s] 里 [start] 到 [end](不含)这个数是不是完整的一个词:前一个字不能是英文字母或数字;后面紧跟英文字母时,
+     * 只能是一串字母就结束(单位,如 128GB),不能再接数字。哈希、网址里的编号、a3f899c 这类 id 里的数字不算屏上的数。
+     * 数里面的小数点、千分位不影响。
      */
     private fun wholeToken(s: String, start: Int, end: Int): Boolean {
         if (s.getOrNull(start - 1)?.isAsciiAlnum() == true) return false
@@ -186,7 +186,7 @@ internal object Grounding {
     }
 
     /**
-     * Which lines in [text] (according to line numbers in [[text]) match the facts in the answer: when showing excerpts to the verification model, these lines must be left ([EvidenceLedger.excerpt]). Not a verification rule.
+     * [text] 里哪几行(按 [text] 的行号)对上了回答里的事实:给核查模型看节选时,这些行一定留下([EvidenceLedger.excerpt])。不是核对规则。
      */
     fun hitLines(goal: String, answer: String, text: String, today: java.time.LocalDate? = null): Set<Int> {
         val r = check(goal, answer, listOf(text), today)
@@ -210,13 +210,13 @@ internal object Grounding {
         }.toSet()
     }
 
-    /** The complete number in a single line on the screen (see [wholeToken]). */
+    /** 屏上一行里完整的数(见 [wholeToken])。 */
     private fun screenNumbers(s: String): List<Num> = NUMBER.findAll(s).mapNotNull { m ->
         val n = num(m)
         n.takeIf { wholeToken(s, m.range.first, m.range.first + m.value.length - m.groupValues[1].length) }
     }.toList()
 
-    /** A complete string of numbers in a single line on the screen (used for dates). */
+    /** 屏上一行里完整的数字串(对日期用)。 */
     private fun screenComponents(s: String) = DIGITS.findAll(s).filter { wholeToken(s, it.range.first, it.range.last + 1) }
         .map { it.value.trimStart('0').ifEmpty { "0" } }.toList()
 
@@ -224,12 +224,12 @@ internal object Grounding {
 
     private val ALNUM_RUN = Regex("[A-Za-z0-9]+")
 
-    /** A string of English letters and numbers in a line (used for numbering, case-insensitive). */
+    /** 一行里的英文字母数字串(比编号用,不分大小写)。 */
     private fun alnumRuns(s: String) = ALNUM_RUN.findAll(s).map { it.value.lowercase() }.toSet()
 
     /**
-     * [s] The numbers inserted inside English letters (numbers are not complete words, see [wholeToken]), and the text replaced with equal spaces of equal length:
-     * The entire number is checked as a value, and the digits inside are no longer counted.
+     * [s] 里夹在英文字母里的编号(数不是完整的词,见 [wholeToken]),和把它们换成等长空白后的文字:
+     * 编号整个当一个值核对,里面的数字不再当数。
      */
     private fun idTokens(s: String): Pair<List<String>, String> {
         val ids = NUMBER.findAll(s).filterNot { m -> wholeToken(s, m.range.first, m.range.first + m.value.length - m.groupValues[1].length) }
@@ -248,35 +248,35 @@ internal object Grounding {
     private fun lines(screens: List<String>) = screens.flatMap { canon(it).lines() }
         .filter { it.isNotBlank() && !it.startsWith(APP_HEADER) }.map { Line(norm(it), screenNumbers(it), screenComponents(it), alnumRuns(it)) }
 
-    /** At least one line in the citation (possibly spanning several lines) can be found on a certain line on the screen. */
+    /** 引文(可能跨几行)里至少有一行能在屏上的某一行里找到。 */
     fun quoteInReads(quote: String, screens: List<String>): Boolean {
         val ls = lines(screens)
         return canon(quote).lines().map(::norm).filter { it.length >= 2 }.any { q -> ls.any { q in it.text } }
     }
 
-    /** Returns true if true, false if not; Returns null when the answer contains nothing to verify. */
+    /** 对得上返回 true,对不上返回 false;回答里没有可核对的东西时返回 null。 */
     fun found(goal: String, answer: String, screens: List<String>): Boolean? = check(goal, answer, screens).found
 
-    /** Corresponding days: today, tomorrow, the day after, yesterday, Week X / Week X. */
-    private val RELATIVE_DAY = Regex("\u4eca\u5929|\u4eca\u65e5|\u660e\u5929|\u660e\u65e5|\u540e\u5929|\u6628\u5929|\u6628\u65e5|(?:\u5468|\u661f\u671f|\u793c\u62dc)([\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u65e5\u5929])")
-    private val WEEKDAY_CHARS = "\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u65e5"
-    /** The range of weeks X converted to specific dates: from yesterday to one week later. */
+    /** 相对的日子:今天、明天、后天、昨天,周X / 星期X。 */
+    private val RELATIVE_DAY = Regex("今天|今日|明天|明日|后天|昨天|昨日|(?:周|星期|礼拜)([一二三四五六日天])")
+    private val WEEKDAY_CHARS = "一二三四五六日"
+    /** 周X 换算成具体日期时看的范围:昨天到一周后。 */
     private const val WEEK_AHEAD = 7L
 
-    /** [word] Dates converted by [[today] (week X may have two dates between yesterday and one week later). */
+    /** [word] 按 [today] 换算出的日期(周X 在昨天到一周后之间可能有两个)。 */
     private fun resolve(word: MatchResult, today: java.time.LocalDate): List<java.time.LocalDate> = when (word.value) {
-        "Today", "Today" -> listOf(today)
-        "Tomorrow", "The next day" -> listOf(today.plusDays(1))
-        "The day after tomorrow" -> listOf(today.plusDays(2))
-        "Yesterday", "Yesterday" -> listOf(today.minusDays(1))
+        "今天", "今日" -> listOf(today)
+        "明天", "明日" -> listOf(today.plusDays(1))
+        "后天" -> listOf(today.plusDays(2))
+        "昨天", "昨日" -> listOf(today.minusDays(1))
         else -> {
-            val c = word.groupValues[1].replace("Heaven", "Day")
+            val c = word.groupValues[1].replace("天", "日")
             val dow = java.time.DayOfWeek.of(WEEKDAY_CHARS.indexOf(c) + 1)
             (-1L..WEEK_AHEAD).map(today::plusDays).filter { it.dayOfWeek == dow }
         }
     }
 
-    /** Year, month, and day in date notation; Only the year and month or time are null. */
+    /** 日期写法里的年、月、日;只有年月、或是时刻时为 null。 */
     private fun dateParts(d: String): Triple<Int?, Int, Int>? {
         if (':' in d) return null
         val c = DIGITS.findAll(d).map { it.value.toInt() }.toList()
@@ -288,9 +288,9 @@ internal object Grounding {
     }
 
     /**
-     * The date the clock can testify: if a line in the title or evidence says "tomorrow" or "Tuesday," converted by [today],
-     * When the answer body (other than quotations and "basis:") is written on a specific date, the clock shall bear witness. Relative statements that only appear in the answers prove nothing; Times, dates in quotes,
-     * The dates in the records (answered as read from the page) are not confirmed by the clock.
+     * 运行时钟能作证的日期:题目或证据里的某一行写了「明天」「周二」这类说法,按 [today] 换算出的那一天,
+     * 回答正文(引文和「依据:」以外)写成具体日期时由时钟作证。只出现在回答里的相对说法什么也不证;时刻、引文里的日期、
+     * 依据里的日期(回答说是从页面读到的)都不由时钟作证。
      */
     private fun clockDates(body: String, basis: String, said: List<String>, today: java.time.LocalDate?): Set<String> {
         today ?: return emptySet()
@@ -307,47 +307,47 @@ internal object Grounding {
     }
 
     private const val NUM_TOKEN = "(\\d+(?:,\\d{3})*(?:\\.\\d+)?)"
-    /** An operand: can include a currency symbol, a following unit (letters, °C, °, %), and the source in parentheses ("399 (product page)"). */
-    private const val OPERAND = "([\u00a5$\u20ac\u00a3]?)\\s*$NUM_TOKEN\\s*([\\p{L}\u2103\u00b0%]{0,4})\\s*(?:[(\uff08][^()\uff08\uff09\\n]{1,20}[)\uff09])?\\s*"
+    /** 一个操作数:可带货币符号、紧跟的单位(字母、℃、°、%),和括号里写的出处(「399(商品页)」)。 */
+    private const val OPERAND = "([¥$€£]?)\\s*$NUM_TOKEN\\s*([\\p{L}℃°%]{0,4})\\s*(?:[(（][^()（）\\n]{1,20}[)）])?\\s*"
     /**
-     * The one-step operation specified in the answer: a operator b = c (or ≈ c, = approximately c); The operator is + - − × * ÷ /. When c is followed by %, the results of ÷ and / are percentaged.
+     * 回答里写明的一步运算:a 运算符 b = c(或 ≈ c,= 约 c);运算符是 + - − × * ÷ /。c 后面带 % 时,÷ 和 / 的结果按百分数比。
      */
     private val EXPRESSION = Regex(
-        OPERAND + "([+\\-\u2212\u00d7*\u00f7/])\\s*" + OPERAND + "(=|\u2248)\\s*(\u7ea6|\u2248)?\\s*([\u00a5$\u20ac\u00a3]?)\\s*$NUM_TOKEN(\\s*%)?\\s*([\\p{L}\u2103\u00b0]{0,4})",
+        OPERAND + "([+\\-−×*÷/])\\s*" + OPERAND + "(=|≈)\\s*(约|≈)?\\s*([¥$€£]?)\\s*$NUM_TOKEN(\\s*%)?\\s*([\\p{L}℃°]{0,4})",
     )
 
-    /** A standard unit: dimensions and multiples converted to base units. */
+    /** 一个标准单位:量纲和换算到基本单位的倍数。 */
     private class Unit(val dimension: String, val factor: java.math.BigDecimal)
 
     /**
-     * Standard unit synonyms and conversions (closed table, no further guesses): kilometer/kilometer/km, meter/m, yuan/yuan/yuan/yuan/¥/RMB/RMB, gram/g, kilogram/kg/kg,
-     * Hours/h, minutes/min, %/percent. The longest form is first recognized.
+     * 标准单位的同义写法和换算(封闭的一张表,不做别的猜测):公里/千米/km,米/m,元/块/¥/RMB/人民币,克/g,千克/公斤/kg,
+     * 小时/h,分钟/min,%/百分之。最长的写法先认。
      */
     private val UNITS: List<Pair<String, Unit>> = listOf(
-        "kilometers" to Unit("length", java.math.BigDecimal(1000)), "kilometers" to Unit("length", java.math.BigDecimal(1000)), "km" to Unit("length", java.math.BigDecimal(1000)),
-        "meters" to Unit("length", java.math.BigDecimal.ONE), "m" to Unit("length", java.math.BigDecimal.ONE),
-        "Renminbi" to Unit("cny", java.math.BigDecimal.ONE), "RMB" to Unit("cny", java.math.BigDecimal.ONE), "Yuan" to Unit("cny", java.math.BigDecimal.ONE),
-        "Block" to Unit("cny", java.math.BigDecimal.ONE), "¥" to Unit("cny", java.math.BigDecimal.ONE),
-        "kilograms" to Unit("mass", java.math.BigDecimal(1000)), "Kilograms" to Unit("mass", java.math.BigDecimal(1000)), "kg" to Unit("mass", java.math.BigDecimal(1000)),
-        "Grams" to Unit("mass", java.math.BigDecimal.ONE), "g" to Unit("mass", java.math.BigDecimal.ONE),
-        "Hours" to Unit("time", java.math.BigDecimal(3600)), "h" to Unit("time", java.math.BigDecimal(3600)),
-        "minutes" to Unit("time", java.math.BigDecimal(60)), "min" to Unit("time", java.math.BigDecimal(60)),
-        "Percent" to Unit("percent", java.math.BigDecimal.ONE), "%" to Unit("percent", java.math.BigDecimal.ONE),
+        "公里" to Unit("length", java.math.BigDecimal(1000)), "千米" to Unit("length", java.math.BigDecimal(1000)), "km" to Unit("length", java.math.BigDecimal(1000)),
+        "米" to Unit("length", java.math.BigDecimal.ONE), "m" to Unit("length", java.math.BigDecimal.ONE),
+        "人民币" to Unit("cny", java.math.BigDecimal.ONE), "RMB" to Unit("cny", java.math.BigDecimal.ONE), "元" to Unit("cny", java.math.BigDecimal.ONE),
+        "块" to Unit("cny", java.math.BigDecimal.ONE), "¥" to Unit("cny", java.math.BigDecimal.ONE),
+        "千克" to Unit("mass", java.math.BigDecimal(1000)), "公斤" to Unit("mass", java.math.BigDecimal(1000)), "kg" to Unit("mass", java.math.BigDecimal(1000)),
+        "克" to Unit("mass", java.math.BigDecimal.ONE), "g" to Unit("mass", java.math.BigDecimal.ONE),
+        "小时" to Unit("time", java.math.BigDecimal(3600)), "h" to Unit("time", java.math.BigDecimal(3600)),
+        "分钟" to Unit("time", java.math.BigDecimal(60)), "min" to Unit("time", java.math.BigDecimal(60)),
+        "百分之" to Unit("percent", java.math.BigDecimal.ONE), "%" to Unit("percent", java.math.BigDecimal.ONE),
     ).sortedByDescending { it.first.length }
 
-    /** The standard unit recognized in the currency symbol and the character following the number; Cannot recognize as null (counted as unwritten units). */
+    /** 货币符号和数后面的字里认出的标准单位;认不出为 null(按没写单位算)。 */
     private fun unitOf(before: String, after: String): Unit? =
         UNITS.firstOrNull { (k, _) -> before == k }?.second ?: UNITS.firstOrNull { (k, _) -> after.startsWith(k, ignoreCase = k.all { it.isAsciiLetter() }) && !after.drop(k.length).take(1).any { it.isAsciiLetter() } }?.second
 
-    /** Units of operands in formulas: some in tables use standard units; Write what isn't in the table (dollar sign, mile, ......) Each is considered a kind of scale, only of its own kind. */
+    /** 算式里操作数的单位:表里有的按标准单位;写了表里没有的(美元符号、英里……)各算一种量纲,只和自己同类。 */
     private fun operandUnit(before: String, after: String): Unit? =
         unitOf(before, after) ?: (before + after.trim()).takeIf { it.isNotBlank() }?.let { Unit("other:" + it.lowercase(), java.math.BigDecimal.ONE) }
-    /** A sign immediately before a number, explicitly stated to be a divisor. */
-    private val APPROX_BEFORE = Regex("(?:\u7ea6|\u2248)\\s*[\u00a5$\u20ac\u00a3]?\\s*$")
+    /** 紧挨在数前面、明说是约数的记号。 */
+    private val APPROX_BEFORE = Regex("(?:约|≈)\\s*[¥$€£]?\\s*$")
 
     /**
-     * [x] is the result of rounding [[d]: if not a divisor, only the last digit written by [x] is recognized as a whole (integers must be equal, decimals rounded to decimal places);
-     * When explicitly stated as a divisor (approximate, ≈), the final zero is also considered accurate (900 is taken to the hundreds place), and the relative error does not exceed [MAX_ROUND_ERROR].
+     * [x] 是 [d] 取整的结果:不是约数时只认按 [x] 写出的最后一位取整(整数要相等,小数按小数位);
+     * 明说是约数(约、≈)时末尾的 0 也算精度(900 取到百位),且相对误差不超过 [MAX_ROUND_ERROR]。
      */
     private fun roundsTo(x: java.math.BigDecimal, d: java.math.BigDecimal, approx: Boolean): Boolean {
         val diff = (x - d).abs()
@@ -369,8 +369,8 @@ internal object Grounding {
     private fun plainValue(s: String) = s.replace(",", "").toBigDecimalOrNull()
 
     /**
-     * The answer clearly states the formula, and the result where both operands match in the evidence ("6363−5464=899"): the return result is written (the exact way the number is written in the answer).
-     * [grounded] Determine whether a number matches the evidence (excluding the numbers in the question).
+     * 回答里写明了算式、两个操作数都在证据里对上的结果(「6363−5464=899」):返回结果的写法(和回答里的数的写法一致)。
+     * [grounded] 判断一个数在证据里对得上(不含题目里的数)。
      */
     private fun computed(body: String, grounded: (String) -> Boolean): Set<String> = body.lines().flatMap { EXPRESSION.findAll(it).toList() }.mapNotNull { m ->
         val g = m.groupValues
@@ -383,7 +383,7 @@ internal object Grounding {
         var b = plainValue(bRaw) ?: return@mapNotNull null
         var c = plainValue(cRaw) ?: return@mapNotNull null
         val mc = java.math.MathContext.DECIMAL64
-        // Addition and subtraction must be the same dimension: if the unit is written, convert it to standard units (kilometers and kilometers are the same thing, but kilometers and meters differ by 1000 times); Expressions with different dimensions do not count
+        // 加减要同一个量纲:写了单位的按标准单位换算(公里和千米是一回事,公里和米差 1000 倍);量纲不同的算式不算数
         if (op in setOf("+", "-", "−")) {
             val ua = operandUnit(aCur, aUnit)
             val ub = operandUnit(bCur, bUnit)
@@ -407,11 +407,11 @@ internal object Grounding {
         cRaw.replace(",", "").takeIf { roundsTo(c, result, approx) }
     }.toSet()
 
-    /** A letter of the substitute number in the quote ("Today +N"). */
+    /** 引文里代替数的一个字母(「今日 +N」的 N)。 */
     private val PLACEHOLDER = Regex("(?<![A-Za-z])[A-Za-z](?![A-Za-z])")
 
     /**
-     * The quotation [q] refers to answering your own writing: there are letters that substitute for numbers, and after replacing the letters with numbers, it is exactly the same as the response to a passage written in the main text (outside quotation marks) ("Today +N" versus "Today +2,271").
+     * 引文 [q] 是在说回答自己的写法:里面有代替数的字母,把字母换成数后,正好是回答正文(引号以外)里写过的一段(「今日 +N」对「今日 +2,271」)。
      */
     private fun template(q: String, plain: String): Boolean {
         if (!PLACEHOLDER.containsMatchIn(q)) return false
@@ -422,11 +422,11 @@ internal object Grounding {
     }
 
     private val EMPHASIS = Regex("\\*\\*|__|`")
-    /** List notation at the beginning of the line (1, 2, 3) (1) - * •). */
-    private val LIST_MARK = Regex("^[ \\t]*(?:\\(?\\d{1,3}[.\u3001)\uff09:\uff1a]|\uff08\\d{1,3}\uff09|[\u2460-\u2473]|[-*\u2022\u00b7])[ \\t]*")
-    /** The value of the "Tag: Value" in the list. */
-    private val LABEL_VALUE = Regex("^[^:\uff1a]{1,12}[:\uff1a]\\s*(.+)$")
-    /** Each entry should have at least a few characters (single words and punctuation can be found on every screen, and cannot be used to fill in the numbers). */
+    /** 行首的列表记号(1. 2、 3) ① - * •)。 */
+    private val LIST_MARK = Regex("^[ \\t]*(?:\\(?\\d{1,3}[.、)）:：]|（\\d{1,3}）|[①-⑳]|[-*•·])[ \\t]*")
+    /** 列表里「标签:值」的值。 */
+    private val LABEL_VALUE = Regex("^[^:：]{1,12}[:：]\\s*(.+)$")
+    /** 一个条目至少要有几个字(单字、标点哪屏都有,不能拿来凑数)。 */
     private const val MIN_ITEM = 2
 
     fun check(goal: String, answer: String, screens: List<String>, today: java.time.LocalDate? = null): Result {
@@ -435,7 +435,7 @@ internal object Grounding {
         val ls = entries.flatten()
         val g = canon(goal)
         val goalNums = numbers(g).map { it.value }.toSet()
-        // Value ratio of numbers in the problem (1000.0 and 1000 are the same number)
+        // 题目里的数按值比(1000.0 和 1000 是同一个数)
         val goalValues = numbers(g).mapNotNull { it.scaled }.toSet()
         val goalText = norm(g)
         val at = EVIDENCE.find(a)
@@ -443,16 +443,16 @@ internal object Grounding {
         val body = at?.let { a.substring(0, it.range.first) } ?: a
 
         fun numOnScreen(n: Num) = ls.any { l -> l.nums.any(n::matches) }
-        /** [q] In [where] lines: the entire paragraph is on a certain line, or each paragraph separated by punctuation and spaces is on a specific line (the number is proportional to the whole number). */
+        /** [q] 在 [where] 这些行里:整段在某一行,或按标点空白分开的每段各在某一行(其中的数按整个数比)。 */
         fun textIn(q: String, where: List<Line>): Boolean {
             val t = norm(q)
             if (t.isEmpty() || where.any { t in it.text }) return true
             val pieces = q.split(PIECE_BREAK).map(::norm).filter(String::isNotEmpty)
-            // The serial number at the beginning of the line ("5 Spirited Away") and the number inserted inside the letters (AQ3A) are not numbers and should not be compared to others
+            // 行首的序号(「5 千与千寻」)、夹在字母里的数字(AQ3A)不是数,不拿去比
             return pieces.size > 1 && pieces.all { p -> where.any { p in it.text } } &&
                 screenNumbers(ORDINAL.replace(q.trim(), " ")).all { n -> where.any { l -> l.nums.any(n::matches) } }
         }
-        /** The quote is in a certain material: by ... The separate sections align and are in the same place. */
+        /** 引文在某一处材料里:被 ... 分开的几段各自对得上,而且在同一处。 */
         fun quoteFound(q: String): Boolean {
             val parts = q.split(CUT).filter { norm(it).isNotEmpty() }.ifEmpty { listOf(q) }
             return entries.any { e -> parts.all { textIn(it, e) } }
@@ -463,7 +463,7 @@ internal object Grounding {
             return variants.any { v -> ls.any { l -> l.digits.windowed(v.size).any { it == v } } }
         }
 
-        // Value taken line by line: the line of the answer is not joined with the next line, and the list number at the beginning of the line is removed by row
+        // 一行一行地取值:回答的一行不和下一行拼起来,行首的列表编号按行去掉
         fun values(line: String): List<Claim> {
             val dates = DATE.findAll(line).map { it.value }.filter { d -> components(d).any { it !in goalNums } }.toList()
             val (ids, plain) = idTokens(ORDINAL.replace(DATE.replace(line, " "), " "))
@@ -477,7 +477,7 @@ internal object Grounding {
         val lineClaims = bodyLines.map(::values)
         val claims = (bodyQuotes.map { Claim(Kind.Quote, it) } + lineClaims.flatten() + basisQuotes.map { Claim(Kind.Quote, it) }).distinct()
 
-        // The evidence contains the words "tomorrow" and "Tuesday": the title, every line in the evidence
+        // 证据里写了「明天」「周二」的地方:题目、证据里的每一行
         val byClock = clockDates(body, basis, listOf(g) + ls.map { it.text }, today)
         fun matched(c: Claim) = when (c.kind) {
             Kind.Quote -> quoteFound(c.text)
@@ -485,11 +485,11 @@ internal object Grounding {
             Kind.Date -> dateOnScreen(c.text) || c.text in byClock
             Kind.Token -> ls.any { c.text.lowercase() in it.tokens }
         }
-        // Numbers matching the evidence (numbers in the question do not count: the results calculated by the numbers given in the question must still be read on the screen)
+        // 证据里对得上的数(题目里的数不算:题目给的数算出来的结果仍要在屏上读到)
         fun grounded(n: Num) = (n.scaled == null || n.scaled !in goalValues) && numOnScreen(n)
         fun groundedRaw(raw: String) = numbers(raw).firstOrNull()?.let(::grounded) == true
         val known = a.lines().flatMap { numbers(ORDINAL.replace(DATE.replace(it, " "), " ")) }.filter(::grounded).mapNotNull { it.scaled?.toBigDecimalOrNull() }
-        // Write the result of the equation, and clearly say it is an approximate number (approximate, ≈), rounded to the precision of the written number equals a certain matching number
+        // 写明算式的结果,和明说是约数(约、≈)、按写出的精度取整后等于某个对得上的数的数
         val derivedNums = computed(body, ::groundedRaw) + body.lines().flatMap { line ->
             NUMBER.findAll(line).mapNotNull { m ->
                 val n = num(m)
@@ -500,7 +500,7 @@ internal object Grounding {
         }
         val unmatched = claims.filterNot { matched(it) || (it.kind == Kind.Number && it.text in derivedNums) }
 
-        // Words other than the quoted text only help locate (matching the previous one is enough); if it doesn't match, it is not rejected
+        // 依据里引文以外的字只帮着定位(对上一处即可),对不上不否决
         val basisNorm = norm(basis)
         val fragments = QUOTED.replace(basis, " ").split(FRAGMENT_BREAK).map(::norm).filter { it.length >= MIN_FRAGMENT }
         val located = (basisQuotes.isNotEmpty() && basisQuotes.all(::quoteFound)) || fragments.any { f -> ls.any { f in it.text } } ||
@@ -510,12 +510,12 @@ internal object Grounding {
         val found = when {
             unmatched.isNotEmpty() -> false
             quoteMatched || located -> true
-            // No citations, no fixed evidence: only numbers match, numbers might just happen to appear on screen, and relying solely on them doesn't count as matches
+            // 没有引文、依据也没定位到:只有数对上,数可能碰巧在屏上,单靠它们不算对上
             else -> null
         }
 
-        // Documentable entries: lines in answers that match the facts (lines with identical content count only once), and lists without values where entire paragraphs are on a single line;
-        // Take the larger one among the different facts compared to the one above
+        // 有据可查的条目:回答里有对上的事实的行(内容相同的行只算一次),和不带值的列表条目里整段在某一行里的;
+        // 取它和对上的不同事实数里大的那个
         val okClaims = claims.filter { it !in unmatched }.toSet()
         val rows = mutableSetOf<String>()
         val bare = mutableSetOf<String>()

@@ -1,10 +1,10 @@
 package com.wangzan101.ultronpro.core.eval
 
-/** Grouping for parallel evaluation: problems in the same group run simultaneously. */
+/** 并行评测的分组:同一组的题同时跑。 */
 object EvalPairing {
     /**
-     * Greed by question order: each group starts with the first question that hasn't been split yet, then finds the apps used and the questions that do not overlap with the group, until the problem is full [n].
-     * The same app cannot be on two screens simultaneously, so the app has overlapping questions in different groups; If you don't write `apps`, you don't know what you'll use, so set it separately.
+     * 按题目顺序贪心:每组从第一道还没分出去的题开始,往后找用到的 App 与组里都不相交的题,直到满 [n] 道。
+     * 同一个 App 不能同时在两块屏上,所以 App 有重叠的题不同组;没写 `apps` 的题不知道会用到什么,单独一组。
      */
     fun groups(tasks: List<EvalTask>, n: Int): List<List<EvalTask>> {
         val left = tasks.toMutableList()

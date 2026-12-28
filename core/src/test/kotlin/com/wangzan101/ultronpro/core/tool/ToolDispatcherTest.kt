@@ -33,12 +33,12 @@ class FakeScreen : ScreenPort {
     var result: ActionResult = ActionResult.Ok()
     var png: ByteArray? = byteArrayOf(1, 2, 3)
     var snapshots = 0
-    private val el = UiElement("@e1", "button", "Search", 540, 120, listOf(0, 0, 999, 100), "a:id/s", true, false, false)
+    private val el = UiElement("@e1", "button", "搜索", 540, 120, listOf(0, 0, 999, 100), "a:id/s", true, false, false)
     override suspend fun snapshot(): ScreenSnapshot {
         snapshots++
         return ScreenSnapshot("snap$snapshots", "com.x", listOf(el), 1080, 2400)
     }
-    /** Same as the real port.:Take a look at the number.,Not a single reading screen.。 */
+    /** 和真实端口一样:看一眼不登记编号,不算一次读屏。 */
     override suspend fun peek() = ScreenSnapshot("peek", "com.x", listOf(el), 1080, 2400)
     override suspend fun screenshotPng() = png
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return result }
@@ -64,10 +64,10 @@ class ToolDispatcherTest {
     @Test fun callReasonIsTheModelsNoteUnlessTheToolOwnsTheField() {
         val d = toolDispatcher(FakeScreen())
         fun args(json: String) = Json.parseToJsonElement(json).jsonObject
-        assertEquals("Open the settings to see the amount", d.callReason("phone_launch_app", args("""{"packageName":"com.x","reason":" Open the settings to see the amount "}""")))
+        assertEquals("打开设置看电量", d.callReason("phone_launch_app", args("""{"packageName":"com.x","reason":" 打开设置看电量 "}""")))
         assertNull(d.callReason("phone_observe", args("{}")))
         assertNull(d.callReason("phone_observe", args("""{"reason":"  "}""")))
-        // I'm taking over. reason It's a code name for the reason.,It's not a reason.
+        // 接管的 reason 是原因代号,不是用意
         assertNull(d.callReason("hand_to_user", args("""{"reason":"captcha","message":"m"}""")))
     }
 
@@ -79,11 +79,11 @@ class ToolDispatcherTest {
 
     @Test fun tapNormalizedXYConvertsToPixels() = runTest {
         val s = FakeScreen(); toolDispatcher(s).execute(call("phone_tap", """{"x":500,"y":999}"""))
-        assertEquals(1, s.snapshots) // Take it once when you don't have a snapshot.
+        assertEquals(1, s.snapshots) // 没有快照时先取一次
         assertEquals(listOf("tapXY 540 2399"), s.calls)
     }
 
-    // The port does not give the wrong story when double-clicking.,Do not Back Click
+    // 端口不会双击时如实报错,不退成单击
     @Test fun doubleTapOnAPortThatCannotIsRecoverableError() = runTest {
         val s = FakeScreen(); val r = toolDispatcher(s).execute(call("phone_tap", """{"x":1,"y":1,"clicks":2}"""))
         assertEquals("double_tap_unsupported", r.content.s("error")); assertTrue(s.calls.isEmpty())
@@ -96,7 +96,7 @@ class ToolDispatcherTest {
         assertEquals(listOf("longPressXY 540 1201 800", "longPressRef @e3 abc 650"), s.calls)
     }
 
-    // Below threshold for system length(Default 400 milliseconds)The button will be recognized as a normal click.:Parameter Direct Rejection,Not quietly degraded.
+    // 低于系统长按阈值(默认 400 毫秒)的按住会被认成普通点击:参数层直接拒绝,不悄悄退化
     @Test fun holdMsBelowTheLongPressFloorIsRejected() = runTest {
         val s = FakeScreen()
         val d = toolDispatcher(s)
@@ -115,7 +115,7 @@ class ToolDispatcherTest {
         assertTrue(s.calls.isEmpty())
     }
 
-    // The action parameters of the same name are the same as the several screens.:Web screens are also available holdMs
+    // 几块屏同名的动作参数一致:网页屏也提供 holdMs
     @Test fun holdMsIsMirrored() = runTest {
         val web = FakeWebPort()
         val specs = toolDispatcher(FakeScreen(), web = web).definitions().associateBy { it.name }
@@ -140,7 +140,7 @@ class ToolDispatcherTest {
 
     @Test fun unknownToolReturnsUnknownToolError() = runTest {
         assertEquals("unknown_tool", toolDispatcher(FakeScreen()).execute(call("phone_fly")).content.s("error"))
-        assertEquals("unknown_tool", toolDispatcher(FakeScreen()).execute(call("phone_screenshot")).content.s("error")) // Visual Off
+        assertEquals("unknown_tool", toolDispatcher(FakeScreen()).execute(call("phone_screenshot")).content.s("error")) // 视觉关闭
     }
 
     @Test fun staleNodeErrorIsSurfaced() = runTest {
@@ -150,8 +150,8 @@ class ToolDispatcherTest {
     }
 
     @Test fun takeoverOutcome() = runTest {
-        val r = toolDispatcher(FakeScreen()).execute(call("hand_to_user", """{"reason":"login","message":"Please log in."}"""))
-        assertEquals(Outcome.Takeover("login", "Please log in."), r.outcome)
+        val r = toolDispatcher(FakeScreen()).execute(call("hand_to_user", """{"reason":"login","message":"请登录"}"""))
+        assertEquals(Outcome.Takeover("login", "请登录"), r.outcome)
         val bad = toolDispatcher(FakeScreen()).execute(call("hand_to_user", """{"reason":"nope","message":"x"}"""))
         assertNull(bad.outcome); assertEquals("invalid_arguments", bad.content.s("error"))
     }
@@ -167,37 +167,37 @@ class ToolDispatcherTest {
 
     @Test fun takeoverCarriesPaymentFields() = runTest {
         val r = toolDispatcher(FakeScreen()).execute(call("hand_to_user",
-            """{"reason":"payment","message":"Request for payment","item":"Coffee beans. ×1","amount":"¥89.00","address":"Shanghai"}"""))
-        assertEquals(Outcome.Takeover("payment", "Request for payment", item = "Coffee beans. ×1", amount = "¥89.00", address = "Shanghai"), r.outcome)
+            """{"reason":"payment","message":"请付款","item":"咖啡豆 ×1","amount":"¥89.00","address":"上海"}"""))
+        assertEquals(Outcome.Takeover("payment", "请付款", item = "咖啡豆 ×1", amount = "¥89.00", address = "上海"), r.outcome)
     }
 
     @Test fun refusedPayDeclarationFillsPaymentTakeover() = runTest {
-        // Model first. request_confirmation Declared payment,Then the amount was not written.:Use the file.
+        // 模型先按 request_confirmation 申报付款被拒,随后接管时没写金额:用申报里的
         val d = toolDispatcher(FakeScreen())
-        val refused = d.execute(call("request_confirmation", """{"action":"pay","target":"Some place.","content":"Coffee beans. ×1","amount":"¥89.00","app":"com.x"}"""))
+        val refused = d.execute(call("request_confirmation", """{"action":"pay","target":"某店","content":"咖啡豆 ×1","amount":"¥89.00","app":"com.x"}"""))
         assertEquals("payment_requires_takeover", refused.content.s("error"))
-        val r = d.execute(call("hand_to_user", """{"reason":"payment","message":"Request for payment"}"""))
-        assertEquals(Outcome.Takeover("payment", "Request for payment", item = "Coffee beans. ×1", amount = "¥89.00"), r.outcome)
-        // The model was written without covering it.;I don't want to fill out any other reasons.
+        val r = d.execute(call("hand_to_user", """{"reason":"payment","message":"请付款"}"""))
+        assertEquals(Outcome.Takeover("payment", "请付款", item = "咖啡豆 ×1", amount = "¥89.00"), r.outcome)
+        // 模型自己写了的不覆盖;别的原因不填
         assertEquals("¥10", (d.execute(call("hand_to_user", """{"reason":"payment","message":"m","amount":"¥10"}""")).outcome as Outcome.Takeover).amount)
         assertNull((d.execute(call("hand_to_user", """{"reason":"login","message":"m"}""")).outcome as Outcome.Takeover).amount)
     }
 
     @Test fun refusedPayIsUsedOnceAndClearedOnAppChange() = runTest {
-        val pay = call("request_confirmation", """{"action":"pay","target":"Some place.","content":"Coffee beans. ×1","amount":"¥89.00","app":"com.x"}""")
-        fun payTakeover() = call("hand_to_user", """{"reason":"payment","message":"Request for payment"}""")
-        // After a single payment was taken over,And then the irrelevant payments were taken away.
+        val pay = call("request_confirmation", """{"action":"pay","target":"某店","content":"咖啡豆 ×1","amount":"¥89.00","app":"com.x"}""")
+        fun payTakeover() = call("hand_to_user", """{"reason":"payment","message":"请付款"}""")
+        // 一次付款接管用掉之后,之后无关的付款接管不再带上
         val d = toolDispatcher(FakeScreen())
         d.execute(pay)
         assertEquals("¥89.00", (d.execute(payTakeover()).outcome as Outcome.Takeover).amount)
         assertNull((d.execute(payTakeover()).outcome as Outcome.Takeover).amount)
-        // Open another one. App And then it's gone.
+        // 打开别的 App 后作废
         val d2 = toolDispatcher(FakeScreen())
         d2.execute(pay)
         d2.execute(call("phone_launch_app", """{"package":"com.y"}"""))
         val t2 = d2.execute(payTakeover()).outcome as Outcome.Takeover
         assertNull(t2.amount); assertNull(t2.item)
-        // Cut to another one. App And then it's gone.
+        // 被切到别的 App 后作废
         val s3 = FakeScreen()
         val d3 = toolDispatcher(s3)
         d3.execute(pay)
@@ -208,34 +208,34 @@ class ToolDispatcherTest {
 
     @Test fun takeoverOutcomesSurviveLongActionLog() = runTest {
         val d = toolDispatcher(FakeScreen())
-        d.execute(call("hand_to_user", """{"reason":"payment","message":"Request for payment"}"""))
+        d.execute(call("hand_to_user", """{"reason":"payment","message":"请付款"}"""))
         d.noteTakeover("payment", HandBack(HandBackOutcome.skipped))
         repeat(40) { d.execute(call("phone_launch_app", """{"package":"com.a$it"}""")) }
         val e = d.evidence()
         assertTrue(e.actions.none { "hand_to_user" in it })
         assertEquals(1, e.takeovers.size)
-        assertTrue(e.takeovers.single(), "hand_to_user(payment) Take over and skip." in e.takeovers.single())
+        assertTrue(e.takeovers.single(), "hand_to_user(payment) Takeover is skipped" in e.takeovers.single())
     }
 
     @Test fun argsTrimmed() = runTest {
-        val r = toolDispatcher(FakeScreen()).execute(call("ask_user", """{"prompt":"  Which one??\n","options":[" Zhang Wei, a colleague. ","Zhang Wai\t"]}"""))
-        assertEquals(Outcome.Input("Which one??", listOf("Zhang Wei, a colleague.", "Zhang Wai")), r.outcome)
+        val r = toolDispatcher(FakeScreen()).execute(call("ask_user", """{"prompt":"  选哪个?\n","options":[" 同事张伟 ","同学张伟\t"]}"""))
+        assertEquals(Outcome.Input("选哪个?", listOf("同事张伟", "同学张伟")), r.outcome)
         val d = toolDispatcher(FakeScreen())
-        // It's empty when you go blank.、Repeat options to less than two:Parameters are not correct
+        // 去空白后为空、选项重复到不足两个:参数不对
         assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"  \n "}""")).content.s("error"))
-        assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"Choose","options":["A"," "]}""")).content.s("error"))
-        assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"Choose","options":["A"," A "]}""")).content.s("error"))
-        assertEquals(listOf("A", "B"), (d.execute(call("ask_user", """{"prompt":"Choose","options":["A","B"," A"]}""")).outcome as Outcome.Input).options)
+        assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"选","options":["A"," "]}""")).content.s("error"))
+        assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"选","options":["A"," A "]}""")).content.s("error"))
+        assertEquals(listOf("A", "B"), (d.execute(call("ask_user", """{"prompt":"选","options":["A","B"," A"]}""")).outcome as Outcome.Input).options)
     }
 
     @Test fun terminalOutcomes() = runTest {
         val d = toolDispatcher(FakeScreen())
-        // Finish without tool:No, I'm not. finish This tool is working.
+        // 办完不经工具:没有 finish 这个工具了
         assertTrue(d.definitions().none { it.name == "finish" })
-        assertEquals(Outcome.Input("Which one??"), d.execute(call("ask_user", """{"prompt":"Which one??"}""")).outcome)
-        assertEquals(Outcome.Input("Choose", listOf("a", "b")), d.execute(call("ask_user", """{"prompt":"Choose","options":["a","b"]}""")).outcome)
-        assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"Choose","options":["a"]}""")).content.s("error"))
-        assertEquals(Outcome.Failure("- Hold it!"), d.execute(call("end_not_done", """{"message":"- Hold it!"}""")).outcome)
+        assertEquals(Outcome.Input("哪个?"), d.execute(call("ask_user", """{"prompt":"哪个?"}""")).outcome)
+        assertEquals(Outcome.Input("选", listOf("a", "b")), d.execute(call("ask_user", """{"prompt":"选","options":["a","b"]}""")).outcome)
+        assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"选","options":["a"]}""")).content.s("error"))
+        assertEquals(Outcome.Failure("卡住"), d.execute(call("end_not_done", """{"message":"卡住"}""")).outcome)
         val rf = d.execute(call("end_not_done", """{"message":"m","subtype":"blocked","recoverable":true}"""))
         assertEquals(Outcome.Failure("m", "blocked", true), rf.outcome)
         assertEquals("blocked", rf.content.s("subtype"))
@@ -251,7 +251,7 @@ class ToolDispatcherTest {
         }
         assertEquals(listOf(19, 23, 66, 160, 67, 112, 61, 62, 111, 93, 122, 123, 4, 82, 66, 160, 4).map { "key $it" }, s.calls)
         s.calls.clear()
-        // Volume、Media keys can be pressed.(The whole plane is in effect.)
+        // 音量、媒体键也能按(整机生效)
         for (k in listOf("KEYCODE_VOLUME_UP", "KEYCODE_VOLUME_DOWN", "KEYCODE_VOLUME_MUTE", "KEYCODE_MEDIA_PLAY_PAUSE", "KEYCODE_MEDIA_NEXT", "KEYCODE_MEDIA_PREVIOUS")) {
             assertTrue(k, d.execute(call("phone_press_key", """{"key":"$k"}""")).content["ok"]!!.jsonPrimitive.boolean)
         }
@@ -277,7 +277,7 @@ class ToolDispatcherTest {
     }
 
     @Test fun launchAppForwardsPortHint() = runTest {
-        val s = FakeScreen().apply { result = ActionResult.Ok(hint = "coldIgnored: app has a task outside UltronPro's screen") }
+        val s = FakeScreen().apply { result = ActionResult.Ok(hint = "coldIgnored: app has a task outside Mika's screen") }
         val r = toolDispatcher(s).execute(call("phone_launch_app", """{"package":"com.x","cold":true}"""))
         assertTrue(r.content.s("hint"), "coldIgnored" in r.content.s("hint"))
     }
@@ -324,18 +324,18 @@ class ToolDispatcherTest {
     }
 
     @Test fun typeTextCarriesPortHintWhenVerified() = runTest {
-        val s = FakeScreen().apply { result = ActionResult.Ok(verification = Verification.MATCH, hint = "First, the real input box was lit.") }
+        val s = FakeScreen().apply { result = ActionResult.Ok(verification = Verification.MATCH, hint = "先点开了真正的输入框") }
         val r = toolDispatcher(s).execute(call("phone_type_text", """{"text":"hi"}"""))
         assertEquals("match", r.content.s("verification"))
-        assertTrue("First, the real input box was lit." in r.content.s("hint"))
+        assertTrue("先点开了真正的输入框" in r.content.s("hint"))
     }
 
     @Test fun typeTextCarriesPortHintWhenUnverified() = runTest {
-        val s = FakeScreen().apply { result = ActionResult.Ok(verification = Verification.UNKNOWN, hint = "This input box needs to paste") }
+        val s = FakeScreen().apply { result = ActionResult.Ok(verification = Verification.UNKNOWN, hint = "这个输入框需要粘贴") }
         val r = toolDispatcher(s).execute(call("phone_type_text", """{"text":"hi","pressEnter":true}"""))
         assertEquals("unknown", r.content.s("verification"))
-        assertTrue(r.content.s("hint")!!, "This input box needs to paste" in r.content.s("hint")!!)
-        assertEquals(listOf("type null null hi"), s.calls) // If you can't check, you won't press the car back.
+        assertTrue(r.content.s("hint")!!, "这个输入框需要粘贴" in r.content.s("hint")!!)
+        assertEquals(listOf("type null null hi"), s.calls) // 核实不了就不按回车
     }
 
     @Test fun scrollPrefersAccessibilityAndSwipeUsesNormalizedCoordinates() = runTest {
@@ -379,7 +379,7 @@ class ToolDispatcherTest {
 
     @Test fun listAppsReturnsEachPackageOnceAndOmitsFalseFlags() = runTest {
         val c = toolDispatcher(FakeScreen()).execute(call("phone_list_apps")).content
-        assertNull("Package name only apps Come in.,No more complete copies packages Array", c["packages"])
+        assertNull("包名只在 apps 里出现,不再另带一份完整 packages 数组", c["packages"])
         val app = c["apps"]!!.jsonArray.single().jsonObject
         assertEquals("com.x", app["package"]!!.jsonPrimitive.content)
         assertEquals("X", app["label"]!!.jsonPrimitive.content)
@@ -431,18 +431,18 @@ class ToolDispatcherTest {
         for (t in lookupTools) assertFalse(t, isWritingTool(t, JsonObject(emptyMap())))
     }
 
-    // Knowledge and skills are examined separately、Read it all.;Read the wrong group name and said, \"What tool should we use?\"
+    // 知识和技能各查各的、各读各的;读错了组的名字时说清该用哪个工具
     @Test fun knowledgeAndSkillLookupsThroughDispatcher() = runTest {
         val d = toolDispatcher(FakeScreen(), skills = com.wangzan101.ultronpro.core.learn.knowledge.GuideCatalog.loadBundled())
-        val found = d.execute(call("knowledge_search", """{"query":"Free fish."}""")).content
+        val found = d.execute(call("knowledge_search", """{"query":"闲鱼"}""")).content
         val matches = found["matches"]!!.jsonArray
         assertTrue(matches.size in 1..10)
         assertEquals(setOf("name", "display", "kind", "description"), matches[0].jsonObject.keys)
         assertTrue(matches.all { it.jsonObject.s("kind") in setOf("app", "site") })
-        val sites = d.execute(call("knowledge_search", """{"query":"I know.","kind":"site"}""")).content["matches"]!!.jsonArray
+        val sites = d.execute(call("knowledge_search", """{"query":"知乎","kind":"site"}""")).content["matches"]!!.jsonArray
         assertTrue(sites.isNotEmpty() && sites.all { it.jsonObject.s("kind") == "site" })
         assertEquals("invalid_arguments", d.execute(call("knowledge_search", """{"query":"x","kind":"skill"}""")).content.s("error"))
-        val skills = d.execute(call("skill_search", """{"query":"Document"}""")).content["matches"]!!.jsonArray
+        val skills = d.execute(call("skill_search", """{"query":"文档"}""")).content["matches"]!!.jsonArray
         assertTrue(skills.isNotEmpty() && skills.all { it.jsonObject.s("kind") in setOf("skill", "personal") })
         val view = d.execute(call("knowledge_read", """{"name":"app:xianyu"}""")).content
         assertTrue(view["ok"]!!.jsonPrimitive.boolean)
@@ -466,19 +466,19 @@ class ToolDispatcherTest {
         repeat(4) { d.execute(call("phone_observe")) }
         s.result = ActionResult.Ok(changed = true)
         d.execute(call("phone_tap", """{"ref":"@e1","snapshotId":"snap4"}"""))
-        d.execute(call("phone_type_text", """{"text":"Weather"}"""))
+        d.execute(call("phone_type_text", """{"text":"天气"}"""))
         s.result = ActionResult.Ok(secret = true)
         d.execute(call("phone_type_text", """{"text":"pw123456"}"""))
         s.result = ActionResult.Ok(changed = false)
         d.execute(call("phone_back"))
         val before = s.snapshots
         val e = d.evidence()
-        assertEquals(before + 1, s.snapshots) // I read it again at this moment.
-        assertEquals("Current App:com.x\nSearch", e.freshText)
-        assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // The same screen is only recorded once.
+        assertEquals(before + 1, s.snapshots) // 此刻重新读了一屏
+        assertEquals("当前 App:com.x\n搜索", e.freshText)
+        assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // 同样的读屏只记一次
         assertNull(e.freshImage)
-        // Password box does not write original
-        assertEquals(listOf("I'm sorry.5Step phone_tap(Search) Entry into force", "I'm sorry.6Step phone_type_text(「Weather」) Entry into force", "I'm sorry.7Step phone_type_text() The picture is unchanged.", "I'm sorry.8Step phone_back() The picture is unchanged."), e.actions)
+        // 密码框不写原文
+        assertEquals(listOf("Step 5. phone_tap(搜索) Effective", "Step 6. phone_type_text(「天气」) Effective", "Step 7. phone_type_text() The image hasn't changed", "Step 8. phone_back() The image hasn't changed"), e.actions)
         assertNotNull(d.evidence(withImage = true).freshImage)
     }
 
@@ -488,10 +488,10 @@ class ToolDispatcherTest {
         }
         val e = toolDispatcher(s).evidence(withImage = true)
         assertNull(e.freshImage)
-        assertEquals("Current App:com.x\nSearch", e.freshText)
+        assertEquals("当前 App:com.x\n搜索", e.freshText)
     }
 
-    /** Port for virtual screen not yet available:Read screen is empty,Writing operation failed no_app_open。 */
+    /** 还没有虚拟屏时的端口:读屏是空屏,写操作失败 no_app_open。 */
     private class NoDisplayScreen(private val inner: FakeScreen = FakeScreen()) : ScreenPort by inner {
         override suspend fun snapshot() = ScreenSnapshot("empty", null, emptyList(), 1080, 2400, hasWindow = false)
         override suspend fun screenshotPng(): ByteArray? = null
@@ -555,9 +555,9 @@ class ToolDispatcherTest {
     }
 
     @Test fun loginAndCaptchaHintsUnchangedInMeaning() = runTest {
-        // M1 Two.:It's all called hand_to_user(With the same name reason)、Read screen again after return;- Yeah. reason Parameters do not affect the result
+        // M1 的两种:都是叫 hand_to_user(带同名 reason)、交回后重新读屏;带 reason 参数不影响结果
         for (k in listOf("login", "captcha")) {
-            val h = barrier(k, reason = "Page requests to check after login").s("hint")
+            val h = barrier(k, reason = "页面要求登录后查看").s("hint")
             assertTrue(h, "hand_to_user with reason $k" in h && "observe again" in h)
         }
         assertTrue("Do not try to solve" in barrier("captcha").s("hint"))

@@ -20,68 +20,68 @@ class KnowledgeIndexTest {
 
     @Test fun validTreeIndexesAllKinds() {
         val loader = fixtureLoader(mapOf(
-            appMd("shop", listOf("com.shop"), sites = listOf("shop.com"), extra = "package_aliases: [\" shop] com.shop\"] \n"),
-            siteMd("shop.com", apps = listOf("shop"), body = "Look, `references/a.md`", domains = listOf("shop.com", "www.shop.cn")),
-            "knowledge/sites/shop.com/references/a.md" to "Addendum",
-            skillMd("buy", apps = listOf("shop"), sites = listOf("shop.com"), extra = "terms: [Shopping] \n"),
+            appMd("shop", listOf("com.shop"), sites = listOf("shop.com"), extra = "package_aliases: [\"小店 | com.shop\"]\n"),
+            siteMd("shop.com", apps = listOf("shop"), body = "看 `references/a.md`", domains = listOf("shop.com", "www.shop.cn")),
+            "knowledge/sites/shop.com/references/a.md" to "附件",
+            skillMd("buy", apps = listOf("shop"), sites = listOf("shop.com"), extra = "terms: [购物]\n"),
         ))
         val rows = GuideCatalog.loadBundled(loader).rows
         assertEquals(listOf("app:shop", "site:shop.com", "skill:buy"), rows.map { "${it.kind}:${it.name}" })
-        assertEquals(mapOf("The small store" to "com.shop"), rows[0].packageAliases)
-        assertEquals(listOf("Shopping"), rows[2].terms)
+        assertEquals(mapOf("小店" to "com.shop"), rows[0].packageAliases)
+        assertEquals(listOf("购物"), rows[2].terms)
         assertEquals(listOf("shop.com", "shop.cn"), rows[1].domains)
         assertEquals(listOf("references/a.md"), rows[1].files)
     }
 
     @Test fun requiredFieldsAndLimits() {
-        assertError("Missing head", "knowledge/apps/a/APP.md" to "No head")
-        assertError("With directory name", appMd("a", listOf("p.a")).let { (p, t) -> p.replace("/a/", "/b/") to t })
-        assertError("Missing packages", appMd("a", emptyList()))
-        assertError("Unrecognized Keys assistent", appMd("a", listOf("p.a"), extra = "assistent: Assistant \n"))
-        // The migration metadata key has been removed
+        assertError("Missing header", "knowledge/apps/a/APP.md" to "没有头部")
+        assertError("must match the directory name", appMd("a", listOf("p.a")).let { (p, t) -> p.replace("/a/", "/b/") to t })
+        assertError("Packages are missing", appMd("a", emptyList()))
+        assertError("Unrecognized key on the head assistent", appMd("a", listOf("p.a"), extra = "assistent: 小助手\n"))
+        // 迁移来的元数据键已去掉,写了就报
         listOf("risk: read", "status: draft", "updated: 2026-10-24", "verified_on: x")
-            .forEach { assertError("Unrecognized key ${it.substringBefore(':')}", appMd("a", listOf("p.a"), extra = "$it\n")) }
-        assertError("terms, only skills", appMd("a", listOf("p.a"), extra = "terms: [Shopping] \n"))
-        assertError("terms, only skills", siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "mode: 1KT\nterms: [Shopping] \n") })
-        assertError("description Over", appMd("a", listOf("p.a")).let { (p, t) -> p to t.replace("description: a description", "description: " + "Long".repeat(61)) })
-        assertError("Over 2500", appMd("a", listOf("p.a"), body = "Word".repeat(2501)))
-        assertError("mode", siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "") })
-        // pace: App and website can be written, only care is recognized; skills cannot be written
-        assertError("pace", siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "mode: desktop\npace: slow\n") })
-        assertError("pace", appMd("a", listOf("p.a"), extra = "pace: slow\n"))
-        assertError("pace only works with App and website", skillMd("s", extra = "pace: careful\n"))
+            .forEach { assertError("Unrecognized key on the head ${it.substringBefore(':')}", appMd("a", listOf("p.a"), extra = "$it\n")) }
+        assertError("Terms Only skills can be written", appMd("a", listOf("p.a"), extra = "terms: [购物]\n"))
+        assertError("Terms Only skills can be written", siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "mode: desktop\nterms: [购物]\n") })
+        assertError("Description exceeds", appMd("a", listOf("p.a")).let { (p, t) -> p to t.replace("description: a 的说明", "description: " + "长".repeat(61)) })
+        assertError("exceeding 2500", appMd("a", listOf("p.a"), body = "字".repeat(2501)))
+        assertError("Mode can only be", siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "") })
+        // pace:App 和网站能写,只认 careful;技能不能写
+        assertError("pace can only be", siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "mode: desktop\npace: slow\n") })
+        assertError("pace can only be", appMd("a", listOf("p.a"), extra = "pace: slow\n"))
+        assertError("Pace can only be written by apps and websites", skillMd("s", extra = "pace: careful\n"))
         assertTrue(errors(appMd("a", listOf("p.a"), extra = "pace: careful\n")).isEmpty())
         val careful = siteMd("a.com").let { (p, t) -> p to t.replace("mode: desktop\n", "mode: desktop\npace: careful\n") }
         assertTrue(errors(careful).isEmpty())
-        assertError("In domains", siteMd("a.com", domains = listOf("b.com")))
+        assertError("must be in domains", siteMd("a.com", domains = listOf("b.com")))
         assertError("Missing SKILL.md", "skills/x/notes.md" to "x")
-        assertError("From links", appMd("a", listOf("p.a"), extra = "links: [\" files]"))
-        // There's no limit to the skill body
-        assertTrue(errors(skillMd("long", body = "Word".repeat(5000))).isEmpty())
+        assertError("in links cannot be used", appMd("a", listOf("p.a"), extra = "links: [\"文件 | file:///sdcard/a\"]\n"))
+        // 技能正文没有上限
+        assertTrue(errors(skillMd("long", body = "字".repeat(5000))).isEmpty())
     }
 
     @Test fun uniqueNamesPackagesAndDomains() {
-        assertError("Package name p.a declared by several Apps", appMd("a", listOf("p.a")), appMd("b", listOf("p.a")))
-        assertError("Domain name a.com declared by multiple sites", siteMd("a.com"), siteMd("b.com", domains = listOf("b.com", "a.com")))
-        assertError("dup Repeat", appMd("dup", listOf("p.a")), skillMd("dup"))
+        assertError("Package name p.a is declared by multiple apps", appMd("a", listOf("p.a")), appMd("b", listOf("p.a")))
+        assertError("Domain a.com is claimed by multiple sites", siteMd("a.com"), siteMd("b.com", domains = listOf("b.com", "a.com")))
+        assertError("Name dup repeated", appMd("dup", listOf("p.a")), skillMd("dup"))
     }
 
     @Test fun linksMustExistBothWays() {
-        assertError("a.com from sites does not exist", appMd("a", listOf("p.a"), sites = listOf("a.com")))
-        assertError("apps missing a", appMd("a", listOf("p.a"), sites = listOf("a.com")), siteMd("a.com"))
-        assertError("nope from apps does not exist", skillMd("s", apps = listOf("nope")))
+        assertError("a.com in sites does not exist", appMd("a", listOf("p.a"), sites = listOf("a.com")))
+        assertError("Apps missing a", appMd("a", listOf("p.a"), sites = listOf("a.com")), siteMd("a.com"))
+        assertError("nope in apps does not exist", skillMd("s", apps = listOf("nope")))
     }
 
     @Test fun referencedAttachmentsMustExist() {
-        assertError("Attachment references/x.md does not exist", appMd("a", listOf("p.a"), body = "Read `references/x.md`"))
-        // Go to another entry and find it in that one
-        assertTrue(errors(appMd("a", listOf("p.a"), body = "`references/x.md` for `skill:s`"), skillMd("s"), "skills/s/references/x.md" to "x").isEmpty())
-        assertError("The skill:t mentioned does not exist", appMd("a", listOf("p.a"), body = "See skill:t"))
-        assertError("Runable scripts/run.py does not exist", skillMd("s"), "skills/s/scripts/manifest.json" to """[{"file":"scripts/run.py","runnable":true}]""")
+        assertError("Attachment references/x.md does not exist", appMd("a", listOf("p.a"), body = "读 `references/x.md`"))
+        // 点名另一个条目时到那个条目里找
+        assertTrue(errors(appMd("a", listOf("p.a"), body = "读 `skill:s` 的 `references/x.md`"), skillMd("s"), "skills/s/references/x.md" to "x").isEmpty())
+        assertError("The mentioned skill:t does not exist", appMd("a", listOf("p.a"), body = "见 skill:t"))
+        assertError("The scripts/run.py marked as executable in the manifest does not exist", skillMd("s"), "skills/s/scripts/manifest.json" to """[{"file":"scripts/run.py","runnable":true}]""")
     }
 
     @Test fun localPathsRejectedExceptLicenseFiles() {
-        assertTrue(errors(appMd("a", listOf("p.a"), body = "See /Users/me/x")).any { "Current Path" in it })
+        assertTrue(errors(appMd("a", listOf("p.a"), body = "见 /Users/me/x")).any { "Local path appeared" in it })
         assertTrue(errors(appMd("a", listOf("p.a")), "knowledge/apps/a/assets/LICENSE.md" to "/Users/me/x").isEmpty())
     }
 }

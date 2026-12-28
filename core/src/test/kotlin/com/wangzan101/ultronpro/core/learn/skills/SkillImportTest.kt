@@ -9,26 +9,26 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** SKILL.md shared by others is waiting for acceptance (#165): source, verification, built-in name, same name update, and existing draft. */
+/** 别人分享来的 SKILL.md 进待收下(#165):出处、校验、内置名、同名更新、已有草稿。 */
 class SkillImportTest {
     private val builtin = GuideCatalog.loadBundled().items.map { it.name }.toSet()
 
-    private fun md(name: String = "meeting-notes", extra: String = "", steps: String = "1. Extracting decisions, responsible persons and deadlines \n2. Collating to-dos by theme") = """
+    private fun md(name: String = "meeting-notes", extra: String = "", steps: String = "1. 提取决定、负责人和截止时间\n2. 按主题整理待办") = """
         |---
         |name: $name
-        display: Proceedings
-        description:, compile the minutes into decisions and to-dos
+        |display: 会议纪要整理
+        |description: 把会议记录整理成决定和待办
         |$extra---
-        # entrance
-        Open a record of the meeting.
-        # Steps
+        |## 入口
+        |打开一份会议记录。
+        |## 步骤
         |$steps
-        # Where you can't make a mistake
-        Decisions and to-dos are to be organized separately.
-        # How do you count?
-        The summary contains clear decisions, officials and to-dos.
-        When will you stop?
-        The user is given confirmation when the content is not clear.
+        |## 容易出错的地方
+        |决定和待办要分开整理。
+        |## 怎样算办成
+        |纪要里有明确的决定、负责人和待办。
+        |## 什么时候停下交给用户
+        |内容不清楚时交给用户确认。
         |""".trimMargin()
 
     private fun prepare(raw: String, store: PersonalSkills = InMemoryPersonalSkills()) =
@@ -45,7 +45,7 @@ class SkillImportTest {
     }
 
     @Test fun localFieldsFromTheSenderAreDropped() {
-        // No duplicate or blank machine fields can be left, only coded
+        // 重复或带空白的本机字段也不能留下,出处只由代码写
         val raw = md(extra = "source: user\nsource: learned\nlearned_from: run-42\nlearned_from : run-43\nupdates: other-skill\nupdates : another-skill\n")
         val result = (prepare(raw) as SkillImport.Result.Ready).skill
         val meta = FrontMatter.parse(result.markdown).first
@@ -61,10 +61,10 @@ class SkillImportTest {
     }
 
     @Test fun sameChecksAsLearnedDrafts() {
-        assertEquals(SkillImport.Result.Rejected("missing_section"), prepare(md().substringBefore("# It's a place where things can go wrong")))
+        assertEquals(SkillImport.Result.Rejected("missing_section"), prepare(md().substringBefore("## 容易出错的地方")))
         assertEquals(SkillImport.Result.Rejected("invalid_name"), prepare(md(name = "Meeting Notes")))
-        assertEquals(SkillImport.Result.Rejected("unknown_tool"), prepare(md(steps = "1. Call `missing_tool` to clean records")))
-        assertEquals(SkillImport.Result.Rejected("too_long"), prepare(md(steps = "1. " + "Long".repeat(SkillDrafter.MAX_CHARS))))
+        assertEquals(SkillImport.Result.Rejected("unknown_tool"), prepare(md(steps = "1. 调用 `missing_tool` 整理记录")))
+        assertEquals(SkillImport.Result.Rejected("too_long"), prepare(md(steps = "1. " + "很长".repeat(SkillDrafter.MAX_CHARS))))
     }
 
     @Test fun builtinNamesAreRefused() {
@@ -97,7 +97,7 @@ class SkillImportTest {
         assertNull(meta["source"])
         assertNull(meta["learned_from"])
         assertEquals("meeting-notes", meta["name"])
-        assertTrue(shared, "# Step" in shared)
+        assertTrue(shared, "## 步骤" in shared)
         assertFalse(shared, "\r" in shared)
     }
 

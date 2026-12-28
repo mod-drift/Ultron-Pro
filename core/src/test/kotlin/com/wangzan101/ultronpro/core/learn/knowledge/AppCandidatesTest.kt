@@ -8,26 +8,26 @@ import org.junit.Test
 
 class AppCandidatesTest {
     private val phone = listOf(
-        "com.hihonor.calculator" to "calculator",
-        "com.hihonor.notepad" to "note",
-        "com.hihonor.deskclock" to "clock",
-        "com.android.settings" to "settings",
-        "com.tencent.mm" to "WeChat",
-        "com.tencent.weread" to "WeChat reading",
-        "com.xingin.xhs" to "Little Red Book",
-        "com.hihonor.camera" to "camera",
-        "com.gorgeous.lite" to "Qingyan",
-        "com.tencent.zebra" to "Every day, P charts",
-        "com.example.longcat" to "Longcat Accounting",
+        "com.hihonor.calculator" to "计算器",
+        "com.hihonor.notepad" to "笔记",
+        "com.hihonor.deskclock" to "时钟",
+        "com.android.settings" to "设置",
+        "com.tencent.mm" to "微信",
+        "com.tencent.weread" to "微信读书",
+        "com.xingin.xhs" to "小红书",
+        "com.hihonor.camera" to "相机",
+        "com.gorgeous.lite" to "轻颜",
+        "com.tencent.zebra" to "天天P图",
+        "com.example.longcat" to "长猫记账",
     )
 
-    /** Various default apps registered by the system (like on mobile phones: there are several cameras). */
+    /** 系统登记的各类默认 App(像手机上那样:相机一类有好几个)。 */
     private val system = AppKindLookup { kind ->
         when (kind) {
             AppKind.CALCULATOR -> listOf("com.hihonor.calculator")
             AppKind.CLOCK -> listOf("com.hihonor.deskclock")
             AppKind.CAMERA -> listOf("com.hihonor.camera", "com.gorgeous.lite", "com.tencent.zebra")
-            AppKind.NOTES -> emptyList() // This one doesn't have a note
+            AppKind.NOTES -> emptyList() // 这台没登记笔记角色
             else -> emptyList()
         }
     }
@@ -36,64 +36,64 @@ class AppCandidatesTest {
         AppCandidates.resolve(text, phone, lookup, covered, others).map { it.pkg }
 
     @Test fun kindResolvedBySystem() = runTest {
-        assertEquals(listOf("com.hihonor.calculator"), pkgs("98765 divided by 25"))
+        assertEquals(listOf("com.hihonor.calculator"), pkgs("用手机自带的计算器算 98765 除以 25"))
     }
 
-    /** The "Memorandum" is a phone called "notes" and the system is not registered: it is found by the name of the display. */
+    /** 说「备忘录」,手机上叫「笔记」,系统也没登记:按显示名属于这一类找到。 */
     @Test fun kindWordDiffersFromLabel() = runTest {
-        assertEquals(listOf("com.hihonor.notepad"), pkgs("New note in the memo with the phone"))
-        assertEquals(listOf("com.hihonor.notepad"), pkgs("New Note"))
+        assertEquals(listOf("com.hihonor.notepad"), pkgs("在手机自带的备忘录里新建一条笔记"))
+        assertEquals(listOf("com.hihonor.notepad"), pkgs("新建一条笔记"))
     }
 
-    /** "Setting an alarm clock" is not an open setting; it is too broad to use a name. */
+    /** 「设置一个闹钟」不是要开设置;过于泛的显示名不按名字算。 */
     @Test fun genericLabelIsNotAName() = runTest {
-        assertEquals(listOf("com.hihonor.deskclock"), pkgs("Set me up a 7 a.m. alarm clock"))
-        assertEquals(listOf("com.hihonor.deskclock"), pkgs("Set an alarm clock"))
+        assertEquals(listOf("com.hihonor.deskclock"), pkgs("帮我设置一个明早七点的闹钟"))
+        assertEquals(listOf("com.hihonor.deskclock"), pkgs("设置闹钟"))
     }
 
     @Test fun longerNameWins() = runTest {
-        assertEquals(listOf("com.tencent.weread"), pkgs("Open up the mail and read the bookshelf"))
-        assertEquals(listOf("com.tencent.mm"), pkgs("Send a message to Mom"))
+        assertEquals(listOf("com.tencent.weread"), pkgs("打开微信读书看看书架"))
+        assertEquals(listOf("com.tencent.mm"), pkgs("给妈妈发微信"))
     }
 
-    /** "The Little Red Book" says something in the Little Red Book, not App. */
+    /** 「小红书笔记」说的是小红书里的东西,不是笔记 App。 */
     @Test fun wordRightAfterAnotherAppNameBelongsToIt() = runTest {
-        assertEquals(listOf("com.xingin.xhs"), pkgs("Send a little red notebook"))
-        // And other names are also included: no description of the later story as a category
-        assertEquals(emptyList<String>(), pkgs("Look at the bean petal notes", others = listOf("Bean petals")))
-        // The middle clip is the same thing that was in the App
-        assertEquals(listOf("com.xingin.xhs"), pkgs("Open the notes in Little Red"))
-        // If there are other words in the middle, the type statement will still apply.
-        assertEquals(listOf("com.tencent.mm", "com.hihonor.calculator"), pkgs("Open micro-credit and calculator"))
+        assertEquals(listOf("com.xingin.xhs"), pkgs("发一条小红书笔记"))
+        // 别处认得的名字(知识条目)也算:没装也不把后面的说法当成种类
+        assertEquals(emptyList<String>(), pkgs("看看豆瓣笔记", others = listOf("豆瓣")))
+        // 中间夹「里的」也是那个 App 里的东西
+        assertEquals(listOf("com.xingin.xhs"), pkgs("打开小红书里的笔记看看"))
+        // 中间夹的是别的字,种类说法照算
+        assertEquals(listOf("com.tencent.mm", "com.hihonor.calculator"), pkgs("打开微信和计算器"))
     }
 
-    /** The names of the two apps are next to each other, so each one counts. */
+    /** 两个 App 名字挨着说,各算各的。 */
     @Test fun adjacentAppNamesBothCount() = runTest {
-        assertEquals(listOf("com.xingin.xhs", "com.tencent.mm"), pkgs("Red Book, check it out"))
+        assertEquals(listOf("com.xingin.xhs", "com.tencent.mm"), pkgs("小红书微信都看一下"))
     }
 
-    /** There are several (cameras) in one category and all are listed, leaving it to the model to choose; if there are more than the upper limit, they will not be given. */
+    /** 一类有好几个(相机)全列出,交给模型挑;多于上限就不给。 */
     @Test fun severalOfAKindAreAllListedUpToTheLimit() = runTest {
-        assertEquals(listOf("com.hihonor.camera", "com.gorgeous.lite", "com.tencent.zebra"), pkgs("Take a picture with the camera"))
+        assertEquals(listOf("com.hihonor.camera", "com.gorgeous.lite", "com.tencent.zebra"), pkgs("用相机拍张照"))
         val crowded = AppKindLookup { if (it == AppKind.CAMERA) phone.map { p -> p.first } else emptyList() }
-        assertEquals(emptyList<String>(), pkgs("Take a picture with the camera", crowded))
+        assertEquals(emptyList<String>(), pkgs("用相机拍张照", crowded))
     }
 
     @Test fun thirdPartyLabelNotInKnowledge() = runTest {
-        assertEquals(listOf("com.example.longcat"), pkgs("Put a lunch in the account of the pappy"))
+        assertEquals(listOf("com.example.longcat"), pkgs("在长猫记账里记一笔午饭 30 元"))
     }
 
     @Test fun alreadyCoveredOrNothingMatchedGivesNothing() = runTest {
-        assertEquals(emptyList<String>(), pkgs("Open Little Red Book", covered = setOf("com.xingin.xhs")))
-        assertEquals(emptyList<String>(), pkgs("How's the weather today?"))
+        assertEquals(emptyList<String>(), pkgs("打开小红书", covered = setOf("com.xingin.xhs")))
+        assertEquals(emptyList<String>(), pkgs("今天天气怎么样"))
         assertNull(AppCandidates.line(emptyList()))
     }
 
-    /** When the system cannot find the call (no answer, or error occurs), it only searches by the display name and does not report an error. */
+    /** 系统查不了(没接、或出错)时只按显示名找,不报错。 */
     @Test fun lookupFailureFallsBackToLabels() = runTest {
         val broken = AppKindLookup { error("no") }
-        assertEquals(listOf("com.hihonor.calculator"), pkgs("Use the calculator to calculate it", broken))
-        assertEquals(listOf("com.hihonor.calculator"), pkgs("Use the calculator to calculate it", null))
+        assertEquals(listOf("com.hihonor.calculator"), pkgs("用计算器算一下", broken))
+        assertEquals(listOf("com.hihonor.calculator"), pkgs("用计算器算一下", null))
     }
 
     @Test fun englishNeedsWordBoundary() = runTest {
@@ -103,7 +103,7 @@ class AppCandidatesTest {
     }
 
     @Test fun lineNamesLabelPackageAndKind() = runTest {
-        val line = AppCandidates.line(AppCandidates.resolve("Use the calculator to calculate it", phone, system))!!
-        assertTrue(line, line.endsWith("Calculator (com.hihonor.calculator, calculator)"))
+        val line = AppCandidates.line(AppCandidates.resolve("用计算器算一下", phone, system))!!
+        assertTrue(line, line.endsWith("计算器 (com.hihonor.calculator, calculator)"))
     }
 }

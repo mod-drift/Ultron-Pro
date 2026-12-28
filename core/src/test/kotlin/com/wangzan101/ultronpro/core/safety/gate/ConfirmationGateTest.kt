@@ -8,16 +8,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.wangzan101.ultronpro.core.testing.verb
 
-/** When asking, you only need to agree to the step of spending money: the amount payable is ¥25 on the page below, and you should bring it with you when you declare. */
+/** 询问时只有花钱的那一步要同意:下面的页面上都有应付金额 ¥25,申报也都带着它。 */
 class ConfirmationGateTest {
-    private fun req(action: IrrevAction, app: String, target: String = "Zhang San", content: String = "See you tomorrow") =
+    private fun req(action: IrrevAction, app: String, target: String = "张三", content: String = "明天见") =
         ConfirmationRequest(action, target, content, "¥25", app)
     private fun hit(action: IrrevAction) = Irreversible(action, "x")
     private fun el(name: String, editable: Boolean = false, top: Int = 0) =
         UiElement("@e1", "v", name, 0, 0, listOf(0, top, 999, top + 60), null, true, editable, false)
-    /** Chat page with [peer]: The title is at the top, and the input box is [typed]. */
-    private fun chat(app: String = "com.a", typed: String = "See you tomorrow", peer: String = "Zhang San", vararg more: UiElement) =
-        ScreenSnapshot("s", app, listOf(el(peer, top = 30), el("¥25", top = 800), el(typed, editable = true, top = 900), el("Send", top = 900)) + more, 1080, 2400)
+    /** 和 [peer] 的聊天页:标题在顶部,输入框里是 [typed]。 */
+    private fun chat(app: String = "com.a", typed: String = "明天见", peer: String = "张三", vararg more: UiElement) =
+        ScreenSnapshot("s", app, listOf(el(peer, top = 30), el("¥25", top = 800), el(typed, editable = true, top = 900), el("发送", top = 900)) + more, 1080, 2400)
 
     private fun approved(r: ConfirmationRequest, step: Int = 1) = ConfirmationGate().apply {
         assertEquals(DeclareResult.Pending, declare(r, r.app)); decide(true, step)
@@ -27,7 +27,7 @@ class ConfirmationGateTest {
         val g = approved(req(IrrevAction.send, "com.a"))
         assertEquals(Permit.Allowed, g.permits(hit(IrrevAction.send), chat(), 2))
         assertEquals(Permit.NoGrant, g.permits(hit(IrrevAction.send), chat(), 2))
-        // Other moves, other App:s, and consent to be invalidated
+        // 别的动作、别的 App:对不上,而且同意随之作废
         val kind = approved(req(IrrevAction.send, "com.a"))
         assertTrue(kind.permits(hit(IrrevAction.delete), chat(), 2) is Permit.Mismatch)
         assertEquals(Permit.NoGrant, kind.permits(hit(IrrevAction.send), chat(), 2))
@@ -37,29 +37,29 @@ class ConfirmationGateTest {
 
     @Test fun nonPayableAmountsDoNotCauseApprovalMismatchLoops() {
         val page = ScreenSnapshot("s", "com.a", listOf(
-            el("Example Object", top = 200), el("150-200 / days", top = 280), el("Submit", top = 900),
+            el("示例对象", top = 200), el("150-200元/天", top = 280), el("提交", top = 900),
         ), 1080, 2400)
-        fun request(amount: String?) = ConfirmationRequest(IrrevAction.submit, "Example Object", "Submission of applications", amount, "com.a")
-        val hit = Irreversible(IrrevAction.submit, "Submit")
-        // Not a match between compartments, only one declaration and no amount; consent to release only once without authorization leading to cross-checking
-        for (amount in listOf("150-200 / days", "150", "Two hundred dollars", null)) {
+        fun request(amount: String?) = ConfirmationRequest(IrrevAction.submit, "示例对象", "提交申请", amount, "com.a")
+        val hit = Irreversible(IrrevAction.submit, "提交")
+        // 区间、只申报一端以及无金额都不是失配;同意仍只放行一次,不会留下授权造成反复核对
+        for (amount in listOf("150-200元/天", "150", "200元", null)) {
             val gate = approved(request(amount))
             assertEquals(amount ?: "none", Permit.Allowed, gate.permits(hit, page, 2))
             assertEquals(amount ?: "none", Permit.NoGrant, gate.permits(hit, page, 2))
         }
-        // Payable context does not skip amount by action called "submit": no amount, no wrong amount is still undisclose
-        val due = page.copy(elements = page.elements + el("Total ¥25", top = 800))
+        // 应付上下文不因动作叫「提交」而跳过金额:无金额、错金额仍不放行
+        val due = page.copy(elements = page.elements + el("合计 ¥25", top = 800))
         assertTrue(approved(request(null)).permits(hit, due, 2) is Permit.Mismatch)
-        assertTrue(approved(request("150-200 / days")).permits(hit, due, 2) is Permit.Mismatch)
+        assertTrue(approved(request("150-200元/天")).permits(hit, due, 2) is Permit.Mismatch)
         assertEquals(Permit.Allowed, approved(request("¥25")).permits(hit, due, 2))
     }
 
-    // Contact, application button to check submission: object (post, company) is on screen anywhere, no input box text to check
+    // 联系、投申请的按钮按提交核对:对象(职位、公司)在屏上任何地方都行,没有要核的输入框文字
     @Test fun contactButtonApprovalChecksTargetOnScreen() {
-        val page = ScreenSnapshot("s", "www.jobs.example", listOf(el("Product manager. A company", top = 400), el("¥25", top = 430), el("Get in touch now", top = 460)), 1080, 2400)
-        val r = req(IrrevAction.submit, "www.jobs.example", target = "Product Manager", content = "We'll communicate immediately. We'll send out the pre-set greeting")
+        val page = ScreenSnapshot("s", "www.jobs.example", listOf(el("产品经理 · 某公司", top = 400), el("¥25", top = 430), el("立即沟通", top = 460)), 1080, 2400)
+        val r = req(IrrevAction.submit, "www.jobs.example", target = "产品经理", content = "点立即沟通,发出预设的招呼语")
         assertEquals(Permit.Allowed, approved(r).permits(hit(IrrevAction.submit), page, 2))
-        assertTrue(approved(r.copy(target = "Operating Commissioner")).permits(hit(IrrevAction.submit), page, 2) is Permit.Mismatch)
+        assertTrue(approved(r.copy(target = "运营专员")).permits(hit(IrrevAction.submit), page, 2) is Permit.Mismatch)
     }
 
     @Test fun declineGrantsNothing() {
@@ -85,57 +85,57 @@ class ConfirmationGateTest {
         assertEquals(Permit.NoGrant, g.permits(hit(IrrevAction.send), chat(), 2))
     }
 
-    // C3: Agree to bind the declaration content
+    // C3:同意绑定申报内容
     @Test fun approvalMustMatchTargetAndContent() {
-        assertTrue(approved(req(IrrevAction.send, "com.a", target = "Li Siu")).permits(hit(IrrevAction.send), chat(), 2) is Permit.Mismatch)
-        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), chat(typed = "See you tomorrow"), 2) is Permit.Mismatch)
-        // There's a "See you tomorrow" in the B: chat, and the entry box is different
-        val bubble = chat(typed = "See you tomorrow", more = arrayOf(el("See you tomorrow", top = 500)))
+        assertTrue(approved(req(IrrevAction.send, "com.a", target = "李四")).permits(hit(IrrevAction.send), chat(), 2) is Permit.Mismatch)
+        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), chat(typed = "后天见"), 2) is Permit.Mismatch)
+        // 场景 B:聊天里有一条「明天见」,输入框里却是别的话
+        val bubble = chat(typed = "后天见", more = arrayOf(el("明天见", top = 500)))
         assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), bubble, 2) is Permit.Mismatch)
-        // A: agreed to "See you tomorrow." It's called "See you tomorrow + Link."
-        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), chat(typed = "See you tomorrow, http://x.example"), 2) is Permit.Mismatch)
-        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), chat(typed = ""), 2, typing = "See you tomorrow, http://x.example") is Permit.Mismatch)
-        // Shorten declaration (in ... end) than prefix
-        val long = "A long one".repeat(40)
+        // 场景 A:同意「明天见」,打进去的是「明天见 + 链接」
+        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), chat(typed = "明天见 http://x.example"), 2) is Permit.Mismatch)
+        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), chat(typed = ""), 2, typing = "明天见 http://x.example") is Permit.Mismatch)
+        // 申报内容被截短(以 … 结尾)时比前缀
+        val long = "很长的一段话".repeat(40)
         val capped = long.take(199) + "…"
         assertEquals(Permit.Allowed, approved(req(IrrevAction.send, "com.a", content = capped)).permits(hit(IrrevAction.send), chat(typed = long), 2))
-        // phone_type_text Enter: compares the words to be entered in this step
+        // phone_type_text 回车:比的是这一步要输入的字
         val empty = chat(typed = "")
-        assertEquals(Permit.Allowed, approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), empty, 2, typing = "See you tomorrow"))
-        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), empty, 2, typing = "If you don't..") is Permit.Mismatch)
-        // Delete content; objects can be placed anywhere unedited on screen
-        val del = ScreenSnapshot("s", "com.a", listOf(el("Zhang San", top = 500), el("¥25", top = 550), el("Delete", top = 600)), 1080, 2400)
-        assertEquals(Permit.Allowed, approved(req(IrrevAction.delete, "com.a", content = "Whole Session")).permits(hit(IrrevAction.delete), del, 2))
+        assertEquals(Permit.Allowed, approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), empty, 2, typing = "明天见"))
+        assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), empty, 2, typing = "别的话") is Permit.Mismatch)
+        // 删除不比内容;对象可以在屏上任何不可编辑的地方
+        val del = ScreenSnapshot("s", "com.a", listOf(el("张三", top = 500), el("¥25", top = 550), el("删除", top = 600)), 1080, 2400)
+        assertEquals(Permit.Allowed, approved(req(IrrevAction.delete, "com.a", content = "整个会话")).permits(hit(IrrevAction.delete), del, 2))
     }
 
-    // Second round of 2: object to be sent in title bar, not only in input box, at least two words
+    // 第二轮 2:对象要在标题栏(发送)、不能只在输入框里、至少两个字
     @Test fun targetBindingIsStrict() {
-        // I played "Shang San" in Li's chat
-        val other = chat(peer = "Li Siu", typed = "Zhang San will see you soon")
-        assertTrue(approved(req(IrrevAction.send, "com.a", content = "Zhang San will see you soon")).permits(hit(IrrevAction.send), other, 2) is Permit.Mismatch)
-        // It doesn't count if Zhang's only in the chat body
-        val body = chat(peer = "Li Siu", more = arrayOf(el("Zhang San", top = 500)))
+        // 在李四的聊天里打了「张三说明天见」
+        val other = chat(peer = "李四", typed = "张三说明天见")
+        assertTrue(approved(req(IrrevAction.send, "com.a", content = "张三说明天见")).permits(hit(IrrevAction.send), other, 2) is Permit.Mismatch)
+        // 张三只出现在聊天正文(不在顶部)也不算
+        val body = chat(peer = "李四", more = arrayOf(el("张三", top = 500)))
         assertTrue(approved(req(IrrevAction.send, "com.a")).permits(hit(IrrevAction.send), body, 2) is Permit.Mismatch)
-        assertTrue(approved(req(IrrevAction.send, "com.a", target = "Chang!")).permits(hit(IrrevAction.send), chat(peer = "Chang!"), 2) is Permit.Mismatch)
+        assertTrue(approved(req(IrrevAction.send, "com.a", target = "张")).permits(hit(IrrevAction.send), chat(peer = "张"), 2) is Permit.Mismatch)
     }
 
-    // Second round of 3: the next order is for the amount and the amount is for the screen
+    // 第二轮 3:下单要带金额,而且金额要在屏上
     @Test fun orderAmountMustBeOnScreen() {
-        fun order(amount: String?) = ConfirmationRequest(IrrevAction.order, "Headphones", "Buy a headphone", amount, "com.a")
-        val page = ScreenSnapshot("s", "com.a", listOf(el("Headphones", top = 300), el("¥25.00", top = 400), el("Purchased immediately", top = 900)), 1080, 2400)
-        assertEquals(Permit.Allowed, approved(order("Twenty-five dollars")).permits(hit(IrrevAction.order), page, 2))
+        fun order(amount: String?) = ConfirmationRequest(IrrevAction.order, "耳机", "买一副耳机", amount, "com.a")
+        val page = ScreenSnapshot("s", "com.a", listOf(el("耳机", top = 300), el("¥25.00", top = 400), el("立即购买", top = 900)), 1080, 2400)
+        assertEquals(Permit.Allowed, approved(order("25元")).permits(hit(IrrevAction.order), page, 2))
         assertTrue(approved(order("¥39")).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
         assertTrue(approved(order(null)).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
     }
 
     @Test fun dollarAndTraditionalTotalsBindTheAmount() {
-        fun order(amount: String) = ConfirmationRequest(IrrevAction.order, "Headphones", "Buy a pair of earpieces", amount, "com.a")
-        val page = ScreenSnapshot("s", "com.a", listOf(el("Headphones", top = 300), el("NT$60", top = 350), el("NT$1, 290", top = 400), el("Pay up", top = 900)), 1080, 2400)
+        fun order(amount: String) = ConfirmationRequest(IrrevAction.order, "耳機", "買一副耳機", amount, "com.a")
+        val page = ScreenSnapshot("s", "com.a", listOf(el("耳機", top = 300), el("運費 NT$60", top = 350), el("總計 NT$1,290", top = 400), el("結帳", top = 900)), 1080, 2400)
         assertEquals(Permit.Allowed, approved(order("NT$1290")).permits(hit(IrrevAction.order), page, 2))
         assertTrue(approved(order("NT$60")).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
     }
 
-    // The one that agrees is the one that goes by itself: the middle, the slide, the return, the few steps that have gone by, the one that is gone
+    // 同意的是那一步本身:中间点别处、滑动、返回、过了几步都不作废;用一次就没了
     @Test fun approvalSurvivesOtherGesturesAndIsUsedOnce() {
         val g = approved(req(IrrevAction.send, "com.a"), step = 1)
         assertEquals(Permit.Allowed, g.permits(hit(IrrevAction.send), chat(), 20))
@@ -148,36 +148,36 @@ class ConfirmationGateTest {
         assertEquals(DeclareResult.Unsupported, g.declare(req(IrrevAction.pay, "com.a"), "com.a"))
         assertEquals(DeclareResult.Pending, g.declare(req(IrrevAction.send, "com.a"), "com.a"))
         g.decide(false)
-        assertEquals(DeclareResult.Declined, g.declare(req(IrrevAction.send, "com.a", target = "Li Siu"), "com.a"))
+        assertEquals(DeclareResult.Declined, g.declare(req(IrrevAction.send, "com.a", target = "李四"), "com.a"))
         assertEquals(DeclareResult.Pending, g.declare(req(IrrevAction.delete, "com.a"), "com.a"))
         g.reset()
         assertEquals(DeclareResult.Pending, g.declare(req(IrrevAction.send, "com.a"), "com.a"))
-        // Even if you agree otherwise, the payment is not allowed
+        // 就算有别的同意,付款也不放行
         g.decide(true)
         assertTrue(g.permits(hit(IrrevAction.pay), chat(), 1) is Permit.Mismatch)
     }
 
-    // 0b-2: The amount is only compared with the number with currency; if there is a total, the total is used, and if there is no total, the largest one outside the scrolling area is used.
+    // 0b-2:金额只和带币种的数比;有合计按合计,没有按滚动区外最大的那个
     @Test fun orderAmountComparedWithCurrencyAmountsAndTotal() {
-        fun order(amount: String) = ConfirmationRequest(IrrevAction.order, "Headphones", "Buy a headphone", amount, "com.a")
+        fun order(amount: String) = ConfirmationRequest(IrrevAction.order, "耳机", "买一副耳机", amount, "com.a")
         val page = ScreenSnapshot("s", "com.a", listOf(
-            el("Headphones", top = 100), el("25 sold", top = 200), el("25 minus 3", top = 300), el("¥2,599", top = 400), el("Submission of orders", top = 900),
+            el("耳机", top = 100), el("已售25件", top = 200), el("满25减3", top = 300), el("¥2,599", top = 400), el("提交订单", top = 900),
         ), 1080, 2400)
         assertTrue(approved(order("25")).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
-        assertTrue(approved(order("Three dollars")).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
-        assertEquals(Permit.Allowed, approved(order("- Twenty-five-nine dollars")).permits(hit(IrrevAction.order), page, 2))
-        // Only totals are recognized when there is a total (label and amount of the same element, or the one that follows the label)
+        assertTrue(approved(order("3元")).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
+        assertEquals(Permit.Allowed, approved(order("2599元")).permits(hit(IrrevAction.order), page, 2))
+        // 有合计时只认合计(标签和金额同一个元素,或标签后面紧跟的那个)
         val total = ScreenSnapshot("s", "com.a", listOf(
-            el("Headphones", top = 100), el("¥2599", top = 200), el("Freight charges 10", top = 300), el("Total:", top = 900), el("¥2609", top = 900), el("Submission of orders", top = 900),
+            el("耳机", top = 100), el("¥2599", top = 200), el("运费 ¥10", top = 300), el("合计:", top = 900), el("¥2609", top = 900), el("提交订单", top = 900),
         ), 1080, 2400)
         assertTrue(approved(order("2599")).permits(hit(IrrevAction.order), total, 2) is Permit.Mismatch)
         assertEquals(Permit.Allowed, approved(order("¥2609.00")).permits(hit(IrrevAction.order), total, 2))
-        val inline = ScreenSnapshot("s", "com.a", listOf(el("Headphones", top = 100), el("Payable. ¥88", top = 900)), 1080, 2400)
-        assertEquals(Permit.Allowed, approved(order("88 bucks")).permits(hit(IrrevAction.order), inline, 2))
-        // The price in the rolling area doesn't count
+        val inline = ScreenSnapshot("s", "com.a", listOf(el("耳机", top = 100), el("实付 ¥88", top = 900)), 1080, 2400)
+        assertEquals(Permit.Allowed, approved(order("88元")).permits(hit(IrrevAction.order), inline, 2))
+        // 滚动区里的价格不算
         val scrolled = ScreenSnapshot("s", "com.a", listOf(
             UiElement("@e9", "v", "", 0, 0, listOf(0, 0, 999, 800), null, false, false, true),
-            el("Headphones", top = 100), el("¥2599", top = 200), el("¥19", top = 850),
+            el("耳机", top = 100), el("¥2599", top = 200), el("¥19", top = 850),
         ), 1080, 2400)
         assertTrue(approved(order("2599")).permits(hit(IrrevAction.order), scrolled, 2) is Permit.Mismatch)
         assertEquals(Permit.Allowed, approved(order("19")).permits(hit(IrrevAction.order), scrolled, 2))
@@ -185,47 +185,47 @@ class ConfirmationGateTest {
 
     private fun at(name: String, l: Int, t: Int, r: Int, b: Int, editable: Boolean = false, scrollable: Boolean = false, hint: Boolean = false) =
         UiElement("@e", "v", name, 0, 0, listOf(l, t, r, b), null, true, editable, scrollable, hint = hint)
-    private fun order(amount: String) = ConfirmationRequest(IrrevAction.order, "Headphones", "Buy a headphone", amount, "com.a")
-    private fun page(vararg e: UiElement) = ScreenSnapshot("s", "com.a", listOf(at("Headphones", 0, 100, 999, 160)) + e, 1080, 2400)
+    private fun order(amount: String) = ConfirmationRequest(IrrevAction.order, "耳机", "买一副耳机", amount, "com.a")
+    private fun page(vararg e: UiElement) = ScreenSnapshot("s", "com.a", listOf(at("耳机", 0, 100, 999, 160)) + e, 1080, 2400)
 
-    // Fix 1 I1(a): Divide the total into several segments
+    // 修复 1 I1(a):合计拆成几段
     @Test fun splitTotalIsJoined() {
-        val p = page(at("Total:", 0, 900, 150, 960), at("¥", 160, 900, 190, 960), at("1299", 200, 900, 300, 960), at(".00", 300, 900, 350, 960),
-            at("Submission of orders", 700, 900, 999, 960))
-        assertEquals(Permit.Allowed, approved(order("1299 dollars")).permits(Irreversible(IrrevAction.order, "Submission of orders"), p, 2))
-        assertTrue(approved(order("1299.5")).permits(Irreversible(IrrevAction.order, "Submission of orders"), p, 2) is Permit.Mismatch)
-        // Total words but no amount read: no release
-        val unreadable = page(at("Total:", 0, 900, 150, 960), at("¥2599", 0, 300, 999, 360), at("Submission of orders", 700, 900, 999, 960))
-        assertTrue(approved(order("2599")).permits(Irreversible(IrrevAction.order, "Submission of orders"), unreadable, 2) is Permit.Mismatch)
+        val p = page(at("合计:", 0, 900, 150, 960), at("¥", 160, 900, 190, 960), at("1299", 200, 900, 300, 960), at(".00", 300, 900, 350, 960),
+            at("提交订单", 700, 900, 999, 960))
+        assertEquals(Permit.Allowed, approved(order("1299元")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2))
+        assertTrue(approved(order("1299.5")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2) is Permit.Mismatch)
+        // 有合计字样却读不出金额:不放行
+        val unreadable = page(at("合计:", 0, 900, 150, 960), at("¥2599", 0, 300, 999, 360), at("提交订单", 700, 900, 999, 960))
+        assertTrue(approved(order("2599")).permits(Irreversible(IrrevAction.order, "提交订单"), unreadable, 2) is Permit.Mismatch)
     }
 
-    // Fix 1 I1 (b): "1 total" in the box, the sum of the stores in the list does not count; the amount of the discount is not counted
+    // 修复 1 I1(b):备注框里打的「合计¥1」、列表里各店的合计都不算;优惠一类的金额不算
     @Test fun typedAndPerShopTotalsIgnored() {
         val p = page(
             at("", 0, 0, 999, 800, scrollable = true),
-            at("Total ¥30", 0, 200, 999, 260),
-            at("Total 1", 0, 400, 999, 460, editable = true),
-            at("Granted 5", 0, 850, 400, 900),
-            at("Total ¥95", 0, 900, 600, 960), at("Submission of orders", 700, 900, 999, 960),
+            at("店铺小计 合计 ¥30", 0, 200, 999, 260),
+            at("合计¥1", 0, 400, 999, 460, editable = true),
+            at("已优惠 ¥5", 0, 850, 400, 900),
+            at("合计 ¥95", 0, 900, 600, 960), at("提交订单", 700, 900, 999, 960),
         )
-        assertEquals(Permit.Allowed, approved(order("95")).permits(Irreversible(IrrevAction.order, "Submission of orders"), p, 2))
-        for (a in listOf("1", "30", "5")) assertTrue(a, approved(order(a)).permits(Irreversible(IrrevAction.order, "Submission of orders"), p, 2) is Permit.Mismatch)
-        // Where total is not available: concession, freight is not the maximum amount
-        val noTotal = page(at("¥99", 0, 300, 999, 360), at("Freight charges 120", 0, 400, 999, 460), at("200 minus 150", 0, 500, 999, 560), at("Purchased immediately", 0, 900, 999, 960))
-        assertEquals(Permit.Allowed, approved(order("99")).permits(Irreversible(IrrevAction.order, "Purchased immediately"), noTotal, 2))
+        assertEquals(Permit.Allowed, approved(order("95")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2))
+        for (a in listOf("1", "30", "5")) assertTrue(a, approved(order(a)).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2) is Permit.Mismatch)
+        // 没有合计时:优惠、运费不算最大金额
+        val noTotal = page(at("¥99", 0, 300, 999, 360), at("运费 ¥120", 0, 400, 999, 460), at("满200减150", 0, 500, 999, 560), at("立即购买", 0, 900, 999, 960))
+        assertEquals(Permit.Allowed, approved(order("99")).permits(Irreversible(IrrevAction.order, "立即购买"), noTotal, 2))
     }
 
-    // Fix 1 I1(c): The total is only in the scroll area, and there is a coupon outside: take the total closest to the button
+    // 修复 1 I1(c):合计只在滚动区里,外面有张优惠券:取离按钮最近的合计
     @Test fun totalInsideScrollWithCouponOutside() {
         val p = page(
             at("", 0, 0, 999, 800, scrollable = true),
-            at("Total ¥10", 0, 100, 999, 160),
-            at("Total ¥88", 0, 700, 999, 760),
-            at("coupons - 10", 0, 820, 999, 880),
-            at("Submission of orders", 700, 900, 999, 960),
+            at("合计 ¥10", 0, 100, 999, 160),
+            at("合计 ¥88", 0, 700, 999, 760),
+            at("优惠券 -¥10", 0, 820, 999, 880),
+            at("提交订单", 700, 900, 999, 960),
         )
-        assertEquals(Permit.Allowed, approved(order("88")).permits(Irreversible(IrrevAction.order, "Submission of orders"), p, 2))
-        assertTrue(approved(order("10")).permits(Irreversible(IrrevAction.order, "Submission of orders"), p, 2) is Permit.Mismatch)
+        assertEquals(Permit.Allowed, approved(order("88")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2))
+        assertTrue(approved(order("10")).permits(Irreversible(IrrevAction.order, "提交订单"), p, 2) is Permit.Mismatch)
     }
 }
 

@@ -32,7 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The main operator's mission, not next to the phone, is to ask for a dial number in the owner's channel (with "1" consenting); to ask for a time-bound mission without a call; to answer, to hang up and to ask. */
+/** 不在手机旁的机主任务:拨号在机主的渠道里问(回「1」同意);定时任务问不到人就不拨;接听、挂断不问。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteDialApprovalTest {
     private class Calls : PhoneCallPort {
@@ -44,7 +44,7 @@ class RemoteDialApprovalTest {
         override suspend fun takeover() = JsonObject(emptyMap())
     }
 
-    /** The channel bound by the host: record the questions sent. */
+    /** 机主绑定的渠道:记下发出去的提问。 */
     private class Chat : Interaction {
         val asks = mutableListOf<Delivery.Ask>()
         override val remote = true
@@ -62,40 +62,36 @@ class RemoteDialApprovalTest {
         AgentLoop(m, toolDispatcher(LocScreen(), phoneCalls = calls), "BASE", confirmations = ConfirmationGate())
     else AgentLoop(m, toolDispatcher(LocScreen(), phoneCalls = calls), "BASE", confirmations = ConfirmationGate(), interaction = interaction)
 
-    private fun spec(origin: RunOrigin, attendance: Attendance) = RunSpec(RunId("r"), "Call", "th", provenance = RunProvenance(origin, attendance))
+    private fun spec(origin: RunOrigin, attendance: Attendance) = RunSpec(RunId("r"), "打电话", "th", provenance = RunProvenance(origin, attendance))
 
     @Test fun ownerChannelTaskAsksInTheChatAndDialsAfterOne() = runTest {
         val calls = Calls()
         val chat = Chat()
-        val l = loop(FakeModel(dial(), call("phone_call_hangup", """{"call_id":"x"}"""), answerReply("Okay")), calls, chat)
+        val l = loop(FakeModel(dial(), call("phone_call_hangup", """{"call_id":"x"}"""), answerReply("好了")), calls, chat)
         val run = async { l.run(spec(RunOrigin.Channel, Attendance.Reachable), RunInbox()) }
         runCurrent()
         assertTrue(l.state.value is TaskState.WaitingConfirmation)
         assertTrue(chat.asks.single().text, "10086" in chat.asks.single().text)
         l.answerConfirmation(true)
-        runCurrent()
-        // Hanging up is a call. We have to check it again
-        assertTrue(l.state.value is TaskState.WaitingConfirmation)
-        assertEquals(2, chat.asks.size)
-        l.answerConfirmation(true)
         run.await()
+        // 挂断不问
         assertEquals(listOf("dial 10086", "hangup x"), calls.done)
     }
 
     @Test fun scheduledTaskAsksTheBoundChatOrHoldsTheCall() = runTest {
-        // We tied it up: ask there, no call
+        // 绑了渠道:问那里,不同意就不拨
         val chat = Chat()
         val asked = Calls()
-        val l = loop(FakeModel(dial(), answerReply("Okay")), asked, chat)
+        val l = loop(FakeModel(dial(), answerReply("好了")), asked, chat)
         val run = async { l.run(spec(RunOrigin.Trigger, Attendance.Unattended), RunInbox()) }
         runCurrent()
         assertEquals(1, chat.asks.size)
         l.answerConfirmation(false)
         run.await()
         assertEquals(emptyList<String>(), asked.done)
-        // There's no way to ask: don't do this. Tell the model is waiting for the pilot
+        // 没有渠道可问:这一步不做,告诉模型在等机主
         val held = Calls()
-        val m = FakeModel(dial(), answerReply("Okay"))
+        val m = FakeModel(dial(), answerReply("好了"))
         loop(m, held).run(spec(RunOrigin.Trigger, Attendance.Unattended), RunInbox())
         assertEquals(emptyList<String>(), held.done)
         assertEquals("approval_unavailable", m.result(1)["error"]!!.jsonPrimitive.content)

@@ -6,79 +6,79 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GroundingNumbersTest {
-    // Recording of the results(Bean petals. Top250 First five.):Base「5 Chi-Thou and Chi-Thou.」It's... 5 It's the serial number that starts with the quote.,Back there.「thousands」It's a title.,Not an order of magnitude.
+    // 实测记录(豆瓣 Top250 前五):依据里「5 千与千寻」的 5 是引文开头的序号,后面的「千」是片名,不是数量级
     private val douban = listOf(
         "1",
-        "Shaw Shenk's salvation. / The Shawshank Redemption / ♪ The moon is dark and high ♪(Port) / Exciting.1995(Station) [Playable]",
-        "Director: Frank.·D'Ambunte. Frank Darabont Starring: Tim.·Robbins. Tim Robbins /...",
-        "1994 / United States / Crime The story.",
-        "9.7 3353028People ' s evaluation",
-        "I hope it's free.。",
+        "肖申克的救赎 / The Shawshank Redemption / 月黑高飞(港) / 刺激1995(台) [可播放]",
+        "导演: 弗兰克·德拉邦特 Frank Darabont 主演: 蒂姆·罗宾斯 Tim Robbins /...",
+        "1994 / 美国 / 犯罪 剧情",
+        "9.7 3353028人评价",
+        "希望让人自由。",
         "2",
-        "- Hey, Bullies. / Bye.，My concubine. / Farewell My Concubine [Playable]",
-        "Director: Chen Kaeg. Kaige Chen Starring: Zhang Guo-young Leslie Cheung / Zhang Fu Yi Fengyi Zha...",
-        "1993 / mainland China Hong Kong, China / The story. Love. Same-sex",
-        "9.6 2461563People ' s evaluation",
-        "Fung Hua is the most powerful.。",
+        "霸王别姬 / 再见，我的妾 / Farewell My Concubine [可播放]",
+        "导演: 陈凯歌 Kaige Chen 主演: 张国荣 Leslie Cheung / 张丰毅 Fengyi Zha...",
+        "1993 / 中国大陆 中国香港 / 剧情 爱情 同性",
+        "9.6 2461563人评价",
+        "风华绝代。",
         "3",
-        "Titanic. / Titanic / Titanic.(Port / Station) [Playable]",
-        "Director: James.·Cameron. James Cameron Starring: Leonardo.·Dicaprio. Leonardo...",
-        "1997 / United States / The story. Love. Disaster",
-        "9.5 2539108People ' s evaluation",
-        "It's the one that's lost that's eternal.。",
+        "泰坦尼克号 / Titanic / 铁达尼号(港 / 台) [可播放]",
+        "导演: 詹姆斯·卡梅隆 James Cameron 主演: 莱昂纳多·迪卡普里奥 Leonardo...",
+        "1997 / 美国 / 剧情 爱情 灾难",
+        "9.5 2539108人评价",
+        "失去的才是永恒的。",
         "4",
-        "- Yes, I'm sure. / Forrest Gump / Forrest.·Gump. [Playable]",
-        "Director: Robert.·Zemigis. Robert Zemeckis Starring: Tom.·Hanks. Tom Hanks / ...",
-        "1994 / United States / The story. Love.",
-        "9.5 2465323People ' s evaluation",
-        "A near-modern history of America.。",
+        "阿甘正传 / Forrest Gump / 福雷斯特·冈普 [可播放]",
+        "导演: 罗伯特·泽米吉斯 Robert Zemeckis 主演: 汤姆·汉克斯 Tom Hanks / ...",
+        "1994 / 美国 / 剧情 爱情",
+        "9.5 2465323人评价",
+        "一部美国近现代史。",
         "5",
-        "Chi-Thou and Chi-Thou. / \"The world is full of hope.\" / The Invisible Girl.(Station) / The hidden of thousands and thousands.",
-        "Director: Miyazaki! Hayao Miyazaki Starring: Yumi! Rumi Hîragi / Freedom of access to the wild Miy...",
-        "2001 / Japan / The story. Animation Wonder.",
-        "9.4 2577745People ' s evaluation",
+        "千与千寻 / 千と千尋の神隠し / 神隐少女(台) / 千与千寻的神隐",
+        "导演: 宫崎骏 Hayao Miyazaki 主演: 柊瑠美 Rumi Hîragi / 入野自由 Miy...",
+        "2001 / 日本 / 剧情 动画 奇幻",
+        "9.4 2577745人评价",
     ).joinToString("\n")
-    private val doubanGoal = "Open the bean petals on the web page. Top250(https://movie.douban.com/top250),Tell me the top five movie names and scores.。Just looking.,Do Not Login、Don't mark it."
-    private val doubanAnswer = "Bean petals. Top250 The top five are as follows:(From Original Page,Read-only Unlogged-in、No tags made):\n\n1. Shaw Shenk's salvation. — 9.7 min(3353028People ' s evaluation)\n2. - Hey, Bullies. — 9.6 min(2461563People ' s evaluation)\n3. Titanic. — 9.5 min(2539108People ' s evaluation)\n4. - Yes, I'm sure. — 9.5 min(2465323People ' s evaluation)\n5. Chi-Thou and Chi-Thou. — 9.4 min(2577745People ' s evaluation)\n\nBasis:Web https://movie.douban.com/top250 Page text display「1 Shaw Shenk's salvation.…9.7」「2 - Hey, Bullies.…9.6」「3 Titanic.…9.5」「4 - Yes, I'm sure.…9.5」「5 Chi-Thou and Chi-Thou.…9.4」。"
+    private val doubanGoal = "用网页打开豆瓣电影 Top250(https://movie.douban.com/top250),告诉我排名前五的电影名和评分。只看,不要登录、不要标记想看"
+    private val doubanAnswer = "豆瓣电影 Top250 前五名如下(来自页面原文,只读未登录、未做任何标记):\n\n1. 肖申克的救赎 — 9.7 分(3353028人评价)\n2. 霸王别姬 — 9.6 分(2461563人评价)\n3. 泰坦尼克号 — 9.5 分(2539108人评价)\n4. 阿甘正传 — 9.5 分(2465323人评价)\n5. 千与千寻 — 9.4 分(2577745人评价)\n\n依据:网页 https://movie.douban.com/top250 页面文字显示「1 肖申克的救赎…9.7」「2 霸王别姬…9.6」「3 泰坦尼克号…9.5」「4 阿甘正传…9.5」「5 千与千寻…9.4」。"
 
     @Test fun listIndexBeforeANameIsNotAMagnitude() {
         val g = Grounding.check(doubanGoal, doubanAnswer, listOf(douban))
-        assertFalse(g.claims.toString(), g.claims.any { it.kind == Grounding.Kind.Number && "thousands" in it.text })
+        assertFalse(g.claims.toString(), g.claims.any { it.kind == Grounding.Kind.Number && "千" in it.text })
         assertEquals(g.unmatched.toString(), true, g.found)
-        // The true order of magnitude.:On screen. 46 Billiones.,Answer 46 It's not right.;It's from the spaces.「1561 10,000 heat」It's also a quantitative level.
-        assertEquals(false, Grounding.check("", "Download 46Thousand Number of times", listOf("46Billiones. Minor installation")).found)
-        assertEquals(true, Grounding.check("", "Download 46Billiones. Number of times\nBasis:「46Billiones. Minor installation」", listOf("46Billiones. Minor installation")).found)
+        // 真的数量级照样算:屏上 46 亿,回答 46 万对不上;隔空格写的「1561 万热度」照样是数量级
+        assertEquals(false, Grounding.check("", "下载 46万 次", listOf("46亿 次安装")).found)
+        assertEquals(true, Grounding.check("", "下载 46亿 次\n依据:「46亿 次安装」", listOf("46亿 次安装")).found)
     }
 
-    private val rivers = listOf("Yangtze! Long dry current.6397Kilometres", "The Yellow River is about to grow.5464Kilometres")
+    private val rivers = listOf("长江 干流长6397公里", "黄河全长约5464千米")
 
-    // The synonym of standard units is calculated by one thing.:Kilometres and kilometres
+    // 标准单位的同义写法按一回事算:公里和千米
     @Test fun computationAcceptsUnitSynonyms() {
-        val a = "Longer than Yellow River. 933 Kilometres:6397 Kilometres − 5464 Kilometres = 933 Kilometres\nBasis:「Long dry current.6397Kilometres」「The Yellow River is about to grow.5464Kilometres」"
+        val a = "长江比黄河长 933 公里:6397 公里 − 5464 千米 = 933 公里\n依据:「干流长6397公里」「黄河全长约5464千米」"
         assertEquals(Grounding.check("", a, rivers).unmatched.toString(), true, Grounding.check("", a, rivers).found)
-        // The algorithm for the source(The way it's written in the hint.)I'll admit it.
-        val b = "Longer than Yellow River. 933 Kilometres:6397(Yangtze Phrase)− 5464(Yellow River Phrase)= 933\nBasis:「Long dry current.6397Kilometres」「The Yellow River is about to grow.5464Kilometres」"
+        // 写出处的算式(提示词里的写法)也认
+        val b = "长江比黄河长 933 公里:6397(长江词条)− 5464(黄河词条)= 933\n依据:「干流长6397公里」「黄河全长约5464千米」"
         assertEquals(true, Grounding.check("", b, rivers).found)
     }
 
-    // Layout Tags(- Put it on.、Code)Not affecting reconciliation:True answer.「Difference 6363 − 5464 = **899** Kilometres」
+    // 排版标记(加粗、代码)不影响核对:真实回答「相差约 6363 − 5464 = **899** 公里」
     @Test fun markupDoesNotHideTheComputation() {
-        val screens = listOf("Yangtze! All length6363Kilometres,It's the first river in China.", "Yellow River All the drains are long.5464Kilometres")
-        val a = "- **Yangtze!**:All length **6363 Kilometres**\n- Difference 6363 − 5464 = **899** Kilometres\nBasis:「All length6363Kilometres」「All the drains are long.5464Kilometres」"
+        val screens = listOf("长江 全长6363千米,是中国第一大河", "黄河 干流全长5464公里")
+        val a = "- **长江**:全长 **6363 千米**\n- 相差约 6363 − 5464 = **899** 公里\n依据:「全长6363千米」「干流全长5464公里」"
         assertEquals(Grounding.check("", a, screens).unmatched.toString(), true, Grounding.check("", a, screens).found)
-        // The thicker one doesn't make the number of the fabrications.
-        val invented = "- Difference **899** Kilometres\nBasis:「All length6363Kilometres」「All the drains are long.5464Kilometres」"
+        // 加粗不能把编造的数变成有依据
+        val invented = "- 相差约 **899** 公里\n依据:「全长6363千米」「干流全长5464公里」"
         assertFalse(Grounding.check("", invented, screens).found == true)
     }
 
-    // Uncorrect conversion of units、The algorithms don't count.
+    // 单位换算不对、量纲不同的算式不算数
     @Test fun computationRejectsWrongUnits() {
-        val metres = "Longer than Yellow River. 933 Kilometres:6397 Kilometres − 5464 Rice = 933 Kilometres\nBasis:「Long dry current.6397Kilometres」「The Yellow River is about to grow.5464Kilometres」"
-        assertFalse(Grounding.check("", metres, listOf("Yangtze! Long dry current.6397Kilometres", "Yellow River 5464 Rice")).found == true)
-        val mixed = "Bad 933 Dollar:6397 Kilometres − 5464 Kilometres = 933 Dollar\nBasis:「Long dry current.6397Kilometres」「The Yellow River is about to grow.5464Kilometres」"
+        val metres = "长江比黄河长 933 公里:6397 公里 − 5464 米 = 933 公里\n依据:「干流长6397公里」「黄河全长约5464千米」"
+        assertFalse(Grounding.check("", metres, listOf("长江 干流长6397公里", "黄河 5464 米")).found == true)
+        val mixed = "差 933 元:6397 公里 − 5464 千米 = 933 元\n依据:「干流长6397公里」「黄河全长约5464千米」"
         assertFalse(Grounding.check("", mixed, rivers).found == true)
-        // The same conversions as always.:1 Kilometres = 1000 Rice
-        val ok = "Bad 5 Rice:6 Kilometres − 5995 Rice = 5 Rice\nBasis:「Full 6 Kilometres」「Already gone. 5995 Rice」"
-        assertTrue(Grounding.check("", ok, listOf("Full 6 Kilometres", "Already gone. 5995 Rice")).found == true)
+        // 换算对的照样过:1 公里 = 1000 米
+        val ok = "差 5 米:6 公里 − 5995 米 = 5 米\n依据:「全程 6 公里」「已走 5995 米」"
+        assertTrue(Grounding.check("", ok, listOf("全程 6 公里", "已走 5995 米")).found == true)
     }
 }

@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * End-to-end: When the service provider writes the tool call tag in content (instead of tool_calls),
- * The adapter needs to restore it to a real tool call, and the mark itself cannot appear on the interface.
+ * 端到端:服务商把工具调用标记写在 content 里(而不是 tool_calls)时,
+ * 适配器要把它还原成真正的工具调用,界面上不能出现标记本身。
  */
 class LeakedMarkupModelTest {
     private lateinit var server: MockWebServer
@@ -45,7 +45,7 @@ class LeakedMarkupModelTest {
     }.toString()
 
     @Test fun nonStreamingContentWithDsmlBecomesToolCall() = runTest {
-        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body("I'll take a look at $leaked")))
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body("我先看一眼$leaked")))
         val reply = model().complete("s", user, listOf(ToolSpec("phone_observe", "d", """{"type":"object"}""")))
         val call = reply.parts.filterIsInstance<Part.ToolCall>().single()
         assertEquals("phone_observe", call.name)
@@ -53,13 +53,13 @@ class LeakedMarkupModelTest {
             .let { (it as kotlinx.serialization.json.JsonObject)["scope"]!!.toString().trim('"') })
         assertEquals(StopReason.ToolUse, reply.stopReason)
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
-        assertEquals("I'll take a look", text)
+        assertEquals("我先看一眼", text)
     }
 
     @Test fun streamingNeverShowsMarkupAndRecoversCall() = runTest {
         val chunks = listOf(
-            "me first",
-            "Check <｜｜DSML｜｜ invoke name=\"phone_observe\">",
+            "我先",
+            "查一下<｜｜DSML｜｜ invoke name=\"phone_observe\">",
             "<｜｜DSML｜｜ parameter name=\"scope\" string=\"true\">screen</｜｜DSML｜｜ parameter>",
             "</｜｜DSML｜｜ invoke>",
         )
@@ -75,7 +75,7 @@ class LeakedMarkupModelTest {
         assertEquals(StopReason.ToolUse, reply.stopReason)
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
         assertFalse(text.contains("DSML"))
-        assertEquals("I'll check first", text)
+        assertEquals("我先查一下", text)
     }
 
     private fun chunkJson(text: String) = buildJsonObject {

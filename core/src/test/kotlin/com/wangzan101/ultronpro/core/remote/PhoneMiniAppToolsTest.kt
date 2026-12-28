@@ -34,7 +34,7 @@ import java.io.File
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** Directly use the mini application on the computer (mobile tool, HTTP interface /api/v1/miniapps... is adjusted): real storage and library, only fake host. */
+/** 电脑直接用小应用（手机工具，HTTP 接口 /api/v1/miniapps… 调的就是它）：真的存储和库，只假宿主。 */
 class PhoneMiniAppToolsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -42,7 +42,7 @@ class PhoneMiniAppToolsTest {
     private val saver by lazy { MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC) }
     private val port by lazy { LocalMiniAppPort(store, saver, NoHost, ZoneOffset.UTC) { _, _ -> } }
     private val tools by lazy { PhoneTools(miniapps = port) }
-    /** Packed: Cleared like the import in App, stored with install, source imported. */
+    /** 带装包的：和 App 里的导入一样清绑定、经保存器的 install，来源记导入。 */
     private val install: suspend (PackageContent) -> InstallResult = { c ->
         InstallResult(saver.install(MiniAppPackage.stripBindings(c.manifest), c.files, AppOrigin.Imported, c.meta.note))
     }
@@ -73,15 +73,15 @@ class PhoneMiniAppToolsTest {
         assertEquals("1", r.s("count"))
         val app = r["apps"]!!.jsonArray.single().jsonObject
         assertEquals(l, app.s("id"))
-        assertEquals("Account books", app.s("name"))
+        assertEquals("Ledger", app.s("name"))
         assertTrue(app.s("for_ultronpro").isNotBlank())
         assertEquals("1", app["tables"]!!.jsonObject.s("entries"))
         assertTrue("used_at_ms" in app && "updated_at_ms" in app)
         assertEquals("false", app.s("imported"))
-        // The dialogue is about making recommendations, not making computers
+        // 对话绑定、改进建议是本机的事，不给电脑
         assertFalse(r.toString().contains("conv-x"))
 
-        // Read-only, no-modification mobile phone: toolshot readOnly
+        // 只读、不改手机：工具照 readOnly 标
         fun readOnly(n: String) = tools.tools.single { it.name == n }.readOnly
         assertTrue(readOnly(MiniAppTools.LIST))
         assertTrue(readOnly(MiniAppTools.QUERY))
@@ -98,17 +98,17 @@ class PhoneMiniAppToolsTest {
 
     @Test fun runWritesWithMcpSource() = runTest {
         val l = ledger()
-        val r = tools.call(MiniAppTools.RUN, args(""""id": "$l", "action": "add", "params": "amount": "30", "note": "Lunn" }"""))
-        // The same as miniapp_run
+        val r = tools.call(MiniAppTools.RUN, args("""{"id":"$l","action":"add","params":{"amount":30,"note":"午饭"}}"""))
+        // 和 miniapp_run 一样的样子
         assertEquals("true", r.s("ok"))
-        assertEquals("Account books", r.s("app"))
+        assertEquals("Ledger", r.s("app"))
         assertEquals("insert", r.s("op"))
         assertEquals(listOf("1"), r["rows"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertTrue(r.s("batch").toLong() > 0)
         val src = port.query(l, null, "SELECT _source FROM entries", none, forModel = true) as ActionResult.Rows
         assertEquals(JsonPrimitive("mcp"), src.rows.single().single())
 
-        // Parameters are not correct: Port rejectes as it is, does not throw
+        // 参数不对：端口的拒绝原样给，不抛
         val bad = tools.call(MiniAppTools.RUN, args("""{"id":"$l","action":"add"}"""))
         assertEquals("false", bad.s("ok"))
         assertEquals("bad_params", bad.s("error"))
@@ -116,13 +116,13 @@ class PhoneMiniAppToolsTest {
 
     @Test fun queryMatchesMiniAppShapeWithoutUntrustedWrapping() = runTest {
         val l = ledger()
-        tools.call(MiniAppTools.RUN, args(""""id": "$l", "action": "add", "params": "amount": "12.5", "note": "Lunn" }"""))
+        tools.call(MiniAppTools.RUN, args("""{"id":"$l","action":"add","params":{"amount":12.5,"note":"午饭"}}"""))
         val r = tools.call(MiniAppTools.QUERY, args("""{"id":"$l","sql":"SELECT amount, note FROM entries WHERE amount > ?","params":{"args":[100]}}"""))
         assertEquals("true", r.s("ok"))
         assertEquals("1", r.s("rows"))
         assertEquals("1", r.s("total"))
         assertEquals("false", r.s("truncated"))
-        assertEquals("amount | note\n1250 Lunch", r.s("table"))
+        assertEquals("amount | note\n1250 | 午饭", r.s("table"))
 
         assertEquals("true", tools.call(MiniAppTools.QUERY, args("""{"id":"$l","action":"summary"}""")).s("ok"))
         assertEquals("not_select", tools.call(MiniAppTools.QUERY, args("""{"id":"$l","sql":"DELETE FROM entries"}""")).s("error"))
@@ -176,12 +176,12 @@ class PhoneMiniAppToolsTest {
         val bare = PhoneTools(miniapps = null)
         for (n in listOf(MiniAppTools.LIST, MiniAppTools.QUERY, MiniAppTools.RUN, MiniAppTools.SAVE)) assertFalse(n, bare.has(n))
         assertEquals(0, bare.tools.size)
-        // List, query, run, write, open, save; no import without package
+        // 列出、查询、跑动作、写法、打开、保存；没给装包的就没有导入
         assertEquals(bare.tools.size + 6, tools.tools.size)
         assertFalse(tools.has(MiniAppTools.IMPORT))
         assertTrue(importing.has(MiniAppTools.IMPORT))
     }
-    /** The server asks for the port once per request: these interfaces do not exist when the main switch is turned off (given to null), and they appear immediately when turned on. */
+    /** 服务端每次请求现问一次端口：总开关关着（给 null）时这些接口不存在，开了马上出现。 */
     @Test fun endpointsOfferTheRoutesOnlyWhileThePortIsThere() {
         var on = false
         val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", miniapps = { port.takeIf { on } })
@@ -195,13 +195,13 @@ class PhoneMiniAppToolsTest {
         assertEquals("0", Json.parseToJsonElement(listed.body.toString(Charsets.UTF_8)).jsonObject.s("count"))
     }
 
-    // ---- Programming assistant on the computer to write small applications ----
+    // ---- 电脑上的编程助手写小应用 ----
 
     private suspend fun call(name: String, a: String, t: PhoneTools = tools) = t.call(name, args(a))
 
     private suspend fun guide(): JsonObject = tools.call(MiniAppTools.AUTHORING, none)
 
-    /** The account book example in the writing method should be saved as it is and create a new one. */
+    /** 写法里的账本例子原样当保存参数，新建一个。 */
     private suspend fun savedLedger(): String {
         val example = guide()["examples"]!!.jsonArray.map { it.jsonObject }.single { it.s("name") == "ledger" }
         val r = tools.call(MiniAppTools.SAVE, example["save"]!!.jsonObject)
@@ -213,13 +213,13 @@ class PhoneMiniAppToolsTest {
         val r = guide()
         assertEquals("true", r.s("ok"))
         val text = r.s("guide")
-        // The skill text. It's off the head
+        // 技能正文，去掉了头部
         assertTrue(text.contains("app.json"))
         assertFalse(text.startsWith("---"))
         assertFalse(text.contains("aliases:"))
-        // Which MCP tool to use on the phone?
+        // 手机上的工具名换成哪个 MCP 工具，写在前面
         for (n in listOf(MiniAppTools.SAVE, MiniAppTools.OPEN, MiniAppTools.IMPORT)) assertTrue(n, r.s("mcp").contains(n))
-        // The skills list is all in each case, and each is a complete saving parameter
+        // 技能列出的例子都在，每个都是完整的保存参数
         val listed = Regex("examples/([a-z0-9-]+)\\.json").findAll(text).map { it.groupValues[1] }.toSet()
         val examples = r["examples"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listed, examples.map { it.s("name") }.toSet())
@@ -234,7 +234,7 @@ class PhoneMiniAppToolsTest {
     @Test fun everyExampleSavesAsAnOwnAppThatListsAndRuns() = runTest {
         guide()["examples"]!!.jsonArray.map { it.jsonObject }.forEach { e ->
             val r = tools.call(MiniAppTools.SAVE, e["save"]!!.jsonObject)
-            // The same as miniapp_save
+            // 和 miniapp_save 一样的样子
             assertEquals(e.s("name"), "true", r.s("ok"))
             assertEquals("true", r.s("created"))
             assertEquals("1", r.s("version"))
@@ -242,9 +242,9 @@ class PhoneMiniAppToolsTest {
         }
         val apps = tools.call(MiniAppTools.LIST, none)["apps"]!!.jsonArray.map { it.jsonObject }
         assertEquals(3, apps.size)
-        // Users write on their own computers, not marked for import; new unbound conversations
+        // 电脑上写的算用户自己的，不标导入；新建的不绑对话
         apps.forEach { assertEquals("false", it.s("imported")); assertEquals(null, store.entry(it.s("id"))!!.conversationId) }
-        val l = apps.single { it.s("name") == "Account books" }.s("id")
+        val l = apps.single { it.s("name") == "Ledger" }.s("id")
         assertEquals("true", call(MiniAppTools.RUN, """{"id":"$l","action":"add","params":{"amount":30}}""").s("ok"))
     }
 
@@ -257,44 +257,44 @@ class PhoneMiniAppToolsTest {
         val html = call(MiniAppTools.OPEN, """{"id":"$l","file":"ui/index.html"}""").s("content")
         assertEquals(LEDGER_HTML, html)
 
-        val r = call(MiniAppTools.SAVE, """"id": "$l", "baseVersion": "1", "note": "Cut budget,"
+        val r = call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"加预算",
             "manifestPatch":[{"op":"add","path":"/tables/entries/columns/budget","value":{"type":"money"}}],
-            "files":[{"path":"ui/index.html","edits":[{"find":"</body>","re​​place":"<p>Budget</p></body>","expect":1}]}]}""")
+            "files":[{"path":"ui/index.html","edits":[{"find":"</body>","replace":"<p>预算</p></body>","expect":1}]}]}""")
         assertEquals(r.toString(), "true", r.s("ok"))
         assertEquals("false", r.s("created"))
         assertEquals("2", r.s("version"))
         assertEquals(listOf("add column entries.budget"), r["steps"]!!.jsonArray.map { it.jsonPrimitive.content })
-        assertTrue(call(MiniAppTools.OPEN, """{"id":"$l","file":"ui/index.html"}""").s("content").contains("<p> budget </p>"))
+        assertTrue(call(MiniAppTools.OPEN, """{"id":"$l","file":"ui/index.html"}""").s("content").contains("<p>预算</p>"))
         assertEquals("1", tools.call(MiniAppTools.LIST, none)["apps"]!!.jsonArray.single().jsonObject["tables"]!!.jsonObject.s("entries"))
     }
 
     @Test fun saveErrorsHaveTheOnPhoneShapes() = runTest {
         val l = savedLedger()
-        call(MiniAppTools.RUN, """"id": "$l", "action": "add", "params": "amount": "30", "note": "Lunn" }""")
+        call(MiniAppTools.RUN, """{"id":"$l","action":"add","params":{"amount":30,"note":"午饭"}}""")
         fun JsonObject.failed(code: String) {
             assertEquals(toString(), "false", s("ok")); assertEquals(code, s("error")); assertEquals("true", s("recoverable"))
             assertTrue(s("message").isNotBlank())
         }
-        // The version is not right
+        // 版本对不上
         call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":7,"note":"x"}""").failed("miniapp_conflict")
-        // List-by-list: article-by-article
+        // 清单检查：逐条原话
         val bad = call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"x",
-            "manifestPatch": ["op": "add"; "path": "/actions/bad"; "value": "title": "Direct", "kind": "insert", "table": "nope"]""")
+            "manifestPatch":[{"op":"add","path":"/actions/bad","value":{"title":"坏","kind":"insert","table":"nope"}}]}""")
         bad.failed("miniapp_invalid")
         assertTrue(bad.s("message"), bad.s("message").contains("nope"))
-        // Find Replace Not Matched
+        // 查找替换对不上
         call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"x",
-            "files":[{"path":"ui/index.html","edits":[{"find":"non-existent word","replace":"y","expect":1}]}]}""").failed("miniapp_invalid")
-        // Data will be lost: reject first, ask the user on the computer to bring confirmDestructive before saving.
-        val drop = """"id":"$l","baseVersion":1,"note":"- Get off the note.","manifestPatch":[{"op":"remove","path":"/tables/entries/columns/note"}]"""
+            "files":[{"path":"ui/index.html","edits":[{"find":"不存在的字","replace":"y","expect":1}]}]}""").failed("miniapp_invalid")
+        // 会丢数据：先拒，电脑端问过用户带 confirmDestructive 再存
+        val drop = """"id":"$l","baseVersion":1,"note":"去掉备注","manifestPatch":[{"op":"remove","path":"/tables/entries/columns/note"}]"""
         val refused = call(MiniAppTools.SAVE, "{$drop}")
         refused.failed("miniapp_needs_confirm")
         assertTrue(refused.s("message").contains("entries.note"))
         val ok = call(MiniAppTools.SAVE, """{$drop,"confirmDestructive":true}""")
         assertEquals(ok.toString(), "2", ok.s("version"))
-        // New list of missing items
+        // 新建缺清单
         call(MiniAppTools.SAVE, """{"note":"x","files":[{"path":"ui/index.html","content":"<p></p>"}]}""").failed("miniapp_invalid")
-        // The shape of the parameter itself is not right. It's a tool error
+        // 参数本身的形状不对是工具错误
         for (a in listOf("""{"id":"$l"}""", """{"note":"x","files":[{"nope":1}]}""", """{"note":"x","baseVersion":"1"}""", """{"note":"x","manifest":[]}""")) {
             try {
                 call(MiniAppTools.SAVE, a)
@@ -314,7 +314,7 @@ class PhoneMiniAppToolsTest {
     private fun packed(withData: Boolean = false): String {
         val m = parseManifest(LEDGER_JSON).getOrThrow()
         val content = PackageContent(m, mapOf("ui/index.html" to LEDGER_HTML.toByteArray()),
-            PackageMeta(ultronproVersion = "test", lib = m.lib, note = "Shared account books", withData = withData), if (withData) byteArrayOf(1) else null)
+            PackageMeta(ultronproVersion = "test", lib = m.lib, note = "分享来的账本", withData = withData), if (withData) byteArrayOf(1) else null)
         return java.util.Base64.getEncoder().encodeToString(MiniAppPackage.export(content))
     }
 
@@ -326,11 +326,11 @@ class PhoneMiniAppToolsTest {
         val app = importing.call(MiniAppTools.LIST, none)["apps"]!!.jsonArray.single().jsonObject
         assertEquals(r.s("id"), app.s("id"))
         assertEquals("true", app.s("imported"))
-        // The same package is imported again, another small application
+        // 同一个包再导入一次是另一个新小应用
         assertTrue(call(MiniAppTools.IMPORT, """{"package":"${packed()}"}""", importing).s("id") != r.s("id"))
-        // Import and then change as new
-        val edit = call(MiniAppTools.SAVE, """"id": "${r.s("id")}", "baseVersion": 1, "note": "Renamed",
-            "manifestPatch":[{"op":"replace","path":"/name","value":"My purchase"}]}""", importing)
+        // 导入后照样能当新版本改
+        val edit = call(MiniAppTools.SAVE, """{"id":"${r.s("id")}","baseVersion":1,"note":"改名",
+            "manifestPatch":[{"op":"replace","path":"/name","value":"我的账本"}]}""", importing)
         assertEquals(edit.toString(), "2", edit.s("version"))
     }
 

@@ -1,39 +1,39 @@
 ---
 name: documents
-display: Processing PDF documents
-description: Read PDF text, retrieve and view document information page by page, split and merge files, and then deliver them to users
-aliases: ["Read PDF", "PDF to text", "Merge PDF"]
-terms: ["PDF", "Document", "Extract text", "By page", "Merged", "Split", "Scanned copy"]
+display: 处理 PDF 文档
+description: 读 PDF 的文字、按页取、看文档信息,拆分合并后把文件交给用户
+aliases: ["读 PDF", "PDF 转文字", "合并 PDF"]
+terms: ["PDF", "文档", "提取文字", "按页", "合并", "拆分", "扫描件"]
 ---
-## Entrance
+## 入口
 
-First, let's look at where the documentation is:
-- Public links online: Open with `web_navigate`, which can be directly displayed by the built-in browser, just read the page.
-- Attachments sent by users: in `/workspace/inbox/`.
-- Files downloaded from web pages: In `/workspace/downloads/`, you can use `web_downloads` to check download history.
+先看文档在哪:
+- 网上的公开链接:用 `web_navigate` 打开,内置浏览器能直接显示的,读页面就够了。
+- 用户发来的附件:在 `/workspace/inbox/`。
+- 网页上下载的文件:在 `/workspace/downloads/`,可以用 `web_downloads` 查下载记录。
 
-## Steps
+## 步骤
 
-1. For text-type PDFs, run `scripts/extract_pdf.py` with `run_bundled_script`, `source` fill in the `skills/documents`, and the file path is relatively `/workspace` Write:
-   - Full text: `args: ["inbox/a.pdf"]`
-   - Specify the page (count from 1, can write `3`, `1-5`, `1,4,7-9`): `args: ["inbox/a.pdf", "--pages", "1-5"]`
-   - Title, author, page number, and other information (JSON): `args: ["inbox/a.pdf", "--metadata"]`
-   - Long documents are first saved as text: `args: ["inbox/a.pdf", "--out", "a.txt"]`, then read in `read_file` sections, or use `search_files` to find keywords.
-   - With password: add `--password` and password.
-2. In the output, each page starts with `--- page N ---`, and when quoting, write the page number accordingly.
-3. Split, merge, and pull pages to write a short Python section using `run_command`, then call pypdf; The new file is placed under `/workspace`.
-4. Submit the completed file to the user using `share_file`.
+1. 文字型 PDF 用 `run_bundled_script` 跑 `scripts/extract_pdf.py`,`source` 填 `skills/documents`,文件路径相对 `/workspace` 写:
+   - 全文:`args: ["inbox/a.pdf"]`
+   - 指定页(从 1 数,可写 `3`、`1-5`、`1,4,7-9`):`args: ["inbox/a.pdf", "--pages", "1-5"]`
+   - 标题、作者、页数等信息(JSON):`args: ["inbox/a.pdf", "--metadata"]`
+   - 长文档先存成文本:`args: ["inbox/a.pdf", "--out", "a.txt"]`,再用 `read_file` 分段读,或用 `search_files` 找关键词。
+   - 有密码的:加 `--password` 和密码。
+2. 输出里每页以 `--- page N ---` 开头,引用时按它写页码。
+3. 拆分、合并、抽页用 `run_command` 写一小段 Python,调用 pypdf;新文件放在 `/workspace` 下。
+4. 做好的文件用 `share_file` 交给用户。
 
-## Places prone to errors
+## 容易出错的地方
 
-- The script exit code is 3. No selectable text is available, indicating it is a scanned image-type PDF; The device does not have text recognition; it can only look at page images or inform users of this. When some pages have no text, the script will report those pages separately.
-- The order in tables and multi-column layouts is often messy; before quoting numbers from tables, you have to compare them with the original page.
-- If the page number range exceeds the document page count, the script will immediately throw an error. Use `--metadata` to check the page count first.
+- 脚本退出码为 3、提示没有可取的文字,说明是扫描出来的图片型 PDF;本机没有文字识别,只能看页面图片或告诉用户这一点。部分页没有文字时,脚本会单独报出这些页。
+- 表格、多栏排版取出来的顺序常常是乱的,引用表格里的数字前要对照原页。
+- 页码范围超出文档页数时脚本直接报错,先用 `--metadata` 看页数。
 
-## How to Calculate Completion (Verify Evidence)
+## 怎样算办成(核实证据)
 
-The provided text can be mapped to the original page in the script output, with page numbers written; The submitted file `share_file` succeeded, with the number of pages and content matching expectations (you can run the new file again `--metadata` check the page count).
+给出的文字能在脚本输出里对应到原页,并写了页码;交出去的文件 `share_file` 成功,页数和内容与预期一致(可以对新文件再跑一次 `--metadata` 核对页数)。
 
-## When to stop and hand over to users
+## 什么时候停下交给用户
 
-If the document has a password but the user hasn't given it, or if the user needs to decide which pages to keep and in what order to merge, ask the user first.
+文档有密码而用户没给,或者需要用户决定保留哪些页、按什么顺序合并时,先问用户。

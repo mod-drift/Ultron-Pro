@@ -1,23 +1,23 @@
 ---
 name: baidu
-display: Baidu
+display: 百度
 packages: ["com.baidu.searchbox"]
-aliases: ["Baidu App", "Search on Baidu", "Baidu"]
+aliases: ["百度App", "百度搜索", "Baidu"]
 sites: ["baidu.com", "top.baidu.com"]
-open: Baidu
-description: Search, news, trending topics, videos, and novels and other content services
+open: 百度
+description: 搜索、资讯、热搜、视频与小说等内容服务
 ---
-## What is it?
-Baidu App provides web search, news and video feeds, trending search lists, novels, and short dramas. The Android package name is `com.baidu.searchbox`.
+## 是什么
+百度 App 提供网页搜索、资讯与视频信息流、热搜榜单、小说和短剧等内容,安卓包名 `com.baidu.searchbox`。
 
-## Interface
-At the top of the homepage is a search box with voice, photo search, and search buttons. Below the search box is a horizontal channel bar, showing channels like Following, Hot Search, Discovery, Recommendations, Novels, and Short Dramas, which can be managed and adjusted. At the bottom, you'll usually find Baidu, Videos, Messages, and My Pictures, with a voice entry in the middle.
+## 界面
+首页顶部是搜索框,带语音、拍照搜索和搜索按钮。搜索框下方是横向频道栏,可见关注、热搜、发现、推荐、小说、短剧等频道,频道可以管理和调整。底部通常有百度、视频、消息、我的,中间还有语音入口。
 
-## Features
-- **Search**: Enter keywords at the top of the homepage; You can also search using voice or photo search.
-- **Hot Search**: The "Hot Search" section in the channel bar contains entry points for My Hot Search, Baidu Hot Search, and other category rankings. Baidu trending topics display rankings and titles, with some entries showing new, trending, or live streaming statuses.
-- **Discovery and Recommendations**: Double-column cards display text, images, and video content, showing information such as title, source, and read count.
-- **Videos, Messages, and Personal Pages**: The bottom tabs go to video content, messages, and personal features respectively.
+## 功能
+- **搜索**:首页顶部输入关键词;也可使用语音或拍照搜索。
+- **热搜**:频道栏的「热搜」内有我的热搜、百度热搜及其他分类榜单入口。百度热搜条目显示排名和标题,部分条目标有新、热或直播中状态。
+- **发现与推荐**:以双列卡片展示图文和视频内容,卡片可见标题、来源和阅读量等信息。
+- **视频、消息与个人页**:底部标签分别进入视频内容、消息和个人功能。
 
-## Known Phenomena
-Baidu's trending search page may first display some rankings, with a "Expand More" option at the bottom of the list. Channel names, order, and homepage recommendations will change according to channel settings, versions, and account status.
+## 已知现象
+百度热搜页可能先显示部分排名,列表下方有「展开更多」。频道名称、顺序和首页推荐内容会随频道设置、版本与账号状态变化。

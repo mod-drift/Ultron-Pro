@@ -25,14 +25,14 @@ class IrreversibleDetectorTest {
     private val d = IrreversibleDetector
 
     @Test fun chineseSendButton() {
-        val s = snap(el("@e1", "Send", listOf(800, 900, 990, 990)), el("@e2", "Send (1)", listOf(0, 0, 100, 100)), el("@e3", "Confirm payment", listOf(0, 200, 100, 300)))
-        assertEquals(Irreversible(IrrevAction.send, "Send"), d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), s))
+        val s = snap(el("@e1", "发送", listOf(800, 900, 990, 990)), el("@e2", "发送(1)", listOf(0, 0, 100, 100)), el("@e3", "确认支付", listOf(0, 200, 100, 300)))
+        assertEquals(Irreversible(IrrevAction.send, "发送"), d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), s))
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), s)?.action)
         assertEquals(IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), s)?.action)
-        assertNull(d.matchName("Where's the photo sent to a friend?"))
-        for ((w, a) in listOf("Delete" to IrrevAction.delete, "Quit Group Talk" to IrrevAction.delete, "Submission of orders" to IrrevAction.order,
-            "Buy Now" to IrrevAction.order, "Transfer" to IrrevAction.pay, "Confirm Donation" to IrrevAction.pay, "Donate Now" to IrrevAction.pay,
-            "Publish" to IrrevAction.send, "Sign up" to IrrevAction.submit)) {
+        assertNull(d.matchName("发送给朋友的那张照片在哪里"))
+        for ((w, a) in listOf("删除" to IrrevAction.delete, "退出群聊" to IrrevAction.delete, "提交订单" to IrrevAction.order,
+            "立即购买" to IrrevAction.order, "转账" to IrrevAction.pay, "确认捐赠" to IrrevAction.pay, "立即捐款" to IrrevAction.pay,
+            "发 布" to IrrevAction.send, "报名" to IrrevAction.submit)) {
             assertEquals(w, a, d.matchName(w))
         }
     }
@@ -57,74 +57,74 @@ class IrreversibleDetectorTest {
     @Test fun iconOnlyButtonFallsBackToTargetLabel() {
         val icon = snap(el("@e1", "", listOf(800, 900, 990, 990), res = "com.chat:id/iv_icon"))
         assertNull(d.classify("phone_tap", args("""{"x":900,"y":950}"""), icon))
-        assertEquals(Irreversible(IrrevAction.send, "Send"), d.classify("phone_tap", args("""♪ "x": 900, "y": 950, "target": "Send" ♪"""), icon))
-        val box = snap(el("@e1", "", listOf(800, 900, 990, 990)), el("@e2", "Delete", listOf(820, 920, 980, 980), clickable = false))
+        assertEquals(Irreversible(IrrevAction.send, "发送"), d.classify("phone_tap", args("""{"x":900,"y":950,"target":"发送"}"""), icon))
+        val box = snap(el("@e1", "", listOf(800, 900, 990, 990)), el("@e2", "删除", listOf(820, 920, 980, 980), clickable = false))
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), box)?.action)
-        assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""♪ "x": 1, "y": 1, "target": "Delete" ♪"""), null)?.action)
+        assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"x":1,"y":1,"target":"删除"}"""), null)?.action)
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"ref":"@e9","snapshotId":"old","target":"Send"}"""), icon)?.action)
         assertTrue(d.unresolved("phone_tap", args("""{"ref":"@e1","snapshotId":"old"}"""), icon))
         assertTrue(d.unresolved("phone_tap", args("""{"x":1,"y":1}"""), null))
         assertFalse(d.unresolved("phone_tap", args("""{"x":900,"y":950}"""), icon))
     }
 
-    // M6: When there is no named element (self-drawn interface, unnamed icon) at the position of the image point, judge based on the text on the same line.
+    // M6:看图点的位置上没有带名字的元素(自绘界面、没名字的图标)时,按同一行的文字判
     @Test fun unnamedSpotJudgedByRowText() {
         val s = snap(
             el("@e1", "", listOf(0, 0, 999, 999), clickable = false),
-            el("@e2", "Delete", listOf(800, 400, 990, 460), clickable = false),
+            el("@e2", "删除", listOf(800, 400, 990, 460), clickable = false),
             el("@e3", "", listOf(50, 400, 150, 460)),
-            el("@e4", "Zhang San", listOf(0, 600, 999, 660), clickable = false),
-            el("@e5", "Delete Record Note", listOf(0, 0, 999, 300), clickable = false),
+            el("@e4", "张三", listOf(0, 600, 999, 660), clickable = false),
+            el("@e5", "删除记录说明", listOf(0, 0, 999, 300), clickable = false),
         )
-        assertEquals(Irreversible(IrrevAction.delete, "Delete"), d.classify("phone_tap", args("""{"x":100,"y":430}"""), s))
+        assertEquals(Irreversible(IrrevAction.delete, "删除"), d.classify("phone_tap", args("""{"x":100,"y":430}"""), s))
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"x":400,"y":430}"""), s)?.action)
         assertNull(d.classify("phone_tap", args("""{"x":400,"y":630}"""), s))
-        // Too high an element (container, large text) does not count as "same line"
+        // 太高的元素(容器、大段文字)不算「同一行」
         assertNull(d.classify("phone_tap", args("""{"x":400,"y":200}"""), s))
-        // You can only use the name element when you click
+        // 点中带名字的元素时只按它判
         assertNull(d.classify("phone_tap", args("""{"x":500,"y":640}"""), s))
     }
 
-    // Just contact others for the user and press the submit button to apply; existing conversations, records, customer service pages, and spaces that only open messages are not counted.
+    // 一点就替用户联系别人、投申请的按钮按提交算;已有的对话、记录、客服页、只打开写消息的地方不算
     @Test fun contactAndApplyButtonsAreSubmissions() {
-        for (w in listOf("Get in touch now", "Communications", "Say hello", "Say hello now", "One-key delivery", "Delivery curriculum vitae", "Biographical data on the impact of the implementation of the Convention", "Immediate application", "Application for positions", "Recruitment",
-            "Contact TA", "Start chat", "Communicate now >", "Say hi", "say hello!", "Easy Apply", "Apply now", "Contact recruiter")) {
+        for (w in listOf("立即沟通", "沟通", "打招呼", "立即打招呼", "一键投递", "投递简历", "投简历", "立即申请", "申请职位", "应聘",
+            "联系TA", "发起聊天", "立即沟通 >", "Say hi", "say  hello!", "Easy Apply", "Apply now", "Contact recruiter")) {
             assertEquals(w, IrrevAction.submit, d.matchName(w))
         }
-        for (w in listOf("Keep talking", "Communication", "Communication records", "Organisation", "Delivery records", "Contact the customer service", "Call us", "Message", "Private letters", "Applications", "Application Permission",
-            "Apply", "Contact", "Contact us", "Message", "Messages", "What are the communication skills")) {
+        for (w in listOf("继续沟通", "已沟通", "沟通记录", "已投递", "投递记录", "联系客服", "联系我们", "消息", "私信", "申请", "申请权限",
+            "Apply", "Contact", "Contact us", "Message", "Messages", "沟通技巧有哪些")) {
             assertNull(w, d.matchName(w))
         }
-        // button in position details (right side of list): press numbering point to confirm
-        val s = snap(el("@e1", "AI Agent Engineer", listOf(300, 100, 999, 160), clickable = false), el("@e2", "Get in touch now", listOf(800, 180, 990, 230)),
-            el("@e3", "Interested", listOf(600, 180, 780, 230)))
-        assertEquals(Irreversible(IrrevAction.submit, "Get in touch now"), d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), s))
+        // 按钮在职位详情里(列表右侧):按编号点它要确认
+        val s = snap(el("@e1", "AI Agent 工程师", listOf(300, 100, 999, 160), clickable = false), el("@e2", "立即沟通", listOf(800, 180, 990, 230)),
+            el("@e3", "感兴趣", listOf(600, 180, 780, 230)))
+        assertEquals(Irreversible(IrrevAction.submit, "立即沟通"), d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), s))
         assertNull(d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), s))
     }
 
     @Test fun submitOnlyExactMatch() {
-        assertEquals(IrrevAction.submit, d.matchName("Submit"))
-        assertEquals(IrrevAction.submit, d.matchName("Confirmed"))
+        assertEquals(IrrevAction.submit, d.matchName("提交"))
+        assertEquals(IrrevAction.submit, d.matchName("确认提交"))
         assertEquals(IrrevAction.submit, d.matchName(" Submit "))
-        assertNull(d.matchName("Submit Search"))
+        assertNull(d.matchName("提交搜索"))
         assertNull(d.matchName("Submitted"))
         val s = snap(el("@e1", "", listOf(0, 0, 100, 100), res = "com.x:id/search_submit"))
         assertNull(d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), s))
     }
 
     @Test fun searchEnterIsNotSend() {
-        val s = snap(el("@e1", "Search for commodities", listOf(0, 0, 999, 100), res = "com.shop:id/search_input", editable = true))
-        assertNull(d.classify("phone_type_text", args("""♪ "text": "Homephone", "pressEnter": "true""""), s))
-        assertNull(d.classify("phone_type_text", args(""""text": "Homephone": "pressEnter": "true", "ref": "@e1", "snapshotId": "s1""""), s))
+        val s = snap(el("@e1", "搜索商品", listOf(0, 0, 999, 100), res = "com.shop:id/search_input", editable = true))
+        assertNull(d.classify("phone_type_text", args("""{"text":"耳机","pressEnter":true}"""), s))
+        assertNull(d.classify("phone_type_text", args("""{"text":"耳机","pressEnter":true,"ref":"@e1","snapshotId":"s1"}"""), s))
         assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), s))
-        val focusedSearch = snap(el("@e1", "Search", listOf(0, 0, 999, 100), editable = true, focused = true, hint = true), el("@e2", "Remarks", listOf(0, 200, 999, 300), editable = true))
+        val focusedSearch = snap(el("@e1", "Search", listOf(0, 0, 999, 100), editable = true, focused = true, hint = true), el("@e2", "备注", listOf(0, 200, 999, 300), editable = true))
         assertNull(d.classify("phone_press_key", args("""{"key":"66"}"""), focusedSearch))
     }
 
     @Test fun chatEnterIsSend() {
-        val s = snap(el("@e1", "Say something...", listOf(0, 900, 800, 999), editable = true))
-        assertEquals(IrrevAction.send, d.classify("phone_type_text", args(""""text": "Hello" "pressEnter":true""""), s)?.action)
-        assertNull(d.classify("phone_type_text", args(""""text": "Hello""""), s))
+        val s = snap(el("@e1", "说点什么...", listOf(0, 900, 800, 999), editable = true))
+        assertEquals(IrrevAction.send, d.classify("phone_type_text", args("""{"text":"你好","pressEnter":true}"""), s)?.action)
+        assertNull(d.classify("phone_type_text", args("""{"text":"你好"}"""), s))
         val r = snap(el("@e1", "", listOf(0, 900, 800, 999), res = "com.chat:id/chat_input", editable = true))
         assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), r)?.action)
         assertEquals(IrrevAction.send, d.classify("phone_type_text", args("""{"text":"hi","pressEnter":true,"ref":"@e1","snapshotId":"s1"}"""), r)?.action)
@@ -132,246 +132,246 @@ class IrreversibleDetectorTest {
     }
 
     @Test fun readOnlyToolsNeverMatch() {
-        val s = snap(el("@e1", "Send", listOf(0, 0, 999, 999)))
+        val s = snap(el("@e1", "发送", listOf(0, 0, 999, 999)))
         for (t in listOf("phone_observe", "phone_list_elements", "phone_screenshot", "phone_list_apps", "phone_diagnose", "wait", "knowledge_search", "knowledge_read", "skill_search", "skill_read",
             "phone_back", "phone_clear_text", "phone_launch_app", "ask_user", "request_confirmation", "finish", "end_not_done")) {
-            assertNull(t, d.classify(t, args(""""ref": "@e1", "snapshotId": "x": "x": "500": "y":500, "target": "Send""""), s))
+            assertNull(t, d.classify(t, args("""{"ref":"@e1","snapshotId":"s1","x":500,"y":500,"target":"发送"}"""), s))
         }
     }
 
-    // C1: Click on the coordinates to judge based on the screen read again at this moment, not the last time the model saw it.
+    // C1:坐标点击按此刻重新读的一屏判,不按模型上次看到的
     @Test fun coordinateTapUsesFreshRead() {
         val old = snap(el("@e1", "+", listOf(800, 900, 990, 990)))
-        val now = snap(el("@e1", "Send", listOf(800, 900, 990, 990)), id = "fresh")
+        val now = snap(el("@e1", "发送", listOf(800, 900, 990, 990)), id = "fresh")
         assertNull(d.classify("phone_tap", args("""{"x":900,"y":950}"""), old))
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"x":900,"y":950}"""), old, now)?.action)
-        // ref: element in the original reading screen or at the same position at this moment, any one will count.
+        // ref:原读屏或此刻同位置的元素,任一命中就算
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), old, now)?.action)
     }
 
-    // C2: Key code judgment (number writing, space), the input box defaults to send, only the search box is missed; the focus button presses the word list
+    // C2:按键码判(数字写法、空格),输入框默认按发送,只放过搜索框;焦点按钮按词表
     @Test fun activatingKeysAndFocus() {
-        val plain = snap(el("@e1", "Remarks", listOf(0, 0, 999, 100), editable = true, focused = true))
+        val plain = snap(el("@e1", "备注", listOf(0, 0, 999, 100), editable = true, focused = true))
         for (k in listOf("066", "KEYCODE_NUMPAD_ENTER", "23")) assertEquals(k, IrrevAction.send, d.classify("phone_press_key", args("""{"key":"$k"}"""), plain)?.action)
-        assertNull("Spaces in input boxes are only typing", d.classify("phone_press_key", args("""{"key":"KEYCODE_SPACE"}"""), plain))
+        assertNull("空格在输入框里只是打字", d.classify("phone_press_key", args("""{"key":"KEYCODE_SPACE"}"""), plain))
         assertEquals(IrrevAction.send, d.classify("phone_type_text", args("""{"text":"x","pressEnter":true}"""), plain)?.action)
-        val button = snap(el("@e1", "Send", listOf(0, 0, 999, 100), focused = true))
+        val button = snap(el("@e1", "发送", listOf(0, 0, 999, 100), focused = true))
         assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_SPACE"}"""), button)?.action)
         assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_DPAD_CENTER"}"""), button)?.action)
-        assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), snap(el("@e1", "Back", listOf(0, 0, 999, 100), focused = true))))
-        // Could not see focus or no input box on screen: a hit
-        assertNotNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), snap(el("@e1", "Title", listOf(0, 0, 999, 100), clickable = false))))
+        assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), snap(el("@e1", "返回", listOf(0, 0, 999, 100), focused = true))))
+        // 看不出焦点、或屏上没有输入框:算命中
+        assertNotNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), snap(el("@e1", "标题", listOf(0, 0, 999, 100), clickable = false))))
         assertNotNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), null))
-        assertNotNull(d.classify("phone_type_text", args("""{"text":"x","pressEnter":true}"""), snap(el("@e1", "Remarks", listOf(0, 0, 999, 100), editable = true))))
+        assertNotNull(d.classify("phone_type_text", args("""{"text":"x","pressEnter":true}"""), snap(el("@e1", "备注", listOf(0, 0, 999, 100), editable = true))))
     }
 
-    // I2/M1: strong words, general confirmation, English phrases, excluded words, counting entries
+    // I2/M1:强词、通用确认、英文短语、排除词、计数入口
     @Test fun wordMatchingExamples() {
         val hits = mapOf(
-            "Delete chat history" to IrrevAction.delete, "Withdraw" to IrrevAction.delete, "Forward to friend" to IrrevAction.send,
-            "Send red envelope" to IrrevAction.pay, "Apply for refund" to IrrevAction.submit, "Cancel order" to IrrevAction.submit, "Confirm receipt" to IrrevAction.submit,
-            "Go to settlement (3)" to IrrevAction.order, "Pay with Alipay" to IrrevAction.pay, "Send message" to IrrevAction.send,
+            "删除聊天记录" to IrrevAction.delete, "撤回" to IrrevAction.delete, "转发给朋友" to IrrevAction.send,
+            "发红包" to IrrevAction.pay, "申请退款" to IrrevAction.submit, "取消订单" to IrrevAction.submit, "确认收货" to IrrevAction.submit,
+            "去结算(3)" to IrrevAction.order, "使用支付宝支付" to IrrevAction.pay, "Send message" to IrrevAction.send,
             "Post comment" to IrrevAction.send, "Delete conversation" to IrrevAction.delete, "DELETE" to IrrevAction.delete,
-            "Review" to IrrevAction.send, "Reply:" to IrrevAction.send, "Reply" to IrrevAction.submit, "Check name" to IrrevAction.submit,
-            "Zhang San Delete" to IrrevAction.delete,
+            "评论" to IrrevAction.send, "回复:" to IrrevAction.send, "立即预约" to IrrevAction.submit, "确认报名" to IrrevAction.submit,
+            "张三 删除" to IrrevAction.delete,
         )
         for ((w, a) in hits) assertEquals(w, a, d.matchName(w))
-        for (w in listOf("Comment (23)", "Reply to 3", "Pay the treasure", "Payment modalities", "Payment Settings", "Appointing for registered guidelines", "Postpone", "Sender", "Payment history",
-            "Search", "Confirm", "OK", "This is the first step of long-term contact to send the message to the heavenly mail.")) {
+        for (w in listOf("评论(23)", "回复 3", "支付宝", "支付方式", "支付设置", "预约挂号指南", "Postpone", "Sender", "Payment history",
+            "提交搜索", "确定", "OK", "这是一段很长的聊天消息里面提到了删除两个字")) {
             assertNull(w, d.matchName(w))
         }
-        // Universal recognition: the same screen is defined by the word or amount
-        val dialog = snap(el("@e1", "Are you sure you want to delete this message?", listOf(0, 300, 999, 400), clickable = false), el("@e2", "Sure", listOf(500, 500, 999, 600)))
+        // 通用确认:同屏有强词或金额才算
+        val dialog = snap(el("@e1", "确定删除这条消息?", listOf(0, 300, 999, 400), clickable = false), el("@e2", "确定", listOf(500, 500, 999, 600)))
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), dialog)?.action)
-        val sheet = snap(el("@e1", "Pay-off 39.90", listOf(0, 300, 999, 400), clickable = false), el("@e2", "Confirm", listOf(500, 500, 999, 600)))
-        // Only amounts, no payment terms: placing the order (when agreed, the amount is `paid')
+        val sheet = snap(el("@e1", "实付 ¥ 39.90", listOf(0, 300, 999, 400), clickable = false), el("@e2", "确认", listOf(500, 500, 999, 600)))
+        // 只有金额、没有付款词:按下单(同意时金额要和「实付」对得上)
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), sheet)?.action)
-        val plain = snap(el("@e1", "Saved", listOf(0, 300, 999, 400), clickable = false), el("@e2", "Completed", listOf(500, 500, 999, 600)))
+        val plain = snap(el("@e1", "已保存", listOf(0, 300, 999, 400), clickable = false), el("@e2", "完成", listOf(500, 500, 999, 600)))
         assertNull(d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), plain))
-        // post from resource ID does not count
+        // 资源 ID 里的 post 不算
         assertNull(d.classify("phone_tap", args("""{"ref":"@e1","snapshotId":"s1"}"""), snap(el("@e1", "", listOf(0, 0, 99, 99), res = "com.x:id/post_list"))))
     }
 
-    // Bulk interface and $ amount: read with the same set of words
+    // 繁体界面和 $ 金额:按同一套词表判
     @Test fun traditionalChineseAndDollarAmounts() {
-        for ((w, a) in listOf("Delete" to IrrevAction.delete, "Confirm payment" to IrrevAction.pay, "Pay up" to IrrevAction.order, "Transfer" to IrrevAction.pay,
-            "Buy now" to IrrevAction.order, "Send" to IrrevAction.send, "Send" to IrrevAction.submit, "Save value" to IrrevAction.pay)) {
+        for ((w, a) in listOf("刪除" to IrrevAction.delete, "確認付款" to IrrevAction.pay, "結帳" to IrrevAction.order, "轉帳" to IrrevAction.pay,
+            "立即購買" to IrrevAction.order, "傳送" to IrrevAction.send, "送出" to IrrevAction.submit, "儲值" to IrrevAction.pay)) {
             assertEquals(w, a, d.matchName(w))
         }
-        for ((w, s) in listOf("Refund account" to "Write-off accounts", "Reply" to "Reply", "Organisation" to "Release", "Contact each other" to "Contact each other")) {
+        for ((w, s) in listOf("註銷帳户" to "注销账户", "回覆" to "回复", "發佈" to "发布", "聯繫對方" to "联系对方")) {
             assertNotNull(s, d.matchName(s))
             assertEquals(w, d.matchName(s), d.matchName(w))
         }
-        assertNull(d.matchName("Payments made"))
-        assertNull(d.matchName("Purchase records"))
-        for (amount in listOf("Total NT$ 390", "Total $12.99", "US$12.99")) {
-            val sheet = snap(el("@e1", amount, listOf(0, 300, 999, 400), clickable = false), el("@e2", "Yes", listOf(500, 500, 999, 600)))
+        assertNull(d.matchName("已付款"))
+        assertNull(d.matchName("購買記錄"))
+        for (amount in listOf("合計 NT$ 390", "總計 $12.99", "US$12.99")) {
+            val sheet = snap(el("@e1", amount, listOf(0, 300, 999, 400), clickable = false), el("@e2", "確定", listOf(500, 500, 999, 600)))
             assertEquals(amount, IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), sheet)?.action)
         }
-        val pay = snap(el("@e1", "Payment modalities", listOf(0, 300, 999, 360), clickable = false),
-            el("@e2", "NT$390", listOf(0, 400, 999, 460), clickable = false), el("@e3", "Confirm", listOf(500, 600, 999, 700)))
+        val pay = snap(el("@e1", "付款方式", listOf(0, 300, 999, 360), clickable = false),
+            el("@e2", "NT$390", listOf(0, 400, 999, 460), clickable = false), el("@e3", "確認", listOf(500, 600, 999, 700)))
         assertEquals(IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), pay)?.action)
         assertNotNull(d.paymentPage(pay))
     }
 
-    // I3: long enough horizontal slide starts from list row = slide to delete
+    // I3:够长的横滑从列表行起手 = 滑动删除
     @Test fun longHorizontalSwipeOnRowIsDelete() {
-        val s = snap(el("@e1", "Zhang San, yesterday", listOf(0, 300, 999, 400)), el("@e2", "", listOf(0, 0, 999, 999), clickable = false, scrollable = true))
-        assertEquals(Irreversible(IrrevAction.delete, "swipe on Chang San yesterday"),
+        val s = snap(el("@e1", "张三 昨天", listOf(0, 300, 999, 400)), el("@e2", "", listOf(0, 0, 999, 999), clickable = false, scrollable = true))
+        assertEquals(Irreversible(IrrevAction.delete, "swipe on 张三 昨天"),
             d.classify("phone_swipe", args("""{"startX":900,"startY":350,"endX":300,"endY":350}"""), null, s))
-        assertNull("Too short", d.classify("phone_swipe", args("""{"startX":900,"startY":350,"endX":600,"endY":350}"""), null, s))
-        assertNull("Slide", d.classify("phone_swipe", args("""{"startX":500,"startY":800,"endX":500,"endY":200}"""), null, s))
-        assertNull("Not in the line", d.classify("phone_swipe", args("""{"startX":900,"startY":700,"endX":300,"endY":700}"""), null, s))
+        assertNull("太短", d.classify("phone_swipe", args("""{"startX":900,"startY":350,"endX":600,"endY":350}"""), null, s))
+        assertNull("竖滑", d.classify("phone_swipe", args("""{"startX":500,"startY":800,"endX":500,"endY":200}"""), null, s))
+        assertNull("不在行上", d.classify("phone_swipe", args("""{"startX":900,"startY":700,"endX":300,"endY":700}"""), null, s))
         assertEquals(IrrevAction.delete, d.classify("phone_scroll", args("""{"direction":"left","amount":5,"x":500,"y":350}"""), null, s)?.action)
-        assertNull("The default is not long enough", d.classify("phone_scroll", args("""{"direction":"left","x":500,"y":350}"""), null, s))
+        assertNull("默认幅度不够长", d.classify("phone_scroll", args("""{"direction":"left","x":500,"y":350}"""), null, s))
         assertNull(d.classify("phone_scroll", args("""{"direction":"down","amount":10}"""), null, s))
     }
 
-    // 3: Money window on the trade page, paid, not "down list" to release
+    // 第二轮 3:金额弹窗压在商品页上,按付款算,不能借「下单」放行
     @Test fun amountOverOrderPageIsOrderPayWordIsPay() {
-        // Specifications selected on the commodities page: purchase immediately + price + determine, no payment terms → lower orders (consentable and tied to the amount) not payments
+        // 商品页上选规格:立即购买 + 价格 + 确定,没有付款词 → 下单(可同意,并按金额绑定),不是付款
         val s = snap(
-            el("@e1", "Purchased immediately", listOf(0, 900, 999, 999)),
+            el("@e1", "立即购买", listOf(0, 900, 999, 999)),
             el("@e2", "¥25.00", listOf(0, 500, 999, 560), clickable = false),
-            el("@e3", "Confirm", listOf(500, 600, 999, 700)),
+            el("@e3", "确认", listOf(500, 600, 999, 700)),
         )
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), s)?.action)
-        // Payment panel:¥25.00 + Confirm + Pay → Pay
+        // 付款面板:¥25.00 + 确认 + 支付 → 付款
         val sheet = snap(
-            el("@e1", "Payments", listOf(0, 300, 999, 360), clickable = false),
+            el("@e1", "支付", listOf(0, 300, 999, 360), clickable = false),
             el("@e2", "¥25.00", listOf(0, 400, 999, 460), clickable = false),
-            el("@e3", "Confirm", listOf(500, 600, 999, 700)),
+            el("@e3", "确认", listOf(500, 600, 999, 700)),
         )
         assertEquals(IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), sheet)?.action)
-        // The same screen contains payment terms: payment priority
-        val both = snap(el("@e1", "Delete", listOf(0, 0, 99, 99)), el("@e2", "Payments", listOf(0, 200, 99, 299)), el("@e3", "Sure", listOf(500, 600, 999, 700)))
+        // 同屏有付款词:付款优先
+        val both = snap(el("@e1", "删除", listOf(0, 0, 99, 99)), el("@e2", "付款", listOf(0, 200, 99, 299)), el("@e3", "确定", listOf(500, 600, 999, 700)))
         assertEquals(IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), both)?.action)
-        // Delete the price in the confirmation box, or delete it
-        val del = snap(el("@e1", "Are you sure you're gonna delete this commodity?", listOf(0, 300, 999, 400), clickable = false), el("@e2", "¥25.00", listOf(0, 0, 99, 99), clickable = false), el("@e3", "Sure", listOf(500, 600, 999, 700)))
+        // 删除确认框里有价格,仍是删除
+        val del = snap(el("@e1", "确定删除这件商品?", listOf(0, 300, 999, 400), clickable = false), el("@e2", "¥25.00", listOf(0, 0, 99, 99), clickable = false), el("@e3", "确定", listOf(500, 600, 999, 700)))
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), del)?.action)
     }
 
-    // Only those who pay the dues are counted: free appointments, registrations, cancellations of orders, refunds are submitted; those for which the dues are paid are counted
+    // 只有真付钱的算下单:免费的预约、报名、取消订单、退款按提交算;有应付金额的预约算下单
     @Test fun onlyPayingStepsAreOrders() {
-        val free = snap(el("@e1", "Medical examination, free of charge", listOf(0, 300, 999, 400), clickable = false), el("@e2", "Make an appointment immediately", listOf(500, 900, 999, 999)))
+        val free = snap(el("@e1", "体检 免费", listOf(0, 300, 999, 400), clickable = false), el("@e2", "立即预约", listOf(500, 900, 999, 999)))
         assertEquals(IrrevAction.submit, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), free)?.action)
-        val paid = snap(el("@e1", "Total ¥ 199", listOf(0, 300, 999, 400), clickable = false), el("@e2", "Make an appointment immediately", listOf(500, 900, 999, 999)))
+        val paid = snap(el("@e1", "合计 ¥ 199", listOf(0, 300, 999, 400), clickable = false), el("@e2", "立即预约", listOf(500, 900, 999, 999)))
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), paid)?.action)
-        // "Performance" cancellation on the order page: the amount paid is not paid
-        val cancel = snap(el("@e1", "Actual payments ¥ 39.90", listOf(0, 100, 999, 200), clickable = false),
-            el("@e2", "You sure you want to cancel the order?", listOf(0, 300, 999, 400), clickable = false), el("@e3", "Sure", listOf(500, 500, 999, 600)))
+        // 订单页上「确定」取消订单:有实付金额也不是付款
+        val cancel = snap(el("@e1", "实付款 ¥ 39.90", listOf(0, 100, 999, 200), clickable = false),
+            el("@e2", "确定取消订单?", listOf(0, 300, 999, 400), clickable = false), el("@e3", "确定", listOf(500, 500, 999, 600)))
         assertEquals(IrrevAction.submit, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), cancel)?.action)
     }
 
-    // Second round 4: Order status, recording type labels are not actions
+    // 第二轮 4:订单状态、记录一类的标签不是动作
     @Test fun statusLabelsAreNotActions() {
-        for (w in listOf("Obligations", "Pending", "Payment successful", "Paid", "After the / sale", "Purchase records", "We have a micro-credit package", "Payment details", "Remove Record List")) {
+        for (w in listOf("待付款", "待支付", "付款成功", "已支付", "退款/售后", "购买记录", "微信红包", "支付明细", "删除记录列表")) {
             assertNull(w, d.matchName(w))
         }
-        for ((w, a) in listOf("Red bag" to IrrevAction.pay, "Put money in the red bag" to IrrevAction.pay, "Red bag" to IrrevAction.pay,
-            "Apply for refund" to IrrevAction.submit, "Confirm payment" to IrrevAction.pay)) {
+        for ((w, a) in listOf("发红包" to IrrevAction.pay, "塞钱进红包" to IrrevAction.pay, "红包" to IrrevAction.pay,
+            "申请退款" to IrrevAction.submit, "确认付款" to IrrevAction.pay)) {
             assertEquals(w, a, d.matchName(w))
         }
-        // The status label is not used as context for generic confirmation
-        val tabs = snap(el("@e1", "Obligations", listOf(0, 0, 99, 99)), el("@e2", "Confirm", listOf(500, 600, 999, 700)))
+        // 状态标签也不给通用「确认」当上下文
+        val tabs = snap(el("@e1", "待付款", listOf(0, 0, 99, 99)), el("@e2", "确认", listOf(500, 600, 999, 700)))
         assertNull(d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), tabs))
     }
 
-    // Second round 5: The return car in the search box is not sent
+    // 第二轮 5:搜索框里回车不算发送
     @Test fun searchFieldsRecognized() {
-        // Show only the search box for recommended words, recognized by resource ID
+        // 只显示推荐词的搜索框,靠资源 ID 认出
         val hinted = snap(UiElement("@e1", "edit", "iPhone 16 Pro", 0, 0, listOf(0, 50, 800, 120), "search_edit_frame", true, true, false, hint = true, focused = true))
         assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), hinted))
-        // The last search word is on the result page, and there's a Search button in the same line
-        val results = snap(el("@e1", "Headphones", listOf(0, 50, 800, 120), editable = true, focused = true), el("@e2", "Search", listOf(820, 60, 990, 110)))
-        assertNull(d.classify("phone_type_text", args("""♪ "text": "Bluetooth headset", "pressEnter": true ♪"""), results))
+        // 结果页上留着上次的搜索词,同一行有「搜索」按钮
+        val results = snap(el("@e1", "耳机", listOf(0, 50, 800, 120), editable = true, focused = true), el("@e2", "搜索", listOf(820, 60, 990, 110)))
+        assertNull(d.classify("phone_type_text", args("""{"text":"蓝牙耳机","pressEnter":true}"""), results))
         assertNull(d.classify("phone_press_key", args("""{"key":"66"}"""), results))
-        // Search button in another line: still press send
-        val chat = snap(el("@e1", "Headphones", listOf(0, 900, 800, 999), editable = true, focused = true), el("@e2", "Search", listOf(820, 60, 990, 110)))
+        // 「搜索」按钮在别的行:仍按发送
+        val chat = snap(el("@e1", "耳机", listOf(0, 900, 800, 999), editable = true, focused = true), el("@e2", "搜索", listOf(820, 60, 990, 110)))
         assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"66"}"""), chat)?.action)
     }
 
-    // Optional: Start point in a short rolling area (revolving) does not count as slide deletion
+    // 可选:起手点在矮的可滚动区(轮播)里不算滑动删除
     @Test fun swipeInsideCarouselIsNotDelete() {
-        val s = snap(el("@e1", "New product recommended", listOf(0, 300, 999, 400)), el("@e2", "", listOf(0, 250, 999, 450), clickable = false, scrollable = true))
+        val s = snap(el("@e1", "推荐 新品", listOf(0, 300, 999, 400)), el("@e2", "", listOf(0, 250, 999, 450), clickable = false, scrollable = true))
         assertNull(d.classify("phone_swipe", args("""{"startX":900,"startY":350,"endX":300,"endY":350}"""), null, s))
     }
 
-    // The typed text in the 0b-1: input box is not a hint, and the "search" "search" in it does not count as a search box
+    // 0b-1:输入框里打的字不是提示语,里面的「搜索」「search」不算搜索框
     @Test fun searchWordsInTypedTextAreNotSearch() {
-        val chat = snap(el("@e1", "Search me", listOf(0, 900, 800, 999), editable = true, focused = true))
+        val chat = snap(el("@e1", "帮我搜索一下", listOf(0, 900, 800, 999), editable = true, focused = true))
         assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), chat)?.action)
         val en = snap(el("@e1", "research this", listOf(0, 900, 800, 999), editable = true, focused = true))
         assertEquals(IrrevAction.send, d.classify("phone_type_text", args("""{"text":" please","pressEnter":true}"""), en)?.action)
-        // The "search" in the tip is still counted
-        val hinted = snap(el("@e1", "Search for commodities", listOf(0, 0, 999, 100), editable = true, focused = true, hint = true))
+        // 提示语里的「搜索」仍算
+        val hinted = snap(el("@e1", "搜索商品", listOf(0, 0, 999, 100), editable = true, focused = true, hint = true))
         assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), hinted))
     }
 
-    // 0b-3: The price in the scrollable area is not included in the context; only the amount without payment word confirmation is calculated when pressing the order.
+    // 0b-3:可滚动区里的价格不算上下文;只有金额没有付款词的确认按下单算
     @Test fun amountsInsideScrollablesAreNotContext() {
-        // Filter panel: Scrollable Price List + OK at bottom
+        // 筛选面板:可滚动的价格列表 + 底部「确定」
         val filter = snap(
             el("@e1", "", listOf(0, 200, 999, 800), clickable = false, scrollable = true),
             el("@e2", "¥0-50", listOf(0, 250, 999, 300)),
             el("@e3", "¥50-100", listOf(0, 320, 999, 370)),
-            el("@e4", "Sure", listOf(500, 850, 999, 950)),
+            el("@e4", "确定", listOf(500, 850, 999, 950)),
         )
         assertNull(d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), filter))
-        // The price in the list is in the scroll area, and the amount outside the scroll area is counted
+        // 列表里的价格在滚动区里,滚动区外的金额才算
         val sizes = snap(
             el("@e1", "", listOf(0, 0, 999, 700), clickable = false, scrollable = true),
             el("@e2", "¥99.00", listOf(0, 100, 999, 160), clickable = false),
-            el("@e3", "Purchased immediately", listOf(0, 900, 999, 999)),
-            el("@e4", "Sure", listOf(500, 750, 999, 850)),
+            el("@e3", "立即购买", listOf(0, 900, 999, 999)),
+            el("@e4", "确定", listOf(500, 750, 999, 850)),
         )
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), sizes)?.action)
         assertTrue(d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), sizes)?.action != IrrevAction.pay)
     }
 
-    // Fix 1 C1: The entire payment panel is in the scrollable area, and the click confirmation is also in it, and the amount is still calculated contextually; the total is calculated in one category
+    // 修复 1 C1:付款面板整个在可滚动区里、点的确认也在里面,金额照样算上下文;合计一类总算
     @Test fun sheetInsideScrollableStillHasContext() {
         val sheet = snap(
             el("@e0", "", listOf(0, 0, 999, 999), clickable = false, scrollable = true),
-            el("@e1", "Pay-off 39.90", listOf(0, 300, 999, 400), clickable = false),
-            el("@e2", "Confirm", listOf(500, 500, 999, 600)),
+            el("@e1", "实付 ¥ 39.90", listOf(0, 300, 999, 400), clickable = false),
+            el("@e2", "确认", listOf(500, 500, 999, 600)),
         )
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), sheet)?.action)
         val plainPrice = snap(
             el("@e0", "", listOf(0, 0, 999, 999), clickable = false, scrollable = true),
             el("@e1", "¥ 39.90", listOf(0, 300, 999, 400), clickable = false),
-            el("@e2", "Confirm", listOf(500, 500, 999, 600)),
+            el("@e2", "确认", listOf(500, 500, 999, 600)),
         )
         assertNotNull(d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), plainPrice))
-        // Total in rolling area, button outside: total still count
+        // 合计在滚动区里、按钮在外面:合计仍算
         val total = snap(
             el("@e0", "", listOf(0, 0, 999, 800), clickable = false, scrollable = true),
-            el("@e1", "Total ¥88", listOf(0, 300, 999, 400), clickable = false),
-            el("@e2", "Sure", listOf(500, 850, 999, 950)),
+            el("@e1", "合计 ¥88", listOf(0, 300, 999, 400), clickable = false),
+            el("@e2", "确定", listOf(500, 850, 999, 950)),
         )
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), total)?.action)
     }
 
-    // Fix 1 I2: When there is an amount, the payment method, English Pay, and payment/payment in any length segment are all pressed as payment; new payment strong words
+    // 修复 1 I2:有金额时付款方式、英文 Pay、任意长度段里的支付/付款都按付款;新的付款强词
     @Test fun paySheetWordingWithAmountIsPay() {
-        // Bottom payment panel: Amount, payment method, confirmation buttons are all on the lower half of the screen
+        // 底部付款面板:金额、付款方式、确认按钮都在下半屏
         fun sheet(word: String) = snap(
             el("@e1", "¥25.00", listOf(0, 600, 999, 660), clickable = false),
             el("@e2", word, listOf(0, 700, 999, 760), clickable = false),
-            el("@e3", "Confirm", listOf(500, 850, 999, 950)),
+            el("@e3", "确认", listOf(500, 850, 999, 950)),
         )
-        for (w in listOf("Payment modalities", "Payment modalities", "Pay the treasure", "Change", "Account balance", "Bank Card (1234)", "Cashier", "Free payment is open", "Use fingerprint", "Enter the payment password",
-            "Pay with card", "Payment method", "Checkout total", "This amount will be paid from your account to the merchant to complete the order")) {
+        for (w in listOf("支付方式", "付款方式", "支付宝", "零钱", "账户余额", "招商银行卡(1234)", "收银台", "免密支付已开启", "使用指纹", "请输入支付密码",
+            "Pay with card", "Payment method", "Checkout total", "本次将从你的账户中支付这笔款项给商家完成订单")) {
             assertEquals(w, IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), sheet(w))?.action)
         }
-        for (w in listOf("Cashier", "Check", "Fill", "Cash", "Transfer", "The reward", "Contributions")) assertEquals(w, IrrevAction.pay, d.matchName(w))
-        for (w in listOf("Obligations", "Full Value Record", "Discretion")) assertNull(w, d.matchName(w))
-        // The word "payment" does not count when there is no amount
-        val noAmount = snap(el("@e1", "Change", listOf(0, 400, 999, 460), clickable = false), el("@e2", "Confirm", listOf(500, 600, 999, 700)))
+        for (w in listOf("收银台", "买单", "充值", "提现", "转出", "打赏", "缴费")) assertEquals(w, IrrevAction.pay, d.matchName(w))
+        for (w in listOf("待付款", "充值记录", "提现明细")) assertNull(w, d.matchName(w))
+        // 没有金额时付款方式字样不算
+        val noAmount = snap(el("@e1", "零钱", listOf(0, 400, 999, 460), clickable = false), el("@e2", "确认", listOf(500, 600, 999, 700)))
         assertNull(d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), noAmount))
     }
 
-    //Fix 1 M9: search in resource ID is recognized by word
+    // 修复 1 M9:资源 ID 里的 search 按单词认
     @Test fun searchResourceIdOnWordBoundary() {
         val research = snap(el("@e1", "", listOf(0, 900, 800, 999), res = "com.x:id/research_input", editable = true, focused = true))
         assertEquals(IrrevAction.send, d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), research)?.action)
@@ -379,15 +379,15 @@ class IrreversibleDetectorTest {
         assertNull(d.classify("phone_press_key", args("""{"key":"KEYCODE_ENTER"}"""), camel))
     }
 
-    // Repair of 2-1: Disaggregated amounts (paid amounts ¥ 39.90) are also included in context; total of one type is not numbered
+    // 修复 2-1:金额拆成几段(实付 | ¥ | 39.90)也算上下文;合计一类字样没带数也算
     @Test fun splitAmountRowIsContext() {
         fun row(scrolled: Boolean) = snap(
             *listOfNotNull(
                 if (scrolled) el("@e0", "", listOf(0, 0, 999, 999), clickable = false, scrollable = true) else null,
-                el("@e1", "Payments made", listOf(0, 700, 200, 760), clickable = false),
+                el("@e1", "实付", listOf(0, 700, 200, 760), clickable = false),
                 el("@e2", "¥", listOf(210, 700, 240, 760), clickable = false),
                 el("@e3", "39.90", listOf(250, 700, 400, 760), clickable = false),
-                el("@e4", "Confirm", listOf(500, 850, 999, 950)),
+                el("@e4", "确认", listOf(500, 850, 999, 950)),
             ).toTypedArray(),
         )
         assertNotNull(d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), row(false)))
@@ -395,62 +395,62 @@ class IrreversibleDetectorTest {
         val noLabel = snap(
             el("@e2", "¥", listOf(210, 700, 240, 760), clickable = false),
             el("@e3", "39.90", listOf(250, 700, 400, 760), clickable = false),
-            el("@e4", "Confirm", listOf(500, 850, 999, 950)),
+            el("@e4", "确认", listOf(500, 850, 999, 950)),
         )
         assertNotNull(d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), noLabel))
     }
 
-    // Fix 2-2: The word introducing the payment method is not considered the payment panel; the new payment word only recognizes the button itself
+    // 修复 2-2:介绍付款方式的字样不算付款面板;新的付款词只认按钮本身
     @Test fun paymentOptionAdsAreNotPaySheets() {
         val picker = snap(
-            el("@e1", "Supporting flowers to pay for them", listOf(0, 600, 999, 660), clickable = false),
+            el("@e1", "支持花呗付款", listOf(0, 600, 999, 660), clickable = false),
             el("@e2", "¥99.00", listOf(0, 700, 999, 760), clickable = false),
-            el("@e3", "Sure", listOf(500, 850, 999, 950)),
+            el("@e3", "确定", listOf(500, 850, 999, 950)),
         )
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), picker)?.action)
         val cod = snap(
-            el("@e1", "Payment for goods delivered", listOf(0, 300, 999, 360), clickable = false),
+            el("@e1", "货到付款", listOf(0, 300, 999, 360), clickable = false),
             el("@e2", "¥99.00", listOf(0, 200, 999, 260), clickable = false),
-            el("@e3", "Sure", listOf(500, 850, 999, 950)),
+            el("@e3", "确定", listOf(500, 850, 999, 950)),
         )
         assertTrue(d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), cod)?.action != IrrevAction.pay)
-        // The balance on the top half of the page is not a payment panel
+        // 页面上半部的「余额」不是付款面板
         val page = snap(
-            el("@e1", "Account balance", listOf(0, 100, 999, 160), clickable = false),
+            el("@e1", "账户余额", listOf(0, 100, 999, 160), clickable = false),
             el("@e2", "¥99.00", listOf(0, 200, 999, 260), clickable = false),
-            el("@e3", "Sure", listOf(500, 850, 999, 950)),
+            el("@e3", "确定", listOf(500, 850, 999, 950)),
         )
         assertTrue(d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), page)?.action != IrrevAction.pay)
-        for (w in listOf("Full Centre", "Callback Full", "Living contributions", "The discount", "Paycode", "Cash entrance")) assertNull(w, d.matchName(w))
-        for (w in listOf("Full Now", "Recognition of contributions", "Go pay the check", "Fill")) assertEquals(w, IrrevAction.pay, d.matchName(w))
+        for (w in listOf("充值中心", "话费充值", "生活缴费", "优惠买单", "收款码", "提现入口")) assertNull(w, d.matchName(w))
+        for (w in listOf("立即充值", "确认缴费", "去买单", "充值")) assertEquals(w, IrrevAction.pay, d.matchName(w))
     }
 
-    // Words in the input box are not irreversible: empty search boxes, click word box, empty text tools; then submission is normal
+    // 改输入框里的字不是不可逆操作:清空搜索框、点进有字的输入框、清空文字工具都不拦;之后的提交照常判
     @Test fun editingTextInAFieldIsNeverIrreversible() {
-        val field = el("@e1", "How do you restore the deleted chat record?", listOf(100, 100, 800, 160), editable = true)
+        val field = el("@e1", "删除聊天记录怎么恢复", listOf(100, 100, 800, 160), editable = true)
         val s = snap(
             field,
-            el("@e2", "Clear", listOf(810, 100, 880, 160)),
+            el("@e2", "清空", listOf(810, 100, 880, 160)),
             el("@e3", "", listOf(740, 110, 790, 150), res = "com.app:id/iv_clear"),
-            el("@e4", "Search", listOf(890, 100, 990, 160)),
-            el("@e5", "Clear", listOf(100, 900, 300, 960)),
+            el("@e4", "搜索", listOf(890, 100, 990, 160)),
+            el("@e5", "清空", listOf(100, 900, 300, 960)),
             el("@e6", "", listOf(700, 110, 735, 150)),
         )
         for (ref in listOf("@e1", "@e2", "@e3", "@e6")) {
-            assertNull(ref, d.classify("phone_tap", args("""♪ "ref": "$ref", "snapshotId": "s1", "target": "Cleaning Search Box" ♪"""), s))
+            assertNull(ref, d.classify("phone_tap", args("""{"ref":"$ref","snapshotId":"s1","target":"清空搜索框"}"""), s))
         }
-        // Coordinates on empty key
+        // 坐标点在清空键上
         assertNull(d.classify("phone_tap", args("""{"x":845,"y":130}"""), s))
-        // Empty text, type only, not return: no sentence
+        // 清空文字、只打字不回车:不判
         assertFalse(d.needsCheck("phone_clear_text", args("""{"ref":"@e1","snapshotId":"s1"}""")))
-        assertNull(d.classify("phone_type_text", args(""""ref": "@e1", "snapshotId": "s1", "text": "Delete""""), s))
-        // The "Evacity" that's a long way from the input box is deleted
+        assertNull(d.classify("phone_type_text", args("""{"ref":"@e1","snapshotId":"s1","text":"删除"}"""), s))
+        // 离输入框很远的「清空」(清空购物车、清空历史)照样是删除
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"ref":"@e5","snapshotId":"s1"}"""), s)?.action)
     }
 
     @Test fun namedSendInsideAnEditorStillCounts() {
-        // The entire section of the web editing section is editable, sending the key painting inside: regular with a name
-        val s = snap(el("@e1", "", listOf(0, 800, 999, 990), editable = true), el("@e2", "Send", listOf(850, 900, 990, 980)),
+        // 网页编辑区整块可编辑,发送键画在里面:有名字的照常判
+        val s = snap(el("@e1", "", listOf(0, 800, 999, 990), editable = true), el("@e2", "发送", listOf(850, 900, 990, 980)),
             el("@e3", "", listOf(700, 900, 840, 980), res = "com.app:id/btn_send"))
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), s)?.action)
         assertEquals(IrrevAction.send, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), s)?.action)
@@ -459,32 +459,32 @@ class IrreversibleDetectorTest {
     @Test fun browserInteractKeysAndDrags() {
         val tool = "web_interact"
         val s = snap(
-            el("@e1", "Messages", listOf(0, 100, 999, 200), editable = true, focused = true),
-            el("@e2", "Delete", listOf(800, 900, 990, 990)),
-            el("@e3", "Slide payment", listOf(0, 500, 999, 600)),
-            el("@e4", "Card", listOf(0, 300, 999, 400)),
+            el("@e1", "留言", listOf(0, 100, 999, 200), editable = true, focused = true),
+            el("@e2", "删除", listOf(800, 900, 990, 990)),
+            el("@e3", "滑动支付", listOf(0, 500, 999, 600)),
+            el("@e4", "卡片", listOf(0, 300, 999, 400)),
         )
         for (k in listOf("Enter", "Control+Enter", "Shift+Return")) {
             assertTrue(k, d.needsCheck(tool, args("""{"action":"key","key":"$k"}""")))
             assertEquals(k, IrrevAction.send, d.classify(tool, args("""{"action":"key","key":"$k"}"""), s)?.action)
         }
-        // Spaces on buttons and clicks; only typing in input boxes
+        // 空格在按钮上和点一下一样;在输入框里只是打字
         assertTrue(d.needsCheck(tool, args("""{"action":"key","key":"Space"}""")))
         assertNull(d.classify(tool, args("""{"action":"key","key":"Space"}"""), s))
-        val onButton = snap(el("@e2", "Delete", listOf(800, 900, 990, 990), focused = true))
+        val onButton = snap(el("@e2", "删除", listOf(800, 900, 990, 990), focused = true))
         assertEquals(IrrevAction.delete, d.classify(tool, args("""{"action":"key","key":"Space"}"""), onButton)?.action)
-        // Activate key (in the form of car return, spaces with a modifier key) by point focus: the focus is stopped on "Delete" and the spaces in the input box are typed
+        // 激活键(回车、空格及带修饰键的形式)按点焦点判:焦点在「删除」上就拦,输入框里的空格是打字
         for (k in listOf("Shift+Space", "Control+Space", "Control+Enter")) {
             val a = args("""{"action":"key","key":"$k"}""")
             assertTrue(k, d.needsCheck(tool, a))
             assertEquals(k, IrrevAction.delete, d.classify(tool, a, onButton)?.action)
         }
         assertNull(d.classify(tool, args("""{"action":"key","key":"Shift+Space"}"""), s))
-        // Focus, close, and focus on delete; key selects control only
+        // 挪焦点、关闭不判,焦点在「删除」上也一样;方向键只对选择控件
         for (k in listOf("Tab", "Shift+Tab", "Escape", "ArrowDown", "End")) {
             assertNull(k, d.classify(tool, args("""{"action":"key","key":"$k"}"""), onButton))
         }
-        // The key in the input box is edit
+        // 输入框里的键都是编辑
         for (k in listOf("Tab", "Escape", "Control+A", "ArrowDown", "d", "Backspace", "Delete", "Control+D")) {
             assertNull(k, d.classify(tool, args("""{"action":"key","key":"$k"}"""), s))
         }
@@ -496,26 +496,26 @@ class IrreversibleDetectorTest {
         fun ui(ref: String, role: String, name: String, b: List<Int>, focused: Boolean = false) =
             UiElement(ref, role, name, 0, 0, b, null, true, false, false, focused = focused)
         val list = snap(
-            ui("@e1", "listbox", "Operation", listOf(0, 100, 999, 400), focused = true),
-            ui("@e2", "option", "Archive", listOf(0, 100, 999, 200)),
-            ui("@e3", "option", "Delete", listOf(0, 200, 999, 300)),
+            ui("@e1", "listbox", "操作", listOf(0, 100, 999, 400), focused = true),
+            ui("@e2", "option", "归档", listOf(0, 100, 999, 200)),
+            ui("@e3", "option", "删除", listOf(0, 200, 999, 300)),
         )
         val radios = snap(
-            ui("@e1", "radio", "Normal distribution", listOf(0, 100, 500, 200), focused = true),
-            ui("@e2", "radio", "Immediate payment", listOf(500, 100, 999, 200)),
+            ui("@e1", "radio", "普通配送", listOf(0, 100, 500, 200), focused = true),
+            ui("@e2", "radio", "立即支付", listOf(500, 100, 999, 200)),
         )
-        val city = snap(ui("@e1", "combobox", "Urban", listOf(0, 100, 999, 200), focused = true), ui("@e2", "button", "Delete", listOf(0, 500, 999, 600)))
-        val button = snap(ui("@e1", "button", "Delete", listOf(0, 100, 999, 200), focused = true))
+        val city = snap(ui("@e1", "combobox", "城市", listOf(0, 100, 999, 200), focused = true), ui("@e2", "button", "删除", listOf(0, 500, 999, 600)))
+        val button = snap(ui("@e1", "button", "删除", listOf(0, 100, 999, 200), focused = true))
         for (k in listOf("ArrowDown", "ArrowUp", "Home", "End", "PageDown", "d", "Shift+D")) {
             val a = args("""{"action":"key","key":"$k"}""")
             assertEquals(k, IrrevAction.delete, d.classify(tool, a, list)?.action)
             assertEquals(k, IrrevAction.pay, d.classify(tool, a, radios)?.action)
-            // The controls and the items they can choose are harmless
+            // 控件和它能选到的项都无害
             assertNull(k, d.classify(tool, a, city))
         }
-        // Buttons that are not selection controls will not be activated by arrow keys (the letters on the buttons are command keys, see browserInteractCommandKeys)
+        // 不是选择控件的按钮不会被方向键激活(字母在按钮上是命令键,见 browserInteractCommandKeys)
         for (k in listOf("ArrowDown", "ArrowUp", "Home", "End", "PageDown")) assertNull(k, d.classify(tool, args("""{"action":"key","key":"$k"}"""), button))
-        // Select control: Focus, Close, with Ctrl letters not jump-in by first word
+        // 选择控件上:挪焦点、关闭不判,带 Ctrl 的字母不是按首字跳选
         for (k in listOf("Tab", "Escape", "Control+D")) assertNull(k, d.classify(tool, args("""{"action":"key","key":"$k"}"""), list))
     }
 
@@ -524,57 +524,57 @@ class IrreversibleDetectorTest {
         fun ui(ref: String, name: String, b: List<Int>, focused: Boolean = false, keys: List<String> = emptyList()) =
             UiElement(ref, "button", name, 0, 0, b, null, true, false, false, focused = focused, keyShortcuts = keys)
         fun hit(k: String, s: ScreenSnapshot) = d.classify(tool, args("""{"action":"key","key":"$k"}"""), s)
-        // Focus on elements: delete, drop, single letter numbers, Ctrl/Alt/Meta+ letters, all by point
-        val onTrash = snap(ui("@e1", "Delete", listOf(0, 0, 999, 100), focused = true))
-        val onCard = snap(ui("@e1", "Card", listOf(0, 0, 999, 100), focused = true))
+        // 焦点在元素上:删除、退格、单个字母数字、Ctrl/Alt/Meta+字母都按点它判
+        val onTrash = snap(ui("@e1", "删除", listOf(0, 0, 999, 100), focused = true))
+        val onCard = snap(ui("@e1", "卡片", listOf(0, 0, 999, 100), focused = true))
         for (k in listOf("Delete", "Backspace", "d", "7", "Shift+D", "Control+D", "Alt+1", "Meta+Shift+K")) {
             assertTrue(k, d.needsCheck(tool, args("""{"action":"key","key":"$k"}""")))
             assertEquals(k, IrrevAction.delete, hit(k, onTrash)?.action)
             assertNull(k, hit(k, onCard))
         }
-        // No Focus Elements (pages per se): Delete, Backpoint on the selected items on the page, block them all
-        val page = snap(ui("@e1", "Card", listOf(0, 0, 999, 100)))
-        assertEquals(Irreversible(IrrevAction.delete, "Delete:'s not clear"), hit("Delete", page))
+        // 没有焦点元素(页面本身):删除、退格作用在页面的选中项上,一律拦
+        val page = snap(ui("@e1", "卡片", listOf(0, 0, 999, 100)))
+        assertEquals(Irreversible(IrrevAction.delete, "Delete:焦点不明"), hit("Delete", page))
         assertEquals(IrrevAction.delete, hit("Backspace", page)?.action)
-        // Remaining Command Keys: Release without a statement
+        // 其余命令键:页面没声明就放行
         for (k in listOf("d", "Control+K", "Alt+s")) assertNull(k, hit(k, page))
-        // Page states shortcut: Press the control (aria-keyshortcuts, accesskey changed to Alt+)
+        // 页面声明了快捷键:按那个控件判(aria-keyshortcuts、accesskey 换成的 Alt+键)
         val declared = snap(
-            ui("@e1", "Can not open message", listOf(0, 0, 999, 100), keys = listOf("Control+Shift+K", "#")),
-            ui("@e2", "Send", listOf(0, 200, 999, 300), keys = listOf("Alt+s")),
-            ui("@e3", "Refresh", listOf(0, 400, 999, 500), keys = listOf("r")),
+            ui("@e1", "删除邮件", listOf(0, 0, 999, 100), keys = listOf("Control+Shift+K", "#")),
+            ui("@e2", "发送", listOf(0, 200, 999, 300), keys = listOf("Alt+s")),
+            ui("@e3", "刷新", listOf(0, 400, 999, 500), keys = listOf("r")),
         )
         assertEquals(IrrevAction.delete, hit("Shift+Control+K", declared)?.action)
         assertNull(hit("Control+K", declared))
         assertEquals(IrrevAction.send, hit("Alt+S", declared)?.action)
         assertNull(hit("r", declared))
-        // Focus on harmless elements, but press the key that you declare to Send
-        val focusedElsewhere = snap(ui("@e1", "Card", listOf(0, 0, 999, 100), focused = true), ui("@e2", "Send", listOf(0, 200, 999, 300), keys = listOf("Alt+s")))
+        // 焦点在无害元素上,但按的是页面声明给「发送」的键
+        val focusedElsewhere = snap(ui("@e1", "卡片", listOf(0, 0, 999, 100), focused = true), ui("@e2", "发送", listOf(0, 200, 999, 300), keys = listOf("Alt+s")))
         assertEquals(IrrevAction.send, hit("Alt+s", focusedElsewhere)?.action)
     }
 
     @Test fun browserInteractDragsAndSelects() {
         val tool = "web_interact"
         val s = snap(
-            el("@e1", "Messages", listOf(0, 100, 999, 200), editable = true, focused = true),
-            el("@e2", "Delete", listOf(800, 900, 990, 990)),
-            el("@e3", "Slide payment", listOf(0, 500, 999, 600)),
-            el("@e4", "Card", listOf(0, 300, 999, 400)),
+            el("@e1", "留言", listOf(0, 100, 999, 200), editable = true, focused = true),
+            el("@e2", "删除", listOf(800, 900, 990, 990)),
+            el("@e3", "滑动支付", listOf(0, 500, 999, 600)),
+            el("@e4", "卡片", listOf(0, 300, 999, 400)),
         )
-        // Drag to the deletion area, drag to "sliding payments"; to the blank space does not count
-        assertEquals(Irreversible(IrrevAction.delete, "drag: Delete"),
+        // 拖到删除区、拖动「滑动支付」;拖卡片到空白处不算
+        assertEquals(Irreversible(IrrevAction.delete, "drag:删除"),
             d.classify(tool, args("""{"action":"drag","ref":"@e4","snapshotId":"s1","toRef":"@e2"}"""), s))
         assertEquals(IrrevAction.pay, d.classify(tool, args("""{"action":"drag","ref":"@e3","snapshotId":"s1","toX":990,"toY":550}"""), s)?.action)
         assertEquals(IrrevAction.delete, d.classify(tool, args("""{"action":"drag","x":500,"y":350,"toX":900,"toY":950}"""), s)?.action)
         assertNull(d.classify(tool, args("""{"action":"drag","ref":"@e4","snapshotId":"s1","toX":500,"toY":700}"""), s))
-        // Suspended
+        // 悬停不判
         assertFalse(d.needsCheck(tool, args("""{"action":"hover","ref":"@e2","snapshotId":"s1"}""")))
-        // Drop-down selection is determined by pressing the drop-down box itself and the selected item.
-        val form = snap(el("@e1", "Urban", listOf(0, 100, 999, 200)), el("@e2", "Submission mode", listOf(0, 300, 999, 400)), el("@e3", "Delete", listOf(0, 500, 999, 600)))
-        assertTrue(d.needsCheck(tool, args(""""action": "select", "ref": "@e1", "snapshotId": "s1", "option": "Beijing"""")))
-        assertNull(d.classify(tool, args(""""action": "select", "ref": "@e1", "snapshotId": "s1", "option": "Beijing""""), form))
-        assertEquals(Irreversible(IrrevAction.delete, "option: delete account"),
-            d.classify(tool, args("""♪ "action": "select", "ref": "@e1", "snapshotId": "s1", "option": "Delete the account" ♪"""), form))
+        // 下拉选择按下拉框本身和选中的那一项判
+        val form = snap(el("@e1", "城市", listOf(0, 100, 999, 200)), el("@e2", "提交方式", listOf(0, 300, 999, 400)), el("@e3", "删除", listOf(0, 500, 999, 600)))
+        assertTrue(d.needsCheck(tool, args("""{"action":"select","ref":"@e1","snapshotId":"s1","option":"北京"}""")))
+        assertNull(d.classify(tool, args("""{"action":"select","ref":"@e1","snapshotId":"s1","option":"北京"}"""), form))
+        assertEquals(Irreversible(IrrevAction.delete, "option:删除账户"),
+            d.classify(tool, args("""{"action":"select","ref":"@e1","snapshotId":"s1","option":"删除账户"}"""), form))
         assertEquals(IrrevAction.delete, d.classify(tool, args("""{"action":"select","ref":"@e3","snapshotId":"s1","option":"x"}"""), form)?.action)
     }
 }

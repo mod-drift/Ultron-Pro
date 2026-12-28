@@ -24,7 +24,7 @@ object DeskTools {
     const val ASK_OWNER = "ask_owner"
 
     /** User-defined original text, used word for word. */
-    private const val WORDS_DESCRIPTION = "Copy the user's original words verbatim verbatim without rewriting"
+    private const val WORDS_DESCRIPTION = "Copy the user's original words verbatim without rewriting"
 
     /** Submit the results of a completed task along with the files it provides to the user along with the parameters (see [DeskToolExecutor]). */
     const val RESULT_OF = "result_of"

@@ -1,11 +1,11 @@
 ---
 name: feishu
-display: A letter was sent by air
+display: 飞书
 packages: ["com.ss.android.lark"]
-aliases: ["A letter was sent by air", "lark"]
+aliases: ["飞书", "lark"]
 sites: []
-open: A letter was sent by air
-description: Office collaboration apps, instant messaging, calendar, documents, and meetings
+open: 飞书
+description: 办公协作 App,即时通讯、日历、文档和会议
 ---
-## What is it?
-Feishu, package name `com.ss.android.lark`, is used for office collaboration such as chat, calendar, cloud documents, video conferencing, and more.
+## 是什么
+飞书,包名 `com.ss.android.lark`,用于聊天、日历、云文档、视频会议等办公协作。

@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-/** Only intercept calls that have been silent: progress is counted every time a request is sent, a reply is received, and a line is added to the stream. */
+/** 只截一直没动静的调用：每发一个请求、收到回复、流里来一行都算进展。 */
 class ModelProgressTest {
     @Test fun aCallThatNeverMovesEndsAfterTheQuietTime() = runTest {
         val started = currentTime
@@ -31,32 +31,32 @@ class ModelProgressTest {
     @Test fun aCallThatKeepsMovingIsWaitedFor() = runTest {
         val reply = untilQuiet(150_000L) {
             repeat(10) { delay(100_000L); currentCoroutineContext()[ModelProgress]?.tick() }
-            "good"
+            "好"
         }
-        assertEquals("Okay", reply)
+        assertEquals("好", reply)
         assertEquals(1_000_000L, currentTime)
     }
 
     @Test fun aCallThatAnswersInTimeIsUntouched() = runTest {
-        assertEquals("Okay", untilQuiet(150_000L) { delay(149_000L); "Okay" })
+        assertEquals("好", untilQuiet(150_000L) { delay(149_000L); "好" })
     }
 
-    /** The adaptor requests are recorded by HttpSupport: requests are sent, responses are received, and bytes are given in the body (i.e., flow-neutral and flow-style). */
+    /** 适配器的请求经 HttpSupport：发请求、收到回复、正文来字节都记进展（不分流的和流式的一样）。 */
     @Test fun httpRequestsCountAsProgress() = runBlocking {
         MockWebServer().use { server ->
             val body = buildJsonObject {
-                putJsonArray("choices") { add(buildJsonObject { put("finish_reason", "stop"); putJsonObject("message") { put("content", "Okay") } }) }
+                putJsonArray("choices") { add(buildJsonObject { put("finish_reason", "stop"); putJsonObject("message") { put("content", "好") } }) }
             }.toString()
             server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body))
             server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
-                .setBody("data: {\"choices\":[{\"delta\":{\"content\":\"Good\"}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"))
+                .setBody("data: {\"choices\":[{\"delta\":{\"content\":\"好\"}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"))
             server.start()
             val model = OpenAiCompatModel(server.url("/v1").toString().trimEnd('/'), "k", "m",
                 Capabilities(true, false, 32000, false), OkHttpClient())
             val user = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.User))
             val progress = ModelProgress()
             withContext(progress) { model.complete("s", user, emptyList()) }
-            // Request, response received, at least one piece in the body
+            // 发请求、收到回复、正文至少一块
             val plain = progress.ticks
             assertTrue("$plain", plain >= 3L)
             withContext(progress) { model.completeStreaming("s", user, emptyList()) {} }
@@ -65,12 +65,12 @@ class ModelProgressTest {
     }
 
     /**
-     * The streamless text comes slowly (a small piece comes every 300 milliseconds, a total of more than 3 seconds), which is much longer than the silent window (1 second):
-     * Each reading is byte (OkHttp reading timeout does not trigger), and it keeps moving, and calls wait until the full answer is obtained.
+     * 不分流的正文慢慢来(每 300 毫秒才来一小块,一共要 3 秒多),比静默窗口(1 秒)长得多:
+     * 每次读都在来字节(OkHttp 的读超时也不触发),算一直在动,调用照样等到、拿到完整回答。
      */
     @Test fun aSlowlyArrivingBodyIsNotCut() = runBlocking {
         MockWebServer().use { server ->
-            val answer = "Okay".repeat(120)
+            val answer = "好".repeat(120)
             val body = buildJsonObject {
                 putJsonArray("choices") { add(buildJsonObject { put("finish_reason", "stop"); putJsonObject("message") { put("content", answer) } }) }
             }.toString()

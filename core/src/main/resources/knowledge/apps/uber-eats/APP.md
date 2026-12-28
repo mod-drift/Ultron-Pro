@@ -5,20 +5,20 @@ packages: ["com.ubercab.eats"]
 aliases: ["Uber Eats", "UberEats", "uber eats", "ubereats"]
 sites: []
 open: Uber Eats
-description: Takeout: restaurants, menus, and orders
+description: 外卖:餐厅、菜单与订单
 ---
-## What is it?
-Uber Eats is a food delivery app with a package name `com.ubercab.eats`.
+## 是什么
+Uber Eats 是外卖 App,包名 `com.ubercab.eats`。
 
-## Interface
-There are Home/Search, Restaurant Menu, Cart, and Orders. Takeaway and catering are separate channels such as Grocery, Convenience, Retail, etc.
+## 界面
+有 Home/搜索、餐厅菜单、Cart 和 Orders。外卖餐饮和 Grocery、Convenience、Retail 等是分开的频道。
 
-## Features
-- **Restaurant**: View by delivery address, see name, rating, reviews, estimated delivery time, delivery fee, discounts, business status, and links. There are two methods: Delivery and Pickup. Closed restaurants do not have estimated delivery times.
-- **Menu**: dish name, category, original currency price, options, sold out. Usually, you can watch without logging in.
-- **Shopping Cart**: Displays specifications, quantity, minimum delivery threshold, various fees, address and house number details, and total amount. Add one more at a time.
-- **Orders**: Orders show the delivery progress of both historical and current orders.
+## 功能
+- **餐厅**:按配送地址查看,能看到名称、评分、点评、预计送达时间、配送费、优惠、营业状态和链接,有 Delivery 和 Pickup 两种方式。已打烊的餐厅没有预计送达时间。
+- **菜单**:菜名、分类、原币种价格、选项、是否售罄。通常不登录也能看。
+- **购物车**:显示规格、数量、起送门槛、各项费用、地址与门牌详情和总额。Add 点一次加一份。
+- **订单**:Orders 里有历史订单和当前订单的配送进度。
 
-## Known Phenomena
-- Retail goods in restaurants and supermarkets belong to different channels.
-- The interface may show login or verification.
+## 已知现象
+- 餐厅和超市零售商品属于不同频道。
+- 界面可能出现登录或验证。

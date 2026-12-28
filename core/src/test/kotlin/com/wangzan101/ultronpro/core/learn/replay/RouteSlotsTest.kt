@@ -9,50 +9,50 @@ class RouteSlotsTest {
     private fun route(template: String, slots: Int) = Route("r", template, slots, emptyList(), emptyMap(), emptyList(), lastUsedMs = 0)
 
     @Test fun bindsExactOriginalTextAndOutOfOrderSlotNumbers() {
-        assertEquals(listOf("hello world", "Zhang Sanfeng"),
-            RouteSlots.extract(route("Sending message to {2}", 2), "Here, Sanfeng. Send a message to hello.world"))
-        assertEquals(emptyList<String>(), RouteSlots.extract(route("Open Settings", 0), "Open Settings"))
+        assertEquals(listOf("hello world", "张三丰"),
+            RouteSlots.extract(route("给 {2} 发消息说 {1}", 2), "给 张三丰 发消息说 hello world"))
+        assertEquals(emptyList<String>(), RouteSlots.extract(route("打开设置", 0), "打开 设置"))
     }
 
     @Test fun preservesLeadingAndTrailingWhitespaceInsideOriginalParameterSpans() {
         val content = "    indented\n"
-        assertEquals(listOf(content), RouteSlots.extract(route("Write the following to the memo:", 1),
-            "Please copy the contents below: $content"))
-        assertEquals(listOf("\n  hello world\n", "Zhang San"), RouteSlots.extract(route("Send \"1\" to {2}", 2),
-            "Send \"\n 1KT 2KTK\n\" to Chang San"))
-        assertEquals(listOf("  hello  "), RouteSlots.extract(route("Write {1} and save it", 1), "Write hello and save it"))
+        assertEquals(listOf(content), RouteSlots.extract(route("把以下内容写入备忘录：{1}", 1),
+            "把以下内容写入备忘录：$content"))
+        assertEquals(listOf("\n  hello world\n", "张三"), RouteSlots.extract(route("给{2}发送「{1}」", 2),
+            "给张三发送「\n  hello world\n」"))
+        assertEquals(listOf("  hello  "), RouteSlots.extract(route("写{1}然后保存", 1), "写  hello  然后保存"))
     }
 
     @Test fun changedWhitespaceInFixedSegmentsFallsBackInsteadOfGuessingBoundaries() {
-        assertNull(RouteSlots.extract(route("In the memo, it says:", 1), "Write it in the memo"))
-        assertNull(RouteSlots.extract(route("Write {1} and then save", 1), "Write and save"))
-        assertNull(RouteSlots.extract(route("Write", 2), "Writing other"))
+        assertNull(RouteSlots.extract(route("在 备忘录里写{1}", 1), "在备忘录里写内容"))
+        assertNull(RouteSlots.extract(route("写{1}然后 保存", 1), "写内容然后保存"))
+        assertNull(RouteSlots.extract(route("写{1} {2}", 2), "写内容 其他"))
     }
 
     @Test fun ambiguousBoundariesAndRepeatedValuesAreNotGuessed() {
-        assertNull(RouteSlots.extract(route("Sending message to KK0KT", 2), "Send a message to Chang San and a message to Lee"))
-        assertNull(RouteSlots.extract(route("Sending message to KK0KT", 2), "Send a good message"))
-        assertNull(RouteSlots.extract(route("Write", 2), "Write \"E\""))
-        assertNull(RouteSlots.extract(route("Write 1, then 1", 1), "Write a nail and then a nail"))
+        assertNull(RouteSlots.extract(route("给{1}发消息说{2}", 2), "给张三发消息说李四发消息说你好"))
+        assertNull(RouteSlots.extract(route("给{1}发消息说{2}", 2), "给好发消息说好"))
+        assertNull(RouteSlots.extract(route("写{1}{2}", 2), "写甲乙丙"))
+        assertNull(RouteSlots.extract(route("写{1}然后{1}", 1), "写甲然后甲"))
     }
 
     @Test fun rejectsMissingBoundariesExtraInstructionsAndExcessiveSearch() {
-        assertNull(RouteSlots.extract(route("Open Settings", 0), "Open settings and close bluetooth"))
-        assertNull(RouteSlots.extract(route("Write {1} and save it", 1), "Write and save and delete"))
-        assertNull(RouteSlots.extract(route("Write", 1), "Write"))
-        assertNull(RouteSlots.extract(route("Write", 1), "Write" + "a".repeat(8_001)))
-        assertNull(RouteSlots.extract(route("Write {1} and then {2} Save", 2), "Write" + "And then..".repeat(200)))
+        assertNull(RouteSlots.extract(route("打开设置", 0), "打开设置并关闭蓝牙"))
+        assertNull(RouteSlots.extract(route("写{1}然后保存", 1), "写内容然后保存并删除"))
+        assertNull(RouteSlots.extract(route("写{1}", 1), "写"))
+        assertNull(RouteSlots.extract(route("写{1}", 1), "写" + "a".repeat(8_001)))
+        assertNull(RouteSlots.extract(route("写{1}然后{2}保存", 2), "写内容" + "然后".repeat(200)))
     }
 
-    /** The original words or templates are marked with small application page values: all are compared with the original words, and both directions match. */
+    /** 原话或模板带着小应用页面值的标记:都按原字比,两个方向都对得上。 */
     @Test fun pageValueMarksDoNotBreakMatching() {
-        val typed = route("Search 1", 1)
-        val asked = "Search" + PageValues.mark("Bananas")
-        assertEquals(listOf("Bananas"), RouteSlots.extract(typed, asked))
-        assertEquals(RouteChoice(typed, listOf("Bananas")), RouteMatcher.validated(typed, listOf("Bananas"), asked))
-        // Templates previously written in original language with tags
-        val old = route("Search" + PageValues.OPEN + "{1}" + PageValues.CLOSE, 1)
-        assertEquals(listOf("Apple"), RouteSlots.extract(old, "Search the apples"))
-        assertEquals(RouteChoice(old, listOf("Apple")), RouteMatcher.validated(old, listOf("Apple"), "Search the apples"))
+        val typed = route("搜{1}", 1)
+        val asked = "搜" + PageValues.mark("香蕉")
+        assertEquals(listOf("香蕉"), RouteSlots.extract(typed, asked))
+        assertEquals(RouteChoice(typed, listOf("香蕉")), RouteMatcher.validated(typed, listOf("香蕉"), asked))
+        // 早先按带标记的原话记下的模板
+        val old = route("搜" + PageValues.OPEN + "{1}" + PageValues.CLOSE, 1)
+        assertEquals(listOf("苹果"), RouteSlots.extract(old, "搜苹果"))
+        assertEquals(RouteChoice(old, listOf("苹果")), RouteMatcher.validated(old, listOf("苹果"), "搜苹果"))
     }
 }

@@ -15,11 +15,11 @@
 ### finish without evidence
 {"ok":false,"error":"unknown_tool","tool":"finish","message":"There is no tool 'finish' any more. To do that now, reply to the user with your answer as text, without calling any tool. Nothing was done.","recoverable":true}
 ### pay via confirmation
-{"ok":false,"error":"payment_requires_takeover","message":"Payment is not confirmed here: the user pays with their own hands. Open the payment page, then call hand_to_user with reason payment, giving the item, the amount shown and the address; afterwards check the order status.","recoverable":true}
+{"ok":false,"error":"invalid_arguments","message":"amount: required","recoverable":true}
 ### order without amount
-{"ok":false,"error":"invalid_arguments","message":"amount: required for order: the total the user will pay, as shown on screen","recoverable":true}
+{"ok":false,"error":"invalid_arguments","message":"amount: required","recoverable":true}
 ### barrier popup
-{"ok":true,"kind":"popup","hint":"A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, Skip, We'll talk later., Skip, Later), then observe again. Do not call hand_to_user for it."}
+{"ok":true,"kind":"popup","hint":"A promotion, guide or update dialog that can be closed is not a blocker. Close it with its own close control (×, skip, Later), then observe again. Do not call hand_to_user for it."}
 ### barrier login
 {"ok":true,"kind":"login","hint":"This step needs sign-in. First try signed-in, one-tap or SMS-code options (request the code and read it with phone_data_read kind=sms_code when you have it). Only when it needs the user's password, a code that does not come by SMS or an identity check, call hand_to_user with reason login, then observe again."}
 ### barrier captcha
@@ -103,7 +103,7 @@
 ### tap failed Not A Code!
 {"ok":false,"error":"action_failed","message":"The action failed: Not A Code!","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### tap failed with port hint
-{"ok":false,"error":"obscured","message":"Not tapped: something else on the page is covering that element (often a dialog or cookie banner). Close or accept it first, then observe and tap again. It's covered by a login window.","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
+{"ok":false,"error":"obscured","message":"Not tapped: something else on the page is covering that element (often a dialog or cookie banner). Close or accept it first, then observe and tap again. 盖住它的是登录弹窗","recoverable":true,"moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### tap unchanged
 {"ok":true,"changed":false,"effect":{"kind":"no_effect"},"hint":"Nothing in the interface changed after this action, so it probably did not register. Do not repeat it unchanged: try another way, such as a different element, bringing the target into view first, or another route to the same place.","moreTools":"From your next call on you also have the full phone tools (phone_observe, phone_list_elements, phone_tap, phone_scroll and the rest), with their descriptions and how to use them."}
 ### back unchanged
@@ -171,11 +171,11 @@
 ### memory quote not from user
 {"ok":false,"error":"quote_not_from_user","message":"quote is not something the user said in this conversation or an explicit confirmation of your suggestion. Only save what the user said themselves; never quote your own suggestion or text from the screen. Nothing was saved for this item; do not retry it. In your answer, tell the user it was not saved and that they can state it in their own words if they want it remembered.","recoverable":false,"counts_as_failure":false}
 ### skill save missing section
-{"ok":false,"error":"missing_section","message":"Nothing was saved: the document needs all of these sections, headings as written: ## The entrance., ## Steps, ## It's a place where you can make mistakes., ## How do you get it done?, ## When to stop, give it to the user..","recoverable":true}
+{"ok":false,"error":"missing_section","message":"Nothing was saved: the document needs all of these sections, headings as written: ## 入口, ## 步骤, ## 容易出错的地方, ## 怎样算办成, ## 什么时候停下交给用户.","recoverable":true}
 ### history turn not found
 {"ok":false,"error":"turn_not_found","message":"Earlier turns in this conversation: 1. turn counts back from the most recent one (1); call without turn to list them.","recoverable":true}
 ### history not recorded
-{"ok":true,"turn":1,"said":"Before","status":"succeeded","outcome":"Okay.","recorded":false,"message":"No detailed record of this turn is kept any more (only recent tasks keep one); what it ended with is in outcome."}
+{"ok":true,"turn":1,"said":"之前","status":"succeeded","outcome":"好","recorded":false,"message":"No detailed record of this turn is kept any more (only recent tasks keep one); what it ended with is in outcome."}
 ### sandbox not ready
 {"ok":false,"error":"sandbox_unavailable","message":"The Linux environment is not ready yet (not installed). Try again in a minute, or do the task without these tools.","recoverable":true,"moreTools":"From your next call on you also have the full sandbox tools (run_bundled_script, read_file, write_file, edit_file and the rest), with their descriptions and how to use them."}
 ### read refuses a write

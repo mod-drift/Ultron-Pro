@@ -1,26 +1,26 @@
 ---
 name: tieba.baidu.com
-display: Baidu Tieba
-description: Check old models and niche topics for usage experiences, common issues, and discussion posts
+display: 百度贴吧
+description: 查老型号和小众话题的使用经验、通病讨论帖
 domains: ["tieba.baidu.com"]
-aliases: ["Tieba", "Baidu Tieba"]
+aliases: ["贴吧", "百度贴吧"]
 apps: []
 open: tieba.baidu.com
 mode: desktop
 ---
-## What is it?
-Baidu's community forums categorize topics by "bar." There is a lot of discussion about long-term use, maintenance, and recurring issues related to old models and long tails, but old posts do not reflect current prices or policies.
+## 是什么
+百度的社区论坛,按「吧」分话题。老型号、长尾话题的长期使用、维修和反复出现的问题讨论多,但老帖不反映当前售价和政策。
 
-## Pages and URLs
-- Search for `https://tieba.baidu.com/f/search/res?qw=<Encoded keywords>`, which may require logging in.
-- Go to the specific `https://tieba.baidu.com/f?kw=<The encoded bar name>`, you can view the post list without logging in. Pinned posts often serve as forum rules and regular summaries (monthly build-up recommendations in the PC and GPU forums).
+## 页面与网址
+- 搜索 `https://tieba.baidu.com/f/search/res?qw=<编码后的关键词>`,可能要登录。
+- 进具体的吧 `https://tieba.baidu.com/f?kw=<编码后的吧名>`,不登录也能看帖子列表。置顶帖常是吧规和定期汇总(装机吧、显卡吧每月一期装机推荐)。
 
-## Features
-- **Search**: Results include post links, bar names, and dates; No time filter parameters available.
-- **Posts**: The original post and comments include specific usage experiences, including model, batch, malfunction, usage time, and repair process.
+## 功能
+- **搜索**:结果有帖子链接、吧名和日期;没有可用的时间筛选参数。
+- **帖子**:原帖和跟帖里有具体使用经历,包括型号、批次、故障、使用时长、修复过程。
 
-## Known Phenomena
-- Non-existent forums will also display a '<Name> Bar' page, but there are no posts; Zero posts are just this, right? It doesn't exist.
-- After the search page shows "No related content found," the trending bars, check-ins, and "bars I often visit" are navigation, not search results.
-- The same fault appears in multiple replies, possibly in a relay or the same case.
-- Occasional security verification.
+## 已知现象
+- 不存在的吧也会显示「<名字>吧」的页面,但没有帖子;零帖子就是这个吧不存在。
+- 搜索页显示「木有找到相关内容」后,下面的热门吧、签到、「我常逛的吧」是导航,不是搜索结果。
+- 同一故障出现在多个回复里,可能是转述或同一个案例。
+- 偶尔出现安全验证。

@@ -36,71 +36,71 @@ import com.wangzan101.ultronpro.core.tool.okObj
 import com.wangzan101.ultronpro.core.net.UrlHost
 
 internal const val MAX_ELEMENTS = 200
-/** After one full screen, you can follow up to several different ones. */
+/** 一次全量屏幕之后最多接几次差异。 */
 private const val MAX_CHAIN_DIFFS = 5
-/** After write operations, before reading the screen, and other interface stability limits. */
+/** 写操作后读屏前等界面稳定的上限。 */
 private const val INLINE_SETTLE_MS = 1500L
-/** OCR is a screen reading supplement and cannot indefinitely block the next model call. */
+/** OCR 是读屏补充，不能无限期挡住下一次模型调用。 */
 private const val OCR_WAIT_MS = 2000L
-/** When the tree is insufficient, the text on the screen is the main material: wait a little longer (port must wait until the screen stops before recognition). */
+/** 树不够用时屏上文字就是主要材料:多等一会儿(端口要先等画面停稳再认)。 */
 private const val OCR_WAIT_POOR_MS = 5000L
-/** For irreversible determination, you need to find the element according to the screen read to which ref belongs, and keep the most recent ones. */
+/** 不可逆判定要按 ref 所属的那次读屏找元素,留最近几次。 */
 private const val RECENT_SNAPSHOTS = 8
-/** Remember how many snapshotIds have been issued. */
+/** 记住多少个发出过的 snapshotId。 */
 private const val ISSUED_MEMORY = 256
-/** The phrase "Reached the limit" in the results was left at most this long. */
+/** 结果里「到上限了」那句话最多留这么长。 */
 private const val LIMIT_TEXT_MAX = 120
-/** If you read to an empty tree at once, wait so long to reread again: just cut off the window, redraw, or the accessibility node hasn't been ejected yet—all these will temporarily leave the screen empty. */
+/** 一次就读到空树时等这么久再重读一次:窗口刚切走、正在重绘、无障碍还没吐出节点,都会让这一屏暂时是空的。 */
 private const val BLANK_RETRY_MS = 300L
 
-/** find_visually A point found: what is being found, the original text given, and the words seen by the visual model; Irreversibility judgments must be considered. [unverified]: Relying only on looking at pictures, without supporting evidence. */
+/** find_visually 找到的一个点:找的是什么、给的原文、视觉模型看到的字;不可逆判定都要看。[unverified]:只靠看图、没有佐证。 */
 internal class Located(val target: String, val text: String?, val seen: String?, val unverified: Boolean = false)
 
 /**
- * The screen reading status of a screen: stable number, the most recent screen the model received and the difference chain, the last few screen readings, and points found by looking at the image. Each screen is one serving,
- * That set of screen tools is only my own; Screen numbering is shared with several replay screens ([shots]).
+ * 一块屏的读屏状态:稳定编号、模型最近拿到的屏幕与差异链、最近几次读屏、看图找到的点。每块屏一份,
+ * 那一套屏幕工具只用自己的这份;画面编号与回看几块屏共用([shots])。
  */
 internal class ScreenSession(
     val surface: Surface,
     stableRefs: Boolean,
     private val visionEnabled: Boolean,
     private val recordFrames: Boolean,
-    /** The most recent interface text read (shared across multiple screens); If you read after the action, it's the same as it and won't be memorized again. */
+    /** 最近一次读到的界面文字(几块屏共用);动作之后读到的和它一样就不再记一遍。 */
     private val lastRead: () -> String?,
     val shots: Shots,
     vision: VisionService? = null,
     private val adaptiveVision: Boolean = false,
 ) {
-    /** Mobile model results are not truncated by element count; The webpage still uses its own output budget. */
+    /** 手机模型结果不按元素数量截断;网页仍沿用自己的输出预算。 */
     private val modelElementsLimit get() = if (surface.id == "phone") Int.MAX_VALUE else MAX_ELEMENTS
     val screen: ScreenPort get() = surface.screen
     private var textOnlyDepth = 0
 
-    /** The composite phone command only retains text and state, and the model requests images when needed. */
+    /** 复合手机命令内部只留文字与状态,图片需要时再由模型请求。 */
     suspend fun <T> textOnly(block: suspend () -> T): T {
         textOnlyDepth++
         try { return block() } finally { textOnlyDepth-- }
     }
 
     val stabilizer = if (stableRefs) RefStabilizer(surface.family.snapshotPrefix) else null
-    /** The most recent screen the model obtained (observe or write the screen in the operation result), the base of the difference. */
+    /** 模型最近一次拿到的屏幕(observe 或写操作结果里的 screen),差异的 base。 */
     private var shown: ModelSnapshot? = null
-    /** The snapshotId of the most recent full screen and subsequent differences: the differences can only be understood through this entire chain; if one is missing, full data is sent. */
+    /** 最近一次全量屏幕及其后各次差异的 snapshotId:差异要靠这整条链才看得懂,缺一条就发全量。 */
     private val chain = mutableListOf<String>()
-    /** The snapshotId that the model can still see at this moment; null means the loop hasn't been told yet (all visible). */
+    /** 模型此刻还看得到的读屏 snapshotId;null 表示循环还没告诉过(都看得到)。 */
     var visible: Set<String>? = null
     var lastSnapshot: ScreenSnapshot? = null
     val recentSnapshots = ArrayDeque<ScreenSnapshot>()
     val readAt = mutableMapOf<String, Long>()
-    /** This screen has sent out snapshotId (longer than [RECENT_SNAPSHOTS]: the model may use a very early number). */
+    /** 这块屏发出过的 snapshotId(比 [RECENT_SNAPSHOTS] 长:模型可能拿很早的编号来用)。 */
     private val issued = object : LinkedHashMap<String, Unit>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Unit>?) = size > ISSUED_MEMORY
     }
 
-    /** find_visually Points found on this screen (@vN); Clear any write operations on this screen. */
+    /** find_visually 在这块屏上找到的点(@vN);这块屏上任何写操作后清空。 */
     val located = LocateRegistry()
     val locatedInfo = mutableMapOf<String, Located>()
-    /** After writing the operation last time, I looked at describe: during this period, coordinate clicks are treated as points obtained from the diagram. */
+    /** 上次写操作之后看过 describe:这期间的坐标点击按看图得来的点对待。 */
     var described = false
     val locator = vision?.let { Locator(screen, it, located, surface.family) }
 
@@ -124,29 +124,29 @@ internal class ScreenSession(
         if (current) screen.checkAppAccess()
     }
 
-    /** This snapshotId (the point found by reading the screen or the image is found) is sent by this screen. */
+    /** 这个 snapshotId(读屏的,或看图找到的点的)是这块屏发出的。 */
     fun owns(snapshotId: String): Boolean = snapshotId in issued || located.has(snapshotId)
 
-    /** This screen has been read several times (the registration number is read); When judging effects, use this to know whether the action was read after the action. */
+    /** 这块屏读过几次屏(登记编号的读);判效果时据此知道动作之后有没有读过。 */
     var reads = 0
         private set
 
     /**
-     * The most recent screen in the model's hand is outdated: the interface changes after the action, but the result does not bring back the screen after the action. Remains true until the next screen read.
+     * 模型手里的最近一屏已经过时:动作之后界面变了,而结果里没有带回动作之后的屏幕。下次读屏前一直为 true。
      */
     var stale = false
         private set
 
-    /** ULTRON-PRO has touched this screen itself (rolled lightly during the pause): the position of the screen in the model's hand is no longer accurate, marked as outdated. */
+    /** ULTRON-PRO 自己动过这块屏(停留里轻轻滚了几下):模型手里那一屏的位置已不准,标成过时。 */
     fun movedByUltronPro() { stale = true }
 
     /**
-     * Read one screen and register the number. [internal]: Not for the model to see (when searching for targets according to description), the screen in the model's hand remains unchanged or outdated;
-     * The port remains on this screen as the "pre-action" for the next action ([probe] uses it and does not read it again).
-     * When reading to an empty tree at once, it waits [BLANK_RETRY_MS] to read again, using the time it reads the content: instantaneously it cannot be read and should not be considered as the screen is truly empty.
+     * 读一屏并登记编号。[internal]:不是给模型看的(按描述找目标时),模型手里那屏过没过时照旧;
+     * 端口原样的这一屏留作接着那个动作的「动作前」([probe] 用它,不再读一次)。
+     * 一次就读到空树时会等 [BLANK_RETRY_MS] 再读一次,用读到内容的那一次:瞬时读不到不该被当成这一屏真的空。
      */
     suspend fun snapshot(internal: Boolean = false): ScreenSnapshot = screen.snapshot().let { first ->
-        // Read to the empty tree once: wait a moment and read again; only if both are empty will the decision be handed over. If you can't read instantly, you shouldn't let the whole screen be deemed unusable and rush the model to the whole page for OCR.
+        // 一次就读到空树:稍等再读一次,两次都空才交给判定。瞬时读不到不该让整屏被判 unusable 而赶模型去整页 OCR。
         val second = if (blankTree(first)) {
             delay(BLANK_RETRY_MS)
             screenAttempt { screen.snapshot() }
@@ -164,18 +164,18 @@ internal class ScreenSession(
         while (recentSnapshots.size > RECENT_SNAPSHOTS) recentSnapshots.removeFirst().snapshotId.let { id -> readAt.remove(id) }
     }
 
-    /** There isn't a single named element in the tree on this screen: most likely just cut off, redrawn, or not yet spit out nodes, so it's worth reading again. */
+    /** 这一屏的树里一个带名字的元素都没有:多半是刚切走/正在重绘/节点还没吐出来,值得再读一次。 */
     private fun blankTree(s: ScreenSnapshot): Boolean {
         if (s.protected) return false
-        // UnreadableApp (window) does not retry: this is a persistent state at the accessibility service or permission level, not because the node hasn't been exposed yet, so rereading won't read it;
-        // Treat it as an instant issue, and with every screen read in this app, it will wait for a reread in vain.
+        // 窗口读不到(unreadableApp)不重试:那是无障碍服务或权限层面的持续状态,不是节点还没吐出来,重读也读不到;
+        // 把它当瞬时问题会在这个 App 的每一次读屏上白等一次重读。
         if (s.unreadableApp != null) return false
         if (!s.hasWindow) return false
         val named = s.elements.count { it.name.isNotBlank() }
         return s.elements.isEmpty() || (named == 0 && s.elements.size <= 1)
     }
 
-    /** At this moment, reread the screen, without registering the number or altering the screen in the model's hands; Cannot read as null. */
+    /** 此刻重新读一屏,不登记编号、不改模型手里的读屏;读不到为 null。 */
     suspend fun peek(): ScreenSnapshot? = screenAttempt { screen.peek() }
 
     suspend fun observe(withImage: Boolean, adaptiveImage: Boolean = false, recordFrame: Boolean = true): ToolExecution {
@@ -207,7 +207,7 @@ internal class ScreenSession(
             else if (s.protected) { put("protected", true); put("hint", HINT_PROTECTED) }
             else if (unreadable(s) != null && ocr.isNullOrEmpty()) {
                 put("readable", false)
-                // Unreadable windows do not mean the screen is unusable: when there are screenshots and visual positioning, they cannot be covered so that they can only be backed or given to the user.
+                // 窗口不可读不等于画面不可用:有截图和视觉定位时,不能把它盖成只能 Back 或交用户。
                 put("hint", unreadableHint(s, tree, ocrStatus))
             }
             else if (s.packageName == null && s.elements.isEmpty() && !s.hasWindow) put("hint", Feedback[surface.family.emptyHint])
@@ -221,10 +221,10 @@ internal class ScreenSession(
             put("truncated", hidden > 0 || omitted > 0)
             if (omitted > 0) put("omitted", hidden + omitted)
         }
-        // Protected or continuously black-black frames do not provide visual models; The latter still retains readable controls for downgrade operations.
+        // 受保护或持续全黑的帧都不给视觉模型;后者仍保留可读控件供降级操作。
         val png = if ((sendImage && textOnlyDepth == 0 || (recordFrames && recordFrame && textOnlyDepth == 0)) &&
             !s.protected && s.captureError == null) screen.screenshotPng() else null
-        // Only the main model can view the images before retaining them; The payment page and the regular page are handled according to the same rules
+        // 只有主模型能看图才留图；付款页和普通页面按同一规则处理
         val kept = png?.takeIf { visionEnabled }
         shots.remember(Recall(shotId, shots.step, s.packageName, kept, observationText(s, ocr.orEmpty())))
         val image = png.takeIf { sendImage }
@@ -232,10 +232,10 @@ internal class ScreenSession(
     }
 
     /**
-     * The main model can view a frame (original image) and its screenshotId at the current moment of the image, and register it for review. Same rules as screen reading:
-     * Protected pages are not censored; If there is no app on the screen or you can't capture it, it will be null.
+     * 主模型能看图时此刻屏幕的一帧(原图)和它的 screenshotId,登记进回看。和读屏同样的规则:
+     * 受保护页面不截；屏上还没有 App、截不到时为 null。
      */
-    /** Local playback frames: does not rely on the image model, does not register model screenshot numbers, and does not update screen reading status. */
+    /** 本地回放帧：不依赖看图模型，不登记模型截图编号，也不更新读屏状态。 */
     suspend fun playbackFrame(): ByteArray? = kotlinx.coroutines.withTimeoutOrNull(1_000L) {
         if (!recordFrames || textOnlyDepth != 0) return@withTimeoutOrNull null
         screenAttempt {
@@ -257,8 +257,8 @@ internal class ScreenSession(
     }
 
     /**
-     * After the main model can view the image and perform the action, the screen is displayed: the image and element table must be at the same moment. The model operates according to ref/snapshotId in the element list, and the image is only for understanding and viewing.
-     * Same as observe itself: protected pages do not display the screen; Null when there are no apps on the screen.
+     * 主模型能看图时动作之后发的一屏:画面和元素表必须是同一时刻的,模型按元素表里的 ref/snapshotId 操作,画面只用来看懂。
+     * 和 observe 同一套：受保护页面不发画面；屏上还没有 App 时为 null。
      */
     suspend fun currentView(): ToolDispatcher.Glance? {
         if (!visionEnabled && !adaptiveVision) return null
@@ -274,12 +274,12 @@ internal class ScreenSession(
             val shotId = (obs.content["screenshotId"] as? JsonPrimitive)?.content?.toIntOrNull() ?: return null
             return ToolDispatcher.Glance(JsonObject(obs.content - "ok"), obs.image, shotId, obs.observations)
         }
-        // First, read the element table (register snapshotId), then click this screen to determine if you can screenshot: protected pages are not captured
+        // 先读元素表(登记 snapshotId),再按这一屏判能不能截:受保护页面不截
         val obs = screenAttempt { observe(withImage = false) } ?: return null
         val s = lastSnapshot ?: return null
         val shotId = (obs.content["screenshotId"] as? JsonPrimitive)?.content?.toIntOrNull() ?: return null
         val png = if (s.protected || s.captureError != null) null else screenAttempt { obs.frame ?: if (screen.isProtected()) null else screen.screenshotPng() }
-        // This one is a supplementary image in the replay scene
+        // 回看里这一张补上画面
         val recalls = shots.recalls
         if (png != null) recalls.indexOfLast { it.id == shotId }.takeIf { it >= 0 }?.let { i ->
             val r = recalls[i]; recalls[i] = Recall(r.id, r.step, r.app, png, r.elementsText)
@@ -287,7 +287,7 @@ internal class ScreenSession(
         return ToolDispatcher.Glance(JsonObject(obs.content - "ok"), png, shotId, obs.observations)
     }
 
-    /** After the action succeeds, attach a screenshot of the current scene (the port has already waited for interface changes in the action): put the element table into the screen field, attach the screen separately, and write its screenshotId in the result. */
+    /** 动作成功后附上此刻的一屏(端口在动作里已等过界面变化):元素表放进 screen 字段,画面另附,结果里写上它的 screenshotId。 */
     suspend fun withFrame(r: ToolExecution): ToolExecution {
         val v = currentView() ?: return r
         return r.with(content = JsonObject(r.content + ("screen" to v.content) + ("screenshotId" to JsonPrimitive(v.imageId))), images = listOfNotNull(v.image),
@@ -296,11 +296,11 @@ internal class ScreenSession(
     }
 
     /**
-     * After the write operation succeeds: wait until the interface stabilizes (upper limit [INLINE_SETTLE_MS]), then read another screen, compare it with the last screen the model received, and put the difference into the screen field.
-     * Base or the most recent full screen model is no longer visible when full volume is issued. If the screen cannot be read, it returns the action result as is.
+     * 写操作成功后:等界面稳定(上限 [INLINE_SETTLE_MS])再读一屏,和模型上次拿到的屏幕比,差异放进 screen 字段。
+     * base 或最近一次全量屏幕模型已看不到时发全量。读不到屏幕就照原样返回动作结果。
      */
     suspend fun withScreen(r: ToolExecution, tap: Boolean): ToolExecution {
-        // While waiting, new events are also cautiously awaited. Events during screen reading or screenshots are checked before the next step begins.
+        // 等待期间有新事件也保守地重等。读屏或截图中途的事件由下一步开始前再核对。
         val revision = if (tap && surface.id == "phone" && r.changed == true) screenAttempt { screen.uiRevision() } else null
         val stable: Boolean
         val cur = try {
@@ -315,13 +315,13 @@ internal class ScreenSession(
             return r
         }
         val v = visible
-        // Send the full data once after MAX_CHAIN_DIFFS consecutive differences: the longer the chain, the harder it is to read, and the more round-trip data must be retained during compression
+        // 连续差异最多 MAX_CHAIN_DIFFS 次就发一次全量:链越长越难读,压缩时要保留的往返也越多
         val seen = chain.isNotEmpty() && chain.size - 1 < MAX_CHAIN_DIFFS && (v == null || chain.all { it in v })
         val s = cur.screen
         val (tree, ocr, ocrStatus) = readTree(s)
         val shotId = shots.next()
         val diff = if (s.protected) {
-            // Protected pages do not see the screen and elements; Next time, start over from the full amount
+            // 受保护页面看不到画面和元素；下一次从全量重新开始
             shown = null; chain.clear()
             buildJsonObject {
                 put("snapshotId", cur.snapshotId); put("currentApp", s.packageName); put("full", false)
@@ -347,9 +347,9 @@ internal class ScreenSession(
                     } ?: treeHint(tree, ocrStatus)?.let { mapOf("hint" to JsonPrimitive(it)) } ?: emptyMap())))
         }
         val text = observationText(s, ocr.orEmpty())
-        // If it's the same as the last time you read it, don't repeat it again to avoid pushing out earlier screen-reading sessions
+        // 和上一次读到的一样就不再记一遍,免得把较早的读屏挤出去
         val read = if (lastRead() != text) interfaceRead(s, ocr.orEmpty()) else null
-        // Same rules as observe are: no screenshots when not usable; Only the main model can view the drawings and keep them for review
+        // 和 observe 同样的规则:不可用画面不截;只有主模型能看图才留图回看
         val imageReason = if (adaptiveVision && visionEnabled && tree.poor) tree.reason else null
         val sendImage = visionEnabled && (!adaptiveVision || imageReason != null)
         val png = if ((recordFrames || sendImage) && textOnlyDepth == 0 && !s.protected && s.captureError == null) {
@@ -357,7 +357,7 @@ internal class ScreenSession(
         } else null
         val kept = png?.takeIf { visionEnabled }
         shots.remember(Recall(shotId, shots.step, s.packageName, kept, text))
-        // Old mode always includes screens; Grading mode only attaches the screen when elements are clearly insufficient.
+        // 旧模式总附画面；分级模式只在元素明显不足时附画面。
         val attach = kept?.takeIf { sendImage && r.images.isEmpty() }
         val shownDiff = if (imageReason == null) diff else JsonObject(diff + ("imageReason" to JsonPrimitive(imageReason)))
         return r.with(content = JsonObject(r.content + ("screen" to onSurface(shownDiff))),
@@ -366,7 +366,7 @@ internal class ScreenSession(
             screenElements = ScreenJson.elements(s, modelElementsLimit).first, imageIds = if (attach != null) listOf(shotId) else r.imageIds).observing(read)
     }
 
-    /** The interface state before the action (without numbering) and a frame of the frame are used to judge the effect; Unreadable is null. */
+    /** 动作之前的界面状态(不登记编号)和一帧画面,判效果用;读不到的为 null。 */
     class EffectProbe internal constructor(before: ScreenSnapshot?, frame: FrameGrid?) {
         var before: ScreenSnapshot? = before
             internal set
@@ -374,15 +374,15 @@ internal class ScreenSession(
             internal set
     }
 
-    /** This time, the look before the action is left before the effect is recognized: before the action starts, if ULTRON-PRO moves the interface again, [reprobe] will review it. */
+    /** 这次动作前看的那一眼,动作判完效果前留着:动作开始之前 ULTRON-PRO 自己又动过界面时由 [reprobe] 重看。 */
     private var pendingProbe: EffectProbe? = null
 
-    /** The effect of this action is either ruled out (or not judged). */
+    /** 这次动作的效果判完了(或不判了)。 */
     fun probeDone() { pendingProbe = null }
 
     /**
-     * Before the action starts, ULTRON-PRO moves the interface itself (page pauses and gently scrolls): take a second look as if it was before the action, so you don't count this as an action effect;
-     * The position of the screen in the model's hand was also inaccurate, marked as outdated. Do nothing while waiting for a judgment effect.
+     * 动作开始之前 ULTRON-PRO 自己动过界面(网页停留里轻轻滚了页面):重看一眼当作动作前的样子,免得把这点滚动算成动作的效果;
+     * 模型手里那一屏的位置也已不准,标成过时。没有在等判效果的动作时什么也不做。
      */
     suspend fun reprobe() {
         val p = pendingProbe ?: return
@@ -390,14 +390,14 @@ internal class ScreenSession(
         withTimeoutOrNull(EffectTuning.PROBE_MS) { p.before = peek(); p.frame = grid() }
     }
 
-    /** A screen just for finding the target according to the description: a screen showing the model's snapshotId and port as is; Valid before being taken or voided by [probe]. */
+    /** 刚为按描述找目标读的一屏:给模型的 snapshotId 和端口原样的一屏;被 [probe] 取走或作废前有效。 */
     private var primed: Pair<String, ScreenSnapshot>? = null
 
     fun clearPrimed() { primed = null }
 
     /**
-     * A glance before the action can cause at most [EffectTuning.PROBE_MS]; The part that is too late is null (after that, only the port facts are judged).
-     * The action uses the screen you just read according to the description ([snapshotId] matches correctly) and uses it without reading again.
+     * 动作前看一眼,最多花 [EffectTuning.PROBE_MS];来不及的部分为 null(之后只按端口的事实判)。
+     * 动作用的正是刚按描述读的那一屏([snapshotId] 对得上)就用它,不再读一次。
      */
     suspend fun probe(snapshotId: String? = null): EffectProbe {
         val ready = primed?.takeIf { it.first == snapshotId }?.second
@@ -416,11 +416,11 @@ internal class ScreenSession(
     private suspend fun grid(): FrameGrid? = screenAttempt { screen.frameGrid() }
 
     /**
-     * After a successful action, it judges its actual effect on the interface state (see [ActionEffect]), writes it into the effect field of the result, and gives a prompt based on the effect; The result changes follow the effect.
-     * If the action has already been read ([readsAtAction] and then read again, i.e., the result includes the interface), use that one. Otherwise: the port has already passed the interface in the action (whether it has changed or the page is quiet).
-     * Just glance at it directly, and only wait for the interface to stabilize before waiting (limit [EffectTuning.SETTLE_MS]). When it seems unchanged, wait [EffectTuning.RECHECK_MS] to review again (asynchronous update).
-     * The entire judgment takes at most [EffectTuning.BUDGET_MS], and when it arrives, the conclusion is based on the fact of the port. Read-only interface, capture the image, no action required.
-     * If the interface changes but there is no new interface in the result, mark the model as outdated ([stale]).
+     * 动作成功之后判它对界面状态的实际效果(见 [ActionEffect]),写进结果的 effect 字段,并按效果给提示;结果的 changed 跟着效果走。
+     * 动作之后已经读过([readsAtAction] 之后又读过,即结果里带了界面)就用那一份。否则:端口在动作里已等过界面(报了变没变或页面静没静)
+     * 就直接看一眼,没等过才等界面稳定(上限 [EffectTuning.SETTLE_MS])。看起来没变时再等 [EffectTuning.RECHECK_MS] 重看一次(异步更新)。
+     * 整个判断最多多花 [EffectTuning.BUDGET_MS],到了就按端口的事实下结论。只读界面、取画面,不做任何动作。
+     * 界面变了而结果里没有新的界面时,标记模型手里的那份已过时([stale])。
      */
     suspend fun withEffect(
         r: ToolExecution, probe: EffectProbe, verb: Verb, readsAtAction: Int, target: UiElement?, region: List<Int>?, typed: String?,
@@ -441,7 +441,7 @@ internal class ScreenSession(
             pressedEnter = c["pressedEnter"] == JsonPrimitive(true), secret = c["secret"] == JsonPrimitive(true),
         )
         var effect: ActionEffect? = judge(null, null)
-        // After the action, the interface shows a new phrase "Limit reached" (if you've seen it twice, just have it once: the prompt disappears shortly).
+        // 动作之后看到的界面里新出现的「到上限了」的说法(看过两次时任一次有就算:提示条一会儿就消失)
         var limit: String? = null
         withTimeoutOrNull(EffectTuning.BUDGET_MS) {
             if (!fresh && !portWaited) settle(EffectTuning.SETTLE_MS)
@@ -449,14 +449,14 @@ internal class ScreenSession(
             limit = LimitNotice.find(probe.before, after)
             effect = judge(after, grid())
             if (effect?.kind == EffectKind.NoEffect) {
-                // The interface might be updated asynchronously: wait a bit longer and review it again; if it still doesn't change, it counts as ineffective
+                // 界面可能是异步更新的:再等一会儿重看一次,仍没变才算没效果
                 delay(EffectTuning.RECHECK_MS)
                 val again = peek()
                 limit = limit ?: LimitNotice.find(probe.before, again)
                 effect = judge(again, grid())
             }
         }
-        // The point where the tree can't read the dot (only on the phone judging: Is there enough tree on the webpage to be used?): Not seeing the change doesn't mean you haven't clicked
+        // 树读不出点的那一处(只在手机上判:网页没有树够不够用这回事):看不出变化不等于没点上
         val e = effect?.let { judged ->
             if (surface.id != "phone") return@let judged
             val quality = probe.before?.let { TreeAdequacy.ofTree(it).quality } ?: lastTree?.quality
@@ -476,12 +476,12 @@ internal class ScreenSession(
         return r.with(content = content, changed = changed)
     }
 
-    /** Is the most recent screen reading tree sufficient; When judging effects, you say 'no noticeable change' or 'didn't activate it' based on this. */
+    /** 最近一次读屏判的树够不够用;判效果时据此说「看不出变化」还是「没点上」。 */
     private var lastTree: TreeCheck? = null
 
     /**
-     * One section of the tree on this screen is missing or unusable (only judged on mobile phones, same as treeQuality in screen reading): If the tree judging is inaccurate, judge by the most recent screen read (having read text on the screen).
-     * If you can't find the input box in the tree according to the description, use it to look at the image accordingly.
+     * 这一屏的树缺了一块或不能用(只在手机上判,和读屏结果里的 treeQuality 同一口径):光看树判不准时按最近一次读屏(读过屏上文字)的判断。
+     * 按描述找输入框在树里找不到时,据此改看图找。
      */
     fun treeBlind(s: ScreenSnapshot): Boolean = surface.id == "phone" &&
         (TreeAdequacy.ofTree(s).quality ?: lastTree?.quality).let { it == TreeQuality.Partial || it == TreeQuality.Unusable }
@@ -490,11 +490,11 @@ internal class ScreenSession(
         screenAttempt { screen.waitStable(ms) }
     }
 
-    /** The app just moved back from the user's home screen before screen reading: the same field as 'opened' in the action results, with an additional explanation. */
+    /** 读屏前刚从用户主屏挪回来的 App:和动作结果里的 opened 同样的字段,另带那句说明。 */
     private fun openedJson(o: OpenedElsewhere): JsonObject = JsonObject(o.toJson() + ("note" to JsonPrimitive(openedHint(o))))
 
     /**
-     * Instructions for the model when the frontend app is open but the window cannot be read (not "not opened," do not start again); Null when readable or unknown who the front desk is.
+     * 前台 App 打开着、窗口却读不到时给模型的说明(不是「没打开」,不要再启动);读得到或不知道前台是谁时为 null。
      */
     private fun unreadable(s: ScreenSnapshot): String? {
         val app = s.unreadableApp ?: return null
@@ -502,13 +502,13 @@ internal class ScreenSession(
         return Feedback.format("unreadable_window", "app" to app)
     }
 
-    /** If the window is unreadable but screenshots are available, keep "Do not reboot" and switch to OCR/visual rollback for this tree in subsequent routes. */
+    /** 窗口不可读但截图可用时,保留「不要重复启动」,后续路线改用这棵树的 OCR/视觉回退。 */
     private fun unreadableHint(s: ScreenSnapshot, tree: TreeCheck, ocrStatus: String?): String {
         val fallback = treeHint(tree, ocrStatus) ?: return unreadable(s)!!
         return Feedback.format("unreadable_window.fallback", "app" to s.unreadableApp!!, "fallback" to fallback)
     }
 
-    /** This time, the interface states read: readable element's text, location, webpage title, and text in the input box. */
+    /** 这一次读到的界面状态:可读元素的文字、在哪、网页标题、输入框里的字。 */
     private fun interfaceRead(s: ScreenSnapshot, ocr: List<VisibleTextLine> = emptyList()): Observation {
         val f = inputFields(s)
         val place = s.web?.url?.let(Place::page) ?: s.packageName?.let(Place::app)
@@ -517,9 +517,9 @@ internal class ScreenSession(
     }
 
     /**
-     * Check if the tree on this screen is sufficient ([TreeAdequacy]), and the on-screen text to be added (OCR, only keeping lines missing from the tree and removing the mistake line).
-     * Do not read characters when trees are clearly sufficient or protected; Judgment is not timely, reading characters before deciding; When there aren't enough trees, always read words: the main model without seeing the graph depends on it,
-     * The main model that can read the image can also be used to click its position, and the evidence ledger (answer sources, verification) and phone_collect can only be obtained from here to see what is written on the screen.
+     * 这一屏的树够不够用([TreeAdequacy]),和要补上的屏上文字(OCR,只留树里没有的、去掉认错的行)。
+     * 树明显够用、受保护时不读字;判不准时读字再定;树不够用时一定读字:看不到图的主模型靠它,
+     * 能看图的主模型也拿它的位置去点,证据账本(回答来源、核查)和 phone_collect 也只能从这里拿到屏上写着什么。
      */
     private suspend fun readTree(s: ScreenSnapshot): TreeRead {
         val tree = TreeAdequacy.ofTree(s)
@@ -527,15 +527,15 @@ internal class ScreenSession(
         val (ocr, status) = visibleText(s, if (tree.poor) OCR_WAIT_POOR_MS else OCR_WAIT_MS)
         val checked = TreeAdequacy.withText(tree, ocr)
         lastTree = checked
-        // There aren't enough trees, and there isn't a single line of text on the screen: honestly explain why, so the model knows to look at the image instead of reading again
+        // 树不够用、屏上文字也一行没有:照实说为什么,模型才知道该看图找,而不是再读一次
         return TreeRead(checked, ocr, status.takeIf { quality(checked) != null && ocr.isNullOrEmpty() })
     }
 
     /**
-     * Text missing from the tree on the screen, and reasons why not even a single line was read: empty (no words recognized on the screen), illegible (all recognized characters are mistaken),
-     * timeout (not recognized within the time limit), unavailable (port not provided: no image, constantly changing screen), failed (recognition error).
-     * When not read (webpage, protected, no window), it is null. The tree changes during reading and is still read: the position of the characters comes from the image itself,
-     * The port will wait for the screen to stabilize, and if the entire page changes during recognition, it will be re-recognized.
+     * 屏上树里没有的文字,和一行也没读到时的原因:empty(画面上没认出字)、illegible(认出的都是认错的)、
+     * timeout(时限内没认完)、unavailable(端口给不出:没有画面、画面一直在大变)、failed(识别出错)。
+     * 不读(网页、受保护、没窗口)时都为 null。树在读的过程中变了也照样读:字的位置来自画面本身,
+     * 端口自己会等画面停稳,认的过程中整页变了会重认。
      */
     private suspend fun visibleText(s: ScreenSnapshot, waitMs: Long): Pair<List<VisibleTextLine>?, String?> {
         if (surface.id != "phone" || s.protected || s.captureError != null || !s.hasWindow) return null to null
@@ -550,10 +550,10 @@ internal class ScreenSession(
         return VisibleText.missing(s, legible) to null
     }
 
-    /** treeQuality for reading results: only on the phone or when there are not enough trees (webpages do not have on-screen text to supplement). */
+    /** 写进读屏结果的 treeQuality:只在手机上、树不够用时写(网页没有屏上文字可补)。 */
     private fun quality(tree: TreeCheck): String? = tree.quality?.takeIf { surface.id == "phone" && tree.poor }?.wire
 
-    /** Instructions to the model when trees are insufficient: where the text on the screen comes from and how to click it; When pairing with a model, explain how to find icons without text; When you can't even read a character, explain why and how to find it. */
+    /** 树不够用时给模型的说明:屏上文字从哪来、怎么点;配了看图模型时再说没有字的图标怎么找;连字也读不到时说为什么、该怎么找。 */
     private fun treeHint(tree: TreeCheck, ocrStatus: String? = null): String? = when {
         quality(tree) == null -> null
         ocrStatus != null && locator != null -> Feedback.format("tree_poor.no_text.visual", "ocr" to ocrStatus)
@@ -563,21 +563,21 @@ internal class ScreenSession(
     }
 
     /**
-     * Take another look before verification: reread this screen now (no registration number, ref in the model's hand is not affected), then take another screenshot when [withImage] (screenshot prevention page is not taken);
-     * When read, add an additional [extra] (at the beginning of the webpage body: the screen only contains elements from the viewport). Even if you can't read it, it still returns (no observation).
+     * 核查前再看一眼:此刻重新读这块屏(不登记编号,模型手里的 ref 不受影响),[withImage] 时另截一张图(防截屏页面不截);
+     * 读到了时再加上能力另给的 [extra](网页正文的开头:读屏只有视口里的元素)。读不到也照样返回(没有观察)。
      */
     suspend fun freshLook(withImage: Boolean, extra: (suspend () -> Observation?)? = null): Look {
         val s = screenAttempt { screen.snapshot() }
         val png = if (withImage && s != null && !s.protected && s.captureError == null) {
             screenAttempt { screen.screenshotPng() }
         } else null
-        // When the tree is insufficient, it still reads the text on the screen: what you need to check is what is written on the screen
+        // 树不够用时照样读屏上文字:核查要看的是屏上写着什么
         val seen = s?.let { interfaceRead(it, readTree(it).ocr.orEmpty()) }?.takeIf { it.text.isNotEmpty() }
         val more = if (s != null) extra?.invoke() else null
         return Look(listOfNotNull(seen, more), png, s?.protected == true)
     }
 
-    /** "Where to be" is reported according to this screen (on the webpage, it's a site): just like observe, the "where" on the phone and the webpage are not confused. */
+    /** 「在哪」按这块屏的说法报(网页上是站点):和 observe 一样,手机与网页的「在哪」不混。 */
     private fun onSurface(o: JsonObject): JsonObject {
         val key = surface.family.placeKey
         if (key == ScreenFamily.APP_PLACE || ScreenFamily.APP_PLACE !in o) return o
@@ -585,7 +585,7 @@ internal class ScreenSession(
     }
 }
 
-/** The text in the input box (not a prompt or password box) on this screen, and the one with input focus; The evidence ledger uses this to distinguish input box echo and the characters entered by users during takeover. */
+/** 这一屏输入框(不是提示语、不是密码框)里的字,和有输入焦点的那个;证据账本据此分辨输入框回显、接管时用户填的字。 */
 internal fun inputFields(s: ScreenSnapshot): InputFields {
     val fields = s.elements.filter { it.editable && !it.hint && !it.secret && it.name.isNotBlank() }
     return InputFields(fields.map { it.name.replace('\n', ' ') }, fields.firstOrNull { it.focused }?.name?.replace('\n', ' '))
@@ -593,39 +593,39 @@ internal fun inputFields(s: ScreenSnapshot): InputFields {
 
 internal class InputFields(val names: List<String>, val focused: String?)
 
-/** Tree determination during a single screen read, the text on the screen to be supplemented, and the reasons when the tree is insufficient and there is no line of text (see ScreenSession.visibleText). */
+/** 一次读屏的树判断、补上的屏上文字,和树不够用而文字一行也没有时的原因(见 ScreenSession.visibleText)。 */
 internal data class TreeRead(val tree: TreeCheck, val ocr: List<VisibleTextLine>?, val ocrStatus: String?)
 
-/** Reading screen element text, one line per line; The first line is the front-end app. If there is no text, it is an empty string. He forgot to remember the words in the password box. */
+/** 读屏的元素文字,一行一个;第一行是前台 App。没有文字时为空串。密码框里的字不记。 */
 internal fun screenText(s: ScreenSnapshot): String = (elementLines(s) + linkLines(s)).joinToString("\n").take(MAX_READ_CHARS)
 
-/** The position of this screen, webpage title / pop-up box, and element text; There are no words; time is emptiness. */
+/** 这一屏的位置、网页标题 / 弹框和元素文字;什么文字都没有时为空。 */
 private fun elementLines(s: ScreenSnapshot): List<String> {
     val names = s.elements.filter { it.meaningful && it.name.isNotBlank() && !it.secret }.map { it.name.replace('\n', ' ') }
-    // The webpage title is not inside the element, which is also a fact on this screen (the page provides it, just like the element's text, which is material to be verified); Webpages without readable elements are also retained
-    val title = s.web?.title?.takeIf { it.isNotBlank() }?.let { "Webpage title: ${it.replace('\n', ' ')}" }
-    val dialog = s.web?.dialog?.let { "Web page pop-up (${it.kind}): ${it.message.replace('\n', ' ')}" }
+    // 网页标题不在元素里,也是这一屏的事实(页面给的,和元素文字一样是待核对的材料);没有可读元素的网页也照样留着
+    val title = s.web?.title?.takeIf { it.isNotBlank() }?.let { "网页标题:${it.replace('\n', ' ')}" }
+    val dialog = s.web?.dialog?.let { "网页弹框(${it.kind}):${it.message.replace('\n', ' ')}" }
     if (names.isEmpty() && title == null && dialog == null) return emptyList()
-    val where = s.web?.let { "Current webpage: ${it.url}" } ?: "Current App: ${s.packageName ?: "unknown"}"
+    val where = s.web?.let { "当前网页:${it.url}" } ?: "当前 App:${s.packageName ?: "未知"}"
     return listOfNotNull(where, title, dialog) + names
 }
 
-/** The web link target read by the model (video channels and product numbers are often only here) is also a fact on this screen; Always line up last, and if you can't fit them, cut them off first. */
+/** 模型读到的网页链接目标(视频号、商品编号常只在这里)也是这一屏的事实;总排在最后,放不下时先截掉它们。 */
 private fun linkLines(s: ScreenSnapshot): List<String> {
     if (elementLines(s).isEmpty()) return emptyList()
-    return s.elements.mapNotNull { e -> e.href?.takeIf { !e.secret && it.isNotBlank() } }.distinct().map { "Link target: $it" }
+    return s.elements.mapNotNull { e -> e.href?.takeIf { !e.secret && it.isNotBlank() } }.distinct().map { "链接目标:$it" }
 }
 
-/** Accessible text remains the main evidence; Local OCR only appends screen text missing from the tree, placing it before the link target. */
+/** 无障碍文字仍是主证据；本机 OCR 只追加树里缺失的屏幕文字,排在链接目标前面。 */
 private fun observationText(s: ScreenSnapshot, ocr: List<VisibleTextLine>): String {
     if (ocr.isEmpty()) return screenText(s)
-    val ocrLines = listOf("On-Screen Visible Text (OCR):") + ocr.map { it.text }
+    val ocrLines = listOf("屏幕可见文字(OCR):") + ocr.map { it.text }
     return (elementLines(s) + ocrLines + linkLines(s)).joinToString("\n").take(MAX_READ_CHARS)
 }
 
 internal fun toPx(n: Int, size: Int) = (n * (size - 1) / 999.0).roundToInt()
 
-/** The page pop-up in the screen reading result: the model must first respond with web_interact's dialog before the page can continue running. */
+/** 读屏结果里的页面弹框:模型要先用 web_interact 的 dialog 回话,页面才会接着跑。 */
 internal fun dialogJson(d: PageDialog): JsonObject = buildJsonObject {
     put("kind", d.kind)
     put("message", d.message.take(PageDialog.MAX_MESSAGE))

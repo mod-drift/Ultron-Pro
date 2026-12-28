@@ -49,8 +49,8 @@ class ToolDispatcherSandboxTest {
         assertEquals("sandbox_unavailable", unsupported.s("error"))
         assertEquals("false", unsupported.s("recoverable"))
         assertEquals(0, sb.waits)
-        // Still preparing, not starting, not failing: tools are available, models can be planned first
-        for (s in listOf(SandboxStatus.NotInstalled, SandboxStatus.Installing(40, "Unpack"), SandboxStatus.Broken("It's broken"), SandboxStatus.Ready(false))) {
+        // 还在准备、没开始、失败过:工具照样提供,模型可以先计划
+        for (s in listOf(SandboxStatus.NotInstalled, SandboxStatus.Installing(40, "解包"), SandboxStatus.Broken("坏了"), SandboxStatus.Ready(false))) {
             sb.status = s
             assertEquals("$s", SANDBOX_NAMES, dispatcher().definitions().map { it.name }.filter { it in SANDBOX_NAMES }.toSet())
         }
@@ -59,21 +59,21 @@ class ToolDispatcherSandboxTest {
     @Test fun toolWaitsForPreparation() = runTest {
         var preparing = 0
         val d = toolDispatcher(FakeScreen(), false, sandbox = sb, workspace = { "conv1" }, onSandboxPreparing = { preparing++ })
-        sb.status = SandboxStatus.Installing(10, "Unpack")
+        sb.status = SandboxStatus.Installing(10, "解包")
         sb.afterWait = SandboxStatus.Ready(network = false)
         val r = d.execute(call("run_command", buildJsonObject { put("command", "ls") })).content
         assertEquals("true", r.s("ok"))
         assertEquals(1, sb.waits)
         assertEquals(1, preparing)
         assertEquals(1, sb.runs.size)
-        // Ready: no longer waiting
+        // 已就绪:不再等
         d.execute(call("run_command", buildJsonObject { put("command", "ls") }))
         assertEquals(1, sb.waits)
     }
 
     @Test fun preparationNotDoneIsRecoverableError() = runTest {
         sb.status = SandboxStatus.NotInstalled
-        sb.afterWait = SandboxStatus.Installing(60, "Unpack")
+        sb.afterWait = SandboxStatus.Installing(60, "解包")
         val r = dispatcher().execute(call("run_command", buildJsonObject { put("command", "ls") })).content
         assertEquals("sandbox_unavailable", r.s("error"))
         assertEquals("true", r.s("recoverable"))
@@ -97,14 +97,14 @@ class ToolDispatcherSandboxTest {
         assertEquals("false", r.s("outputTruncated"))
         assertEquals("off", r.s("network"))
         assertNull(r["fullOutputPath"])
-        // Default 60 sec, not in the workspace cwd
+        // 默认 60 秒,不在工作区下的 cwd 不跑
         dispatcher().execute(call("run_command", buildJsonObject { put("command", "true") }))
         assertEquals(60_000L, sb.runs.last().timeoutMs)
         assertNull(sb.runs.last().cwd)
         val out = dispatcher().execute(call("run_command", buildJsonObject { put("command", "ls"); put("cwd", "../..") })).content
         assertEquals("path_outside_workspace", out.s("error"))
         assertEquals(2, sb.runs.size)
-        // Exit code is not 0 or timeout: ok=false
+        // 退出码不为 0 或超时:ok=false
         sb.next = { CommandResult(124, true, false, 5000, "", 0, true) }
         val t = dispatcher().execute(call("run_command", buildJsonObject { put("command", "sleep 9") })).content
         assertEquals("false", t.s("ok")); assertEquals("true", t.s("timedOut")); assertEquals("on", t.s("network"))
@@ -114,7 +114,7 @@ class ToolDispatcherSandboxTest {
         File(sb.skillsDir, "skills/report/scripts").mkdirs()
         File(sb.skillsDir, "skills/report/scripts/tabulate.py").writeText("print(1)")
         sb.manifests["skills/report"] = listOf(ScriptEntry("scripts/tabulate.py", runnable = true))
-        val args = listOf("Report (1).csv", "a;rm -rf /", "\"q\"", "\$(whoami)")
+        val args = listOf("报表 (1).csv", "a;rm -rf /", "\"q\"", "\$(whoami)")
         val r = dispatcher().execute(call("run_bundled_script", buildJsonObject {
             put("source", "skills/report"); put("script", "scripts/tabulate.py"); put("args", JsonArray(args.map(::JsonPrimitive)))
         })).content
@@ -144,7 +144,7 @@ class ToolDispatcherSandboxTest {
         assertTrue(d.execute(call("read_file", buildJsonObject { put("path", "nope.txt") })).content.s("networkNote").contains("turned off"))
     }
 
-    // Personal skills when sandboxes are ready: return to the main text as usual, without scripts (personal skills are not in the skills catalogue of sandboxes)
+    // 沙箱就绪时看个人技能:照常返回正文,不列脚本(个人技能不在沙箱的技能目录里)
     @Test fun personalSkillViewWithSandboxReady() = runTest {
         val catalog = com.wangzan101.ultronpro.core.learn.knowledge.GuideCatalog.withPersonal(
             com.wangzan101.ultronpro.core.learn.knowledge.GuideCatalog.loadBundled(),
@@ -164,7 +164,7 @@ class ToolDispatcherSandboxTest {
         File(sb.skillsDir, "skills/report/scripts/login.py").writeText("")
         sb.manifests["skills/report"] = listOf(
             ScriptEntry("scripts/fetch.mjs", runnable = true, network = true),
-            ScriptEntry("scripts/login.py", runnable = false, reason = "I need account authorization"),
+            ScriptEntry("scripts/login.py", runnable = false, reason = "需要账号授权"),
         )
         fun script(s: String) = call("run_bundled_script", buildJsonObject { put("source", "skills/report"); put("script", s) })
         val d = dispatcher()
@@ -172,8 +172,8 @@ class ToolDispatcherSandboxTest {
         assertEquals("script_unavailable", missing.s("error"))
         val auth = d.execute(script("scripts/login.py")).content
         assertEquals("script_unavailable", auth.s("error"))
-        assertTrue(auth.s("message").contains("I need account authorization"))
-        // Scripts that need to be connected when offline cannot be run
+        assertTrue(auth.s("message").contains("需要账号授权"))
+        // 断网时需要联网的脚本不可运行
         val net = d.execute(script("scripts/fetch.mjs")).content
         assertEquals("script_unavailable", net.s("error"))
         val escape = d.execute(script("../../../../bin/sh")).content
@@ -196,21 +196,21 @@ class ToolDispatcherSandboxTest {
         assertFalse(File(outside, "a.txt").exists())
         assertEquals("path_outside_workspace", d.execute(call("read_file", buildJsonObject { put("path", "link/a.txt") })).content.s("error"))
 
-        val ok = d.execute(call("write_file", buildJsonObject { put("path", "out/notes.txt"); put("content", "First line \n") })).content
+        val ok = d.execute(call("write_file", buildJsonObject { put("path", "out/notes.txt"); put("content", "第一行\n") })).content
         assertEquals(ok.toString(), "true", ok.s("ok"))
-        d.execute(call("write_file", buildJsonObject { put("path", "/workspace/out/notes.txt"); put("content", "Second line \n"); put("append", true) }))
-        assertEquals("First line \n, second line \n", File(ws, "out/notes.txt").readText())
+        d.execute(call("write_file", buildJsonObject { put("path", "/workspace/out/notes.txt"); put("content", "第二行\n"); put("append", true) }))
+        assertEquals("第一行\n第二行\n", File(ws, "out/notes.txt").readText())
         val read = d.execute(call("read_file", buildJsonObject { put("path", "out/notes.txt") })).content
-        assertEquals("First line \n, second line \n", read.s("content"))
-        val found = d.execute(call("search_files", buildJsonObject { put("pattern", "Second") })).content
+        assertEquals("第一行\n第二行\n", read.s("content"))
+        val found = d.execute(call("search_files", buildJsonObject { put("pattern", "第二") })).content
         val m = found["matches"]!!.jsonArray.single().jsonObject
         assertEquals("/workspace/out/notes.txt", m.s("file")); assertEquals("2", m.s("line"))
-        val shared = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("name", "Notes. txt") })).content
-        // Defaultly insert a dialogue (names back on), not download
-        assertEquals("Notes. txt", shared.s("shown"))
+        val shared = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("name", "笔记.txt") })).content
+        // 默认放进对话(回显示的名字),不进「下载」
+        assertEquals("笔记.txt", shared.s("shown"))
         assertEquals(null, shared["savedAs"])
         assertEquals(File(ws, "out/notes.txt").canonicalFile, sb.shared.single().first.canonicalFile)
-        // Users save to download when they have to save their cell phone/UltronPro」
+        // 用户要存到手机时才存进「下载/Mika」
         val saved = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("download", true) })).content
         assertEquals("Download/ULTRON-PRO/notes.txt", saved.s("savedAs"))
         assertEquals(listOf(false, true), sb.downloaded)
@@ -226,7 +226,7 @@ class ToolDispatcherSandboxTest {
         assertEquals(long, File(ws, path.removePrefix("/workspace/")).readText())
         assertTrue(r.s("output").contains("10000 characters omitted"))
         assertTrue(r.s("output").length < 16_100)
-        // Any loss beyond 1 MB is considered truncation
+        // 1 MB 之外丢掉的也算截断
         sb.next = { CommandResult(0, false, false, 50, "short", 2048, false) }
         val d = dispatcher().execute(call("run_command", buildJsonObject { put("command", "yes") })).content
         assertEquals("true", d.s("outputTruncated"))
@@ -250,7 +250,7 @@ class ToolDispatcherSandboxTest {
         assertTrue(hinted.s("hint").contains("2 GB"))
     }
 
-    /** After setting to a larger workspace, the original 4 GB write rejection and 2 GB reminder are relaxed. */
+    /** 设成更大的工作区档位后,原来 4 GB 的写拒绝和 2 GB 提醒都跟着放宽。 */
     @Test fun workspaceLimitsFollowTheConfiguredTier() = runTest {
         sb.workspaceMax = 32L shl 30
         sb.used = 5L shl 30
@@ -278,7 +278,7 @@ class ToolDispatcherSandboxTest {
         val bin = read("data.bin").content
         assertEquals("not_text", bin.s("error")); assertEquals("9", bin.s("size")); assertTrue(bin.containsKey("type"))
         assertEquals("not_text", read("latin1.txt").content.s("error"))
-        // I can't see the pattern: I can't see the image
+        // 看不了图的模型:图片也只给大小和类型
         val img = read("chart.png")
         assertEquals("not_text", img.content.s("error")); assertEquals("image/png", img.content.s("type"))
         assertNull(img.image)
@@ -290,32 +290,32 @@ class ToolDispatcherSandboxTest {
 
     @Test fun viewImageRoutesToTheVisionModel() = runTest {
         File(ws, "note.png").writeBytes(byteArrayOf(-119, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0))
-        val vision = VisionService(says("It says \"set.\""), JvmTestImageOps)
+        val vision = VisionService(says("图里写着「已订好」"), JvmTestImageOps)
         val d = toolDispatcher(FakeScreen(), false, vision = vision, sandbox = sb, workspace = { "conv1" })
-        // It's a tool that you can provide with a visual model
+        // 配了看图模型才提供这个工具
         assertTrue(d.definitions().any { it.name == "view_image" })
         assertTrue(dispatcher().definitions().none { it.name == "view_image" })
-        val r = d.execute(call("view_image", buildJsonObject { put("path", "note.png"); put("question", "What's the word?") })).content
+        val r = d.execute(call("view_image", buildJsonObject { put("path", "note.png"); put("question", "写的什么字") })).content
         assertEquals("true", r.s("ok"))
-        assertEquals("It says \"set.\"", r.s("seen"))
-        // If it is not an image, press not_text to reject it.
+        assertEquals("图里写着「已订好」", r.s("seen"))
+        // 不是图片按 not_text 拒绝
         File(ws, "a.txt").writeText("hi")
         val txt = d.execute(call("view_image", buildJsonObject { put("path", "a.txt") })).content
         assertEquals("not_text", txt.s("error"))
     }
 
     @Test fun readFileUsesByteOffsetAndLimit() = runTest {
-        File(ws, "t.txt").writeText("Hello, abc")
+        File(ws, "t.txt").writeText("你好世界abc")
         val d = dispatcher()
-        // 4 in the middle of "good": skip the rag and leave half of the cut to the next one
+        // 第 4 个字节落在「好」中间:跳过残字节,截断处的半个字留给下一次
         val r = d.execute(call("read_file", buildJsonObject { put("path", "t.txt"); put("offset", 4); put("limit", 7) })).content
-        assertEquals("Shih!", r.s("content"))
+        assertEquals("世", r.s("content"))
         assertEquals("false", r.s("eof"))
         assertEquals("9", r.s("nextOffset"))
     }
 
-    @Test fun outputNotSavedThroughSymlinkedUltronProDir() = runTest {
-        val outside = File(sb.root, "outside-ultronpro").apply { mkdirs() }
+    @Test fun outputNotSavedThroughSymlinkedMikaDir() = runTest {
+        val outside = File(sb.root, "outside-mika").apply { mkdirs() }
         java.nio.file.Files.createSymbolicLink(File(ws, ".ultronpro").toPath(), outside.toPath())
         sb.next = { CommandResult(0, false, false, 50, "x".repeat(20_000), 0, false) }
         val r = dispatcher().execute(call("run_command", buildJsonObject { put("command", "cat big") })).content
@@ -335,7 +335,7 @@ class ToolDispatcherSandboxTest {
         File(ws, "dir").mkdirs()
         assertEquals("not_a_file", d.execute(call("read_file", buildJsonObject { put("path", "dir") })).content.s("error"))
         assertEquals("not_a_file", d.execute(call("write_file", buildJsonObject { put("path", "dir"); put("content", "x") })).content.s("error"))
-        // Search Skip FIFO, won't hold
+        // 搜索跳过 FIFO,不会卡住
         assertEquals("true", d.execute(call("search_files", buildJsonObject { put("pattern", "x") })).content.s("ok"))
     }
 
@@ -350,7 +350,7 @@ class ToolDispatcherSandboxTest {
     }
 
     @Test fun searchStopsOnSlowRegexAndLimits() = runTest {
-        // Embedded laziness repeat: backtrace multiple explosions with length (JDK pair (a+)+ class is optimized, using this)
+        // 嵌套的懒惰重复:回溯量随长度多项式爆炸(JDK 对 (a+)+ 一类已有优化,用这种)
         File(ws, "evil.txt").writeText((1..60).joinToString(","))
         val tools = SandboxTools(sb, { "conv1" }, false, SearchLimits(timeMs = 200))
         val def = com.wangzan101.ultronpro.core.cap.sandbox.SearchFiles.def
@@ -392,42 +392,42 @@ class ToolDispatcherSandboxTest {
     }
 
     @Test fun longNamesFitInBytesAndKeepExtension() {
-        val long = "Long".repeat(200) + ".csv"
+        val long = "长".repeat(200) + ".csv"
         val fit = com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.fitName(long)
         assertTrue(fit.endsWith(".csv"))
         assertTrue(fit.toByteArray().size <= com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.NAME_MAX_BYTES)
         assertEquals("short.txt", com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.fitName("short.txt"))
-        val noExt = com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.fitName("Synchronising folder".repeat(200))
+        val noExt = com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.fitName("名".repeat(200))
         assertTrue(noExt.toByteArray().size <= com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.NAME_MAX_BYTES)
         assertEquals("abc.d", com.wangzan101.ultronpro.core.cap.sandbox.ShareRules.fitName("abcdefgh.d", maxChars = 5))
     }
 
-    /** The facts produced by the sandbox tool (command output, read files, writing and export paths) are entered into verification evidence; the commands are entered into the action list. */
+    /** 沙箱工具产出的事实(命令输出、读到的文件、写入与导出的路径)进核查证据;命令进动作清单。 */
     @Test fun sandboxFactsFeedTheVerifierEvidence() = runTest {
         val d = dispatcher()
         sb.next = { CommandResult(0, false, false, 10, "1287 data.csv\n", 0, false) }
         d.execute(call("run_command", buildJsonObject { put("command", "wc -l data.csv") }))
-        d.execute(call("write_file", buildJsonObject { put("path", "out/r.txt"); put("content", "Body of the report") }))
+        d.execute(call("write_file", buildJsonObject { put("path", "out/r.txt"); put("content", "报告正文") }))
         d.execute(call("read_file", buildJsonObject { put("path", "out/r.txt") }))
         d.execute(call("share_file", buildJsonObject { put("path", "out/r.txt") }))
         val e = d.evidence()
-        // The orders were written by the assistant: "In the area, there's no evidence."
+        // 命令是助手写的:记在来处里,不当证据
         assertTrue(e.ledger.all.toString(), e.ledger.all.any { it.where.orEmpty().contains("wc -l data.csv") && "1287 data.csv" in it.text && "wc -l" !in it.text })
-        // It's written by the assistant himself: only the path to write, and the text to be read is not in evidence
+        // 写进去又读回来的是助手自己写的字:只记写入的路径,读回的内容不进证据
         assertTrue(e.read(ObsKind.Output).any { "/workspace/out/r.txt" in it })
-        assertFalse(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "Body of the report" in it })
-        assertTrue(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "share_file Handed to user: r.txt" in it })
+        assertFalse(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "报告正文" in it })
+        assertTrue(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "share_file Given to user: r.txt" in it })
         assertTrue(e.actions.toString(), e.actions.any { it.contains("run_command(wc -l data.csv)") })
         assertTrue(e.actions.any { it.contains("share_file(out/r.txt)") })
         assertFalse(e.nothingRead)
-        // Long output short by end
-        sb.next = { CommandResult(0, false, false, 10, "Head" + "x".repeat(20_000) + "End", 0, false) }
+        // 很长的输出按头尾截短
+        sb.next = { CommandResult(0, false, false, 10, "头" + "x".repeat(20_000) + "尾", 0, false) }
         d.execute(call("run_command", buildJsonObject { put("command", "cat big") }))
         val last = d.evidence().read(ObsKind.Output).last()
-        assertTrue(last.length < 4_200 && "End" in last)
+        assertTrue(last.length < 4_200 && "尾" in last)
     }
 
-    /** Tools writing to the workspace (write_file, saving complete output) need to use the same tree lock as the sandbox: reset/installation (exclusive) cannot be interleaved during progress. */
+    /** 工具往工作区写(write_file、存完整输出)要拿和沙箱同一把树锁:重置/安装(exclusive)进行中不能交错。 */
     @Test fun workspaceWritesWaitForTheSandboxTreeLock() = kotlinx.coroutines.runBlocking {
         sb.next = { CommandResult(0, false, false, 50, "A".repeat(30_000), 0, false) }
         val calls = listOf(

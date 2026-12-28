@@ -4,25 +4,25 @@ import com.wangzan101.ultronpro.core.learn.memory.NumberText
 import com.wangzan101.ultronpro.core.miniapp.PageValues
 
 /**
- * When securing skills, remove the specific values for this time: the content in quotation marks in the target and answer, a string of numbers with two or more digits, and the amount;
- * During drafting, the original text on the screen and the text entered this time are also considered specific values. Chinese personal names are not used for recognition—relying on quotation marks to review the user.
- * All characters should first be unified in their writing style (NFKC; Chinese numerals, separated digits combined into a string of Arabic numerals), comparison and substitution are made using the same standard.
+ * 沉淀技能时去掉这一次的具体值:目标与回答里引号内的内容、2 位以上的数字串、金额;
+ * 起草时另把核查引用的屏幕原文、这次输入的文字也当作具体值。中文人名不做识别——靠引号与用户过目。
+ * 所有文字先统一写法(NFKC;中文数字、分隔开的数字并成一串阿拉伯数字),比较与替换按同一口径。
  */
 object SkillRedactor {
-    const val PLACEHOLDER = "<parameter>"
+    const val PLACEHOLDER = "<参数>"
 
     private val QUOTED = listOf("「", "」", "『", "』", "“", "”", "\"", "\"", "‘", "’", "《", "》")
         .chunked(2).map { (open, close) -> Regex(Regex.escape(open) + "([^" + Regex.escape(close) + "\\n]+)" + Regex.escape(close)) }
-    private val AMOUNT = Regex("[\u00a5$]\\s*\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:\u5143|\u5757\u94b1|\u5757|\u4e07\u5143|\u4e07|\u7f8e\u5143)")
+    private val AMOUNT = Regex("[¥$]\\s*\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:元|块钱|块|万元|万|美元)")
     private val DIGITS = Regex("\\d{2,}")
     private val ONLY_DIGITS = Regex("\\d+")
-    private val PIECE_SPLIT = Regex("[\\s,.:;!?\u3001\u3002\u00b7]+")
-    /** The lines at the head of the draft are identifiers, without sweeping numbers (run number, package name); Only exempt within the head. */
+    private val PIECE_SPLIT = Regex("[\\s,.:;!?、。·]+")
+    /** 草稿头部的这些行是标识,不扫数字(运行编号、包名);只在头部内豁免。 */
     private val KEEP_LINES = Regex("^(?:name|apps|packages|domains|learned_from|source):")
 
     /**
-     * Key for comparison: Press the original word (remove the tags from the app page values, see [PageValues]), only the value in quotes and the copy copied by the model will recognize the same one.
-     * Only used for key calculations; [redact], [[[scrubNumbers] The returned text (drafting requests must be submitted to the model) retain the markup, and the page value exit is still wrapped as data.
+     * 比对用的键:按原字(去掉小应用页面值的标记,见 [PageValues]),引号里的值、模型抄去的那份才认得是同一个。
+     * 只用来算键;[redact]、[scrubNumbers] 交回的字(起草请求要交给模型)保留标记,页面值出口处照样包成数据。
      */
     fun norm(s: String): String = PageValues.plain(NumberText.collapse(s))
 
@@ -37,15 +37,15 @@ object SkillRedactor {
     }
 
     /**
-     * The entire paragraph (the original text cited on the screen, the input text) along with the numbers, amounts, and paragraphs cut by spaces and punctuation are counted as concrete values
-     * (If a person's name appears alone in 'Wang Xiaoming: See you tomorrow,' it should also be replaced.)
+     * 整段文字(核查引用的屏幕原文、输入的文字)连同其中的数字、金额,以及按空白和标点切开的各段都算具体值
+     * (「王小明:明天见」里的人名单独出现也要换掉)。
      */
     fun textLiterals(texts: List<String>): Set<String> =
         keep(texts.map(::norm).flatMap { t -> listOf(t.trim()) + numbers(t) + t.split(PIECE_SPLIT) })
 
     /**
-     * Replace the long ones first to prevent the short value from splitting the long value; Pure numbers only replace the entire segment ('12' does not change '12306').
-     * Find by original word, replace in the tagged word ([PageValues.replace]): placeholders are ULTRON-PRO's own words; other page values are still labeled.
+     * 长的先换,免得短值把长值拆开;纯数字只换整段数字(「12」不动「12306」)。
+     * 按原字找、在带标记的字里换([PageValues.replace]):占位符是 UltronPro 自己的字,别的页面值照样标着。
      */
     fun redact(md: String, literals: Set<String>): String {
         var out = NumberText.collapse(md)
@@ -57,11 +57,11 @@ object SkillRedactor {
     }
 
     /**
-     * Scan the entire draft again: replace all remaining amounts and strings of numbers of two or more characters (tracking numbers, phone numbers, and prices are mostly the values for this time);
-     * [keepDigits] is the number that comes with the app's name (the name of the built-in skill or the alias), which is retained.
+     * 草稿全文再扫一遍:剩下的金额、2 位以上数字串一律换掉(单号、电话、价格多半是这一次的值);
+     * [keepDigits] 是 App 名字里自带的数字(内置技能的名字、别名里出现的),保留。
      */
     fun scrubNumbers(md: String, keepDigits: Set<String>): String {
-        // Recognize the original characters and find the numbers, then replace them within the marked characters (see [redact])
+        // 按原字认行、找数字,在带标记的字里换(见 [redact])
         val lines = NumberText.collapse(md).lines()
         val words = lines.map(PageValues::plain)
         val frontEnd = if (words.firstOrNull()?.trimEnd() == "---") (1 until words.size).firstOrNull { words[it].trimEnd() == "---" } ?: -1 else -1
@@ -75,7 +75,7 @@ object SkillRedactor {
 
     private fun numbers(t: String) = AMOUNT.findAll(t).map { it.value.trim() } + DIGITS.findAll(t).map { it.value }
 
-    // Replacing a single character's value will disrupt the text ("Ma" or "Number"); Pure numbers are not subject to this restriction
+    // 一个字的值换掉会把正文搅乱(「妈」「号」);纯数字不受此限
     private fun keep(values: Iterable<String>) =
         values.map { it.trim() }.filter { it.isNotEmpty() && (it.length >= 2 || ONLY_DIGITS.matches(it)) }.toSet()
 }

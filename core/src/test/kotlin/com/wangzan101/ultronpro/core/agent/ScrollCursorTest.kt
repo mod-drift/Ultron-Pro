@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Q2 Prototype Verification: When scrolling to find more (reveal), the contentKey is still stable and can be stopped; the ordinal position is dependent and cannot be used as a cross-screen key.
+ * Q2 原型验证：滚动找更多（reveal）时，contentKey 仍稳、到底能停；ordinal 位置依赖、不能当跨屏键。
  *
- * Simulate a scrollable list: `views` are elements that are read screen by screen during scrolling (each time you scroll, the window moves down to reveal new items).
+ * 模拟一个可滚动列表：`views` 是滚动过程中逐屏读到的元素（每滚一次，窗口下移、露出新条目）。
  */
 class ScrollCursorTest {
 
@@ -23,7 +23,7 @@ class ScrollCursorTest {
     private fun view(vararg names: String): List<JsonObject> =
         names.mapIndexed { i, n -> el("@e${i + 1}", "ViewGroup", n) }
 
-    /** Drive once: press the cursor to decide do/roll, return the processing sequence, the final done set and the last step. */
+    /** 驱动一遍：按游标决定做/滚，返回处理顺序、最终 done 集合与最后一步。 */
     private fun simulate(views: List<List<JsonObject>>, role: String?, text: String?): Triple<List<String>, Set<String>, ScrollCursor.Step> {
         val cursor = ScrollCursor(role, text)
         val order = mutableListOf<String>()
@@ -45,45 +45,45 @@ class ScrollCursorTest {
         return Triple(order, cursor.done.toSet(), final)
     }
 
-    /** A unique list of 5 items: do it one by one, scroll to the end, and stop accurately. */
+    /** 5 条内容唯一的列表：逐条做一遍、滚到底、准确停。 */
     @Test
     fun revealsAndStopsAtEnd() {
         val views = listOf(view("A", "B", "C"), view("B", "C", "D"), view("C", "D", "E"), view("D", "E"))
         val (order, done, final) = simulate(views, "ViewGroup", null)
 
-        // Every one of them happened once, in visible order, A→E; the Sky2KT didn't redo it
+        // 每条恰好一次，按可见顺序 A→E；滚出屏的 A/B/C 没有重做
         assertEquals(listOf("ViewGroup|A", "ViewGroup|B", "ViewGroup|C", "ViewGroup|D", "ViewGroup|E"), order)
         assertEquals(5, done.size)
         assertTrue(final is ScrollCursor.Step.End)
     }
 
-    /** The same name entry (same as contentKey) will yield "do it once" - element information is not sufficient to make a rolling distinction between two entries of the same name, which is known. */
+    /** 同名条目（contentKey 相同）会收敛成「做一次」——元素信息不足以跨滚动区分两条同名条目，这是已知边界。 */
     @Test
     fun identicalContentCollapsesToOnce() {
         val cursor = ScrollCursor("ViewGroup", null)
-        val two = listOf(el("@e1", "ViewGroup", "Operation"), el("@e2", "ViewGroup", "Operation"))
+        val two = listOf(el("@e1", "ViewGroup", "运营"), el("@e2", "ViewGroup", "运营"))
 
         val s1 = cursor.advance(two, false)
         assertTrue(s1 is ScrollCursor.Step.DoNext)
         cursor.finish((s1 as ScrollCursor.Step.DoNext).item)
 
-        // The second common name entry for contentKey has been "doed" by done; root-to-root item matches (only for contentKey)
+        // 第二条同名条目 contentKey 已被 done，被当作「做过」跳过；根治靠更细的 item 匹配（让 contentKey 唯一）
         val s2 = cursor.advance(two, false)
         assertTrue(s2 is ScrollCursor.Step.Scroll)
-        assertEquals(setOf("ViewGroup-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-T-K-K-K-T-K-K-T-K-T-T-K-T-K-T-T-K-T-K-T-K-T-K-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-"), cursor.done)
+        assertEquals(setOf("ViewGroup|运营"), cursor.done)
     }
 
-    /** Ordinal is position-dependent: after scrolling out an entry with the same name, the remaining ordinal changes from 1 to 0, so it cannot be used as a cross-screen key. */
+    /** ordinal 是位置依赖的：滚出一条同名条目后，剩下的那条 ordinal 从 1 变 0，所以不能当跨屏键。 */
     @Test
     fun ordinalIsNotStableAcrossScroll() {
         val cursor = EachCursor()
-        val first = cursor.match(listOf(el("@e1", "ViewGroup", "Operation"), el("@e2", "ViewGroup", "Operation"), el("@e3", "ViewGroup", "C")), "ViewGroup", null)
+        val first = cursor.match(listOf(el("@e1", "ViewGroup", "运营"), el("@e2", "ViewGroup", "运营"), el("@e3", "ViewGroup", "C")), "ViewGroup", null)
         assertEquals(listOf(0, 1, 0), first.map { it.ordinal })
 
-        // After roll: Number one, "Operate" rolls out, and the remaining "Operate" ordinal becomes 0
-        val after = cursor.match(listOf(el("@e9", "ViewGroup", "Operation"), el("@e4", "ViewGroup", "C")), "ViewGroup", null)
+        // 滚过之后：第一条「运营」滚出屏，剩下的那条「运营」ordinal 变成 0（位置变了，键跟着变）
+        val after = cursor.match(listOf(el("@e9", "ViewGroup", "运营"), el("@e4", "ViewGroup", "C")), "ViewGroup", null)
         assertEquals(listOf(0, 0), after.map { it.ordinal })
-        // But contentKey has not changed - it is the cross-screen identity
-        assertEquals(listOf("ViewGroup-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-K-T-K-K-K-T-K-K-T-K-T-T-K-T-K-T-T-K-T-K-T-K-T-K-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-T-", "ViewGroup|C"), after.map { it.contentKey })
+        // 但 contentKey 没变——它才是跨屏身份
+        assertEquals(listOf("ViewGroup|运营", "ViewGroup|C"), after.map { it.contentKey })
     }
 }

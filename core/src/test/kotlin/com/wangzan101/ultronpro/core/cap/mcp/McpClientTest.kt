@@ -143,7 +143,7 @@ class McpClientTest {
         )
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
         val schema = parameters(tools)
-        // The missing required fills in an empty schema, Args allowed will contain it
+        // 缺席的 required 补成空的宽松 schema,Args 的 allowed 才会包含它
         assertEquals(JsonObject(emptyMap()), schema["properties"]!!.jsonObject["missing"])
         assertEquals(listOf("missing"), schema["required"]!!.jsonArray.map { it.jsonPrimitive.content })
         val result = tools.execute(Part.ToolCall("c", "mcp_demo__search", """{"missing":"x"}"""), ActionPass())
@@ -163,7 +163,7 @@ class McpClientTest {
     }
 
     @Test fun serverCallForwardsOnlyServerArgumentsAndKeepsAnExplicitServerReason() = runBlocking {
-        // reason is the purpose statement we add to the tool; the server declares it (attribute or required) before forwarding the server parameters as they are.
+        // reason 是我们给工具统一加的用意说明;服务端自己声明了(属性或 required)才当服务端参数原样转发
         val query = Part.ToolCall("c", "mcp_demo__search", """{"q":"lights","reason":"check status"}""")
         for ((schema, expected) in listOf(
             """{"properties":{"q":{}}}""" to """{"q":"lights"}""",
@@ -217,7 +217,7 @@ class McpClientTest {
 
         started.await()
         assertEquals("Team notes", (loop.state.value as TaskState.Running).mcpConnector)
-        // Call is still under way: this call is not recorded in the run-off
+        // 调用还在进行:这次调用还没记进运行事件
         assertTrue(events.filterIsInstance<RunEvent.Activity>().none { it.label == name })
         release.complete(Unit)
         job.await()
@@ -394,15 +394,15 @@ class McpClientTest {
         assertEquals(listOf("image", "audio", "file"), files.map { it["kind"]!!.jsonPrimitive.content })
         assertEquals("/workspace/mcp-results/1", files[0]["path"]!!.jsonPrimitive.content)
         assertTrue(result.content["text"].toString().contains("attachment 1: image/png, 4 bytes, saved to /workspace/mcp-results/1"))
-        // Images are seen directly in visual models; audio, file only to path
+        // 能看图的模型直接看到图片;音频、文件只给路径
         assertEquals(listOf(png.toList()), result.images.map { it.toList() })
-        // You can't just leave the picture
+        // 不能看图时只落盘
         val blind = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint, store)))
             .execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass())
         assertTrue(blind.images.isEmpty())
     }
 
-    /** MIME with parameters (image/png; charset=binary) is a legal way of writing: press image/png to confirm (ConversationMcpResultStore.extension) when placing the disk, and the same is true for viewing pictures. */
+    /** MIME 带参数(image/png; charset=binary)是合法写法:落盘时按 image/png 认(ConversationMcpResultStore.extension),看图也一样。 */
     @Test fun imageWhoseMimeCarriesParametersStillReachesVisionModel() = runBlocking {
         val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
         val b64 = java.util.Base64.getEncoder().encodeToString(png)
@@ -418,7 +418,7 @@ class McpClientTest {
         assertTrue(blind.images.isEmpty())
     }
 
-    /** Embedded resources are classified according to the MIME type part: Image/JPEG in uppercase, audio/ogg with parameters; the same is true for codecs=opus. */
+    /** 嵌入资源按 MIME 的类型部分归类:大写的 Image/JPEG、带参数的 audio/ogg; codecs=opus 也一样。 */
     @Test fun embeddedResourceIsClassifiedByTheMediaType() = runBlocking {
         val jpg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
         val b64 = java.util.Base64.getEncoder().encodeToString(jpg)
@@ -452,20 +452,20 @@ class McpClientTest {
         assertEquals("[audio: audio/wav, attachment 1]\n{\"k\":1}", result("""{"type":"audio","data":"AAAA","mimeType":"audio/wav"}"""))
         assertEquals("[resource_link: file:///r.txt]\n{\"k\":1}", result("""{"type":"resource_link","uri":"file:///r.txt","name":"r.txt"}"""))
         assertEquals("[image: image/png, attachment 1]\n{\"k\":1}", result("""{"type":"image","data":"AAAA","mimeType":"image/png"}"""))
-        // The usual text is given to the body, and the place is in one line
+        // 有正文时照旧只给正文,占位说明各占一行
         assertEquals("found\n[audio: audio/wav, attachment 1]", result("""{"type":"text","text":"found"},{"type":"audio","data":"AAAA","mimeType":"audio/wav"}"""))
     }
 
-    @Test fun unattendedExternalMcpCallRequiresApprovalAndIsNotCalledByTheJudge() = runBlocking {
+    @Test fun unattendedExternalMcpCallIsNotAskedAndNotCalledByTheJudge() = runBlocking {
         val endpoint = FakeEndpoint().apply {
             offered = listOf(McpToolDescriptor("send", "Send", buildJsonObject { put("type", "object") },
                 McpAnnotations(openWorldHint = true)))
         }
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
-        // External calls must also be confirmed under an unmanned / autonomy model, and the service provider cannot be pre-tuned for determination
+        // 不花钱的对外调用:无人值守也直接做(只记审批),不在判定时就调服务端
         val decision = ConfirmDecision(tools, null, provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended))
             .judge("mcp_demo__send", buildJsonObject {}, Origin.Model(1))
-        assertTrue(decision is Decision.Required)
+        assertEquals(Decision.Clear, decision)
         assertEquals(0, endpoint.calls)
     }
 
@@ -491,8 +491,8 @@ class McpClientTest {
             "list_allowed_directories",
             "get-user",
             "get_user",
-            "Check the weather",
-            "Search New Questions",
+            "查询天气",
+            "搜索新闻",
             "search",
         )
         val endpoint = NamedEndpoint(uuid, originals)

@@ -1,32 +1,32 @@
 ---
 name: configure-ultronpro
-display: Change ULTRON-PRO's own settings
-description: Users can use it to view and modify their settings when allowing ULTRON-PRO to change their own settings; Models, Keys, and Data Deletion are not included
-aliases: ["Set up yourself", "Change your settings", "Speed it up a bit", "Don't mute", "Change the appearance"]
-terms: ["Settings", "Configuration", "Hurry up", "Slow down", "Mute", "Appearance", "Dark", "Light color", "Capsules"]
+display: 改 ULTRON-PRO 自己的设置
+description: 用户让 ULTRON-PRO 改自己的设置时用它看和改;模型、Key 与删数据不在其中
+aliases: ["设置你自己", "改你的设置", "调快一点", "别静音", "换个外观"]
+terms: ["设置", "配置", "快一点", "慢一点", "静音", "外观", "深色", "浅色", "胶囊"]
 ---
-## Let's first see what can be changed
+## 先看能改什么
 
-First, adjust `settings_list`. It lists every item that can be changed at this moment: key, name for reference, current value, and (if only a few can be selected) all available values.
+先调 `settings_list`。它会列出此刻能改的每一项:键、给人看的名字、现在的值,以及(如果能选的只有几个)全部可选值。
 
-**Only use the keys and values given in the list**; don't guess a word yourself. If what the user says doesn't match what you see (for example, if the user says "change to black," and the list says "appearance"), pick out the item by name and pronounce the `label` to confirm it's the one.
+**只用列表里给出的键和值**,不要自己猜一个词。用户说的和你看到的对不上时(比如用户说「换成黑的」,列表里叫「appearance」),按名字挑出那一项,把 `label` 念给用户听确认是这个。
 
-## A word before making changes
+## 改之前先说一句
 
-If the user clearly states what needs to be changed, use `settings_set` to change directly, then inform the user of the current value. When the user's words are vague ("make it faster"), first clearly state which item you intend to change and what it will change, then change:
+用户明确说了要改什么,就用 `settings_set` 直接改,改完告诉用户现在的值。用户的话含糊时(「让它快一点」)先说清你打算改哪一项、改成什么,再改:
 
-> I changed the control rhythm to "Fast," and the next task will take effect.
+> 我把操作节奏改成「快」了,下个任务开始生效。
 
-**Do not alter anything the user did not mention**. When changing several items at once, explain them one by one.
+**不要改用户没提到的东西**。一次改几项时逐项说。
 
-## Things That Can't Be Changed
+## 改不了的东西
 
-- **Model, API Key, Login**: Not listed. When users want these, tell them to go to "Settings › Models"; you can't explain this step.
-- **Delete data** (clear workspace, reset environment, delete dialogue): not in the list, also ask him to do it himself.
-- **Container networking and proxy**: Not listed. These two items will leave the data on the phone. Users need to go to "Settings › Advanced › Environment" to enable "Allow scripts to connect to the internet" and fill them in "Settings › Advanced › Network Proxy." Don't change them for them.
+- **模型、API Key、登录**:不在列表里。用户要这些时,告诉他去「设置 › 模型」,你说不了这一步。
+- **删数据**(清工作区、重置运行环境、删对话):也不在列表里,同样请他自己做。
+- **容器的联网与代理**:不在列表里。这两项会让数据离开手机,要用户自己去「设置 › 高级 › 运行环境」里开「允许脚本联网」、在「设置 › 高级 › 网络代理」里填,你不要替他改。
 
-These categories are intentional: the first type essentially lets the model replace its own brain and manipulate the user's money; The second type is irreversible; The network connection line has to be drawn by the user themselves.
+这几类是故意的:第一类等于让模型换掉自己的脑子、动用户的钱;第二类不可逆;联网那道线得用户自己划。
 
-## Effective time
+## 生效时间
 
-Most changes take effect from the next task; The exterior (dark and light colors) was changed on the spot. After making changes, just a quick note so users don't think it hasn't taken effect.
+大多数改动下一个任务开始生效;外观(深浅色)当场就换。改完顺带说一句,免得用户以为没生效。

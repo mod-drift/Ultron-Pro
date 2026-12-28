@@ -1,24 +1,24 @@
 ---
 name: alipay
-display: Alipay
+display: 支付宝
 packages: ["com.eg.android.AlipayGphone"]
-aliases: ["Alipay", "Alipay"]
-open: Alipay
-description: Payment codes, receipts and payments, bills and balances, and local life services
+aliases: ["支付宝", "Alipay"]
+open: 支付宝
+description: 付款码、收付款、账单与余额等资金和本地生活服务
 ---
-## What is it?
-Alibaba's payment and lifestyle services app, Android Bag Name `com.eg.android.AlipayGphone`. Under the login account, you can find balance, Yu'e Bao, bank cards, bills, and member information. You can also access local life services such as food delivery, travel, and bill payments.
+## 是什么
+阿里巴巴旗下的支付与生活服务 App,安卓包名 `com.eg.android.AlipayGphone`。登录账号下有余额、余额宝、银行卡、账单和会员信息,也能进入外卖、出行、缴费等本地生活服务。
 
-## Interface
-At the top of the homepage, there are quick access points such as "Scan," "Payments and Receipts," "Travel," and "Card Packs," with app grids and recommended content below; The bottom tabs usually include Home, Finance, Life, Messages, and My. The search box is at the top of the homepage and allows you to search by service name or business name.
+## 界面
+首页顶部是「扫一扫」「收付款」「出行」「卡包」等快捷入口,下面是应用网格和推荐内容;底部标签通常有首页、理财、生活、消息、我的。搜索框在首页顶部,可以按服务名或商家名搜索。
 
-## Features
-- **Payments and Receipts**: Enter the homepage under "Payments and Receipts," where you will find payment codes and payment codes; The payment code page displays barcodes, QR codes, and priority payment methods.
-- **Scan to enter**: Enter the homepage by clicking "Scan"; you can scan QR codes or select QR code images from the album.
-- **Bills**: In "My," the "Bills" section lists receipts and payments by time. Clicking on a bar shows the amount, status, merchant, order number, and payment method; At the top, you can filter by month or search by merchant name.
-- **Balance and Yu'e Bao**: You can see the balance in 'My'; The "Yu'e Bao" page displays the amount, earnings, and transfer entry and exit points.
-- **Card Pack**: On the homepage, the "Card Pack" section contains coupons, membership cards, documents, and tickets.
-- **Transfer**: On the homepage or under "More," select "Transfer" to transfer to your Alipay account, bank card, or contact someone by phone number.
+## 功能
+- **收付款**:首页「收付款」进入,里面有付款码、收款码;付款码页面显示条码、二维码和优先付款方式。
+- **扫一扫**:首页「扫一扫」进入,可扫二维码,也能从相册里选二维码图片。
+- **账单**:「我的」里的「账单」按时间列出收付款记录,点开一条能看到金额、状态、商户、订单号和支付方式;顶部可按月筛选,也能搜商户名。
+- **余额与余额宝**:「我的」里能看到余额;「余额宝」页面显示金额、收益和转入转出入口。
+- **卡包**:首页「卡包」里是优惠券、会员卡、证件和票券。
+- **转账**:首页或「更多」里的「转账」,可转到支付宝账号、银行卡,或按手机号找人。
 
-## Known Phenomena
-The entry and bottom labels in the homepage grid sometimes share the same name but fall under different channels. The payment code page refreshes the barcode and QR code when you switch to the backend and then back. Bills are displayed individually, and after refunding the same transaction, there will be another refund record.
+## 已知现象
+首页网格里的入口和底部标签有时同名,但落到不同频道。付款码页面切到后台再回来会刷新条码和二维码。账单按笔显示,同一笔交易退款后会另有一条退款记录。

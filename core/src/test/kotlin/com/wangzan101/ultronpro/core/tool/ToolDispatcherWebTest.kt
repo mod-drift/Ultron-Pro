@@ -5,8 +5,6 @@ import com.wangzan101.ultronpro.core.agent.AgentLoop
 import com.wangzan101.ultronpro.core.agent.BatchRunner
 import com.wangzan101.ultronpro.core.agent.FakeModel
 import com.wangzan101.ultronpro.core.safety.gate.ConfirmationGate
-import com.wangzan101.ultronpro.core.safety.gate.ConfirmationRequest
-import com.wangzan101.ultronpro.core.safety.gate.IrrevAction
 import com.wangzan101.ultronpro.core.model.ModelReply
 import com.wangzan101.ultronpro.core.model.Part
 import com.wangzan101.ultronpro.core.model.Role
@@ -63,7 +61,7 @@ class ToolDispatcherWebTest {
         assertEquals("unknown_tool", plain.execute(call("web_observe")).content.s("error"))
         val o = plain.execute(call("phone_observe")).content
         assertFalse("surface" in o); assertEquals("com.x", o.s("currentApp"))
-        // The web pages are all set (a few of the images have a visual model, site command has a site-to-place knowledge that says the order)
+        // 网页的整套工具都在(看图的几个要有看图模型,站点命令要有声明了命令的站点知识)
         val vision = setOf(Verb.Screenshot, Verb.Describe, Verb.FindVisually, Verb.SiteCommand)
         assertEquals(WEB_TOOLS.filter { verb(it) !in vision }.toSet(), d().definitions().map { it.name }.filter { it.startsWith("web_") }.toSet())
     }
@@ -82,22 +80,22 @@ class ToolDispatcherWebTest {
     @Test fun keepOpenMarksThePageAndSaysSo() = runTest {
         val web = FakeWebPort()
         val t = d(web = web)
-        // The one that didn't leave a page: it wasn't available, it wasn't supposed to
-        assertEquals("keep_open_unavailable", t.execute(call("web_keep_open", """"reason": "Continue playing"""")).content.s("error"))
+        // 没有留页的那一份:报不可用,不假装留下了
+        assertEquals("keep_open_unavailable", t.execute(call("web_keep_open", """{"reason":"接着播放"}""")).content.s("error"))
         web.keepAvailable = true
-        val r = t.execute(call("web_keep_open", """"reason": "Continue playing"""")).content
+        val r = t.execute(call("web_keep_open", """{"reason":"接着播放"}""")).content
         assertEquals("true", r.s("ok")); assertEquals("true", r.s("keep")); assertEquals("shop.example.com", r.s("site")); assertEquals("2", r.s("hours"))
         assertFalse("replaces" in r)
-        // There's already a page on another site: it says that the page will be closed
+        // 已经留着别的网站的一页:说明那一页会被关掉
         web.keptHost = "course.example.org"
-        val replaced = t.execute(call("web_keep_open", """"reason": "Continue playing"""")).content
+        val replaced = t.execute(call("web_keep_open", """{"reason":"接着播放"}""")).content
         assertEquals("course.example.org", replaced.s("replaces"))
         assertTrue(replaced.s("hint")!!.contains("course.example.org"))
-        // Undo
-        val back = t.execute(call("web_keep_open", """"reason": "No need," "keep": "false"""")).content
+        // 撤销
+        val back = t.execute(call("web_keep_open", """{"reason":"不用了","keep":false}""")).content
         assertEquals("false", back.s("keep")); assertFalse("hours" in back)
-        assertEquals(listOf("keepOpen true, play it again", "keepOpen true, play it again", "keepOpen false. No, I'm fine"), web.calls)
-        // Users do not leave their own pages; lost tab_crashed; missing reason is wrong argument
+        assertEquals(listOf("keepOpen true 接着播放", "keepOpen true 接着播放", "keepOpen false 不用了"), web.calls)
+        // 用户自己的页面不用留;崩了的报 tab_crashed;缺理由是参数错
         web.usersPage = true
         assertEquals("users_page", t.execute(call("web_keep_open", """{"reason":"x"}""")).content.s("error"))
         web.usersPage = false; web.crash = true
@@ -118,7 +116,7 @@ class ToolDispatcherWebTest {
         t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"${o.s("snapshotId")}"}"""))
         t.execute(call("web_back"))
         assertEquals(listOf("navigate https://shop.example.com/cart false", "snapshot", "tapRef @e1 wt1-1", "historyBack"), web.calls)
-        // The phone set works on the phone when you open the web page
+        // 打开网页之后手机那一套照样作用在手机上
         t.execute(call("phone_observe"))
         assertEquals(PHONE, t.surface)
         assertEquals(2, phone.snapshots); assertTrue(phone.calls.isEmpty())
@@ -129,10 +127,10 @@ class ToolDispatcherWebTest {
         val web = FakeWebPort(); val t = d(web = web)
         t.go()
         val sid = t.execute(call("web_observe")).content.s("snapshotId")
-        web.result = ActionResult.Failed("obscured", hint = "Covered by \"Accept Cookie\".")
+        web.result = ActionResult.Failed("obscured", hint = "Covered by 「接受 Cookie」.")
         val r = t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}""")).content
         assertEquals("obscured", r.s("error"))
-        assertTrue(r.s("message"), r.s("message").contains("Covered by \"Accept Cookie\"."))
+        assertTrue(r.s("message"), r.s("message").contains("Covered by 「接受 Cookie」."))
         assertTrue(r.s("message"), r.s("message").contains("covering"))
         for (code in listOf("offscreen", "key_not_allowed", "no_tab_open", "focus_moved")) {
             web.result = ActionResult.Failed(code)
@@ -152,17 +150,17 @@ class ToolDispatcherWebTest {
         val w = t.execute(call("web_observe")).content
         val webSid = w.s("snapshotId")
         assertEquals("w1", webSid)
-        // The numbering on the screen of the mobile phone is the tool to give it to the web page: not to give it to the port, indicating which one is the cell phone, which tool to use
+        // 手机那一屏的编号交给网页的工具:不交给端口,说明它属于手机、该用哪个工具
         val r = t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$phoneSid"}""")).content
         assertEquals("wrong_surface", r.s("error"))
         assertTrue(r.s("message"), "phone_tap" in r.s("message") && "web_observe" in r.s("message"))
         assertTrue(web.calls.none { it.startsWith("tapRef") })
-        // The opposite
+        // 反过来也一样
         val back = t.execute(call("phone_tap", """{"ref":"@e1","snapshotId":"$webSid"}""")).content
         assertEquals("wrong_surface", back.s("error"))
         assertTrue(back.s("message"), "web_tap" in back.s("message") && "phone_observe" in back.s("message"))
         assertTrue(phone.calls.none { it.startsWith("tap") })
-        // Numbers are translated into port numbers as usual (split by space, found on both screens)
+        // 各自的编号照常翻译成端口编号(编号空间各归各的,@e1 在两块屏上可以同时有)
         val webRefs = w["elements"]!!.jsonArray.map { it.jsonObject.s("ref") }.toSet()
         t.execute(call("web_tap", """{"ref":"${webRefs.first()}","snapshotId":"$webSid"}"""))
         assertTrue(web.calls.any { it.startsWith("tapRef @e") })
@@ -171,15 +169,15 @@ class ToolDispatcherWebTest {
     @Test fun pageReadsAndScriptResultsReachTheVerifier() = runTest {
         val web = FakeWebPort(); val t = d(web = web)
         t.go()
-        web.page = web.page.copy(text = "Second paragraph text: car number G7311")
+        web.page = web.page.copy(text = "第二段正文:车次 G7311")
         t.execute(call("web_read_page", """{"offset":5000}"""))
         web.eval = EvalJs.Ok("\"G7501\"", false)
         t.execute(call("web_evaluate_js", """{"script":"page.title"}"""))
-        // After reading the screen several times, it's still there: not being pushed off the screen
+        // 好几次读屏之后也还在:不被读屏挤掉
         repeat(5) { t.execute(call("web_observe")) }
         val seen = t.evidence().read(ObsKind.Read, ObsKind.Reply).joinToString("\n")
-        assertTrue(seen, seen.contains("Second paragraph text: car number G7311"))
-        assertTrue(seen, seen.contains("Starting with 5000"))
+        assertTrue(seen, seen.contains("第二段正文:车次 G7311"))
+        assertTrue(seen, seen.contains("从第 5000 字起"))
         assertTrue(seen, seen.contains("G7501"))
     }
 
@@ -196,7 +194,7 @@ class ToolDispatcherWebTest {
         assertEquals("downloads_unavailable", t.execute(call("web_downloads")).content.s("error"))
     }
 
-    /** Ruling: The web data script can only be run read-only, and lightweight models can also be used. */
+    /** 裁定:网页数据脚本只读运行,轻量模型也可以用。 */
     @Test fun evaluateJsStaysAllowedForTheLightModel() {
         assertFalse(com.wangzan101.ultronpro.core.agent.ModelRouter.mainOnly("web_evaluate_js", verb("web_evaluate_js")))
     }
@@ -251,7 +249,7 @@ class ToolDispatcherWebTest {
         for (u in listOf("intent://x#Intent;package=com.example.app;end", "weixin://dl/scan")) {
             assertEquals(u, "external_app_link", t.go(u).s("error"))
         }
-        // Failed call does not change the recently operated screen
+        // 失败的调用不改最近操作的屏
         assertTrue(web.calls.isEmpty()); assertEquals(PHONE, t.surface)
     }
 
@@ -278,9 +276,9 @@ class ToolDispatcherWebTest {
         assertEquals("invalid_arguments", t.execute(call("web_read_page", """{"offset":-1}""")).content.s("error"))
     }
 
-    /** If the text returned by the port is longer than maxChars, the tool will cut it again: when the cutting point falls in the middle of the emoji, back off one space and not end with half a proxy. */
+    /** 端口交回的正文比 maxChars 长时工具自己再截一次:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
     @Test fun readPageTextIsNotCutInsideAnEmoji() = runTest {
-        // 19 x followed by 🎉: the 20th unit is its high proxy
+        // 19 个 x 之后是 🎉:第 20 个单元正是它的高代理
         val web = FakeWebPort().apply { page = com.wangzan101.ultronpro.core.cap.web.PageText(url, title, "x".repeat(19) + "🎉tail", emptyList(), emptyList(), false, null) }
         val t = d(web = web); t.go()
         val r = t.execute(call("web_read_page", """{"maxChars":20}""")).content
@@ -298,7 +296,7 @@ class ToolDispatcherWebTest {
         assertEquals("2026-01-02", r.s("published")); assertEquals("2", r.s("folded")); assertEquals("1", r.s("openDialogs"))
         assertEquals("true", r.s("background")); assertEquals("https://news.example.com/a", r.s("url"))
         assertEquals(listOf("readUrl https://news.example.com/a unfold"), web.calls.filter { it.startsWith("readUrl") })
-        // Current tab is not passive: no new navigation
+        // 当前标签没被动过:没有新的导航
         assertEquals(1, web.calls.count { it.startsWith("navigate") })
         web.quality = web.quality!!.copy(verdict = com.wangzan101.ultronpro.core.cap.web.ReadVerdict.THIN)
         val thin = t.execute(call("web_read_page", """{"url":"https://news.example.com/b"}""")).content
@@ -368,7 +366,7 @@ class ToolDispatcherWebTest {
     }
 
     @Test fun uploadThroughThePagesOwnButton() = runTest {
-        // The real file input box is often hidden, and the dot page's own "Select File" button pops up the selection box: do not use a character stop
+        // 真正的文件输入框常藏着,点页面自己的「选择文件」按钮弹出选择框:不按角色拦
         val web = FakeWebPort(); val t = d(web = web)
         t.go(); val sid = t.execute(call("web_observe")).content.s("snapshotId")
         assertEquals("true", t.execute(call("web_upload", """{"ref":"@e1","snapshotId":"$sid","paths":["/workspace/ok.jpg"]}""")).content.s("ok"))
@@ -408,15 +406,15 @@ class ToolDispatcherWebTest {
 
     @Test fun irreversibleDetectorSeesWebElements() = runTest {
         val web = FakeWebPort().apply {
-            elements = listOf(UiElement("@e1", "button", "Submission of orders", 900, 2300, listOf(700, 940, 990, 990), null, true, false, false))
+            elements = listOf(UiElement("@e1", "button", "提交订单", 900, 2300, listOf(700, 940, 990, 990), null, true, false, false))
         }
         val m = FakeModel(
             reply(call("web_navigate", """{"url":"https://shop.example.com/cart"}""")),
             reply(call("web_observe")),
             reply(call("web_tap", """{"ref":"@e1","snapshotId":"wt1-1"}""")),
-            reply(call("end_not_done", """"message": "No Order"""")),
+            reply(call("end_not_done", """{"message":"没下单"}""")),
         )
-        AgentLoop(m, d(web = web), "BASE", confirmations = ConfirmationGate()).run("Order")
+        AgentLoop(m, d(web = web), "BASE", confirmations = ConfirmationGate()).run("下单")
         val r = m.result(3)
         assertEquals("confirmation_required", r.s("error")); assertEquals("order", r.s("action"))
         assertTrue(web.calls.none { it.startsWith("tapRef") })
@@ -435,7 +433,7 @@ class ToolDispatcherWebTest {
             call("web_tabs", """{"action":"list"}"""),
             call("web_upload", """{"ref":"@e2","snapshotId":"$sid","paths":["/workspace/a.jpg"]}"""),
         )
-        val m = FakeModel(*(calls.map { reply(it) } + reply(call("end_not_done", """♪ "message": "Stop" ♪"""))).toTypedArray())
+        val m = FakeModel(*(calls.map { reply(it) } + reply(call("end_not_done", """{"message":"停"}"""))).toTypedArray())
         val loop = AgentLoop(m, d(), "BASE", gate = { gated += step }, confirmations = ConfirmationGate(),
             sink = object : com.wangzan101.ultronpro.core.run.record.RunSink {
                 override fun event(e: com.wangzan101.ultronpro.core.run.record.RunEvent) {
@@ -443,7 +441,7 @@ class ToolDispatcherWebTest {
                 }
             })
         loop.run("t")
-        // 0 step navigate, 5 step tabs, 6 step upload pass; read page, execute script, download list is not available
+        // 第 0 步 navigate、第 5 步 tabs、第 6 步 upload 过关卡;读页、执行脚本、下载列表不过
         assertEquals(listOf(0, 5, 6), gated)
         for (name in listOf("web_navigate", "web_tabs", "web_upload")) assertTrue(name, isWritingTool(name, JsonObject(emptyMap())))
         for (name in listOf("web_read_page", "web_evaluate_js", "web_downloads")) assertFalse(name, isWritingTool(name, JsonObject(emptyMap())))
@@ -457,12 +455,12 @@ class ToolDispatcherWebTest {
         val web = FakeWebPort()
         val t = toolDispatcher(FakeScreen(), web = web, workspacePath = { WorkspacePathCheck.Ok }, stableRefs = true)
         t.go()
-        // Stable number: The model has w1 and @e2, the port screen is wt1-1
+        // 稳定编号:模型拿到的是 w1 和 @e2,端口那一屏是 wt1-1
         val sid = t.execute(call("web_observe")).content.s("snapshotId")
         assertEquals("w1", sid)
         assertEquals("true", t.execute(upload(sid, "@e2", "/workspace/a.jpg")).content.s("ok"))
         assertEquals("wt1-1", web.uploadSnapshotId)
-        // The number of the decommissioning is not given to the port for the same reason
+        // 退役的编号不交给端口,原因照样说清
         val retired = t.execute(upload(sid, "@e9", "/workspace/a.jpg")).content
         assertEquals("ref_expired", retired.s("error"))
         assertEquals("ref_retired", retired.s("cause"))
@@ -482,16 +480,16 @@ class ToolDispatcherWebTest {
 
     @Test fun confirmationAppIsSiteHostOnWeb() = runTest {
         val t = d(); t.go()
-        fun ask(app: String) = call("request_confirmation", """"action": "submit", "target": "Foreign", "content": "Present", "amount": "25", "app": "$app"""")
+        fun ask(app: String) = call("request_confirmation", """{"action":"submit","target":"表单","content":"提交","amount":"¥25","app":"$app"}""")
         val ok = t.execute(ask("shop.example.com"))
         val o = ok.outcome as Outcome.Confirm
         assertEquals("shop.example.com", o.request.app); assertEquals("shop.example.com", o.foregroundApp)
         assertEquals("shop.example.com", (t.execute(ask("www.Shop.Example.com")).outcome as Outcome.Confirm).request.app)
-        assertEquals("xn--fsqu00a.xn--fiqs8s", (t.execute(ask("Example: China")).outcome as Outcome.Confirm).request.app)
+        assertEquals("xn--fsqu00a.xn--fiqs8s", (t.execute(ask("例子.中国")).outcome as Outcome.Confirm).request.app)
         for (bad in listOf("https://shop.example.com", "shop.example.com/x", "localhost", "a b.com")) {
             assertEquals(bad, "invalid_arguments", t.execute(ask(bad)).content.s("error"))
         }
-        // I'll have to put my name on the phone as usual
+        // 手机上照旧要包名
         val phone = d()
         assertEquals("invalid_arguments", phone.execute(ask("1bad.pkg")).content.s("error"))
         assertEquals("com.x", (phone.execute(ask("com.x")).outcome as Outcome.Confirm).request.app)
@@ -507,24 +505,24 @@ class ToolDispatcherWebTest {
     @Test fun tabSwitchAndCloseDropCoordinateSnapshot() = runTest {
         val web = FakeWebPort(); val t = d(web = web); t.webSid()
         t.execute(call("web_tabs", """{"action":"switch","tabId":"t2"}"""))
-        t.execute(call("web_tap", """♪ "x": "500", "y": "500", "target": "Cortain" ♪"""))
-        assertEquals("Click to reread the screen after changing the label", 2, web.reads)
+        t.execute(call("web_tap", """{"x":500,"y":500,"target":"中间"}"""))
+        assertEquals("换了标签后坐标点击先重读一屏", 2, web.reads)
         t.execute(call("web_tabs", """{"action":"close","tabId":"t1"}"""))
-        t.execute(call("web_tap", """♪ "x": "500", "y": "500", "target": "Cortain" ♪"""))
+        t.execute(call("web_tap", """{"x":500,"y":500,"target":"中间"}"""))
         assertEquals(3, web.reads)
     }
 
     @Test fun evidenceOnWebAddsPageTextWithoutScrolling() = runTest {
         val web = FakeWebPort(); val t = d(web = web)
-        assertFalse("Web body" in t.evidence().freshText)
+        assertFalse("网页正文" in t.evidence().freshText)
         t.go()
         val ev = t.evidence()
-        assertTrue(ev.freshText, ev.freshText.startsWith("Current web site: https://shop.example.com/cart"))
-        assertTrue(ev.freshText, ev.freshText.endsWith("Web site body (start): \n body (start)"))
+        assertTrue(ev.freshText, ev.freshText.startsWith("当前网页:https://shop.example.com/cart"))
+        assertTrue(ev.freshText, ev.freshText.endsWith("网页正文(开头):\nText"))
         assertEquals(listOf("readPage 3000 0 noscroll"), web.calls.filter { it.startsWith("readPage") })
     }
 
-    /** Facts other than screen text in the tool results (webpage title, URL, HTTP status, open app and name) are included as evidence; tips for the working model are not included. */
+    /** 工具结果里屏幕文字以外的事实(网页标题、网址、HTTP 状态,打开的 App 和名字)进证据;给干活模型的提示不进。 */
     @Test fun toolResultFactsReachTheEvidence() = runTest {
         val web = FakeWebPort().apply { title = "Example Domain"; url = "https://example.com/" }
         val phone = FakeScreen()
@@ -535,50 +533,50 @@ class ToolDispatcherWebTest {
         val label = apps.first().jsonObject.s("label")
         t.execute(call("phone_launch_app", """{"package":"$pkg"}"""))
         val ev = t.evidence()
-        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "The web page title \"Example Domain\"" in it && "https://example.com/" in it })
-        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "phone_launch_app. It's on. $pkg" in it && label in it })
+        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "网页标题「Example Domain」" in it && "https://example.com/" in it })
+        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "phone_launch_app opened $pkg" in it && label in it })
         assertTrue(ev.sources(ev.ledger.all).any { "Example Domain" in it })
     }
 
-    // Every single image that the model sees is cross-checked: there are no reading elements on the web page, and the address and title on the screen are the same as the material; the links and photo description given by the reading page are also available
+    // 模型看到的每一项都要能被核查器对照:没有可读元素的网页,读屏里的网址和标题照样是材料;读网页给的链接和图片说明也是
     @Test fun everyFieldOfAPageReadReachesTheEvidence() = runTest {
-        val web = FakeWebPort().apply { title = "Page with only title"; elements = emptyList() }
-        web.page = web.page.copy(text = "", links = listOf("View Notes" to "https://shop.example.com/help"), images = listOf("Commodity master charts" to "https://img.example.com/1.jpg"))
+        val web = FakeWebPort().apply { title = "只有标题的页"; elements = emptyList() }
+        web.page = web.page.copy(text = "", links = listOf("查看说明" to "https://shop.example.com/help"), images = listOf("商品主图" to "https://img.example.com/1.jpg"))
         val t = d(web = web)
         t.go()
         t.execute(call("web_observe"))
         t.execute(call("web_read_page"))
         val ev = t.evidence()
-        assertTrue(ev.freshText, ev.freshText.lines().contains("Web title: Pages with only titles"))
-        assertTrue(ev.read(ObsKind.Read, ObsKind.Reply).toString(), ev.read(ObsKind.Read, ObsKind.Reply).any { it.lines().contains("Web title: Pages with only titles") })
+        assertTrue(ev.freshText, ev.freshText.lines().contains("网页标题:只有标题的页"))
+        assertTrue(ev.read(ObsKind.Read, ObsKind.Reply).toString(), ev.read(ObsKind.Read, ObsKind.Reply).any { it.lines().contains("网页标题:只有标题的页") })
         val seen = ev.sources(ev.ledger.all).joinToString("\n")
-        assertTrue(seen, "View Notes" in seen && "https://shop.example.com/help" in seen)
-        assertTrue(seen, "Commodity master charts" in seen)
+        assertTrue(seen, "查看说明" in seen && "https://shop.example.com/help" in seen)
+        assertTrue(seen, "商品主图" in seen)
     }
 
     @Test fun webScreenTextCarriesThePageTitle() = runTest {
         val web = FakeWebPort().apply { title = "Example Domain" }
         val t = d(web = web)
         t.go()
-        assertTrue(t.evidence().freshText.lines().contains("Web title: Example Domain"))
+        assertTrue(t.evidence().freshText.lines().contains("网页标题:Example Domain"))
     }
 
     @Test fun uploadGoesThroughIrreversibleCheck() = runTest {
         val web = FakeWebPort().apply {
-            elements = listOf(UiElement("@e1", "file", "Submission of orders", 900, 2300, listOf(700, 940, 990, 990), null, true, false, false))
+            elements = listOf(UiElement("@e1", "file", "提交订单", 900, 2300, listOf(700, 940, 990, 990), null, true, false, false))
         }
         val m = FakeModel(
             reply(call("web_navigate", """{"url":"https://shop.example.com/cart"}""")),
             reply(call("web_observe")),
             reply(upload("wt1-1", "@e1", "/workspace/a.jpg")),
-            reply(call("end_not_done", """♪ "message": "Stop" ♪""")),
+            reply(call("end_not_done", """{"message":"停"}""")),
         )
-        AgentLoop(m, d(web = web), "BASE", confirmations = ConfirmationGate()).run("Pass")
+        AgentLoop(m, d(web = web), "BASE", confirmations = ConfirmationGate()).run("传")
         assertEquals("confirmation_required", m.result(3).s("error"))
         assertTrue(web.calls.none { it.startsWith("upload") })
     }
 
-    /** Open the URL, change the tab and enter the action list (the checker can see where you have been); the screen that comes with the action on the web page reports the site, not the app. */
+    /** 打开网址、换标签进动作清单(核查器看得到去过哪);网页上动作自带的 screen 报的是站点,不是 App。 */
     @Test fun browserActionsAreLogged() = runTest {
         val t = d()
         t.go("https://shop.example.com/cart")
@@ -599,8 +597,8 @@ class ToolDispatcherWebTest {
         assertEquals("devtools_unavailable", t.execute(call("web_capture")).content.s("error"))
         assertEquals("devtools_unavailable", t.execute(call("web_capture", """{"id":"1"}""")).content.s("error"))
         assertEquals("devtools_unavailable", t.execute(call("web_wait_for", """{"condition":"network_idle"}""")).content.s("error"))
-        // Text, address condition not required DevTools
-        assertEquals("true", t.execute(call("web_wait_for", """♪ "condition": "text_present", "value": "Being" ♪""")).content.s("met"))
+        // 文字、地址条件不需要 DevTools
+        assertEquals("true", t.execute(call("web_wait_for", """{"condition":"text_present","value":"已加入"}""")).content.s("met"))
     }
 
     @Test fun captureListsAndGetsRedactedBody() = runTest {
@@ -624,9 +622,9 @@ class ToolDispatcherWebTest {
         assertEquals("capture_not_found", t.execute(call("web_capture", """{"id":"9"}""")).content.s("error"))
     }
 
-    /** The text is cut off by unit maxChars: When the cut point falls in the middle of the emoji, one space is returned, and it does not end with half a proxy. The remaining number of words is calculated based on the actual cut point. */
+    /** 正文按单元截到 maxChars:切点落在 emoji 中间时退一格,不以半个代理结尾,剩余字数按实际截点算。 */
     @Test fun captureBodyIsNotCutInsideAnEmoji() = runTest {
-        // {"t":" is 6 units, 14 x followed by 🎉: the 21st unit is its high proxy; the entire section has 28 units
+        // {"t":" 是 6 个单元,14 个 x 之后是 🎉:第 21 个单元正是它的高代理;整段 28 个单元
         val body = "{\"t\":\"" + "x".repeat(14) + "🎉tail\"}"
         val t = d(web = FakeWebPort().apply { devtools = true; captured = listOf(resp("1", body = body)) })
         t.go()
@@ -659,7 +657,7 @@ class ToolDispatcherWebTest {
         assertFalse("settled" in t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}""")).content)
     }
 
-    /** Credential fields, JWT, and query parameters with credentials: cannot be seen in the results submitted to the model or in the verification evidence. */
+    /** 凭据字段、JWT、带凭据的查询参数:交给模型的结果和核查证据里都看不到。 */
     @Test fun captureSecretsNeverLeaveTheLedger() = runTest {
         val jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
         val web = FakeWebPort().apply {
@@ -676,11 +674,11 @@ class ToolDispatcherWebTest {
     }
 
     @Test fun captureFlagsRiskControlResponse() = runTest {
-        val web = FakeWebPort().apply { devtools = true; captured = listOf(resp("1", body = """♪ "code": ♪ 37, "message": "Your access behavior is abnormal" ♪""")) }
+        val web = FakeWebPort().apply { devtools = true; captured = listOf(resp("1", body = """{"code":37,"message":"您的访问行为异常"}""")) }
         val t = d(web = web)
         t.go()
         val r = t.execute(call("web_capture", """{"id":"1"}""")).content
-        assertEquals("Your access behavior is abnormal", r.s("riskControl"))
+        assertEquals("您的访问行为异常", r.s("riskControl"))
         assertTrue(r.s("hint"), r.s("hint").contains("access_blocked"))
         web.captured = listOf(resp("2", body = """{"code":0,"message":"Success"}"""))
         assertFalse("riskControl" in t.execute(call("web_capture", """{"id":"2"}""")).content)
@@ -690,16 +688,16 @@ class ToolDispatcherWebTest {
         val web = FakeWebPort()
         val t = toolDispatcher(FakeScreen(), web = web, workspacePath = { WorkspacePathCheck.Ok },
             webPacing = { PagePacing.human(kotlin.random.Random(1)) })
-        // Pages 1 and 2 are open without waiting (page 1 remains on page)
+        // 第一页、第二页的打开都不等(第一页不停留)
         assertEquals(0, t.execute(call("web_navigate", """{"url":"https://shop.example.com/list"}""")).waitMs)
         assertEquals(0, t.execute(call("web_navigate", """{"url":"https://shop.example.com/list?page=2"}""")).waitMs)
         val sid = t.execute(call("web_observe")).content.s("snapshotId")
-        // Page two is not good enough: fill the stop and write down the call
+        // 第二页没看够就点:先补足停留,记成这次调用的等待
         val tap = t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}"""))
         assertTrue("${tap.waitMs}", tap.waitMs in 1..PagePacing.Limits().firstDwellMs.last)
-        // Enough: the next move on the same page varies; typing never changes
+        // 停够了:同一页上的下一个动作不等;打字从不等
         assertEquals(0, t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}""")).waitMs)
-        // The other sites don't wait
+        // 别的网站不等
         assertEquals(0, t.execute(call("web_navigate", """{"url":"https://news.example.org/"}""")).waitMs)
     }
 
@@ -709,7 +707,7 @@ class ToolDispatcherWebTest {
             webPacing = { PagePacing.human(kotlin.random.Random(1), limits = PagePacing.Limits(pageCap = 2)) })
         assertEquals(JsonPrimitive(true), t.go("https://shop.example.com/a")["ok"])
         assertEquals(JsonPrimitive(true), t.go("https://shop.example.com/b")["ok"])
-        // This site has two pages of the mission: open, and do nothing to explain why it stopped
+        // 这个网站本任务里已经两页:打开、点都不做,说明为什么停
         val nav = t.go("https://shop.example.com/c")
         assertEquals("page_limit", nav.s("error"))
         assertTrue(nav.s("message"), nav.s("message").contains("ask_user") && nav.s("message").contains("shop.example.com"))
@@ -717,50 +715,44 @@ class ToolDispatcherWebTest {
         val sid = t.execute(call("web_observe")).content.s("snapshotId")
         assertEquals("page_limit", t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}""")).content.s("error"))
         assertFalse(web.calls.any { it.startsWith("tapRef") })
-        // Read this page, go to another site
+        // 读这一页、去别的网站照常
         assertEquals(JsonPrimitive(true), t.go("https://news.example.org/")["ok"])
-        // User answered: Keep looking
-        t.noteUserAnswer("You want to keep watching?", "Go on")
+        // 用户答过话:接着看
+        t.noteUserAnswer("还要接着看吗?", "继续")
         assertEquals(JsonPrimitive(true), t.go("https://shop.example.com/c")["ok"])
     }
 
-    // Page limit is viewed only: after external actions ( " communication immediately " ) are made on this site, batches do not stop and stay as they are; other websites are accounted for
+    // 页数上限只管浏览:在这个网站上做了对外动作(「立即沟通」)之后,成批往下做不再被它打断,停留照旧;别的网站照算
     @Test fun pageLimitIsLiftedOnASiteAfterAnOutwardAction() = runTest {
         val web = FakeWebPort().apply {
-            packageName = "com.android.chrome"
             elements = listOf(
-                UiElement("@e1", "button", "Get in touch now", 900, 130, listOf(800, 100, 999, 160), null, true, false, false),
-                UiElement("@e2", "link", "Next position", 540, 1300, listOf(0, 1200, 999, 1400), null, true, false, false),
-                UiElement("@e3", "EditText", "See you tomorrow", 500, 1800, listOf(0, 1700, 999, 1900), null, false, true, false),
+                UiElement("@e1", "button", "立即沟通", 900, 300, listOf(800, 100, 999, 160), null, true, false, false),
+                UiElement("@e2", "link", "下一个职位", 540, 1300, listOf(0, 1200, 999, 1400), null, true, false, false),
             )
         }
         val t = toolDispatcher(FakeScreen(), web = web, workspacePath = { WorkspacePathCheck.Ok },
             webPacing = { PagePacing.human(kotlin.random.Random(1), limits = PagePacing.Limits(pageCap = 2)) })
         val sink = object : RunSink { override fun event(e: RunEvent) {} }
-        val gate = ConfirmationGate()
-        val executor = ActionExecutor(t, OperationGuards(), gate, gate = {}, recorder = ActionRecorder(sink), autonomous = true)
+        val executor = ActionExecutor(t, OperationGuards(), null, gate = {}, recorder = ActionRecorder(sink), autonomous = true)
         suspend fun run(name: String, args: String) = executor.run(Part.ToolCall("c", name, args), Origin.Model(1)).execution()
         t.go("https://jobs.example.com/a")
         t.go("https://jobs.example.com/b")
         var sid = t.execute(call("web_observe")).content.s("snapshotId")
-        // Just browsing: do it at the limit
+        // 只是浏览:到了上限照样不做
         assertEquals("page_limit", run("web_tap", """{"ref":"@e2","snapshotId":"$sid"}""").content.s("error"))
-        // External action itself is not stopped (user agrees to send this time)
-        gate.declare(ConfirmationRequest(IrrevAction.submit, "Get in touch now", "", null, "jobs.example.com"), "jobs.example.com")
-        gate.decide(true, 0)
-        val accepted = run("web_tap", """{"ref":"@e1","snapshotId":"$sid"}""").content
-        assertEquals("$accepted", JsonPrimitive(true), accepted["ok"])
+        // 对外动作本身不拦
+        assertEquals(JsonPrimitive(true), run("web_tap", """{"ref":"@e1","snapshotId":"$sid"}""").content["ok"])
         assertTrue(web.calls.any { it.startsWith("tapRef @e1") })
-        // Afterwards, changing pages on this website will continue as usual, and the changed page will still stay.
+        // 之后在这个网站上换页照常,换来的页照样停留
         assertEquals(JsonPrimitive(true), run("web_navigate", """{"url":"https://jobs.example.com/c"}""").content["ok"])
         sid = t.execute(call("web_observe")).content.s("snapshotId")
         val next = run("web_tap", """{"ref":"@e2","snapshotId":"$sid"}""")
         assertEquals(JsonPrimitive(true), next.content["ok"])
         assertTrue("${next.waitMs}", next.waitMs > 0)
-        // No more user answers
-        t.noteUserAnswer("And then?", "Go on")
+        // 用户答过话也不再设
+        t.noteUserAnswer("接着吗?", "继续")
         for (i in 1..3) assertEquals(JsonPrimitive(true), run("web_navigate", """{"url":"https://jobs.example.com/d$i"}""").content["ok"])
-        // The rest of the website is on the books
+        // 别的网站照算
         t.go("https://shop.example.org/1")
         t.go("https://shop.example.org/2")
         assertEquals("page_limit", t.go("https://shop.example.org/3").s("error"))
@@ -777,7 +769,7 @@ class ToolDispatcherWebTest {
         val sid = t.execute(call("web_observe")).content.s("snapshotId")
         val tap = t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}"""))
         assertTrue("${tap.waitMs}", tap.waitMs in PagePacing.Limits.CAREFUL.firstDwellMs)
-        // Scroll gently while staying: only enter the running record, not the model
+        // 停留里轻轻滚过:只进运行记录,不给模型
         val idle = web.calls.count { it.startsWith("idle ") }
         assertTrue("$idle", idle in 1..3)
         assertEquals(JsonPrimitive(idle), tap.record["idleScrolls"])
@@ -803,12 +795,12 @@ class ToolDispatcherWebTest {
         t.go("https://shop.example.com/list")
         t.go("https://shop.example.com/list?page=2")
         val sid = t.execute(call("web_observe")).content.s("snapshotId")
-        // Scroll while staying to move the element upward; nothing changes in the point itself (the port does not report any changes)
+        // 停留里滚动让元素往上挪;点本身什么也没改(端口不报变没变)
         web.onIdle = { web.elements = web.elements.map { it.copy(centerY = it.centerY - 40, bounds = listOf(it.bounds[0], it.bounds[1] - 40, it.bounds[2], it.bounds[3] - 40)) } }
         web.result = com.wangzan101.ultronpro.core.screen.uistate.ActionResult.Ok()
         val tap = t.execute(call("web_tap", """{"ref":"@e1","snapshotId":"$sid"}"""))
         assertTrue(web.calls.any { it.startsWith("idle ") })
-        // The image before the action is re-readed after rolling: nothing changes, nothing works; the screen is not in the right place, and it's out of date
+        // 动作前的样子在滚完之后重看过:点没改什么就照实说没效果;模型手里那屏的位置已不准,标成过时
         assertEquals(tap.content.toString(), "no_effect", tap.content["effect"]!!.jsonObject.s("kind"))
         assertEquals(JsonPrimitive(true), tap.content["interfaceStale"])
     }

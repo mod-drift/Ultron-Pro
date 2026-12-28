@@ -57,7 +57,7 @@ class HttpMcpEndpointTest {
                 if (!seen.add(id.toString())) return json("""{"jsonrpc":"2.0","id":$id,"error":{"code":-32600,"message":"request ID reused"}}""")
                 val method = message.getValue("method").jsonPrimitive.content
                 val secondPage = message["params"]?.jsonObject?.containsKey("cursor") == true
-                val next = if (secondPage) "" else """, "nextCursor":"second"""""
+                val next = if (secondPage) "" else """, "nextCursor":"second""""
                 val result = when (method) {
                     "initialize" -> """{"protocolVersion":"2025-03-26","capabilities":{"tools":{},"resources":{},"prompts":{}}}"""
                     "tools/list" -> """{"tools":[${tool(if (secondPage) "other" else "search")}]$next}"""
@@ -126,7 +126,7 @@ class HttpMcpEndpointTest {
     }
 
     @Test(timeout = 20_000) fun expiredSessionReinitializesAndResendsWithFreshHeaders() = runBlocking {
-        // After session s-1 is lost by the server, it returns 404; re-initialize, get s-2 and send again
+        // 会话 s-1 被服务端丢掉后回 404;重新 initialize 拿到 s-2 再发一次
         val posts = java.util.concurrent.CopyOnWriteArrayList<okhttp3.mockwebserver.RecordedRequest>()
         val bodies = java.util.concurrent.CopyOnWriteArrayList<String>()
         var sessions = 0
@@ -154,7 +154,7 @@ class HttpMcpEndpointTest {
             assertFalse(result.text, result.isError)
             assertEquals("found", result.text)
             assertEquals(8, posts.size)
-            // Handshake with the token of the moment connected; every request made later is now taken, not only once at the beginning
+            // 握手用连接那一刻的令牌;之后每次请求现取,不是只在开头取一次
             assertEquals(listOf(1, 1, 1, 2, 3, 3, 3, 4).map { "Bearer t$it" }, posts.map { it.getHeader("Authorization") })
             assertEquals("s-1", posts[3].getHeader("Mcp-Session-Id"))
             assertTrue(bodies[4].contains("\"initialize\""))
@@ -179,7 +179,7 @@ class HttpMcpEndpointTest {
         server.enqueue(init())
         server.enqueue(MockResponse().setResponseCode(202))
         server.enqueue(tools(2, "search"))
-        // The service's request is independent of our request number, and it can be hit by the same id
+        // 服务端自己的请求和我们的请求编号各自独立,可以撞上同一个 id
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
             "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}\n\n" +
                 "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}\n\n"
@@ -346,7 +346,7 @@ class HttpMcpEndpointTest {
     }
 
     @Test(timeout = 20_000) fun slowAnswersWithinServerTimeoutOutliveClientReadTimeout() = runBlocking {
-        // Share client reading timeout shorter than timeoutSec; handshake and tool call back within timeoutSec is successful
+        // 共享客户端的读超时比 server 的 timeoutSec 短;握手和工具调用在 timeoutSec 内回来就算成功
         val http = OkHttpClient.Builder().readTimeout(1, TimeUnit.SECONDS).build()
         server.enqueue(init())
         server.enqueue(MockResponse().setResponseCode(202))

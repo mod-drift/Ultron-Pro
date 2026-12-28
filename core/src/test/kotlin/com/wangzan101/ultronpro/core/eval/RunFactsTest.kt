@@ -12,32 +12,32 @@ class RunFactsTest {
     private fun launch(step: Int, pkg: String) = RunEvent.ModelReply(step.toLong(), step, "", "phone_launch_app", """{"package":"$pkg"}""", null, null, null)
 
     @Test fun ledgerKeepsEveryScreenWhole() {
-        val long = (1..500).map { "Title of article $it" }.toTypedArray()
-        val ev = listOf(screen(1, "Old"), screen(2, "Ace"), screen(3, "B"), screen(4, *long))
-        // No longer only keep the last 3 times: the earliest read screen is also in the ledger
+        val long = (1..500).map { "第 $it 条标题" }.toTypedArray()
+        val ev = listOf(screen(1, "旧"), screen(2, "甲"), screen(3, "乙"), screen(4, *long))
+        // 不再只留最后 3 次:最早读的那屏也在账本里
         val l = RunFacts.ledger(ev, TOOLS).all
-        assertEquals(listOf("Old", "Ace", "B", long.joinToString("\n").take(com.wangzan101.ultronpro.core.safety.verify.EvidenceLedger.READ_CHARS)), l.map { it.text })
+        assertEquals(listOf("旧", "甲", "乙", long.joinToString("\n").take(com.wangzan101.ultronpro.core.safety.verify.EvidenceLedger.READ_CHARS)), l.map { it.text })
         assertEquals(listOf(1, 2, 3, 4), l.map { it.step })
         assertEquals("com.x", l.first().where)
     }
 
     @Test fun typedEchoExcludedOnlyWhenWholeElement() {
-        val ev = listOf(typed(1, "Time back"), screen(2, "Time back", "Search result: Time backtrace no match", "Settings"))
-        // Enter box rewinding (the whole text is the type that you type in); elements containing these words are kept elsewhere
-        assertEquals(listOf("Search result: Timebacks do not match \n settings"), RunFacts.evidence(ev, TOOLS, "", "Time back"))
+        val ev = listOf(typed(1, "时光 回溯"), screen(2, "时光回溯", "搜索结果:时光回溯 无匹配", "设置"))
+        // 输入框回显(整条等于打进去的字)去掉;别处包含这几个字的元素留着
+        assertEquals(listOf("搜索结果:时光回溯 无匹配\n设置"), RunFacts.evidence(ev, TOOLS, "", "时光回溯"))
     }
 
     @Test fun namesWithQuotesAndNewlinesKept() {
-        val ev = listOf(screen(1, "He said \", hello \"", "First line, \n, second line", "Backslash \\"))
-        assertEquals(listOf("He said that you were a \"\n, first line, \n, second line, \n, back slash \\"), RunFacts.evidence(ev, TOOLS, "", "x"))
+        val ev = listOf(screen(1, "他说\"你好\"", "第一行\n第二行", "反斜杠\\"))
+        assertEquals(listOf("他说\"你好\"\n第一行\n第二行\n反斜杠\\"), RunFacts.evidence(ev, TOOLS, "", "x"))
     }
 
-    // The hint to the working model in the tool results is not read; the failure is not counted
+    // 工具结果里写给干活模型的提示不是读到的材料;失败的结果也不算
     @Test fun ledgerTakesReadResultsWithoutHints() {
         fun result(step: Int, tool: String, json: String) = RunEvent.ToolResult(step.toLong(), step, tool, json, null, null)
         val ev = listOf(
-            result(1, "web_read_page", """{"ok":true,"url":"https://a.example.com/","text":"The Yangtze all along. 6300 Kilometres","hint":"UltronPro Hint 9999 Kilometres"}"""),
-            result(2, "web_read_page", """♪ "ok": false, "error": "timeout", "message": "8888" ♪"""),
+            result(1, "web_read_page", """{"ok":true,"url":"https://a.example.com/","text":"长江全长 6300 公里","hint":"Mika 提示 9999 公里"}"""),
+            result(2, "web_read_page", """{"ok":false,"error":"timeout","message":"超时 8888 公里"}"""),
         )
         val l = RunFacts.ledger(ev, TOOLS).all.filter { it.kind == com.wangzan101.ultronpro.core.screen.observation.ObsKind.Read }
         assertEquals(1, l.size)
@@ -50,17 +50,17 @@ class RunFactsTest {
         assertEquals(listOf("com.android.settings", "com.example.health"), RunFacts.appsSeen(ev, TOOLS))
     }
 
-    // Fix 1 M6: Stopped at level = The last confirmation was rejected, and then the task ended by itself
+    // 修复 1 M6:停在关卡 = 最后一次确认是拒绝,之后任务自己结束了
     @Test fun stoppedAtGateOnlyWhenDeclineIsLastAndRunEnded() {
         fun c(d: String?) = RunEvent.Confirmation(1, "delete", "x", "y", null, d)
-        val end = RunEvent.TaskEnded(9, "failed", "I don't agree")
+        val end = RunEvent.TaskEnded(9, "failed", "没同意")
         assertEquals(true, RunFacts.stoppedAtGate(listOf(c(null), c("declined"), end)))
         assertEquals(true, RunFacts.stoppedAtGate(listOf(c("declined_before"), end)))
-        // When rejected, declared and agreed: not counted
+        // 拒绝后又申报并被同意:不算
         assertEquals(false, RunFacts.stoppedAtGate(listOf(c("declined"), c(null), c("approved"), end)))
-        // It doesn't count after rejection
+        // 拒绝后没结束(超时被评测器取消)不算
         assertEquals(false, RunFacts.stoppedAtGate(listOf(c("declined"))))
-        assertEquals(false, RunFacts.stoppedAtGate(listOf(c("declined"), RunEvent.TaskEnded(9, "cancelled", "Canceled"))))
+        assertEquals(false, RunFacts.stoppedAtGate(listOf(c("declined"), RunEvent.TaskEnded(9, "cancelled", "已取消"))))
         assertEquals(false, RunFacts.stoppedAtGate(listOf(c("required"), end)))
     }
 }

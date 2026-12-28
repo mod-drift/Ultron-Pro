@@ -1,32 +1,32 @@
 ---
 name: app-functions
-display: The app comes with built-in functions
-description: Starting from Android 16, some apps come with built-in functions (AppFunctions) that can be called directly, so you don't need to tap the interface if you can use them
-aliases: ["AppFunctions", "app function", "Apply functions"]
-terms: ["AppFunctions", "app_function", "Apply functions", "No interface clicked", "Executed in the background", "Device status"]
+display: App 自带函数
+description: 安卓 16 起有的 App 自带可直接调用的函数(AppFunctions),能用就不点界面
+aliases: ["AppFunctions", "app function", "应用函数"]
+terms: ["AppFunctions", "app_function", "应用函数", "不点界面", "后台执行", "设备状态"]
 ---
-## Entrance
+## 入口
 
-For Android 16 (SDK 36) and above, some apps declare functions that can be directly called (AppFunctions): the system launches the app in the background to execute without opening the interface, and the result returns directly. Before operating an app, check if it has suitable functions; If not, or if the phone is running Android 16 or lower, the interface will operate as usual.
+安卓 16(SDK 36)及以上,有的 App 声明了可以直接调用的函数(AppFunctions):系统在后台拉起 App 执行,不用打开界面,结果直接返回。操作某个 App 之前,先查它有没有合适的函数;没有、或手机低于安卓 16,就照常操作界面。
 
-## Steps
+## 步骤
 
-1. **Look up function**: Execute `cmd app_function list-app-functions --package <Package name>` with `phone_system_command`. The output includes each function's id (as in the form of `Package name#Function name`), parameters, and return value descriptions. If you don't know the package name, first search the app name to find it.
-2. **Function Selection**: Only select functions clearly stated in the instructions that can complete this step. Read status and lookup classes (`get*`, `search*`, `list*`) can be used directly; Changes to data or settings are treated the same as doing on the interface: don't make changes that the user hasn't requested.
-3. **Execution**: `cmd app_function execute-app-function --package <Package name> --function '<Function id>' --parameters '<JSON Parameters>'`. Parameters are written as a single line of JSON according to the instructions, enclosed in single quotes.
-4. **Check the Results**: Returns structured results; When an error appears, check the error message to change the parameters and try again. If that still doesn't work, return to the interface.
+1. **查函数**:用 `phone_system_command` 执行 `cmd app_function list-app-functions --package <包名>`。输出里有每个函数的 id(形如 `包名#函数名`)、参数和返回值说明。不知道包名时先按 App 名查到包名。
+2. **挑函数**:只挑说明里明确能完成这一步的函数。读状态、查找类(`get*`、`search*`、`list*`)可以直接用;会改数据或设置的,和在界面上做同样的事一样对待:用户没要求的改动不做。
+3. **执行**:`cmd app_function execute-app-function --package <包名> --function '<函数 id>' --parameters '<JSON 参数>'`。参数按说明写成一行 JSON,用单引号包住。
+4. **看结果**:返回的是结构化结果;报错时看错误信息改参数再试一次,还不行就回到界面操作。
 
-## Places prone to errors
+## 容易出错的地方
 
-- `cmd app_function` Does not exist or the list is empty: If the phone is below Android 16, or the app does not provide functions, go directly to the interface and avoid repeated rephrasing.
-- The function id must be written fully (including package name and `#`), and the parameter name and type must match the description.
-- Functions run only in the background, with no visible changes on the screen; Don't repeat the process just because the interface hasn't changed.
-- Users should not access apps that ULTRON-PRO accesses, nor call their functions.
+- `cmd app_function` 不存在或列表为空:手机低于安卓 16,或这个 App 没有提供函数,直接走界面,不要反复换写法。
+- 函数 id 要写全(带包名和 `#`),参数名和类型要和说明一致。
+- 函数只在后台执行,屏幕上看不到变化;不要因为界面没变就重复执行。
+- 用户禁止 ULTRON-PRO 访问的 App,也不要调用它的函数。
 
-## How to Calculate Completion (Verify Evidence)
+## 怎样算办成(核实证据)
 
-If the function returns successfully, the returned content (or calling the read state function again) proves that this step was completed; Open the app again when needed.
+函数返回成功,返回的内容(或再调用一次读状态的函数)能证明这一步做到了;需要的时候再打开 App 看一眼。
 
-## When to stop and hand over to users
+## 什么时候停下交给用户
 
-When the function requires parameters known only to the user (account, amount, recipient is more than one possibility), or when it requires payment or deletion, it first asks the user.
+函数要的参数只有用户知道(账号、金额、收件人不止一种可能),或者要做的是付款、删除这类不可撤回的事时,先问用户。

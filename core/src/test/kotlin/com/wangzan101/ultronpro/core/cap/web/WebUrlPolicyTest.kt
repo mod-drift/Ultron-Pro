@@ -94,9 +94,9 @@ class WebUrlPolicyTest {
     }
 
     @Test fun idnHostsAsAscii() {
-        assertEquals("xn--fsqu00a.xn--fiqs8s", WebUrlPolicy.host("https://Example.China/Path"))
-        assertTrue(WebUrlPolicy.sameSite("https://www.Example.China", "https://xn--fsqu00a.xn--fiqs8s"))
-        assertNull(WebUrlPolicy.checkNavigable("https://Example.China/"))
+        assertEquals("xn--fsqu00a.xn--fiqs8s", WebUrlPolicy.host("https://例子.中国/路径"))
+        assertTrue(WebUrlPolicy.sameSite("https://www.例子.中国", "https://xn--fsqu00a.xn--fiqs8s"))
+        assertNull(WebUrlPolicy.checkNavigable("https://例子.中国/"))
     }
 
     @Test fun fallbackUrlOnlyFromIntentAndOnlyWeb() {

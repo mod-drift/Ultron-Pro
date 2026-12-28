@@ -38,8 +38,8 @@ data class IndexEntry(
  */
 object KnowledgeIndex {
     const val RESOURCE = "knowledge/index.json"
-    const val BODY_LIMIT = 8000
-    const val DESCRIPTION_LIMIT = 200
+    const val BODY_LIMIT = 2500
+    const val DESCRIPTION_LIMIT = 60
     const val APP = "app"
     const val SITE = "site"
     const val SKILL = "skill"
@@ -202,7 +202,7 @@ object KnowledgeIndex {
             for ((file, text) in texts) {
                 for (line in text.lines()) {
                     val named = ENTRY_REF.findAll(line).map { it.groupValues[1] to it.groupValues[2] }.toList()
-                    named.filter { it !in byKey }.forEach { (k, n) -> err("${where(e)}/[$file]: The mentioned $k:[$n does not exist") }
+                    named.filter { it !in byKey }.forEach { (k, n) -> err("${where(e)}/[$file]: The mentioned $k:$n does not exist") }
                     // If another entry is named in one line, find the attachment path by that entry
                     val target = named.singleOrNull()?.let(byKey::get) ?: e
                     REF.findAll(line).map { it.value }.filter { !File(File(root, where(target)), it).exists() }

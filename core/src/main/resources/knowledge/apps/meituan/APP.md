@@ -1,24 +1,24 @@
 ---
 name: meituan
-display: Meituan
+display: 美团
 packages: ["com.sankuai.meituan"]
-aliases: ["Meituan", "Meituan"]
+aliases: ["美团", "Meituan"]
 sites: ["meituan.com"]
-open: Meituan
-description: Takeout, in-store group buying, hotel travel, and local life services
+open: 美团
+description: 外卖、到店团购、酒店旅行与本地生活服务
 ---
-## What is it?
-Meituan's local life service app, Android package name `com.sankuai.meituan`. The homepage is divided into channels by business such as food delivery, in-store delivery, hotel travel, movies, and medicine shopping. Under the account, you can find orders, addresses, coupons, and member information.
+## 是什么
+美团旗下的本地生活服务 App,安卓包名 `com.sankuai.meituan`。首页按外卖、到店、酒店旅行、电影、买药等业务分频道,账号下有订单、地址、优惠券和会员信息。
 
-## Interface
-At the top of the homepage are cities and search boxes, in the middle are business entries for food delivery, food, hotels, movies, etc., and below is the recommendation feed; The bottom tabs usually include Home, Orders, and My. The food delivery channel is the merchant list; after entering a merchant, you see the menu page and shopping cart.
+## 界面
+首页顶部是城市与搜索框,中间是外卖、美食、酒店、电影等业务入口,下面是推荐信息流;底部标签通常有首页、订单、我的。外卖频道里是商家列表,点进商家后是菜单页和购物车。
 
-## Features
-- **Takeout**: Delivery channels rank merchants by distance, rating, and sales volume; The merchant page includes menus, starting prices, delivery fees, estimated delivery times, and discount information.
-- **Orders**: Orders at the bottom are listed separately for takeout orders and in-store group purchase orders; Takeout order details include order number, dish, actual payment, delivery address, and rider information.
-- **Group Buying and In-Store Delivery**: Packages and vouchers on the merchant page generate coupon codes after purchase, and group them under 'Orders' by pending or used.
-- **Hotel & Travel**: Search hotels by city, date, and location in the channel, with a list showing prices, ratings, and room types.
-- **Search**: The homepage search box allows you to search for business names, dish names, and categories.
+## 功能
+- **外卖**:外卖频道按距离、评分、销量排商家;商家页有菜单、起送价、配送费、预计送达时间和满减信息。
+- **订单**:底部「订单」里外卖订单和到店团购订单分开列;外卖订单详情有订单号、菜品、实付款、配送地址和骑手信息。
+- **团购与到店**:商家页里的套餐和代金券,购买后生成券码,在「订单」里按待使用、已使用分组。
+- **酒店旅行**:频道里按城市、日期、位置搜酒店,列表显示价格、评分和房型。
+- **搜索**:首页搜索框可搜商家名、菜品名和品类。
 
-## Known Phenomena
-The "Takeaway" in the homepage grid and the "Takeaway" on the bottom or channel page may be different paths. Delivery fees and estimated delivery times on the takeout seller page vary depending on the address. The same merchant has two sets of orders for group buying and food delivery, and will not appear in the same list.
+## 已知现象
+首页网格里的「外卖」和底部或频道页的「外卖」可能是不同路径。外卖商家页的配送费和预计送达时间会随地址变化。同一商家在团购和外卖里是两套订单,不会出现在同一列表。

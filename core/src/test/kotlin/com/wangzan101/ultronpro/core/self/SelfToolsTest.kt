@@ -16,7 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Own tools: switch/source exposure matrix, read-only status, file path, notification throttling, clipboard. */
+/** 自身工具:开关/来源的暴露矩阵、只读状态、文件路径、通知限流、剪贴板。 */
 class SelfToolsTest {
     private class FakeSelf : SelfPort {
         var status = SelfStatus(
@@ -180,9 +180,9 @@ class SelfToolsTest {
     @Test fun searchOpensTheResults() = runTest {
         val port = FakeSelf()
         val d = browserDispatcher(port, "Open")
-        val out = d.execute(call("ultronpro_search_in_browser", """"query": "Coffee Bean"""")).content
+        val out = d.execute(call("ultronpro_search_in_browser", """{"query":"咖啡豆"}""")).content
         assertEquals("true", out["ok"]!!.jsonPrimitive.content)
-        assertEquals(listOf("Coffee beans"), port.searches)
+        assertEquals(listOf("咖啡豆"), port.searches)
     }
 
     @Test fun sitesAndUserPageAreReadOnly() = runTest {

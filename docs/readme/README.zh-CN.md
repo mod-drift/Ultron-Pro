@@ -54,9 +54,9 @@ ULTRON-PRO 是一个面向 Android 的自主个人 AI 助手。它会操作 App�
 <!-- 这一段由 ./gradlew updateReadme 生成，不要手改 -->
 | 类别 | 内置 |
 |---|---|
-| **App** | Alibaba、Alipay、Amazon、Android settings、Baidu、The Hundred Families are called 'Baijia'、Bilibili、BOSS Zhipin、ChatGPT、Chrome、Obtained、Dianping、Discord、TikTok、A letter was sent by air、GitHub、Gmail、Google Calendar、Google Maps、Instagram、JD.com、Immediately、Quick、LinkedIn、Meituan、Meituan Waimai、Netflix、Pinduoduo、QQ、QQ Mailbox、QQ Music、Reddit、Slack、Spotify、Taobao、Telegram、TikTok、Today's Headlines、Uber、Uber Eats、WeChat、Weibo、WhatsApp、X、Idle fish、Little black box、Xiaohongshu、YouTube、Zhihu |
-| **网站** | Railway 12306、1688、Amazon、Search on Baidu、Bilibili、Google Calendar、Ctrip travel、Dianping、Douban、TikTok、GitHub、Instagram、JD.com、Gmail、Google Maps、Meituan、Taobao、Telegram、Baidu Tieba、Baidu trending search、Weibo、Sogou WeChat、WhatsApp、Xiaohongshu、The cosmos、QQ Music、YouTube、Zhihu、BOSS Zhipin |
-| **通用做法**（技能） | The app comes with built-in functions、Change ULTRON-PRO's own settings、Organize the content into text、Processing PDF documents、Find out one thing、Messages and mail、Make small apps、Write skills |
+| **App** | 阿里巴巴、支付宝、Amazon、Android 设置、百度、百家号、哔哩哔哩、BOSS直聘、ChatGPT、Chrome、得到、大众点评、Discord、抖音、飞书、GitHub、Gmail、Google Calendar、Google Maps、Instagram、京东、即刻、快手、领英、美团、美团外卖、Netflix、拼多多、QQ、QQ邮箱、QQ音乐、Reddit、Slack、Spotify、淘宝、Telegram、TikTok、今日头条、Uber、Uber Eats、微信、微博、WhatsApp、X、闲鱼、小黑盒、小红书、YouTube、知乎 |
+| **网站** | 铁路12306、1688、Amazon、百度搜索、哔哩哔哩、Google Calendar、携程旅行、大众点评、豆瓣、抖音、GitHub、Instagram、京东、Gmail、Google Maps、美团、淘宝网、Telegram、百度贴吧、百度热搜、微博、搜狗微信、WhatsApp、小红书、小宇宙、QQ音乐、YouTube、知乎、BOSS直聘 |
+| **通用做法**（技能） | App 自带函数、改 ULTRON-PRO 自己的设置、把内容整理成文字、处理 PDF 文档、查清一件事、消息与邮件、做小应用、写技能 |
 <!-- generated:knowledge:end -->
 
 <!-- generated:providers:start -->

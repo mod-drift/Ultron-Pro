@@ -1,15 +1,15 @@
 ---
 name: zhihu
-display: Zhihu
+display: 知乎
 packages: ["com.zhihu.android"]
-aliases: ["Zhihu", "Zhihu", "zhihu"]
+aliases: ["知乎", "Zhihu", "zhihu"]
 sites: ["zhihu.com"]
-open: Zhihu
-description: Q&A and columns
+open: 知乎
+description: 问答与专栏
 ---
-## What is it?
-Zhihu is a Q&A and article community, with the name `com.zhihu.android`. Website knowledge can be found in `zhihu.com`.
+## 是什么
+知乎是问答和文章社区,包名 `com.zhihu.android`。网站知识见 `zhihu.com`。
 
-## Features
-- **Search**: Get links, titles, and publication dates of questions and articles.
-- **Answer**: You can read the exaggerated answers, authors, specific arguments, and rebuttals; answers you can't see are not considered 'read'. The author's identity, interests, and applicable model must be separately verified.
+## 功能
+- **搜索**:得到问题和文章的链接、标题、发布日期。
+- **回答**:能读到已渲染的回答、作者、具体论据和反驳,看不到的回答不算看过。回答作者的身份、利益关系和适用的型号要另外核实。

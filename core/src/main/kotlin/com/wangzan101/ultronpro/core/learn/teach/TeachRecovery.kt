@@ -1,11 +1,11 @@
 package com.wangzan101.ultronpro.core.learn.teach
 
 /**
- * How to continue using the session on the hard drive after a process restarts.
+ * 进程重启后怎么接着用硬盘上的会话。
  *
- * Collecting and pausing can no longer be resumed after restarting; the system will be marked as stopped.
- * Sessions that are already summarizing but not yet saved a draft must be returned to the summary for reorganization: only in the summary can draft and failure reasons be included.
- * Stopping at summarizing will keep the demonstration stuck on "not drafted," and even if the draft is completed, it won't show up.
+ * 采集、暂停都不能在重启后继续采，改成已停下。
+ * 已经在总结、但草稿还没存下来的会话，要退回总结中再整理一次：只有总结中才允许写入草稿和失败原因，
+ * 停在总结好会让这次示范一直卡在「没能写成草稿」，草稿即使写成了也显示不出来。
  */
 object TeachRecovery {
     fun afterLoad(session: TeachSession): TeachSession = when {

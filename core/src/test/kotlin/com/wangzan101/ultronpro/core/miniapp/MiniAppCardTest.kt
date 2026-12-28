@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneOffset
 
-/** The business card of the mini application (design draft §10.1 miniapp_open with id) and interface file outline (§11.2). */
+/** 小应用的名片（设计稿 §10.1 miniapp_open 带 id）与界面文件大纲（§11.2）。 */
 class MiniAppCardTest {
     private val at = 1_800_000_000_000L // 2027-01-15 08:00 UTC
     private fun entry(id: String, name: String, origin: AppOrigin = AppOrigin.Own, feeds: Map<String, FeedState> = emptyMap()) =
@@ -18,7 +18,7 @@ class MiniAppCardTest {
     private val ledger = parseManifest(LEDGER_JSON).getOrThrow()
 
     private fun ledgerCard(origin: AppOrigin = AppOrigin.Own) = MiniAppCard.render(
-        entry("ledger-3f9a", "Account books", origin, feeds = mapOf("bank" to FeedState(enabled = true))),
+        entry("ledger-3f9a", "Ledger", origin, feeds = mapOf("bank" to FeedState(enabled = true))),
         ledger,
         counts = mapOf("entries" to 3),
         files = mapOf("ui/index.html" to 512L),
@@ -28,30 +28,30 @@ class MiniAppCardTest {
 
     @Test fun cardListsActionsAndCounts() {
         val card = ledgerCard()
-        assertTrue(card, card.lines().first().startsWith("ledger-3f9a. Book of Accounts"))
+        assertTrue(card, card.lines().first().startsWith("ledger-3f9a · Ledger · version 3"))
         assertTrue(card, "2027-01-15 08:00" in card)
         assertTrue(card, "forUltronPro: ${ledger.forUltronPro}" in card)
-        assertTrue(card, "entries 3 rows: amount money required, category enum(Eat.|Transport|Shopping|Other) default Other, note text, at time default now" in card)
-        assertTrue(card, "add (amount*, category, note, at) insert entries " in card)
-        assertTrue(card, "remove (_id*) delete entries to delete" in card)
-        // Filter parameters with matching columns and comparators: only date < and <= are given a day away
-        assertTrue(card, "summary (from: at > , to: at <=) aggregate entries = Summary" in card)
-        assertTrue(card, "bank notification → add on Bank Deduction Notification Automatically Recorded" in card)
+        assertTrue(card, "entries 3 rows: amount money required, category enum(Eat|Transportation|Shopping|Others) default Others, note text, at time default now" in card)
+        assertTrue(card, "add(amount*, category, note, at) insert entries · Make a note" in card)
+        assertTrue(card, "remove(_id*) delete entries · Delete" in card)
+        // 过滤参数带着比的列和比较符：只给日期时 < 和 <= 差一整天
+        assertTrue(card, "summary(from: at >=, to: at <=) aggregate entries · Summary" in card)
+        assertTrue(card, "bank notification → add · on · Bank debit notifications are automatically booked" in card)
         assertTrue(card, "ui/index.html 512 B: ultronpro-form, ultronpro-list" in card)
         assertTrue(card, "uses: ai" in card)
         assertFalse(card, "origin" in card)
     }
 
-    // It's also closed down: business cards are only available to users and where they can be opened; notification of access is also required for the notification category
+    // 还关着的数据来源：名片写明只有用户能开、去哪开；通知类还要通知使用权。都开着就不写
     @Test fun feedsStillOffSayOnlyTheUserCanSwitchThemOnAndWhere() {
-        val offNote = Feedback.format("miniapp.feeds_off_notification", "feeds" to "bank (Auto-recording of bank debit advice)")
-        val off = MiniAppCard.render(entry("ledger-3f9a", "Account books"), ledger, mapOf("entries" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
+        val offNote = Feedback.format("miniapp.feeds_off_notification", "feeds" to "bank (Bank debit notifications are automatically booked)")
+        val off = MiniAppCard.render(entry("ledger-3f9a", "Ledger"), ledger, mapOf("entries" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
         assertTrue(off, offNote in off)
         assertFalse(ledgerCard(), "Data sources still off" in ledgerCard())
 
         val price = parseManifest(PRICE_WATCH_JSON).getOrThrow()
-        val timed = MiniAppCard.render(entry("price-8c21", "Price stakeout"), price, emptyMap(), emptyMap(), emptyMap(), ZoneOffset.UTC)
-        assertTrue(timed, Feedback.format("miniapp.feeds_off", "feeds" to "daily (reading current prices twice a day)") in timed)
+        val timed = MiniAppCard.render(entry("price-8c21", "Price monitoring"), price, emptyMap(), emptyMap(), emptyMap(), ZoneOffset.UTC)
+        assertTrue(timed, Feedback.format("miniapp.feeds_off", "feeds" to "daily (Check the current price twice a day)") in timed)
         assertEquals(null, MiniAppCard.feedsOffNote(ledger.copy(feeds = emptyList()), emptyMap()))
     }
 
@@ -60,19 +60,19 @@ class MiniAppCardTest {
         val withAi = m.copy(
             uses = m.uses + setOf("ai", "script"),
             actions = m.actions + mapOf(
-                "guess" to ActionDecl("guess the price", ActionKind.ai, prompt = "guess the price of {{name}}", params = listOf("name", "hint"), then = "record_price"),
-                "tidy" to ActionDecl("organize", ActionKind.script, file = "scripts/tidy.py", writes = listOf("remove_product")),
-                "check_one" to ActionDecl("Look at this", ActionKind.ask_ultronpro, goal = "Open {url} Look at the price of }", params = listOf("product", "name", "url")),
+                "guess" to ActionDecl("猜价", ActionKind.ai, prompt = "猜 {{name}} 的价格", params = listOf("name", "hint"), then = "record_price"),
+                "tidy" to ActionDecl("整理", ActionKind.script, file = "scripts/tidy.py", writes = listOf("remove_product")),
+                "check_one" to ActionDecl("看这件", ActionKind.ask_ultronpro, goal = "打开 {{url}} 看「{{name}}」的价格", params = listOf("product", "name", "url")),
             ),
         )
-        val card = MiniAppCard.render(entry("price-8c21", "Price stakeout"), withAi, mapOf("products" to 2, "prices" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
-        // The parameters cited in the template must be filled, and the optional entries not cited
-        assertTrue(card, "check_now() ask_ultronpro now go see" in card)
-        assertTrue(card, "check_one" in card)
-        assertTrue(card, "guess (name*, hint) ai → record_price · bid" in card)
-        assertTrue(card, "tidy() script2KT writes remove_product " in card)
+        val card = MiniAppCard.render(entry("price-8c21", "Price monitoring"), withAi, mapOf("products" to 2, "prices" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
+        // 模板里引用的参数必填，没引用的选填
+        assertTrue(card, "check_now() ask_ultronpro · Go check it out now" in card)
+        assertTrue(card, "check_one(product, name*, url*) ask_ultronpro · 看这件" in card)
+        assertTrue(card, "guess(name*, hint) ai → record_price · 猜价" in card)
+        assertTrue(card, "tidy() script scripts/tidy.py writes remove_product · 整理" in card)
         assertTrue(card, "prices 0 rows: product ref→products required, price money required, at time default now" in card)
-        assertTrue(card, "daily schedule → record_price off read the current price twice a day" in card)
+        assertTrue(card, "daily schedule → record_price · off · Check the current price twice a day" in card)
     }
 
     @Test fun foreignAppsSayWhoWroteTheText() {

@@ -2,40 +2,40 @@
 name: reddit
 display: Reddit
 packages: ["com.reddit.frontpage"]
-aliases: ["Reddit", "reddit", "Red Di"]
+aliases: ["Reddit", "reddit", "红迪"]
 open: Reddit
-description: Community forums: Sections, posting, voting, comment replying, and private messages
+description: 社区论坛:板块、发帖、投票、评论回复与私信
 ---
-## What is it?
-Reddit is a global community forum and content aggregation app, named `com.reddit.frontpage`. Content is organized by subreddit (prefix `r/`), where users build community reputation (Karma) through posting, likes, polls, comments, and follow-up interactions.
+## 是什么
+Reddit 是全球性社区论坛与内容聚合 App,包名 `com.reddit.frontpage`。内容按板块(Subreddit,前缀 `r/`)组织,用户通过发帖、赞踩投票、评论回复与关注互动积累社区声誉(Karma)。
 
-## Interface
-The bottom navigation includes five tabs: "Home," "Communities," "+ (Create Post)," "Chat," and "Inbox."
-- **Home**: At the top left, you can switch between "Home (Choose Follow)", "Popular", and "Watch (Video Stream)"; On the right are the search magnifier and personal avatar. Post cards display the section name (`r/...`), poster, posting time, title, body or image/video, upvote/downvote button, total comments, and shares.
-- **Community List**: You can view "Recently Visited," "Joined Communities," and "Custom Feeds." At the top of each section, you'll find a section banner, introduction, number of members, and a "Join" button.
-- **Post Details Page**: Click the card to enter. The top is the full post body or full-width media, the bottom has sorting switches (Best, Top, New, Controversial), and the bottom half is a multi-level nested comment tree. Each comment has a folded vertical line to the left, with likes, downvotes, replies below, and shares.
-- **Posting Editor**: Click the '+' in the bottom bar to enter. At the top is the section selector "Select a community," below is the post type selection bar (Text, Images, Video, Link, Poll), the middle is the title and body box, below is "Add tags and flair" as well as NSFW and Spoiler switches, and the upper right corner is the "Next / Post" publishing button.
+## 界面
+底部导航包含五个标签:「首页 (Home)」「社区 (Communities)」「+ (创建发帖)」「聊天 (Chat)」「收件箱 (Inbox)」。
+- **首页**:顶部左侧可切换「Home (自选关注)」「Popular (热门)」「Watch (视频流)」;右侧为搜索放大镜和个人头像。帖子卡片展示板块名(`r/...`)、发帖人、发布时间、标题、正文或图片/视频、赞踩投票按钮(Upvote/Downvote)、评论总数和分享。
+- **社区列表**:可查看「最近访问」「已加入的社区」与「自建收藏夹 (Custom Feeds)」。进入具体板块顶部有板块横幅、简介、成员数和「Join (加入)」按钮。
+- **帖子详情页**:点击卡片进入,上方为完整帖子正文或全宽媒体,下方有排序开关(Best、Top、New、Controversial),下半部为多层级嵌套评论树。每条评论左侧有折叠竖线,下方有赞踩、回复(Reply)与分享。
+- **发帖编辑器**:点击底栏「+」进入。顶部为板块选择器「Select a community」,下方为帖子类型选择栏(文本 Text、图片 Images、视频 Video、链接 Link、投票 Poll),中间为标题与正文框,下方为「Add tags and flair」(标签)以及 NSFW、Spoiler 开关,右上角为「Next / Post」发布按钮。
 
-## Features
-- **Views and Upvote/Downvotes**:
-  - Both posts and comments have up and down arrows: clicking the upvote arrow turns orange to indicate support; Click the downvote arrow to turn purple to oppose; Click the highlighted arrow again to revoke the vote.
-- **Create a Post Process**:
-  - Click the "+" bar at the bottom, then search for and select the target section under "Select a community" at the top.
-  - Enter the required "Title"; Type the body, add images, or paste external links according to the selected type.
-  - **Add Required Flair Tags**: Many sections require labeling. If the "Next" or "Post" in the upper right corner is grayed out and unclickable, you need to click "Add tags and flair" to select one (such as Discussion, News, etc.) from the sliding tab list at the bottom, then click "Apply" to apply.
-  - Click "Post" in the top right corner to send it.
-- **Post main post comments and tiered replies (Comment & Reply)**:
-  - **Comment Posts**: Enter your content in the permanent "Add a comment" text box at the bottom of the post details page, then click the blue paper airplane/arrow on the right to appear.
-  - **Reply to others' comments**: Click the arrowed "Reply" button below a specific comment card, then write and send in the pop-up reply box to generate a nested tree reply.
-  - **Collapse Comment Tree**: Tap or long-press the comment body to collapse the comment and all its subordinate sub-replies into one line, making it easy to quickly skip to the next standalone main comment.
-- **Ways and Operations to Accumulate Karma (Reputation Points)**:
-  - Reddit Points are divided into Post Karma and Comment Karma.
-  - New accounts should first accumulate points in the popular sector with a low entry barrier (such as `r/AskReddit`, `r/casualiama`, `r/aww`). Write constructive, highly resonant comments under active discussion posts (sorted by Rising or Hot) to get Upvotes, or share high-quality graphic content in sections that allow new users.
-- **Search Scope**:
-  - Homepage search is site-wide and global; After entering a specific section, the search bar prefix shows `r/Sector name`, and searches are limited to the current community's historical posts and comments.
+## 功能
+- **浏览与赞踩投票 (Upvote/Downvote)**:
+  - 帖子与评论均配有上下箭头:点击向上箭头(Upvote)变橙色表示赞同;点击向下箭头(Downvote)变紫色表示反对;再次点击已点亮的箭头可撤销投票。
+- **发帖全流程 (Create a Post)**:
+  - 点击底栏「+」,在顶部「Select a community」搜索并选定目标板块。
+  - 输入必填的「Title (标题)」;根据所选类型键入正文、添加图片或粘贴外链。
+  - **添加必填 Flair 标签**:许多板块强制要求贴标签,若右上角「Next」或「Post」置灰不可点,需先点击「Add tags and flair」在底部滑出的标签列表中选中一个(如 Discussion、News 等)并点「Apply」应用,按钮才会亮起。
+  - 点击右上角「Post」即可发出。
+- **发表主贴评论与层级回复 (Comment & Reply)**:
+  - **评论帖子**:在帖子详情页底部常驻的「Add a comment」文本框中输入内容,点右侧蓝色纸飞机/箭头发出。
+  - **回复他人评论**:在特定评论卡片下方点击带箭头的「Reply (回复)」按钮,在弹出的回复框中撰写并发送,生成树状嵌套回复。
+  - **折叠评论树**:轻触评论正文或长按可将该条评论及其所有下属子回复折叠为一行,便于快速跳读下一条独立主评论。
+- **积累 Karma (声誉积分) 的途径与操作**:
+  - Reddit 积分分为发帖积分(Post Karma)与评论积分(Comment Karma)。
+  - 新号积累积分首选参与门槛低的大众板块(如 `r/AskReddit`, `r/casualiama`, `r/aww`)。在活跃讨论帖(按 Rising 或 Hot 排序)下方撰写建设性、高共鸣的评论获得 Upvote,或在允许新用户的板块分享优质图文内容。
+- **搜索作用域**:
+  - 首页搜索为全站全局搜索;进入具体板块后,搜索栏前缀显示 `r/板块名`,搜索仅限制在当前社区的历史帖子与评论中。
 
-## Known Phenomena
-- **Status Residual**: If you stayed on a post or deep comment section last time, reopening it will directly return to that post. Press the "←" button at the top left to return to the upper section or homepage.
-- **Adult and Spoiler Content Masking (NSFW / Spoiler)**: Content involving sensitive or spoilers is default to Gaussian blur. The card is marked with "18+" or "Spoiler"; you must click the middle "Yes / View" to confirm to remove the blur.
-- **New Account and Karma Threshold**: Strict sectors (such as specific trades, questions, or technical sections) have registration days or minimum Karma filtering rules. If you don't meet the requirements, your post will be automatically removed by the AutoModerator bot, and you'll send a private message in Inbox explaining why.
-- **Rating and notification pop-ups**: Frequently pops up in-app guidance cards like "Rate Reddit" and "Enable notifications"; you need to close them by clicking "Not now" or "No thanks."
+## 已知现象
+- **状态残留**:若上次退出时停留在某个帖子或深层评论区,重新打开会直接回到该贴。需按左上角「←」返回上层板块或首页。
+- **成人与剧透内容遮罩 (NSFW / Spoiler)**:涉及敏感或剧透的内容默认高斯模糊,卡片带有「18+」或「Spoiler」标识,需点击中间「Yes / View」确认方可解除模糊。
+- **新号与 Karma 门槛**:严格板块(如特定交易、提问或技术板块)设有注册天数或最低 Karma 过滤规则。未达标时发帖会被 AutoModerator 机器人自动移除,并在 Inbox 发送私信说明原因。
+- **评分与通知弹窗**:频繁弹出「Rate Reddit」「启用通知」等应用内引导卡片,需点「Not now」「No thanks」关闭。

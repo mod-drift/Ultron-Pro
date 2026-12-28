@@ -1,30 +1,30 @@
 ---
 name: xiaohongshu.com
-display: Xiaohongshu
+display: 小红书
 domains: ["xiaohongshu.com", "xhslink.com"]
-aliases: ["Xiaohongshu", "Xiaohongshu", "XHS", "xiaohongshu", "xhs"]
+aliases: ["小红书", "Xiaohongshu", "XHS", "xiaohongshu", "xhs"]
 apps: ["xiaohongshu"]
 open: xiaohongshu.com
 mode: desktop
-description: A community of images, text, and video notes, where you can search for notes and read the main text, interaction counts, and comments
+description: 图文和视频笔记社区,可搜笔记并读取正文、互动数和评论
 ---
-## What is it?
-A content community centered on user notes, which are images, text, or videos, including advertisements and recommendation posts.
+## 是什么
+以用户笔记为主的内容社区,笔记是图文或视频,其中有广告和求推荐帖。
 
-## Pages and URLs
-- Search: `https://www.xiaohongshu.com/search_result?keyword=<Encode keywords>&source=web_explore_feed`, just open it directly.
-- Note details: `/explore/<Note ID>` with `xsec_token` parameters, cannot be opened without a token.
-- `xhslink.com` is a sharing short chain.
+## 页面与网址
+- 搜索:`https://www.xiaohongshu.com/search_result?keyword=<编码关键词>&source=web_explore_feed`,直接打开即可。
+- 笔记详情:`/explore/<笔记ID>` 并带 `xsec_token` 参数,没有 token 打不开。
+- `xhslink.com` 是分享短链。
 
-## Features
-- **Search**: The result is a card containing title, author, likes, cover, text or video type, and link. The first screen has about 20 lines; scrolling down two or three times can get to fifty or sixty. A valid login session is usually required.
-- **Note Details**: main text, posting time, IP location, likes, favorites, number of comments, and comments (author, original quote, number of likes). Opening a card in the search results brings up a detail layer, and the card link comes with a built-in `xsec_token`.
-- **Mobile App**: Corresponding instructions are shown in `xiaohongshu`.
+## 功能
+- **搜索**:结果是卡片,含标题、作者、点赞数、封面、图文或视频类型和链接。第一屏约 20 条,往下滚两三次可到五六十条。通常需要有效的登录会话。
+- **笔记详情**:正文、发布时间、IP 属地、点赞、收藏、评论数,以及评论(作者、原话、点赞数)。在搜索结果里点开卡片会弹出详情层,卡片链接自带 `xsec_token`。
+- **手机 App**:对应的说明见 `xiaohongshu`。
 
-## Known Phenomena
-- Some cards have no titles; they display the opening paragraph of the main text.
-- Reviews initially load only the first page; Comments showing as 0 means there are no comments.
-- Abbreviations like "12,000" are counted as is.
-- Publish time and update time are two separate fields; some notes only display the latter.
-- There are ad cards in the search results, not notes.
-- When the service is busy, it will notify you that the network is busy; retrying after a few seconds usually restores the system.
+## 已知现象
+- 部分卡片没有标题,显示的是正文开头一段。
+- 评论一开始只加载第一页;评论数显示为 0 才表示没有评论。
+- 「1.2万」这类缩写计数按原样显示。
+- 发布时间和更新时间是两个字段,有的笔记只显示后者。
+- 搜索结果里夹有广告卡,不是笔记。
+- 服务繁忙时会提示网络繁忙,过几秒重试通常恢复。

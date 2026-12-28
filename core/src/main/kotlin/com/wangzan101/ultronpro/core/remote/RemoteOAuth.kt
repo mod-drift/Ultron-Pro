@@ -19,20 +19,20 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 
-/** A row in the settings page under "Authorized AI." [host] is the website you redirect to after authorization, and the name is self-reported by the other party. */
+/** 设置页「已授权的 AI」里的一行。[host] 是授权完跳回的网站,名字是对方自报的。 */
 data class OAuthClientInfo(val id: String, val name: String, val host: String, val approvedAt: Long, val lastUsedAt: Long?)
 
 /**
- * Authorization services for web version AI (claude.ai, ChatGPT, etc.) connected to ULTRON-PRO via remote gateway: OAuth 2.1 authorization code + PKCE (only S256 recognized) + dynamic registration client,
- * Provide two sets of metadata according to MCP licensing specifications. The authorization page comes from here; the gateway only forwards it; Tokens are issued and recognized here; the gateway does not store any tokens.
+ * 网页版 AI(claude.ai、ChatGPT 等)经远程网关连 ULTRON-PRO 用的授权服务:OAuth 2.1 授权码 + PKCE(只认 S256)+ 动态登记客户端,
+ * 照 MCP 授权规范提供两份元数据。授权页由这里出,网关只转发;令牌也在这里发、在这里认,网关不存任何令牌。
  *
- * When authorizing, enter the 6-digit authorization code shown on your phone ([code]), and replace it with the previous one; Global error [[maxFailures] Lock [lockMs] first.
- * The issued access token shares the same ownership ([RemoteOwnership.NETWORK]) as the token in "Copy Configuration" and can do the same thing.
- * Tokens only retain the summary; [issuer] is the gateway address; if unpaired, it is null, and all authorized paths are treated as nonexistent.
+ * 授权时要填手机上显示的 6 位授权码([code]),对上一次就换一个;全局连错 [maxFailures] 次先锁 [lockMs]。
+ * 发出的访问令牌和「复制配置」里的令牌同一个归属([RemoteOwnership.NETWORK]),能做的事一样。
+ * 令牌只存摘要;[issuer] 是网关地址,没配对时为 null,所有授权路径都当不存在。
  */
 class RemoteOAuth(
     private val issuer: () -> String?,
-    /** The entry point for authorization protection (MCP path); Remote does not recognize the protocol, provided by the assembly department. */
+    /** 授权保护的那个入口(MCP 的路径);remote 不认识协议,由装配处给。 */
     private val resourcePath: String,
     private val load: () -> String? = { null },
     private val save: (String) -> Unit = {},
@@ -58,10 +58,10 @@ class RemoteOAuth(
     private val lastSavedUse = HashMap<String, Long>()
 
     private val mutableCode = MutableStateFlow(newDigits())
-    /** The 6-digit authorization code displayed on the phone. */
+    /** 手机上显示的 6 位授权码。 */
     val code: StateFlow<String> = mutableCode.asStateFlow()
     private val mutableClients = MutableStateFlow<List<OAuthClientInfo>>(emptyList())
-    /** Authorized client, new one first. */
+    /** 已授权的客户端,新的在前。 */
     val clients: StateFlow<List<OAuthClientInfo>> = mutableClients.asStateFlow()
 
     init {
@@ -69,7 +69,7 @@ class RemoteOAuth(
         publish()
     }
 
-    /** Change the authorization code (the settings page "Change One" will also be automatically replaced after each successful authorization). */
+    /** 换一个授权码(设置页「换一个」,也在每次授权成功后自动换)。 */
     fun newCode() { mutableCode.value = newDigits() }
 
     @Synchronized fun remove(id: String) { if (clientMap.remove(id) != null) persist() }
@@ -80,28 +80,28 @@ class RemoteOAuth(
         persist()
     }
 
-    /** 401 tells the client where to find the authorization service (MCP authorization specification resource_metadata). If not paired, give it to the regular Bearer. */
+    /** 401 时告诉客户端去哪找授权服务(MCP 授权规范的 resource_metadata)。没配对时给普通的 Bearer。 */
     fun challenge(): String = issuer()?.let { "Bearer resource_metadata=\"$it$RESOURCE_METADATA\"" } ?: "Bearer"
 
-    /** Once the access token is valid, record the time it has been used. */
+    /** 访问令牌有效就记一下用过的时间。 */
     fun accepts(token: String): Boolean = clientFor(token) != null
 
-    /** When the access token is valid, it is an authorized client (and note the time used); Invalid to null. */
+    /** 访问令牌有效时是哪个授权过的客户端(并记一下用过的时间);无效为 null。 */
     @Synchronized fun clientFor(token: String): ClientRef? {
         if (issuer() == null) return null
         val now = clock()
         val h = hash(token)
         val c = clientMap.values.firstOrNull { it.accessHash != null && RemoteAccess.same(it.accessHash, h) && it.accessExpires > now } ?: return null
         clientMap[c.id] = c.copy(lastUsedAt = now)
-        // Write to the disk every ten minutes after use, so you don't have to write every request
+        // 用过的时间十分钟写一次盘,不让每个请求都写
         if (now - (lastSavedUse[c.id] ?: 0) > 10 * 60_000L) { lastSavedUse[c.id] = now; persist() } else publish()
         return ClientRef(c.id, c.name)
     }
 
-    /** An authorized client: [id] recognizes who it is (picks up its most recent conversation), [name] is the name it registers with the Times (e.g., Claude). */
+    /** 一个授权过的客户端:[id] 认它是谁(接它最近的对话),[name] 是它登记时报的名字(如 Claude)。 */
     data class ClientRef(val id: String, val name: String)
 
-    /** The authorization path is processed and a response is returned; If not authorized, the path returns null and is handed over to subsequent authentication. */
+    /** 授权路径就处理并返回响应;不是授权路径返回 null,交给后面的鉴权。 */
     fun handle(req: HttpRequest): HttpResponse? {
         if (!owns(req.path)) return null
         val base = issuer() ?: return notFound()
@@ -137,7 +137,7 @@ class RemoteOAuth(
         put("authorization_response_iss_parameter_supported", true)
     }
 
-    // ---- Dynamic Registration ----
+    // ---- 动态登记 ----
 
     private fun register(req: HttpRequest): HttpResponse {
         val o = runCatching { json.parseToJsonElement(req.body.toString(Charsets.UTF_8)) as JsonObject }.getOrNull()
@@ -148,7 +148,7 @@ class RemoteOAuth(
         val name = (o["client_name"] as? JsonPrimitive)?.content?.trim()?.take(80)?.takeIf { it.isNotEmpty() } ?: URI(redirects.first()).host
         val client = Client(token(16), name, redirects, clock())
         synchronized(this) {
-            // For registrations that have not been authorized, the maximum retention is [MAX_PENDING] days, 7 days; Anyone can register it; it cannot be allowed to expand storage
+            // 没授权过的登记最多留 [MAX_PENDING] 个、7 天;谁都能登记,不能让它把存储撑大
             val now = clock()
             clientMap.entries.removeAll { it.value.approvedAt == null && now - it.value.createdAt > 7 * DAY }
             val unapproved = clientMap.values.filter { it.approvedAt == null }.sortedBy { it.createdAt }
@@ -167,9 +167,9 @@ class RemoteOAuth(
         })
     }
 
-    // ---- Authorization Page ----
+    // ---- 授权页 ----
 
-    /** The items checked in the authorization request. If verification fails, you can't jump back to the other party (the redirect address itself might be fake), and it will directly generate an error page. */
+    /** 授权请求里核对过的那几项。核对不过时不能跳回对方(跳转地址本身可能是假的),直接出错误页。 */
     private class AuthRequest(val client: Client, val redirect: String, val state: String?, val challenge: String)
 
     private fun parseAuth(p: Map<String, String>): Pair<AuthRequest?, String?> {
@@ -244,7 +244,7 @@ class RemoteOAuth(
         return HttpResponse(302, ByteArray(0), mapOf("Location" to "${auth.redirect}$sep$params"))
     }
 
-    // ---- Token ----
+    // ---- 令牌 ----
 
     private fun token(p: Map<String, String>): HttpResponse {
         val now = clock()
@@ -273,7 +273,7 @@ class RemoteOAuth(
         }
     }
 
-    /** Each time a new token is issued, it is replaced along with the refresh token; the old token is immediately voided. */
+    /** 每次发新令牌都连刷新令牌一起换,旧的立即作废。 */
     private fun grant(client: Client, now: Long): HttpResponse {
         val access = token(32)
         val refresh = token(32)
@@ -288,7 +288,7 @@ class RemoteOAuth(
         })
     }
 
-    // ---- Storage and Gadgets ----
+    // ---- 存储与小工具 ----
 
     private fun persist() {
         publish()
@@ -314,7 +314,7 @@ class RemoteOAuth(
         private val titleWith: (String?) -> String, private val returns: (String) -> String, private val problems: (String?) -> String,
     ) {
         fun title(name: String?) = titleWith(name)
-        /** [host] has been escaped, and the resulting marker <b> is the page's own tag. */
+        /** [host] 已转义,结果里的 <b> 是页面自己的标记。 */
         fun returnsTo(host: String) = returns("<b>$host</b>")
         fun problem(code: String?) = problems(code)
         fun page(title: String, body: String) = "<!DOCTYPE html><html lang=\"$lang\"><head><meta charset=\"utf-8\">" +
@@ -325,17 +325,17 @@ class RemoteOAuth(
     private fun texts(req: HttpRequest): Texts {
         val zh = req.header("accept-language").orEmpty().split(',').firstOrNull()?.trim()?.lowercase()?.startsWith("zh") == true
         return if (zh) Texts(
-            abilities = listOf("Let ULTRON-PRO handle things on your phone, answer its questions, and get your results back", "See the tasks it assigned to ULTRON-PRO; You can't see your conversations on your phone",
-                "Payments and steps requiring your confirmation can still only be processed on your phone"),
-            codeLabel = "Authorization code", codeHelp = "In the settings › on the ULTRON-PRO phone, let AI connect to a new AI with ULTRON-PRO.",
-            wrongCode = "The authorization code is incorrect. Look at the number currently displayed on your phone.", locked = "Too many mistakes, wait a minute and try again.",
-            allow = "Allowed", deny = "Refuse", lang = "zh",
-            titleWith = { n -> if (n == null) "Authorization is impossible" else "Allow \"$n\" to use ULTRON-PRO on your phone?" },
-            returns = { h -> "After authorization, it will return to $h. If you don't know this website, just click 'Reject'." },
+            abilities = listOf("把事情交给 ULTRON-PRO 在手机上办，回答它的追问，拿回结果", "查看它自己交给 ULTRON-PRO 的任务；看不到你在手机上的对话",
+                "付款和需要你确认的步骤仍只能在手机上处理"),
+            codeLabel = "授权码", codeHelp = "在手机 ULTRON-PRO 的 设置 › 让 AI 用 ULTRON-PRO › 接一个新的 AI 里。",
+            wrongCode = "授权码不对。看一下手机上现在显示的那组数字。", locked = "错的次数太多，等一分钟再试。",
+            allow = "允许", deny = "拒绝", lang = "zh",
+            titleWith = { n -> if (n == null) "没法授权" else "允许「$n」使用你手机上的 ULTRON-PRO？" },
+            returns = { h -> "授权后会回到 $h。不认识这个网站就点拒绝。" },
             problems = { c -> when (c) {
-                "unknown_client" -> "The registration of this AI has expired. Return to AI and reconnect."
-                "bad_redirect" -> "After authorization, the URL to be redirected to is different from the registered one, so it has been rejected."
-                else -> "Authorization request is incomplete. Return to AI and reconnect."
+                "unknown_client" -> "这个 AI 的登记已失效。回到 AI 里重新连接。"
+                "bad_redirect" -> "授权完要跳回的网址和登记的不一样，已拒绝。"
+                else -> "授权请求不完整。回到 AI 里重新连接。"
             } },
         ) else Texts(
             abilities = listOf("Hand tasks to ULTRON-PRO on your phone, answer its questions and get the results",
@@ -367,7 +367,7 @@ class RemoteOAuth(
         private const val MAX_PENDING = 20
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
-        /** Gateways and phones only forward and process these paths. */
+        /** 网关和手机都只转发、只处理这些路径。 */
         fun owns(path: String) = path.startsWith(RESOURCE_METADATA) || path == SERVER_METADATA || path.startsWith("/oauth/")
 
         private fun validRedirect(u: String): Boolean {

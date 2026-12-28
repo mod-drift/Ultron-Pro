@@ -15,13 +15,13 @@ class ProfileStoreTest {
         val db = Backend()
         var next = 0
         val store = ProfileStore(db, { 100L }, { (++next).toString() }, capacity = 2)
-        assertTrue(store.add("Users like quiet hotels.") is ProfileChange.Applied)
+        assertTrue(store.add("用户喜欢安静的酒店。") is ProfileChange.Applied)
         val frozen = store.snapshot()
-        assertTrue(store.replace("Quiet!", "Transport facilities") is ProfileChange.Applied)
-        assertEquals("Users like quiet hotels.", frozen.single().text)
-        assertEquals("Users like a convenient hotel.", store.snapshot().single().text)
+        assertTrue(store.replace("安静", "交通便利") is ProfileChange.Applied)
+        assertEquals("用户喜欢安静的酒店。", frozen.single().text)
+        assertEquals("用户喜欢交通便利的酒店。", store.snapshot().single().text)
         assertEquals(ProfileStatus.superseded, db.rows.first().status)
-        assertTrue(store.delete("Transport facilities") is ProfileChange.Applied)
+        assertTrue(store.delete("交通便利") is ProfileChange.Applied)
         assertTrue(store.snapshot().isEmpty())
     }
 
@@ -29,12 +29,12 @@ class ProfileStoreTest {
         val db = Backend()
         var next = 0
         val store = ProfileStore(db, { 1L }, { (++next).toString() }, capacity = 2)
-        store.add("Users like light meals.")
-        store.add("Users like light drinks.")
-        val full = store.add("Users don't eat spicy.") as ProfileChange.Rejected
+        store.add("用户喜欢清淡的饭菜。")
+        store.add("用户喜欢清淡的饮料。")
+        val full = store.add("用户不吃辣。") as ProfileChange.Rejected
         assertEquals("profile_full", full.code)
         assertEquals(2, full.existing.size)
-        assertEquals("match_not_unique", (store.replace("Light", "Salt") as ProfileChange.Rejected).code)
+        assertEquals("match_not_unique", (store.replace("清淡", "咸") as ProfileChange.Rejected).code)
         assertEquals(2, store.snapshot().size)
     }
 }

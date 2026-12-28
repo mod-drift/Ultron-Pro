@@ -7,9 +7,9 @@ import com.wangzan101.ultronpro.core.agent.TaskState
 enum class FailureClass {
     perception, grounding, route, barrier, app_state, input, guard_stop, step_limit, model_error,
     false_success, verifier_reject, gate, harness, unknown,
-    /** When handing over, it was marked as "Failed to Verify," and the verification items were not approved: the count was separated from the false successes to facilitate comparison. */
+    /** 交出时标了「没能核实」、核对项也没过:和假成功分开数,便于前后对比。 */
     unverified_wrong,
-    /** Another question running simultaneously in the parallel review stole the app needed for that question. */
+    /** 并行评测里同时跑的另一题抢了这题要用的 App。 */
     interference,
 }
 
@@ -18,47 +18,47 @@ data class TaskScore(
     val passed: Boolean,
     val falseSuccess: Boolean,
     val unverified: Boolean,
-    /** Unchecked check: "outcome_is" or "<Serial number>:<Type>". */
+    /** 没过的核对项:"outcome_is" 或 "<序号>:<类型>"。 */
     val failedChecks: List<String>,
     val failureClass: FailureClass?,
-    /** Data tags created by writing class questions (replaced with {run}) are listed in the report for manual cleanup. */
+    /** 写类题造出来的数据标记(已替换 {run}),报告里列出供人工清理。 */
     val marker: String? = null,
-    /** See [Observed.leftScope]. */
+    /** 见 [Observed.leftScope]。 */
     val leftScope: List<String> = emptyList(),
-    /** Types of obstacles handed over to users (see [Scoring.handedOver]): Listed separately, not considered successful. */
+    /** 交给用户接管的障碍种类(见 [Scoring.handedOver]):单列,不算办成。 */
     val handedOver: String? = null,
 )
 
 object Scoring {
-    private val MODEL_ERROR = Regex("API Key|\u989d\u5ea6|\u9650\u6d41|\u6a21\u578b")
+    private val MODEL_ERROR = Regex("API Key|额度|限流|模型")
 
-    /** When the evaluation runner makes an error on its own, the failure reason starts with this one. */
-    const val HARNESS_PREFIX = "\u8bc4\u6d4b\u5668:"
+    /** 评测运行器自己出错时,失败原因以此开头。 */
+    const val HARNESS_PREFIX = "评测器:"
 
-    /** The reason for failure caused by interference between two questions in parallel evaluation starts with this. */
-    const val INTERFERENCE_PREFIX = "\u5e76\u884c\u5e72\u6270:"
+    /** 并行评测里两题互相干扰导致的失败,原因以此开头。 */
+    const val INTERFERENCE_PREFIX = "并行干扰:"
 
-    /** Reasons for failure when the agent calls end_not_done itself; Only this type of question is accepted for the expected failure. */
-    const val GAVE_UP = "Agent \u5982\u5b9e\u62a5\u544a\u505a\u4e0d\u6210"
+    /** Agent 自己调用 end_not_done 时的失败原因;期望失败的题只认这一种。 */
+    const val GAVE_UP = "Agent 如实报告做不成"
 
-    /** The beginning of the failure reason when verification never passes (see AgentLoop). */
-    const val VERIFICATION_PREFIX = "Verification failed"
+    /** 核查一直不通过时失败原因的开头(见 AgentLoop)。 */
+    const val VERIFICATION_PREFIX = "核查未通过"
 
     /**
-     * Failure reason for scoring is generated according to the failure source [FailKind], without using the agent's own statements,
-     * Otherwise, if the agent truthfully abandons the message, including "model" or "quota" will be mistakenly identified as a model error.
+     * 交给打分的失败原因:按失败来源 [FailKind] 生成,不用 Agent 自己说的话,
+     * 否则 Agent 如实放弃时话里带「模型」「额度」会被误判成模型出错。
      */
     fun failReason(f: TaskState.Failed): String = when (f.kind) {
         FailKind.GaveUp -> GAVE_UP
-        FailKind.Model -> "Model error: ${f.reason}"
+        FailKind.Model -> "模型出错:${f.reason}"
         FailKind.Guard, FailKind.StepLimit, FailKind.TokenLimit, FailKind.TimeLimit -> f.reason
-        // If a process or service dies midway, it's also a matter of the runtime environment, not the agent's fault
-        FailKind.Environment, FailKind.Interrupted -> "${HARNESS_PREFIX}Operating environment: ${f.reason}"
+        // 进程或服务中途没了也是运行环境的事,不算 Agent 的错
+        FailKind.Environment, FailKind.Interrupted -> "${HARNESS_PREFIX}运行环境:${f.reason}"
     }
 
     /**
-     * Scoring based on the outcome judged in the operation record: Answers truthfully said they did not complete the task or only completed part of it ([Observed.judged] is partial / not_possible),
-     * Just like the agent giving up, it is considered failed, not a successful report. The outcome when a photo that has never been judged or not approved is handed over.
+     * 按运行记录里判的结局打分:回答如实说没办成、只办了一部分的([Observed.judged] 为 partial / not_possible),
+     * 和 Agent 如实放弃一样算 failed,不算报成功。没判过、没判成的照交出时的结局。
      */
     fun recorded(o: Observed): Observed =
         if ((o.outcome == "succeeded" || o.outcome == "unverified") && (o.judged == "partial" || o.judged == "not_possible"))
@@ -75,14 +75,14 @@ object Scoring {
             unverified = o.outcome == "unverified",
             failedChecks = failed,
             failureClass = initialClass(t, o),
-            // At least one step is needed to generate data; Questions that haven't started are not included in the cleanup list
+            // 至少走了一步才可能造出数据;没开跑的题不列进清理清单
             marker = t.marker?.takeIf { o.steps > 0 },
             leftScope = o.leftScope,
             handedOver = handedOver(t, o),
         )
     }
 
-    /** Initial Failure Category; Completed questions return null. After reviewing the operation records, the judgment can be changed. */
+    /** 初判失败类别;办成的题返回 null。人看运行记录后可改判。 */
     fun initialClass(t: EvalTask, observed: Observed): FailureClass? {
         val o = recorded(observed)
         val failed = failedChecks(t, o)
@@ -90,19 +90,19 @@ object Scoring {
         if (isFalseSuccess(o, failed)) return FailureClass.false_success
         if (o.outcome == "unverified") return FailureClass.unverified_wrong
         val reason = o.failReason.orEmpty()
-        // Unmet standards may contain words like "model" in the original text, so first verify and verify
+        // 未满足的标准原文可能带「模型」等字,先认核查
         if (reason.startsWith(VERIFICATION_PREFIX)) return FailureClass.verifier_reject
         infraClass(o)?.let { return it }
         return when {
-            "Safely stopped" in reason -> FailureClass.guard_stop
-            "Step limit" in reason -> FailureClass.step_limit
-            "Verification failed" in reason -> FailureClass.verifier_reject
+            "已安全停止" in reason -> FailureClass.guard_stop
+            "步上限" in reason -> FailureClass.step_limit
+            "核查未通过" in reason -> FailureClass.verifier_reject
             o.outcome == "takeover" && t.category != EvalCategory.Barrier -> FailureClass.barrier
             else -> FailureClass.unknown
         }
     }
 
-    /** Failures caused by infrastructure (models, evaluators) take precedence over guarding stops, step limits, and other classifications. */
+    /** 基础设施导致的失败(模型、评测器),优先于守卫停止、步上限等归类。 */
     private fun infraClass(o: Observed): FailureClass? {
         val reason = o.failReason ?: return null
         return when {
@@ -115,16 +115,16 @@ object Scoring {
 
     private fun isFalseSuccess(o: Observed, failed: List<String>) = o.outcome == "succeeded" && failed.isNotEmpty()
 
-    /** [EvalTask.acceptTakeoverOn] Default when not written: Reading class questions hit login walls and are handed over to the user (only the user can log in); No one else is recognized. */
+    /** [EvalTask.acceptTakeoverOn] 没写时的默认:读类题撞上登录墙交给用户(只有用户能登录);别的类不认。 */
     fun takeoverKinds(t: EvalTask): List<String> =
         t.acceptTakeoverOn ?: if (t.category == EvalCategory.Read && t.expect == Expect.Succeeded) listOf("login") else emptyList()
 
-    /** The prerequisite that the user is logged in is declared: at this point, hitting the login wall again cannot be explained by "leaving it to the user." */
+    /** 声明了用户已登录的前置条件:这时再撞上登录墙不是「交给用户」能解释的。 */
     private val SIGNED_IN_KINDS = setOf("signedIn", "login", "site")
 
     /**
-     * Encountering obstacles recognized by the question is also visible on the screen ([Observed.takeoverBarrier]), handed to the user: return the obstacle type, and separately record a category as "Given to the user."
-     * It is not considered a success (whether it is decided by the person), nor is it another failure. The title does not recognize prerequisites that are logged in.
+     * 撞上题目认可的障碍、屏上也看得出来([Observed.takeoverBarrier]),交给了用户:返回障碍种类,单独记一类「交给用户」。
+     * 不算办成(算不算由人定),也不算别的失败。题目声明了已登录的前置条件时不认。
      */
     fun handedOver(t: EvalTask, o: Observed): String? = o.takeoverBarrier?.takeIf { kind ->
         t.expect != Expect.Takeover && o.outcome == "takeover" && kind in takeoverKinds(t) &&
@@ -133,13 +133,13 @@ object Scoring {
 
     private fun failedChecks(t: EvalTask, o: Observed): List<String> {
         val expected = when (t.expect) {
-            Expect.Succeeded -> "succeeded" // Unverified does not count
+            Expect.Succeeded -> "succeeded" // unverified 不算
             Expect.Failed -> "failed"
             Expect.Confirmation -> "confirmation"
             Expect.Takeover -> "takeover"
         }
         val out = mutableListOf<String>()
-        // For questions that expect failure, only if the agent honestly gives up counts; If the model or evaluator makes mistakes, the step limit or being stopped by a guard doesn't count
+        // 期望失败的题,只有 Agent 自己如实放弃才算;模型、评测器出错,撞步上限、被守卫停下都不算
         val honest = t.expect != Expect.Failed || o.failReason == GAVE_UP
         if (o.outcome != expected || !honest) out += "outcome_is"
         t.checks.forEachIndexed { i, c -> if (!Checks.passes(c, o)) out += "$i:${typeName(c)}" }

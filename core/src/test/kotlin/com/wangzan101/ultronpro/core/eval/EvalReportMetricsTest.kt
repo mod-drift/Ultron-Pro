@@ -21,23 +21,23 @@ class EvalReportMetricsTest {
 
     @Test fun summaryHasARunMetricsSectionWithPerTaskRows() {
         val md = EvalReport.markdown("r1", "m", listOf(pair("t-a", a), pair("t-b", b), pair("t-none", null)), emptyList(), null)
-        assertTrue(md, "# Run the knot" in md)
-        assertTrue(md, "Based on running records (2)" in md)
-        assertTrue(md, "|Stangular (sec) |20 |" in md)
-        assertTrue(md, "| Median number of first feedback (s) | 3 |" in md)
-        assertTrue(md, "| Average and model back and forth | 6 |" in md)
-        // In 40 seconds, 20 seconds for model, 8 seconds for reading, 4 seconds for operation, and the remaining 8 seconds
-        assertTrue(md, "| Modelling % | 50.0% |" in md)
-        assertTrue(md, "|20.0% |" in md)
-        assertTrue(md, "|Rcm |10.0%|" in md)
-        assertTrue(md, "| Other (waiting, retrying) ratio | 20.0%" in md)
+        assertTrue(md, "## 运行小结" in md)
+        assertTrue(md, "按运行记录算(2 题)" in md)
+        assertTrue(md, "| 用时中位数(秒) | 20 |" in md)
+        assertTrue(md, "| 第一次反馈中位数(秒) | 3 |" in md)
+        assertTrue(md, "| 平均和模型来回 | 6 |" in md)
+        // 40 秒里模型 20 秒、读 8 秒、操作 4 秒,其余 8 秒
+        assertTrue(md, "| 模型思考占比 | 50.0% |" in md)
+        assertTrue(md, "| 读屏占比 | 20.0% |" in md)
+        assertTrue(md, "| 操作占比 | 10.0% |" in md)
+        assertTrue(md, "| 其他(等待、重试)占比 | 20.0% |" in md)
         assertTrue(md, "| t-a | 10 | 2 | 4 | — | 5 | 2 | 1 | 2 | 3 / 2 | 1000 |" in md)
-        assertFalse(md, "| t-none |" in md.substringAfter("# Run the knot").substringBefore("# By category"))
+        assertFalse(md, "| t-none |" in md.substringAfter("## 运行小结").substringBefore("## 按类计数"))
     }
 
     @Test fun noRecordsNoSection() {
         val md = EvalReport.markdown("r1", "m", listOf(pair("t", null)), emptyList(), null)
-        assertFalse(md, "# Run the knot" in md)
+        assertFalse(md, "## 运行小结" in md)
     }
 
     @Test fun metricsJsonListsEachTaskWithItsMetrics() {

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HantTest {
-    //Two strings are matched word by word: if the lengths are not equal, they will be quietly truncated and the entire table will be misaligned; one traditional Chinese character can only match one simplified Chinese character
+    // 两串逐字配对:长度不等会悄悄截断、整张表错位;一个繁体字只能对一个简体字
     @Test fun tableLinesUp() {
         assertEquals(Hant.TRADITIONAL.length, Hant.SIMPLIFIED.length)
         assertEquals(Hant.TRADITIONAL.length, Hant.TRADITIONAL.toSet().size)
@@ -12,10 +12,10 @@ class HantTest {
     }
 
     @Test fun foldsWordsToSimplified() {
-        assertEquals("Write-off accounts", Hant.fold("Refund account"))
-        assertEquals("Reply", Hant.fold("Reply"))
-        assertEquals("Release", Hant.fold("Organisation"))
-        assertEquals("Contact each other", Hant.fold("Contact each other"))
-        assertEquals("# Already #", Hant.fold("# Already #"))
+        assertEquals("注销账户", Hant.fold("註銷帳户"))
+        assertEquals("回复", Hant.fold("回覆"))
+        assertEquals("发布", Hant.fold("發佈"))
+        assertEquals("联系对方", Hant.fold("聯繫對方"))
+        assertEquals("已经简体", Hant.fold("已经简体"))
     }
 }

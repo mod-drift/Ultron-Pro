@@ -7,85 +7,85 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Quote the previous message: write it into the words to give the appearance of the model, truncate, and tear it back, leaving the old words as they are; the saved rounds are referenced. */
+/** 引用前面的消息:写进话里给模型的样子、截断、拆回来,旧的话照原样;存下的轮次带着引用。 */
 class QuoteMessageTest {
-    private val ultronpro = QuoteMessage.Quote(QuoteMessage.From.UltronPro, "Tomorrow morning, the rain will turn in the afternoon")
+    private val mika = QuoteMessage.Quote(QuoteMessage.From.UltronPro, "明天上午有小雨\n下午转晴")
 
     @Test fun theModelSeesWhoIsQuotedAndWhat() {
         assertEquals(
-            "> [Quoting your earlier reply]\n> There will be light rain tomorrow morning\n> It will clear up in the afternoon\n\nDo you need to bring an umbrella?",
-            QuoteMessage.compose(ultronpro, "You want an umbrella?"),
+            "> [Quoting your earlier reply]\n> 明天上午有小雨\n> 下午转晴\n\n那要带伞吗",
+            QuoteMessage.compose(mika, "那要带伞吗"),
         )
         assertEquals(
-            "> [Quoting my earlier message]\n> Help me find out what's going on.\n\nI'll change it for the day after tomorrow.",
-            QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.You, "Help me find out what's going on"), "I'll change it for the day after tomorrow"),
+            "> [Quoting my earlier message]\n> 帮我查明天的天气\n\n换成后天",
+            QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.You, "帮我查明天的天气"), "换成后天"),
         )
-        // The empty lines in the quote are written as a single "" and the whole piece is still connected
+        // 引的内容里的空行写成单独一个「>」,整块仍连在一起
         assertEquals(
-            "> [Quoting your earlier reply]\n> First paragraph\n>\n> Second paragraph\n\nContinue",
-            QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, "First \n\n2"), "Go on"),
+            "> [Quoting your earlier reply]\n> 第一段\n>\n> 第二段\n\n继续",
+            QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, "第一段\n\n第二段"), "继续"),
         )
     }
 
     @Test fun noQuoteLeavesTheWordsAlone() {
-        assertEquals("Check the weather", QuoteMessage.compose(null, "Check the weather"))
-        assertEquals("Check the weather", QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, "  "), "Check the weather"))
+        assertEquals("查天气", QuoteMessage.compose(null, "查天气"))
+        assertEquals("查天气", QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, "  "), "查天气"))
     }
 
     @Test fun longQuotesAreClipped() {
-        val long = "Word".repeat(QuoteMessage.MAX_CHARS + 50)
+        val long = "字".repeat(QuoteMessage.MAX_CHARS + 50)
         val clipped = QuoteMessage.clip(long)
         assertEquals(QuoteMessage.MAX_CHARS + 1, clipped.length)
         assertTrue(clipped.endsWith("…"))
-        assertEquals("Short", QuoteMessage.clip("  Short \n"))
-        val sent = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, long), "It's too long")
+        assertEquals("短的", QuoteMessage.clip("  短的 \n"))
+        val sent = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, long), "这段太长了")
         assertEquals(clipped, QuoteMessage.parse(sent).quote?.text)
     }
 
-    /** The reference is truncated by unit to MAX_CHARS: When the cut point falls in the middle of the emoji, go back one space and do not end with half a proxy; if the entire emoji is within the upper limit, it will remain the same. */
+    /** 引用按单元截到 MAX_CHARS:切点落在 emoji 中间时退一格,不以半个代理结尾;emoji 整个在上限之内的照旧。 */
     @Test fun aQuoteIsNotCutInsideAnEmoji() {
-        val long = "Word".repeat(QuoteMessage.MAX_CHARS - 1) + "There's more behind the twilight"
-        assertEquals("Word".repeat(QuoteMessage.MAX_CHARS - 1) + "…", QuoteMessage.clip(long))
-        val fits = "Word".repeat(QuoteMessage.MAX_CHARS - 2) + "🎉"
+        val long = "字".repeat(QuoteMessage.MAX_CHARS - 1) + "🎉后面还有"
+        assertEquals("字".repeat(QuoteMessage.MAX_CHARS - 1) + "…", QuoteMessage.clip(long))
+        val fits = "字".repeat(QuoteMessage.MAX_CHARS - 2) + "🎉"
         assertEquals(fits, QuoteMessage.clip(fits))
     }
 
     @Test fun parsesBackWhatWasComposed() {
-        val p = QuoteMessage.parse(QuoteMessage.compose(ultronpro, "You want an umbrella?"))
-        assertEquals(ultronpro, p.quote)
-        assertEquals("You want an umbrella?", p.words)
+        val p = QuoteMessage.parse(QuoteMessage.compose(mika, "那要带伞吗"))
+        assertEquals(mika, p.quote)
+        assertEquals("那要带伞吗", p.words)
         val blank = QuoteMessage.parse(QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.You, "a\n\nb"), "c"))
         assertEquals("a\n\nb", blank.quote?.text)
         assertEquals("c", blank.words)
     }
 
-    // The line was not quoted in the old conversation: it was as it was; the Mandarin, starting with "" was not used as a reference
+    // 旧对话里的话没有引用那一行:原样显示;以「>」开头的普通话也不当成引用
     @Test fun oldMessagesHaveNoQuote() {
-        assertNull(QuoteMessage.parse("Check the weather").quote)
-        assertEquals("Check the weather", QuoteMessage.parse("Check the weather").words)
-        assertNull(QuoteMessage.parse("This is behind my own \n").quote)
-        assertEquals("This is behind my own \n", QuoteMessage.words("This is behind my own \n"))
+        assertNull(QuoteMessage.parse("查天气").quote)
+        assertEquals("查天气", QuoteMessage.parse("查天气").words)
+        assertNull(QuoteMessage.parse("> 这句是我自己写的\n后面").quote)
+        assertEquals("> 这句是我自己写的\n后面", QuoteMessage.words("> 这句是我自己写的\n后面"))
     }
 
-    // The original of the wheel that was saved with the reference; what was quoted in the model above?
+    // 存下的轮次原样带着引用;给模型的上文里也看得出引的是什么
     @Test fun storedTurnsKeepTheQuote() {
-        val goal = QuoteMessage.compose(ultronpro, "You want an umbrella?")
-        val context = (Conversation.context(listOf(Turn(goal, "- Yes, sir", "succeeded")))!!.parts.single() as Part.Text).text
+        val goal = QuoteMessage.compose(mika, "那要带伞吗")
+        val context = (Conversation.context(listOf(Turn(goal, "要带", "succeeded")))!!.parts.single() as Part.Text).text
         assertTrue(context.contains("[Quoting your earlier reply]"))
-        assertTrue(context.contains("There's a rain in the morning"))
+        assertTrue(context.contains("明天上午有小雨"))
     }
 
-    // ----Multi-paragraph quotation and annotation ----
+    // ---- 多段引用并批注 ----
 
-    // When single, unnoted, follow old format, and match old compose by bytes
+    // 单条、没有批注时,走旧格式,和旧 compose 逐字节一致
     @Test fun singleUnannotatedQuoteKeepsTheOldFormat() {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.UltronPro,
-            listOf(QuoteMessage.AnnotatedQuote("Tomorrow morning, the rain will turn in the afternoon")),
+            listOf(QuoteMessage.AnnotatedQuote("明天上午有小雨\n下午转晴")),
         )
         assertEquals(
-            "> [Quoting your earlier reply]\n> There will be light rain tomorrow morning\n> It will clear up in the afternoon\n\nDo you need to bring an umbrella?",
-            QuoteMessage.compose(q, "You want an umbrella?"),
+            "> [Quoting your earlier reply]\n> 明天上午有小雨\n> 下午转晴\n\n那要带伞吗",
+            QuoteMessage.compose(q, "那要带伞吗"),
         )
     }
 
@@ -93,55 +93,55 @@ class QuoteMessageTest {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.UltronPro,
             listOf(
-                QuoteMessage.AnnotatedQuote("There's a rain in the morning", "What day does tomorrow mean?"),
-                QuoteMessage.AnnotatedQuote("I suggest you bring an umbrella"),
+                QuoteMessage.AnnotatedQuote("明天上午有小雨", "这里的明天指哪天？"),
+                QuoteMessage.AnnotatedQuote("建议带伞，午后转晴"),
             ),
         )
-        val sent = QuoteMessage.compose(q, "You want an umbrella?")
+        val sent = QuoteMessage.compose(q, "那要带伞吗")
         assertEquals(
-            "> [Quoting your earlier reply]\n> 1. It will rain slightly tomorrow morning\n> Note: What day does tomorrow refer to here? \n> 2. It is recommended to bring an umbrella. It will clear up in the afternoon\n\nDo you need to bring an umbrella?",
+            "> [Quoting your earlier reply]\n> 1. 明天上午有小雨\n>    批注：这里的明天指哪天？\n> 2. 建议带伞，午后转晴\n\n那要带伞吗",
             sent,
         )
         val p = QuoteMessage.parseQuotes(sent)
         assertEquals(q, p.quotes)
-        assertEquals("You want an umbrella?", p.words)
+        assertEquals("那要带伞吗", p.words)
     }
 
-    // Do not output "Note: " without annotation
+    // 没有批注就不输出「批注：」行
     @Test fun emptyNotesProduceNoNoteLine() {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.UltronPro,
             listOf(
-                QuoteMessage.AnnotatedQuote("First paragraph"),
-                QuoteMessage.AnnotatedQuote("Second paragraph"),
+                QuoteMessage.AnnotatedQuote("第一段"),
+                QuoteMessage.AnnotatedQuote("第二段"),
             ),
         )
         val sent = QuoteMessage.compose(q, "")
         assertEquals(
-            "> [Quoting your earlier reply]\n> 1. First paragraph\n> 2. Second paragraph",
+            "> [Quoting your earlier reply]\n> 1. 第一段\n> 2. 第二段",
             sent,
         )
-        assertFalse(sent.contains("Notes"))
+        assertFalse(sent.contains("批注"))
         assertEquals(q, QuoteMessage.parseQuotes(sent).quotes)
     }
 
-    // Multiline quotes, quotes, start with "1." without serialing with entry numbers
+    // 多行引文、引文首行以「1. 」开头都不会和条目序号串行
     @Test fun multiLinePassageAndLeadingNumberSurvive() {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.UltronPro,
-            listOf(QuoteMessage.AnnotatedQuote("1. First \n2", "Open the lecture")),
+            listOf(QuoteMessage.AnnotatedQuote("1. 首先\n2. 其次", "展开讲讲")),
         )
-        val sent = QuoteMessage.compose(q, "Go on")
+        val sent = QuoteMessage.compose(q, "继续")
         assertEquals(
-            "> [Quoting your earlier reply]\n> 1. 1. Firstly\n> 2. Secondly\n> Comment: Expand the talk\n\nContinue",
+            "> [Quoting your earlier reply]\n> 1. 1. 首先\n>    2. 其次\n>    批注：展开讲讲\n\n继续",
             sent,
         )
         assertEquals(q, QuoteMessage.parseQuotes(sent).quotes)
     }
 
-    // Cumulative cut-off of the total quotations: Article I is fully used and Article II is closed by the remaining amount
+    // 引文总量累计截断:第一条用满,第二条按剩余额度截
     @Test fun cumulativeQuoteTextIsClipped() {
-        val long = "Word".repeat(600)
+        val long = "字".repeat(600)
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.UltronPro,
             listOf(
@@ -149,43 +149,43 @@ class QuoteMessageTest {
                 QuoteMessage.AnnotatedQuote(long),
             ),
         )
-        val p = QuoteMessage.parseQuotes(QuoteMessage.compose(q, "Word"))
+        val p = QuoteMessage.parseQuotes(QuoteMessage.compose(q, "话"))
         val items = p.quotes!!.items
         assertEquals(2, items.size)
         assertEquals(600, items[0].text.length)
         assertEquals(QuoteMessage.MAX_CHARS - 600 + 1, items[1].text.length)
     }
 
-    // The old single-line format can also be read back by parseQuotes: equal value to a non-notation reference
+    // 旧单条格式也能被 parseQuotes 读回来:等价于一条无批注引用
     @Test fun parsesOldSingleFormatAsOneUnannotatedQuote() {
-        val p = QuoteMessage.parseQuotes("> [Quoting your earlier reply]\n> There's a rain in the morning.\n\nYou want an umbrella?")
+        val p = QuoteMessage.parseQuotes("> [Quoting your earlier reply]\n> 明天上午有小雨\n\n那要带伞吗")
         assertEquals(
             QuoteMessage.Quotes(
                 QuoteMessage.From.UltronPro,
-                listOf(QuoteMessage.AnnotatedQuote("There's a rain in the morning", "")),
+                listOf(QuoteMessage.AnnotatedQuote("明天上午有小雨", "")),
             ),
             p.quotes,
         )
-        assertEquals("You want an umbrella?", p.words)
+        assertEquals("那要带伞吗", p.words)
     }
 
-    // A roundup: Old single-line references can only be read in multiple paragraphs - serial numbers are kept in the number of the entry, list text, if the content itself is a numbered list, and in the same bytes as the new multi-number format.
-    // Stuck this and reminds that the old number list quote will lose its original serial number tag.
+    // 取舍:旧单条引用若内容本身就是编号列表,和新的多段编号格式逐字节相同,只能按多段读——序号当条目序号、列表文字保留。
+    // 钉住这个行为,提醒「旧编号列表引文」会失去原来的序号标记。
     @Test fun oldNumberedListQuoteIsReadAsMultipleItems() {
-        val p = QuoteMessage.parseQuotes("> [Quoting your earlier reply]\n> 1. First of all,\n> 2. Second\n\nWord")
+        val p = QuoteMessage.parseQuotes("> [Quoting your earlier reply]\n> 1. 首先\n> 2. 其次\n\n话")
         assertEquals(
             QuoteMessage.Quotes(
                 QuoteMessage.From.UltronPro,
-                listOf(QuoteMessage.AnnotatedQuote("First of all,"), QuoteMessage.AnnotatedQuote("Second")),
+                listOf(QuoteMessage.AnnotatedQuote("首先"), QuoteMessage.AnnotatedQuote("其次")),
             ),
             p.quotes,
         )
-        assertEquals("Word", p.words)
+        assertEquals("话", p.words)
     }
 
     @Test fun parseQuotesWithoutQuoteReturnsNull() {
-        val p = QuoteMessage.parseQuotes("Check the weather")
+        val p = QuoteMessage.parseQuotes("查天气")
         assertNull(p.quotes)
-        assertEquals("Check the weather", p.words)
+        assertEquals("查天气", p.words)
     }
 }

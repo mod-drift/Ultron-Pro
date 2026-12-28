@@ -1,33 +1,33 @@
 ---
 name: kuaishou
-display: Quick
+display: 快手
 packages: ["com.smile.gifmaker"]
-aliases: ["Quick", "Kuaishou", "kuaishou", "kwai"]
+aliases: ["快手", "Kuaishou", "kuaishou", "kwai"]
 sites: []
-open: Quick
+open: 快手
 pace: careful
-description: Short videos, live streaming, private messages, and Kuaishou shops
+description: 短视频、直播、私信和快手小店
 ---
-## What is it?
-Kuaishou is a short video and live streaming app, with the name `com.smile.gifmaker`. There are also online stores (Kuaishou Shop) and private messages.
+## 是什么
+快手是短视频与直播 App,包名 `com.smile.gifmaker`。也有商城(快手小店)和私信。
 
-## Interface
-Bottom tabs: Home, Featured, Center "Shooting," Messages, Me.
-- **Home**: The top left side is the "Sidebar" button, the middle row of channels: Mall, Following, Discover, Local Area, Trending (with a button to edit channels on the right), and the far right is "Search." Discovery and other channels consist of two columns of work cards.
-- **Featured**: Full-screen vertical video, swipe up and down to switch. On the right are the author's avatar ("Follow"), likes, comments, favorites, shares, and music dial; below are the author's name and caption.
-- **Messages**: The top row shows frequently contacted people, below are new followers, interactive messages, and private message chat lists, and below that are "People You May Be Interested In."
-- **Me**: Profile, Fans/Followers/Likes; Kuaishou Shop, Frequent Viewers, Shopping Group, Offline Mode, and other entry points; Tags like work, private, recommend, favorite, like. In the top right corner, there is a search and "sidebar entry."
+## 界面
+底部标签:首页、精选、中间的「拍摄」、消息、我。
+- **首页**:顶部左边是「侧边栏」按钮,中间一排频道:商城、关注、发现、同城、热门(右边有编辑频道的按钮),最右是「查找」(搜索)。发现等频道是两列的作品卡片。
+- **精选**:全屏竖屏视频,上下滑切换。右侧是作者头像(「关注」)、点赞、评论、收藏、分享、音乐转盘,下方是作者名和文案。
+- **消息**:上面一排常联系的人,下面是新增粉丝、互动消息、私信会话列表,再往下是「你可能感兴趣的人」。
+- **我**:个人资料、粉丝/关注/获赞;快手小店、常看的人、购物团、离线模式等入口;作品、私密、推荐、收藏、赞几个标签。右上角有搜索和「侧边栏入口」。
 
-## Features
-- **Search**: Click "Search" at the top right corner of the homepage to enter. At the top, there are the Back and Input boxes, and "Search"; Below are historical searches (with deletes), "Search Discovers," and "People You Want to Watch" (you can "swap"), and below that are trending topics, trending people, live streaming rankings, shopping rankings, and other rankings.
-- **Homepage sidebar**: Scan Scan, Kuaishou Shop, Task Center; System messages; Common functions (history, offline mode, settings, My Wallet, draft box); Tools and services (official customer service, minor mode, content preferences, see you later, etc.).
-- **Sidebar of the "Me" page**: My Wallet, My Group Chat, Shopping Cart, QR Code, Scan, Share Homepage, Offline Mode, View Later, at the bottom are "Manage Homepage" and "Settings."
-- **Settings**: Account (bound phone number, account and security, privacy settings), general (general settings, adding widgets, notification settings, playback settings, blocking settings, enabling live streaming, storage space, dark mode), etc.
+## 功能
+- **搜索**:点首页右上角「查找」进入。顶部有返回、输入框、「搜索」;下面是历史搜索(带删除)、「搜索发现」「想看的人」(可「换一换」),再往下是热点、热搜人物、直播榜、购物榜等榜单。
+- **首页侧边栏**:扫一扫、快手小店、任务中心;系统消息;常用功能(历史记录、离线模式、设置、我的钱包、草稿箱);工具服务(官方客服、未成年人模式、内容偏好、稍后再看等)。
+- **「我」页的侧边栏**:我的钱包、我的群聊、购物车、二维码、扫一扫、分享主页、离线模式、稍后再看,底部有「管理主页」「设置」。
+- **设置**:账号(绑定手机号、账号与安全、隐私设置),通用(通用设置、添加小组件、通知设置、播放设置、屏蔽设置、开通直播、存储空间、深色模式)等。
 
-## Known Phenomena
-- After opening, it may directly show full-screen video (Featured). At this point, the label selected at the bottom may still be "Home," so you need to check the screen to confirm.
-- There is often a red envelope pendant (with numbers and a close button) at the top left of the page, which is placed over the content.
-- The first time you enter "Messages," a prompt introducing the group chat feature may pop up; click "Got it" to turn it off.
-- System messages are not in the "Messages" tab, but in the homepage sidebar.
-- The buttonable element names in the homepage sidebar are "item_ numbers," and the text is the individual element next to it.
-- The element name in the search input box is the pre-displayed recommendation word inside the box.
+## 已知现象
+- 打开后可能直接是全屏视频(精选),这时读出来底部选中的标签仍可能是「首页」,要看画面确认。
+- 页面左上方常有一个红包挂件(带数字和关闭按钮),盖在内容上。
+- 第一次进「消息」可能弹出介绍群聊功能的提示,点「知道了」关掉。
+- 系统消息不在「消息」标签里,在首页侧边栏里。
+- 首页侧边栏里各项可点的元素名是「item_数字」,文字是旁边单独的元素。
+- 搜索输入框的元素名是框里预先显示的推荐词。

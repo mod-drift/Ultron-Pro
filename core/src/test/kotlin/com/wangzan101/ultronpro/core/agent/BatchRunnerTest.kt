@@ -33,12 +33,12 @@ import org.junit.Test
 import com.wangzan101.ultronpro.core.testing.BATCHABLE
 import com.wangzan101.ultronpro.core.assembly.toolDispatcher
 
-/** Element: name → normalized bounds; each time the screen is read, change to the next screen (stop at it after reading the last screen); the action results are taken in order. */
+/** 元素:名字 → 归一化 bounds;每次读屏换下一屏(读完最后一屏就停在它);动作结果按顺序取。 */
 private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : ScreenPort by FakeScreen() {
     val calls = mutableListOf<String>()
     var reads = 0
     val results = ArrayDeque<ActionResult>()
-    /** If set, this screen will always be displayed (the screen changes during simulation and waiting for levels). */
+    /** 设了就一直显示这一屏(模拟等关卡期间屏幕换了)。 */
     var replaced: List<Pair<String, List<Int>>>? = null
     var revision: Long? = null
     var stable = true
@@ -46,14 +46,14 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
     var settles = 0
     override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return stable }
     private fun build(i: Int) = ScreenSnapshot("p${i + 1}", "com.x", (replaced ?: screens[minOf(i, screens.size - 1)]).mapIndexed { n, (name, b) ->
-        UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("Input"), false)
+        UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("输入"), false)
     }, 1080, 2400)
     override suspend fun snapshot(): ScreenSnapshot = build(reads++)
     override suspend fun peek(): ScreenSnapshot = build(maxOf(0, reads - 1))
     private fun next(): ActionResult = results.removeFirstOrNull() ?: ActionResult.Ok(changed = true)
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return next() }
     override suspend fun tapXY(x: Int, y: Int): ActionResult { calls += "tapXY $x $y"; return next() }
-    // Port written back, same (real port read back)
+    // 端口写完读回过、一致(真实端口都会读回)
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult {
         calls += "type $text"; return results.removeFirstOrNull() ?: ActionResult.Ok(verification = Verification.MATCH)
     }
@@ -62,7 +62,7 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
 }
 
 class BatchRunnerTest {
-    private val home = listOf("Search Box" to listOf(0, 0, 999, 80), "Back" to listOf(0, 900, 100, 999), "Submission of orders" to listOf(800, 900, 999, 999))
+    private val home = listOf("搜索框" to listOf(0, 0, 999, 80), "返回" to listOf(0, 900, 100, 999), "提交订单" to listOf(800, 900, 999, 999))
     private val events = mutableListOf<RunEvent>()
     private val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
     private var gates = 0
@@ -77,9 +77,9 @@ class BatchRunnerTest {
     @Test fun allStepsPassReturnsOk() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s).also { it.execute(com.wangzan101.ultronpro.core.model.Part.ToolCall("o", "phone_observe", "{}")) }
-        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """"text": "Coffee""""), st("phone_back")), "c1", 3).content
+        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """{"text":"咖啡"}"""), st("phone_back")), "c1", 3).content
         assertEquals("true", r.s("ok")); assertEquals(3, r["completed"]!!.jsonPrimitive.int); assertEquals(3, r["total"]!!.jsonPrimitive.int)
-        assertEquals(listOf("tapRef @e1 p1", "type Coffee", "back"), s.calls)
+        assertEquals(listOf("tapRef @e1 p1", "type 咖啡", "back"), s.calls)
         assertEquals(3, gates)
         val results = events.filterIsInstance<RunEvent.ToolResult>()
         assertEquals(listOf("batch", "batch", "batch"), results.map { it.source })
@@ -87,7 +87,7 @@ class BatchRunnerTest {
         assertEquals(RunEvent.Batch(events.filterIsInstance<RunEvent.Batch>().single().atMs, 3, 3, false, null), events.filterIsInstance<RunEvent.Batch>().single())
     }
 
-    // The user plugged in when the first step was done: each step after the step, gave a "jumping for new news" result, and the whole batch returned to loop and sent the plug-in
+    // 第一步做完时用户插了话:后面的子步不做,各给一条「为新消息跳过」的结果,整批交回循环去送插话
     @Test fun newUserMessageStopsBatchAtTheNextBoundary() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s)
@@ -108,11 +108,11 @@ class BatchRunnerTest {
         assertTrue(events.filterIsInstance<RunEvent.Batch>().single().stopped)
     }
 
-    // The waiting in the substep was cut off by the plug: it was not done, it jumped with the back, not full and not followed
+    // 子步里的等待被插话截断:这一步算没做,和后面的一起跳过,不等满也不接着做
     @Test fun steerCuttingAWaitStepSkipsItAndTheRest() = runTest {
         val s = BatchScreen(home)
         val inbox = com.wangzan101.ultronpro.core.run.RunInbox()
-        launch { delay(1_000); inbox.send(com.wangzan101.ultronpro.core.run.RunInput.Steer("m1", "Stop")) }
+        launch { delay(1_000); inbox.send(com.wangzan101.ultronpro.core.run.RunInput.Steer("m1", "停一下")) }
         val r = withContext(inbox.signal) {
             runner(toolDispatcher(s)).run(steps(st("phone_back"), st("wait", """{"seconds":10}"""), st("phone_back")), "c1").content
         }
@@ -137,25 +137,25 @@ class BatchRunnerTest {
 
     @Test fun stopsOnExpectationUnmet() = runTest {
         val s = BatchScreen(home)
-        val r = runner(toolDispatcher(s)).run(steps(st("phone_back", expect = "Search Results"), st("phone_back")), "c1").content
+        val r = runner(toolDispatcher(s)).run(steps(st("phone_back", expect = "搜索结果"), st("phone_back")), "c1").content
         assertEquals("expectation_unmet", r.s("reason"))
         val last = r["steps"]!!.jsonArray.last().jsonObject
-        assertEquals("Search Results", last.s("expect"))
+        assertEquals("搜索结果", last.s("expect"))
         assertEquals(listOf("back"), s.calls)
-        // The text on the screen is right
-        val ok = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "Search"), st("phone_back")), "c2").content
+        // 屏上有的文字就算对上
+        val ok = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "搜索"), st("phone_back")), "c2").content
         assertEquals("true", ok.s("ok"))
     }
 
-    // The website says the limit: no more after this step, and the result is that the phrase is in it
+    // 网站说到上限了:这一步之后的不再做,结果里带着那句话
     @Test fun stopsWhenALimitIsReported() = runTest {
         val s = BatchScreen(home)
         val port = object : ScreenPort by s {
-            override suspend fun back(): ActionResult { s.replaced = home + ("The number of days is exhausted" to listOf(0, 400, 999, 460)); return s.back() }
+            override suspend fun back(): ActionResult { s.replaced = home + ("今日次数已用完" to listOf(0, 400, 999, 460)); return s.back() }
         }
         val r = runner(toolDispatcher(port)).run(steps(st("phone_back"), st("phone_back")), "c1").content
         assertEquals("limit_reached", r.s("reason"))
-        assertEquals("The number of days is exhausted", r["steps"]!!.jsonArray.last().jsonObject.s("limitReached"))
+        assertEquals("今日次数已用完", r["steps"]!!.jsonArray.last().jsonObject.s("limitReached"))
         assertEquals(listOf("back"), s.calls)
     }
 
@@ -168,13 +168,13 @@ class BatchRunnerTest {
     @Test fun stopsBeforeIrreversible() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s).also { it.execute(com.wangzan101.ultronpro.core.model.Part.ToolCall("o", "phone_observe", "{}")) }
-        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """"text": "Hello""""),
+        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """{"text":"你好"}"""),
             st("phone_tap", """{"ref":"@e3","snapshotId":"p1"}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
         assertEquals(2, r["completed"]!!.jsonPrimitive.int)
         assertEquals("false", r["steps"]!!.jsonArray.last().jsonObject.s("executed"))
-        assertEquals(listOf("tapRef @e1 p1", "- type. - Hello"), s.calls)
-        assertEquals(3, gates) // Pass the level and then press the screen. 3 steps unreversible
+        assertEquals(listOf("tapRef @e1 p1", "type 你好"), s.calls)
+        assertEquals(3, gates) // 先过关卡再按此刻的屏幕判,第 3 步判出不可逆就不执行
         assertNotNull(events.filterIsInstance<RunEvent.Confirmation>().singleOrNull())
     }
 
@@ -182,20 +182,20 @@ class BatchRunnerTest {
         val s = BatchScreen(home)
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":900,"y":950}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
-        assertTrue("Submission of orders" in r.s("matched"))
+        assertTrue("提交订单" in r.s("matched"))
         assertEquals(listOf("back"), s.calls)
     }
 
     @Test fun blindCoordinateTapStops() = runTest {
-        val s = BatchScreen(listOf("Back" to listOf(0, 900, 100, 999)))
+        val s = BatchScreen(listOf("返回" to listOf(0, 900, 100, 999)))
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
         assertEquals("target_unresolved", r.s("reason")); assertEquals(listOf("back"), s.calls)
     }
 
     @Test fun laterRefTranslatedThroughStabilizer() = runTest {
-        // The screen changed after the first step: the port changed the number of the "R" and the model number was still on the first screen
-        val after = listOf("Hint" to listOf(0, 300, 999, 400), "Search Box" to listOf(0, 0, 999, 80), "Sure" to listOf(400, 500, 600, 560))
-        val before = listOf("Search Box" to listOf(0, 0, 999, 80), "Sure" to listOf(400, 500, 600, 560))
+        // 第一步之后屏幕变了:端口给「确定」换了编号,模型编号仍是第一屏的
+        val after = listOf("提示" to listOf(0, 300, 999, 400), "搜索框" to listOf(0, 0, 999, 80), "确定" to listOf(400, 500, 600, 560))
+        val before = listOf("搜索框" to listOf(0, 0, 999, 80), "确定" to listOf(400, 500, 600, 560))
         val s = BatchScreen(before, after)
         val d = toolDispatcher(s, inlineScreen = true)
         d.execute(com.wangzan101.ultronpro.core.model.Part.ToolCall("o", "phone_observe", "{}"))
@@ -207,18 +207,18 @@ class BatchRunnerTest {
     }
 
     @Test fun adaptiveBatchRunsKnownStepsWithOneFinalTextScreen() = runTest {
-        val form = listOf("Enter Name" to listOf(0, 100, 900, 180), "Enter amount" to listOf(0, 250, 900, 330))
+        val form = listOf("输入名称" to listOf(0, 100, 900, 180), "输入金额" to listOf(0, 250, 900, 330))
         val s = BatchScreen(form)
         val d = toolDispatcher(s, visionEnabled = true, adaptiveVision = true, inlineScreen = true)
         assertTrue(d.execute(com.wangzan101.ultronpro.core.model.Part.ToolCall("o", "phone_observe", "{}")).images.isEmpty())
         val result = runner(d).run(steps(
             st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""),
-            st("phone_type_text", """♪ "text": "Lunn" ♪"""),
+            st("phone_type_text", """{"text":"午餐"}"""),
             st("phone_tap", """{"ref":"@e2","snapshotId":"p1"}"""),
             st("phone_type_text", """{"text":"350"}"""),
         ), "c1")
         assertEquals("true", result.content.s("ok"))
-        assertEquals(listOf("tapRef @e1 p1", "type Lunch", "tapRef @e2 p3", "type 350"), s.calls)
+        assertEquals(listOf("tapRef @e1 p1", "type 午餐", "tapRef @e2 p3", "type 350"), s.calls)
         assertTrue(result.images.isEmpty())
         assertNotNull(result.content["screen"])
     }
@@ -241,15 +241,15 @@ class BatchRunnerTest {
         assertTrue("steps" in BatchRunner.parse("""{"steps":[]}""", avail, BATCHABLE).second!!)
         assertEquals(1, BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}}]}""", avail, BATCHABLE).first!!.size)
         assertTrue("expect" in BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{},"expect":"${"x".repeat(201)}"},{"tool":"phone_back","args":{}}]}""", avail, BATCHABLE).second!!)
-        // Not without the tools that are available at this moment
+        // 此刻没提供的工具(开关关着的 phone_open_link)也不行
         assertTrue("phone_open_link" in BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}},{"tool":"phone_open_link","args":{}}]}""", setOf("phone_back"), BATCHABLE).second!!)
         assertEquals(2, BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}},{"tool":"phone_back"}]}""", avail, BATCHABLE).first!!.size)
     }
 
     @Test fun gateBeforeIrreversibleCheck() = runTest {
-        // The screen was changed during the lock-up / was removed: the same location is now "submit order" and press the screen following the level, not a point
-        val s = BatchScreen(listOf("Sure" to listOf(400, 450, 600, 550), "Back" to listOf(0, 900, 100, 999)))
-        onGate = { if (gates == 2) s.replaced = listOf("Submission of orders" to listOf(400, 450, 600, 550)) }
+        // 等锁屏/被拿走的关卡期间屏幕换了:同一位置现在是「提交订单」,按过关卡之后的屏幕判,不点
+        val s = BatchScreen(listOf("确定" to listOf(400, 450, 600, 550), "返回" to listOf(0, 900, 100, 999)))
+        onGate = { if (gates == 2) s.replaced = listOf("提交订单" to listOf(400, 450, 600, 550)) }
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
         assertEquals(listOf("back"), s.calls)
@@ -280,7 +280,7 @@ class BatchRunnerTest {
 
     @Test fun tapFollowedByAnotherActionOrAnExplicitConditionStillWaits() = runTest {
         val tap = st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}""")
-        for (pair in listOf(steps(tap, st("phone_back")), steps(tap.copy(third = "Search"), tap))) {
+        for (pair in listOf(steps(tap, st("phone_back")), steps(tap.copy(third = "搜索"), tap))) {
             val s = BatchScreen(home).also { it.revision = 1L }
             val d = toolDispatcher(s, inlineScreen = true)
             d.execute(com.wangzan101.ultronpro.core.model.Part.ToolCall("o", "phone_observe", "{}"))
@@ -292,16 +292,16 @@ class BatchRunnerTest {
 
     @Test fun waitsForStableScreenBetweenSteps() = runTest {
         val s = BatchScreen(home)
-        runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_back", expect = "Search"), st("phone_back")), "c1")
-        // Two steps between steps; port has been waiting for interfaces in action (resulting in the same way), no more when the effects are judged
+        runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_back", expect = "搜索"), st("phone_back")), "c1")
+        // 步与步之间等两次;端口在动作里已等过界面(报了变没变),判效果时不再另等
         assertEquals(2, s.settles)
     }
 
     @Test fun stopEntriesSayWhetherTheStepRan() = runTest {
-        val ran = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "No words"), st("phone_back")), "c1").content
+        val ran = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "没有的字"), st("phone_back")), "c1").content
         assertEquals("true", ran["steps"]!!.jsonArray.last().jsonObject.s("executed"))
         assertTrue(ran.s("message"), "was run but did not pass its check (expectation_unmet)" in ran.s("message"))
-        val notRun = runner(toolDispatcher(BatchScreen(listOf("Back" to listOf(0, 900, 100, 999))))).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c2").content
+        val notRun = runner(toolDispatcher(BatchScreen(listOf("返回" to listOf(0, 900, 100, 999))))).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c2").content
         assertEquals("false", notRun["steps"]!!.jsonArray.last().jsonObject.s("executed"))
         assertTrue("was not run (target_unresolved)" in notRun.s("message"))
     }

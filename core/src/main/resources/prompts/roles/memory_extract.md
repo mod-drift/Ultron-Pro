@@ -13,4 +13,4 @@ Output only one JSON object, do not output other text:
 - When a user's new statement conflicts with an existing memory, update that item instead of recording a new one; This temporary statement ("add more cilantro this time") is not a conflict and should not be updated.
 - Only when the user explicitly says "forget," "don't remember," or "delete" is "forget" be used.
 - Information like passwords, verification codes, card numbers, and ID numbers is only remembered when the user explicitly asks them to record it ("Remember my home WiFi password..."), quote copies the phrase they are asked to remember.
-- Content and keywords should be written in the language the user uses (if the user speaks Spanish, write Spanish; if they speak English, write English). Do not write in Chinese just because the instructions are Chinese.
+- Content and keywords should be written in the language used by the user (if the user speaks Spanish, write Spanish; if they speak English, write English). Do not write in Chinese just because the instructions are Chinese.

@@ -1,47 +1,47 @@
-# Several ways to organize results
+# 几种整理结果的写法
 
-Time is always written as "minute:second"; if it exceeds one hour, write "hour:minute:second". Add 'approximate' before the estimated time.
+时间一律写成「分:秒」,超过一小时写「时:分:秒」。估出来的时间前面加「约」。
 
-## Summary
+## 摘要
 
-Five to ten sentences, third person, present tense, clearly explain the theme, main arguments, and conclusions of the episode. No comment.
+五到十句,第三人称、现在时,讲清这期内容的主题、主要论点和结论。不加评价。
 
-## Chapter Directory
+## 章节目录
 
-Each line is timed and includes a short headline, no more than fifteen characters:
-
-```
-00:00 Opening and topic
-03:40 Why does this issue exist?
-09:15 A comparison of the two approaches
-21:30 Actual data
-35:05 Audience questions
-```
-
-## Chapter summaries
-
-After the chapter title, write in parentheses about how long this chapter is. The following two or three sentences describe what the chapter actually discusses:
+每行一个时间加一个短标题,标题不超过十五个字:
 
 ```
-### 03:40 Why does this issue exist?(About 5 minutes)
-The speaker reviewed the origins of this issue,Here are two common examples.
-
-### 09:15 A comparison of the two approaches(About 12 minutes)
-The costs and effects of Method A and Method B were compared,The conclusion is ......
+00:00 开场与话题
+03:40 为什么会有这个问题
+09:15 两种做法的对比
+21:30 实际数据
+35:05 听众提问
 ```
 
-## Citation
+## 分章节摘要
 
-Original quotes, with the time of appearance written afterward; Whether it is the original subtitle or a translation, please specify:
+章节标题后面括号写这一章大约多长,下面两三句写这一章实际讲了什么:
 
 ```
-"First, clean up the data,More important than changing models." —— 12:18
+### 03:40 为什么会有这个问题(约 5 分钟)
+主讲人回顾了这个问题的由来,举了两个常见的例子。
+
+### 09:15 两种做法的对比(约 12 分钟)
+比较了做法甲和做法乙的成本和效果,结论是……
 ```
 
-## Rewrite into an article
+## 引文
 
-- A title
-- The beginning of a paragraph says which issue this is based on compiled from
-- Each main topic has a subheading followed by a paragraph
-- Key original quotes should be quoted with time
-- Closing paragraph: Key points or suggestions that can be followed
+原话照录,后面写出现的时间;是字幕原文还是翻译,要注明:
+
+```
+「先把数据弄干净,比换模型更重要。」—— 12:18
+```
+
+## 改写成文章
+
+- 一个标题
+- 一段开头,说这是根据哪一期内容整理的
+- 每个主要话题一个小标题,下面成段叙述
+- 关键原话用引文格式,带时间
+- 结尾一段:要点或可以照着做的建议

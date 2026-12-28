@@ -26,7 +26,7 @@ class TailscaleNodeTest {
         while (!check()) { check(System.currentTimeMillis() < until) { "timed out waiting for $what" }; Thread.sleep(20) }
     }
 
-    /** Fake child process: note the environment and received lines, report status according to the command on stdin, and make a loopback request for ULTRON-PRO. */
+    /** 假的子进程:记下环境和收到的行,按 stdin 上的命令报状态,并替 Mika 打一个回环请求。 */
     private fun fakeBinary(log: File): File = tmp.newFile("fake.sh").apply {
         writeText("""
             #!/bin/sh
@@ -87,8 +87,8 @@ class TailscaleNodeTest {
             writeText("#!/bin/sh\necho x >> \"${count.absolutePath}\"\necho '{\"state\":\"error\",\"message\":\"boom\"}'\nexit 3\n"); setExecutable(true)
         }
         val node = TailscaleNode(bin, tmp.newFolder("s"), scope, { HttpResponse.empty(200) })
-        // Web information goes beyond the pipeline buffer and writes the first line of Broken pipe when the subprocess is not read or exited;
-        // You cannot skip reading the error it printed before exiting.
+        // 网络信息大过管道缓冲区，子进程不读就退出时写第一行会 Broken pipe；
+        // 不能因此跳过读取它退出前打出的错误
         node.start("{\"pad\":\"" + "x".repeat(256 * 1024) + "\"}")
         waitFor("restart") { count.readLines().size >= 2 }
         assertEquals(TailscaleNode.State.Failed("boom"), node.state.value)
@@ -133,7 +133,7 @@ class TailscaleNodeTest {
         waitFor("env") { log.readText().contains("ULTRONPRO_TS_SECRET") }
         val env = log.readLines().associate { it.substringBefore('=') to it.substringAfter('=') }
         val c = URI("http://${env.getValue("ULTRONPRO_TS_UPSTREAM")}/mcp").toURL().openConnection() as HttpURLConnection
-        c.setRequestProperty("X-ULTRON-PRO-Tailscale", env.getValue("ULTRONPRO_TS_SECRET"))
+        c.setRequestProperty("X-UltronPro-Tailscale", env.getValue("ULTRONPRO_TS_SECRET"))
         assertEquals(200, c.responseCode)
         assertEquals("{\"path\":\"/mcp\"}", c.inputStream.readBytes().decodeToString())
         node.stop()

@@ -18,7 +18,7 @@ class FakeDesk : ExternalDesk {
         sent += listOf(caller, text, conversation, new, attachments, waitMs)
         val id = conversation ?: (if (new) null else latest[caller.key]) ?: "c${nextId++}"
         latest[caller.key] = id
-        return ExternalDesk.Reply(id, "User (via ${caller.label}): $text\nUltronPro: Okay.,I'll check.", "cur1")
+        return ExternalDesk.Reply(id, "User (via ${caller.label}): $text\nULTRON-PRO: Okay, I will check.", "cur1")
     }
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
@@ -27,7 +27,7 @@ class FakeDesk : ExternalDesk {
     }
 
     override fun list(caller: ExternalDesk.Caller) = listOf(
-        ExternalDesk.Line("c1", "It's a bit more sweeping", "Claude", 1L, "- task_id t1 Compared to running"),
+        ExternalDesk.Line("c1", "Compare robot vacuums", "Claude", 1L, "- task_id t1 · Compare · running"),
         ExternalDesk.Line("c2", "Morning alarm", null, 2L, null),
     )
 

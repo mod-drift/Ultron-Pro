@@ -1,25 +1,25 @@
 ---
 name: dianping
-display: Dianping
+display: 大众点评
 packages: ["com.dianping.v1"]
-aliases: ["Dianping", "Commentary", "Dianping"]
+aliases: ["大众点评", "点评", "Dianping"]
 sites: ["dianping.com"]
-open: Dianping
-description: Find local merchants, reviews, rankings, group buying, and lifestyle service content
+open: 大众点评
+description: 查找本地商户、评价、榜单、团购与生活服务内容
 ---
-## What is it?
-Dianping is a local lifestyle service app, with the `com.dianping.v1` name of the Android package, covering dining, leisure and entertainment, hotels and homestays, attractions, beauties, and movie performances.
+## 是什么
+大众点评是本地生活服务 App,安卓包名 `com.dianping.v1`,覆盖餐饮、休闲娱乐、酒店民宿、景点、丽人及电影演出等商户和内容。
 
-## Interface
-At the top of the homepage, there are channels like Following, Nearby, and Hotspots. City selection and search boxes support merchant or location searches, and next to the search box are scan and photo entry points. The business grid includes food, leisure and entertainment, hotels and homestays, scenic spots and attractions, Meituan food delivery, medical dentistry, special price tours, massage and foot therapy, beauty hairdressing, and movie performances. The bottom is usually the homepage, maps, check-ins, messages, and mine, with the bottom of the homepage containing text or video feeds.
+## 界面
+首页顶部有关注、附近、热点等频道,城市选择和搜索框支持商户或地点查询,搜索框旁有扫一扫及拍照入口。业务网格包括美食、休闲玩乐、酒店民宿、景点游玩、美团外卖、医疗口腔、特价团、按摩足疗、丽人美发和电影演出等。底部通常是首页、地图、打卡、消息、我的,首页下部是图文或视频信息流。
 
-## Features
-- **Search and Nearby**: Find merchants and services by keywords or current city or nearby locations.
-- **Category Search**: Enter the corresponding category from the business grid; "Meituan Waimai" is an independent business entry point.
-- **Review Rankings**: On the homepage leaderboard area, you can view listed merchants and rankings by following the Food, Drink, and Entertainment Guide.
-- **Maps**: The bottom map entry allows you to browse nearby content by geographic location.
-- **Check-in and Content**: The feed contains merchant experiences, images, and videos posted by users, with check-ins used for posting content.
-- **Discounts**: Free trials, special offer groups, and other card display events or package prices.
+## 功能
+- **搜索与附近**:按关键词或当前城市、附近位置找商户和服务。
+- **分类查找**:从业务网格进入对应品类;「美团外卖」是独立业务入口。
+- **点评榜单**:首页榜单区域可按吃喝玩乐指南查看上榜商户及排名等信息。
+- **地图**:底部地图入口按地理位置浏览周边内容。
+- **打卡与内容**:信息流包含用户发布的商户体验、图片和视频,打卡用于发布内容。
+- **优惠**:免费试、特价团等卡片展示活动或套餐价格。
 
-## Known Phenomena
-The homepage category grid allows horizontal page flipping; the homepage does not cover all categories. Information feed content, merchant distance, prices, and rankings vary by city and location; The takeout entry on the homepage is not the same app as the Meituan Waimai app.
+## 已知现象
+首页分类网格可横向翻页,首屏不是全部分类。信息流内容、商户距离、价格和榜单会随城市及位置变化;首页的外卖入口与美团外卖 App 不是同一个应用。

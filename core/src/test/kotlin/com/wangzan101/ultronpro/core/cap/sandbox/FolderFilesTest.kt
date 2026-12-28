@@ -14,7 +14,7 @@ import org.junit.Test
 class FolderFilesTest {
     private val fake = FakeSandbox()
     private val port = object : FolderFiles {
-        var bytes = "Japanese: 10 minutes of daily practice.".toByteArray()
+        var bytes = "日语学习：每天练习十分钟。".toByteArray()
         var expected: String? = null
         var writes = 0
         override fun read(path: String) = bytes
@@ -43,20 +43,20 @@ class FolderFilesTest {
     @Test fun readsUnicodeAndPassesRevisionToWrite() = runTest {
         val d = dispatcher()
         val read = d.execute(call("read_file", buildJsonObject { put("path", "/folders/test/study.md"); put("limit", 4) }), ActionPass()).content
-        assertEquals("Day", read["content"]!!.jsonPrimitive.content)
+        assertEquals("日", read["content"]!!.jsonPrimitive.content)
         assertEquals(3, read["nextOffset"]!!.jsonPrimitive.int)
         val hash = read["sha256"]!!.jsonPrimitive.content
         assertEquals(FolderFiles.hash(port.bytes), hash)
         val result = d.execute(call("write_file", buildJsonObject {
-            put("path", "/folders/test/study.md"); put("content", "I'm studying the Chinese Academy"); put("expectedSha256", hash)
+            put("path", "/folders/test/study.md"); put("content", "复习あいうえお"); put("expectedSha256", hash)
         }), ActionPass()).content
         assertEquals(JsonPrimitive(true), result["ok"])
         assertEquals(hash, port.expected)
-        assertEquals("I'm studying the Chinese Academy", port.bytes.toString(Charsets.UTF_8))
+        assertEquals("复习あいうえお", port.bytes.toString(Charsets.UTF_8))
     }
 
     @Test fun folderAccessIsForOwnerTasksOnly() = runTest {
-        // The owner can use his own mission (cell phone, private chat, time); group chat, computer, sub mission not
+        // 机主自己的任务(手机上、私聊渠道、定时)都能用;群聊、电脑、子任务不能
         for (s in listOf(spec(RunOrigin.Channel), spec(RunOrigin.Trigger, Attendance.Unattended), spec(attendance = Attendance.Unattended)))
             assertTrue(dispatcher(s).definitions().any { it.name == "list_device_files" })
         for (s in listOf(spec(RunOrigin.Channel, groupChat = true), spec(RunOrigin.Mcp), spec(RunOrigin.Child))) {
@@ -71,7 +71,7 @@ class FolderFilesTest {
     }
 
     @Test fun exportsGeneratedTextWithoutSendingItToDownloads() = runTest {
-        fake.workspaceDir("notes").resolve("summary.md").writeText("# Learning program \n first to pronunciate, then to write.")
+        fake.workspaceDir("notes").resolve("summary.md").writeText("# 学习计划\n先练发音，再练书写。")
         val r = dispatcher().execute(call("share_file", buildJsonObject {
             put("path", "/workspace/summary.md"); put("folderPath", "/folders/test/summary.md")
         }), ActionPass()).content
@@ -93,7 +93,7 @@ class FolderFilesTest {
             try { FolderFiles.parts(path); fail(path) } catch (_: SandboxError) { }
         }
         val result = dispatcher().execute(call("write_file", buildJsonObject {
-            put("path", "/folders/test/large.md"); put("content", "Medium".repeat(FolderFiles.MAX_BYTES / 3 + 1))
+            put("path", "/folders/test/large.md"); put("content", "中".repeat(FolderFiles.MAX_BYTES / 3 + 1))
         }), ActionPass()).content
         assertEquals(JsonPrimitive("file_too_large"), result["error"])
         assertEquals(0, port.writes)

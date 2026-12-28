@@ -13,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The request shape, parsing and errors made by SearXNG, Jina, Exa and DeepSeek. */
+/** SearXNG、Jina、Exa、DeepSeek 几家的请求形状、解析和出错时的说法。 */
 class ProviderSearchTest {
     private fun ok(body: String) = MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body)
 
@@ -32,7 +32,7 @@ class ProviderSearchTest {
         {"title":"T1","url":"https://a.example","content":"C1","engine":"bing"},
         {"title":"T2","url":"https://b.example","content":"C2"},
         {"title":"T3","url":"https://c.example","content":"C3"}]}""")) { server ->
-        val result = SearxngSearch(server.url("/searx/"), client).search("Andre", 2)
+        val result = SearxngSearch(server.url("/searx/"), client).search("安卓", 2)
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/searx/search?q=%E5%AE%89%E5%8D%93&format=json", request.path)
@@ -65,14 +65,14 @@ class ProviderSearchTest {
     @Test fun jinaIsAPostWithBearerAndNoContent() = withServer(ok("""{"code":200,"status":20000,"data":[
         {"title":"J1","url":"https://j.example/1","description":"D1","usage":{"tokens":1}},
         {"title":"J2","url":"https://j.example/2","description":"","content":"only content"}]}""")) { server ->
-        val result = JinaSearch(" jina-key ", client, server.url("/")).search("ultronpro", 3)
+        val result = JinaSearch(" jina-key ", client, server.url("/")).search("mika", 3)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("Bearer jina-key", request.getHeader("Authorization"))
         assertEquals("no-content", request.getHeader("X-Respond-With"))
         assertEquals("application/json", request.getHeader("Accept"))
         val sent = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-        assertEquals("ultronpro", sent["q"]!!.jsonPrimitive.content)
+        assertEquals("mika", sent["q"]!!.jsonPrimitive.content)
         assertEquals(3, sent["num"]!!.jsonPrimitive.int)
         assertEquals(
             listOf(WebSearchHit("J1", "https://j.example/1", "D1"), WebSearchHit("J2", "https://j.example/2", "only content")),
@@ -86,7 +86,7 @@ class ProviderSearchTest {
 
     @Test fun jinaNoResults422IsAnEmptySuccess() = withServer(
         MockResponse().setResponseCode(422).setBody(
-            // A real zero-point shot back
+            // 真机实测的零命中返回
             """{"data":null,"code":422,"name":"AssertionFailureError","status":42206,"message":"No search results available for query zq site:example.invalid","readableMessage":"AssertionFailureError: No search results available for query zq site:example.invalid"}""",
         ),
     ) { server ->
@@ -108,13 +108,13 @@ class ProviderSearchTest {
     @Test fun exaIsAPostAskingForHighlights() = withServer(ok("""{"requestId":"r","results":[
         {"id":"1","title":"E1","url":"https://e.example/1","highlights":["first part","second part"]},
         {"id":"2","title":"E2","url":"https://e.example/2","summary":"a summary"}]}""")) { server ->
-        val result = ExaSearch("exa-key", client, server.url("/search")).search("ultronpro", 2)
+        val result = ExaSearch("exa-key", client, server.url("/search")).search("mika", 2)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/search", request.path)
         assertEquals("Bearer exa-key", request.getHeader("Authorization"))
         val sent = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-        assertEquals("ultronpro", sent["query"]!!.jsonPrimitive.content)
+        assertEquals("mika", sent["query"]!!.jsonPrimitive.content)
         assertEquals(2, sent["numResults"]!!.jsonPrimitive.int)
         assertTrue(sent["contents"]!!.jsonObject["highlights"]!!.jsonPrimitive.boolean)
         assertEquals(
@@ -137,14 +137,14 @@ class ProviderSearchTest {
         {"rerank_score":2.4,"title":"D1","url":"https://d.example/1","snippet":"S1","summary":"sum1"},
         {"title":"D2","url":"https://d.example/2","snippet":"","summary":"sum2"},
         {"title":"no url","url":"","snippet":"dropped"}]}""")) { server ->
-        val result = DeepSeekSearch(" deepseek-key ", client, server.url("/v1/tools/search")).search("ultronpro", 3)
+        val result = DeepSeekSearch(" deepseek-key ", client, server.url("/v1/tools/search")).search("mika", 3)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/v1/tools/search", request.path)
         assertEquals("Bearer deepseek-key", request.getHeader("Authorization"))
         assertEquals("application/json", request.getHeader("Accept"))
         val sent = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-        assertEquals("ultronpro", sent["query"]!!.jsonPrimitive.content)
+        assertEquals("mika", sent["query"]!!.jsonPrimitive.content)
         assertEquals(3, sent["count"]!!.jsonPrimitive.int)
         assertEquals(false, sent["need_content"]!!.jsonPrimitive.boolean)
         assertEquals(
@@ -161,7 +161,7 @@ class ProviderSearchTest {
         assertEquals("authentication_failed", (DeepSeekSearch("bad", client, server.url("/")).search("q", 5) as WebSearchResult.Failure).code)
     }
 
-    // ---------- Shared ----------
+    // ---------- 共用 ----------
 
     @Test fun providersNeedTheRightFields() {
         assertEquals(WebSearchProvider.Google, WebSearchProvider.entries.first())

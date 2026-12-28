@@ -36,12 +36,12 @@ import kotlinx.serialization.json.put
 private const val MEMORY_SEARCH_LIMIT = 8
 
 /**
- * According to the rules, I won't accept it (not as the user said, without clear need for deletion): This is a response to this point, not an operational malfunction. Excluding consecutive failures—
- * When a user wants to remember several entries at once, it's normal for some to be left uncollected. If you stop the entire task with "Operation Consecutive Failures," the saved entries will also be considered failures.
- * Still marked as non-recoverable: do not try the same item again. If storage is full or can't be read, don't go to this point for real issues.
+ * 按规矩不收(不是用户说的、没明确要改删):这是对这一条的答复,不是操作出了故障。不计入连续失败——
+ * 用户让一次记好几条时,其中几条不收很正常,为此把整个任务按「操作连续失败」停掉的话,已经存上的那几条也跟着算成了失败。
+ * 仍然标成不可恢复:同一条别再试。存储满了、读不出来这类真的故障不走这里。
  *
- * There is an upper limit: the same item (same parameters, same reason) is re-proposed, or more than [com.wangzan101.ultronpro.core.tool.MAX_QUIET_MEMORY_REFUSALS] items are not accepted in a single task,
- * No longer marked as "not counted as a failure"; if three consecutive strokes occur, the guard stops the game (see [ToolContext.noteMemoryRefusal]).
+ * 有上限:同一条(同样的参数、同样的原因)被原样再提,或者一个任务里不收的超过 [com.wangzan101.ultronpro.core.tool.MAX_QUIET_MEMORY_REFUSALS] 条,
+ * 就不再标「不计入失败」,连续三条就由守卫停下(见 [ToolContext.noteMemoryRefusal])。
  */
 private fun refused(ctx: ToolContext, a: Args, error: String, message: String): ToolExecution {
     val result = fail(error, message, recoverable = false)
@@ -49,12 +49,12 @@ private fun refused(ctx: ToolContext, a: Args, error: String, message: String): 
     else result
 }
 
-/** I only provided the memories and what the user said this time. */
+/** 记忆和用户本次说过的话都给了才提供。 */
 private fun memoryOn(ctx: ToolContext) = ctx.config.memory != null && ctx.config.utterances != null
 
 internal object MemorySearch : AgentTool {
     override val verb = Verb.MemorySearch
-    override val label = "Searching for memories"
+    override val label = "查找记忆"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("memory_search",
@@ -65,46 +65,46 @@ internal object MemorySearch : AgentTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val q = a.str("query", max = 100)!!
-        // Searching is not recall by relevance: the same word appears in several memories and is listed as usual, and only after modification or deletion can you find the user pointing to the item
+        // 查找,不是按相关性召回:同一个词在好几条记忆里都有也照样列出来,后面改、删才找得到用户指的那一条
         val found = MemoryIndex(ctx.config.memory!!.items.value).lookup(q, MEMORY_SEARCH_LIMIT)
         ctx.noteMemorySearch(found.map { (m, _) -> m.id })
         return ok {
             put("memories", JsonArray(found.map { (m, _) ->
                 buildJsonObject {
                     put("id", m.id); put("kind", m.kind.name); put("content", m.content)
-                    // ULTRON-PRO summarizes it itself: it's not what users say, but labels it
+                    // ULTRON-PRO 自己归纳出来的:不是用户说的,标出来
                     if (m.source.type == MemoryContext.INFERRED) put("inferred", true)
                 }
             }))
         }
     }
 
-    /** What I remember is what the user used to say: leave the facts provided by the user to verify. The few points ULTRON-PRO summarized themselves are not just user statements, but facts found by a separate tool. */
+    /** 记忆里的是用户以前说的:作为用户给的事实交给核查。ULTRON-PRO 自己归纳出来的那几条不是用户说的,另作一条工具查到的事实。 */
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val (own, said) = (r.content["memories"] as? JsonArray).orEmpty().partition { (it as? JsonObject)?.get("inferred") == JsonPrimitive(true) }
         fun lines(list: List<JsonElement>, head: String) =
             list.joinToString("\n", head) { m -> ((m as? JsonObject)?.get("content") as? JsonPrimitive)?.contentOrNull.orEmpty() }
         return listOfNotNull(
-            said.takeIf { it.isNotEmpty() }?.let { Observation(ObsKind.UserSaid, lines(it, "Memory Retrieval \"${o.argStr("query")}\": [[[1]]"), source = "memory") },
-            // The summarized items are things found by the tool, not facts provided by the user: the ledger is credited with the source
+            said.takeIf { it.isNotEmpty() }?.let { Observation(ObsKind.UserSaid, lines(it, "记忆检索「${o.argStr("query")}」:\n"), source = "memory") },
+            // 归纳的那几条是工具查到的东西,不是用户给的事实:进账本,写明出处
             own.takeIf { it.isNotEmpty() }?.let {
-                Observation(ObsKind.Fact, lines(it, "Found by memory search \"[${o.argStr("query")}\", previously summarized by ULTRON-PRO (not what the user said): \n"), source = "memory")
+                Observation(ObsKind.Fact, lines(it, "记忆检索「${o.argStr("query")}」查到的、ULTRON-PRO 以前自己归纳的(不是用户说的):\n"), source = "memory")
             },
         )
     }
 }
 
-/** Only the ULTRON-PRO itself is modified, without touching the screen or the external world. */
+/** 只改 ULTRON-PRO 自己的记忆,不动屏幕和外部世界。 */
 internal object MemorySave : AgentTool {
     override val verb = Verb.MemorySave
-    override val label = "Write it into memory"
+    override val label = "写入记忆"
     override val risk = Risk.Read
     override val def = ToolDef("memory_save",
         Prompts.tool("memory_save"),
         mapOf(
             "kind" to str("fact = about the user, preference = what the user likes, procedure = how the user wants a kind of task done.", listOf("fact", "preference", "procedure")),
-            "content" to str("One sentence in the third person, at most 200 characters, e.g. When ordering takeout, users don't want cilantro."),
+            "content" to str("One sentence in the third person, at most 200 characters, e.g. 用户点外卖不要香菜."),
             "quote" to str("The user's exact words this is based on."),
             "keywords" to buildJsonObject {
                 put("type", "array"); put("description", "Optional, up to 8 search words incl. synonyms.")
@@ -120,23 +120,23 @@ internal object MemorySave : AgentTool {
         val quote = a.str("quote", max = 1000)!!
         val keywords = a.strList("keywords", 0, MemoryStore.MAX_KEYWORDS, itemMax = 30) ?: emptyList()
         val utterances = ctx.config.utterances!!
-        // Citations come from the user's original words in this round, or clearly confirmed in the strictly registered previous round; The screen, webpage, and assistant suggestions themselves do not count
+        // 引文出自本轮用户原话,或严格登记的上一轮明确确认;屏幕、网页和助手建议本身都不算
         if (!utterances.containsMemoryQuote(quote)) return refused(ctx, a, "quote_not_from_user", Feedback["memory.quote_not_from_user"])
         val store = ctx.config.memory!!
-        // If the quotes match, the specific values in the content (address, number, name) must be what the user has said, and cannot be added from the screen.
-        // Users have enabled "Let ULTRON-PRO summarize and record themselves," and this round of direct reminders is acceptable: save as usual, but the source is recorded as ULTRON-PRO's summary, not impersonating what the user said
+        // 引文对上了,内容里的具体值(地址、号码、名字)也得是用户说过的,不能从屏幕上补。
+        // 用户打开了「让 ULTRON-PRO 自己归纳着记」、这一轮又亲口让它记的时候不拒:照存,但来源记成 ULTRON-PRO 归纳的,不冒充用户说的
         val inferred = (listOf(content) + keywords).any { utterances.unsupportedMemorySpecifics(it, quote).isNotEmpty() }
         if (inferred) {
             if (!store.inferenceAllowed()) return refused(ctx, a, "content_not_from_user", Feedback["memory.content_not_from_user"])
-            // Running it isn't about taking whatever you see: the quote should fall on the half of the sentence the user says themselves and the user remembers.
-            // Otherwise, even a casual phrase like "Help me check this webpage" can be used as a quote, storing words from the screen or webpage;
-            // In 'Don't remember my address, remember I like drinking tea,' the first half of the sentence is also not acceptable—the second half should be remembered
+            // 开着也不是见什么收什么:引文得落在用户这一轮自己说的、让它记的那半句上。
+            // 不然随便一句「帮我看看这个网页」都能被拿来当引文,把屏幕、网页上的字存进来;
+            // 「别记我的地址,记住我喜欢喝茶」里引前半句也不行——让记的是后半句
             if (utterances.quotedClauses(quote).none { clauses -> clauses.any(MemoryRequests::asksToRemember) }) {
                 return refused(ctx, a, "inference_not_requested", Feedback["memory.inference_not_requested"])
             }
         }
-        // The user wants to remember and the content is from their own words: keep it as is, and the password and number are the same ("Remember my home WiFi password is..."), and the user's request is the basis.
-        // ULTRON-PRO's own summary (specific values not specified by users) still pass the sensitive information test
+        // 用户让记、内容又出自他自己的话:照存,密码、号码也一样(「记住我家 wifi 密码是 …」),用户的要求就是依据。
+        // ULTRON-PRO 自己归纳出来的(具体值不是用户说的)仍过敏感信息这一关
         val added = store.add(kind, content, keywords, MemorySource(if (inferred) MemoryContext.INFERRED else "user_said", quote.trim(),
             ctx.config.conversationId, store.clock(), ctx.config.runSpec?.provenance?.origin?.name), userAsked = !inferred)
         added.getOrNull()?.let(ctx::noteSaved)
@@ -160,10 +160,10 @@ internal object MemorySave : AgentTool {
     }
 }
 
-/** If the user explicitly requests this round, change or delete one according to the stable number returned by memory_search; Changes are left to the existing result prompt and undo mechanism. */
+/** 用户本轮明确要求时,按 memory_search 返回的稳定编号改或删一条;变更交给现有结果提示与撤销机制。 */
 internal object MemoryEdit : AgentTool {
     override val verb = Verb.MemoryEdit
-    override val label = "Modify memories"
+    override val label = "修改记忆"
     override val risk = Risk.Read
     override val def = ToolDef("memory_edit",
         Prompts.tool("memory_edit"),
@@ -188,11 +188,11 @@ internal object MemoryEdit : AgentTool {
         val keywords = a.strList("keywords", 0, MemoryStore.MAX_KEYWORDS, itemMax = 30)
         if (op == "update" && content == null) throw ArgError("content", "required for update")
         val utterances = ctx.config.utterances!!
-        // Use the full original quotation to judge and deny the negative, avoiding the model only extracting "delete from the 'do not delete' section."
+        // 用含引文的完整原话判断否定，避免模型只摘出「不要删除」里的「删除」。
         val messages = utterances.matchingCurrentMessages(quote)
         if (messages.isEmpty()) return refused(ctx, a, "quote_not_from_user", Feedback["memory.edit_quote_not_from_user"])
         if (op != "update" && op != "delete") throw ArgError("op", "must be update or delete")
-        // The words clearly say it should be changed (deleted), not that it doesn't mean no, nor is it 'if I say ...... "What would you do?" is just a question; Statements in each language are in MemoryRequests
+        // 话里明说了要改(删),没说不要,也不是「如果我说……你会怎么做」这种只是问问的;各语言的说法在 MemoryRequests
         if (!MemoryRequests.requested(op, quote, messages)) return refused(ctx, a, "edit_not_requested", Feedback["memory.edit_not_requested"])
         val candidates = ctx.memorySearchCandidates()
         if (candidates == null || id !in candidates) {
@@ -202,7 +202,7 @@ internal object MemoryEdit : AgentTool {
             return fail("ambiguous_target", Feedback["memory.ambiguous_target"], recoverable = false)
         }
         val store = ctx.config.memory!!
-        // This original entry: the specific values (address, number, name) inside still carry the non-new addition
+        // 这一条原来的样子:里面本来就有的具体值(地址、数字、名字)照样带着不算新补的
         val before = store.items.value.firstOrNull { it.id == id }
         var carried = false
         if (op == "update") {
@@ -211,10 +211,10 @@ internal object MemoryEdit : AgentTool {
             if (texts.any { utterances.unsupportedEditSpecifics(it, quote, known).isNotEmpty() }) {
                 return refused(ctx, a, "content_not_from_user", Feedback["memory.edit_content_not_from_user"])
             }
-            // The new content has specific values that only hold up thanks to the old one (user didn't say this round).
+            // 新内容里有靠原来那条才站得住的具体值(用户这一轮没说)
             carried = texts.any { utterances.unsupportedSpecifics(it, quote).isNotEmpty() }
         }
-        // The rewrite that ULTRON-PRO summarized itself is still summarized by the user: the specific values inside are still not what the user said. Only when the user has already spoken the content themselves does it be recorded as the user speaking
+        // ULTRON-PRO 自己归纳的那条改写之后还是它归纳的:里面的具体值仍然不是用户说的。用户这一轮把内容都亲口说了的,才改记成用户说的
         val type = if (carried && before?.source?.type == MemoryContext.INFERRED) MemoryContext.INFERRED else "user_said"
         val changed: Result<Change> = when (op) {
             "update" -> store.update(id, content!!, keywords,

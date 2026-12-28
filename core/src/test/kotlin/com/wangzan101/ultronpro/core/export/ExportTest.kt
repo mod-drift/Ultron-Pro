@@ -30,7 +30,7 @@ class ExportTest {
         selection: ExportSelection = ExportSelection("c1"),
         source: ExportSource = Source(),
     ): ExportDocument = kotlinx.coroutines.runBlocking {
-        ExportDocumentBuilder(source, labels, "test", "en") { 5_000L }.build("c1", "Title", selection, content)
+        ExportDocumentBuilder(source, labels, "test", "en") { 5_000L }.build("c1", "标题", selection, content)
     }
 
     @Test fun parsesPageQuoteScreenAttachmentAndBuildsBlocks() {
@@ -42,7 +42,7 @@ class ExportTest {
         )
         assertEquals(3, document.blocks.size)
         val user = document.blocks[0] as ExportBlock.UserMessage
-        assertEquals("Check it out, ***", user.text)
+        assertEquals("请看看 ***", user.text)
         assertEquals("old", user.quote?.text)
         assertEquals("https://example.com/p", user.page?.url)
         assertEquals("sel", user.page?.selection)
@@ -51,10 +51,10 @@ class ExportTest {
         assertEquals(1_000L, user.atMs)
 
         val steer = document.blocks[1] as ExportBlock.SteerMessage
-        assertEquals("I'll change it to this", steer.text)
+        assertEquals("改成这个", steer.text)
 
         val answer = document.blocks[2] as ExportBlock.Answer
-        assertEquals("Okay", answer.markdown)
+        assertEquals("好了", answer.markdown)
         assertEquals("gpt-test", answer.model)
         assertEquals(1_000L, answer.atMs)
         assertEquals(1, answer.toolSteps.size)
@@ -77,7 +77,7 @@ class ExportTest {
         }
         val document = kotlinx.coroutines.runBlocking {
             ExportDocumentBuilder(noRun, labels, "test", "en") { 5_000L }
-                .build("c1", "Title", ExportSelection("c1"), ExportContent(includeToolSteps = true, includeModel = true))
+                .build("c1", "标题", ExportSelection("c1"), ExportContent(includeToolSteps = true, includeModel = true))
         }
         assertTrue(document.warnings.any { it.code == ExportWarning.Code.RunRecordMissing })
         assertTrue((document.blocks.last() as ExportBlock.Answer).toolSteps.isEmpty())
@@ -89,7 +89,7 @@ class ExportTest {
         try {
             MarkdownExportBackend(labels).render(doc(ExportContent(includeToolSteps = true, includeModel = true)), Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()
-            assertTrue(text.contains("# Title"))
+            assertTrue(text.contains("# 标题"))
             assertTrue(text.contains("## User"))
             assertTrue(text.contains("## ULTRON-PRO"))
             assertTrue(text.contains("![screen-s1.jpg](assets/screen-s1.jpg)"))
@@ -120,7 +120,7 @@ class ExportTest {
     }
 
     @Test fun stopSummaryIsExportedOnceAsTheCancellationOutcome() = kotlinx.coroutines.runBlocking {
-        val summary = "Three documents were processed"
+        val summary = "已整理三份文件"
         val document = doc(
             selection = ExportSelection("c1", setOf(ExportIds.answer(0)), allSelected = false),
             source = Source(status = "cancelled", outcome = summary),
@@ -154,10 +154,10 @@ class ExportTest {
         assertEquals("ab.txt", ExportNames.safeFileName("../a\\b.txt"))
         assertEquals("attachment", ExportNames.safeFileName("..."))
         val used = mutableSetOf<String>()
-        assertEquals("Statement. pdf", ExportNames.unique("Statement. pdf", used))
-        assertEquals("Report (2).pdf", ExportNames.unique("Statement. pdf", used))
-        assertEquals("Report (3).pdf", ExportNames.unique("Statement. pdf", used))
-        val long = ExportNames.fit("Very".repeat(200) + ".md")
+        assertEquals("报表.pdf", ExportNames.unique("报表.pdf", used))
+        assertEquals("报表 (2).pdf", ExportNames.unique("报表.pdf", used))
+        assertEquals("报表 (3).pdf", ExportNames.unique("报表.pdf", used))
+        val long = ExportNames.fit("很".repeat(200) + ".md")
         assertTrue(long.endsWith(".md"))
         assertTrue(long.codePointCount(0, long.length) <= ExportNames.MAX_NAME)
         val longWithoutExtension = ExportNames.fit("x".repeat(200))
@@ -169,7 +169,7 @@ class ExportTest {
     @Test fun unicodeAssetNamesFitFilesystemLimitsAndKeepTheirExtension() {
         val root = createTempDir()
         try {
-            val name = ExportNames.safeFileName("Boundaries".repeat(120) + ".txt")
+            val name = ExportNames.safeFileName("界".repeat(120) + ".txt")
             File(root, name).writeText("asset")
             assertEquals("asset", File(root, name).readText())
             assertTrue(name.endsWith(".txt"))
@@ -181,7 +181,7 @@ class ExportTest {
     }
 
     @Test fun uniqueUnicodeNamesStayWithinTheFilesystemByteLimit() {
-        val name = ExportNames.fit("Boundaries".repeat(200) + ".txt")
+        val name = ExportNames.fit("界".repeat(200) + ".txt")
         val used = mutableSetOf(name)
         val duplicate = ExportNames.unique(name, used)
 
@@ -209,7 +209,7 @@ class ExportTest {
             assertEquals(ExportPackage.sha256(File(root, "assets/a.txt")), entries.first().sha256)
             val manifest = ExportManifest(
                 appVersion = "test", exportedAt = "2026-11-03T00:00:00Z",
-                conversation = ManifestConversation("c1", "Title"),
+                conversation = ManifestConversation("c1", "标题"),
                 selection = ManifestSelection(1, 3, true),
                 content = ManifestContent(true, true, true, false, true, "secrets"),
                 counts = ManifestCounts(3, 1, 1), entries = entries,
@@ -301,11 +301,11 @@ class ExportTest {
                     userText = AttachmentLines.compose(
                         AttachedPage.compose(
                             AttachedPage.Page("https://example.com/cb?token=abc&email=a@b.com", "T", "s"),
-                            "view",
+                            "请看",
                         ),
                         listOf("/workspace/inbox/x.pdf" to "1 KB"),
                     ),
-                    outcome = "Okay",
+                    outcome = "好了",
                     status = "succeeded",
                 ),
             )
@@ -339,8 +339,8 @@ class ExportTest {
         val source = object : ExportSource {
             override suspend fun turns(conversationId: String) = listOf(
                 ExportTurnRecord(
-                    0, AttachmentLines.compose("Look", listOf("/workspace/inbox/gone.txt" to "1 KB")),
-                    "Okay", "succeeded",
+                    0, AttachmentLines.compose("看", listOf("/workspace/inbox/gone.txt" to "1 KB")),
+                    "好了", "succeeded",
                 ),
             )
             override suspend fun run(runId: String) = null
@@ -361,7 +361,7 @@ class ExportTest {
         }
     }
 
-    private class Source(private val status: String = "succeeded", private val outcome: String = "Okay") : ExportSource {
+    private class Source(private val status: String = "succeeded", private val outcome: String = "好了") : ExportSource {
         override suspend fun turns(conversationId: String) = listOf(
             ExportTurnRecord(
                 index = 0,
@@ -370,7 +370,7 @@ class ExportTest {
                 status = status,
                 runId = "r1",
                 atMs = 1_000L,
-                steers = listOf("I'll change it to this"),
+                steers = listOf("改成这个"),
                 interruptedReplies = listOf(""),
                 finishedReplies = listOf(""),
             ),
@@ -389,7 +389,7 @@ class ExportTest {
         }
 
         private fun userText(): String {
-            var text = "Check it out, sk-1234567890abcdef"
+            var text = "请看看 sk-1234567890abcdef"
             text = UserScreenMessage.compose("s1", text)
             text = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.UltronPro, "old"), text)
             text = AttachedPage.compose(AttachedPage.Page("https://example.com/p", "T", "sel"), text)

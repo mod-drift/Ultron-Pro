@@ -1,16 +1,16 @@
 ---
 name: xianyu
-display: Idle fish
+display: 闲鱼
 packages: ["com.taobao.idlefish"]
-aliases: ["Idle fish", "Goofish", "xianyu"]
+aliases: ["闲鱼", "Goofish", "xianyu"]
 sites: []
-open: Idle fish
+open: 闲鱼
 pace: careful
-description: Second-hand goods, personal rental, subletting, and private messages
+description: 二手商品、个人出租转租与私信
 ---
-## What is it?
-Xianyu is a second-hand trading app with the package name `com.taobao.idlefish`.
+## 是什么
+闲鱼是二手交易 App,包名 `com.taobao.idlefish`。
 
-## Features
-- **Goods and Listings**: In addition to second-hand goods, there are personal rentals and sublets. You can see the original description, listed prices, deposit payment methods, utility unit prices and meters, and pet restrictions. Login is usually required. Prices and statements like "landlord himself" are all written by the poster themselves.
-- **Private Message to Seller**: The "Chat" button on the product page opens a conversation with the seller, where you can send messages and view replies After sending the message, this item will appear in the conversation.
+## 功能
+- **商品与房源**:除二手商品外有个人出租、转租。能看到原文描述、挂牌价、押付方式、水电单价与电表、宠物限制。通常需要登录。价格和「房东本人」这类说法都是发布者自己写的。
+- **私信卖家**:商品页上的「聊一聊」进入和卖家的会话,可发消息、看回复。消息发出后会话里会出现这一条。

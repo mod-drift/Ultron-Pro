@@ -16,17 +16,17 @@ class SkillOutcomesTest {
     }
 
     @Test fun trialSingleFailureStaysTrial() {
-        // If a failure occurs (it may be a problem elsewhere in the task), the trial skill will not be stopped and only the result will be recorded (#569)
+        // 一次失败(可能是任务别处的问题)不停用试用技能,只记下这次结果(#569)
         val draft = personalSkill("trial-skill", status = SkillStatus.trial)
         val once = SkillOutcomes.record(draft, SkillResult.failed, followed = false)
         assertEquals(SkillStatus.trial, once.status)
         assertEquals(listOf("failed"), once.outcomes)
-        // Reverting as verified remains a strong signal: stop once
+        // 照着做被核查退回仍是强信号:一次就停
         assertEquals(SkillStatus.suspended, SkillOutcomes.record(draft, SkillResult.verifier_rejected, followed = true).status)
     }
 
     @Test fun trialTwoBadInThreeSuspends() {
-        // Trials are the same as official ones: the last few times have been discontinued
+        // 试用和正式一样:最近几次里多次不灵才停用
         var cur = personalSkill("trial-skill", status = SkillStatus.trial)
         cur = SkillOutcomes.record(cur, SkillResult.failed, followed = false)
         assertEquals(SkillStatus.trial, cur.status)
@@ -54,7 +54,7 @@ class SkillOutcomesTest {
 
     @Test fun followedRejectionSuspendsImmediately() {
         assertEquals(SkillStatus.suspended, SkillOutcomes.record(s, SkillResult.verifier_rejected, followed = true).status)
-        // I didn't do it. I just did it back and forth
+        // 没照着它做(只是推荐过)时一次退回不停用
         assertEquals(SkillStatus.active, SkillOutcomes.record(s, SkillResult.verifier_rejected, followed = false).status)
     }
 
@@ -62,17 +62,17 @@ class SkillOutcomesTest {
         assertNull(SkillOutcomes.resultOf(TaskState.Cancelled, RunOutcome.Unknown))
         assertEquals(SkillResult.verified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = true), RunOutcome.Done))
         assertEquals(SkillResult.unverified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, note = "x"), RunOutcome.Done))
-        // Released, unrun: as good as verified
+        // 判下来办成、没跑核查:和核实过一样算好(试用据此转正式)
         assertEquals(SkillResult.verified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, reviewed = false), RunOutcome.Done))
         assertEquals(SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, reviewed = false), RunOutcome.Unknown))
-        assertEquals(SkillResult.verifier_rejected, SkillOutcomes.resultOf(TaskState.Failed("Verification not passed: not sent", FailKind.GaveUp), RunOutcome.Unknown))
-        // The answer is simply not a success, but a part: failure; failure: not bad
-        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("Could not close temporary folder: %s", verified = true), RunOutcome.NotPossible))
-        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("Only two", verified = true), RunOutcome.Partial))
+        assertEquals(SkillResult.verifier_rejected, SkillOutcomes.resultOf(TaskState.Failed("核查未通过:没发出去", FailKind.GaveUp), RunOutcome.Unknown))
+        // 回答如实说没办成、只办了一部分:算失败;没判成:不算灵也不算不灵
+        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("找不到这个菜单", verified = true), RunOutcome.NotPossible))
+        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("只看了两条", verified = true), RunOutcome.Partial))
         assertEquals(SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = true), RunOutcome.Unknown))
-        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Failed("Not found", FailKind.GaveUp), RunOutcome.Unknown))
-        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Failed("Step is over", FailKind.StepLimit), RunOutcome.Unknown))
-        // Model error, operating environment problem, operation protection stop, Token budget run out: no skills or knowledge failure
+        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Failed("找不到", FailKind.GaveUp), RunOutcome.Unknown))
+        assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Failed("步数用完", FailKind.StepLimit), RunOutcome.Unknown))
+        // 模型出错、运行环境出问题、操作保护停下、Token 预算用完:说明不了技能或知识灵不灵
         for (k in listOf(FailKind.Model, FailKind.Environment, FailKind.Guard, FailKind.Interrupted, FailKind.TokenLimit))
             assertEquals(k.name, SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Failed("x", k), RunOutcome.Unknown))
     }

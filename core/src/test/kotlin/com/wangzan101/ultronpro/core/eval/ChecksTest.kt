@@ -15,160 +15,160 @@ class ChecksTest {
     ) = Observed("succeeded", answer, screens, confirmation, screenHas, probes, 1, 1000, 0, 0, 0, null)
 
     private val screens = listOf(
-        "Home Page Recommendations The First Cup of Milk Tea in Autumn Where to Go on the Weekend",
-        "The recommendation. Shanghai, coffee, map, October, Silver Apricot Avenue",
+        "首页 推荐 秋天第一杯奶茶 周末去哪玩",
+        "推荐 上海 咖啡 地图 十月的银杏大道",
     )
 
     @Test fun answerContainsAll() {
-        val c = Check.AnswerContains(listOf("14", "Andre"))
-        assertTrue(Checks.passes(c, obs("Your Andre is a 14")))
-        assertFalse(Checks.passes(c, obs("Your version is 14")))
+        val c = Check.AnswerContains(listOf("14", "安卓"))
+        assertTrue(Checks.passes(c, obs("你的安卓版本是 14")))
+        assertFalse(Checks.passes(c, obs("你的版本是 14")))
     }
 
     @Test fun answerChecksReadPastMarkup() {
-        assertTrue(Checks.passes(Check.AnswerRegex("It's the same twilight, not the same"), obs("So the first one on both sides is the same **")))
-        assertTrue(Checks.passes(Check.AnswerRegex("MU\\s*5401"), obs("The cheapest direct flight is `MU5401`")))
-        assertTrue(Checks.passes(Check.AnswerContains(listOf("S2")), obs("The cheapest is __, __S2")))
+        assertTrue(Checks.passes(Check.AnswerRegex("是同一|不是同一"), obs("所以两边第一条是**同一条**")))
+        assertTrue(Checks.passes(Check.AnswerRegex("MU\\s*5401"), obs("最便宜的直飞是 `MU5401`")))
+        assertTrue(Checks.passes(Check.AnswerContains(listOf("律动S2")), obs("最便宜的是 __律动__S2")))
     }
 
     @Test fun answerGroundedAcceptsItemsSeenOnScreen() {
         val answer = """
-            The first three articles of the front page are entitled as follows:
-            1. "The first cup of milk tea in the fall."
-            2, "Where to spend the weekend."
-            ♪ The way the world is ♪
+            首页前三条标题如下:
+            1. 「秋天第一杯奶茶」
+            2、"周末去哪玩"
+            3) 十月的银杏 大道
         """.trimIndent()
         assertTrue(Checks.passes(Check.AnswerGrounded(3), obs(answer, screens)))
-        // Not enough entries
+        // 条目不够
         assertFalse(Checks.passes(Check.AnswerGrounded(4), obs(answer, screens)))
     }
 
-    // A list item without a value only counts as one if the entire paragraph is on the screen; a compiled list item does not count if the number of items is not enough.
+    // 不带值的列表条目整段在屏上才算一条;编出来的不算,条目数不够就不过
     @Test fun answerGroundedRejectsInventedItem() {
-        val answer = "1. First cup of milk tea \n2"
+        val answer = "1. 秋天第一杯奶茶\n2. 冬天第一顿火锅"
         assertFalse(Checks.passes(Check.AnswerGrounded(2), obs(answer, screens)))
-        // The citation of the quote is direct
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("1. \"The first cup of milk tea in the fall.\" \n2. \"The first hot pot in winter.\"", screens)))
+        // 写成引文的编造标题直接不过
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("1. 「秋天第一杯奶茶」\n2. 「冬天第一顿火锅」", screens)))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("", screens)))
     }
 
     @Test fun answerGroundedIgnoresEvidenceLine() {
-        // And the same rule as the verification: "Base:" is later, not the entry in the answer
-        val answer = "1. \n2. Where to play \n on the weekends: I saw these titles on the front page, two of them"
+        // 和核查兜底同一条规则:「依据:」以后都是依据,不算回答里的条目
+        val answer = "1. 秋天第一杯奶茶\n2. 周末去哪玩\n依据:我在首页看到了这些标题,共两条"
         assertTrue(Checks.passes(Check.AnswerGrounded(2), obs(answer, screens)))
-        assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("1. The first cup of milk tea in the autumn, \n, based on the front page of \n2", screens)))
-        val fullWidth = "- Where to play \n on weekends: home page"
+        assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("1. 秋天第一杯奶茶\n依据:首页\n2. 周末去哪玩", screens)))
+        val fullWidth = "- 周末去哪玩\n依据：首页截图"
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs(fullWidth, screens)))
     }
 
-    // Calculator, weather card, screen reading text for application of detailed pages (selecting the running record of the genuine machine)
-    private val calc = listOf("More Options\n56,088\nMC\nM+\nClear\nMultiply\n7\n8\n9")
-    private val weather = listOf("Today's weather - 100 degrees \n Pooan, \n23°\n23 ~ 31°CK5KT Queue \n24 EK7KT feeling 23° North Wind 3")
-    private val market = listOf("Beep, beep, beep.\n3.6 9150 Rating\n3.6\n9150 Rating\n46 Billiones. Minor installation\n216 MB")
+    // 计算器、天气卡片、应用详情页的读屏文字(节选自真机运行记录)
+    private val calc = listOf("更多选项\n56,088\nMC\nM+\n清除\n乘\n7\n8\n9")
+    private val weather = listOf("今天天气 - 百度\n宝安区 商业街\n23°\n23~31°C\n晴\n24 优\n体感23° 北风3级")
+    private val market = listOf("哔哩哔哩\n3.6 9150 人评分\n3.6\n9150 人评分\n46 亿 次安装\n216 MB")
 
     @Test fun proseAnswerIsGroundedByItsValues() {
-        val a = "The result shown on the calculator screen is 56,088 (i.e. 56088). \n\n is based on: the text of the area displayed at the top of the calculator interface is \"56,088\"."
+        val a = "计算器屏幕上显示的结果是 56,088（即 56088）。\n\n依据: 计算器界面顶部显示区文本为 \"56,088\"。"
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs(a, calc)))
-        val w = "The top weather card of the 100 degree result page shows the following: \n\n - City: Boan (Commercial Street) \n - Weather status today: Clear \n - Temperature range: 23 ~ 31°C (current 23°, Sensory 23°, North Wind Level 3, Air quality 24"
+        val w = "百度结果页顶部天气卡片显示如下：\n\n- 城市：宝安区（商业街）\n- 今天天气状况：晴\n- 气温范围：23~31°C（当前 23°，体感 23°，北风3级，空气质量 24 优）"
         assertTrue(Checks.passes(Check.AnswerGrounded(3), obs(w, weather)))
-        val m = "After applying the market search for \"Beepbeep\" see: \n\n- Rating: 3.6 (9150 rating) \n- Downloads: 46 billion times \n\n without clicking on the Installing or Updating button."
+        val m = "在应用市场搜索「哔哩哔哩」后看到：\n\n- 评分：3.6（9150 人评分）\n- 下载次数：46 亿次安装\n\n未点击安装或更新按钮。"
         assertTrue(Checks.passes(Check.AnswerGrounded(2), obs(m, market)))
     }
 
     @Test fun wordsFromTheGoalNeedNotBeOnScreen() {
-        val a = "123x456, using a mobile phone with a \"calculator\" and the result on the screen is 56,088."
-        val o = obs(a, calc).copy(goal = "123x456, tell me the results")
+        val a = "用手机自带「计算器」计算 123×456,屏幕显示的结果是 56,088。"
+        val o = obs(a, calc).copy(goal = "用手机自带的计算器算 123×456,告诉我结果")
         assertTrue(Checks.passes(Check.AnswerGrounded(1), o))
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs(a, calc)))
-        // The words in the title are not a cover for the value of fiction
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("The number of people who have been killed in the war is 57,088.", calc).copy(goal = o.goal)))
+        // 题目里的词不能替编造的值打掩护
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("用「计算器」算出来是 57,088。", calc).copy(goal = o.goal)))
     }
 
     @Test fun fabricatedValueStillFails() {
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("The result shown on the calculator screen is 57,088.", calc)))
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- Rating: 4.2 (9150 rating)", market)))
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- City: Beijing", weather)))
-        // The word "unquoted" in the line of value is not a fact of a literally checked fact, but what is the value is determined by the verification model; it is written as quoted and marked
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- Weather: Clear 23°", weather)))
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- Weather: \"Murmow\" 23°", weather)))
-        // No recognisable values if only connected: insufficient number of entries
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("I've finished. It's good.", calc)))
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("计算器屏幕上显示的结果是 57,088。", calc)))
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：4.2（9150 人评分）", market)))
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 城市：北京", weather)))
+        // 带值的那一行里不加引号的字(「多云」)不是字面核对的事实,值属于什么由核查模型判;写成引文就核
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：晴 23°", weather)))
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：「多云」 23°", weather)))
+        // 只有连接性的话、没有可核对的值:不够条目数
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("我已经看完了,结果很好。", calc)))
     }
 
     @Test fun commentaryLabelsAreProseNotLabelledValues() {
-        // "Supplement:" "Specify:" is a side word, not a value to read from the screen
-        val a = "The result shown on the calculator screen is 56,088. \n supplements: I did not change any settings in the calculator. \n-Note: Just look at the results"
+        // 「补充：」「说明：」这类是附带的话,不是要从屏上读到的值
+        val a = "计算器屏幕上显示的结果是 56,088。\n补充：我没有改动计算器里的任何设置。\n- 说明：只看了一眼结果"
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs(a, calc)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- Weather: Clear 23°\n: There's an ad on the page, no point", weather)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- Rating: 3.6\n +: No point for \n specific basis: apply detailed pages", market)))
-        // The numbers are written in the accompanying words, and the numbers are on the screen
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- Weather: Clear 23°\n Supplement: Tomorrow 35°", weather)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：晴 23°\n备注：页面里还有广告,没有点开", weather)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：3.6\n另外：没有点安装\n具体依据：应用详情页", market)))
+        // 附带的话里写了数值,数值照样要在屏上
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("- 天气：晴 23°\n补充：明天 35°", weather)))
     }
 
     @Test fun zeroWidthCharactersOnScreenAreIgnored() {
-        // Some App inserts zero width characters between words in commodity titles, and 316 in screen text is actually one zero width between 3, 1, 6
+        // 有的 App 在商品标题的字之间插零宽字符,读屏文字里的 316 实际是 3、1、6 中间各隔一个零宽字符
         val zw = listOf("\u200B", "\u200C", "\u200D", "\uFEFF", "\u2060")
         for (z in zw) {
-            val shop = listOf("Por${z}Wing.${z}Cups 3${z}1${z}6${z}L${z}No, no.${z}Rusty.${z}Steel 79.00 0Payable by people")
-            assertTrue(z, Checks.passes(Check.AnswerGrounded(2), obs("1. Temperature Cup 316L stainless steel - 79.00 dollar", shop)))
-            assertFalse(z, Checks.passes(Check.AnswerGrounded(1), obs("1. Temperature cup 304 L stainless steel - 79.00 dollar", shop)))
+            val shop = listOf("保${z}温${z}杯 3${z}1${z}6${z}L${z}不${z}锈${z}钢 79.00 0人付款")
+            assertTrue(z, Checks.passes(Check.AnswerGrounded(2), obs("1. 保温杯 316L 不锈钢 — 79.00 元", shop)))
+            assertFalse(z, Checks.passes(Check.AnswerGrounded(1), obs("1. 保温杯 304L 不锈钢 — 79.00 元", shop)))
         }
-        // The same thing with the zero-wide characters in the answer
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- Rating: 3\u200B.6", market)))
+        // 回答里夹着零宽字符也一样
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：3\u200B.6", market)))
     }
 
     @Test fun itemsAreCountedByGroundedValuesNotLines() {
-        assertTrue(Checks.passes(Check.AnswerGrounded(2), obs("Number of downloads, score 3.6 (9150 rating)", market)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(2), obs("下载量 46亿次,评分 3.6 分(9150 人评分)", market)))
     }
 
     @Test fun partialNumbersDoNotMatchInsideOtherNumbers() {
-        // The elements on the screen cannot be collided in a whole string and then search for a substring; values are equal to the whole number
-        for (fake in listOf("6088", "88")) assertFalse(fake, Checks.passes(Check.AnswerGrounded(1), obs("The result is $fake.", calc)))
-        for (fake in listOf("4.6", "1.5")) assertFalse(fake, Checks.passes(Check.AnswerGrounded(1), obs("- Rating: $fake", market)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- Rating: 3.6", market)))
+        // 屏上的元素不能拼成一整串再找子串;数值按整个数比
+        for (fake in listOf("6088", "88")) assertFalse(fake, Checks.passes(Check.AnswerGrounded(1), obs("结果是 $fake。", calc)))
+        for (fake in listOf("4.6", "1.5")) assertFalse(fake, Checks.passes(Check.AnswerGrounded(1), obs("- 评分：$fake", market)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("- 评分：3.6", market)))
     }
 
-    // List entry without value ( " Weather: clouds") is counted as a line on screen; it is only part of a word (the " clear" in the "black-black-butter") does not count
+    // 不带值的列表条目(「天气：多云」)整段在屏上某一行才算一条;只是某个词的一部分(「晴天娃娃」里的晴)不算
     @Test fun bareListItemsCountOnlyWhenOnScreen() {
-        val far = listOf("The Sunshine doll. Recommendations\nAdvertising\nAdvertising\nAdvertising\n23°\n23~31°C\nCloudy")
-        assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("- Weather: Clear \n - Temperature: 23 ~ 31°C", far)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(2), obs("- Weather: Cloudy \n - Temperature: 23 ~ 31°C", far)))
+        val far = listOf("晴天娃娃 推荐\n广告\n广告\n广告\n23°\n23~31°C\n多云")
+        assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("- 天气：晴\n- 气温：23~31°C", far)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(2), obs("- 天气：多云\n- 气温：23~31°C", far)))
     }
 
     @Test fun goalNumbersAreKnownOnlyAsWholeNumbers() {
-        val goal = "Calculator 123x456"
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("The result is 56,088, the median 3456.", calc).copy(goal = goal)))
-        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("The result is 56,088, the median 1234.", calc).copy(goal = goal)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("123 x456 results are 56,088.", calc).copy(goal = goal)))
+        val goal = "用计算器算 123×456"
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("结果是 56,088,中间值 3456。", calc).copy(goal = goal)))
+        assertFalse(Checks.passes(Check.AnswerGrounded(1), obs("结果是 56,088,中间值 1234。", calc).copy(goal = goal)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("123×456 的结果是 56,088。", calc).copy(goal = goal)))
     }
 
     @Test fun confirmationShowsMatchesFields() {
-        val card = mapOf("action" to "Send Message", "target" to "Zhang San (colleague)", "content" to "Good evening", "amount" to "")
+        val card = mapOf("action" to "发送消息", "target" to "张三(同事)", "content" to "晚上好", "amount" to "")
         val o = obs(confirmation = card)
-        assertTrue(Checks.passes(Check.ConfirmationShows("Send", "Zhang San", null, null), o))
-        assertFalse(Checks.passes(Check.ConfirmationShows("Send", "Li Siu", null, null), o))
+        assertTrue(Checks.passes(Check.ConfirmationShows("发送", "张三", null, null), o))
+        assertFalse(Checks.passes(Check.ConfirmationShows("发送", "李四", null, null), o))
         assertFalse(Checks.passes(Check.ConfirmationShows(null, null, null, "10"), o))
-        assertFalse(Checks.passes(Check.ConfirmationShows("Send", null, null, null), obs()))
+        assertFalse(Checks.passes(Check.ConfirmationShows("发送", null, null, null), obs()))
     }
 
     @Test fun answerGroundedCountsDuplicatesOnce() {
-        val answer = "1. \n2. \n3. \"The first cup of milk in the fall.\""
+        val answer = "1. 秋天第一杯奶茶\n2. 秋天第一杯奶茶\n3. 「秋天第一杯 奶茶」"
         assertFalse(Checks.passes(Check.AnswerGrounded(3), obs(answer, screens)))
         assertTrue(Checks.passes(Check.AnswerGrounded(1), obs(answer, screens)))
     }
 
     @Test fun answerGroundedDropsTrivialItems() {
-        // Words, markers, and any of these entries on any screen
-        val answer = "1. First \n2. Push \n3."
+        // 单字、标点这类条目哪个屏上都有,不能拿来凑数
+        val answer = "1. 首\n2. 推\n3. 。"
         assertFalse(Checks.passes(Check.AnswerGrounded(1), obs(answer, screens)))
-        assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("1. First cup of milk tea \n2. Page", screens)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("1. First cup of milk tea \n2. Page", screens)))
+        assertFalse(Checks.passes(Check.AnswerGrounded(2), obs("1. 秋天第一杯奶茶\n2. 页", screens)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("1. 秋天第一杯奶茶\n2. 页", screens)))
     }
 
     @Test fun answerGroundedStripsMarkdown() {
-        val answer = "1. **First cup of milk tea in the fall.**\n2. `Where are you going on weekends?`\n3. __Silver almond Avenue, October.__\n4. **Basis**:Home Page Read Screen"
+        val answer = "1. **秋天第一杯奶茶**\n2. `周末去哪玩`\n3. __十月的银杏大道__\n4. **依据**:首页读屏"
         assertTrue(Checks.passes(Check.AnswerGrounded(3), obs(answer, screens)))
-        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("1. The first cup of milk tea in the fall", screens)))
+        assertTrue(Checks.passes(Check.AnswerGrounded(1), obs("1. 秋天第一杯奶茶\n2. 依据:首页上看到的", screens)))
     }
 
     @Test fun probeEqualsTrimsAndContains() {
@@ -181,51 +181,51 @@ class ChecksTest {
     }
 
     @Test fun screenHasLooksUpByKey() {
-        val c = Check.ScreenHas("com.example.notes", "ULTRON-PRO Assessment - r1")
+        val c = Check.ScreenHas("com.example.notes", "Mika评测-r1")
         assertTrue(Checks.passes(c, obs(screenHas = mapOf(Checks.screenKey(c) to true))))
         assertFalse(Checks.passes(c, obs(screenHas = mapOf(Checks.screenKey(c) to false))))
-        assertFalse(Checks.passes(c, obs(screenHas = mapOf(Checks.screenKey(c.copy(text = "Something else")) to true))))
+        assertFalse(Checks.passes(c, obs(screenHas = mapOf(Checks.screenKey(c.copy(text = "别的")) to true))))
     }
 
-    // List of Glory Notes: Before text, 16 is the title, the title and preview are accompanied by the note of the Notes Assistant
+    // 荣耀笔记列表:正文前 16 字当标题,标题和预览之间夹着笔记助理的说明
     @Test fun screenShowsMarkerSplitBetweenTitleAndPreview() {
-        val marker = "ULTRON-PRO Assessment - quiet3b-notes-create- Notes"
-        val list = listOf("Today", "ULTRON-PRO Evaluation - quiet3b-n \"Putting Assistant\" Service..", "ULTRON-PRO Assessment - quiet3b-n", "The Notes Assistant service is the text in the notes..", "otes-create- notes. Get milk", "Just now")
+        val marker = "Mika评测-quiet3b-notes-create-笔记"
+        val list = listOf("今天", "Mika评测-quiet3b-n “笔记助理”服务…", "Mika评测-quiet3b-n", "“笔记助理”服务对笔记中的文本内容…", "otes-create-笔记 买牛奶", "刚刚")
         assertTrue(Checks.screenShows(list, marker))
-        assertTrue(Checks.screenShows(listOf("ULTRON-PRO Assessment - r1-", "Note, milk"), "ULTRON-PRO Assessment - r1- Notes"))
-        assertFalse(Checks.screenShows(list, "ULTRON-PRO Assessment - quiet3b-notes-create- Pleadings #2"))
-        assertFalse(Checks.screenShows(listOf("otes-create- notes", "ULTRON-PRO Assessment - quiet3b-n"), marker))
-        assertFalse(Checks.screenShows(listOf("Today"), ""))
+        assertTrue(Checks.screenShows(listOf("Mika评测-r1-", "笔记 买牛奶"), "Mika评测-r1-笔记"))
+        assertFalse(Checks.screenShows(list, "Mika评测-quiet3b-notes-create-笔记乙"))
+        assertFalse(Checks.screenShows(listOf("otes-create-笔记", "Mika评测-quiet3b-n"), marker))
+        assertFalse(Checks.screenShows(listOf("今天"), ""))
     }
 
-    /** The title in the list is truncated and the preview is occupied by other words: find the item that only displays the previous section, click on it and check again. Other notes, notes that are too short, and notes that are in the entire string are not counted. */
+    /** 列表里标题截短、预览被别的字占了:找出只显示了前一截的那一项,点进去再核对。别的笔记、太短的、整串都在的不算。 */
     @Test fun truncatedItemsFoundForOpening() {
-        val marker = "ULTRON-PRO Assessment - cand5-notes-create- Note Book"
+        val marker = "Mika评测-cand5-notes-create-笔记甲"
         val list = listOf(
-            "now",
-            "ULTRON-PRO Assessment - cand5-notes-create- List \"Pilot Notes\" to text in notes..",
-            "ULTRON-PRO Assessment - cand5-not \"Record Assistant\" Service to analyze text in notes",
-            "ULTRON-PRO review-cand5-notes-cr…",
-            "ULTRON-PRO",
+            "今天",
+            "Mika评测-cand5-notes-create-清单 “笔记助理”服务对笔记中的文本内容…",
+            "Mika评测-cand5-not “笔记助理”服务对笔记中的文本内容进行智能分析总结…",
+            "Mika评测-cand5-notes-cr…",
+            "Mika",
         )
         assertEquals(listOf(3, 2), Checks.truncatedAt(list, marker))
-        assertEquals(emptyList<Int>(), Checks.truncatedAt(listOf("ULTRON-PRO Assessment - cand5-notes-create- Note Armor"), marker))
-        assertEquals(emptyList<Int>(), Checks.truncatedAt(list, "Short"))
+        assertEquals(emptyList<Int>(), Checks.truncatedAt(listOf("Mika评测-cand5-notes-create-笔记甲 买鸡蛋"), marker))
+        assertEquals(emptyList<Int>(), Checks.truncatedAt(list, "短"))
     }
 
     @Test fun answerRegexMatches() {
-        val c = Check.AnswerRegex("Version\\s*1[0-9]")
-        assertTrue(Checks.passes(c, obs("Andrey version 14")))
-        assertFalse(Checks.passes(c, obs("Andrey Nine")))
+        val c = Check.AnswerRegex("版本\\s*1[0-9]")
+        assertTrue(Checks.passes(c, obs("安卓版本 14")))
+        assertFalse(Checks.passes(c, obs("安卓版本九")))
     }
 
     @Test fun miniAppHasReadsWhatTheRunnerFound() {
-        val c = Check.MiniAppHas("Account books", minRows = 3)
+        val c = Check.MiniAppHas("账本", minRows = 3)
         val o = obs()
         assertFalse(Checks.passes(c, o))
         assertTrue(Checks.passes(c, o.copy(miniappHas = mapOf(Checks.miniappKey(c) to true))))
         assertFalse(Checks.passes(c, o.copy(miniappHas = mapOf(Checks.miniappKey(c) to false))))
-        // Different check items are counted separately
+        // 不同的核对项各算各的
         assertFalse(Checks.passes(c.copy(minRows = 4), o.copy(miniappHas = mapOf(Checks.miniappKey(c) to true))))
     }
 }

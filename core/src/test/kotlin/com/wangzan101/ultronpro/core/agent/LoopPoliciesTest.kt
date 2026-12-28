@@ -20,11 +20,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Each strategy of the main loop: only look at the passed snapshot and return the decision. */
+/** 主循环的各条策略:只看传进去的快照,返回决定。 */
 class LoopPoliciesTest {
     private fun warn(code: String) = GuardVerdict(GuardCode.of(code)!!, Severity.Warn, JsonObject(emptyMap()))
 
-    // ---- round ----
+    // ---- 回合 ----
 
     @Test fun progressChecksAtHalfAndThreeQuarters() {
         val at = (1..21).filter { TurnPolicy.beforeStep(TurnSnapshot(it, 20)) != null }
@@ -45,9 +45,9 @@ class LoopPoliciesTest {
     }
 
     @Test fun unconfirmedNudgeListsTheItems() {
-        val n = TurnPolicy.unconfirmed(listOf("¥89", "\"Sended\""))
+        val n = TurnPolicy.unconfirmed(listOf("¥89", "「已发送」"))
         assertEquals(Feedback["unconfirmed_source"], n.source)
-        assertTrue(n.text, "- ¥89\n - \"Sended\"" in n.text)
+        assertTrue(n.text, "- ¥89\n- 「已发送」" in n.text)
     }
 
     @Test fun languageNudgeNamesBothSidesAndTheRules() {
@@ -64,7 +64,7 @@ class LoopPoliciesTest {
         assertEquals(Feedback["final_turn"], TurnPolicy.finalTurn().text)
     }
 
-    // ---- Stop ----
+    // ---- 停止 ----
 
     @Test fun giveUpEndsBeforeGuardStop() {
         val stop = GuardVerdict(GuardCode.NoProgress, Severity.Stop, JsonObject(emptyMap()))
@@ -80,11 +80,11 @@ class LoopPoliciesTest {
 
     @Test fun modelFailureReasons() {
         assertTrue("503" in StopRules.modelFailed(ModelError.Server(503)).reason)
-        assertEquals("Model call abnormal: boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
+        assertEquals("模型调用异常:boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
         assertEquals(FailKind.TokenLimit, StopRules.modelFailed(ModelError.ProactiveBudgetExceeded(5, 5)).kind)
     }
 
-    // ---- stuck reminder ----
+    // ---- 卡住提醒 ----
 
     @Test fun giveUpAdviceFromSecondStuckWarning() {
         val (s1, a1) = StuckAdvice.next(StuckState(), StuckInput(listOf(warn("no_progress")), null, "com.x"))
@@ -92,7 +92,7 @@ class LoopPoliciesTest {
         val (s2, a2) = StuckAdvice.next(s1, StuckInput(listOf(warn("read_loop")), null, "com.x"))
         assertEquals(2, s2.warnings)
         assertEquals(Feedback.format("give_up_advice", "answer_or_failure" to ANSWER_OR_FAILURE), a2)
-        // Conclusions that are not stuck classes are not counted.
+        // 不是卡住类的结论不算
         assertNull(StuckAdvice.next(StuckState(), StuckInput(listOf(warn("too_many_failures")), null, null)).second)
     }
 
@@ -111,25 +111,25 @@ class LoopPoliciesTest {
 
     @Test fun repeatedInputCountsPerPlace() {
         var s = StuckState()
-        fun type(place: String): String? = StuckAdvice.next(s, StuckInput(emptyList(), "Coffee", place)).also { s = it.first }.second
+        fun type(place: String): String? = StuckAdvice.next(s, StuckInput(emptyList(), "咖啡", place)).also { s = it.first }.second
         assertNull(type("com.a"))
         assertNull(type("com.b"))
         assertNull(type("com.a"))
-        val advice = StuckAdvice.next(s, StuckInput(listOf(warn("no_progress")), "Coffee", "com.a")).second
-        assertEquals(Feedback.format("repeated_input_advice", "text" to "Coffee", "times" to 3, "answer_or_failure" to ANSWER_OR_FAILURE), advice)
+        val advice = StuckAdvice.next(s, StuckInput(listOf(warn("no_progress")), "咖啡", "com.a")).second
+        assertEquals(Feedback.format("repeated_input_advice", "text" to "咖啡", "times" to 3, "answer_or_failure" to ANSWER_OR_FAILURE), advice)
     }
 
     @Test fun typedTextOnlyForSucceededNonSecretInput() {
-        val args = buildJsonObject { put("text", " Coffee ") }
+        val args = buildJsonObject { put("text", " 咖啡 ") }
         val ok = buildJsonObject { put("ok", true); put("secret", false) }
-        assertEquals("Coffee", StuckAdvice.typedText(Verb.TypeText, args, ok))
+        assertEquals("咖啡", StuckAdvice.typedText(Verb.TypeText, args, ok))
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, buildJsonObject { put("ok", true) }))
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, buildJsonObject { put("ok", false); put("secret", false) }))
         assertNull(StuckAdvice.typedText(Verb.Tap, args, ok))
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, null))
     }
 
-    // ----Explanation after the result ----
+    // ---- 结果之后的说明 ----
 
     @Test fun imageNotes() {
         assertEquals(Feedback["recalled_note"], NoticePolicy.imageNote(Verb.ViewPastScreens, false))
@@ -140,12 +140,12 @@ class LoopPoliciesTest {
 
     @Test fun knowledgeLookups() {
         assertEquals(listOf(KnowledgeLookup.App("com.x")), NoticePolicy.knowledgeAfter(Verb.Observe, Place.app("com.x"), true))
-        // Open a App and fill it in
+        // 打开一个 App 后也要补它的资料(没在开局 top 3 里的,靠这里补进来)
         assertEquals(listOf(KnowledgeLookup.App("com.x")), NoticePolicy.knowledgeAfter(Verb.LaunchApp, Place.app("com.x"), true))
         assertEquals(listOf(KnowledgeLookup.Site("example.com")), NoticePolicy.knowledgeAfter(Verb.Observe, Place.site("WWW.Example.com"), true))
         assertEquals(listOf(KnowledgeLookup.Site("shop.example.com")), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.site("shop.example.com"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.site("shop.example.com"), false))
-        // The action took the mission elsewhere, and only there was a look at it; opening the web page did not count
+        // 动作把任务带到了别处,只有看过那里才找资料;打开网页不算看了 App
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Tap, Place.app("com.x"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.app("com.x"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Observe, null, true))
@@ -157,7 +157,7 @@ class LoopPoliciesTest {
         assertNull(placeAfter(Verb.Tap, nav))
     }
 
-    // ---- Compression timing ----
+    // ---- 压缩时机 ----
 
     @Test fun compressionReportedOnlyWhenFoldingChanges() {
         var s = CompactionState()
@@ -174,13 +174,13 @@ class LoopPoliciesTest {
         val (s, again) = CompactionPolicy.overflow(CompactionState(), retried = false) { true }
         assertTrue(again && s.aggressive)
         assertFalse(CompactionPolicy.overflow(CompactionState(), retried = false) { false }.second)
-        // The task that has been so compressed is once again too long: history is long, pressured even smaller, re-emerge again
+        // 已是狠压缩的任务再次超长:历史长了、压得更小就再重发一次
         assertTrue(CompactionPolicy.overflow(s, retried = false) { true }.second)
-        // The same time it was too long has been re-issued: no more counting, no more
-        assertFalse(CompactionPolicy.overflow(s, retried = true) { error("I shouldn't have done it") }.second)
+        // 同一次超长已经重发过:不再算、不再发
+        assertFalse(CompactionPolicy.overflow(s, retried = true) { error("不该再算") }.second)
     }
 
-    // ----Retry ----
+    // ---- 重试 ----
 
     private val fixed = RetryPolicy(jitter = { 1.0 })
 
@@ -190,8 +190,8 @@ class LoopPoliciesTest {
         assertEquals(1000L, fixed.delayFor(ModelError.RateLimited(null), 0))
         assertEquals(1000L, fixed.delayFor(ModelError.StreamCut(), 0))
         assertEquals("stream_cut", RetryPolicy.label(ModelError.StreamCut()))
-        // Bad frame / and breakout in flow are the same: retry; non-flow format is not definitive and not retry (lower BadResponse())
-        assertEquals(1000L, fixed.delayFor(ModelError.BadResponse("Bad frame", inStream = true), 0))
+        // 流里的坏帧/空流和断流同一类:重试;非流式的格式不对是确定性的,不重试(下面 BadResponse())
+        assertEquals(1000L, fixed.delayFor(ModelError.BadResponse("坏帧", inStream = true), 0))
         for (e in listOf(ModelError.Server(400), ModelError.Server(404), ModelError.Auth(), ModelError.QuotaExceeded(),
             ModelError.ModelNotFound(), ModelError.ContentRefused(), ModelError.BadResponse(), ModelError.ContextTooLong(), IllegalStateException())) {
             assertNull("$e", fixed.delayFor(e, 0))

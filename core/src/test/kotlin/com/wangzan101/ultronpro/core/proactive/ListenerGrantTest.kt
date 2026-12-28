@@ -26,7 +26,7 @@ class ListenerGrantTest {
     @Test fun `rejects shell metacharacters in either part`() {
         val bad = listOf(
             "a b", "a'b", "a\"b", "a;b", "a|b", "a&b", "a`b`", "a\$(id)", "a\nb", "a\n", "a\r", "a\tb",
-            "a/b", "a\\b", "a>b", "a<b", "a*b", "", ".a", "a.", "Chinese", "a-b", "é",
+            "a/b", "a\\b", "a>b", "a<b", "a*b", "", ".a", "a.", "中文", "a-b", "é",
         )
         bad.forEach { s ->
             assertFalse("package should reject [$s]", ListenerGrant.validPackage(s))
@@ -36,7 +36,7 @@ class ListenerGrantTest {
             assertFalse("class should reject [$s]", ListenerGrant.validClass(s))
             assertThrows(IllegalArgumentException::class.java) { ListenerGrant.command(pkg, s) }
         }
-        // $ is not recognized in the package
+        // 包名里不认 $
         assertFalse(ListenerGrant.validPackage("a\$b"))
         assertTrue(ListenerGrant.validClass("a.B\$C_1"))
     }
@@ -77,7 +77,7 @@ class ListenerGrantTest {
         assertEquals(0, f.rebinds)
     }
 
-    @Test fun `an inner timeout inside the runner is helper unavailable not a cancellation`() = runTest {
+    @Test fun `an inner timeout inside the runner is helper unavailable, not a cancellation`() = runTest {
         val f = Fake()
         val r = ListenerGrant.run("cmd", { withTimeout(1) { awaitCancellation() } }, f.authorized, { f.enabled++ }, { f.rebinds++ })
         assertEquals(GrantResult.HelperUnavailable, r)
@@ -93,7 +93,7 @@ class ListenerGrantTest {
         assertTrue(out.length <= ListenerGrant.OUTPUT_LOG_LIMIT + 1)
         assertTrue(out.startsWith("Error: xxx"))
         assertEquals(0, f.rebinds)
-        // Waited for 2 seconds to give up
+        // 等了约 2 秒(虚拟时间)才放弃
         assertEquals(ListenerGrant.WAIT_MS, testScheduler.currentTime)
     }
 

@@ -10,139 +10,139 @@ class NoticeShapesTest {
     private fun rec(pkg: String, title: String, text: String) = NoticeRecord("k", pkg, 1, title, text)
     private fun shaped(pkg: String, title: String, text: String) = NoticeShapes.apply(rec(pkg, title, text))
 
-    // The QQ group announcement on the real machine: Title "The Group's Name" and text "Someone: That Word"
+    // 真机上看到的 QQ 群通知:标题「群名(13条新消息)」,正文「某人: 那句话」
     @Test fun qqGroup() {
-        for (title in listOf("3-year 2-year parent group (13 new messages)", "3-year 2-year parent group", "Three years, two classes")) {
-            val r = shaped("com.tencent.mobileqq", title, "Tomorrow at 3:00 p.m")
-            assertEquals("3-year 2-year parent group", r.title)
-            assertEquals("Mr. Wang", r.sender)
-            assertEquals("The parents meeting is tomorrow at 3:00 p.m", r.text)
+        for (title in listOf("三年2班家长群(13条新消息)", "三年2班家长群", "三年2班家长群 (99条以上新消息)")) {
+            val r = shaped("com.tencent.mobileqq", title, "王老师: 明天下午三点开家长会")
+            assertEquals("三年2班家长群", r.title)
+            assertEquals("王老师", r.sender)
+            assertEquals("明天下午三点开家长会", r.text)
             assertEquals(true, r.group)
-            assertEquals("Tomorrow at 3:00 p.m", r.said)
+            assertEquals("王老师: 明天下午三点开家长会", r.said)
         }
-        assertEquals("Mr. Wang", shaped("com.tencent.tim", "Parents (2 new messages)", "Yes, sir").sender)
+        assertEquals("王老师", shaped("com.tencent.tim", "家长群(2条新消息)", "王老师: 好的").sender)
     }
 
-    // QQ private chat: There's no "Someone:" in the text, the title is the other
+    // QQ 私聊:正文没有「某人: 」,标题就是对方
     @Test fun qqPrivate() {
-        val r = shaped("com.tencent.mobileqq", "Zhang San (2 new messages)", "Tomorrow?")
-        assertEquals("Zhang San", r.title)
+        val r = shaped("com.tencent.mobileqq", "张三(2条新消息)", "明天来吗")
+        assertEquals("张三", r.title)
         assertNull(r.sender)
-        assertEquals("Tomorrow?", r.text)
+        assertEquals("明天来吗", r.text)
         assertEquals(false, r.group)
-        assertEquals("Tomorrow?", r.said)
-        // The name in the text is the title, and it's private
-        val same = shaped("com.tencent.mobileqq", "Zhang San", "Are you coming tomorrow?")
+        assertEquals("明天来吗", r.said)
+        // 正文带着的名字就是标题的,也是私聊
+        val same = shaped("com.tencent.mobileqq", "张三", "张三: 明天来吗")
         assertNull(same.sender)
-        assertEquals("Tomorrow?", same.text)
+        assertEquals("明天来吗", same.text)
         assertEquals(false, same.group)
     }
 
-    // * * * * * * * * * The words are the words of the * * * the words of the * * the words of the * * * the words of the * * the words of the * * * the words of the * * the words of the * * the words of the * * the words of the * * the words of the * the words of the * *, the words of the * * the words of the * *, the words of the *, the words of the * *, the words of the * *, the words of the * *, the words of the *, the words of the * *, the words of the * *, the words of the * * *, the words of the * *, the words of the * *, the words of the * *, the words of the *, the words of the * *, the *, the words, the words of the
+    // 微信:正文「[3条]某人: 那句话」;某人就是标题的是私聊,不是的是群
     @Test fun wechat() {
-        val private = shaped("com.tencent.mm", "Zhang San", "Are you coming tomorrow?")
-        assertEquals("Zhang San", private.title)
+        val private = shaped("com.tencent.mm", "张三", "[3条]张三: 明天来吗")
+        assertEquals("张三", private.title)
         assertNull(private.sender)
-        assertEquals("Tomorrow?", private.text)
+        assertEquals("明天来吗", private.text)
         assertEquals(false, private.group)
-        val group = shaped("com.tencent.mm", "Parents", "Mr. Wang, we're meeting tomorrow")
-        assertEquals("Mr. Wang", group.sender)
-        assertEquals("Tomorrow's meeting", group.text)
+        val group = shaped("com.tencent.mm", "家长群", "[12条]王老师: 明天开会")
+        assertEquals("王老师", group.sender)
+        assertEquals("明天开会", group.text)
         assertEquals(true, group.group)
-        // No number of bars, no "person: " (can't see if it's a group): just take the number off, nothing else
-        assertEquals("Mr. Wang", shaped("com.tencent.mm", "Parents", "Tomorrow's meeting").sender)
-        val plain = shaped("com.tencent.mm", "Micro-credit payments", "You have a new collection")
-        assertEquals("You have a new receipt", plain.text)
+        // 没有条数的第一条、没有「某人: 」的(看不出是不是群):只去掉条数,别的不动
+        assertEquals("王老师", shaped("com.tencent.mm", "家长群", "王老师: 明天开会").sender)
+        val plain = shaped("com.tencent.mm", "微信支付", "[2条]你有一笔新的收款")
+        assertEquals("你有一笔新的收款", plain.text)
         assertNull(plain.sender)
         assertNull(plain.group)
     }
 
-    // It's too long, it's a fake, there's no space behind it, there's no space behind it, there's no space behind it
+    // 拆不出来就原样留着:名字太长、名字里有冒号、冒号后面没有空格、冒号后面是空的
     @Test fun textThatIsNotSomeoneSayingSomethingIsLeftAlone() {
         val pkg = "com.tencent.mobileqq"
-        for (text in listOf("x".repeat(41) + "Hello", "Web site, http://a.b:. Look at this", "Time: Tomorrow", "Teacher Wang: ", "Just one word")) {
-            val r = shaped(pkg, "Parents", text)
+        for (text in listOf("x".repeat(41) + ": 你好", "网址 http://a.b: 看看", "时间:明天", "王老师: ", "只有一句话")) {
+            val r = shaped(pkg, "家长群", text)
             assertEquals(text, text.trim(), r.text.trim())
             assertNull(text, r.sender)
         }
     }
 
-    // Other App notifications remain unsettled; session styles, no session names (private conversations)
+    // 别的 App 的通知不动;带会话样式、没有会话名的(私聊)也不动
     @Test fun otherAppsAndMessagingStyleAreUntouched() {
-        val other = rec("com.shop", "Orders (2 new messages)", "Passenger service: shipped")
+        val other = rec("com.shop", "订单(2条新消息)", "客服: 已发货")
         assertSame(other, NoticeShapes.apply(other))
-        val styled = NoticeRecord("k", "com.tencent.mobileqq", 1, "Group (2 new messages)", "A:B", listOf(NoticeMessage("Ace", "B", 1)), conversation = true)
+        val styled = NoticeRecord("k", "com.tencent.mobileqq", 1, "群(2条新消息)", "甲: 乙", listOf(NoticeMessage("甲", "乙", 1)), conversation = true)
         assertSame(styled, NoticeShapes.apply(styled))
     }
 
-    // Session style grouping (any App): The system writes the title "Meaning name: Speaker" and the session name is given. Title is changed to a session name -- otherwise everyone in the same group speaks as another session
+    // 会话样式的群聊(任何 App):系统把标题写成「会话名: 发言人」,会话名另给。标题换成会话名——不然同一个群里每个人说话都成了另一个会话
     @Test fun messagingStyleGroupsUseTheSystemsConversationName() {
         fun styled(title: String, conv: String?, group: Boolean?, sender: String) = NoticeShapes.apply(NoticeFilter.sanitize(NoticeRecord(
-            "k", "org.chat.any", 1, title, "That sentence", listOf(NoticeMessage(sender, "That sentence", 1)), conversation = true, group = group, conversationTitle = conv)))
-        val a = styled("Weekend Climbing Mountaines:", "Weekend climbing the mountains", true, "Zhang San")
-        val b = styled("Weekend climbers: Lee Siu", "Weekend climbing the mountains", true, "Li Siu")
-        assertEquals("Weekend climbing the mountains", a.title)
+            "k", "org.chat.any", 1, title, "那句话", listOf(NoticeMessage(sender, "那句话", 1)), conversation = true, group = group, conversationTitle = conv)))
+        val a = styled("周末爬山群: 张三", "周末爬山群", true, "张三")
+        val b = styled("周末爬山群：李四", "周末爬山群", true, "李四")
+        assertEquals("周末爬山群", a.title)
         assertEquals(a.title, b.title)
         assertEquals(true, a.group)
-        assertEquals("Zhang San", a.messages.single().sender)
-        // The system doesn't say "group": if you have a meeting name, you're a group
-        assertEquals(true, styled("Weekend Climbing Mountaines:", "Weekend climbing the mountains", null, "Zhang San").group)
-        // The speaker in the title, the one that shows the model, takes him
-        assertEquals("Zhang San", a.sender)
-        assertEquals("Li Siu", b.sender)
-        assertEquals("That's the sentence", a.said)
-        assertNull(styled("Weekend climbing the mountains", "Weekend climbing the mountains", true, "Zhang San").sender)
-        // Speaker is a meeting name: no more
-        assertNull(styled("Zhang San", "Zhang San", false, "Zhang San").sender)
-        // The system says it's not a group, but it has a session name: it's not obvious
-        val unsure = styled("Remarks: Three", "Remarks", false, "Zhang San")
+        assertEquals("张三", a.messages.single().sender)
+        // 系统没说是不是群:有会话名就当群
+        assertEquals(true, styled("周末爬山群: 张三", "周末爬山群", null, "张三").group)
+        // 标题里的发言人留着,给人和模型看的那一句带上他
+        assertEquals("张三", a.sender)
+        assertEquals("李四", b.sender)
+        assertEquals("张三: 那句话", a.said)
+        assertNull(styled("周末爬山群", "周末爬山群", true, "张三").sender)
+        // 发言人就是会话名的(以对方的名字当会话名的私聊):不另记
+        assertNull(styled("张三: 张三", "张三", false, "张三").sender)
+        // 系统说不是群、却有会话名:看不出来(老写法只设会话名不另说是群,新写法也能给私聊起会话名),不硬说是私聊
+        val unsure = styled("备注名: 张三", "备注名", false, "张三")
         assertNull(unsure.group)
-        assertEquals("Remarks", unsure.title)
+        assertEquals("备注名", unsure.title)
         assertEquals(false, unsure.titleIsSpeaker)
-        // The group had no conference names: the title was the speaker, no session, no note; the title was still valid
-        val nameless = styled("Zhang San", null, true, "Zhang San")
-        assertEquals("Zhang San", nameless.title)
+        // 群聊却没有会话名:标题是发言人,认不了会话,记上一笔;标题不动
+        val nameless = styled("张三", null, true, "张三")
+        assertEquals("张三", nameless.title)
         assertTrue(nameless.titleIsSpeaker)
         assertEquals(true, nameless.group)
-        // Private: No conference name. Title is the other
-        val p = styled("Zhang San", null, false, "Zhang San")
-        assertEquals("Zhang San", p.title)
+        // 私聊:没有会话名,标题就是对方
+        val p = styled("张三", null, false, "张三")
+        assertEquals("张三", p.title)
         assertEquals(false, p.group)
-        // If the session name has only blank spaces and no control characters, it will be treated as if there are no
-        assertEquals("Weekend Climbing Mountaines:", styled("Weekend Climbing Mountaines:", " \u200B ", true, "Zhang San").title)
+        // 会话名只有空白、控制字符的当没有
+        assertEquals("周末爬山群: 张三", styled("周末爬山群: 张三", " \u200B ", true, "张三").title)
     }
 
-    // Known miscalculation (in the notes): QQ is a word from the other side of the chat, "Time: Tomorrow" is what the group called "Time" says; the conversation is still on the other side
+    // 已知的误判(写在说明里):QQ 私聊里对方发来「时间: 明天」这种话,会被当成群里叫「时间」的人说的;会话还是算在对方头上
     @Test fun knownMisreadKeepsTheConversation() {
-        val r = shaped("com.tencent.mobileqq", "Zhang San", "Tomorrow")
-        assertEquals("Zhang San", r.title)
-        assertEquals("Time", r.sender)
+        val r = shaped("com.tencent.mobileqq", "张三", "时间: 明天")
+        assertEquals("张三", r.title)
+        assertEquals("时间", r.sender)
     }
 
-    // All over the place after the break-down: the verdicts, the reminders, the events summarized, the sequences in the inbox, who said the group, the title of the clean session
+    // 拆好之后各处看到的:判定的输入、提醒、归纳的事件、收件箱里先后的几段,群里的都带着是谁说的,标题是干净的会话名
     @Test fun shapedRecordIsWhatEveryConsumerSees() {
-        val r = NoticeShapes.apply(NoticeRecord("k", "com.tencent.mobileqq", 10, "Parents (3 new messages)", "Tomorrow's meeting"))
+        val r = NoticeShapes.apply(NoticeRecord("k", "com.tencent.mobileqq", 10, "家长群(3条新消息)", "王老师: 明天开会"))
         val input = NoticeTriage.buildInput(listOf(TriageItem(r)), "English")
-        assertTrue(input, "Parents" in input && "Tomorrow's meeting" in input && "New Message" !in input)
-        // Whether we talk or we talk about models, outside the untrustworthy section
+        assertTrue(input, "家长群" in input && "王老师: 明天开会" in input && "条新消息" !in input)
+        // 群聊还是私聊写给模型看,在不可信那一块外面
         assertTrue(input, input.lines().contains("chat: group"))
         val hints = NoticeHints()
         hints.sync(listOf(r), mapOf("k" to TriageMark.Done(10, TriageVerdict(TriageDecision.Surface, "why"))), true)
-        assertEquals("Parents" to "Tomorrow's meeting", hints.state.value.list.single().let { it.title to it.text })
+        assertEquals("家长群" to "王老师: 明天开会", hints.state.value.list.single().let { it.title to it.text })
         val buffer = LearnBuffer()
         buffer.capture(r)
         val event = buffer.begin("com.tencent.mobileqq").single()
-        assertEquals("Parents" to "Tomorrow's meeting", event.title to event.text)
+        assertEquals("家长群" to "王老师: 明天开会", event.title to event.text)
         assertEquals(true, event.group)
         assertTrue(NoticeLearn.buildInput("com.tencent.mobileqq", listOf(event), emptyList(), "English").lines().contains("chat: group"))
         val inbox = NoticeInbox()
         inbox.add(r)
-        inbox.add(NoticeShapes.apply(NoticeRecord("k", "com.tencent.mobileqq", 20, "Parents (4 new messages)", "Copy that")))
-        assertEquals(listOf("Tomorrow's meeting", "Copy that"), inbox.snapshot().history.getValue("k").map { it.text })
-        assertEquals(listOf("Parents", "Parents"), inbox.snapshot().history.getValue("k").map { it.title })
-        // The heading of the same group of different numbers calculates the same contact
+        inbox.add(NoticeShapes.apply(NoticeRecord("k", "com.tencent.mobileqq", 20, "家长群(4条新消息)", "李老师: 收到")))
+        assertEquals(listOf("王老师: 明天开会", "李老师: 收到"), inbox.snapshot().history.getValue("k").map { it.text })
+        assertEquals(listOf("家长群", "家长群"), inbox.snapshot().history.getValue("k").map { it.title })
+        // 同一个群不同条数的标题算出同一个联系人
         assertEquals(
-            ContactIdentity.of("com.tencent.mobileqq", "k", "Parents (3 new messages)")!!.id,
+            ContactIdentity.of("com.tencent.mobileqq", "k", "家长群(3条新消息)")!!.id,
             ContactIdentity.of(r.packageName, r.key, r.title)!!.id,
         )
     }

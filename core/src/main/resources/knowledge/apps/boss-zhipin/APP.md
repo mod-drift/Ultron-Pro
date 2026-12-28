@@ -1,35 +1,35 @@
 ---
 name: boss-zhipin
-display: BOSS Zhipin
+display: BOSS直聘
 packages: ["com.hpbr.bosszhipin"]
-aliases: ["BOSS Zhipin", "Boss Zhipin", "Boss Zhipin", "BOSS", "Direct recruitment", "bosszhipin"]
+aliases: ["BOSS直聘", "Boss直聘", "boss直聘", "BOSS", "直聘", "bosszhipin"]
 sites: ["zhipin.com"]
-open: BOSS Zhipin
+open: BOSS直聘
 pace: careful
-description: Job Recruitment Apps: Search for positions, view details, communicate directly with recruiters, and send resumes
+description: 招聘求职 App：搜职位、看详情、直接与招聘人沟通、发简历
 ---
-## What is it?
-BOSS Zhipin is a job recruitment app with a `com.hpbr.bosszhipin` name. Job seekers can search for positions here, view job details, greet and chat directly with recruiters, and let them see their online resumes. The web version is available on `zhipin.com`.
+## 是什么
+BOSS直聘是招聘求职 App,包名 `com.hpbr.bosszhipin`。求职者在这上面搜职位、看职位详情,直接与招聘人打招呼、聊天,让招聘人看到自己的在线简历。网页版见 `zhipin.com`。
 
-## Interface
-The main structure is usually the bottom tags like "Position," "Messages," and "My," with the specific layout slightly varying depending on the version.
-- Job page: the top search box, below which is a list of job cards (one by one: name, salary, location, experience, education, company). You can click Filter or click on the Position Card to enter details.
-- Job details: job title, salary, location, experience, education, company (financing stage, size, industry), recruiter (name, title, online status), benefits, job tags, job description, company introduction, work address.
-- Message page: a list of conversations with the recruiter; After "Immediate Communication," the conversation with a recruiter is here.
-- My: online resume, job expectations, as well as "Who has seen me" and "Positions I have bookmarked," etc.
+## 界面
+主要结构通常是「职位」「消息」「我的」等底部标签,具体布局随版本略有不同。
+- 职位页:顶部搜索框,下面是职位卡片列表(一张一个职位:名称、薪资、地点、经验、学历、公司)。可以点筛选,或点职位卡片进详情。
+- 职位详情:职位名、薪资、地点、经验、学历、公司(融资阶段、规模、行业)、招聘人(名字、职务、是否在线)、福利、职位标签、职位描述、公司介绍、工作地址。
+- 消息页:与招聘人的会话列表;「立即沟通」后和某个招聘人的对话在这里。
+- 我的:在线简历、求职期望,以及「谁看过我」「收藏的职位」等。
 
-## Features
-- **Search for Jobs/Filter**: Keyword + city, then filter by salary, work experience, education, company size, industry, etc., using the same criteria as the web version.
-- **Job Details**: Check salary, requirements, company, recruiter, and job description.
-- **Communicate Immediately**: Initiate a greeting to the recruiter for a position and enter the chat with them.
-- **Chat**: Sending text messages back and forth with recruiters; Recruiters can view your online resume. Can images/file attachments be sent with the version?
-- **Online Resume**: Maintained in "My"; After immediate communication or 'interest,' the recruiter can see the resume without sending separate documents.
-- **Login**: Mobile number + SMS verification code, WeChat, or one-click login.
+## 功能
+- **搜职位/筛选**:关键词 + 城市,再按薪资、工作经验、学历、公司规模、行业等筛选,和网页版同一套条件。
+- **职位详情**:看薪资、要求、公司、招聘人和职位描述。
+- **立即沟通**:向某个职位的招聘人发起打招呼,进入与 TA 的聊天。
+- **聊天**:与招聘人一来一回发文字;招聘人可以看你的在线简历。能否发图片/文件附件随版本。
+- **在线简历**:在「我的」里维护;立即沟通或「感兴趣」后招聘人就能看到这份简历,不用单独传文件。
+- **登录**:手机号+短信验证码、微信,或一键登录。
 
-## Known Phenomena
-- When logged in, open the login page: "WeChat Login," "One-Click Login," "Other Login Methods," and below check "Agree to User Agreement and Privacy Policy." The top left corner of the login page returns to the phone number login page (phone number, "Next," "Not receiving SMS," and other login methods like WeChat, QQ, etc.). Clicking back then exits the app. There is no entry without logging in to browse.
-- Frequent access may lead to risk control: pop-up verification codes or messages like "frequent access" or "abnormal in your environment." You should wait a while or try switching networks.
-- There is a limit to the number of people you can communicate with in a day (I've seen 150 people). After using it, 'Communicate Now' will display 'You have reached the communication limit.'
+## 已知现象
+- 没登录时打开就是登录页:「微信登录」「一键登录」「其他方式登录」,下面要勾选同意用户协议和隐私政策。登录页左上角返回进的是手机号登录页(手机号、「下一步」、「接收不到短信」,以及微信、QQ 等其他登录方式),再按返回就退出 App。没有不登录浏览的入口。
+- 访问太频繁会被风控:弹出验证码,或提示「访问频繁」「您的环境存在异常」,要等一会儿或换网络再试。
+- 当天能沟通的人数有上限(看到过 150 人),用完后「立即沟通」会弹「您已达到沟通上限」。
 
-## Common Processes
-- **Job Hunting**: Search for positions → Filter → View details → "Communicate Now" to greet → Chat and let recruiters view resumes. Detailed steps are `references/job-application.md`.
+## 常用流程
+- **找工作**:搜职位 → 筛选 → 看详情 → 「立即沟通」打招呼 → 聊天、让招聘人看简历。具体步骤见 `references/job-application.md`。

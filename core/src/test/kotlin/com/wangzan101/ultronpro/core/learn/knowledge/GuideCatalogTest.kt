@@ -20,15 +20,15 @@ import java.nio.file.Files
 import com.wangzan101.ultronpro.core.assembly.toolDispatcher
 
 class GuideCatalogTest {
-    /** A skill with a script list, placed in the temporary directory as the class path; one file is missing in the list (the build period verification will block it, so the index is written directly here). */
+    /** 一个带脚本清单的技能,放在临时目录里当作类路径;清单里有一项文件缺失(构建期校验会拦,这里直接写索引)。 */
     private val catalog: GuideCatalog by lazy {
         val root = Files.createTempDirectory("skills").toFile()
         File(root, KnowledgeIndex.RESOURCE).apply { parentFile.mkdirs() }.writeText(KnowledgeIndex.encode(listOf(
-            IndexEntry(kind = "skill", name = "report", display = "Report", description = "Report",
+            IndexEntry(kind = "skill", name = "report", display = "报表", description = "做报表",
                 files = listOf("scripts/manifest.json", "scripts/tabulate.py", "scripts/fetch.mjs")),
         )))
         val dir = File(root, "skills/report").apply { mkdirs() }
-        File(dir, "SKILL.md").writeText("---\nname: report\n---\nUse scripts/tabulate.py Summary.")
+        File(dir, "SKILL.md").writeText("---\nname: report\n---\n用 scripts/tabulate.py 汇总。")
         File(dir, "scripts").mkdirs()
         File(dir, "scripts/manifest.json").writeText(
             """[{"file":"scripts/tabulate.py","runnable":true},{"file":"scripts/fetch.mjs","runnable":true,"network":true},{"file":"scripts/missing.py","runnable":true}]""",
@@ -41,8 +41,8 @@ class GuideCatalogTest {
     @Test fun sameNameInTwoKindsIsAmbiguous() {
         val root = Files.createTempDirectory("skills").toFile()
         File(root, KnowledgeIndex.RESOURCE).apply { parentFile.mkdirs() }.writeText(KnowledgeIndex.encode(listOf(
-            IndexEntry(kind = "app", name = "phone", display = "Telephone", description = "Dial"),
-            IndexEntry(kind = "skill", name = "phone", display = "Cell phone", description = "Pick your cell phone"),
+            IndexEntry(kind = "app", name = "phone", display = "电话", description = "拨号"),
+            IndexEntry(kind = "skill", name = "phone", display = "手机", description = "选手机"),
         )))
         for (k in listOf("app", "skill")) File(root, KnowledgeIndex.dirOf(k) + "/phone").apply { mkdirs() }.resolve(KnowledgeIndex.fileOf(k)).writeText("---\nname: phone\n---\n$k")
         val c = GuideCatalog.loadBundled(URLClassLoader(arrayOf(root.toURI().toURL()), null))
@@ -51,12 +51,12 @@ class GuideCatalogTest {
     }
 
     @Test fun longAttachmentTruncated() {
-        val big = testCatalog(siteMd("big.com", body = "Look, `references/big.md`"), "knowledge/sites/big.com/references/big.md" to "Word".repeat(VIEW_LIMIT + 500))
+        val big = testCatalog(siteMd("big.com", body = "看 `references/big.md`"), "knowledge/sites/big.com/references/big.md" to "字".repeat(VIEW_LIMIT + 500))
         val v = big.view("site:big.com", "references/big.md") as GuideView.Found
         assertEquals("references/big.md", v.file)
         assertTrue(v.truncated)
         assertEquals(VIEW_LIMIT + 500, v.totalChars)
-        assertTrue(v.content.startsWith(UNAVAILABLE_TOOLS_NOTE + "\n" + "Word".repeat(VIEW_LIMIT)))
+        assertTrue(v.content.startsWith(UNAVAILABLE_TOOLS_NOTE + "\n" + "字".repeat(VIEW_LIMIT)))
         assertTrue(v.content.endsWith("…(truncated; use file_path to view the other files)"))
         val short = big.view("site:big.com") as GuideView.Found
         assertTrue(!short.truncated && short.totalChars == short.content.length - UNAVAILABLE_TOOLS_NOTE.length - 1)
@@ -70,7 +70,7 @@ class GuideCatalogTest {
         val on = catalog.view("report", note = toolsNote(true)) as GuideView.Found
         assertTrue(on.content.startsWith(SANDBOX_TOOLS_NOTE))
         assertEquals("skills/report", catalog.scriptSource(on.info))
-        // Only documents listed and in the list that exist are synchronized into the sandbox
+        // 同步进沙箱的只有清单和清单里列出、确实存在的文件
         assertEquals(setOf("skills/report/scripts/manifest.json", "skills/report/scripts/tabulate.py", "skills/report/scripts/fetch.mjs"), catalog.scriptFiles().keys)
     }
 
@@ -79,7 +79,7 @@ class GuideCatalogTest {
         sb.manifests["skills/report"] = listOf(
             ScriptEntry("scripts/tabulate.py", runnable = true),
             ScriptEntry("scripts/fetch.mjs", runnable = true, network = true),
-            ScriptEntry("scripts/login.py", runnable = false, reason = "I need account authorization"),
+            ScriptEntry("scripts/login.py", runnable = false, reason = "需要账号授权"),
         )
         val call = Part.ToolCall("v1", "skill_read", """{"name":"report"}""")
         val r = Json.parseToJsonElement(toolDispatcher(FakeScreen(), skills = catalog, sandbox = sb).execute(call).content.toString()).jsonObject
@@ -87,16 +87,16 @@ class GuideCatalogTest {
         val scripts = r["scripts"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf("true", "false", "false"), scripts.map { it["runnable"]!!.jsonPrimitive.content })
         assertEquals(ScriptManifest.NEEDS_NETWORK, scripts[1]["reason"]!!.jsonPrimitive.content)
-        assertEquals("I need account authorization", scripts[2]["reason"]!!.jsonPrimitive.content)
+        assertEquals("需要账号授权", scripts[2]["reason"]!!.jsonPrimitive.content)
         assertTrue(r["content"]!!.jsonPrimitive.content.startsWith(SANDBOX_TOOLS_NOTE))
-        // Check the skills catalogue into the package before you start listing
+        // 列清单前先把技能目录核对成打包的那份
         assertEquals(1, sb.prepares)
-        // Still in preparation: no script (list to be ready), but tools are available and notes are provided as running scripts
+        // 还在准备:不列脚本(清单要等准备好),但工具已提供,附注按可运行脚本给
         sb.status = SandboxStatus.NotInstalled
         val pending = Json.parseToJsonElement(toolDispatcher(FakeScreen(), skills = catalog, sandbox = sb).execute(call).content.toString()).jsonObject
         assertNull(pending["scripts"])
         assertTrue(pending["content"]!!.jsonPrimitive.content.startsWith(SANDBOX_TOOLS_NOTE))
-        // Equipment not supported: No sandbox tools
+        // 设备不支持:没有沙箱工具
         sb.status = SandboxStatus.Unsupported("x86")
         val off = Json.parseToJsonElement(toolDispatcher(FakeScreen(), skills = catalog, sandbox = sb).execute(call).content.toString()).jsonObject
         assertNull(off["scripts"])

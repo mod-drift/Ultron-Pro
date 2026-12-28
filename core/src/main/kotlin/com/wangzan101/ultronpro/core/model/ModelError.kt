@@ -3,104 +3,104 @@ package com.wangzan101.ultronpro.core.model
 import com.wangzan101.ultronpro.core.net.ProxyFailure
 
 sealed class ModelError(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class Auth : ModelError("API Key is invalid or lacks permission")
+    class Auth : ModelError("API Key 无效或没有权限")
     /**
-     * The value in the request header contains characters rejected by OkHttp (line breaks, other control characters, non-ASCII). Thrown before calling `header()`,
-     * Avoid dismissing the process when constructing a Request [IllegalArgumentException]. The original text in the message doesn't lead the way, so you don't accidentally get Key into the log.
-     * [header] is just the name of a head.
+     * 请求头的值含有 OkHttp 拒绝的字符(换行、其它控制字符、非 ASCII)。在调用 `header()` 之前抛出,
+     * 避免构造 Request 时 [IllegalArgumentException] 把进程打掉。消息里不带头的原文,免得把 Key 打进日志。
+     * [header] 只是头的名字。
      */
-    class IllegalHeader(val header: String) : ModelError("The request header contains unusable characters")
-    class QuotaExceeded : ModelError("The quota has been exhausted")
+    class IllegalHeader(val header: String) : ModelError("请求头含有无法使用的字符")
+    class QuotaExceeded : ModelError("额度已用完")
     /**
-     * Active capabilities today (local calendar days, total by providers) reported usage reaching their own budget; No requests were made.
-     * When [byCalls] is true, it reaches the upper limit of the number of requests, [limit], [[used] is the number of requests; Otherwise, it is a token.
-     * It only appears in the background calls of active capabilities, and the caller should quietly stop and not treat it as a failed user task. See [com.wangzan101.ultronpro.core.model.usage.ProactiveBudget].
+     * 主动能力今天(本地日历日,各服务商合计)的已报告用量达到它自己的预算;不发请求。
+     * [byCalls] 为真时到的是请求次数的上限,[limit]、[used] 是次数;否则是 Token。
+     * 只会出现在主动能力的后台调用里,调用方应安静停下,不当作用户任务的失败去提示。见 [com.wangzan101.ultronpro.core.model.usage.ProactiveBudget]。
      */
-    class ProactiveBudgetExceeded(val limit: Long, val used: Long, val byCalls: Boolean = false) : ModelError("Proactive capabilities have exhausted today's budget")
-    class RateLimited(val retryAfterMs: Long?) : ModelError("Requests are too frequent, please try again later")
-    class ContextTooLong : ModelError("Conversation content exceeds the model's context length")
+    class ProactiveBudgetExceeded(val limit: Long, val used: Long, val byCalls: Boolean = false) : ModelError("主动能力今日的预算已用完")
+    class RateLimited(val retryAfterMs: Long?) : ModelError("请求太频繁,请稍后再试")
+    class ContextTooLong : ModelError("对话内容超出模型上下文长度")
     /**
-     * The service provider does not have this model (or the address is incorrect, and the requested interface does not exist); [model] is the requested model name, which is null when unknown.
-     * [detail] is the original (truncated) in the server-side JSON error report, not empty: gateway and relay services will use 404 to describe other situations (for example, their upstream model is unavailable at this time),
-     * You can tell which one is by reading the original words.
+     * 服务商那里没有这个模型(或地址不对,请求的接口不存在);[model] 是请求的模型名,不知道时为空。
+     * [detail] 是服务端 JSON 报错里的原话(截短),没有为空:网关、中转服务还会用 404 说别的情况(比如它的上游模型这会儿都不可用),
+     * 看原话才分得出是哪一种。
      */
     class ModelNotFound(val model: String = "", val detail: String = "") :
-        ModelError(if (model.isEmpty()) "The model cannot be found" else "Model \"$model\" not found")
+        ModelError(if (model.isEmpty()) "找不到该模型" else "找不到模型「$model」")
     /**
-     * The service provider has this model, but the account cannot be used (not activated, no permissions, not purchased); [detail] is the server's original speech (truncated), not null.
-     * You have to switch to a different model or activate it in the service provider's backend; retrying won't help. See [ModelAccessErrors].
-     * [status] is the HTTP status returned upstream (unknown to 0): 429 means this account has zero limits on this model, 403 means the account is not enabled or has no permissions.
-     * Both are calculated by account; possibly using another key from the same service provider (possibly a different account) might work, see [keyRejectionOf].
+     * 服务商有这个模型,这个账号却用不了(没开通、没权限、没买);[detail] 是服务端的原话(截短),没有为空。
+     * 换一个模型或到服务商后台开通才行,重试没用。见 [ModelAccessErrors]。
+     * [status] 是上游回的 HTTP 状态(不知道为 0):429 是这个账号在该模型上额度为零,403 是这个账号没开通或没权限。
+     * 这两种都按账号算,换同一服务商的另一把 Key(可能是另一个账号)也许就行,见 [keyRejectionOf]。
      */
     class ModelNotAvailable(val model: String = "", val detail: String = "", val status: Int = 0) :
-        ModelError(if (model.isEmpty()) "This account cannot use this model (not activated or not authorized)." else "This account cannot use the model \"$model\" (not activated or not authorized).")
-    /** The server explicitly states that this model does not support tool calls (requests with tools are denied). ULTRON-PRO relies on tools to get the job done; it can't be the main model. */
+        ModelError(if (model.isEmpty()) "这个账号用不了该模型(没开通或没权限)" else "这个账号用不了模型「$model」(没开通或没权限)")
+    /** 服务端明说这个模型不支持调用工具(带工具的请求被拒)。UltronPro 干活靠工具,它当不了主模型。 */
     class ToolsUnsupported(val model: String = "") :
-        ModelError(if (model.isEmpty()) "This model does not support invoking tools" else "Model \"$model\" does not support invoking tools")
-    class Network(cause: Throwable? = null) : ModelError("Network connection failed", cause)
+        ModelError(if (model.isEmpty()) "该模型不支持调用工具" else "模型「$model」不支持调用工具")
+    class Network(cause: Throwable? = null) : ModelError("网络连接失败", cause)
     /**
-     * When using a network proxy, the error in the proxy section (unable to connect to the proxy or the proxy rejecting account and password) is not the service provider's fault. See [com.wangzan101.ultronpro.core.net.NetProxy].
+     * 走网络代理时代理那一段出的错(连不上代理,或代理拒了账号密码),不是服务商的问题。见 [com.wangzan101.ultronpro.core.net.NetProxy]。
      */
     class Proxy(val failure: ProxyFailure, cause: Throwable? = null) : ModelError(
         when (failure) {
-            ProxyFailure.Unreachable -> "Unable to connect to the network proxy"
-            ProxyFailure.AuthFailed -> "The network proxy rejected the account or password"
+            ProxyFailure.Unreachable -> "连不上网络代理"
+            ProxyFailure.AuthFailed -> "网络代理拒绝了账号或密码"
         },
         cause,
     )
     /**
-     * The streaming reply is closed before it finishes (no end marker or reason for ending), usually due to a gateway, agent idle timeout, or network switch interrupting the connection.
-     * If the reply is incomplete or unusable, resending the same request usually works; Unrelated to interface configuration.
+     * 流式回复还没收尾(没有结束标记,也没有结束原因)连接就关了:多半是途中的网关、代理空闲超时或网络切换把连接掐断。
+     * 回复不完整、不能用,重发同一个请求通常就好;和接口配置无关。
      */
-    class StreamCut : ModelError("Before the reply was finished, the connection was disconnected")
-    /** [detail] Preserve the service provider's error reporting original speech: classify under Server for switching, and refer the original voice to connection detection and other diagnostic scenarios (MK-1, Batch 2). */
+    class StreamCut : ModelError("回复还没传完,连接就被断开了")
+    /** [detail] 保住服务商的报错原话:分类归 Server 走切换,原话给连接探测等诊断场景看(MK-1 第 2 批)。 */
     class Server(val status: Int, val detail: String? = null) : ModelError(
-        "Model service error (HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.take(200) } ?: ""),
+        "模型服务出错(HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.take(200) } ?: ""),
     )
-    class ContentRefused : ModelError("The model refuses to process this content")
-    /** The server explicitly refuses to think with intensity parameters: keep the server's original speech, guide the switch to a new level, and do not mistakenly report it as an address or interface error. */
-    class ReasoningEffortRejected(val detail: String) : ModelError("The model does not accept the chosen intensity of thought")
-    class ServiceTierRejected(val detail: String) : ModelError("OpenAI does not accept the selected response speed")
-    /** The quota for other apps in the ChatGPT package has reached its limit: no retrys, waiting for the quota to be restored or model switched. */
-    class ChatGptLimitReached : ModelError("ChatGPT has run out of credit")
-    /** This ChatGPT account cannot be used within other apps using the package limit (plan incompatibility, region or account policy not allowed): no retry. */
+    class ContentRefused : ModelError("模型拒绝处理该内容")
+    /** 服务端明确拒绝思考强度参数:保留服务端原话,引导改档位,不能误报成地址或接口错误。 */
+    class ReasoningEffortRejected(val detail: String) : ModelError("模型不接受所选的思考强度")
+    class ServiceTierRejected(val detail: String) : ModelError("OpenAI 不接受所选的响应速度")
+    /** ChatGPT 套餐给其他 App 用的额度到了上限:不重试,等额度恢复或换模型。 */
+    class ChatGptLimitReached : ModelError("ChatGPT 额度用完了")
+    /** 这个 ChatGPT 账号不能在其他 App 里用套餐额度(套餐不符、地区或账号策略不允许):不重试。 */
     class ChatGptNotEligible(val detail: String = "") :
-        ModelError(if (detail.isEmpty()) "This account cannot use ChatGPT credit in other apps" else "This account cannot use ChatGPT in other apps: $detail")
-    /** If login is invalid (renewed token denied, or user disconnects from the app in their account), you need to log in again. [account] is the login of which company (the name on the interface). */
-    class SignInExpired(val account: String = "ChatGPT") : ModelError("Login has expired. Please log in again")
+        ModelError(if (detail.isEmpty()) "这个账号不能在其他 App 里用 ChatGPT 额度" else "这个账号不能在其他 App 里用 ChatGPT 额度: $detail")
+    /** 登录已失效(换新令牌被拒,或用户在账号里断开了这个 App),要重新登录。[account] 是哪一家的登录(界面上的名字)。 */
+    class SignInExpired(val account: String = "ChatGPT") : ModelError("登录已失效,请重新登录")
     /**
-     * The interface logged in with an account (such as xAI) returns to HTTP 403: login was successful, but the subscription level cannot be adjusted to this interface. No retrying;
-     * You need to switch to this company's API Key. [account] is which company? [[detail] is the server's original phrase (truncated), not empty.
+     * 用账号登录的(如 xAI)接口回 HTTP 403:登录是成功的,这个订阅档位却不能调这个接口。不重试;
+     * 改用这家的 API Key 才行。[account] 是哪一家,[detail] 是服务端的原话(截短),没有为空。
      */
     class AccountPlanNotAllowed(val account: String, val detail: String = "") :
-        ModelError("Your ${account} subscription tier cannot use this interface")
+        ModelError("你的${account}订阅档位不能用这个接口")
     /**
-     * The reply is hard to understand. [inStream] If the stream really fails during reply (frame is not valid JSON, successful response but no content, tool call stream missing name or number):
-     * Occasional bad frames or empty traffic from the relay or service provider are just as temporary. Resending the same request usually does, retrying the same path and retrying once exhausted is replaced with backup
-     * (See [ModelErrors.streamFault]) If the entire reply format does not match (non-streamed or not event flow at all), it is deterministic and does not retry.
+     * 回复读不懂。[inStream] 为真的是流式回复途中坏了(帧不是合法 JSON、成功响应却没有内容、工具调用流缺名称或编号):
+     * 中转或服务商偶发的坏帧、空流,和 [StreamCut] 一样是一时的,重发同一个请求通常就好,同一条路重试、重试耗尽再换备援
+     * (见 [ModelErrors.streamFault])。整份回复的格式不符(非流式、或根本不是事件流)是确定性的,不重试。
      */
     class BadResponse(val detail: String = "", cause: Throwable? = null, val inStream: Boolean = false) :
-        ModelError(if (detail.isEmpty()) "The model returned content that could not be parsed" else "The model returned unresolved content: $detail", cause) {
-        /** The same error is recorded as egressing during the flow equation. */
+        ModelError(if (detail.isEmpty()) "模型返回了无法解析的内容" else "模型返回了无法解析的内容: $detail", cause) {
+        /** 同一个错误,记为流式途中出的。 */
         fun inStream(): BadResponse = if (inStream) this else BadResponse(detail, cause, inStream = true)
     }
     /**
-     * The entire main model chain has been tried and all failed. (MK-1 Batch 2): [primary] is the original error of the main model, and the failure narrative is mainly attributed to it;
-     * [entries] Remember each model in the order of attempts (name, mistakes it made), with the main model itself being the first one. Task/Daily Budget errors do not cover this layer; hand them over as-is.
+     * 主模型链整条都试过、全部失败(MK-1 第 2 批):[primary] 是主模型最初的错误,失败说法以它为主;
+     * [entries] 按尝试顺序记每个模型(名字、它犯的错误),主模型自己是第一条。任务/每日预算错误不包这层,原样交出。
      */
     class ChainFailed(val primary: ModelError, val entries: List<Pair<String, ModelError>>) :
         ModelError(primary.message.orEmpty())
 
-    /** No available members in the model group: all disabled, capability mismatch, cooldown, or limit. [detail] Specify which category it is, excluding content. */
+    /** 模型组里没有可用成员:全部停用、能力不符、冷却或限额。[detail] 说明是哪一类,不含内容。 */
     class GroupUnavailable(val group: String = "", val detail: String = "") :
-        ModelError(if (detail.isEmpty()) "Model group \"$group\" has no available models" else "Model group \"$group\" has no available models: $detail")
+        ModelError(if (detail.isEmpty()) "模型组「$group」没有可用的模型" else "模型组「$group」没有可用的模型: $detail")
 
-    /** All members in the model group have reached the quota. */
+    /** 模型组里成员都达到限额。 */
     class GroupExhausted(val group: String = "", val detail: String = "") :
-        ModelError(if (detail.isEmpty()) "All models in the model group \"$group\" have reached the quota" else "All models in the model group \"$group\" have reached the limit: $detail")
+        ModelError(if (detail.isEmpty()) "模型组「$group」的模型都达到限额" else "模型组「$group」的模型都达到限额: $detail")
 }
 
-/** Common judgment of error classification: which errors are temporary; it might be better to send the same request later. */
+/** 错误分类的共用判断:哪些错误是一时的,过一会儿再发同一个请求可能就好。 */
 object ModelErrors {
     fun transient(e: Throwable): Boolean = when (e) {
         is ModelError.RateLimited, is ModelError.Network -> true
@@ -111,8 +111,8 @@ object ModelErrors {
     }
 
     /**
-     * This time, the stream reply itself is broken: it disconnects midway ([ModelError.StreamCut]), or it receives unreadable content ([ModelError.BadResponse.inStream]).
-     * Retrying, swapping for backup, and circuit breaker all treat these two as the same category.
+     * 这一次流式回复本身坏了:途中断开([ModelError.StreamCut]),或途中收到读不懂的内容([ModelError.BadResponse.inStream])。
+     * 重试、换备援、熔断都把这两种当同一类。
      */
     fun streamFault(e: Throwable): Boolean = e is ModelError.StreamCut || (e is ModelError.BadResponse && e.inStream)
 }

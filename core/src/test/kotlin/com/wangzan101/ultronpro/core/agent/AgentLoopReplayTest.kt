@@ -32,10 +32,10 @@ class AgentLoopReplayTest {
     private var seq = 0
     private fun call(name: String, args: String = "{}") = ModelReply(listOf(Part.ToolCall("m${++seq}", name, args)), StopReason.ToolUse, null)
     private fun text(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTurn, null)
-    private val finish = text("It's all set. There's new notes on the screen")
-    private val pick = """♪ "route": "1": ["Today's Weather"]"""
-    private val pass = """"checks": ["criterion": "t", "status": "met", "quote": "New Notes"], "verdict": "pass", "reason": "reason": "on screen""""
-    private val goal = "It's a nice day in the memo"
+    private val finish = text("写好了,屏上有新笔记")
+    private val pick = """{"route": 1, "slots": ["今天天气不错"]}"""
+    private val pass = """{"checks": [{"criterion": "t", "status": "met", "quote": "新笔记"}], "verdict": "pass", "reason": "屏上有"}"""
+    private val goal = "在备忘录里写今天天气不错"
 
     private class Run(val sink: Events, val main: FakeModel, val store: MemRoutes, val screen: ScreenPort)
 
@@ -43,7 +43,7 @@ class AgentLoopReplayTest {
         screen: ScreenPort = Notes.screen(), store: MemRoutes = MemRoutes(Notes.route()), main: FakeModel = FakeModel(finish),
         matcher: ChatModel = FakeModel(text(pick)), flags: SpeedFlags = SpeedFlags(replay = true), verifier: Verifier? = null,
         task: String = goal, replay: Boolean = true,
-        /** The outcome is determined after the answer is handed over (in the product, the result is determined after the result is handed over to the user); the route is only recorded as successful when completed. */
+        /** 交出回答后判的结局(产品里在结果交给用户之后才判);路线只在办成时记成功。 */
         outcome: RunOutcome = RunOutcome.Done,
     ): Run {
         val sink = Events()
@@ -56,7 +56,7 @@ class AgentLoopReplayTest {
         return Run(sink, main, store, screen)
     }
 
-    /** When returning, add all the text of the dialogue: description, and the result of the call to read the screen. */
+    /** 交还时补进对话的全部文字:说明、以及读屏那对调用的结果。 */
     private fun firstPrompt(r: Run) = r.main.requests.first().drop(1).flatMap { it.parts }.joinToString("") {
         when (it) {
             is Part.Text -> it.text
@@ -65,9 +65,9 @@ class AgentLoopReplayTest {
         }
     }
 
-    /** When the operation was told not to playback (evaluation is a mandatory web page channel), it was handed over to the model from the beginning, and the route was not even matched; the goal was the same no matter what. */
+    /** 运行说了不回放(评测强制网页渠道)就一开始交给模型,连路线都不去匹配;怎么说的目标都一样。 */
     @Test fun runsThatTurnReplayOffAreNotReplayed() {
-        for (task in listOf(goal, "Using Web page $goal", "use the browser: $goal")) {
+        for (task in listOf(goal, "用网页$goal", "use the browser: $goal")) {
             val matcher = FakeModel(text(pick))
             val r = run(matcher = matcher, task = task, replay = false)
             assertTrue(task, r.sink.all.filterIsInstance<RunEvent.Replay>().isEmpty())
@@ -75,25 +75,25 @@ class AgentLoopReplayTest {
         }
     }
 
-    /** The target's statement does not decide whether to return: the user in the product says "Webpage" to see if there are any routes that have been studied. */
+    /** 目标里的说法不决定回不回放:产品里用户说「用网页」照样先看有没有学过的路线。 */
     @Test fun goalWordingDoesNotTurnReplayOff() {
         val matcher = FakeModel(text(pick))
-        run(matcher = matcher, task = "Using Web page $goal")
+        run(matcher = matcher, task = "用网页$goal")
         assertTrue(matcher.requests.isNotEmpty())
     }
 
     @Test fun divergedHandsBackWithSummaryAndFullScreen() {
         val s = Notes.screen()
-        s.pages["home"] = listOf(ui("@e4", "text", "Please log in first", listOf(0, 0, 999, 60), clickable = false))
+        s.pages["home"] = listOf(ui("@e4", "text", "请先登录", listOf(0, 0, 999, 60), clickable = false))
         val r = run(screen = s)
         val msg = firstPrompt(r)
         assertTrue(msg, msg.contains("1 of 3 steps were run automatically, following a way that worked before"))
         assertTrue(msg, msg.contains("1. phone_launch_app com.notes"))
         assertTrue(msg, msg.contains("Step 2 expected"))
-        assertTrue(msg, msg.contains("Please log in first"))
-        // With a full read screen (number and snapshotId), the model can go on
+        assertTrue(msg, msg.contains("请先登录"))
+        // 带着一份全量读屏(编号与 snapshotId),模型可直接接着做
         assertTrue(msg, msg.contains("\"snapshotId\"") && msg.contains("\"ref\":\"@e4\""))
-        // Read screen is a pair of calls and results (the assistant is called before, the result is followed), and the matching requirements for the interfaces are met
+        // 读屏是一对调用与结果(助手的调用在前,结果紧跟),各家接口的配对要求都满足
         val h = r.main.requests.first().withoutRuntime()
         val callAt = h.indexOfFirst { m -> m.role == Role.Assistant && m.parts.any { it is Part.ToolCall && it.id == "replay_handback" && it.name == "phone_list_elements" } }
         assertTrue(callAt > 0)
@@ -119,47 +119,47 @@ class AgentLoopReplayTest {
     }
 
     @Test fun completedStillRequiresAnAnswer() {
-        // After the walk, model your own answer; answer a successful check to track: this answer quotes the "New Note" read
-        val ok = run(main = FakeModel(text("It's done. It's in the \"New Note.\"")), verifier = Verifier(FakeModel(text(pass)), null))
+        // 走完了也要模型自己回答;回答核实过才算路线的一次成功:这个回答引用的「新笔记」读到过(字面核对对上了,不用另请核查)
+        val ok = run(main = FakeModel(text("写好了,在「新笔记」里")), verifier = Verifier(FakeModel(text(pass)), null))
         assertTrue(firstPrompt(ok).contains("All steps of the earlier way of doing this were run"))
         assertEquals(1, ok.main.requests.size)
         assertTrue(ok.sink.all.none { it is RunEvent.Verifier })
         assertEquals(1, ok.store.m["r1"]!!.successes)
 
-        val gaveUp = run(main = FakeModel(call("end_not_done", """"message": "Not written."""")), verifier = Verifier(FakeModel(text(pass)), null))
+        val gaveUp = run(main = FakeModel(call("end_not_done", """{"message":"没写上"}""")), verifier = Verifier(FakeModel(text(pass)), null))
         assertTrue(gaveUp.sink.all.none { it is RunEvent.Verifier })
         assertEquals(0, gaveUp.store.m["r1"]!!.successes)
 
-        // There is no verifiable value in the answer, nor is verification requested: success in the accomplishment report (learning to see the end, not the verification)
+        // 回答里没有可核对的值、也没请核查:判下来办成就记成功(学习看结局,不看核查)
         assertEquals(1, run().store.m["r1"]!!.successes)
-        // Checked but not against the top (unidentified after return): unsuccessful
-        val doubtful = run(main = FakeModel(text("It's done. It's in the old draft"), text("It's done. It's in the old draft")))
+        // 核对过却没对上(退回一次后仍标成未确认):不记成功
+        val doubtful = run(main = FakeModel(text("写好了,在「旧草稿 42 号」里"), text("写好了,在「旧草稿 42 号」里")))
         assertEquals(0, doubtful.store.m["r1"]!!.successes)
     }
 
     @Test fun routeSuccessOnlyWhenJudgedDone() {
-        // The answer was verified, but the sentence was partial, incomplete or unsuccessful: none of it was successful
+        // 回答核实过,但判下来只办了一部分、没办成或没判成:都不记成功
         for (o in listOf(RunOutcome.Partial, RunOutcome.NotPossible, RunOutcome.Unknown)) {
-            val r = run(main = FakeModel(text("It's done. It's in the \"New Note.\"")), verifier = Verifier(FakeModel(text(pass)), null), outcome = o)
+            val r = run(main = FakeModel(text("写好了,在「新笔记」里")), verifier = Verifier(FakeModel(text(pass)), null), outcome = o)
             assertEquals(o.wire, 0, r.store.m["r1"]!!.successes)
         }
     }
 
     @Test fun twoMissesAtSameStepDisableRoute() {
         val store = MemRoutes(Notes.route())
-        fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "Please log in first", listOf(0, 0, 999, 60), clickable = false)) }
+        fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "请先登录", listOf(0, 0, 999, 60), clickable = false)) }
         run(screen = broken(), store = store)
         assertFalse(store.m["r1"]!!.disabled)
         run(screen = broken(), store = store)
         assertTrue(store.m["r1"]!!.disabled)
-        // No longer a candidate after deactivation: matching model will not be called
+        // 停用之后不再是候选:匹配模型不会被调用
         val m = FakeModel()
         run(store = store, matcher = m)
         assertTrue(m.requests.isEmpty())
     }
 
-    // Users are using App on the route, but they do not do so: environmental reasons are not wrong, and sometimes the route is not used;
-    // The same step was stuck to the maximum and was discontinued (the long-stuck route is no longer running for nothing) and this was written down
+    // 用户正在用路线里的 App 时没能照着做:环境原因不算对不上,偶尔几次路线不停用;
+    // 同一步一直卡住到上限也停用(长期卡住的路线不再每次白跑),并记下这一笔
     @Test fun blockedStepsDisableOnlyAfterTheirOwnLimit() {
         val store = MemRoutes(Notes.route())
         fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
@@ -178,7 +178,7 @@ class AgentLoopReplayTest {
         assertEquals(listOf("r1"), last.sink.all.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }.map { it.detail })
     }
 
-    // One time between the jams, the numbers of the jams were recalculated
+    // 卡住之间有一次走过去了(没卡在这里):卡住的次数重新算
     @Test fun blockedCountResetsWhenReplayGetsPast() {
         val store = MemRoutes(Notes.route())
         fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
@@ -190,10 +190,10 @@ class AgentLoopReplayTest {
         assertFalse(store.m["r1"]!!.disabled)
     }
 
-    // Pages and records are not matched twice: route is disabled, and this pen is recorded in the mission. (The result card is used to inform the user accordingly)
+    // 页面两次和记录对不上:路线停用,任务里记下这一笔(结果卡片据此告诉用户)
     @Test fun disablingRouteIsRecorded() {
         val store = MemRoutes(Notes.route())
-        fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "Please log in first", listOf(0, 0, 999, 60), clickable = false)) }
+        fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "请先登录", listOf(0, 0, 999, 60), clickable = false)) }
         val first = run(screen = broken(), store = store)
         assertTrue(first.sink.all.none { it is RunEvent.State && it.name == ROUTE_DISABLED_STATE })
         val second = run(screen = broken(), store = store)
@@ -213,7 +213,7 @@ class AgentLoopReplayTest {
     @Test fun noModelCallsDuringReplay() {
         val s = Notes.screen()
         var typedWhenFirstAsked: List<String>? = null
-        //As soon as the main model is called, record the input received by the port at that time: the main model will not be touched during the entire playback process
+        // 主模型一被调用就记下当时端口收到的输入:回放全程不碰主模型
         val main = object : ChatModel by FakeModel() {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
                 if (typedWhenFirstAsked == null) typedWhenFirstAsked = s.typed.toList()
@@ -226,7 +226,7 @@ class AgentLoopReplayTest {
             AgentLoop(main, toolDispatcher(s), "BASE", sink = sink, flags = SpeedFlags(replay = true),
                 routes = RouteMatcher(matcher, MemRoutes(Notes.route()), null)).run(goal)
         }
-        assertEquals(listOf("It's a nice day"), typedWhenFirstAsked)
+        assertEquals(listOf("今天天气不错"), typedWhenFirstAsked)
         assertEquals(1, matcher.requests.size)
         val firstReply = sink.all.indexOfFirst { it is RunEvent.ModelReply }
         assertTrue(sink.all.withIndex().filter { it.value is RunEvent.Replay }.all { it.index < firstReply })

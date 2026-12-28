@@ -29,12 +29,12 @@ class TeachDraftTest {
 
     private fun session() = TeachSession(
         id = id,
-        goal = "Search and remodel the first book in Little Red Book",
+        goal = "在小红书搜索装修并收藏第一条",
         phase = TeachPhase.Reviewing,
         steps = listOf(
             TeachStep(
-                id = 1, atMs = 1_000L, packageName = "com.xingin.xhs", window = "Home Page",
-                kind = TeachKind.Click, nodeName = "Search", viewId = null,
+                id = 1, atMs = 1_000L, packageName = "com.xingin.xhs", window = "首页",
+                kind = TeachKind.Click, nodeName = "搜索", viewId = null,
                 insufficient = false, sensitiveOmitted = false, needsClarification = false,
             ),
         ),
@@ -42,31 +42,31 @@ class TeachDraftTest {
 
     private fun route() = TeachRoute(
         steps = listOf(
-            RouteStep("com.xingin.xhs", "Start com.xingin.xhs", null),
-            RouteStep("com.xingin.xhs", "[observation] Click \"search\" (com.xingin.xhs home page)", TeachKind.Click),
+            RouteStep("com.xingin.xhs", "启动 com.xingin.xhs", null),
+            RouteStep("com.xingin.xhs", "[观察到] 点了「搜索」（com.xingin.xhs · 首页）", TeachKind.Click),
         ),
         apps = listOf(RouteApp("com.xingin.xhs", "com.xingin.xhs", false)),
-        folded = listOf("Cut to Desktop", "I ordered Little Red Book"),
+        folded = listOf("切到「桌面」", "点了「小红书」"),
     )
 
     @Test fun requestTellsTheModelToUseDirectLaunchesAndLinks() {
         val req = TeachDraft.request(session(), route())
-        assertTrue(req.contains("Start com.xingin.xhs"))
-        assertTrue(req.contains("Open it directly"))
-        assertTrue(req.contains("Don't write") && req.contains("Desktop"))
+        assertTrue(req.contains("启动 com.xingin.xhs"))
+        assertTrue(req.contains("直接打开"))
+        assertTrue(req.contains("不要写") && req.contains("桌面"))
     }
 
     @Test fun requestCarriesTheFoldedHumanSteps() {
         val req = TeachDraft.request(session(), route())
-        assertTrue(req.contains("ULTRON-PRO capability saved"))
-        assertTrue(req.contains("I ordered Little Red Book"))
-        assertTrue(req.contains("The text entered was not saved"))
+        assertTrue(req.contains("已按 UltronPro 的直达能力省掉"))
+        assertTrue(req.contains("点了「小红书」"))
+        assertTrue(req.contains("输入的文字没有保存"))
     }
 
     @Test fun localAssemblyNeverMentionsTheDesktop() {
         val md = TeachDraft.assemble(session(), route(), "xhs-search")
-        assertFalse(md.contains("Desktop"))
-        assertTrue(md.contains("Start com.xingin.xhs"))
+        assertFalse(md.contains("桌面"))
+        assertTrue(md.contains("启动 com.xingin.xhs"))
     }
 
     @Test fun localAssemblyKeepsTheEvidenceCaveats() {
@@ -76,7 +76,7 @@ class TeachDraftTest {
         assertTrue(md.contains(TeachSkill.STOP_IF_UNMATCHED))
     }
 
-    /** The target is the language in which the model is written; the "observation" of the skill body without Chinese cannot be lost. */
+    /** 目标是什么语言，模型就按什么语言写；技能正文不带中文的「观察到」也不能因此丢掉模型稿。 */
     @Test fun modelDraftInTheGoalLanguageIsKeptWithoutChineseEvidenceLabels() = runBlocking {
         val reply = """
             ---
@@ -87,65 +87,65 @@ class TeachDraftTest {
             aliases: [save a xiaohongshu note]
             source: demonstrated
             ---
-            ## Entrance
+            ## 入口
             Open Xiaohongshu directly. The search icon is at the top of the home feed.
-            ## Steps
+            ## 步骤
             1. Open Xiaohongshu.
             2. Search for the requested keyword and open the first note.
             3. Tap the star at the bottom right to save it.
-            ## Where to go wrong
+            ## 容易出错的地方
             The star is the third icon in the bottom bar, not the heart.
-            ## How to calculate it (verify evidence)
+            ## 怎样算办成(核实证据)
             The star turns yellow and a "Saved" toast appears.
-            ## When to stop and hand it over to the user
+            ## 什么时候停下交给用户
             Stop if a login wall appears.
         """.trimIndent()
         val skill = drafted(reply)
         assertNotNull(skill)
         assertTrue(skill!!.skill.markdown.contains("The star is the third icon in the bottom bar"))
-        assertFalse(skill.skill.markdown.contains("This is a model"))
-        assertTrue("Retain the model script to mark it as a model", skill.byModel)
+        assertFalse(skill.skill.markdown.contains("这份由本机按示范路线整理"))
+        assertTrue("保留的模型稿要标成模型写的", skill.byModel)
     }
 
-    /** When the model draft is not formed, it will still be returned to the machine for sorting, so the entire demonstration will not be lost. */
+    /** 模型稿不成形时仍然退回本机整理，不因此丢掉整次示范。 */
     @Test fun brokenModelDraftFallsBackToLocalAssembly() = runBlocking {
         val skill = drafted("Just a sentence, no sections at all.")
         assertNotNull(skill)
-        assertTrue(skill!!.skill.markdown.contains("This is a model"))
-        assertFalse("The scripts in this machine can't be marked as modeled", skill.byModel)
+        assertTrue(skill!!.skill.markdown.contains("这份由本机按示范路线整理"))
+        assertFalse("本机整理的稿不能被标成模型写的", skill.byModel)
     }
 
-    /** The model says "test run success" does not take its copy: the source hint cannot be erased. */    @Test fun modelClaimingATrialRunFallsBackToTheLocalAssembly() = runBlocking {
+    /** 模型说「试跑成功」就不收它的稿：补上的出处提示不能把这句话洗白。 */    @Test fun modelClaimingATrialRunFallsBackToTheLocalAssembly() = runBlocking {
         val reply = """
             ---
             name: xhs-search-save
-            display: Small Red Book Search and Renovation and Collection
-            description:, when I say "help me find the renovation case and collect the first one,"
+            display: 小红书搜装修并收藏
+            description: 当我说「帮我找装修案例并收藏第一条」时用
             apps: [com.xingin.xhs]
             aliases: []
             source: demonstrated
             ---
-            ## Entrance
-            Just open the little red book.
-            ## Steps
-            1. Dot search, enter keywords.
-            ## Where to go wrong
-            It's not careful.
-            ## How to calculate it (verify evidence)
-            The run has been successfully run and the bottom displays the collection.
-            ## When to stop and hand it over to the user
-            Stop when you encounter a login page.
+            ## 入口
+            直接打开小红书。
+            ## 步骤
+            1. 点搜索，输入关键词。
+            ## 容易出错的地方
+            收藏在右下角，不是小心心。
+            ## 怎样算办成(核实证据)
+            已经试跑成功，底部显示已收藏。
+            ## 什么时候停下交给用户
+            遇到登录页就停。
         """.trimIndent()
         val skill = drafted(reply)
         assertNotNull(skill)
-        assertFalse("The model that claims to have been successfully tested is not available", skill!!.skill.markdown.contains("It's been tested"))
-        assertTrue(skill.skill.markdown.contains("This is a model"))
+        assertFalse("声称试跑成功的模型稿不能收", skill!!.skill.markdown.contains("已经试跑成功"))
+        assertTrue(skill.skill.markdown.contains("这份由本机按示范路线整理"))
     }
 
-    /** The only thing that can be done is to "start the App" route without skills: no real demonstration should have turned into a shell. */
+    /** 只剩「启动 App」的路线整不出技能:没有真实操作的示范不该变成一份空壳。 */
     @Test fun aRouteWithoutAnyRealActionProducesNoSkill() = runBlocking {
         val onlyLaunch = TeachRoute(
-            steps = listOf(RouteStep("com.xingin.xhs", "Start com.xingin.xhs", null)),
+            steps = listOf(RouteStep("com.xingin.xhs", "启动 com.xingin.xhs", null)),
             apps = listOf(RouteApp("com.xingin.xhs", "com.xingin.xhs", false)),
             folded = emptyList(),
         )

@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.core.learn.memory
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Number normalization shared by memory verification and skill desensitization: decimal numbers written in different languages must fall into the same string of ASCII. */
+/** 记忆校验与技能脱敏共用的数字归一化:不同语言写出的十进制数字必须落到同一串 ASCII。 */
 class NumberTextTest {
     @Test fun separatesAndCollapsesAsciiDigits() {
         assertEquals("13800138000", NumberText.collapse("138 0013 8000"))
@@ -13,8 +13,8 @@ class NumberTextTest {
     }
 
     @Test fun chineseDigitRunsCollapseToAscii() {
-        assertEquals("13800138000", NumberText.collapse("One, eight, eight, one, three, eight, zero"))
-        assertEquals("Ten thousand", NumberText.collapse("Ten thousand"))
+        assertEquals("13800138000", NumberText.collapse("一三八零零一三八零零零"))
+        assertEquals("十百千", NumberText.collapse("十百千"))
     }
 
     @Test fun nonAsciiDecimalDigitsAreNormalizedBeforeCollapsing() {
@@ -27,7 +27,7 @@ class NumberTextTest {
 
     @Test fun shortGroupsAndPlainTextStayAsTheyAre() {
         assertEquals("1 2", NumberText.collapse("1 2"))
-        assertEquals("Authentication code ab12", NumberText.collapse("Authentication code ab12"))
+        assertEquals("验证码 ab12", NumberText.collapse("验证码 ab12"))
         assertEquals("", NumberText.collapse(""))
     }
 }

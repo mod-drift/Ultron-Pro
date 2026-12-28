@@ -1,15 +1,15 @@
 ---
 name: linkedin
-display: LinkedIn
+display: 领英
 packages: ["com.linkedin.android"]
-aliases: ["LinkedIn", "LinkedIn", "linkedin", "Linkedin"]
+aliases: ["领英", "LinkedIn", "linkedin", "Linkedin"]
 sites: []
 open: LinkedIn
-description: Professional social and job-seeking apps
+description: 职业社交与求职 App
 ---
-## What is it?
-LinkedIn (LinkedIn) is a professional social app, with the package name `com.linkedin.android`.
+## 是什么
+领英(LinkedIn)是职业社交 App,包名 `com.linkedin.android`。
 
-## Known Phenomena
-- When logged in, opening the welcome page shows the carousel introduction card, "Log in with email," "No LinkedIn account?" Join now."
-- The welcome page may first pop up Google's "Log in to LinkedIn" bottom panel ("Continue with...") This panel belongs to Google services and cannot read elements. Turn off the "×" in the upper right corner.
+## 已知现象
+- 没登录时打开是欢迎页:轮播的介绍卡片,「使用邮箱登录」,「没有领英帐号?立即加入」。
+- 欢迎页上可能先弹出谷歌的「登录LinkedIn」底部面板(「继续以…的身份登录」),这个面板属于谷歌服务,读不到元素,右上角「×」关掉。

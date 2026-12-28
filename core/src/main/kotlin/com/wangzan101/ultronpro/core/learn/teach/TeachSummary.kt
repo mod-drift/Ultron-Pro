@@ -4,29 +4,29 @@ import com.wangzan101.ultronpro.core.learn.skills.PersonalSkill
 import kotlinx.coroutines.CancellationException
 
 /**
- * One-time organized arrangement: organize skills and write them down to be confirmed.
+ * 一次整理的编排:整理出技能、写进待确认。
  *
- * If a user discards this demonstration during the summary period or has already started a new one, they write nothing—the draft that has already returned from the model cannot be placed in the pending confirmation list.
- * Otherwise, an unclaimed draft will appear in the skill list. The disk itself is verified again by the caller within the same lock,
- * The two [current] checks here only detect "no need to go further" a bit earlier (model calls are also an expense).
+ * 用户在总结期间丢弃这次示范、或已经开始新的示范,就什么都不写——模型已经回来的稿也不能落到待确认里,
+ * 否则技能清单里会出现一份没人认领的草稿。写盘本身由调用方在同一把锁里再核对一次会话,
+ * 这里的两道 [current] 检查只是把「不用再往下走」早一点发现(模型调用也是一笔花费)。
  */
 object TeachSummary {
     sealed interface Outcome {
-        /** The draft was written to be pending confirmation; [byModel] Indicates whether the main text was written by the model. */
+        /** 草稿写进了待确认;[byModel] 说明正文是不是模型写的。 */
         data class Drafted(val draftId: String, val skill: PersonalSkill, val byModel: Boolean) : Outcome
 
-        /** This demonstration is still there, but no practical draft has been organized. */
+        /** 这次示范还在,但没整理出能用的稿。 */
         data object Failed : Outcome
 
-        /** The session has been discarded or replaced with a new one, with nothing written down. */
+        /** 会话已经被丢弃或换成了新的一次,什么都没写。 */
         data object Abandoned : Outcome
     }
 
     /**
-     * @param current is still this demonstration
-     * @param Build is left to the model or local organization
-     * @param store writes to be confirmed and records it in the session; False must be returned when the session is no longer this time
-     * @param newId The number of the new draft
+     * @param current 现在还是不是这一次示范
+     * @param build 交给模型或本机整理
+     * @param store 写进待确认并记进会话;会话已经不是这一次时必须返回 false
+     * @param newId 新草稿的编号
      */
     suspend fun run(
         current: () -> Boolean,

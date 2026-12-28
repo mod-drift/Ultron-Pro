@@ -16,26 +16,26 @@ class PageDialogsTest {
     @Test fun dialogStaysPendingUntilAnswered() {
         val d = PageDialogs()
         val r = Reply()
-        val confirm = PageDialog(PageDialog.CONFIRM, "Are you sure you want to delete it?")
+        val confirm = PageDialog(PageDialog.CONFIRM, "确定删除吗?")
         d.open(confirm, r)
-        // I'm not sure
+        // 没人回话就一直挂着,不自动确定
         assertEquals(confirm, d.current)
         assertTrue(r.said.isEmpty())
         assertEquals(DialogAnswer.Answered(confirm, accepted = true, textIgnored = false), d.answer(true, null))
         assertEquals(listOf("accept:-"), r.said)
         assertNull(d.current)
         assertEquals(DialogAnswer.NoDialog, d.answer(true, null))
-        assertEquals("Just once", 1, r.said.size)
+        assertEquals("只回一次", 1, r.said.size)
     }
 
     @Test fun promptTakesTextOrItsDefault() {
         val d = PageDialogs()
         val r = Reply()
-        d.open(PageDialog(PageDialog.PROMPT, "Name", defaultText = "Visitors"), r)
-        d.answer(true, "Ming")
-        d.open(PageDialog(PageDialog.PROMPT, "Name", defaultText = "Visitors"), r)
+        d.open(PageDialog(PageDialog.PROMPT, "名字", defaultText = "访客"), r)
+        d.answer(true, "小明")
+        d.open(PageDialog(PageDialog.PROMPT, "名字", defaultText = "访客"), r)
         d.answer(true, null)
-        assertEquals(listOf("accept: Xiaoming", "accept: visitors"), r.said)
+        assertEquals(listOf("accept:小明", "accept:访客"), r.said)
     }
 
     @Test fun textOnANonPromptOrADismissIsReportedUnused() {
@@ -43,7 +43,7 @@ class PageDialogsTest {
         val r = Reply()
         d.open(PageDialog(PageDialog.ALERT, "hi"), r)
         assertEquals(true, (d.answer(true, "x") as DialogAnswer.Answered).textIgnored)
-        d.open(PageDialog(PageDialog.PROMPT, "Name"), r)
+        d.open(PageDialog(PageDialog.PROMPT, "名字"), r)
         assertEquals(true, (d.answer(false, "x") as DialogAnswer.Answered).textIgnored)
         assertEquals(listOf("accept:-", "dismiss"), r.said)
     }
@@ -51,10 +51,10 @@ class PageDialogsTest {
     @Test fun aNewerDialogDismissesTheOlderOneAndCloseDismissesWhatIsLeft() {
         val d = PageDialogs()
         val first = Reply(); val second = Reply()
-        d.open(PageDialog(PageDialog.CONFIRM, "One"), first)
-        d.open(PageDialog(PageDialog.BEFORE_UNLOAD, "Two"), second)
+        d.open(PageDialog(PageDialog.CONFIRM, "一"), first)
+        d.open(PageDialog(PageDialog.BEFORE_UNLOAD, "二"), second)
         assertEquals(listOf("dismiss"), first.said)
-        assertEquals("Two", d.current?.message)
+        assertEquals("二", d.current?.message)
         d.close()
         assertEquals(listOf("dismiss"), second.said)
         assertNull(d.current)

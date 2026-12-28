@@ -1,65 +1,65 @@
 ---
 name: skill-authoring
-display: Write skills
-description: When users want to create, import, or modify a skill (a fixed method for doing a certain task), they use: how to write, how to check for plagiarism, how to save
-aliases: ["Create skills", "Create new skills", "Write down a skill", "Preserve skills", "Import skills", "Change skills", "skill"]
-terms: ["Skills", "Method", "Process", "Steps", "Template", "This will be done in the future", "Stored skills", "Import", "Rewrite"]
+display: 写技能
+description: 用户要新建、导入或修改一份技能(做一类事的固定做法)时用:怎么写、怎么查重、怎么存下
+aliases: ["创建技能", "新建技能", "写个技能", "保存技能", "导入技能", "改技能", "skill"]
+terms: ["技能", "做法", "流程", "步骤", "模板", "以后都这样做", "存成技能", "导入", "改写"]
 ---
-## When to write
+## 什么时候写
 
-- Write this when the user clearly wants to "create a skill," "save this practice," "import this section as a skill," or "modify a certain skill." Just talk about the method or ask if it can be done. Answer first, don't keep it yourself.
-- Skills are written about how to do things later, not one-time facts or preferences. "I don't eat cilantro" is memory, not a skill.
-- Only `skill_save` can write down skills. If you don't have this tool on hand, just tell the user you can't save this time, don't say it's already saved.
+- 用户明确要「建一个技能」「把这个做法存下来」「把这段导入成技能」「改一下某个技能」时写。只是聊做法、问能不能做,先回答,不要自己存。
+- 技能写的是一类事以后怎么做,不是一次性的事实或偏好。「我不吃香菜」这类是记忆,不是技能。
+- 能写下技能的只有 `skill_save`。手边没有这个工具时,直接告诉用户这次存不了,不要说已经存好。
 
-## First, check if there is one
+## 先查有没有
 
-1. Use `skill_search` to look up this kind of thing once as described in the way.
-2. A personal skill is exactly like this: reading the entire text with `skill_read`, modifying it based on it, retaining its name and the version you read. Don't start over the same kind of thing.
-3. Only built-in skills match: built-in skills cannot be changed. When users want different approaches, they can name themselves as their skills and tell them which one they will follow in the future.
+1. 用 `skill_search` 按这类事的说法查一次。
+2. 有一份个人技能(personal)就是这类事:用 `skill_read` 读全文,在它的基础上改,存时沿用它的名字、带上读到的 version。不要为同一类事再起一份。
+3. 只有内置技能对得上:内置的改不了。用户要的是不同做法时,另起一个名字写成自己的技能,并告诉用户以后会按哪份来。
 
-## Explain clearly before writing
+## 先说清再写
 
-When a user only gives a vague sentence ('Help me build a coffee order' skill), first use `ask_user` to clarify one or two points that most influence the approach: which app or website to use, which step to stop, and whether there are fixed requirements. Confirm the key points to save in several rows for the user before saving them. If the user has clearly explained the method or posted the full content, there is no need to ask further.
+用户只给了一句模糊的话(「帮我建个点咖啡的技能」)时,先用 `ask_user` 问清最影响做法的一两点:在哪个 App 或网站、做到哪一步停、有没有固定要求。把要存的要点用几行列给用户确认,再存。用户已经把做法说清楚、或贴来了完整内容,就不用再问。
 
-## How to write
+## 怎么写
 
-The entire document is a document: the header adds five sections, the title is written as is, and the entire text should not exceed 4,000 words.
+整份是一个文档:头部加五个小节,标题照写,全文不超过 4000 字。
 
 ```
 ---
 name: order-coffee
-display: Order coffee
-description: Users order a cup of coffee for delivery or self-pickup
-aliases: ["Order coffee", "Buy a cup of coffee"]
+display: 点咖啡
+description: 用户要点一杯咖啡外送或自取时用
+aliases: ["点咖啡", "买杯咖啡"]
 ---
-## Entrance
-## Steps
-## Places prone to error
-## How is it considered successful?
-## When to stop and hand over to users
+## 入口
+## 步骤
+## 容易出错的地方
+## 怎样算办成
+## 什么时候停下交给用户
 ```
 
-- 'name' uses lowercase English letters, numbers, and hyphens to clearly indicate what kind of thing it is; display is a short Chinese name.
-- Description: Write 'When will it be used' in one sentence, and include the user's possible statements in the aliases: Whether it will be used in the future depends entirely on these two points.
-- Write where the entry entry starts (which app, website, or search); Write a short sentence with a numbered step, one action per step, write the button or page name, but not the coordinates.
-- Write the changes each time (name, amount, address, text to send) as `<Parameters>` or "User-Specified Contact," without writing it in a dead box.
-- Write about points prone to errors and ways to avoid them; How to calculate and write, and where can you see the results after completion? When to stop writing moments that require users to log in, pay, confirm, or make choices.
-- Backticks should only be used to enclose tool names; App names and button text should not use backlashes. Do not write passwords, verification codes, card numbers, or other people's private information.
-- Better to shorten than to length: If the model knows how to do it, don't write about it; just write about the unique practices and pitfalls of this kind of thing.
+- name 用小写英文、数字和连字符,说清是哪类事;display 是简短中文名。
+- description 一句话写「什么时候用」,把用户可能的说法写进 aliases:以后有没有被用上全靠这两处。
+- 入口写从哪儿开始(哪个 App、网站或搜索);步骤写编号的短句,一步一个动作,写按钮、页面的名字,不写坐标。
+- 每次会变的东西(人名、金额、地址、要发的文字)写成 `<参数>` 或「用户指定的联系人」,不写死。
+- 容易出错的地方写会走偏的点和绕过的办法;怎样算办成写办完后在哪儿能看到结果;什么时候停下写需要用户登录、付款、确认或做选择的时刻。
+- 反引号只用来包工具名,App 名、按钮文字不要用反引号。不写密码、验证码、卡号和别人的私人信息。
+- 宁短勿长:模型自己会的不用写,只写这类事特有的做法和坑。
 
-## Import skills from elsewhere
+## 导入别处的技能
 
-- The user provides a link (GitHub repository or directory, SKILL.md, zip, or `owner/repo`): use `skill_import`,source to copy the link written by the user. It is saved as-is (along with scripts and reference files), placed in "Settings › Skills," and started testing directly. The results tell users that they have been added and can be disabled or deleted one by one there; Don't rewrite it yourself. Skills in the repository often show results, and users ask which ones to bring and adjust again.
-- Users can also paste links, select files, or folders themselves in "Settings › Skills › Import Skills" and tell them this is the right path.
-- The user posted a note, process, or explicitly asked you to "rewrite it as a ULTRON-PRO skill": then rewrite it in the above format and save it in `skill_save`. Keep the method itself, remove anything unrelated (commands from other apps, tools you can't use on your phone), and add one or two sentences to the original meaning for missing sections. Do not bring in accounts or passwords from the original text.
+- 用户给了链接(GitHub 仓库或目录、SKILL.md、zip,或 `owner/repo`):用 `skill_import`,source 抄用户写的链接。它原样保存(连同脚本、参考文件),放进「设置 › 技能」里直接开始试用,照结果告诉用户已经加上、可以在那里逐个关掉或删除;不要自己改写。仓库里技能很多时结果会列出来,问用户要哪几个再带上 skills 调一次。
+- 用户也可以在「设置 › 技能 › 导入技能」里自己粘链接、选文件或文件夹,告诉他们这条路也行。
+- 用户贴来的是一段笔记、流程,或明确要你「改写成 ULTRON-PRO 的技能」:才按上面的格式改写,用 `skill_save` 存。保留做法本身,去掉和这里无关的东西(别的软件的命令、手机上用不了的工具),内容有缺的小节按原意补一两句。原文里的账号、密码这类东西不要带进来。
 
-## Save and Tell Users
+## 存下和告诉用户
 
-1. Save with `skill_save`: markdown is the entire document. Quotes copy the user's original instructions for creating or modifying the skill this time.
-2. Only if the result is OK is it considered saved. Based on the results, tell the user what the skill is called, whether it was newly created or modified, and you can see it in "Settings › Skills." Next time you encounter this kind of thing, you will try it first.
-3. If the result fails, change it according to the reason and save it again; If it still doesn't work, honestly say you haven't saved it or why, and don't say it's already built.
-4. Renaming or deleting can't be done here: please delete the old one in "Settings › Skills"; If you want to change the name, save a new copy under the new name, and then ask the user to delete the old one.
+1. 用 `skill_save` 存:markdown 是整份文档,quote 抄用户这次要你建或改技能的原话。
+2. 结果 ok 才算存下。照结果告诉用户:技能叫什么、是新建还是改了已有的,在「设置 › 技能」里能看到,下次遇到这类事会先试用它。
+3. 结果失败时照原因改了再存一次;还是不行就如实说没存上、为什么,不要说已经建好。
+4. 改名、删除这里做不了:请用户在「设置 › 技能」里删掉旧的;要换名字就按新名字另存一份,再请用户删掉旧的。
 
-## How to Calculate Success
+## 怎样算办成
 
-`skill_save` Return OK, the name in the result is the one you want to save; The answer says the name, create or modify, and the result is consistent.
+`skill_save` 返回 ok,结果里的名字就是要存的那份;回答里说的名字、新建还是修改,和结果一致。

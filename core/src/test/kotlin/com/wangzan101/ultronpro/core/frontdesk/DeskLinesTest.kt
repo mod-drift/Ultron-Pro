@@ -5,23 +5,23 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DeskLinesTest {
-    // Progress is the original message of the mission: the App name and title in the quotes are all important
+    // 进展是任务写的原话:引号里的 App 名、标题都是要紧的内容,留着
     @Test
     fun quotedDetailsAreKept() {
-        assertEquals("Open the soda music and look for the Associates entrance", stripDetails("Open the soda music and look for the Associates entrance"))
+        assertEquals("打开「汽水音乐」,找「领会员」入口", stripDetails("打开「汽水音乐」,找「领会员」入口"))
         assertEquals("Opened the event 'Dinner with Sam'", stripDetails("Opened the event 'Dinner with Sam'"))
     }
 
-    // The coordinates are for the machine. Remove them; the blank harvest is a line
+    // 坐标是给机器看的,去掉;空白收成一行
     @Test
     fun coordinatesAreStrippedAndWhitespaceCollapsed() {
-        assertEquals("It's Friday dinner", stripDetails("\n has opened Friday dinner"))
+        assertEquals("打开了「周五晚饭」 点了", stripDetails("打开了「周五晚饭」\n 点了 [120, 340]"))
     }
 
-    // No truncation of characters
+    // 不截字数
     @Test
     fun longLinesAreNotCut() {
-        val long = "The first time I saw a car on the bridge between Beijing and Shanghai, I saw a car on the first day of the month".repeat(10)
+        val long = "查北京南到上海虹桥 12 月 19 日的车次,".repeat(10)
         assertEquals(long.trim(), deskLine(long))
         assertNull(deskLine("  [1, 2] "))
     }

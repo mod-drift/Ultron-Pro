@@ -2,21 +2,21 @@ package com.wangzan101.ultronpro.core.screen.uistate
 
 enum class ScreenState(val wire: String) {
     NORMAL("normal"),
-    /** No window or no readable elements. */
+    /** 没有窗口或没有可读元素。 */
     BLANK("blank"),
-    /** The interface kept changing and hadn't finished loading yet. */
+    /** 界面在持续变化,还没加载完。 */
     LOADING("loading"),
-    /** Anti-screenshot pages with clear evidence and recognition. */
+    /** 有明确依据认定的防截屏页面。 */
     PROTECTED("protected"),
-    /** Images remain unavailable; Black pixels themselves cannot prove whether the screen is anti-screenshot or if the virtual screen has not been synthesized into content. */
+    /** 画面持续不可用;黑像素本身不能证明是防截屏还是虚拟屏没有合成出内容。 */
     CAPTURE_UNAVAILABLE("capture_unavailable"),
-    /** Pages that require users to personally handle login, verification codes, payments, etc. */
+    /** 登录、验证码、支付等需要用户亲自处理的页面。 */
     NEEDS_HUMAN("needs_human"),
 }
 
 /**
- * [takeoverReason] is the reason recommended for hand_to_user; [cause] is a brief explanation of the basis for determination.
- * Exception: [ScreenDiagnosis.UNSUPPORTED_BROWSER] (Website refuses built-in browser) No need for people, state NORMAL, needsHuman false, route change.
+ * [takeoverReason] 是建议 hand_to_user 使用的 reason;[cause] 是判定依据的简短说明。
+ * 例外:[ScreenDiagnosis.UNSUPPORTED_BROWSER](网站拒绝内置浏览器)不需要人,state 为 NORMAL、needsHuman 为 false,该换路线。
  */
 data class ScreenCheck(
     val state: ScreenState,
@@ -27,9 +27,9 @@ data class ScreenCheck(
 )
 
 /**
- * Facts collected by the port. [blackFrames] is the result of whether the screen is completely black each time the screen is quiet, in chronological order; If you can't get the image, it's empty.
- * [hasWindow] is an app window that can read the root node; [anyWindow] means there is an App window (even if the root node cannot read it).
- * [foregroundApp] is a foreground app that you can find when the window is unreadable by pressing the focus window or the topmost task; Not sure if it is null.
+ * 端口采集到的事实。[blackFrames] 是每次界面安静时画面是否全黑的结果,按时间顺序;拿不到画面时为空。
+ * [hasWindow] 是有读得到根节点的 App 窗口;[anyWindow] 是有 App 窗口(根节点读不到也算)。
+ * [foregroundApp] 是窗口读不到时按焦点窗口或最上面的任务得知的前台 App;不知道为 null。
  */
 data class ScreenFacts(
     val currentApp: String?,
@@ -44,25 +44,25 @@ data class ScreenFacts(
 )
 
 object ScreenDiagnosis {
-    /** There isn't a single app window on the screen (this is how it was when the virtual screen was first built). */
+    /** 屏上一个 App 窗口都没有(虚拟屏刚建好时就是这样)。 */
     const val NO_WINDOW = "no window"
     const val UNREADABLE_WINDOW = "unreadable window"
     const val DISPLAY_CAPTURE_UNAVAILABLE = "display_capture_unavailable"
     const val DISPLAY_CAPTURE = "display_capture"
-    /** Webpage: The website does not support the built-in browser (requires switching browsers or downloading the app). */
+    /** 网页:网站不支持内置浏览器(要求换浏览器或下载 App)。 */
     const val UNSUPPORTED_BROWSER = "unsupported_browser"
 
     private val CAPTCHA = listOf(
-        "captcha", "Human-machine verification", "Security verification", "Slider verification", "Drag the slider", "Swipe right to finish", "Please complete the verification", "verify you are human", "not a robot",
+        "captcha", "人机验证", "安全验证", "滑块验证", "拖动滑块", "向右滑动完成", "请完成验证", "verify you are human", "not a robot",
     )
     private val PAYMENT = listOf(
-        "Payment password", "Confirm payment", "Confirm payment", "Pay now", "Enter the password for payment", "payment password", "confirm payment", "pay now",
+        "支付密码", "确认支付", "确认付款", "立即支付", "输入密码支付", "payment password", "confirm payment", "pay now",
     )
     private val SMS_CODE = listOf(
-        "Obtain the verification code", "Send the verification code", "SMS verification code", "get code", "send code", "verification code",
+        "获取验证码", "发送验证码", "短信验证码", "get code", "send code", "verification code",
     )
 
-    /** The first payment text on the screen (confirmation payment, payment password, etc.); Not null. */
+    /** 屏上文字里第一个付款字样(确认支付、支付密码一类);没有为 null。 */
     fun paymentText(texts: List<String>): String? {
         val text = Hant.fold(texts.joinToString("\n")).lowercase()
         return PAYMENT.firstOrNull { it in text }
@@ -73,7 +73,7 @@ object ScreenDiagnosis {
         fun hit(words: List<String>) = words.firstOrNull { it in text }
         fun human(reason: String, cause: String) = ScreenCheck(ScreenState.NEEDS_HUMAN, f.currentApp, true, reason, cause)
 
-        // When switching pages, the screen may briefly go completely black: if the interface is still changing, press 'loading' to handle it
+        // 页面切换时画面也可能短暂全黑:界面还在变就按加载中处理
         if (f.changing && f.blackFrames.any { it }) {
             return ScreenCheck(ScreenState.LOADING, f.currentApp, false, cause = "black frame while the screen keeps changing")
         }
@@ -84,8 +84,8 @@ object ScreenDiagnosis {
             hit(SMS_CODE) != null -> "login" to "verification code text: ${hit(SMS_CODE)}"
             else -> null
         }
-        // Both times during quiet periods, it was completely black, so I could only confirm that the screen was unusable. Black pixels cannot distinguish between safe windows and virtual screen compositing failures.
-        // If the tree is sufficient, downgrade and run the controls; Only when the tree has no information does the user need to take over on their own screen.
+        // 两次安静时都全黑,只能确定画面不能用。黑像素不能区分安全窗口和虚拟屏合成失败。
+        // 树够用就降级走控件;树也没有信息时才需要用户在自己的屏幕上接管。
         if ((f.hasWindow || f.anyWindow || f.foregroundApp != null) && f.blackFrames.size >= 2 && f.blackFrames.all { it }) {
             val needsHuman = human != null || f.readableElements == 0
             return ScreenCheck(

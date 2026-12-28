@@ -2,34 +2,34 @@
 name: spotify
 display: Spotify
 packages: ["com.spotify.music"]
-aliases: ["Spotify", "spotify", "Sound field"]
+aliases: ["Spotify", "spotify", "声田"]
 open: Spotify
-description: Music and podcast streaming: song playback, playlists, search, and library
+description: 音乐与播客流媒体:歌曲播放、歌单、搜索与资料库
 ---
-## What is it?
-Spotify is a music and podcast streaming app named `com.spotify.music`. Supports listening to global singles, albums, custom and recommended playlists, and various podcasts.
+## 是什么
+Spotify 是音乐与播客流媒体 App,包名 `com.spotify.music`。支持全球单曲、专辑、自建与推荐歌单,以及各类播客收听。
 
-## Interface
-The bottom navigation usually consists of three tabs: "Home," "Search," and "Your Music Library" (some versions have four, including "Create").
-- **Home**: The top left side shows the avatar (go to Settings and Profile), with the 'All', 'Music', and 'Podcasts' filter capsule in the middle; The main content is the recently played album/playlist grid and personalized recommendation streams.
-- **Search Page**: At the top is the search bar "What do you want to hear?" , click to enter the input interface, where various browsing categories (trend, podcast, charts, etc.) are laid out below.
-- **Your Music Library**: At the top, you can filter by "Playlists," "Podcasts," "Artists," and "Albums" to display your favorites, custom playlists, and podcasts you follow. The "+" in the upper right corner allows you to create a new playlist.
-- **Mini Playback**: Hovers above the bottom navigation bar, showing the current cover, song title, artist, and play/pause buttons.
-- **Full-Screen Player**: The top features a large cover, the middle shows the song and artist name, plus sign/heart icon for favorites, and below is the progress bar, shuffle play, previous track, play/pause, next track, and single loop icons. Swipe up to expand real-time synchronized lyrics.
+## 界面
+底部导航通常为三个标签:「首页」「搜索」「你的音乐库」(部分版本为四个,含「创建」)。
+- **首页**:顶部左侧是头像(进入设置与个人资料),中间有「全部」「音乐」「播客」筛选胶囊;主体为最近播放的专辑/歌单网格与个性化推荐流。
+- **搜索页**:顶部为搜索栏「想听什么?」,点击进入输入界面,下方平铺各类浏览分类(流行、播客、排行榜等)。
+- **你的音乐库**:顶部可按「播放列表」「播客」「艺人」「专辑」过滤,展示收藏的歌曲(Liked Songs)、自建歌单和关注的播客。右上角「+」可新建播放列表。
+- **迷你播放栏**:悬浮在底部导航栏上方,显示当前封面、曲名、艺人与播放/暂停按钮。
+- **全屏播放器**:上方为大封面,中间为歌曲与艺人名、加号/心形收藏图标,下方为进度条、随机播放、上一首、播放/暂停、下一首、单曲循环图标。向上滑动展开实时同步歌词。
 
-## Features
-- **Anti-full-screen occlusion and state restoration**:
-  - If the full-screen player was expanded when you exited last time, reopening it may directly stay on the large cover full-screen player, **blocking the bottom navigation bar**. At this point, you must first click the downward arrow "V" in the upper left corner or swipe down from the top to collapse the player into a mini bar at the bottom to see the Search and Music Library entrance.
-- **Precise Search and Playback**:
-  - Enter the song or artist name in the search bar. The results page uses the top capsule to precisely switch between "Singles," "Artists," "Playlists," and "Albums," avoiding mistakes in the overall results.
-  - Click on the artist to enter their homepage, where the "Popular" chart is listed above.
-- **Manage Playlists and Favorites**:
-  - Click the three-dot menu on the right side of a song to "Add to Playlist," "Add Liked Song," "View Artist," and "View Album."
-  - In "Your Music Library," click "+" to enter the playlist name, then click "Create" to create a new playlist.
-- **Device Connection**: Device icons (speaker/monitor icons) on the minibar or fullscreen page allow switching audio output devices (local, Bluetooth headset, LAN speaker).
+## 功能
+- **防全屏遮挡与状态恢复**:
+  - 若上次退出时全屏播放器处于展开状态,重新打开时可能直接停留在大封面全屏播放器,**遮挡底部导航栏**。此时必须先点击左上角的向下折叠箭头「v」或从顶部向下滑动,将播放器收缩为底部迷你栏,才能看到搜索与音乐库入口。
+- **精准搜索与播放**:
+  - 在搜索栏输入歌曲或艺人名。结果页利用顶部胶囊精准切换「单曲」「艺人」「播放列表」「专辑」,避免在综合结果中点错。
+  - 点击艺人进入艺人主页,上方列出「热门单曲(Popular)」榜单。
+- **管理歌单与收藏**:
+  - 点击歌曲右侧三点菜单可「添加到播放列表」「加入已点赞的歌曲」「查看艺人」「查看专辑」。
+  - 在「你的音乐库」中点击「+」输入歌单名称并点击「创建」即可新建歌单。
+- **设备连接**:迷你栏或全屏页上的设备图标(扬声器/显示器图标)可切换音频输出设备(本机、蓝牙耳机、局域网音响)。
 
-## Known Phenomena
-- **Free Version Limitations**: Free mobile accounts usually enter 'Shuffle mode' and cannot accurately play non-recommended singles; There is a limit to the number of cuts per hour (usually 6 times); after using it up, the next button is disabled and grayed out.
-- **Audio/Video Ads**: Free accounts will display full-screen ads during song cuts or scheduled playback; skipping or dragging the progress bar is prohibited during ads.
-- **Premium Promotion Blocker**: Frequently pops up full-screen pop-ups for "1 month free trial" or "upgrade to Premium." You need to click the "×" at the top right or the "No/Skip" button at the bottom to exit.
-- **Offline and Downloading**: Downloading songs/playlists for offline listening is a Premium membership. The download switch for free accounts is grayed out or a payment prompt will pop up.
+## 已知现象
+- **免费版限制**:移动端免费账号(Free)点单曲通常进入「随机播放(Shuffle)模式」,无法精确点播非推荐单曲;切歌有每小时次数上限(通常 6 次),用尽后下一首按钮失效置灰。
+- **音频/视频广告**:免费账号在切歌或定时播放期间会插播全屏广告,广告期间不可跳过或拖动进度条。
+- **Premium 促销拦截**:频繁弹出「免费试用 1 个月」或「升级 Premium」全屏弹窗,需点击右上角「×」或底部「不用了/跳过」退出。
+- **离线与下载**:下载歌曲/歌单离线收听属于 Premium 会员功能,免费账号的下载开关置灰或弹出付费提示。

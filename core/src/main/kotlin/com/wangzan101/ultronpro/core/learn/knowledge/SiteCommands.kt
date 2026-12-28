@@ -49,7 +49,7 @@ object SiteCommandFile {
     /** [file] is the relative path in the site directory (`scripts/<name>.js`). */
     fun parse(file: String, text: String): Parsed {
         val t = clean(text)
-        if (!t.startsWith(MARK)) return Parsed(null, "", listOf("The head should start with `[[[0]]]`."))
+        if (!t.startsWith(MARK)) return Parsed(null, "", listOf("The head should start with `$MARK`."))
         val end = t.indexOf("*/")
         if (end < 0) return Parsed(null, "", listOf("Head does not use */ to end"))
         val body = t.substring(end + 2).trim()

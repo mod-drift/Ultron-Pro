@@ -6,34 +6,34 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-fun entry(name: String, display: String = name, packages: List<String> = emptyList(), domains: List<String> = emptyList(), body: String? = "Text $name") =
+fun entry(name: String, display: String = name, packages: List<String> = emptyList(), domains: List<String> = emptyList(), body: String? = "正文$name") =
     KnowledgeEntry(name, display, Surface.Android, packages, domains, emptyList(), null, "", body)
 
 class ChannelAdvisorTest {
-    private val xhs = entry("xhs", "Little Red Book", listOf("com.xingin.xhs"), listOf("www.xiaohongshu.com"))
+    private val xhs = entry("xhs", "小红书", listOf("com.xingin.xhs"), listOf("www.xiaohongshu.com"))
     private val skills = testCatalog(appMd("xhs", listOf("com.xingin.xhs"), sites = listOf("xiaohongshu.com")), siteMd("xiaohongshu.com", apps = listOf("xhs")))
 
     @Test fun bothRoutesListed() {
         assertEquals(
-            "Available channels: Xiaohongshu — app: installed (com.xingin.xhs), known way to do it in the app; web: xiaohongshu.com, known way to do it on the web",
+            "Available channels: 小红书 — app: installed (com.xingin.xhs), known way to do it in the app; web: xiaohongshu.com, known way to do it on the web",
             ChannelAdvisor.line(listOf(xhs), skills, ChannelFacts(setOf("com.xingin.xhs"), emptySet(), true)),
         )
-        // Only domain names when no web-based practices
+        // 没有网页做法时只给域名
         assertEquals(
-            "Available channels: Xiaohongshu — app: installed (com.xingin.xhs); web: xiaohongshu.com",
+            "Available channels: 小红书 — app: installed (com.xingin.xhs); web: xiaohongshu.com",
             ChannelAdvisor.line(listOf(xhs), testCatalog(), ChannelFacts(setOf("com.xingin.xhs"), emptySet(), true)),
         )
     }
 
     @Test fun appEntryBringsItsLinkedSite() {
-        // The App entry only carries the package name, and the associated site name is the main domain name; the other site entry is placed under the same service
-        val app = entry("xhs", "Little Red Book", listOf("com.xingin.xhs")).copy(related = listOf("xiaohongshu.com"))
-        val site = entry("xiaohongshu.com", "Little Red Book", domains = listOf("xiaohongshu.com")).copy(surface = Surface.Web, related = listOf("xhs"))
+        // App 条目只带包名,关联的站点名就是主域名;另一份站点条目归到同一个服务下
+        val app = entry("xhs", "小红书", listOf("com.xingin.xhs")).copy(related = listOf("xiaohongshu.com"))
+        val site = entry("xiaohongshu.com", "小红书", domains = listOf("xiaohongshu.com")).copy(surface = Surface.Web, related = listOf("xhs"))
         assertEquals(
-            "Available channels: Xiaohongshu — app: installed (com.xingin.xhs), known way to do it in the app; web: xiaohongshu.com, known way to do it on the web",
+            "Available channels: 小红书 — app: installed (com.xingin.xhs), known way to do it in the app; web: xiaohongshu.com, known way to do it on the web",
             ChannelAdvisor.line(listOf(app, site), skills, ChannelFacts(setOf("com.xingin.xhs"), emptySet(), true)),
         )
-        assertEquals("Available channels: Little Red Book — web: xiaohongshu.com, known way to do it on the web",
+        assertEquals("Available channels: 小红书 — web: xiaohongshu.com, known way to do it on the web",
             ChannelAdvisor.line(listOf(site.copy(related = emptyList())), skills, ChannelFacts(emptySet(), emptySet(), true)))
     }
 
@@ -44,9 +44,9 @@ class ChannelAdvisorTest {
     }
 
     @Test fun webUnavailableOmitsWeb() {
-        assertEquals("Available channels: Little Red Book — app: installed (com.xingin.xhs), known way to do it in the app",
+        assertEquals("Available channels: 小红书 — app: installed (com.xingin.xhs), known way to do it in the app",
             ChannelAdvisor.line(listOf(xhs), skills, ChannelFacts(setOf("com.xingin.xhs"), emptySet(), false)))
-        // Only entries on the web page, and when the browser is not available, there's nothing to say
+        // 只有网页的条目,浏览器不可用时没有可说的
         assertNull(ChannelAdvisor.line(listOf(entry("web", domains = listOf("example.com"))), skills, ChannelFacts(emptySet(), emptySet(), false)))
     }
 
@@ -65,10 +65,10 @@ class ChannelAdvisorTest {
     }
 
     @Test fun cappedToFirstChannels() {
-        val many = (1..6).map { entry("s$it", "Station $it", domains = listOf("s$it.example.com")) }
+        val many = (1..6).map { entry("s$it", "站$it", domains = listOf("s$it.example.com")) }
         val l = ChannelAdvisor.line(many, skills, ChannelFacts(emptySet(), emptySet(), true))!!
         assertEquals(3, l.split(" | ").size)
-        assertTrue(l, l.startsWith("Available channels: station 1 — ")); assertFalse(l, "Station 4" in l)
+        assertTrue(l, l.startsWith("Available channels: 站1 — ")); assertFalse(l, "站4" in l)
     }
 
     @Test fun noEntriesNoLine() {

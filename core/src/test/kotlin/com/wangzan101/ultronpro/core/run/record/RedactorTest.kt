@@ -10,7 +10,7 @@ import org.junit.Test
 import com.wangzan101.ultronpro.core.testing.verb
 
 class RedactorTest {
-    /** The new Google format for authentication of Key (start of AQ.) is covered by every path via Redactor, like the old AIza. */
+    /** Google 新格式的认证 Key(AQ. 开头)和旧的 AIza 一样,经 Redactor 的每条路都遮住。 */
     @Test fun googleAuthKeyMaskedEverywhere() {
         val key = "AQ." + "Ab8RN6Lq_x-Zt3VwP0kJ9sYcH2mE4uFgD7aB"
         fun gone(s: String) { assertFalse(s, s.contains(key)); assertFalse(s, s.contains("Ab8RN6Lq_x-Zt3VwP0kJ9sYcH2mE4uFgD7aB")) }
@@ -20,7 +20,7 @@ class RedactorTest {
         gone(Redactor.pageData("""{"value":"$key"}"""))
         val n = Redactor.network(url = "https://a.test/p?x=$key", body = """{"k":"$key"}""", headers = mapOf("X-Goog-Api-Key" to key, "X-Note" to key))
         gone(n.url!!); gone(n.body!!); n.headers!!.values.forEach(::gone)
-        // It's too short, not the beginning
+        // 太短的、不是开头的不算
         assertEquals("AQ.short", Redactor.text("AQ.short"))
         assertEquals("XAQ.Ab8RN6Lq_x-Zt3VwP0kJ9sY", Redactor.text("XAQ.Ab8RN6Lq_x-Zt3VwP0kJ9sY"))
     }
@@ -44,16 +44,16 @@ class RedactorTest {
         val gh = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789"
         val t2 = Redactor.text("g=$google h=$gh")
         assertFalse(t2.contains(google)); assertFalse(t2.contains(gh))
-        // It is not a password box, but the string that looks like Key in the parameter must also be covered.
+        // 不是密码框,但参数里有 Key 样子的串也要遮
         val a = Redactor.args(verb("phone_type_text"), """{"text":"$key"}""", secretField = false)
         assertFalse(a.contains(key))
     }
 
     @Test fun ordinaryTextKept() {
-        val s = "Open settings, search for sky-blue theme task-1234K2KT"
+        val s = "打开设置,搜索 sky-blue 主题 task-1234 Bearer"
         assertEquals(s, Redactor.text(s))
-        val args = """"text": "Hello" "pressEnter":true""""
-        assertEquals("Hello", Json.parseToJsonElement(Redactor.args(verb("phone_type_text"), args, secretField = false)).jsonObject["text"]!!.jsonPrimitive.content)
+        val args = """{"text":"你好","pressEnter":true}"""
+        assertEquals("你好", Json.parseToJsonElement(Redactor.args(verb("phone_type_text"), args, secretField = false)).jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals("""{"ref":"@e1","snapshotId":"s"}""", Redactor.args(verb("phone_tap"), """{"ref":"@e1","snapshotId":"s"}""", secretField = false))
     }
 
@@ -63,12 +63,12 @@ class RedactorTest {
     }
 
     @Test fun scriptStringLiteralsAllMasked() {
-        // No matter how the words are handed over: directly to ultronpro.type, pre-stored variables, splicing, and writing into DOM
-        val c = scriptCode("const s = await ultronpro.snapshot();\nawait ultronpro.type(find(s, 'Password'), 'hunter2');\nconst pw = \"abc\" + 'def';\n" +
-            "document.querySelector('#p').value = pw;\nawait ultronpro.type(s.elements[0], `x${'$'}{pw}y${'$'}{'zz'}`);")
-        for (secret in listOf("hunter2", "abc", "def", "Password", "#p", "zz", "`x")) assertFalse(secret, secret in c)
-        // Only shapes: type of quotation marks, location of expression in the template, code itself
-        assertTrue(c, "ultronpro.type(find(s, '***'), '***')" in c)
+        // 不管字怎么交出去:直接给 mika.type、先存变量、拼接、写进 DOM
+        val c = scriptCode("const s = await mika.snapshot();\nawait mika.type(find(s, '密码'), 'hunter2');\nconst pw = \"abc\" + 'def';\n" +
+            "document.querySelector('#p').value = pw;\nawait mika.type(s.elements[0], `x${'$'}{pw}y${'$'}{'zz'}`);")
+        for (secret in listOf("hunter2", "abc", "def", "密码", "#p", "zz", "`x")) assertFalse(secret, secret in c)
+        // 只留形状:引号种类、模板里表达式的位置、代码本身
+        assertTrue(c, "mika.type(find(s, '***'), '***')" in c)
         assertTrue(c, "\"***\" + '***'" in c)
         assertTrue(c, "`***${'$'}{pw}***${'$'}{'***'}***`" in c)
         assertEquals("const a = '';", scriptCode("const a = '';"))

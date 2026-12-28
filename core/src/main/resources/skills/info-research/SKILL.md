@@ -1,38 +1,38 @@
 ---
 name: info-research
-display: Find out one thing
-description: Check one thing online clearly: find the direction, read the original source, verify from multiple sources, and specify the source and time
-aliases: ["Research", "Check it out", "Help me understand"]
+display: 查清一件事
+description: 在网上把一件事查清楚:找方向、读原始出处、多方核对,写明出处和时间
+aliases: ["调研", "查一下", "帮我了解"]
 apps: ["xiaohongshu", "zhihu", "bilibili", "weibo"]
 sites: ["zhihu.com", "tieba.baidu.com", "weibo.com", "douban.com"]
-terms: ["Research", "Check it out", "Understood", "Background", "Contrast", "Is it reliable?", "Source", "Latest"]
+terms: ["调研", "查一下", "了解", "背景", "对比", "靠不靠谱", "出处", "最新"]
 ---
-## Entrance
+## 入口
 
-First, specify the target to be checked: full name, region, time period, version, or model. If there are duplicate names or ambiguous statements, ask the user once, and while waiting for an answer, first check the parts not affected by the issue. For conditions not provided by the user (such as time range), choose a common set yourself, and state at the beginning of the conclusion which group is used.
+先把要查的对象定下来:全称、地区、时间段、版本或型号。有重名、说法有歧义时问用户一次,等回答的同时先查不受这个问题影响的部分。用户没给的条件(比如时间范围),自己选一组常见的,在结论开头写明用的是哪一组。
 
-Start by opening the search page with `web_navigate` (Baidu, Bing), or search within the relevant app using the site search.
+起步用 `web_navigate` 打开搜索页(百度、必应),或在相关 App 里用站内搜索。
 
-## Steps
+## 步骤
 
-1. **Find direction**: First, conduct two or three broader searches to see what claims exist about the matter, which websites are talking about it, and whether there are authoritative publishers. Use two to four keywords for on-site searches, no need to ask a whole sentence.
-2. **Find the original source**: For the fact directly asked by the user, trace it to the earliest place where it was published: the publisher's own website, official announcements, original documents, original papers, or the product or service itself. News and reprints should only be treated as clues; follow the links or names they provide to find the original text.
-3. **Supplementary Experience and Negative Aspects**: For real user experience, look at communities and video platforms (Xiaohongshu, Zhihu, Tieba, Weibo, Bilibili, Douban); for issues, check complaint platforms. I specifically searched for negative words once ('problem,' 'complaint,' 'shortcoming').
-4. **Cross-check**: Key conclusions should be read in the original text in at least two unrelated sources. When the two sides disagree, look at the release date, see which side is closer to the issue, and state the disagreement itself.
-5. **Write the conclusion**: After each conclusion, state the source (website or publisher) and the time of the content; Write separately from what you said in the original text and what you have inferred; For those that have been checked but not found, write down which areas have been checked and what is still missing.
+1. **找方向**:先做两三次宽一些的搜索,看这件事有哪些说法、哪些网站在讲、有没有权威的发布方。站内搜索用两到四个关键词,不用整句提问。
+2. **找原始出处**:用户直接问的那个事实,追到最早发布它的地方:发布方自己的网站、官方公告、原始文件、论文原文、产品或服务本身的页面。新闻和转载只当线索,顺着它们给的链接或名称找原文。
+3. **补体验和反面**:真实使用感受看社区和视频平台(小红书、知乎、贴吧、微博、B 站、豆瓣),问题看投诉平台。专门搜一次反面的词(「问题」「投诉」「缺点」)。
+4. **交叉核对**:关键结论至少在两个互不相干的来源里读到原文。两边说法不一致时,看发布时间、看哪一方离事情更近,并把分歧本身写出来。
+5. **写结论**:每条结论后面写出处(网站或发布方)和那条内容的时间;原文说的和自己推断的分开写;查过但没查到的,写清查了哪些地方、还缺什么。
 
-## Places prone to errors
+## 容易出错的地方
 
-- The search result summaries are not in the original text and are often truncated or outdated; Use `web_read_page` to open Read the main text and see which website it ultimately lands on.
-- The same press release can be reposted by many websites. It seems there are many sources, but in reality, there is only one source.
-- Promotional posts, reviews with purchase links, and anonymous reports are not credible; they must be indicated when used.
-- The date on the page may be the date of reprint or update, not necessarily the time when the event occurred.
-- Not found, page not open, blocked by login page—all just mean it wasn't read this time, and shouldn't be taken as 'nothing happened.'
+- 搜索结果的摘要不是原文,常常截断或过时;要用 `web_read_page` 打开读正文,并看清最终落在哪个网站。
+- 同一篇通稿会被很多网站转载,看起来来源很多,其实只有一个出处。
+- 推广文、带购买链接的测评和匿名爆料可信度低,用到时要标明。
+- 页面上的日期可能是转载或更新的日期,不一定是事情发生的时间。
+- 没搜到、页面打不开、被登录页挡住,都只说明这一次没读到,不能当成「没有这回事」。
 
-## How to Calculate Completion (Verify Evidence)
+## 怎样算办成(核实证据)
 
-Each conclusion can point back to a page you actually read this time, with the source and time; There are two independent sources for the key conclusions; Weak or contradictory points explain the reasons.
+每条结论都能指回这次实际读过的某个页面,写着出处和时间;关键结论有两个独立来源;薄弱或互相矛盾的地方说明了原因。
 
-## When to stop and hand over to users
+## 什么时候停下交给用户
 
-If you need to log in to view content, or if the next step is to make a reservation, purchase, or sign up—something that requires the user to decide or pay for it—the result of the search is handed over to the user.
+要看的内容得登录才能看,或者下一步变成预约、购买、报名这类要用户本人决定或付钱的事时,把查到的结果交给用户。

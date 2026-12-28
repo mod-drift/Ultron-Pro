@@ -1,27 +1,27 @@
 ---
 name: douban.com
-display: Douban
-description: Distribution of ratings and short reviews for book, video, and video entries, as well as group discussion posts
+display: 豆瓣
+description: 书影音条目的评分分布与短评，以及小组讨论帖
 domains: ["douban.com"]
-aliases: ["Douban", "Douban"]
+aliases: ["豆瓣", "Douban"]
 apps: []
 open: douban.com
 mode: desktop
 ---
-## What is it?
-Rating and review communities for books, movies, and music, as well as interest-based group discussions (such as rental groups in various cities).
+## 是什么
+书籍、电影、音乐的评分与评论社区，也有按兴趣分的小组讨论（如各城市的租房小组）。
 
-## Pages and URLs
-- Category search: `https://search.douban.com/<book|movie|music>/subject_search?search_text=<Encoded name>`. The old paths searching sitewide cannot read regular links, so search by category.
-- Group discussion search: `https://www.douban.com/group/search?cat=1013&q=<Encoded keywords>`. Search results can be seen without logging in.
-- Group posts: `https://www.douban.com/group/topic/<Post number>/`. When not logged in, it shows "You do not have permission to access this page." Please log in and try again."
+## 页面与网址
+- 分类搜索：`https://search.douban.com/<book|movie|music>/subject_search?search_text=<编码后的名称>`。全站搜索的旧路径读不到普通链接，用分类搜索。
+- 小组讨论搜索：`https://www.douban.com/group/search?cat=1013&q=<编码后的关键词>`。不登录能看到搜索结果。
+- 小组帖子：`https://www.douban.com/group/topic/<帖子号>/`。未登录时显示「你没有权限访问这个页面。请登录后重试。」。
 
-## Features
-- **Article Search**: Entries on books, films, and music. There are many works with the same name: films and TV shows are categorized by year into main films and sequels, books by author and version, music by creator and album.
-- **Ratings and Reviews**: Total rating, number of reviewers, 1–5 star distribution, authors of popular reviews, dates, number of uses, and main text. Works with the same total score may be one-sided or polarized.
-- **Group posts**: title, posting time, body, number of replies. The content of the post is the poster's own statement; Rental notices have very short validity periods, including subletting, rent-seeking, and agents impersonating individuals.
+## 功能
+- **条目搜索**：书、影视、音乐条目。同名作品很多：影视按年份区分正片与续作，书按作者和版本，音乐按创作者和专辑。
+- **评分与短评**：总评分、评价人数、1–5 星分布，热门短评的作者、日期、有用数和正文。总分相同的作品，分布可能一边倒也可能两极分化。
+- **小组帖子**：标题、发帖时间、正文、回复数。帖子内容是发帖人自述；租房帖时效很短，转租、求租和中介冒充个人的都有。
 
-## Known Phenomena
-- Selecting the wrong category will result in empty results.
-- Group search results will mix in unrelated discussions related to keywords (such as relationships, buying a house, etc.). You can filter by the title and group affiliation.
-- To find individual listings, you can search for the "<City> Rental" group; groups with the same name have many members and are more active.
+## 已知现象
+- 类别选错会搜出空结果。
+- 小组搜索结果会混入与关键词沾边的无关讨论（情感、买房等），可看标题和所属小组筛选。
+- 找个人房源可以搜「<城市>租房」小组，同名小组多时成员数多的更活跃。

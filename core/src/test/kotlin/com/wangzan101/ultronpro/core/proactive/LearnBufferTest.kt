@@ -19,7 +19,7 @@ class LearnBufferTest {
         assertEquals(LearnBuffer.Summary(2, 2), b.state.value)
     }
 
-    // Conversational style notifications: The summary uses a few messages in the message list that I just saw this time (with who said it), not the text of the notification - the text is often empty or only the last sentence
+    // 会话样式的通知:归纳用的是消息列表里这回才见到的几条(带着谁说的),不是通知的正文——正文常常是空的或只有最后一句
     @Test fun newMessagesOfAConversationAreWhatGetsLearnedFrom() {
         val dedup = NoticeDedup()
         val b = LearnBuffer()
@@ -28,18 +28,18 @@ class LearnBufferTest {
                 messages = messages.map { (said, time) -> NoticeMessage("Alice", said, time) })
             dedup.admit(r)?.let { b.capture(r, it.newMessages) }
         }
-        // The text is empty. Words are on the message list
-        post(100, "", "Tomorrow at 3:00" to 90)
-        // Two words were said during the lock. Only the last sentence of the notice is in the body
-        post(200, "Okay", "Tomorrow at 3:00" to 90, "Take the contract" to 150, "Okay" to 190)
+        // 正文是空的,话在消息列表里
+        post(100, "", "明天三点开会" to 90)
+        // 锁屏期间来了两句,通知的正文只有最后一句
+        post(200, "好的", "明天三点开会" to 90, "带上合同" to 150, "好的" to 190)
         val batch = b.begin("com.chat")
-        assertEquals(listOf("Alice:. Meeting tomorrow at 3:00", "- Alice:, bring the contract. - /, Alice:. - Okay"), batch.map { it.text })
-        // These words are in the input that's sent to the model
+        assertEquals(listOf("Alice: 明天三点开会", "Alice: 带上合同 / Alice: 好的"), batch.map { it.text })
+        // 发给模型的输入里有这些话
         val input = NoticeLearn.buildInput("com.chat", batch, emptyList(), "English")
-        for (said in listOf("Tomorrow at 3:00", "Take the contract", "Okay")) assertTrue(said, said in input)
+        for (said in listOf("明天三点开会", "带上合同", "好的")) assertTrue(said, said in input)
     }
 
-    // There's too much new news: at most, the latest ones, and the general has the upper limit, and it's too late to leave it with new ones
+    // 一回见到的新消息太多:最多拿最新的几条,总长也有上限,放不下时留新的
     @Test fun manyNewMessagesAreCappedKeepingTheNewest() {
         val b = LearnBuffer()
         val many = (1..9).map { NoticeMessage("A", "m$it", it.toLong()) }
@@ -52,27 +52,27 @@ class LearnBufferTest {
         val kept = c.begin("com.chat").single().text
         assertTrue(kept.length <= LearnTuning.TEXT_MAX)
         assertTrue(kept.startsWith("A: 3"))
-        // No new message (not a session style notice): use the usual text
+        // 没有新消息的(不是会话样式的通知):照旧用正文
         val d = LearnBuffer()
-        d.capture(NoticeRecord("k", "com.shop", 1, "Call in", "Copy that. 20 Dollar"))
-        assertEquals("Copy that. 20 Dollar", d.begin("com.shop").single().text)
+        d.capture(NoticeRecord("k", "com.shop", 1, "到账通知", "收到 20 元"))
+        assertEquals("收到 20 元", d.begin("com.shop").single().text)
     }
 
-    // The same App: text that is re-issued in each of the same circulars is not recorded for the next day, and the re-issues that have crossed point for a few minutes are not counted as the following day;
-    // But the same sentence that really came out the next day was new -- as was the sum total
+    // 每来一句把同一条通知原样重发一遍的 App:同样的文字隔得不久只记一次,跨过零点几分钟的重发也不算第二天的;
+    // 但第二天真的又发来的同一句话是新的一次(话题、联系人要靠它攒「出现了几天」)——归纳完了的也一样
     @Test fun theSameTextCountsAgainOnlyAfterALongGap() {
         val day = 24 * 3_600_000L
         val b = LearnBuffer()
-        assertTrue(b.capture(rec("greet", at = day - 10 * 60_000, text = "Good morning")))
-        // Just past zero, and it's re-issued
-        assertFalse(b.capture(rec("greet", at = day + 5 * 60_000, text = "Good morning")))
+        assertTrue(b.capture(rec("greet", at = day - 10 * 60_000, text = "早上好")))
+        // 零点刚过又原样重发
+        assertFalse(b.capture(rec("greet", at = day + 5 * 60_000, text = "早上好")))
         b.begin("com.shop")
         b.finish(emptyMap())
-        assertFalse(b.capture(rec("greet", at = day + 30 * 60_000, text = "Good morning")))
-        // The same sentence the next day
-        assertTrue(b.capture(rec("greet", at = 2 * day - 10 * 60_000, text = "Good morning")))
+        assertFalse(b.capture(rec("greet", at = day + 30 * 60_000, text = "早上好")))
+        // 第二天同一句
+        assertTrue(b.capture(rec("greet", at = 2 * day - 10 * 60_000, text = "早上好")))
         assertEquals(1, b.pendingCount)
-        // It's not exactly half a day. It's a count
+        // 刚好没到半天的不算,到了的算(从最近一次出现算起)
         val c = LearnBuffer()
         assertTrue(c.capture(rec("k", at = 0)))
         assertFalse(c.capture(rec("k", at = LearnTuning.REPEAT_WINDOW_MS - 1)))
@@ -81,20 +81,20 @@ class LearnBufferTest {
         assertTrue(c.capture(rec("k", at = 3 * LearnTuning.REPEAT_WINDOW_MS - 1)))
     }
 
-    // An unattended notification is resent by the App every hour as it is for two days: it only counts once (you cannot save several days based on one old message);
-    // The same sentence that came after a day of silence is new
+    // 一条没人管的通知被 App 每小时原样重发一遍,发了两天:只算一次(不能凭一条旧消息攒出好几天);
+    // 安静了一天之后又来的同一句,才是新的一次
     @Test fun aNotificationRepostedForDaysCountsOnce() {
         val hour = 3_600_000L
         val b = LearnBuffer()
-        assertTrue(b.capture(rec("stale", at = 0, text = "You have a coupon")))
-        for (h in 1..48) assertFalse("$h", b.capture(rec("stale", at = h * hour, text = "You have a coupon")))
+        assertTrue(b.capture(rec("stale", at = 0, text = "您有一张优惠券")))
+        for (h in 1..48) assertFalse("$h", b.capture(rec("stale", at = h * hour, text = "您有一张优惠券")))
         assertEquals(1, b.pendingCount)
-        assertTrue(b.capture(rec("stale", at = (48 + 24) * hour, text = "You have a coupon")))
-        // The time that's due is the time that it first came out
+        assertTrue(b.capture(rec("stale", at = (48 + 24) * hour, text = "您有一张优惠券")))
+        // 到期看的还是第一次发出的时间(重发不把它往后推)
         assertEquals("com.shop", b.due(LearnTuning.DUE_AGE_MS, { true }))
     }
 
-    // hashCode will take "Aa" and "BB" as the same sentence; the fingerprints don't exist now
+    // 32 位的 hashCode 会把「Aa」和「BB」当成同一句;现在的指纹不会
     @Test fun differentTextsWithTheSameHashCodeAreBothKept() {
         assertEquals("Aa".hashCode(), "BB".hashCode())
         val b = LearnBuffer()
@@ -147,7 +147,7 @@ class LearnBufferTest {
         b.finish(mapOf(again[0].seq to setOf("k1")))
         assertEquals(LearnBuffer.Summary(2, 0), b.state.value)
         assertTrue(batch.isNotEmpty())
-        // No text left after summation
+        // 归纳完的不留文字
         assertTrue(b.sending().isEmpty())
     }
 
@@ -158,7 +158,7 @@ class LearnBufferTest {
         assertTrue(b.outcome("a", LearnOutcome.Opened).isEmpty())
         val sent = b.begin("com.shop")
         assertEquals(listOf(LearnOutcome.None, LearnOutcome.Opened), sent.map { it.outcome })
-        // The results have been kept intact
+        // 已经有结果的不改
         b.outcome("a", LearnOutcome.Dismissed)
         assertEquals(LearnOutcome.Opened, b.sending().last().outcome)
         assertTrue(b.outcome("missing", LearnOutcome.Opened).isEmpty())
@@ -179,7 +179,7 @@ class LearnBufferTest {
         assertTrue(b.outcome("z", LearnOutcome.Opened).isEmpty())
     }
 
-    // The subject was taken to another: it was not cut off by the trigger before it was sent to the one that was put in
+    // 话题被用户并进了另一个:归到它上面的通知之后才被点开/划掉,算到并进去的那个上
     @Test fun eventsOfAMergedTopicPointAtTheTopicItWentInto() {
         val b = LearnBuffer()
         b.capture(rec("a")); b.capture(rec("z"))
@@ -191,7 +191,7 @@ class LearnBufferTest {
         assertEquals(setOf("k4"), b.outcome("z", LearnOutcome.Dismissed))
     }
 
-    // The "Speaker" line follows the event
+    // 「标题是发言人」这一笔跟着事件走(认联系人时要看)
     @Test fun theSpeakerTitleMarkTravelsWithTheEvent() {
         val b = LearnBuffer()
         b.capture(rec("a").copy(group = true, titleIsSpeaker = true))
@@ -199,18 +199,18 @@ class LearnBufferTest {
         assertEquals(listOf(true, false), b.begin("com.shop").map { it.titleIsSpeaker })
     }
 
-    // The notification was crossed off after it was recognized as being in a state: its events were removed, and earlier unrelated feedback was not found on the same key
+    // 被认成状态显示的那条通知之后被划掉:它的事件已经去掉了,不往回找同一个键上更早的、不相干的那条算反馈
     @Test fun dismissingAWithdrawnStatusDisplayDoesNotReachAnOlderEventOfTheKey() {
         val b = LearnBuffer()
-        b.capture(rec("shared", at = 1_000, text = "Regular notice an hour ago"))
+        b.capture(rec("shared", at = 1_000, text = "一小时前的正常通知"))
         val old = b.begin("com.shop").single()
         b.finish(mapOf(old.seq to setOf("k1")))
-        repeat(3) { i -> b.capture(rec("shared", at = 3_600_000L + i * 2_000L, text = "${300 - i * 10}, turn right behind the rice")) }
+        repeat(3) { i -> b.capture(rec("shared", at = 3_600_000L + i * 2_000L, text = "${300 - i * 10} 米后右转")) }
         assertTrue(b.forgetKey("shared", 3_600_000L - 60_000L))
         assertTrue(b.outcome("shared", LearnOutcome.Dismissed).isEmpty())
-        // Just this once: this key takes another one and then it's normal
+        // 只挡这一次:这个键上又收下新的一条之后照常
         b.forgetKey("shared", 7_200_000L)
-        b.capture(rec("shared", at = 9_000_000L, text = "New normal notice"))
+        b.capture(rec("shared", at = 9_000_000L, text = "新的正常通知"))
         val next = b.begin("com.shop").single()
         b.finish(mapOf(next.seq to setOf("k2")))
         assertEquals(setOf("k2"), b.outcome("shared", LearnOutcome.Opened))

@@ -9,21 +9,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The result of the injection of invalid / anti-automic interface (Weblin, GitHub client, etc.) from the self-drawn-out of /: To tell users that "the application is not automated," the user is not able to respond to the problem
- * The blogger says that the government is not going to be able to read the control, but rather that it is not just saying "not reading the control".
+ * 自绘/反自动化界面（微信、GitHub 客户端等）注入无效时的结局文案：要告诉用户「该应用不响应自动化」，
+ * 而不是只说「读不到控件」这种症状。
  */
 class StopRulesTest {
     @Test fun treeBlindNoProgressSaysAppUnresponsive() {
         val v = GuardVerdict(GuardCode.NoProgress, Severity.Stop, buildJsonObject { put("treeBlind", true) })
-        assertTrue(StopRules.guard(v).reason.contains("No response"))
+        assertTrue(StopRules.guard(v).reason.contains("不响应"))
     }
 
     @Test fun plainNoProgressKeepsGenericMessage() {
         val v = GuardVerdict(GuardCode.NoProgress, Severity.Stop, buildJsonObject { put("unchanged", 3) })
-        assertTrue(StopRules.guard(v).reason.contains("The picture has not changed"))
+        assertTrue(StopRules.guard(v).reason.contains("画面一直没有变化"))
     }
 
-    /** Each code has its own description, and does not fall into the general "activated operational protection". */
+    /** 每个守卫码都有自己的说明,不落到笼统的「触发了操作保护」。 */
     @Test fun everyGuardCodeHasItsOwnReason() {
         for (code in GuardCode.entries) {
             val end = StopRules.guard(GuardVerdict(code, Severity.Stop, buildJsonObject { }))

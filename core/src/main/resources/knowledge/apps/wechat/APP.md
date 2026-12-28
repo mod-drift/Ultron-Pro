@@ -1,27 +1,27 @@
 ---
 name: wechat
-display: WeChat
+display: 微信
 packages: ["com.tencent.mm"]
-aliases: ["WeChat", "weixin", "WeChat", "wechat"]
+aliases: ["WeChat", "weixin", "微信", "wechat"]
 sites: []
-open: WeChat
+open: 微信
 pace: careful
-description: Chatting, public accounts, and social media
+description: 聊天、公众号与社交
 ---
-## What is it?
-WeChat is a chat and social app, and the package name is `com.tencent.mm`.
+## 是什么
+微信是聊天与社交 App,包名 `com.tencent.mm`。
 
-## Interface
-The main structure is usually chat lists, address books, discovery, and personal pages, with specific layouts varying by version, account status, and font settings. The top search will simultaneously return contacts, group chats, chat history, mini programs, and official accounts, with results displayed in groups.
+## 界面
+主要结构通常是聊天列表、通讯录、发现和个人页,具体布局随版本、账号状态和字体设置而不同。顶部搜索会同时返回联系人、群聊、聊天记录、小程序和公众号,结果按分组显示。
 
-## Features
-- **Sessions**: Unread marks, pinned items, drafts, service notifications, and regular messages are all listed and can easily get confused. Contact display names, note names, group names, and avatars may be similar; the actual subject is the title after entering the conversation. The text in the input box is just a draft; after sending it, the conversation only shows the user's bubble. Each message in the group chat has a spokesperson.
-- **Official Account**: Content and personal conversations are separate.
+## 功能
+- **会话**:未读标记、置顶、草稿、服务通知和普通消息都在列表里,容易混淆。联系人显示名、备注名、群名和头像可能相似,进入会话后标题才是实际对象。输入框里有文字只是草稿,发出后会话里才有本人的气泡。群聊中每条消息有发言人。
+- **公众号**:内容与个人会话是分开的。
 
-## Known Phenomena
-- The conversation list and chat page are self-drawn interfaces; on some models, the accessibility tree may not read content (`treeQuality=unusable`): elements are empty, screen reading, tapping, typing, and scrolling are unusable; you can only revert to "screenshot + visual positioning coordinates" to click. This is related to WeChat's default disabling of "Accessibility Mode."
-- Enabling WeChat's "Accessibility Mode" significantly improves readability: Enable accessibility-related options in WeChat's "My → Settings → General → Accessibility" (menu names may vary slightly between versions). Once enabled, controls on lists and chat pages can basically be read.
-- When the tree is empty or tapping has no response, first confirm that the window/page is selected correctly and not stuck in the system popup (such as the "Select Apps to Use" clone selector on some models), rather than repeatedly changing coordinates and retrying the same position.
+## 已知现象
+- 会话列表、聊天页是自绘界面,部分机型上无障碍树可能读不到内容(`treeQuality=unusable`):元素为空,读屏、点按、打字、滚动都不可用,只能退回「截图 + 视觉定位坐标」去点。这与微信默认关闭「无障碍模式」有关。
+- 开启微信「无障碍模式」能显著改善可读性:微信「我 → 设置 → 通用 → 无障碍」里打开无障碍相关选项(不同版本菜单名可能略有差异)。开了之后列表和聊天页的控件基本都能读到。
+- 树空、点按无反应时,先确认窗口/页面选对了、没停在系统弹窗(如部分机型的「选择要使用的应用」分身选择器),而不是反复换坐标重试同一个位置。
 
-## Common Processes
-- **Post to Moments**: Go to 'Moments' from the bottom by clicking 'Discover', select a photo from the camera in the top right corner, or long-press the camera to send only text; The menu name for each step before sending is shown in `references/send-moments.md`.
+## 常用流程
+- **发朋友圈**:从底部「发现」进「朋友圈」,右上角相机选照片,或长按相机只发文字;发出去前每一步的菜单名见 `references/send-moments.md`。

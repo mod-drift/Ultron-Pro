@@ -36,7 +36,7 @@ class McpDeskToolsTest {
 
     private fun JsonObject.text() = this["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
 
-    // The other side only gets "What is ULTRON-PRO, how to use it": what does the user want, not how to write; no list of backstage tools, no internal ULTRON-PRO rules
+    // 对方只拿到「Mika 是什么、怎么用」:交用户要什么、不写怎么做;不给后台工具清单,不列 Mika 的内部规矩
     @Test fun onlyThreeToolsAndInstructionsThatHandOverWhatNotHow() {
         val tools = McpDeskTools(desk)
         assertEquals(listOf("ultronpro_send", "ultronpro_read", "ultronpro_file"), tools.definitions().map { it.jsonObject["name"]!!.jsonPrimitive.content })
@@ -49,17 +49,17 @@ class McpDeskToolsTest {
     }
 
     @Test fun sendPassesTheWordsAndShowsTheConversationAsText() {
-        val r = call("ultronpro_send", """"text": "Call me three sweeps."""")
+        val r = call("ultronpro_send", """{"text":"帮我比较三款扫地机器人"}""")
         assertFalse(r["isError"]!!.jsonPrimitive.boolean)
         val (caller, text, conversation, new, attachments, waitMs) = desk.sent.single().let { Six(it) }
         assertEquals(ExternalDesk.Caller("mcp:claude-ai", "claude-ai"), caller)
-        assertEquals("I want you to compare three of the sweepers", text)
+        assertEquals("帮我比较三款扫地机器人", text)
         assertEquals(null, conversation)
         assertEquals(false, new)
         assertEquals(emptyList<String>(), attachments)
-        // How long will it take for the phone to fill out?
+        // 等多久由手机定,不由对方填
         assertEquals(ClientHolds.START_MS, waitMs)
-        assertTrue(r.text().startsWith("User (viat2KT): Compare me with three sweeps of the \nUltronPro:."))
+        assertTrue(r.text().startsWith("User (via claude-ai): 帮我比较三款扫地机器人\nULTRON-PRO: Okay, I will check."))
         assertTrue(r.text().endsWith("conversation: c1 · cursor: cur1"))
         assertEquals("cur1", r["structuredContent"]!!.jsonObject["cursor"]!!.jsonPrimitive.content)
     }
@@ -81,7 +81,7 @@ class McpDeskToolsTest {
         assertEquals(listOf(ExternalDesk.Caller("mcp:claude-ai", "claude-ai"), "c1", "cur1", ClientHolds.START_MS), desk.reads.single())
         assertTrue(r.text().startsWith("(nothing new)"))
         val list = call("ultronpro_read", "{}").text()
-        assertEquals("- c1 – Comparative ground sweeper robot – via2KT KK3KT - task_id t1 – runningK8KT - c2 – in ULTRON-PRO", list)
+        assertEquals("- c1 · Compare robot vacuums · via Claude · in progress: - task_id t1 · Compare · running\n- c2 · Morning alarm · in ULTRON-PRO", list)
     }
 
     @Test fun imagesComeBackAsImagesOtherFilesAsChunks() {
@@ -103,19 +103,19 @@ class McpDeskToolsTest {
     }
 
     @Test fun aRefusalIsOneSentenceForTheUser() {
-        desk.refuse = "ULTRON-PRO has not set a model. Please open the ULTRON-PRO settings on your cell phone."
+        desk.refuse = "Mika 还没设置模型,请在手机上打开 Mika 设置。"
         val r = call("ultronpro_send", """{"text":"hi"}""")
         assertTrue(r["isError"]!!.jsonPrimitive.boolean)
-        assertEquals("ULTRON-PRO has not set a model. Please open the ULTRON-PRO settings on your cell phone.", r.text())
+        assertEquals("Mika 还没设置模型,请在手机上打开 Mika 设置。", r.text())
     }
 
-    // The other party cannot set itself for long: without this parameter, the wrong parameter is filled
+    // 对方不能自己定等多久:没有这个参数,填了算错参数
     @Test fun theCallerCannotSetTheWait() {
         val schemas = McpDeskTools(desk).definitions().map { it.jsonObject["inputSchema"]!!.jsonObject["properties"]!!.jsonObject.keys }
         assertTrue(schemas.none { "wait_s" in it })
     }
 
-    // The other side gave up (offlined): no longer wait, write down how long it was waiting; after this time, the cell phone followed the length of time it learned
+    // 对方中途放弃(关掉连接):不再等,记下它等了多久;这次之后,手机按它学到的时长攥
     @Test fun aClientThatGivesUpIsLetGoAndRemembered() = kotlinx.coroutines.runBlocking {
         val slow = object : ExternalDesk by desk {
             var gaveUp: Long? = null
@@ -140,18 +140,18 @@ class McpDeskToolsTest {
         assertEquals(ClientHolds.START_MS, holds.holdMs("oauth:today"))
         holds.gaveUp("oauth:today", 10_000)
         assertEquals(7_500L, holds.holdMs("oauth:today"))
-        // It's a little late to give up. Use the starting point
+        // 放弃得比起点还晚的,照样用起点
         holds.gaveUp("oauth:slow", 120_000)
         assertEquals(ClientHolds.START_MS, holds.holdMs("oauth:slow"))
         assertEquals(ClientHolds.START_MS, holds.holdMs("oauth:other"))
-        // No more learning to change process
+        // 换进程不用再学
         assertEquals(7_500L, ClientHolds(f).holdMs("oauth:today"))
         f.delete()
     }
 
     @Test fun throughTheDoorTheGrantedClientReachesTheDesk() {
         val endpoints = com.wangzan101.ultronpro.core.remote.RemoteEndpoints(FakeRemoteTasks(), "0.1.test", protocol = McpEndpoint, desk = desk)
-        val body = """"jsonrpc": "2.0"; "id": "1": "method": "tools/call", "params": "name": "ultronpro_send", "arguments": "text": "text": "Is there?""""
+        val body = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ultronpro_send","arguments":{"text":"在吗"}}}"""
         val req = HttpRequest("POST", "/mcp", mapOf("content-type" to "application/json", "accept" to "application/json"), body.toByteArray(),
             InetAddress.getLoopbackAddress()).ownedBy(com.wangzan101.ultronpro.core.remote.RemoteOwnership.NETWORK, RemoteOAuth.ClientRef("abc", "Claude"))
         val r = Json.parseToJsonElement(endpoints.handle(req).body.toString(Charsets.UTF_8)).jsonObject["result"]!!.jsonObject

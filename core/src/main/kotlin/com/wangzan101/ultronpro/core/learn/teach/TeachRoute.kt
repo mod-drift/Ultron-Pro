@@ -1,9 +1,9 @@
 package com.wangzan101.ultronpro.core.learn.teach
 
-/** A folded route step. [kind] means null indicates the startup/switch step of the synthesis, not a single operation in the demonstration. */
+/** 折叠后的一条路线步骤。[kind] 为 null 表示合成的启动/切换步,不是示范里的一次操作。 */
 data class RouteStep(val app: String?, val text: String, val kind: TeachKind?)
 
-/** The app actually used in this demonstration. [browser] The caller judges according to the system's default browser and serves only as a prompt. */
+/** 这次示范里真正用到的 App。 [browser] 由调用方按系统默认浏览器判断，只作为提示。 */
 data class RouteApp(val packageName: String, val label: String, val browser: Boolean)
 
 data class TeachRoute(
@@ -12,11 +12,11 @@ data class TeachRoute(
     val folded: List<String>,
 ) {
     /**
-     * The first step to definite 'human operations' is to organize them into the 'ULTRON-PRO approach':
-     * Returning to the desktop, finding icons, and opening apps are just to get people into the app. The skills section says "Start/Switch/Return<App>".
+     * 把「人的操作」整理成「UltronPro 的做法」的确定性第一步:
+     * 回桌面、找图标、点开 App 这些只是为了让人进到 App 里,技能里写成「启动/改用/回到 <App>」。
      *
-     * If the desktop is not recognized ([launcherPackages] is empty), the entire segment is kept as is, without accidentally deleting any steps.
-     * If the browser is not recognized, it simply does not give character prompts, so it does not affect folding.
+     * 识别不到桌面时([launcherPackages] 为空)整段原样保留,不误删任何步骤。
+     * 识别不到浏览器时只是不给角色提示,不影响折叠。
      */
     companion object {
         fun fold(
@@ -40,7 +40,7 @@ data class TeachRoute(
                     viaLauncher = true
                     return@forEach
                 }
-                // The window itself is not an operation: it could be a negative screen, input method, or system rebound, so you can't treat that package as the app you need this time.
+                // 窗口本身不是操作:它可能是负一屏、输入法、系统弹层,不能因此把那个包当成这次要用的 App。
                 if (step.kind == TeachKind.Window) return@forEach
                 if (pkg == null) {
                     out += RouteStep(null, teachLine(step), step.kind)
@@ -50,16 +50,16 @@ data class TeachRoute(
                 val previous = lastApp
                 when {
                     previous == null && viaLauncher ->
-                        out += RouteStep(pkg, "Start $name", null)
+                        out += RouteStep(pkg, "启动 $name", null)
                     viaLauncher && pkg == previous ->
-                        out += RouteStep(pkg, "Back to $name", null)
+                        out += RouteStep(pkg, "回到 $name", null)
                     previous != null && pkg != previous ->
-                        out += RouteStep(pkg, (if (pkg in apps) "Back to the source " else "Switched to use ") + name, null)
+                        out += RouteStep(pkg, (if (pkg in apps) "回到 " else "改用 ") + name, null)
                 }
                 lastApp = pkg
                 viaLauncher = false
                 apps.getOrPut(pkg) { RouteApp(pkg, name, pkg in browserPackages) }
-                // The window switch itself is not an operation: it is the result of the previous step or has already been expressed by the composite step.
+                // 窗口切换本身不是操作:它是上一步的结果,或已经由合成步表达。
                 if (step.kind != TeachKind.Window) out += RouteStep(pkg, teachLine(step), step.kind)
             }
             return TeachRoute(out, apps.values.toList(), folded)
@@ -83,16 +83,16 @@ data class TeachRoute(
         }
 
         /**
-         * It is only used to show people what was omitted and to provide a comparison with the model. Technical notes without package names or windows.
+         * 只用于给人看「省掉了什么」和给模型一条对照。不带包名和窗口的技术说明。
          */
         private fun foldLine(step: TeachStep): String {
             val target = step.nodeName ?: step.viewId
             return when (step.kind) {
-                TeachKind.Window -> step.window?.let { "Cut to \"$it\"" } ?: "Switched interfaces"
-                TeachKind.Click -> target?.let { "I clicked on \"$it\"" } ?: "He clicked"
-                TeachKind.LongClick -> target?.let { "Long press \"$it\"" } ?: "Press and hold once"
-                TeachKind.Type -> target?.let { "Entered text in \"$it\"" } ?: "Text entered"
-                TeachKind.Scroll -> "Scroll"
+                TeachKind.Window -> step.window?.let { "切到「$it」" } ?: "切换了界面"
+                TeachKind.Click -> target?.let { "点了「$it」" } ?: "点了一下"
+                TeachKind.LongClick -> target?.let { "长按了「$it」" } ?: "长按了一下"
+                TeachKind.Type -> target?.let { "在「$it」输入了文字" } ?: "输入了文字"
+                TeachKind.Scroll -> "滚动"
             }
         }
     }

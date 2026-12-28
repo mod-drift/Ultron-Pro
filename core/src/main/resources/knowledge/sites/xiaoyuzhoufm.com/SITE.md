@@ -1,29 +1,29 @@
 ---
 name: xiaoyuzhoufm.com
-display: The cosmos
+display: 小宇宙
 domains: ["xiaoyuzhoufm.com"]
-aliases: ["The cosmos", "Xiaoyuzhou"]
+aliases: ["小宇宙", "Xiaoyuzhou"]
 apps: []
 open: xiaoyuzhoufm.com
 mode: desktop
-description: Chinese podcast platforms, allowing each episode page to retrieve audio address, title, and duration
+description: 中文播客平台,单集页可取音频地址、标题和时长
 ---
-## What is it?
-Chinese podcast platform. Each episode has a public page for each episode, which includes audio addresses and meta information.
+## 是什么
+中文播客平台。每一集有公开的单集页,页面里带音频地址和元信息。
 
-## Pages and URLs
-Single-episode page `https://www.xiaoyuzhoufm.com/episode/<id>`, `<id>` is 20 to 32 characters in lowercase hexadecimal (`[0-9a-f]{20,32}`).
+## 页面与网址
+单集页 `https://www.xiaoyuzhoufm.com/episode/<id>`,`<id>` 是 20 到 32 位小写十六进制(`[0-9a-f]{20,32}`)。
 
-## Interface
-The entire HTML page for a single episode is about 300KB. You only need to select three fields, use `wget` to fetch the page in the sandbox, and then filter `grep -oE`:
+## 接口
+单集页整页 HTML 约 300KB,只需抽三个字段,在沙箱里用 `wget` 取页面后 `grep -oE` 过滤:
 
 ```sh
 wget -qO- 'https://www.xiaoyuzhoufm.com/episode/<id>' | grep -oE '<meta property="og:audio" content="[^"]+"|"duration":[0-9]+|<meta property="og:title" content="[^"]+"'
 ```
 
-- `og:audio`: The real address of the audio file, usually under `https://media.xyzcdn.net/`.
-- `duration`: Episode length, measured in seconds.
-- `og:title`: Episode title.
+- `og:audio`:音频文件的真实地址,通常在 `https://media.xyzcdn.net/` 下。
+- `duration`:单集时长,单位秒。
+- `og:title`:单集标题。
 
-## Known Phenomena
-After page redesign, `og:audio` may be missing, and audio addresses cannot be found on the page.
+## 已知现象
+页面改版后可能缺 `og:audio`,此时页面里取不到音频地址。

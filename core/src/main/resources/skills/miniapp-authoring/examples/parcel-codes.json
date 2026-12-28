@@ -77,7 +77,7 @@
  "files": [
   {
    "path": "ui/index.html",
-   "content": "<!doctype html>\n<html lang=\"zh\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title> pickup code panel </title>\n  <link rel=\"stylesheet\" href=\"https://lib.ultronpro.local/1/ultronpro-ui.css\">\n  <script src=\"https://lib.ultronpro.local/1/ultronpro-ui.js\"></script>\n</head>\n<body>\n  <ultronpro-stat label=\"waiting to be taken\" format=\"number\" query=\"SELECT count(*) FROM parcels WHERE picked = 0\"></ultronpro-stat>\n  <ultronpro-checklist table=\"parcels\" done=\"picked\" label=\"code\" update=\"pick\"></ultronpro-checklist>\n  <ultronpro-form table=\"parcels\" action=\"add\" fields=\"code,place\"></ultronpro-form>\n</body>\n</html>\n"
+   "content": "<!doctype html>\n<html lang=\"zh\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Pickup code panel</title>\n  <link rel=\"stylesheet\" href=\"https://lib.ultronpro.local/1/ultronpro-ui.css\">\n  <script src=\"https://lib.ultronpro.local/1/ultronpro-ui.js\"></script>\n</head>\n<body>\n  <ultronpro-stat label=\"waiting to be taken\" format=\"number\" query=\"SELECT count(*) FROM parcels WHERE picked = 0\"></ultronpro-stat>\n  <ultronpro-checklist table=\"parcels\" done=\"picked\" label=\"code\" update=\"pick\"></ultronpro-checklist>\n  <ultronpro-form table=\"parcels\" action=\"add\" fields=\"code,place\"></ultronpro-form>\n</body>\n</html>\n"
   }
  ],
  "note": "Create a new pickup code panel"

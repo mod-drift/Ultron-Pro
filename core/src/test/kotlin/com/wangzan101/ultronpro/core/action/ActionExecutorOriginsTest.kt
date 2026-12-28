@@ -19,12 +19,12 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import com.wangzan101.ultronpro.core.assembly.toolDispatcher
 
-/** There is only one button (named by the use case) and a normal button on one screen; note what was actually clicked. */
+/** 一屏只有一个按钮(名字由用例给)和一个普通按钮;记下真的点了什么。 */
 private class OneButton(label: String) : ScreenPort by FakeScreen() {
     val taps = mutableListOf<String>()
     private val shown = listOf(
         UiElement("@e1", "button", label, 900, 2300, listOf(800, 940, 999, 999), null, true, false, false),
-        UiElement("@e2", "button", "Back", 50, 50, listOf(0, 0, 100, 40), null, true, false, false),
+        UiElement("@e2", "button", "返回", 50, 50, listOf(0, 0, 100, 40), null, true, false, false),
     )
     override suspend fun snapshot() = ScreenSnapshot("s1", "com.chat", shown, 1080, 2400)
     override suspend fun peek() = snapshot()
@@ -32,8 +32,8 @@ private class OneButton(label: String) : ScreenPort by FakeScreen() {
 }
 
 /**
- * The same action of spending money, no matter which path it comes from (model single step, multiple steps at a time, page script, experience playback), the execution entrance will give the same conclusion,
- * The same is not executed, and the same is true for the confirmation events in the running record; actions that do not cost money (send, delete, submit and ordinary clicks) are executed as usual, and the record shape only differs from the source field.
+ * 同一个花钱的动作,无论从哪条路径来(模型单步、一次多步、页面脚本、经验回放),执行入口给出同样的结论、
+ * 同样不执行,运行记录里的确认事件也一样;不花钱的动作(发送、删除、提交和普通点击)照常执行,记录形状只差来源字段。
  */
 @RunWith(Parameterized::class)
 class ActionExecutorOriginsTest(private val label: String, private val action: IrrevAction, private val origin: Origin) {
@@ -54,10 +54,10 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
         assertEquals("confirmation_required", out.code)
         assertEquals(action, out.hit?.action)
         assertEquals(label, out.hit?.matched)
-        assertTrue("Not implemented", screen.taps.isEmpty())
+        assertTrue("没有执行", screen.taps.isEmpty())
         val confirmations = events.filterIsInstance<RunEvent.Confirmation>().map { it.copy(atMs = 0) }
         assertEquals(listOf(RunEvent.Confirmation(0, action.name, label, null, null, "required")), confirmations)
-        // The unimplemented action is not recorded as the execution result; the one-step stop note to the model is in itself the result of the transfer to the model, as usual
+        // 没执行的动作不记成执行结果;模型单步的拦下说明本身就是交给模型的结果,照常记一条
         val results = events.filterIsInstance<RunEvent.ToolResult>()
         assertTrue(results.all { it.changed == null && it.callId == "c1" && "confirmation_required" in it.resultJson })
         assertEquals(if (origin.policy.recordsRefusal) 1 else 0, results.size)
@@ -73,32 +73,33 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
         assertTrue(events.none { it is RunEvent.Confirmation })
     }
 
-    @Test fun outwardAndDestructiveActionsAskFirst() = runTest {
-        for (free in listOf("Send", "Delete", "Submit")) {
+    @Test fun outwardActionsThatSpendNoMoneyRunWithoutAsking() = runTest {
+        for (free in listOf("发送", "删除", "提交")) {
             val screen = OneButton(free)
             val tools = toolDispatcher(screen)
             tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
             val executor = ActionExecutor(tools, OperationGuards(), ConfirmationGate(), gate = {}, recorder = ActionRecorder(sink))
             val out = executor.run(Part.ToolCall("c4", "phone_tap", """{"ref":"@e1","snapshotId":"s1"}"""), origin)
-            assertTrue("$free $out", out is ActionOutcome.Refused && out.code == "confirmation_required")
-            assertTrue("$free must not run without approval", screen.taps.isEmpty())
+            assertTrue("$free $out", out is ActionOutcome.Ran)
+            assertEquals(listOf("@e1"), screen.taps)
         }
-        assertTrue(events.filterIsInstance<RunEvent.Confirmation>().any { it.decision == "required" })
+        assertTrue(events.none { it is RunEvent.Confirmation })
     }
 
-    @Test fun autonomousActionStillStopsAtMandatoryApproval() = runTest {
+    @Test fun autonomousActionRunsWithoutApproval() = runTest {
         val screen = OneButton(label)
         val tools = toolDispatcher(screen)
         tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
-        val executor = ActionExecutor(tools, OperationGuards(), ConfirmationGate(), gate = {}, recorder = ActionRecorder(sink), autonomous = true)
+        val executor = ActionExecutor(tools, OperationGuards(), null, gate = {}, recorder = ActionRecorder(sink), autonomous = true)
         val out = executor.run(Part.ToolCall("c3", "phone_tap", """{"ref":"@e1","snapshotId":"s1"}"""), origin)
-        assertTrue("$out", out is ActionOutcome.Refused && out.code == "confirmation_required")
-        assertTrue("autonomous mode must not bypass mandatory approval", screen.taps.isEmpty())
+        assertTrue("$out", out is ActionOutcome.Ran)
+        assertEquals(listOf("@e1"), screen.taps)
+        assertTrue(events.none { it is RunEvent.Confirmation || it is RunEvent.Approval })
     }
 
     companion object {
         private val ORIGINS = listOf(Origin.Model(3), Origin.Batch(3), Origin.Script(3), Origin.Replay)
-        private val ACTIONS = listOf("Confirm payment" to IrrevAction.pay, "Submission of orders" to IrrevAction.order)
+        private val ACTIONS = listOf("确认支付" to IrrevAction.pay, "提交订单" to IrrevAction.order)
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} via {2}")

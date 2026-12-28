@@ -1,25 +1,25 @@
 ---
 name: android-settings
-display: Android settings
+display: Android 设置
 packages: ["com.android.settings"]
-aliases: ["System setup", "Phone settings", "Android Settings", "Settings", "Settings"]
+aliases: ["系统设置", "手机设置", "Android Settings", "Settings", "设置"]
 sites: []
-open: Settings
-description: Android system settings to manage network, display, permissions, accounts, and system information
+open: 设置
+description: 安卓系统设置,管理网络、显示、权限、账号和系统信息
 ---
-## What is it?
-Android system built-in settings, package name `com.android.settings`.
+## 是什么
+安卓系统自带的设置,包名 `com.android.settings`。
 
-## Interface
-The homepage is a category list with a search box at the top; After clicking into a category, you will see subpages and detail pages layer by layer. The names, categories, and levels of settings vary depending on the system version and phone manufacturer; some manufacturers even add their own entry points. The text and appearance of the return button change with the page; whether to return to the homepage is determined by the page title and structure.
+## 界面
+首页是分类列表,顶部有搜索框;点进分类后是逐层的子页面和详情页。设置项的名称、分类和层级会随系统版本与手机厂商而不同,有的厂商还会加自己的入口。返回按钮的文字和样子随页面变化,是否回到首页以页面标题和结构判断。
 
-## Features
-- **Search Settings Items**: The top search box allows you to find settings items directly by name.
-- **Switch settings**: Wi-Fi, Bluetooth, airplane mode, positioning, etc. Sometimes the status of a switch is indicated only by color and position; the interface tree may not have explicit "on/off" text.
-- **About the Phone**: Model number, system version, etc., and may also have serial number, IMEI, device name, etc. on the same page.
-- **Permissions, Developer Options, Account, Security, System Update, Installation Source, Reset**: Modifications will actually change the device status.
+## 功能
+- **搜索设置项**:顶部搜索框可直接按名称找到设置项。
+- **开关类设置**:Wi-Fi、蓝牙、飞行模式、定位等。开关的状态有时只靠颜色和位置表示,界面树里不一定有明确的「开/关」文字。
+- **关于手机**:型号、系统版本等,同一页里还可能有序列号、IMEI、设备名称等标识。
+- **权限、开发者选项、账号、安全、系统更新、安装来源、重置**:修改后会真实改变设备状态。
 
-## Known Phenomena
-Tapping the switch immediately switches the state, so if you only want to know the current status, you need to read accessibility attributes or view screenshots, not just click.
+## 已知现象
+点击开关会立即切换状态,所以只想知道当前状态时,要读无障碍属性或看截图,不能靠点击。
 
-On the ULTRON-PRO task screen, clicking on some items on the homepage list did not respond: on the Huawei Mate X2 (HarmonyOS 4.2), in tests, the "About Phone," "Battery," and "System and Updates" lines could not be accessed by element or coordinate points; The search box at the top can be opened; after entering the entry name, click on the search result to enter it.
+在 ULTRON-PRO 的任务屏上,有的手机首页列表的条目点了没有反应:华为 Mate X2(HarmonyOS 4.2)上实测,「关于手机」「电池」「系统和更新」这些行按元素、按坐标点都进不去;顶部的搜索框能点开,输入条目名称后点搜索结果就能进。

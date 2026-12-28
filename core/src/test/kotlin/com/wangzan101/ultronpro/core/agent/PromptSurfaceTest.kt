@@ -26,9 +26,9 @@ import com.wangzan101.ultronpro.core.assembly.toolDispatcher
 import com.wangzan101.ultronpro.core.learn.knowledge.KnowledgeStore
 
 /**
- * All prompt word surfaces that the model can see: complete system prompt words for each ability combination, definition of each tool (name, description, parameter schema),
- * Prompt words for internal roles. The golden sample is in core/src/test/resources/prompt-surface/; it must be verbatim before and after reconstruction.
- * Regenerate: ./gradlew :core:test --tests '*PromptSurface*' -PupdateSnapshots
+ * 模型能看到的全部提示词表面:每种能力组合的完整系统提示词、每个工具的定义(名字、说明、参数 schema)、
+ * 内部角色的提示词。金样在 core/src/test/resources/prompt-surface/;重构前后必须一字不差。
+ * 重新生成:./gradlew :core:test --tests '*PromptSurface*' -PupdateSnapshots
  */
 class PromptSurfaceTest {
     private class Mem : MemoryPersistence {
@@ -36,7 +36,7 @@ class PromptSurfaceTest {
         override fun save(items: List<MemoryItem>) {}
     }
 
-    /** There is small application capability, but there is no small application: there is only the entry of miniapp_open at the beginning. */
+    /** 有小应用能力、但一个小应用都没有:开局只多 miniapp_open 的入口。 */
     private object NoMiniApps : com.wangzan101.ultronpro.core.miniapp.MiniAppPort {
         override fun list() = emptyList<com.wangzan101.ultronpro.core.miniapp.IndexApp>()
         override fun card(id: String): String? = null
@@ -65,7 +65,7 @@ class PromptSurfaceTest {
             toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(SandboxStatus.Ready(network = true)), workspace = { "w" })
         }),
         "phone-sandbox-preparing" to Combo({ toolDispatcher(FakeScreen(), sandbox = FakeSandbox(SandboxStatus.NotInstalled), workspace = { "w" }) }),
-        // The root command was opened by the user on the phone of root
+        // 已 root 的手机上用户打开了 root 命令
         "phone-root" to Combo({ toolDispatcher(FakeScreen(), root = object : RootPort {
             override suspend fun run(command: String, timeoutMs: Long): RootRun = RootRun.Unavailable
         }) }),
@@ -76,9 +76,9 @@ class PromptSurfaceTest {
                     web = FakeWebPort(), inlineScreen = true, deepLinks = true,
                     memory = mem, utterances = UserUtterances(), sandbox = FakeSandbox(SandboxStatus.Ready(network = false)), workspace = { "w" },
                     personalSkills = com.wangzan101.ultronpro.core.learn.skills.InMemoryPersonalSkills(),
-                    // Sub-tasks and previous rounds: Only when a run-up has been recorded before do history_read
+                    // 子任务和之前几轮的记录:之前有记过运行的一轮时才有 history_read
                     runSpec = com.wangzan101.ultronpro.core.run.RunSpec(com.wangzan101.ultronpro.core.run.RunId("t"), "t", "thread",
-                        priorTurns = listOf(Turn("Before", "Okay", "succeeded", runId = "r1"))),
+                        priorTurns = listOf(Turn("之前", "好", "succeeded", runId = "r1"))),
                     childHost = com.wangzan101.ultronpro.core.run.ChildRunHost { spec, _ ->
                         com.wangzan101.ultronpro.core.run.ChildResult(spec.id, com.wangzan101.ultronpro.core.run.ChildPhase.Completed, "") },
                     runRecords = NoRecords,
@@ -88,15 +88,15 @@ class PromptSurfaceTest {
         },
     )
 
-    /** When [open], three groups were used in the previous round: they were all expanded at the beginning (provided by this task); otherwise, they were all closed, with only the entrance. */
+    /** [open] 时上一轮用过三组:开局都展开(本任务提供了的);否则都收着,只有入口。 */
     private fun offered(c: Combo, open: Boolean = true): FakeRequestCapture = runBlocking {
         val m = FakeRequestCapture()
         AgentLoop(m, c.tools(), SystemPrompt.identity(), flags = c.flags, memory = c.memory)
-            .run("t", if (open) listOf(Turn("before", "good", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
+            .run("t", if (open) listOf(Turn("之前", "好", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
         m
     }
 
-    /** The system prompt word when each group of each combination is expanded (see layeredSurfaces for the collapsed appearance). */
+    /** 每种组合各组都展开时的系统提示词(收着时的样子见 layeredSurfaces)。 */
     @Test fun systemPromptPerCombination() {
         for ((name, c) in combos) {
             val m = offered(c)
@@ -105,22 +105,22 @@ class PromptSurfaceTest {
     }
 
     @Test fun toolDefinitions() {
-        // The same name tool may have several definitions (one more surface parameter) by this task, and the entry tool is short when it is collected: each is listed
+        // 同名工具按本任务有几块屏可能有几种定义(多一个 surface 参数),入口工具收着时另有短说明:每种都列出
         val all = combos.values.flatMap { offered(it).tools + offered(it, open = false).tools }
             .distinctBy { it.name + it.description + it.parametersJsonSchema }.sortedBy { it.name }
         PromptSurface.check("tools", PromptSurface.tools(all))
     }
 
     /**
-     * The full picture of the first request in each case after stratification (system prompt word + full text of the definition of each tool), combined with everything, and no confirmed tools by product path:
-     * chat only chat (all are stored), phone / web group used in the previous round (expanded at the beginning), all three groups are expanded. Sizes are written separately in layers/sizes.
+     * 分层之后各情形下第一次请求的全貌(系统提示词 + 每个工具的定义全文),组合同 everything、按产品路径不给确认工具:
+     * chat 只聊天(都收着)、phone / web 上一轮用过那一组(开局展开)、all 三组都展开。大小另写进 layers/sizes。
      */
     @Test fun layeredSurfaces() {
         val c = combos.getValue("everything")
         val sizes = StringBuilder()
         for ((name, groups) in LAYERS) {
             val m = FakeRequestCapture()
-            val prior = if (groups.isEmpty()) emptyList() else listOf(Turn("Before", "Okay", "succeeded", groups = groups))
+            val prior = if (groups.isEmpty()) emptyList() else listOf(Turn("之前", "好", "succeeded", groups = groups))
             runBlocking { AgentLoop(m, c.tools(), SystemPrompt.identity(), flags = c.flags, memory = c.memory, confirmations = null).run("t", prior) }
             PromptSurface.check("layers/$name", PromptSurface.layer(m.system!!, m.tools))
             val system = m.system!!.toByteArray().size
@@ -137,19 +137,19 @@ class PromptSurfaceTest {
         PromptSurface.check("roles", PromptSurface.roles())
     }
 
-    /** Personality layer: fix the full text of the head, tail and main text, and directly look at the differences when reviewing changes. When there is no personality, the other gold samples will not be affected. */
+    /** 人格层:固定头尾和正文的全文,审改动时直接看差在哪。没有人格时其余金样不受影响。 */
     @Test fun personaLayer() {
-        PromptSurface.check("persona/layer", com.wangzan101.ultronpro.core.prompt.PersonaPrompt.layer("Test personality", "First, you draw conclusions, then you expand; less exclamation marks.")!!)
+        PromptSurface.check("persona/layer", com.wangzan101.ultronpro.core.prompt.PersonaPrompt.layer("测试人格", "先给结论,再展开;少用感叹号。")!!)
     }
 
-    /** The model that changed the name saw more and more different parts: the identity section, the description of "ULTRON-PRO is the name of App", the fixed head of the personality layer. */
+    /** 改了称呼之后模型多看到、看到不一样的那几段:身份那一段、「Mika 是 App 的名字」的说明、人格层的固定头。 */
     @Test fun personaRenamed() {
-        val identity = SystemPrompt.identity("Fai-Nin").substringBefore("\n\nPrinciples:")
-        val layer = com.wangzan101.ultronpro.core.prompt.PersonaPrompt.layer("Test personality", "First, conclusions.", assistant = "Fai-Nin")!!.substringBefore("\n\nWhat the persona may change")
+        val identity = SystemPrompt.identity("辉夜").substringBefore("\n\nPrinciples:")
+        val layer = com.wangzan101.ultronpro.core.prompt.PersonaPrompt.layer("测试人格", "先给结论。", assistant = "辉夜")!!.substringBefore("\n\nWhat the persona may change")
         PromptSurface.check("persona/renamed", identity + "\n\n---\n\n" + layer)
     }
 
-    /** Personality layer with options: fixed head and tail + sentence of options + written by the user. */
+    /** 带选项的人格层:固定头尾 + 选项的句子 + 用户写的。 */
     @Test fun personaLayerWithOptions() {
         val style = com.wangzan101.ultronpro.core.prompt.PersonaStyle(
             base = com.wangzan101.ultronpro.core.prompt.PersonaStyle.Base.Crisp,
@@ -157,7 +157,7 @@ class PromptSurfaceTest {
             length = com.wangzan101.ultronpro.core.prompt.PersonaStyle.Level.Less,
             progress = com.wangzan101.ultronpro.core.prompt.PersonaStyle.Level.Less,
         )
-        PromptSurface.check("persona/layer-options", com.wangzan101.ultronpro.core.prompt.PersonaPrompt.layer("Test personality", "First, you draw conclusions, then you expand; less exclamation marks.", style)!!)
+        PromptSurface.check("persona/layer-options", com.wangzan101.ultronpro.core.prompt.PersonaPrompt.layer("测试人格", "先给结论,再展开;少用感叹号。", style)!!)
     }
 
     @Test fun feedbackFromTools() {
@@ -173,7 +173,7 @@ class PromptSurfaceTest {
         override suspend fun events(runId: String) = emptyList<com.wangzan101.ultronpro.core.run.record.RunEvent>()
     }
 
-    /** Only one finish is returned: record the system prompt word and tool for the request to start the work. */
+    /** 只回一个 finish:记下开工那次请求的系统提示词和工具。 */
     private class FakeRequestCapture : com.wangzan101.ultronpro.core.model.ChatModel {
         override val capabilities = com.wangzan101.ultronpro.core.model.Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
         var system: String? = null

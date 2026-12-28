@@ -15,7 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Search and replace of the JSON Patch subset of the manifest and files: it works in sequence, if one fails, the whole fails, and the failure message indicates which op/edit of which file. */
+/** 清单的 JSON Patch 子集与文件的查找替换：按顺序作用、一处失败整次失败，失败消息指明第几个 op / 哪个文件的第几处 edit。 */
 class PackagePatchTest {
     private val ledger = Json.parseToJsonElement(LEDGER_JSON).jsonObject
     private val priceWatch = Json.parseToJsonElement(PRICE_WATCH_JSON).jsonObject
@@ -40,10 +40,10 @@ class PackagePatchTest {
         """)).getOrThrow()
         assertEquals("text", columns(doc, "entries").getValue("shop").jsonObject.getValue("type").jsonPrimitive.content)
         assertTrue(renames.isEmpty())
-        // The result is still a legal list
+        // 结果仍是合法清单
         val parsed = parseManifest(doc.toString()).getOrThrow()
         assertEquals(listOf("amount", "category", "note", "at", "shop"), parsed.tables.getValue("entries").columns.keys.toList())
-        // The original document is not moved
+        // 原文档不动
         assertFalse("shop" in columns(ledger, "entries"))
     }
 
@@ -63,7 +63,7 @@ class PackagePatchTest {
              { "op": "move", "from": "/tables/entries/columns/memo", "path": "/tables/entries/columns/remark" }]
         """)).getOrThrow()
         assertEquals(listOf(Rename("entries", "note", "remark")), renames)
-        // Rename it as it is
+        // 改回原名等于没改
         val (_, back) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "move", "from": "/tables/entries/columns/note", "path": "/tables/entries/columns/memo" },
              { "op": "move", "from": "/tables/entries/columns/memo", "path": "/tables/entries/columns/note" }]
@@ -72,13 +72,13 @@ class PackagePatchTest {
     }
 
     @Test fun renamesOnlyCoverColumnsThatSurvive() {
-        // This new addition is renamed: there is no old line in the library, not a change of name
+        // 本次新加的列再改名：库里没有旧列，不算改名
         val (_, added) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "add", "path": "/tables/entries/columns/shop", "value": { "type": "text" } },
              { "op": "move", "from": "/tables/entries/columns/shop", "path": "/tables/entries/columns/store" }]
         """)).getOrThrow()
         assertTrue(added.isEmpty())
-        // The name changed and deleted: equals the old column
+        // 改名后又删掉：等于删旧列
         val (_, removed) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "move", "from": "/tables/entries/columns/note", "path": "/tables/entries/columns/memo" },
              { "op": "remove", "path": "/tables/entries/columns/memo" }]
@@ -96,11 +96,11 @@ class PackagePatchTest {
 
     @Test fun missingPathFails() {
         assertEquals("ops[2]: path /tables/x not found", failure(PackagePatch.manifest(ledger, ops("""
-            ["op": "replace", "path": "/description", "value": "New Note",]
+            [{ "op": "replace", "path": "/description", "value": "新说明" },
              { "op": "add", "path": "/uses/-", "value": "net" },
              { "op": "remove", "path": "/tables/x" }]
         """))))
-        // The parent of add does not exist: indicate the first missing level
+        // add 的父级不存在：指出最先缺的那一级
         assertEquals("ops[0]: path /tables/x not found", failure(PackagePatch.manifest(ledger, ops("""
             [{ "op": "add", "path": "/tables/x/columns/y", "value": { "type": "text" } }]
         """))))
@@ -116,12 +116,12 @@ class PackagePatchTest {
         val (doc, _) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "add", "path": "/uses/-", "value": "net" },
              { "op": "add", "path": "/uses/0", "value": "task" },
-             {op: KK1KT, KK2KT: {/feeds/0/title, }value: },
+             { "op": "replace", "path": "/feeds/0/title", "value": "扣款通知" },
              { "op": "remove", "path": "/tables/entries/columns/category/values/3" }]
         """)).getOrThrow()
         assertEquals(listOf("task", "ai", "net"), doc.getValue("uses").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("Notice of withholding", doc.getValue("feeds").jsonArray[0].jsonObject.getValue("title").jsonPrimitive.content)
-        assertEquals(listOf("Eat", "Transport", "Shopping"),
+        assertEquals("扣款通知", doc.getValue("feeds").jsonArray[0].jsonObject.getValue("title").jsonPrimitive.content)
+        assertEquals(listOf("Eat", "Transportation", "Shopping"),
             columns(doc, "entries").getValue("category").jsonObject.getValue("values").jsonArray.map { it.jsonPrimitive.content })
         assertEquals("ops[0]: path /feeds/1 not found", failure(PackagePatch.manifest(ledger, ops("""
             [{ "op": "remove", "path": "/feeds/1" }]
@@ -141,9 +141,9 @@ class PackagePatchTest {
 
     @Test fun addOnExistingKeyReplacesIt() {
         val (doc, _) = PackagePatch.manifest(ledger, ops("""
-            ["op": "add", "path": "/description", "value": "New Note"]
+            [{ "op": "add", "path": "/description", "value": "新说明" }]
         """)).getOrThrow()
-        assertEquals("New Note", doc.getValue("description").jsonPrimitive.content)
+        assertEquals("新说明", doc.getValue("description").jsonPrimitive.content)
     }
 
     @Test fun badOpsFail() {
@@ -167,7 +167,7 @@ class PackagePatchTest {
         val r = PackagePatch.files(base, listOf(FileChange("ui/index.html", edits = listOf(FileEdit("<ultronpro-", "<x-")))))
         assertEquals("ui/index.html edits[0]: found 4, expected 1", failure(r))
         val none = PackagePatch.files(base, listOf(FileChange("ui/index.html", edits = listOf(
-            FileEdit("<title> account book </title>", "<title> account </title>"),
+            FileEdit("<title>Ledger</title>", "<title>Ledger edited</title>"),
             FileEdit("nothing-here", "x"),
         ))))
         assertEquals("ui/index.html edits[1]: found 0, expected 1", failure(none))
@@ -178,7 +178,7 @@ class PackagePatchTest {
     @Test fun editsApplyInOrder() {
         val out = PackagePatch.files(base, listOf(FileChange("ui/index.html", edits = listOf(
             FileEdit("<ultronpro-", "<my-", expect = 4),
-            // The second part only sees the first part of the text
+            // 第二处只看得到第一处改过的文字
             FileEdit("<my-list", "<my-table"),
         )))).getOrThrow()
         val html = out.getValue("ui/index.html").decodeToString()
@@ -199,10 +199,10 @@ class PackagePatchTest {
 
     @Test fun contentReplacesFile() {
         val out = PackagePatch.files(base, listOf(
-            FileChange("ui/index.html", content = "<p> New Page </p>"),
+            FileChange("ui/index.html", content = "<p>新页面</p>"),
             FileChange("ui/app.js", content = "console.log(1)"),
         )).getOrThrow()
-        assertEquals("<p> New Page </p>", out.getValue("ui/index.html").decodeToString())
+        assertEquals("<p>新页面</p>", out.getValue("ui/index.html").decodeToString())
         assertEquals("console.log(1)", out.getValue("ui/app.js").decodeToString())
         assertEquals(setOf("app.json", "ui/index.html", "ui/app.js"), out.keys)
     }

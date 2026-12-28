@@ -35,13 +35,13 @@ private fun call(name: String, args: String = "{}") = Part.ToolCall("l${++seq}",
 private fun tools(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
 private fun finish() = com.wangzan101.ultronpro.core.testing.answerReply("done")
 
-/** There is an operation button on the screen; each time a new sequence number is read, the routing test will not be interrupted by the end of no new data. */
-private class SendScreen(private val label: String = "Send", private val inner: FakeScreen = FakeScreen()) : com.wangzan101.ultronpro.core.screen.uistate.ScreenPort by inner {
+/** 屏上有一个操作按钮;每次读取另有新序号,路由测试不会被无新数据收尾打断。 */
+private class SendScreen(private val label: String = "发送", private val inner: FakeScreen = FakeScreen()) : com.wangzan101.ultronpro.core.screen.uistate.ScreenPort by inner {
     private var reads = 0
     override suspend fun snapshot() = ScreenSnapshot("s1", "com.x",
         listOf(
             UiElement("@e1", "button", label, 500, 500, listOf(400, 450, 600, 550), null, true, false, false),
-            UiElement("@e2", "text", "Read ${++reads}", 500, 700, listOf(400, 650, 600, 750), null, false, false, false),
+            UiElement("@e2", "text", "读取 ${++reads}", 500, 700, listOf(400, 650, 600, 750), null, false, false, false),
         ), 1080, 2400)
 }
 
@@ -52,13 +52,13 @@ class AgentLoopLightTest {
         AgentLoop(main, toolDispatcher(screen), "BASE", sink = sink, flags = on, router = ModelRouter(main, light))
 
     @Test fun cleanStepsGoToLightAndAreRecorded() = runTest {
-        // 1 step model; 2 step front desk App has only seen it once, main model; 3 two steps with App, no error light
+        // 第 1 步主模型;第 2 步前台 App 只见过一次,主模型;第 3 步起两步同 App、无错 → 轻量
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(tools(call("phone_observe")), finish()))
         val sink = Events()
         val r = loop(main, light, sink).run("t")
         assertTrue(r is TaskState.Succeeded)
-        // 4 step light model wants to deliver results and ask the main model
+        // 第 4 步轻量模型想交结果,改问主模型
         assertEquals(2, light.requests.size)
         assertEquals(3, main.requests.size)
         val replies = sink.list.filterIsInstance<RunEvent.ModelReply>()
@@ -66,7 +66,7 @@ class AgentLoopLightTest {
         assertEquals(listOf("main", "main", "light", "light", "main"), replies.map { it.model })
     }
 
-    // The reply without calling is the final answer, only given by the main model: the lightweight model will ask the main model instead.
+    // 不带调用的回复是最终回答,只由主模型给:轻量模型这样回就改问主模型
     @Test fun lightAnswerIsAskedAgainOfMain() = runTest {
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(com.wangzan101.ultronpro.core.testing.answerReply("LIGHT_ANSWER")))
@@ -77,7 +77,7 @@ class AgentLoopLightTest {
         assertEquals(3, main.requests.size)
         assertTrue(sink.list.any { it is RunEvent.State && it.name == "light_to_main" && it.detail == "no_tool" })
         assertEquals(listOf("main", "main", "light_rejected", "main"), sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
-        // The reassigned master model saw no response to that failure
+        // 改派后主模型看到的历史里没有那条没执行的回复
         val asked = main.requests.last()
         assertTrue(asked.flatMap { it.parts }.filterIsInstance<Part.Text>().none { "LIGHT_ANSWER" in it.text })
         assertEquals(asked.size, light.requests.single().size)
@@ -85,7 +85,7 @@ class AgentLoopLightTest {
 
     @Test fun lightCoordinateAndLocatedTapsGoToMain() = runTest {
         for (args in listOf("""{"x":500,"y":500}""", """{"ref":"@v1"}""", """{"x":900,"y":900}""")) {
-            val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """"message": "No""""))))
+            val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"不点"}"""))))
             val light = Named("light", FakeModel(tools(call("phone_tap", args))))
             val sink = Events()
             loop(main, light, sink, SendScreen()).run("t")
@@ -95,12 +95,12 @@ class AgentLoopLightTest {
     }
 
     @Test fun confirmationBlockedStepForcesMain() = runTest {
-        // 2 step model point "Current order" stopped: two steps later, the 5 step is the light model
+        // 第 2 步主模型点「提交订单」被确认关卡拦下:之后两步主模型,第 5 步才轮到轻量模型
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_tap", """{"ref":"@e1","snapshotId":"s1"}""")),
             tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(tools(call("phone_observe")), finish()))
         val sink = Events()
-        loop(main, light, sink, SendScreen("Submission of orders")).run("t")
+        loop(main, light, sink, SendScreen("提交订单")).run("t")
         assertEquals(listOf("main", "main", "main", "main", "light", "light_rejected", "main"),
             sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
         assertTrue((sink.list.filterIsInstance<RunEvent.ToolResult>().first { it.tool == "phone_tap" }).resultJson.contains("confirmation_required"))
@@ -128,7 +128,7 @@ class AgentLoopLightTest {
             tools(call("phone_observe")), tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(ModelReply(listOf(Part.Thinking("tl"), theirs), StopReason.ToolUse, null), finish()))
         loop(main, light).run("t")
-        // 3 step light model; 4 step it to deliver results and ask the main model: the light model removes thought and private data, the main model itself
+        // 第 3 步轻量模型;第 4 步它要交结果,改问主模型:轻量模型那条去掉思考和私有数据,主模型自己的原样
         val toMain = main.requests[2].filter { it.role == com.wangzan101.ultronpro.core.model.Role.Assistant }.flatMap { it.parts }
         assertTrue(mine in toMain && Part.Thinking("tm") in toMain)
         assertTrue(theirs.copy(opaque = null) in toMain && Part.Thinking("tl") !in toMain)
@@ -138,7 +138,7 @@ class AgentLoopLightTest {
 
     @Test fun lightIrreversibleTapIsAskedAgainOfMain() = runTest {
         val tapSend = """{"ref":"@e1","snapshotId":"s1"}"""
-        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """"message": "No hair""""))))
+        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"不发"}"""))))
         val light = Named("light", FakeModel(tools(call("phone_tap", tapSend))))
         val sink = Events()
         loop(main, light, sink, SendScreen()).run("t")
@@ -150,7 +150,7 @@ class AgentLoopLightTest {
     @Test fun screenshotsNeverGoToTextOnlyLight() = runTest {
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel())
-        // View pictures of the main model: observe attached screenshots, the lightweight model will not be connected if you don’t view the pictures.
+        // 主模型看图:observe 附截图,轻量模型不看图就不接
         val seeing = object : ChatModel by main {
             override val capabilities = main.capabilities.copy(vision = true)
         }
@@ -164,7 +164,7 @@ class AgentLoopLightTest {
         val light = Named("light", FakeModel(com.wangzan101.ultronpro.core.model.ModelError.Network()))
         val r = loop(main, light).run("t")
         assertTrue(r is TaskState.Succeeded)
-        // Lightweight model error not retry, this step is directly re-interviewing the main model
+        // 轻量模型出错不重试,这一步直接改问主模型
         assertEquals(1, light.requests.size)
         assertEquals(3, main.requests.size)
     }
@@ -174,7 +174,7 @@ class AgentLoopLightTest {
         val light = Named("light", FakeModel(com.wangzan101.ultronpro.core.model.ModelError.Server(503)))
         val r = loop(main, light).run("t")
         assertTrue(r is TaskState.Succeeded)
-        // 503 is not resent to the lightweight model, this step is taken over by the main model
+        // 503 没有重发给轻量模型,这一步由主模型接
         assertEquals(1, light.requests.size)
         assertEquals(3, main.requests.size)
     }
@@ -188,12 +188,12 @@ class AgentLoopLightTest {
         assertEquals(3, main.requests.size)
     }
 
-    // The user's intervention is intended to re-understand the objective: give the main model, not light models; then divide the tasks as usual
+    // 用户插了话的那一步要重新理解目标:给主模型,不给轻量模型;之后照常分工
     @Test fun stepAfterUserSteerGoesToMain() = runTest {
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(tools(call("phone_observe")), finish()))
         val inbox = RunInbox()
-        // User interpolation when reading the 3 step light model: do not send the request in the middle and do not withdraw the request
+        // 第 3 步轻量模型读屏时用户插话:不在模型请求进行中发,不会撤掉请求
         val screen = object : com.wangzan101.ultronpro.core.screen.uistate.ScreenPort by FakeScreen() {
             private var sent = false
             override suspend fun snapshot(): ScreenSnapshot {
@@ -208,7 +208,7 @@ class AgentLoopLightTest {
         assertEquals(listOf("main", "main", "light", "main", "light_rejected", "main"),
             sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
         fun List<Message>.saidSteer() = flatMap { it.parts }.filterIsInstance<Part.Text>().any { "STEER_WORDS" in it.text }
-        assertTrue("The one after the interposition was the main model", main.requests[3].saidSteer())
+        assertTrue("插话之后的那一步问的是主模型", main.requests[3].saidSteer())
         assertTrue(!light.requests[0].saidSteer())
     }
 }

@@ -25,7 +25,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.lastSnapshot
 
 private fun timeoutProp() = int("Time limit, 1000-$READ_SCRIPT_MAX_TIMEOUT_MS ms (default $READ_SCRIPT_DEFAULT_TIMEOUT_MS).", 1000, READ_SCRIPT_MAX_TIMEOUT_MS)
 
-/** Read scripts (read data scripts, site commands) run on the port; The results come from web pages, are marked as untrusted when handed to the model, and are also used as observations for verification. */
+/** 读脚本(读数据脚本、站点命令)跑在端口上;结果来自网页,交给模型时套不可信标记,也作为观察交给核查。 */
 private suspend fun readScript(ctx: ToolContext, code: String, args: JsonObject?, timeoutMs: Int, what: String): ToolExecution {
     val r = try {
         ctx.web!!.evaluate(code, timeoutMs.toLong(), args)
@@ -43,14 +43,14 @@ private suspend fun readScript(ctx: ToolContext, code: String, args: JsonObject?
             put("result", Untrusted.wrap(r.json))
             put("truncated", r.truncated)
             if (r.fresh) put("state", "new")
-        }.observing(webRead("$what(${url ?: "current page"})\n${r.json}", url))
+        }.observing(webRead("$what(${url ?: "当前网页"})\n${r.json}", url))
     }
 }
 
-/** Read data script: runs read-only in the current page's read world (real DOM, same-origin GET); To move the page, use the Action Tool. */
+/** 读数据脚本:在当前页面的读取世界里只读地跑(真实 DOM、同源 GET);要动页面走动作工具。 */
 internal object EvaluateJs : WebTool {
     override val verb = Verb.EvaluateJs
-    override val label = "Read web page data"
+    override val label = "读取网页数据"
     override val risk = Risk.Read
     override val def = ToolDef("web_evaluate_js",
         Prompts.tool("web_evaluate_js", "result_max" to EVAL_RESULT_MAX_CHARS, "default_seconds" to READ_SCRIPT_DEFAULT_TIMEOUT_MS / 1000),
@@ -64,17 +64,17 @@ internal object EvaluateJs : WebTool {
         val script = a.str("script", max = EVAL_SCRIPT_MAX_CHARS)!!
         PageScriptProtocol.codeProblem(script)?.let { throw ArgError("script", it) }
         val timeout = a.int("timeoutMs", 1000, READ_SCRIPT_MAX_TIMEOUT_MS) ?: READ_SCRIPT_DEFAULT_TIMEOUT_MS
-        return readScript(ctx, script, null, timeout, "Results of web data scripts")
+        return readScript(ctx, script, null, timeout, "网页数据脚本的结果")
     }
 }
 
 /**
- * Site command: The `scripts/<name>.js` declared in the current site knowledge runs read-only in the read world, with parameters checked according to the declaration.
- * Only provided when site commands are included in built-in knowledge; Commands that only recognize the site to which the current page belongs.
+ * 站点命令:当前站点知识里声明的 `scripts/<name>.js`,在读取世界里只读地跑,参数按声明校验。
+ * 只有内置知识里有站点命令时才提供;只认当前页面所属站点的命令。
  */
 internal object RunSiteCommand : WebTool {
     override val verb = Verb.SiteCommand
-    override val label = "Run the site command"
+    override val label = "运行站点命令"
     override val risk = Risk.Read
     override fun available(ctx: ToolContext) = ctx.web != null && ctx.config.skills?.hasSiteCommands() == true
     override val def = ToolDef("web_run_site_command",
@@ -104,10 +104,10 @@ internal object RunSiteCommand : WebTool {
                 if (commands.isEmpty()) "$host has no site commands; read the page with web_read_page or web_evaluate_js."
                 else "$host has no command '$name'. Its commands: ${commands.joinToString { it.decl.name }}.")
         SiteCommandFile.checkArgs(command.decl, args)?.let { throw ArgError("args", it) }
-        return readScript(ctx, command.body, args, timeout, "Result of the site command ${command.site}/${command.decl.name}.")
+        return readScript(ctx, command.body, args, timeout, "站点命令 ${command.site}/${command.decl.name} 的结果")
     }
 
-    /** Current tag URL: by tag list; if you can't read it, use the most recent screen read. */
+    /** 当前标签的网址:按标签列表,读不到时用最近一次读屏的。 */
     private suspend fun currentUrl(ctx: ToolContext): String? {
         val tabs = try { ctx.web!!.tabs() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         return tabs.firstOrNull { it.current }?.url?.takeIf { it.isNotBlank() } ?: ctx.lastSnapshot?.web?.url

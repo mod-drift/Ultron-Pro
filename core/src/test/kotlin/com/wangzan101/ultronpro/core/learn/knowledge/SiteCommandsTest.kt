@@ -12,12 +12,12 @@ import java.nio.file.Files
 
 class SiteCommandsTest {
     companion object {
-        /** A site command for testing (only available in testing). */
+        /** 测试用的一条站点命令(只在测试里有)。 */
         const val FIXTURE = """/* ultronpro-command
 name: list_items
-description: lists entries on the outcome page
-arg: limit integer - maximum number of
-arg: 1KT 2KT required - as long as this word is in the title
+description: 列出结果页上的条目
+arg: limit integer - 最多几条
+arg: query string required - 只要标题里有这段字的
 returns: [{title, url}]
 */
 const rows = [...document.querySelectorAll('li a')].map(a => ({ title: a.textContent.trim(), url: a.href }));
@@ -42,24 +42,24 @@ return rows.filter(r => r.title.includes(args.query)).slice(0, args.limit || 20)
         assertEquals(emptyList<String>(), p.errors)
         val d = p.decl!!
         assertEquals("list_items", d.name)
-        assertEquals(listOf(CommandArg("limit", "integer", false, "A few at most"), CommandArg("query", "string", true, "As long as it's in the title")), d.args)
+        assertEquals(listOf(CommandArg("limit", "integer", false, "最多几条"), CommandArg("query", "string", true, "只要标题里有这段字的")), d.args)
         assertEquals("[{title, url}]", d.returns)
         assertTrue(p.body.startsWith("const rows"))
-        assertEquals("- list_items (limit? : integer, query: string): List the entries on the outcome page. Returns [{title, url}. Arguments: limit at most; query if the title contains the word", SiteCommandFile.line(d))
+        assertEquals("- list_items(limit?: integer, query: string): 列出结果页上的条目. Returns [{title, url}]. Arguments: limit 最多几条; query 只要标题里有这段字的", SiteCommandFile.line(d))
     }
 
     @Test fun badHeadersAreRejected() {
         fun errs(text: String, file: String = "scripts/list_items.js") = SiteCommandFile.parse(file, text).errors
-        assertTrue(errs(FIXTURE, "scripts/other.js").any { "It must be a file name" in it })
-        assertTrue(errs(FIXTURE.replace("returns: [{title, url}]\n", "")).any { "Missing returns" in it })
-        assertTrue(errs(FIXTURE.replace("arg: limit integer", "arg: limit int")).any { "arg Writing" in it })
-        assertTrue(errs(FIXTURE.replace("name: list_items", "name: list_items\ncolor: red")).any { "Unrecognized Keys color" in it })
-        assertTrue(errs(FIXTURE.replace("limit integer", "query integer")).any { "Repeat" in it })
-        assertTrue(errs("const x = 1;").any { "Head" in it })
-        assertTrue(errs(FIXTURE.substringBefore("*/") + "*/\n").any { "Text is empty" in it })
+        assertTrue(errs(FIXTURE, "scripts/other.js").any { "must match the filename" in it })
+        assertTrue(errs(FIXTURE.replace("returns: [{title, url}]\n", "")).any { "Returns are missing" in it })
+        assertTrue(errs(FIXTURE.replace("arg: limit integer", "arg: limit int")).any { "arg is written as" in it })
+        assertTrue(errs(FIXTURE.replace("name: list_items", "name: list_items\ncolor: red")).any { "Unrecognized key on the head color" in it })
+        assertTrue(errs(FIXTURE.replace("limit integer", "query integer")).any { "repeats" in it })
+        assertTrue(errs("const x = 1;").any { "The head should start with" in it })
+        assertTrue(errs(FIXTURE.substringBefore("*/") + "*/\n").any { "Script body is empty" in it })
         for (bad in listOf("\nawait import('x');", "\nawait import/**/('x');", "\nawait import\n('x');"))
-            assertTrue(bad, errs(FIXTURE + bad).any { "No import" in it })
-        assertTrue(errs(FIXTURE + "\n// import('x') Just an comment.\nconst s = 'import';").isEmpty())
+            assertTrue(bad, errs(FIXTURE + bad).any { "cannot use import" in it })
+        assertTrue(errs(FIXTURE + "\n// import('x') 只是注释\nconst s = 'import';").isEmpty())
     }
 
     @Test fun argsAreCheckedAgainstTheDeclaration() {
@@ -94,7 +94,7 @@ return rows.filter(r => r.title.includes(args.query)).slice(0, args.limit || 20)
         val script = "knowledge/sites/example.test/scripts/list_items.js" to FIXTURE
         val files = arrayOf(parent, child, script)
         val catalog = testCatalog(*files)
-        // Subsites have their own knowledge: orders to follow it, orders from fathers not to borrow
+        // 子站点有自己的知识:命令按它认,父站点的命令不借用
         assertEquals(emptyList<SiteCommand>(), catalog.siteCommands("shop.example.test"))
         assertEquals(listOf("list_items"), catalog.siteCommands("www.example.test").map { it.decl.name })
         val store = KnowledgeStore(KnowledgeStore.loadBundled(fixtureLoader(mapOf(*files))))
@@ -105,12 +105,12 @@ return rows.filter(r => r.title.includes(args.query)).slice(0, args.limit || 20)
     }
 
     @Test fun scriptsFolderRules() {
-        assertError("No station command head", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/helper.js" to "module.exports = 1")
-        assertError("Included in", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE,
+        assertError("is not in scripts/manifest.json, nor does it have a site command header", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/helper.js" to "module.exports = 1")
+        assertError("is listed in scripts/manifest.json and also includes the site command header", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE,
             "knowledge/sites/shop.test/scripts/manifest.json" to """[{"file":"scripts/list_items.js","runnable":true}]""")
-        assertError("It's only in the site of knowledge", skillMd("buy"), "skills/buy/scripts/list_items.js" to FIXTURE)
-        assertError("scripts/list_items.js: missing description", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE.replace("description: Lists the entry \n on the outcome page", ""))
-        // Sandbox Scripts Same: list of .js inappropriate site commands
+        assertError("can only be written in Site Knowledge", skillMd("buy"), "skills/buy/scripts/list_items.js" to FIXTURE)
+        assertError("scripts/list_items.js: Description missing", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE.replace("description: 列出结果页上的条目\n", ""))
+        // 沙箱脚本照旧:列在清单里的 .js 不当站点命令
         assertEquals(emptyList<String>(), errors(siteMd("shop.test"), "knowledge/sites/shop.test/scripts/tool.js" to "console.log(1)",
             "knowledge/sites/shop.test/scripts/manifest.json" to """[{"file":"scripts/tool.js","runnable":true}]"""))
     }

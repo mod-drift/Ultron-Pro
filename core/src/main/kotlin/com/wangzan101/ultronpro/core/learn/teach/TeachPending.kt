@@ -3,8 +3,8 @@ package com.wangzan101.ultronpro.core.learn.teach
 import com.wangzan101.ultronpro.core.learn.skills.PersonalSkill
 
 /**
- * Organization complete, draft saved, but session execution killed before disk write:
- * During recovery, press `learned_from` to retrieve the pending draft of the same trajectory without generating duplicates.
+ * 整理完成、草稿已存,但会话还没来得及写盘时进程被杀:
+ * 恢复时按 `learned_from` 找回同一份轨迹的待确认草稿,不重复生成。
  */
 object TeachPending {
     fun find(drafts: Map<String, PersonalSkill>, traceId: String): Pair<String, PersonalSkill>? {

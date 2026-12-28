@@ -72,7 +72,7 @@ class SelfCheckReportTest {
         assertTrue(line.length < 260)
     }
 
-    /** Reports only have a fixed header line of a few lines and one line for each item: no place for account numbers, app lists, user content, or serial numbers. */
+    /** 报告只有固定的几行抬头和每项一行:没有地方放账号、App 列表、用户内容或序列号。 */
     @Test
     fun onlyKnownLinesAppear() {
         val text = SelfCheckReport.render(done())
@@ -92,9 +92,9 @@ class SelfCheckReportTest {
     @Test
     fun issueLinkPrefillsOnlyTheTitle() {
         assertEquals("[Compatibility] Android 14 Acme Phone 7", SelfCheckReport.issueTitle(facts))
-        val url = SelfCheckReport.issueUrl("https://github.com/mod-drift/Ultron-Pro/issues/new", facts)
+        val url = SelfCheckReport.issueUrl("https://github.com/wangzan101/Mika/issues/new", facts)
         assertEquals(
-            "https://github.com/mod-drift/Ultron-Pro/issues/new?template=device-report.yml&title=%5B%E5%85%BC%E5%AE%B9%E6%80%A7%5D%20Android%2014%20Acme%20Phone%207",
+            "https://github.com/wangzan101/Mika/issues/new?template=device-report.yml&title=%5BCompatibility%5D%20Android%2014%20Acme%20Phone%207",
             url,
         )
         assertFalse(url.contains("body="))

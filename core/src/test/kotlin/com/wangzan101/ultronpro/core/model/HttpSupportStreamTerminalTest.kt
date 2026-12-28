@@ -23,7 +23,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** The original TCP service intentionally does not close the connection after sending SSE: the protocol final state must be terminated immediately by the client, and the semantics of non-terminal states and truncation remain unchanged. */
+/** 原始 TCP 服务发完 SSE 后故意不关连接:协议终态必须让客户端立即收尾,非终态和截断的语义不变。 */
 class HttpSupportStreamTerminalTest {
     private val servers = mutableListOf<HeldSseServer>()
     private val caps = Capabilities(toolCalls = true, vision = false, contextTokens = 32_000, reasoning = false)
@@ -44,15 +44,15 @@ class HttpSupportStreamTerminalTest {
 
     @Test fun openAiDoneFinishesWithoutEofAndKeepsWholeEvent() = runBlocking {
         val server = server(
-            "{\"choices\":[{\"delta\":\n{\"content\":\"Full\"}}]}",
+            "{\"choices\":[{\"delta\":\n{\"content\":\"完整\"}}]}",
             """{"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":9,"completion_tokens":2}}""",
             "[DONE]",
         )
         val model = OpenAiCompatModel("${server.baseUrl}/v1", "k", "m", caps, http())
         val updates = Collections.synchronizedList(mutableListOf<String>())
         val reply = complete(model, server, updates::add)
-        assertEquals(listOf("Complete"), updates)
-        assertEquals(listOf(Part.Text("Complete")), reply.parts)
+        assertEquals(listOf("完整"), updates)
+        assertEquals(listOf(Part.Text("完整")), reply.parts)
         assertEquals(StopReason.EndTurn, reply.stopReason)
         assertEquals(Usage(9, 2), reply.usage)
     }
@@ -61,64 +61,64 @@ class HttpSupportStreamTerminalTest {
         val server = server(
             """{"type":"message_start","message":{"usage":{"input_tokens":10,"output_tokens":0}}}""",
             """{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}""",
-            """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Full"}}""",
+            """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"完整"}}""",
             """{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":3}}""",
             """{"type":"message_stop"}""",
         )
         val model = AnthropicModel(server.baseUrl, "k", "m", caps, http())
         val reply = complete(model, server)
-        assertEquals(listOf(Part.Text("Complete")), reply.parts)
+        assertEquals(listOf(Part.Text("完整")), reply.parts)
         assertEquals(StopReason.EndTurn, reply.stopReason)
         assertEquals(Usage(10, 3), reply.usage)
     }
 
     @Test fun responsesCompletedFinishesWithoutEof() = runBlocking {
         val server = server(
-            """{"type":"response.output_text.delta","delta":"complete"}""",
+            """{"type":"response.output_text.delta","delta":"完整"}""",
             """{"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":12,"output_tokens":4,"input_tokens_details":{"cached_tokens":8}}}}""",
         )
         val model = ResponsesModel(server.baseUrl, BearerToken.fixed("k"), "m", caps, http())
         val reply = complete(model, server)
-        assertEquals(listOf(Part.Text("Complete")), reply.parts)
+        assertEquals(listOf(Part.Text("完整")), reply.parts)
         assertEquals(StopReason.EndTurn, reply.stopReason)
         assertEquals(Usage(12, 4, 8), reply.usage)
     }
 
     @Test fun geminiReadsTrailingUsageBeforeFinishingWithoutEof() = runBlocking {
         val server = server(
-            """{"candidates":[{"content":{"parts":[{"text":"you"}]}}],"usageMetadata":{"promptTokenCount":11,"candidatesTokenCount":1}}""",
-            """{"candidates":[{"content":{"parts":[{"text":"Okay"}]},"finishReason":"STOP"}]}""",
+            """{"candidates":[{"content":{"parts":[{"text":"你"}]}}],"usageMetadata":{"promptTokenCount":11,"candidatesTokenCount":1}}""",
+            """{"candidates":[{"content":{"parts":[{"text":"好"}]},"finishReason":"STOP"}]}""",
             """{"usageMetadata":{"promptTokenCount":11,"candidatesTokenCount":4}}""",
         )
         val model = GeminiModel(server.baseUrl, "k", "m", caps, http())
         val updates = Collections.synchronizedList(mutableListOf<String>())
         val reply = complete(model, server, updates::add)
-        assertEquals(listOf("You", "Hello"), updates)
-        assertEquals(listOf(Part.Text("Hello")), reply.parts)
+        assertEquals(listOf("你", "你好"), updates)
+        assertEquals(listOf(Part.Text("你好")), reply.parts)
         assertEquals(StopReason.EndTurn, reply.stopReason)
         assertEquals(Usage(11, 4), reply.usage)
     }
 
     @Test fun nonTerminalEventDoesNotFinishAndEofIsStillTruncated() = runBlocking {
         supervisorScope {
-            val server = server(""""choices": ["delta": "content": "Semite"]""")
+            val server = server("""{"choices":[{"delta":{"content":"半句"}}]}""")
             val model = OpenAiCompatModel("${server.baseUrl}/v1", "k", "m", caps, http())
             val textSeen = CountDownLatch(1)
             val pending = async(start = CoroutineStart.UNDISPATCHED) { model.completeStreaming("s", user, emptyList()) { textSeen.countDown() } }
             server.awaitRequest()
-            assertTrue("Non-final event not delivered", textSeen.await(3, TimeUnit.SECONDS))
-            assertTrue("Non-final events cannot allow the hung-up connection to be completed earlier", pending.isActive)
+            assertTrue("非终态事件没有交付", textSeen.await(3, TimeUnit.SECONDS))
+            assertTrue("非终态事件不能让挂住的连接提前完成", pending.isActive)
             server.endResponse()
             try {
                 withTimeout(3_000) { pending.await() }
-                fail("There's no final EOF to be cut off")
+                fail("没有终态的 EOF 应报截断")
             } catch (_: ModelError.StreamCut) {
-                // The original semantics remain unchanged
+                // 原有截断语义不变
             }
         }
     }
 
-    /** Requests one connection at a time; the response does not send EOF, but waits for the server to read and the client to close the connection. */
+    /** 一次请求一个连接;响应不发送 EOF,而是等服务端读到客户端关闭连接。 */
     private class HeldSseServer(private val events: List<String>) : Closeable {
         private val listener = ServerSocket(0, 1, InetAddress.getLoopbackAddress())
         private val executor = Executors.newSingleThreadExecutor { runnable ->
@@ -131,18 +131,18 @@ class HttpSupportStreamTerminalTest {
         val baseUrl = "http://${listener.inetAddress.hostAddress}:${listener.localPort}"
 
         fun awaitRequest() {
-            assertTrue("The client did not send a request", requestRead.await(3, TimeUnit.SECONDS))
+            assertTrue("客户端没有发来请求", requestRead.await(3, TimeUnit.SECONDS))
         }
 
         fun awaitClientClosed() {
             try {
                 task.get(3, TimeUnit.SECONDS)
             } catch (e: Exception) {
-                throw AssertionError("Client did not close the connection in time after the protocol was finalized", e)
+                throw AssertionError("客户端没有在协议终态后及时关闭连接", e)
             }
         }
 
-        /** Only close the response direction and give the client a real EOF; used to truncate the path. */
+        /** 只关闭响应方向,给客户端一个真实 EOF;用于截断路径。 */
         fun endResponse() { peer?.shutdownOutput() }
 
         override fun close() {
@@ -169,7 +169,7 @@ class HttpSupportStreamTerminalTest {
                     socket.getOutputStream().write(response.toByteArray(Charsets.UTF_8))
                     socket.getOutputStream().flush()
                     while (input.read() != -1) {
-                        //Keep the connection until the client actively closes according to the protocol final state
+                        // 保持连接,直到客户端按协议终态主动关闭
                     }
                 }
             } finally {
@@ -195,7 +195,7 @@ class HttpSupportStreamTerminalTest {
             val bytes = ByteArrayOutputStream()
             while (true) {
                 val next = input.read()
-                if (next == -1) throw EOFException("Request header incomplete")
+                if (next == -1) throw EOFException("请求头不完整")
                 if (next == '\n'.code) return String(bytes.toByteArray(), Charsets.ISO_8859_1).removeSuffix("\r")
                 bytes.write(next)
             }

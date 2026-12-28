@@ -7,60 +7,60 @@ import org.junit.Test
 
 class MemoryIndexTest {
     @Test fun tokenizeBigramsSingleHanAndWords() {
-        assertEquals(listOf("Don't", "Smell good", "Quisine"), Tokenize.terms("No cilantro"))
-        assertEquals(listOf("Hong"), Tokenize.terms("Hong"))
-        assertEquals(listOf("Use", "didi", "Taxi!", "100"), Tokenize.terms("Take a taxi, 100"))
-        assertEquals(listOf("Quisine", "Hong", "Cook", "Hot"), Tokenize.terms("Quilli, spicy", withUnigrams = true))
+        assertEquals(listOf("不要", "要香", "香菜"), Tokenize.terms("不要香菜"))
+        assertEquals(listOf("香"), Tokenize.terms("香"))
+        assertEquals(listOf("用", "didi", "打车", "100"), Tokenize.terms("用 DiDi 打车,100"))
+        assertEquals(listOf("香菜", "香", "菜", "辣"), Tokenize.terms("香菜 辣", withUnigrams = true))
     }
 
     @Test fun singleSharedTermHitsWithOneItemAndWith499Distractors() {
-        val target = mem("No cilantro for takeout", keywords = listOf("Out of the way"))
-        assertEquals(target, MemoryIndex(listOf(target)).search("Takeout", 8).single().first)
-        val big = MemoryIndex(distractors(499) + target).search("Takeout", 8)
+        val target = mem("外卖不要香菜", keywords = listOf("外卖"))
+        assertEquals(target, MemoryIndex(listOf(target)).search("点外卖", 8).single().first)
+        val big = MemoryIndex(distractors(499) + target).search("点外卖", 8)
         assertEquals(target, big.single().first)
         assertTrue(big.single().second >= MemoryContext.MIN_SCORE)
     }
 
     @Test fun singleRareTermWithoutKeywordNoHit() {
-        // This one has a "later," but it's not a search word: it's not relevant
-        val index = MemoryIndex(distractors(20) + mem("Users will pay for the treasure", keywords = listOf("Pay the treasure", "Payments")))
-        assertTrue(index.search("We'll talk later", 8).isEmpty())
-        assertTrue(MemoryIndex(listOf(mem("No cilantro for takeout"))).search("Takeout", 8).isEmpty())
+        // 只此一条有「以后」,但它不是检索词:不算相关
+        val index = MemoryIndex(distractors(20) + mem("用户以后都用支付宝付款", keywords = listOf("支付宝", "付款")))
+        assertTrue(index.search("以后再说吧", 8).isEmpty())
+        assertTrue(MemoryIndex(listOf(mem("外卖不要香菜"))).search("点外卖", 8).isEmpty())
     }
 
     @Test fun stopTermOnlyNoHit() {
-        val index = MemoryIndex(distractors(499) + mem("No cilantro for takeout"))
-        assertTrue(index.search("Don't put onions", 8).isEmpty())
+        val index = MemoryIndex(distractors(499) + mem("外卖不要香菜"))
+        assertTrue(index.search("不要放葱", 8).isEmpty())
     }
 
     @Test fun commonSingleTermNotRelevant() {
-        val many = (1..60).map { mem("The delivery of the ${it} list") }
-        assertTrue(MemoryIndex(many).search("Out of the way", 8).isEmpty())
+        val many = (1..60).map { mem("外卖第${it}单送到了") }
+        assertTrue(MemoryIndex(many).search("外卖", 8).isEmpty())
     }
 
     @Test fun singleCharKeywordMatches() {
-        val target = mem("It's a light order", keywords = listOf("Hot"))
-        assertEquals(target, MemoryIndex(distractors(10) + target).search("Don't be spicy", 8).single().first)
+        val target = mem("订餐口味清淡", keywords = listOf("辣"))
+        assertEquals(target, MemoryIndex(distractors(10) + target).search("不要辣的", 8).single().first)
     }
 
     @Test fun chineseBigramMatches() {
-        val target = mem("No cilantro", keywords = listOf("Quisine"))
-        val hits = MemoryIndex(distractors(10) + target).search("- A cilantro", limit = 3)
+        val target = mem("不要香菜", keywords = listOf("香菜"))
+        val hits = MemoryIndex(distractors(10) + target).search("外卖香菜", limit = 3)
         assertEquals(target, hits.first().first)
         assertEquals(1, hits.size)
     }
 
     @Test fun keywordsBridgeSynonyms() {
-        val target = mem("Don't order hot", keywords = listOf("Out of the way", "Taste"))
-        val hits = MemoryIndex(distractors(10) + target).search("Takeout", limit = 3)
+        val target = mem("订餐不要辣", keywords = listOf("外卖", "口味"))
+        val hits = MemoryIndex(distractors(10) + target).search("点外卖", limit = 3)
         assertEquals(target, hits.single().first)
     }
 
     @Test fun pendingExcludedByDefault() {
-        val pending = mem("We'll have to make a deal", kind = MemoryKind.procedure, status = MemoryStatus.pending, keywords = listOf("Out of the way"))
+        val pending = mem("点外卖先比价", kind = MemoryKind.procedure, status = MemoryStatus.pending, keywords = listOf("外卖"))
         val index = MemoryIndex(distractors(5) + pending)
-        assertTrue(index.search("Out of the way", limit = 8).isEmpty())
-        assertEquals(pending, index.search("Out of the way", limit = 8, includePending = true).single().first)
+        assertTrue(index.search("外卖", limit = 8).isEmpty())
+        assertEquals(pending, index.search("外卖", limit = 8, includePending = true).single().first)
     }
 
     @Test fun englishCaseInsensitive() {
@@ -71,11 +71,11 @@ class MemoryIndexTest {
 
     @Test fun tokenizeNonLatinWords() {
         assertEquals(listOf("не", "добавляй", "кинзу", "в", "суп"), Tokenize.terms("Не добавляй кинзу в суп"))
-        // Vietnamese NFD: The combination of symbols to remain in the word cannot be considered as the word boundary
+        // 越南语 NFD 写法:组合附加符号要留在词里,不能被当成词边界
         val nfd = Normalizer.normalize("rau mùi", Normalizer.Form.NFD)
         assertEquals(listOf("rau", nfd.substringAfter(' ')), Tokenize.terms(nfd))
-        // The Han characters are still two-worded and not integrated into the next Latin word
-        assertEquals(listOf("Use", "didi", "Taxi!"), Tokenize.terms("DiDi for a cab"))
+        // 汉字仍走两字切分,不会被并进相邻的拉丁词
+        assertEquals(listOf("用", "didi", "打车"), Tokenize.terms("用DiDi打车"))
     }
 
     @Test fun russianQueryMatches() {
@@ -107,34 +107,34 @@ class MemoryIndexTest {
     }
 
     @Test fun rankedByScoreAndLimited() {
-        val strong = mem("No cilantro, no onions")
-        val weak = mem("Noodles for the takeout")
-        val hits = MemoryIndex(distractors(10) + weak + strong).search("No cilantro for takeout", limit = 1)
+        val strong = mem("外卖不要香菜不要葱")
+        val weak = mem("外卖常点面条")
+        val hits = MemoryIndex(distractors(10) + weak + strong).search("外卖不要香菜", limit = 1)
         assertEquals(listOf(strong), hits.map { it.first })
     }
 
-    // Users search: the same word is in several articles and lists it (relevance recalls only the exclusive word, setting the page search is not the case)
+    // 用户主动查找:同一个词在好几条里都有,也要都能列出来(相关性召回只认独占的词,设置页搜索不能这样)
     @Test fun lookupFindsEveryItemContainingTheSharedWord() {
-        val home = mem("Users live in Shanghai")
-        val food = mem("The users like Shanghai food")
+        val home = mem("用户住在上海")
+        val food = mem("用户喜欢上海菜")
         val index = MemoryIndex(listOf(home, food))
-        assertTrue(index.search("Shanghai", 8).isEmpty())
-        assertEquals(setOf(home, food), index.lookup("Shanghai", 8).map { it.first }.toSet())
+        assertTrue(index.search("上海", 8).isEmpty())
+        assertEquals(setOf(home, food), index.lookup("上海", 8).map { it.first }.toSet())
     }
 
     @Test fun lookupMatchesKeywordsAndKeepsPendingOutByDefault() {
-        val keyworded = mem("Users like to eat", keywords = listOf("Shanghai"))
-        val pending = mem("Let's see if you can order Shanghai food first", kind = MemoryKind.procedure, status = MemoryStatus.pending)
+        val keyworded = mem("用户喜欢本帮菜", keywords = listOf("上海"))
+        val pending = mem("点上海菜先看评价", kind = MemoryKind.procedure, status = MemoryStatus.pending)
         val index = MemoryIndex(distractors(10) + keyworded + pending)
-        assertEquals(listOf(keyworded), index.lookup("Shanghai", 8).map { it.first })
-        assertEquals(setOf(keyworded, pending), index.lookup("Shanghai", 8, includePending = true).map { it.first }.toSet())
+        assertEquals(listOf(keyworded), index.lookup("上海", 8).map { it.first })
+        assertEquals(setOf(keyworded, pending), index.lookup("上海", 8, includePending = true).map { it.first }.toSet())
     }
 
     @Test fun lookupNeedsEveryQueryWordAndKeepsCaseInsensitive() {
-        val target = mem("Users live in Shanghai, they don't eat cilantro")
+        val target = mem("用户住在上海,不吃香菜")
         val index = MemoryIndex(listOf(target) + distractors(10))
-        assertEquals(listOf(target), index.lookup("Shanghai, fragrance", 8).map { it.first })
-        assertTrue(index.lookup("Shanghai, onions", 8).isEmpty())
+        assertEquals(listOf(target), index.lookup("上海 香菜", 8).map { it.first })
+        assertTrue(index.lookup("上海 葱", 8).isEmpty())
         val ride = mem("Use DiDi for rides")
         assertEquals(listOf(ride), MemoryIndex(listOf(ride)).lookup("didi", 8).map { it.first })
     }

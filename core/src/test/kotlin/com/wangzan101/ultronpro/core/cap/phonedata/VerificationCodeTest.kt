@@ -5,20 +5,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class VerificationCodeTest {
-    /** Common writing method: the code is after or before the keyword, recognized in both Chinese and English; text messages without keywords are not counted. */
+    /** 常见写法:码在关键字后面、前面,中英文都认;没有关键字的短信不算。 */
     @Test
     fun findsCodeNextToTheKeyword() {
-        assertEquals("482913", VerificationCode.find("Validation code 482913, used for login, valid for five minutes."))
-        assertEquals("7731", VerificationCode.find("[A bank] Your dynamic code is: 7731, do not divulge."))
-        assertEquals("590214", VerificationCode.find("590214 is your login code. It's valid in 10 minutes"))
+        assertEquals("482913", VerificationCode.find("【淘宝】验证码482913，用于登录，5分钟内有效。"))
+        assertEquals("7731", VerificationCode.find("【某银行】您的动态码为：7731，请勿泄露。"))
+        assertEquals("590214", VerificationCode.find("590214是您的登录验证码，10分钟内有效【美团】"))
         assertEquals("123456", VerificationCode.find("Your verification code is 123456. It expires in 10 minutes."))
         assertEquals("88231", VerificationCode.find("G-88231 is your Google code."))
-        assertNull(VerificationCode.find("[Step delivery] Your package is in cabinet 12, please pick up the package to 3."))
+        assertNull(VerificationCode.find("【快递】您的包裹已到 12 号柜，取件请到 3 栋。"))
     }
 
-    /** Account tail number, time and other numbers do not compete with the verification code. */
+    /** 账户尾号、时间这些别的数字不抢验证码。 */
     @Test
     fun prefersTheNumberByTheKeywordOverOtherNumbers() {
-        assertEquals("246810", VerificationCode.find("The account login number 246810, 2025, [the final number of the caller] 1234, is valid."))
+        assertEquals("246810", VerificationCode.find("【招商】尾号1234的账户登录验证码246810，2025年有效。"))
     }
 }

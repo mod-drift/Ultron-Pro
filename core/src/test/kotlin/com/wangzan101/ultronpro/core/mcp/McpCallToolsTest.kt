@@ -11,8 +11,8 @@ import org.junit.Test
 import java.net.InetAddress
 
 /**
- * Calls: the mobile tool itself, and the token, browser, and device permission gates on the HTTP interface (/api/v1/calls…).
- * MCP is no longer directly given to the call tool; the file name and location remain unchanged, because licenses/THIRD_PARTY_NOTICES.md registers its source according to this path.
+ * 通话:手机工具本身,和 HTTP 接口(/api/v1/calls…)上的令牌、浏览器、设备权限门。
+ * MCP 已不再直接给通话工具;文件名和位置不动,因为 licenses/THIRD_PARTY_NOTICES.md 按这个路径登记了它的来源。
  */
 class McpCallToolsTest {
     private var writes = 0
@@ -41,7 +41,7 @@ class McpCallToolsTest {
         assertEquals(401, host.handle(req(null)).status)
         assertEquals(401, host.handle(req("wrong")).status)
         assertEquals(403, host.handle(req("test-token", "https://example.com")).status)
-        // This route doesn't exist when you have access to the device
+        // 没有设备权限时通话这条路不存在
         assertEquals(404, endpoints.handle(req(null), false).status)
         assertEquals(0, writes)
         assertEquals(200, host.handle(req("test-token")).status)
@@ -49,15 +49,15 @@ class McpCallToolsTest {
         assertEquals("13800000000" to null, requested)
         assertNull(requestedTask)
 
-        val withTask = """{number: "13800000000", "sim_id": "sim_id": "task": "KK4KT": "KK5KT": "K1": "K2KT": "K2KT": "K2KT": "K1": "K1": "K1": "context": "T2KT": "No reservations, no number" }"""
+        val withTask = """{"number":"13800000000","sim_id":"sim-2","task":{"goal":"确认今晚几点关门","questions":["今天几点关门？","关门前多久停止入场？"],"context":"今天是假日","constraints":"不要预约，也不要留号码"}}"""
         assertEquals(401, host.handle(req(null, payload = withTask)).status)
         assertEquals(404, endpoints.handle(req(null, payload = withTask), false).status)
         assertEquals(1, writes)
         assertEquals(200, host.handle(req("test-token", payload = withTask)).status)
         assertEquals(2, writes)
         assertEquals("13800000000" to "sim-2", requested)
-        assertEquals(PhoneCallTask("Make sure it's closed at what time tonight", listOf("What time is it closed today?", "How long before the door closes?"), "It's a holiday", "No appointments, no numbers"), requestedTask)
-        // Wrong parameter: 400 invalid_argument, no cell phone
+        assertEquals(PhoneCallTask("确认今晚几点关门", listOf("今天几点关门？", "关门前多久停止入场？"), "今天是假日", "不要预约，也不要留号码"), requestedTask)
+        // 参数不对:400 invalid_argument,不碰手机
         val bad = host.handle(req("test-token", payload = """{"number":"13800000000","api_key":"secret"}"""))
         assertEquals(400, bad.status)
         assertTrue(bad.body.toString(Charsets.UTF_8).contains("invalid_argument"))
@@ -78,10 +78,10 @@ class McpCallToolsTest {
             buildJsonObject { put("number", "13800000000"); put("sim_id", false) },
             buildJsonObject { put("number", "13800000000"); put("api_key", "secret") },
             buildJsonObject { put("number", "13800000000"); put("task", JsonNull) },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "Booking"); put("api_key", "secret") } },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "Checking business hours"); put("questions", true) } },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "Checking business hours"); put("context", "Word".repeat(1001)) } },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "Booking"); put("scene", "emergency") } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "订位"); put("api_key", "secret") } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "查营业时间"); put("questions", true) } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "查营业时间"); put("context", "字".repeat(1001)) } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "订位"); put("scene", "emergency") } },
         )) {
             try { calls.call(CallTools.DIAL, arguments); fail("accepted invalid args") }
             catch (_: RemoteToolError) { }

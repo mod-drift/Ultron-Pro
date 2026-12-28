@@ -28,8 +28,8 @@ import java.time.ZoneOffset
 import kotlin.random.Random
 
 /**
- * Three examples of the built-in skill miniapp-authoring: each is a new miniapp_save complete parameter, the list has been checked,
- * The interface can be built using only labels recognized by the component library and handed over to miniapp_save as they are; the skill text talks about each component and each example.
+ * 内置技能 miniapp-authoring 的三个例子：每份都是一次新建用的 miniapp_save 完整参数，清单过检查、
+ * 界面只用组件库认得的标签、照原样交给 miniapp_save 能建成；技能正文讲到了每个组件和每个例子。
  */
 class AuthoringExamplesTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -75,7 +75,7 @@ class AuthoringExamplesTest {
         assertTrue("$name: $urls", urls.all { it.startsWith(lib) })
     }
 
-    /** The method of checking external links requires recognizing various writing methods: protocol-relative `//cdn`, other protocols, attributes and addresses in CSS; relative paths and in-page anchors are not counted. */
+    /** 查外链的办法本身要认得出各种写法：协议相对的 `//cdn`、别的协议、属性和 CSS 里的地址；相对路径、页内锚点不算。 */
     @Test fun outsideRefsCatchesEveryForm() {
         val page = """
             <script src="//cdn.jsdelivr.net/npm/chart.js"></script>
@@ -91,7 +91,7 @@ class AuthoringExamplesTest {
         assertTrue(found.toString(), found.none { it == "#top" || it == "img/logo.png" })
     }
 
-    /** Addresses pointing elsewhere in the text: those with protocols, those starting with `//` and relative to the protocol (attribute values, CSS url(), and strings in scripts all count). */
+    /** 文本里指向别处的地址：带协议的、`//` 开头协议相对的（属性值、CSS url()、脚本里的字符串都算）。 */
     private fun outsideRefs(text: String): List<String> {
         val attrs = Regex("""(?:src|href|action)\s*=\s*["']([^"']*)["']""").findAll(text).map { it.groupValues[1].trim() }
         val css = Regex("""url\(\s*["']?([^"')\s]+)""").findAll(text).map { it.groupValues[1] }
@@ -101,13 +101,13 @@ class AuthoringExamplesTest {
     }
 
     /**
-     * The example uses the miniapp_save parameter sent as a model as it is: real storage and library, only fake host and test run.
-     * After completion, the query of each component in the interface will be run as a read-only SQL on the bridge and cannot be rejected.
+     * 例子原样当作模型发来的 miniapp_save 参数：真的存储和库，只假宿主和试跑。
+     * 建好后界面里每个组件的 query 都当桥上的只读 SQL 跑一遍，不能被拒。
      */
     @Test fun examplesSaveAsNewAppsAndTheirQueriesRun() = runTest {
         val saver = MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC)
         val port = LocalMiniAppPort(store, saver, NoHost, ZoneOffset.UTC) { _, _ -> }
-        val spec = RunSpec(RunId("r1"), "I'm doing a little app", "conv-1", provenance = RunProvenance(RunOrigin.Ui))
+        val spec = RunSpec(RunId("r1"), "做小应用", "conv-1", provenance = RunProvenance(RunOrigin.Ui))
         val d = toolDispatcher(LocScreen(), runSpec = spec, miniapps = port)
         for (name in names) {
             val r = d.execute(Part.ToolCall("c", "miniapp_save", resource("examples/$name.json")), ActionPass()).content
@@ -124,18 +124,18 @@ class AuthoringExamplesTest {
     }
 
     /**
-     * The list of price-tracked products is spelled out according to the filling method of the component library (empty values are filled in with empty strings), and each line is readable: for products that have not seen the price and have not filled in the target price,
-     * The "current price" "wanted to wait" is not to be shown (see the simulator for acceptance).
+     * Price monitoring的商品列表按组件库的填法（空值填空串）拼出来每一行都读得通：还没看过价格、没填目标价的商品，
+     * 不能露出「现价  元」「想等到  元」这种空档（模拟器验收时看到过）。
      */
     @Test fun priceWatchListReadsWellBeforeAnyPrice() = runTest {
         val saver = MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC)
         val port = LocalMiniAppPort(store, saver, NoHost, ZoneOffset.UTC) { _, _ -> }
-        val d = toolDispatcher(LocScreen(), runSpec = RunSpec(RunId("r1"), "I'm doing a little app", "conv-1", provenance = RunProvenance(RunOrigin.Ui)), miniapps = port)
+        val d = toolDispatcher(LocScreen(), runSpec = RunSpec(RunId("r1"), "做小应用", "conv-1", provenance = RunProvenance(RunOrigin.Ui)), miniapps = port)
         val id = d.execute(Part.ToolCall("c", "miniapp_save", resource("examples/price-watch.json")), ActionPass()).content
             .getValue("id").jsonPrimitive.content
-        port.run(id, "add_product", buildJsonObject { put("name", "A kettle") }, "user", allowAsk = false)
-        port.run(id, "add_product", buildJsonObject { put("name", "Headphones"); put("target", 199) }, "user", allowAsk = false)
-        port.run(id, "add_product", buildJsonObject { put("name", "Lamps"); put("target", 59.9) }, "user", allowAsk = false)
+        port.run(id, "add_product", buildJsonObject { put("name", "水壶") }, "user", allowAsk = false)
+        port.run(id, "add_product", buildJsonObject { put("name", "耳机"); put("target", 199) }, "user", allowAsk = false)
+        port.run(id, "add_product", buildJsonObject { put("name", "台灯"); put("target", 59.9) }, "user", allowAsk = false)
         port.run(id, "record_price", buildJsonObject { put("product", 2); put("price", 249.5) }, "user", allowAsk = false)
         val list = Regex("<ultronpro-list[^>]*>").find(files(example("price-watch")).getValue("ui/index.html"))!!.value
         val item = unescape(Regex("item=\"([^\"]*)\"").find(list)!!.groupValues[1])
@@ -146,7 +146,7 @@ class AuthoringExamplesTest {
                 row[rows.columns.indexOf(m.groupValues[1])].let { if (it is JsonNull) "" else it.jsonPrimitive.content }
             }
         }
-        assertEquals(listOf("The kettle, I haven't seen the price", "Headphones . Current price ..249.50 Dollar ..Want to wait until .K1KT Dollar", "The lamp... hasn't seen the price... wants to wait until the 59.90 dollar"), texts)
+        assertEquals(listOf("水壶 · Not seen yet", "耳机 · Current Price 249.50 Yuan · Waiting for 199.00 Yuan", "台灯 · Not seen yet · Waiting for 59.90 Yuan"), texts)
     }
 
     private fun unescape(attr: String) =
@@ -160,7 +160,7 @@ class AuthoringExamplesTest {
     }
 
     @Test fun samplesAreTheExamples() {
-        // The lists and interfaces of the three templates all copy the examples in the skills, and none of them should be out of shape.
+        // 三个样板的清单和界面都照抄技能里的例子，哪个都不能走样
         listOf(
             "ledger" to (MiniAppSamples.LEDGER_JSON to MiniAppSamples.LEDGER_HTML),
             "price-watch" to (MiniAppSamples.PRICE_WATCH_JSON to MiniAppSamples.PRICE_WATCH_HTML),

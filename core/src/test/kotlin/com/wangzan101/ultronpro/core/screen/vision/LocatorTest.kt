@@ -28,7 +28,7 @@ internal val BLACK: ByteArray = JvmTestImageOps.encode(100, 200) { _, _ -> 0 }
 internal fun uiEl(ref: String, name: String, bounds: List<Int>, res: String? = null) =
     UiElement(ref, "button", name, 0, 0, bounds, res, true, false, false)
 
-/** Intercept by [shots] In turn.,I'll keep giving the last one after it's over.;[peek] Back [elements]。 */
+/** 截图按 [shots] 依次给,给完后一直给最后一张;[peek] 返回 [elements]。 */
 internal class LocScreen(
     var elements: List<UiElement> = emptyList(),
     vararg shots: ByteArray?,
@@ -65,7 +65,7 @@ internal class LocScreen(
     override suspend fun pressKey(keyCode: Int) = ActionResult.Ok()
     override suspend fun openApp(packageName: String, cold: Boolean) = ActionResult.Ok()
     override suspend fun waitStable(timeoutMs: Long) = true
-    override suspend fun listApps() = listOf("com.android.settings" to "Settings")
+    override suspend fun listApps() = listOf("com.android.settings" to "设置")
 }
 
 internal fun says(vararg replies: Any) = FakeModel(*replies.map { if (it is String) ModelReply(listOf(Part.Text(it)), StopReason.EndTurn, null) else it }.toTypedArray())
@@ -79,33 +79,33 @@ class LocatorTest {
     private fun notFound(r: LocateResult) = r as? LocateResult.NotFound ?: throw AssertionError("expected NotFound, got $r")
 
     @Test fun treePathUniqueExactMatch() = runTest {
-        // Embedded、Same name as the center count one.
+        // 嵌套、同中心的同名元素算一个
         val inner = uiEl("@e2", "wlan", listOf(10, 110, 989, 150))
         val m = says()
         val reg = LocateRegistry()
-        val r = found(locator(LocScreen(listOf(wlan, inner, uiEl("@e3", "WLAN Settings", listOf(0, 300, 999, 360)))), m, reg).locate("WLAN That line.", " W LAN "))
+        val r = found(locator(LocScreen(listOf(wlan, inner, uiEl("@e3", "WLAN 设置说明", listOf(0, 300, 999, 360)))), m, reg).locate("WLAN 那一行", " W LAN "))
         assertEquals("elements", r.source)
         assertEquals(500 to 130, r.x to r.y)
         assertArrayEquals(intArrayOf(0, 100, 999, 160), r.box)
         assertEquals("@v1", r.ref); assertTrue(r.snapshotId.startsWith("loc_"))
-        assertTrue("No visual.", m.requests.isEmpty())
+        assertTrue("没有走视觉", m.requests.isEmpty())
         val (p, hash) = reg.get(r.ref, r.snapshotId)!!
         assertEquals(Point(500, 130), p); assertEquals(JvmTestImageOps.aHash(FRAME_A), hash)
-        // Resources ID I'll admit it.
-        val byId = found(locator(LocScreen(listOf(uiEl("@e9", "", listOf(0, 0, 100, 100), res = "com.x:id/Wifi_Switch"))), says()).locate("Switch", "com.x:id/wifi_switch"))
+        // 资源 ID 也认
+        val byId = found(locator(LocScreen(listOf(uiEl("@e9", "", listOf(0, 0, 100, 100), res = "com.x:id/Wifi_Switch"))), says()).locate("开关", "com.x:id/wifi_switch"))
         assertEquals(50 to 50, byId.x to byId.y)
     }
 
     @Test fun treePathAmbiguousFallsToVision() = runTest {
         val twice = listOf(wlan, uiEl("@e2", "WLAN", listOf(0, 500, 999, 560)))
-        val m = says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.")
-        val r = found(locator(LocScreen(twice), m).locate("The one on top. WLAN", "WLAN"))
+        val m = says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是")
+        val r = found(locator(LocScreen(twice), m).locate("顶上那个 WLAN", "WLAN"))
         assertEquals("vision", r.source)
         assertEquals("WLAN", r.seen)
         assertEquals(2, m.requests.size)
-        // First time.:Screenshot 2 + Description and original
+        // 第一次问:截图 2 + 描述和原文
         val text = (m.requests[0].single().parts[0] as Part.Text).text
-        assertTrue(text, "The one on top. WLAN" in text && "\"WLAN\"" in text)
+        assertTrue(text, "顶上那个 WLAN" in text && "\"WLAN\"" in text)
     }
 
     @Test fun treePathSkippedWhenScreenMoved() = runTest {
@@ -121,25 +121,25 @@ class LocatorTest {
             """{"bbox_2d":[0,0,100,100]} {"bbox_2d":[200,200,300,300]}""",
             """{"bbox_2d":[300,0,100,100]}""",
             """{"bbox_2d":[0,0,1001,100]}""",
-            "I didn't see it on the screen.",
+            "我在屏幕上没有看到它",
             "null",
             "```json\nnull\n```",
-            // Just one. bbox_2d Keys,But it gave me two sets of four.
+            // 只有一个 bbox_2d 键,但给了两组四个数
             """{"bbox_2d":[0,0,100,100],"other":[200,200,300,300]}""",
         )) {
-            val m = says(reply, "Yes.")
-            val r = notFound(locator(LocScreen(), m).locate("Some Icon", null))
+            val m = says(reply, "是")
+            val r = notFound(locator(LocScreen(), m).locate("某个图标", null))
             assertEquals(reply, "not_found", r.reason)
             assertEquals(reply, 2, m.requests.size)
         }
     }
 
     @Test fun visionLocateRetriesOnceOnNotFounded() = runTest {
-        // First box gives a bad box(not_found)，Try again and you'll hit it.——The modeling itself will shake.，A single instant failure should not be sentenced to death.
+        // 第一次框选给出坏框(not_found)，重试一次就命中——模型定位本身会抖，一次瞬态失败不该直接判死
         val m = says(
             """{"bbox_2d":[0.1,0.2,0.3,0.4],"seen":"x"}""",
             """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""",
-            "Yes.",
+            "是",
         )
         val r = found(locator(LocScreen(), m).locate("WLAN", null))
         assertEquals("vision", r.source)
@@ -148,8 +148,8 @@ class LocatorTest {
 
     @Test fun visionLocateRetriesOnceOnNotConfirmed() = runTest {
         val m = says(
-            """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes",
-            """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.",
+            """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "否",
+            """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是",
         )
         val r = found(locator(LocScreen(), m).locate("WLAN", null))
         assertEquals("vision", r.source)
@@ -157,46 +157,46 @@ class LocatorTest {
     }
 
     @Test fun scalesTo999() = runTest {
-        val r = found(locator(LocScreen(), says("```json\n{\"bbox_2d\": [500, 0, 1000, 1000]}\n```", "Yes.")).locate("Right half.", null))
+        val r = found(locator(LocScreen(), says("```json\n{\"bbox_2d\": [500, 0, 1000, 1000]}\n```", "Yes.")).locate("右半边", null))
         assertArrayEquals(intArrayOf(500, 0, 999, 999), r.box)
         assertEquals(750 to 500, r.x to r.y)
         assertEquals(null, r.seen)
-        // I never checked my name.:Let's see. seen
+        // 没核对过名字:提醒先看 seen
         assertNotNull(r.note)
     }
 
     @Test fun nameMismatchOnSeen() = runTest {
-        val r = notFound(locator(LocScreen(), says("""{"bbox_2d":[0,100,1000,161],"seen":"Bluetooth."}""")).locate("WLAN", "WLAN"))
+        val r = notFound(locator(LocScreen(), says("""{"bbox_2d":[0,100,1000,161],"seen":"蓝牙"}""")).locate("WLAN", "WLAN"))
         assertEquals("name_mismatch", r.reason)
-        assertTrue(r.message, "Bluetooth." in r.message)
-        // It's not too much to include.
-        found(locator(LocScreen(), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN Connected"}""", "Yes.")).locate("WLAN", "WLAN"))
+        assertTrue(r.message, "蓝牙" in r.message)
+        // 互相包含不算对不上
+        found(locator(LocScreen(), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN 已连接"}""", "是")).locate("WLAN", "WLAN"))
     }
 
     @Test fun nameMismatchOnElementAtCenter() = runTest {
-        val bt = uiEl("@e1", "Bluetooth.", listOf(0, 100, 999, 160))
+        val bt = uiEl("@e1", "蓝牙", listOf(0, 100, 999, 160))
         val r = notFound(locator(LocScreen(listOf(bt)), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""")).locate("WLAN", "WLAN"))
         assertEquals("name_mismatch", r.reason)
-        assertTrue(r.message, "Bluetooth." in r.message)
-        // Not a container with a surface of more than half a screen.「The elements on that point.」
-        val root = uiEl("@e1", "Settings", listOf(0, 0, 999, 999))
-        found(locator(LocScreen(listOf(root)), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.")).locate("WLAN", "WLAN"))
+        assertTrue(r.message, "蓝牙" in r.message)
+        // 面积超过半屏的容器不算「那一点上的元素」
+        val root = uiEl("@e1", "设置", listOf(0, 0, 999, 999))
+        found(locator(LocScreen(listOf(root)), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是")).locate("WLAN", "WLAN"))
     }
 
     @Test fun notConfirmedUnlessYes() = runTest {
         val box = """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}"""
-        for (answer in listOf("Yes", "No, it's not.", "Maybe.", "No", "yesterday")) {
+        for (answer in listOf("否", "不是", "可能是", "No", "yesterday")) {
             val r = notFound(locator(LocScreen(), says(box, answer, box, answer)).locate("WLAN", null))
             assertEquals(answer, "not_confirmed", r.reason)
         }
-        for (answer in listOf("Yes.", "Yes.", "Yes", " yes, it is")) {
+        for (answer in listOf("是", "是的", "Yes", " yes, it is")) {
             found(locator(LocScreen(), says(box, answer)).locate("WLAN", null))
         }
-        // The re-reading is a drawing of the red box.,- I'm asking. target
-        val m = says(box, "Yes.")
-        found(locator(LocScreen(), m).locate("WLAN Switch", null))
+        // 复看用的是画了红框的图,问的是 target
+        val m = says(box, "是")
+        found(locator(LocScreen(), m).locate("WLAN 开关", null))
         val confirm = m.requests[1].single()
-        assertTrue(m.system!!, "\"WLAN Switch\"" in m.system!!)
+        assertTrue(m.system!!, "\"WLAN 开关\"" in m.system!!)
         val framed = Base64.getDecoder().decode((confirm.parts.last() as Part.Image).pngBase64)
         assertTrue(JvmTestImageOps.decode(framed).px.any { (it.toInt() and 0xFF) == 255 })
     }
@@ -206,20 +206,20 @@ class LocatorTest {
             val m = says()
             val r = notFound(locator(s, m).locate("WLAN", "WLAN"))
             assertEquals("protected_content", r.reason)
-            assertTrue("The protected images are not sent to visual models.", m.requests.isEmpty())
+            assertTrue("受保护的画面不交给视觉模型", m.requests.isEmpty())
             try {
-                locator(s, m).describe("Look at that.")
+                locator(s, m).describe("看看")
                 fail("expected protected")
             } catch (e: ScreenUnavailable) {
                 assertEquals("protected_content", e.reason)
             }
             assertTrue(m.requests.isEmpty())
         }
-        // It's not open yet. App(No virtual screen.):I can't get a picture.,Speak up.,It's not a mistake.
+        // 还没开 App(虚拟屏没建):截不到图,说清楚,不是出错
         val none = LocScreen(emptyList(), null, hasWindow = false)
         assertEquals("no_app_open", notFound(locator(none, says()).locate("WLAN", null)).reason)
         try {
-            locator(none, says()).describe("Look at that."); fail("expected no_app_open")
+            locator(none, says()).describe("看看"); fail("expected no_app_open")
         } catch (e: ScreenUnavailable) {
             assertEquals("no_app_open", e.reason)
         }
@@ -227,30 +227,30 @@ class LocatorTest {
 
     @Test fun paymentPageCanBeSentToVision() = runTest {
         val pages = listOf(
-            listOf(uiEl("@e1", "Confirm payment", listOf(0, 800, 999, 900))),
-            listOf(uiEl("@e1", "Payments made ¥39.90", listOf(0, 600, 600, 660)), uiEl("@e2", "Payment modalities", listOf(0, 700, 999, 760))),
+            listOf(uiEl("@e1", "确认支付", listOf(0, 800, 999, 900))),
+            listOf(uiEl("@e1", "实付 ¥39.90", listOf(0, 600, 600, 660)), uiEl("@e2", "支付方式", listOf(0, 700, 999, 760))),
         )
         for (els in pages) {
             assertNull(locator(LocScreen(els), says()).visionBlocker())
         }
-        // The prices on the commodities page are not paid pages.
-        found(locator(LocScreen(listOf(uiEl("@e1", "¥39.90", listOf(0, 600, 600, 660)), uiEl("@e2", "Purchased immediately", listOf(0, 900, 999, 999)))),
-            says("""{"bbox_2d":[0,900,1000,1000]}""", "Yes.")).locate("Purchase button", null))
-        // You can't confirm without reading the screen.,No pass.
+        // 商品页上的价格不算付款页
+        found(locator(LocScreen(listOf(uiEl("@e1", "¥39.90", listOf(0, 600, 600, 660)), uiEl("@e2", "立即购买", listOf(0, 900, 999, 999)))),
+            says("""{"bbox_2d":[0,900,1000,1000]}""", "是")).locate("购买按钮", null))
+        // 读不到屏就无从确认,不传
         val m = says()
-        val r = notFound(locator(LocScreen().apply { peekFails = true }, m).locate("Icon", null))
+        val r = notFound(locator(LocScreen().apply { peekFails = true }, m).locate("图标", null))
         assertEquals("vision_unavailable", r.reason)
         assertTrue(m.requests.isEmpty())
     }
 
     @Test fun treeMatchNeedsOnScreenElement() = runTest {
-        // The elements outside the screen are pressed to the side.、Area is 0:Not a hit.,Change your vision.
-        val m = says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.")
+        // 屏外的元素被压到边上、面积为 0:不算命中,改走视觉
+        val m = says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是")
         val r = found(locator(LocScreen(listOf(uiEl("@e1", "WLAN", listOf(0, 999, 999, 999)))), m).locate("WLAN", "WLAN"))
         assertEquals("vision", r.source)
-        // The element that happens to be half-screen doesn't count.「The elements on that point.」
-        val half = uiEl("@e1", "Bluetooth.", listOf(0, 0, 998, 500))
-        found(locator(LocScreen(listOf(half)), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.")).locate("WLAN", "WLAN"))
+        // 恰好半屏的元素不算「那一点上的元素」
+        val half = uiEl("@e1", "蓝牙", listOf(0, 0, 998, 500))
+        found(locator(LocScreen(listOf(half)), says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是")).locate("WLAN", "WLAN"))
     }
 
     @Test fun visionErrorIsVisionFailed() = runTest {
@@ -260,109 +260,109 @@ class LocatorTest {
     }
 
     @Test fun describeSendsTaskAndScreenshot() = runTest {
-        val m = says("[Screen] Set Home Page")
-        assertEquals("[Screen] Set Home Page", locator(LocScreen(), m).describe("Open WLAN"))
+        val m = says("[屏幕] 设置首页")
+        assertEquals("[屏幕] 设置首页", locator(LocScreen(), m).describe("打开 WLAN"))
         val msg = m.requests.single().single()
-        assertEquals("What I want to do now: Open WLAN", (msg.parts[0] as Part.Text).text)
+        assertEquals("What I want to do now: 打开 WLAN", (msg.parts[0] as Part.Text).text)
         assertTrue(msg.parts[1] is Part.Image)
         assertTrue(m.system!!, "[Interactive Elements]" in m.system!!)
     }
 
-    /** The map model, which is not verified by the positioning accuracy.。 */
+    /** 定位准度没验证过的看图模型。 */
     private fun unverified(vararg replies: String) = FakeModel(
         *replies.map { ModelReply(listOf(Part.Text(it)), StopReason.EndTurn, null) }.toTypedArray(), groundingVerified = false)
 
-    /** A screen of trees.:Eight buttons with names.,It's not in the box.。 */
-    private fun adequate() = LocScreen((1..8).map { uiEl("@e$it", "Settings$it", listOf(0, 300 + it * 70, 999, 360 + it * 70)) })
+    /** 树够用的一屏:八个有名字的按钮,都不在要找的框里。 */
+    private fun adequate() = LocScreen((1..8).map { uiEl("@e$it", "设置项$it", listOf(0, 300 + it * 70, 999, 360 + it * 70)) })
 
     @Test fun verifiedConfirmationCannotCertifyUnverifiedCoordinates() = runTest {
         val box = ModelReply(listOf(Part.Text("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""")), StopReason.EndTurn, null)
         val primary = FakeModel(box, ModelError.Auth(), box, ModelError.Auth(), groundingVerified = false)
-        val backup = says("Yes.", "Yes.")
+        val backup = says("是", "是")
         val service = VisionService(primary, JvmTestImageOps, listOf(backup))
-        found(Locator(adequate(), service, LocateRegistry(), ScreenFamily("phone", "p")).locate("WLAN That line.", null))
+        found(Locator(adequate(), service, LocateRegistry(), ScreenFamily("phone", "p")).locate("WLAN 那一行", null))
         assertEquals(3, primary.requests.size)
         assertEquals(1, backup.requests.size)
     }
 
     @Test fun unusedUnverifiedBackupDoesNotDowngradeVerifiedCoordinates() = runTest {
-        val primary = says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.")
+        val primary = says("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是")
         val backup = unverified()
         val service = VisionService(primary, JvmTestImageOps, listOf(backup))
-        found(Locator(adequate(), service, LocateRegistry(), ScreenFamily("phone", "p")).locate("WLAN That line.", null))
+        found(Locator(adequate(), service, LocateRegistry(), ScreenFamily("phone", "p")).locate("WLAN 那一行", null))
         assertEquals(2, primary.requests.size)
         assertTrue(backup.requests.isEmpty())
     }
 
     @Test fun unverifiedVisionBoxNeedsSecondConsistentLook() = runTest {
         val box = """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}"""
-        // Let's go again.、I see the same thing.:Give it to me.。The first box has been rechecked and confirmed.,The second box bit each other.,Don't look at it again.
-        val m = unverified(box, "Yes.", """{"bbox_2d":[10,105,990,158],"seen":"WLAN"}""")
-        val r = found(locator(adequate(), m).locate("WLAN That line.", null))
+        // 再框一次、看到的一致:交出去。第一个框已经复看确认过,第二个框又和它互相咬住,不再为它复看一次
+        val m = unverified(box, "是", """{"bbox_2d":[10,105,990,158],"seen":"WLAN"}""")
+        val r = found(locator(adequate(), m).locate("WLAN 那一行", null))
         assertFalse(r.unverified)
         assertEquals("vision", r.source); assertEquals(3, m.requests.size)
-        // Point to the first frame
+        // 点按第一次的框算
         assertEquals(500 to 131, r.x to r.y)
-        // The second time I saw it was different.、Box to another location.、I didn't give it to you the first time. seen:I'm not giving it to you.,Tip phone_describe
+        // 第二次看到的字不一样、框到了别处、第一次就没给 seen:都不交出去,提示用 phone_describe
         for (second in listOf(
-            """{"bbox_2d":[0,100,1000,161],"seen":"Bluetooth."}""",
+            """{"bbox_2d":[0,100,1000,161],"seen":"蓝牙"}""",
             """{"bbox_2d":[0,500,1000,561],"seen":"WLAN"}""",
             "null",
         )) {
-            val bad = notFound(locator(adequate(), unverified(box, "Yes.", second)).locate("WLAN That line.", null))
+            val bad = notFound(locator(adequate(), unverified(box, "是", second)).locate("WLAN 那一行", null))
             assertEquals(second, "unverified_grounding", bad.reason)
             assertTrue(bad.message, "phone_describe" in bad.message)
         }
-        val noSeen = notFound(locator(adequate(), unverified("""{"bbox_2d":[0,100,1000,161]}""", "Yes.", box)).locate("WLAN That line.", null))
+        val noSeen = notFound(locator(adequate(), unverified("""{"bbox_2d":[0,100,1000,161]}""", "是", box)).locate("WLAN 那一行", null))
         assertEquals("unverified_grounding", noSeen.reason)
     }
 
     @Test fun unverifiedVisionBoxBackedByAControlInTheTree() = runTest {
-        // find_visually Most common occasion:Icon has nodes in the tree、I just don't have a name.。The frame and it bit each other.(The tree doesn't look at the pattern.),
-        // You don't have to ask me again about the pattern.——Two calls at a time.,Not three times.
+        // find_visually 最常见的场合:图标在树里有节点、只是没名字。框和它互相咬住就是佐证(树不是看图模型说的),
+        // 不必再问一次看图模型——一次定位两次调用,不是三次
         val icon = UiElement("@e1", "imageButton", "", 0, 0, listOf(900, 100, 980, 160), null, true, false, false)
-        val m = unverified("""{"bbox_2d":[901,101,979,159],"seen":"Magnifying Icon"}""", "Yes.")
-        val r = found(locator(LocScreen(listOf(icon) + adequate().elements), m).locate("Search icon for the top right corner", null))
+        val m = unverified("""{"bbox_2d":[901,101,979,159],"seen":"放大镜图标"}""", "是")
+        val r = found(locator(LocScreen(listOf(icon) + adequate().elements), m).locate("右上角的搜索图标", null))
         assertFalse(r.unverified)
         assertEquals("vision", r.source); assertEquals(2, m.requests.size)
         assertEquals(939 to 130, r.x to r.y)
-        // The box is not supported by plain text.:What can't be ordered is not a control.,We'll see it again, as usual.
-        val label = UiElement("@e1", "text", "Title", 0, 0, listOf(900, 100, 980, 160), null, false, false, false)
+        // 框落在纯文字上不算佐证:点不了的东西不是控件,照旧要再看一次
+        val label = UiElement("@e1", "text", "标题", 0, 0, listOf(900, 100, 980, 160), null, false, false, false)
         val bad = notFound(locator(LocScreen(adequate().elements + label),
-            unverified("""{"bbox_2d":[901,101,979,159],"seen":"Magnifying glass"}""", "Yes.", "null")).locate("Search Icon", null))
+            unverified("""{"bbox_2d":[901,101,979,159],"seen":"放大镜"}""", "是", "null")).locate("搜索图标", null))
         assertEquals("unverified_grounding", bad.reason)
     }
 
     @Test fun unusableTreeLetsAnUnbackedVisionBoxThroughMarkedUnverified() = runTest {
-        // There's nothing in the tree.(App Draw your own interface):There's nothing to compare.,I'll give it to you once and for all.,It's not supported.
-        val m = unverified("""{"bbox_2d":[0,880,1000,940],"seen":"Input Box"}""", "Yes.")
-        val r = found(locator(LocScreen(), m).locate("Bottom input box", null))
+        // 树里什么都没有(App 自己画界面):没东西可对照,一次框加一次复看就交出去,标明没佐证
+        val m = unverified("""{"bbox_2d":[0,880,1000,940],"seen":"输入框"}""", "是")
+        val r = found(locator(LocScreen(), m).locate("底部的输入框", null))
         assertTrue(r.unverified)
         assertEquals(2, m.requests.size)
         assertTrue(r.note!!, "no_effect" in r.note!!)
-        // I'll keep it as usual.
-        assertEquals("not_confirmed", notFound(locator(LocScreen(), unverified("""{"bbox_2d":[0,880,1000,940]}""", "Yes", """{"bbox_2d":[0,880,1000,940]}""", "Yes")).locate("Input Box", null)).reason)
+        // 复看不确认的照旧不交
+        assertEquals("not_confirmed", notFound(locator(LocScreen(), unverified("""{"bbox_2d":[0,880,1000,940]}""", "否", """{"bbox_2d":[0,880,1000,940]}""", "否")).locate("输入框", null)).reason)
     }
 
     @Test fun partialTreeNeedsBackingOnlyWhenTheTargetIsInIt() = runTest {
-        // Most of the controls have no name.:I'm missing one.
+        // 控件大多没名字:缺了一块
         val blank = (1..4).map { UiElement("@b$it", "button", "", 0, 0, listOf(0, 500 + it * 80, 200, 560 + it * 80), null, true, false, false) }
-        val partial = blank + uiEl("@e9", "Send Message", listOf(800, 900, 999, 960))
-        val box = """{"bbox_2d":[0,100,1000,161],"seen":"Send"}"""
-        // The words you're looking for are in the trees.(It just didn't fall on it.):We'll see it again, as usual.
-        assertEquals("unverified_grounding", notFound(locator(LocScreen(partial), unverified(box, "Yes.", "null")).locate("Send button", "Send")).reason)
-        // The one you're looking for is not in the tree.:There's nothing to compare.
-        val r = found(locator(LocScreen(partial), unverified("""{"bbox_2d":[0,100,1000,161],"seen":"Emoticons."}""", "Yes.")).locate("Emoticons button", "Emoticons."))
+        val partial = blank + uiEl("@e9", "发送消息", listOf(800, 900, 999, 960))
+        val box = """{"bbox_2d":[0,100,1000,161],"seen":"发送"}"""
+        // 要找的字在树里(只是框没落在它上面):照旧要再看一次
+        assertEquals("unverified_grounding", notFound(locator(LocScreen(partial), unverified(box, "是", "null")).locate("发送按钮", "发送")).reason)
+        // 要找的不在树里:没东西可对照
+        val r = found(locator(LocScreen(partial), unverified("""{"bbox_2d":[0,100,1000,161],"seen":"表情"}""", "是")).locate("表情按钮", "表情"))
         assertTrue(r.unverified)
     }
 
     @Test fun unverifiedVisionBoxBackedByTreeLabel() = runTest {
-        // The name of the element in the box center is the word.:Just one look at it.(Two names in the control tree.,Do not walk precise matches)
+        // 框中心那个元素的名字就是要找的字:一次复看就够(控件树里有两个同名,不走精确匹配)
         val dup = uiEl("@e2", "WLAN", listOf(0, 600, 999, 660))
-        val m = unverified("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "Yes.")
+        val m = unverified("""{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}""", "是")
         val r = found(locator(LocScreen(listOf(wlan, dup)), m).locate("WLAN", "WLAN"))
         assertEquals("vision", r.source); assertEquals(2, m.requests.size)
-        // Control tree exact match to the pattern without asking
+        // 控件树精确匹配照旧不问看图模型
         val tree = unverified()
         assertEquals("elements", found(locator(LocScreen(listOf(wlan)), tree).locate("WLAN", "WLAN")).source)
         assertEquals(0, tree.requests.size)

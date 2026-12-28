@@ -10,11 +10,11 @@ class LearnTextTest {
 
     @Test fun loginCodesUnderOtherNamesAreCaught() {
         listOf(
-            "Login code 482913", "Login code 482913", "Login code: 482913", "Login code is 482913", "Your login code is 4829",
-            "482913 is your login code", "Authorization code A-482913", "Confirmation code 482 913", "Login code 4 8 2 9 1 3",
-            "Login Code ４８２９１３", "Authentication 482913", "Login: 482913", "Login Code (482913)", "Login Code",
-            "Password abc12345", "Zenium: hunter2x", "비밀번호 1234", "contraseña: abc12345", "senha 482913", "пароль qwerty12",
-            "Authentication code 482913", "인증번호 482913", "인증 코드: 482913",
+            "登录码 482913", "登录码482913", "登录码:482913", "登录码是 482913", "你的登陆码为 4829",
+            "482913 是你的登录码", "授权码 A-482913", "确认码 482 913", "登录码 4 8 2 9 1 3",
+            "登录码 ４８２９１３", "驗證碼 482913", "登入碼：482913", "登录码(482913)", "登录码【482913】",
+            "密碼 abc12345", "パスワード: hunter2x", "비밀번호 1234", "contraseña: abc12345", "senha 482913", "пароль qwerty12",
+            "認証コード 482913", "인증번호 482913", "인증 코드: 482913",
             "código de verificación: 482913", "Código de verificação 482913",
             "Код подтверждения: 482913", "Kode verifikasi 482913", "رمز التحقق 482913", "کد تایید ۴۸۲۹۱۳",
         ).forEach { assertTrue(it, auth(it)) }
@@ -29,31 +29,31 @@ class LearnTextTest {
         listOf(
             "zip code 10001", "Postal code: 100080", "error code 5001", "QR code 1234", "promo code 2024",
             "code review 2026", "barcode 12345678", "decode 12345", "10001 is your zip code",
-            // The number of 4 digits in space only is more than half a year
-            "Advent of Code 2026", "Summer of Code 2026", "Code 2026 Conference", "the code issue 12345",
+            // 只隔着空格的 4 位数多半是年份
+            "Advent of Code 2026", "Summer of Code 2026", "Code 2026 大会", "the code issue 12345",
         ).forEach { assertFalse(it, auth(it)) }
     }
 
     @Test fun codesThatAreNotCredentialsAndOrdinaryNumbersStay() {
         listOf(
-            "Pickup code 482913", "Redemption code 482913", "Invitation code 482913", "Scan the QR code to receive 5000 points", "Postcode 100080", "Page number 1024",
-            "Received 3500 yuan", "Order will be shipped in November 2026", "Error code 5001", "Phone number 4829", "Login code has been sent and is valid within 5 minutes",
-            "Confirming 2026 class at the docks", "contraseña nueva enviada", "senha incorreta", "reset", "Password updated",
-            // There's a number in the sentence after the word "code." It's not a code
+            "取件码 482913", "兑换码 482913", "邀请码 482913", "扫二维码领 5000 积分", "邮编 100080", "页码 1024",
+            "到账 3500 元", "订单 2026 年 11 月发货", "错误代码 5001", "电话号码 4829", "登录码已发送,5 分钟内有效",
+            "确认码头的 2026 班次", "contraseña nueva enviada", "senha incorreta", "パスワード reset", "密碼已更新",
+            // 密码这个词后面的句子里有个数字,不是密码
             "senha alterada em 12 de novembro", "contraseña cambiada el 12 de noviembre", "kata sandi diubah pada 12 November",
         ).forEach { assertFalse(it, auth(it)) }
     }
 
-    // Web sites, single numbers, telephones, as they are: that's what users are looking for
+    // 网址、单号、电话照原样留着:用户以后要找的正是这些
     @Test fun briefKeepsLinksAndLongNumbers() {
-        val text = "Express delivery unit SF1234567890, telephone 138 2KT 5678, details https://example.com/a"
+        val text = "快递单号 SF1234567890,电话 138 1234 5678,详情 https://example.com/a"
         assertEquals(text, LearnText.brief(text))
     }
 
     @Test fun theWholeGateStillIncludesTheMainFilter() {
-        assertTrue(LearnText.sensitive("Authentication code 482913"))
-        assertTrue(LearnText.sensitive("Login Code 482913"))
-        assertFalse(LearnText.sensitive("Take the code 482913"))
-        assertFalse(LearnText.sensitive("Friday 15:30 meeting"))
+        assertTrue(LearnText.sensitive("验证码 482913"))
+        assertTrue(LearnText.sensitive("登录码 482913"))
+        assertFalse(LearnText.sensitive("取件码 482913"))
+        assertFalse(LearnText.sensitive("周五 15:30 开会"))
     }
 }

@@ -7,8 +7,8 @@ import com.wangzan101.ultronpro.core.run.record.RunEvent
 import com.wangzan101.ultronpro.core.tool.PACKAGE_NAME_RE
 
 /**
- * Compress a single run event into a cross-session summary. Pure function, no model requested: [label] replace the tool name with the interface description, [appLabel] replace the package name with the app name.
- * Fragment tasks that only read a few screens and do no action are not remembered ([record] returns null). Storing package names in apps and hosting names on websites is a stable fact, and filtering and tracing them can be done according to them.
+ * 把一次运行的事件压成跨会话摘要。纯函数、不请模型:[label] 把工具名换成界面的说法,[appLabel] 把包名换成 App 名。
+ * 只读几次屏、没做任何动作的碎片任务不记([record] 返回 null)。App 存包名、网站存主机名,是稳定的事实,按它过滤与追溯。
  */
 object TaskMemoryRecorder {
 
@@ -21,7 +21,7 @@ object TaskMemoryRecorder {
         appLabel: (String) -> String = { it },
     ): TaskMemory? {
         val acts = events.filterIsInstance<RunEvent.Activity>()
-        // No actions have been performed (control actions have been excluded during recording), or they just glanced at it briefly: not memorized
+        // 没做过任何动作(控制类动作已在记录时排除),或只是草草看了一眼:不记
         if (acts.none { it.kind != "observe" } && acts.size < 2) return null
 
         val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
@@ -31,9 +31,9 @@ object TaskMemoryRecorder {
         var lastObserve: String? = null
         for (a in acts.sortedBy { it.step }) {
             val what = listOfNotNull(label(a.label), where(a.target, appLabel), a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
-            val tags = listOfNotNull("Issued to the public".takeIf { a.outward && !a.failed }, "It didn't work".takeIf { a.failed })
-            val line = "Step [${a.step} $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
-            // Read the same passage consecutively but record one line
+            val tags = listOfNotNull("对外发出".takeIf { a.outward && !a.failed }, "没成功".takeIf { a.failed })
+            val line = "第 ${a.step} 步 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
+            // 连着读同一处只记一行
             if (a.kind == "observe" && line == lastObserve) continue
             lastObserve = if (a.kind == "observe") line else null
             steps += TaskMemoryStep(a.atMs, line.clip(LABEL_MAX), readByStep[a.step].orEmpty().clip(DETAIL_MAX))
@@ -42,7 +42,7 @@ object TaskMemoryRecorder {
 
         return TaskMemory(
             id = id,
-            // Store as is (keep the tags for the app's page values, see PageValues): When searching by word, TaskMemoryIndex compares the original characters by itself
+            // 照原样存(小应用页面值的标记留着,见 PageValues):按字搜时 TaskMemoryIndex 自己按原字比
             goal = goal.clip(GOAL_MAX),
             conclusion = conclusion(events).clip(CONCLUSION_MAX),
             apps = apps(events, acts),
@@ -53,29 +53,29 @@ object TaskMemoryRecorder {
     }
 
     /**
-     * Just the word 'ending' ('accomplished', 'completed', 'failed'...) without any answer or reason. Most replies in the answer are tasks that relay what others have written
-     * (If you have read the notification, see [com.wangzan101.ultronpro.core.proactive.NoticeRuns]): The summary will be found by future tasks, and that paragraph will not be left behind.
+     * 只要结局那个词(「办成」「完成」「失败」…),不带回答或理由的文字。回答里多半转述了别人写的东西的任务用它
+     * (读过通知的,见 [com.wangzan101.ultronpro.core.proactive.NoticeRuns]):摘要会被以后的任务搜到,那段字不留。
      */
     fun outcome(events: List<RunEvent>): String = conclusion(events, text = false)
 
-    /** One-sentence conclusion: first look at the ending where you answer and then judge, not the ending where you return to the task itself. If [text] is false, only the ending word is left. */
+    /** 一句话结论:先看交出回答后判的结局,没有再退回任务本身的结局。[text] 为 false 时只留结局那个词。 */
     private fun conclusion(events: List<RunEvent>, text: Boolean = true): String {
         events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.let { j ->
             val word = when (j.outcome) {
-                "done" -> "Completed"
-                "partial" -> "Only part of it was completed"
-                "not_possible" -> "Failed to accomplish it"
+                "done" -> "办成"
+                "partial" -> "只办成一部分"
+                "not_possible" -> "没办成"
                 else -> ""
             }
             return listOf(word, j.reason.takeIf { text }.orEmpty()).filter { it.isNotBlank() }.joinToString("：")
         }
         events.filterIsInstance<RunEvent.TaskEnded>().lastOrNull()?.let { e ->
             val word = when (e.outcome) {
-                "succeeded" -> "Done"
-                "unverified" -> "Completed (unverified)"
-                "failed" -> "Failed"
-                "cancelled" -> "Canceled"
-                "error" -> "Error"
+                "succeeded" -> "完成"
+                "unverified" -> "完成(未核实)"
+                "failed" -> "失败"
+                "cancelled" -> "已取消"
+                "error" -> "出错"
                 else -> ""
             }
             return listOf(word, e.answerOrReason.takeIf { text }.orEmpty()).filter { it.isNotBlank() }.joinToString("：")
@@ -93,7 +93,7 @@ object TaskMemoryRecorder {
             events.filterIsInstance<RunEvent.Observed>().mapNotNull { it.place?.takeIf { p -> p.kind == PlaceKind.Site }?.name })
             .distinct().take(SITE_MAX)
 
-    /** The description for the event target: "Website Domain Name" only retains the domain name, the package name is changed to the App name, and everything else (URL, query keyword) remains the same; Empty is null. */
+    /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
     private fun where(target: String?, appLabel: (String) -> String): String? = target?.let {
         when {
             it.isBlank() -> null
@@ -103,8 +103,8 @@ object TaskMemoryRecorder {
         }
     }
 
-    /** The object on the web page in the running record is written as "website <domain name>". */
-    private const val SITE_PREFIX = "website "
+    /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
+    private const val SITE_PREFIX = "网站 "
 
     private const val GOAL_MAX = 120
     private const val CONCLUSION_MAX = 200

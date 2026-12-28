@@ -1,30 +1,30 @@
 ---
 name: qqmail
-display: QQ Mailbox
+display: QQ邮箱
 packages: ["com.tencent.androidqqmail"]
-aliases: ["QQ Mailbox", "QQ Mail", "QQMail", "QQ email", "qqmail"]
+aliases: ["QQ邮箱", "QQ Mail", "QQMail", "qq邮箱", "qqmail"]
 sites: []
-open: QQ Mailbox
-description: You can log in to multiple email accounts simultaneously for sending and receiving emails, plus a notepad, calendar, and file cloud drive
+open: QQ邮箱
+description: 收发邮件,可同时登录几个邮箱账号,另有记事本、日历、文件云盘
 ---
-## What is it?
-QQ Mail is an email app with a package name `com.tencent.androidqqmail`. You can log in to multiple email accounts simultaneously to send and receive simultaneously; Also includes contacts, notepad, calendar, file drive, and attachment management.
+## 是什么
+QQ邮箱是邮件 App,包名 `com.tencent.androidqqmail`。可以同时登录几个邮箱账号,一起收发;另带通讯录、记事本、日历、文件云盘、附件管理。
 
-## Interface
-No bottom label. The first page after opening is the "Mailbox" folder page:
-- On the top left is the avatar button (element named "Back"). Go to the "My Email" page: account profile card (with "Edit"), "My Account" list, "Add Account," and "Settings."
-- On the top right is a "+" (element name "Write Email and Settings Functions"), which pops up menus: Write Email, Write Notes, Scan Files, Settings, Time Messenger.
-- Below the title is the search box.
-- The list is divided into several groups: "Frequently Used Folders" (all inboxes, all unread emails, all sent emails, all starred emails), "To Send," "My Mailbox" (one row per logged-in account), "My Apps" (contacts, file drive, attachment management, etc.). Unread counts are displayed on the right side of the line.
+## 界面
+没有底部标签。打开后的首页是「邮箱」文件夹页:
+- 顶部左边是头像按钮(元素名是「返回」),进「我的邮箱」页:账号资料卡(有「编辑」)、「我的账号」列表、「添加账号」、「设置」。
+- 顶部右边是「+」(元素名「写邮件和设置等功能」),弹出菜单:写邮件、写记事、扫描文件、设置、时光信使。
+- 标题下面是搜索框。
+- 列表分几组:「常用文件夹」(全部收件箱、全部未读邮件、全部已发邮件、全部星标邮件)、「待发送」、「我的邮箱」(每个已登录的账号一行)、「我的应用」(通讯录、文件云盘、附件管理等)。未读数显示在行的右边。
 
-## Features
-- **Mailing List**: Click a folder on the homepage. At the top, there are buttons for Back, the header "All Accounts" (with a dropdown to switch which account), and a write email button; The lower row shows folder dropdowns (such as "All Inboxes"), "Unread," and "Managed." Each line has the sender, date, subject, and summary; unread areas have blue dots.
-- **Search**: Click the search box on the homepage to enter; at the top are input boxes and "Cancel"; The "Search Specified Content" option below can be limited to emails, contacts, notepad, calendar, file drive, and documents.
-- **Settings**: Enter from the "+" menu or the "My Email" page. Above are logged in accounts (each marked with "Upgrade") and "Add Account"; Below are new email reminders, general, email, storage, a "privacy" group (personal information and permissions, personal information collection list, third-party information sharing list), gesture passwords and fingerprints, help and feedback.
+## 功能
+- **邮件列表**:在首页点一个文件夹进去。顶部有返回、标题「全部账号」(带下拉,切换看哪个账号)和写邮件按钮;下面一排是文件夹下拉(如「全部收件箱」)、「未读」、「管理」。每行有发件人、日期、主题、摘要,未读的有蓝点。
+- **搜索**:点首页的搜索框进入,顶部是输入框和「取消」;下面「搜索指定内容」可以限定在邮件、通讯录、记事本、日历、文件云盘、文档里搜。
+- **设置**:从「+」菜单或「我的邮箱」页进入。上面是已登录的账号(每个带「升级」)和「添加账号」;下面有新邮件提醒、通用、邮件、储存,「隐私」一组(个人信息与权限、个人信息收集清单、第三方信息共享清单),手势密码与指纹,帮助与反馈。
 
-## Known Phenomena
-- The first time you open it after a version update, it first shows a few pages of feature introduction, with a "Skip" option in the upper right corner.
-- When your account login status is invalid, after opening it, a pop-up will appear saying "Login invalid, please verify your account again." The buttons are "Cancel" and "Set."
-- Clicking an element in the homepage search box may not respond; clicking the "Search" button inside the box can take you to the search page.
-- The element list contains text not visible on the screen: on the homepage, each folder line shows "All Read" and "Home Page Not Displayed"; in the mailing list, each line shows "Mark as Read/Mark as Unread," "Reject," or "Delete" (buttons revealed only when swiping left).
-- At the top of the inbox list, there might be a promotion labeled "Advertisement," not an email.
+## 已知现象
+- 版本更新后第一次打开,先是几页功能介绍,右上角有「跳过」。
+- 账号登录状态失效时,打开后弹出「登录失效,请重新验证账号」,按钮是「取消」「设置」。
+- 首页的搜索框按元素点可能没反应,点框里「搜索」字样的位置能进入搜索页。
+- 元素列表里有画面上看不到的文字:首页每个文件夹行带「全标已读」「首页不显示」,邮件列表每行带「标为已读/标为未读」「拒收」「删除」(左滑才露出的按钮)。
+- 收件箱列表最上面可能有一条标着「广告」的推广,不是邮件。

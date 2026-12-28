@@ -7,200 +7,200 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * Three types of wrongly rejected answers.(Words in the real record and text on the web page read),And their own reverses.:The evidence is only evidence of it.,Stop the wrong answer.。
- * - Run clock:It's written in the title or evidence.「Tomorrow.」「Tuesday.」,The day the clock is converted;
- * - Simple Operations:The answer to the question.(a Operators b = c),a、b It's all in the evidence.;Clearly.(About、≈)& & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & & &;
- * - Interrupt:Answer yourself. … Delete quotations,The line on the screen is complete.,It's not cut.。
+ * 兜底误拒对的回答的三类(真机记录里的原话和读到的网页文字),以及各自的反例:证据只证它证得了的,错的回答一律拦下。
+ * - 运行时钟:题目或证据里写了「明天」「周二」,按时钟换算出的那一天;
+ * - 简单运算:回答写明的算式(a 运算符 b = c),a、b 都在证据里对上;明说约数(约、≈)的取整;
+ * - 截断:回答自己用 … 省略引文,屏上那一行是完整的,不算截断。
  */
 class GroundingRecordedRunsTest {
-    /** The day the records were checked.:2026-10-24,Saturday。 */
+    /** 记录里核查的那天:2026-10-24,周六。 */
     private val today = LocalDate.of(2026, 10, 24)
 
     private val beijingPage = listOf(
-        "18:00Update | Data sources Central Weather Station",
-        "Two days on the weekend.（10Month24Period from25Day），There is still rain on the eastern coast of China.，It's raining hard today.；Meanwhile...，Increased precipitation in the eastern north-western region and north-western China。",
-        "25Day（Tomorrow.） Ame! 12℃/9℃ <3Level",
-        "26Day（The day after tomorrow.） Clock 16℃/6℃ <3Level",
+        "18:00更新 | 数据来源 中央气象台",
+        "周末两天（10月24日至25日），我国华东沿海多地仍有降雨，其中今天雨势较强；同时，西北地区东部和华北等地降水增多。",
+        "25日（明天） 小雨 12℃/9℃ <3级",
+        "26日（后天） 阴转晴 16℃/6℃ <3级",
     ).joinToString("\n")
-    private val beijingGoal = "Check the weather in Beijing tomorrow.,Tell me the highest and lowest temperature."
-    private val beijingAnswer = "Tomorrow.(10Month25Day,Sunday)Beijing weather has been detected.。\n\n- Weather:Ame!\n- Maximum temperature:12℃\n- Minimum temperature:9℃\n\n" +
-        "Basis:China Weather Network Beijing7Day Forecast Page,「25Day(Tomorrow.)」Show Column「Ame! 12℃/9℃ <3Level」,Update Time 18:00,Central Weather Station, Data Source。"
+    private val beijingGoal = "用网页查一下明天北京的天气,告诉我最高和最低气温"
+    private val beijingAnswer = "明天(10月25日,周日)北京天气已查到。\n\n- 天气:小雨\n- 最高气温:12℃\n- 最低气温:9℃\n\n" +
+        "依据:中国天气网北京7天预报页面,「25日(明天)」一栏显示「小雨 12℃/9℃ <3级」,更新时间 18:00,数据来源中央气象台。"
 
-    // Actual web-weather-beijing:Page Only「25Day(Tomorrow.)」,The answer is converted to「10Month25Day」Consider it a date you can't find.
+    // 实测 web-weather-beijing:页面只写「25日(明天)」,回答换算成「10月25日」被当成找不到的日期
     @Test fun dateResolvedFromRunClockIsKnown() {
         val without = Grounding.check(beijingGoal, beijingAnswer, listOf(beijingPage))
         assertEquals(false, without.found)
-        assertEquals(listOf("10Month25Day"), without.unmatched.map { it.text })
+        assertEquals(listOf("10月25日"), without.unmatched.map { it.text })
         assertEquals(true, Grounding.check(beijingGoal, beijingAnswer, listOf(beijingPage), today).found)
-        // web-weather-three-cities:It's written with years.「2026Year10Month25Day」Same thing.
-        val cities = "China Weather Network(weather.com.cn)Tomorrow.(2026Year10Month25Day)The highest temperatures in the three cities are as follows::\n\n• Beijing:Highest 12℃(Tomorrow. Ame!,12℃/9℃)\n\n" +
-            "Basis:China Weather Network 7 Day Forecast Page,Beijing shows\"25Day(Tomorrow.) Ame! 12℃/9℃\"。"
-        assertEquals(true, Grounding.check("Check the maximum temperature in Beijing tomorrow.", cities, listOf(beijingPage), today).found)
-        // It says on the page「Tuesday.」:Tuesday is. 10Month27Day
-        val week = "27Day（Tuesday.） Clear 16℃/2℃ <3Level"
-        assertEquals(true, Grounding.check("Tuesday, Beijing.", "Tuesday.(10Month27Day)Beijing,Maximum temperature:16℃\nBasis:「Clear 16℃/2℃」", listOf(week), today).found)
+        // web-weather-three-cities:写成带年份的「2026年10月25日」也一样
+        val cities = "中国天气网(weather.com.cn)明天(2026年10月25日)三城市最高气温如下:\n\n• 北京:最高 12℃(明天 小雨,12℃/9℃)\n\n" +
+            "依据:中国天气网 7 天预报页面,北京显示\"25日(明天) 小雨 12℃/9℃\"。"
+        assertEquals(true, Grounding.check("用网页查北京明天的最高气温", cities, listOf(beijingPage), today).found)
+        // 页面上写着「周二」:周二是 10月27日
+        val week = "27日（周二） 晴 16℃/2℃ <3级"
+        assertEquals(true, Grounding.check("北京周二天气", "周二(10月27日)北京晴,最高气温:16℃\n依据:「晴 16℃/2℃」", listOf(week), today).found)
     }
 
     @Test fun clockOnlyVouchesForRelativeDaysTheEvidenceMentions() {
         fun unmatched(answer: String, page: String = beijingPage, goal: String = beijingGoal) =
             Grounding.check(goal, answer, listOf(page), today).unmatched.map { it.text }
-        // 「Tuesday.」Just in the answer.:I don't even have a title or page on Tuesday.,The clock doesn't testify for it.
-        assertEquals(listOf("10Month27Day"), unmatched("Tuesday.(10Month27Day)Beijing,Maximum temperature:12℃\nBasis:「Ame! 12℃/9℃ <3Level」"))
-        // The title and page are tomorrow.(25 Day)、The day after tomorrow.(26 Day):27 It's not the day.
-        assertEquals(listOf("10Month27Day"), unmatched(beijingAnswer.replace("10Month25Day", "10Month27Day"), beijingPage + "\n29Day Ame! 10Month29Day"))
-        // Title、There's no relativity on the page.:The date within a week is not confirmed by the clock.
-        val plainPage = "25Day Ame! 12℃/9℃ <3Level"
-        assertEquals(listOf("10Month25Day"), unmatched("Tomorrow.(10Month25Day)Xiaoyu, Beijing,Maximum temperature:12℃\nBasis:「Ame! 12℃/9℃ <3Level」", plainPage, "Beijing Weather"))
-        // The answer is the date from the page.(In the quotations,、In the foundation.),The clock doesn't testify.
-        assertTrue("10Month25Day" in unmatched("Tomorrow, Beijing.「10Month25Day Ame!」,Maximum temperature:12℃\nBasis:「Ame! 12℃/9℃ <3Level」"))
-        assertEquals(listOf("10Month25Day"), unmatched("Tomorrow.(10Month25Day)Xiaoyu, Beijing,Maximum temperature:12℃\nBasis:It says on the page 10Month25Day Ame! 12℃/9℃"))
-        // The clock never gives evidence.
-        assertEquals(listOf("10:27"), unmatched("Today 10:27 Update,Tomorrow, Ame.,Maximum temperature:12℃\nBasis:「Ame! 12℃/9℃ <3Level」"))
-        // Date of Far
-        assertEquals(listOf("11Month5Day"), unmatched(beijingAnswer.replace("10Month25Day", "11Month5Day")))
-        // The clock only gives evidence of the date.,No evidence.:The temperature is still the same.
-        assertEquals(listOf("31"), unmatched(beijingAnswer.replace("Maximum temperature:12℃", "Maximum temperature:31℃")))
+        // 「周二」只出现在回答里:题目和页面都没说周二,时钟不替它作证
+        assertEquals(listOf("10月27日"), unmatched("周二(10月27日)北京晴,最高气温:12℃\n依据:「小雨 12℃/9℃ <3级」"))
+        // 题目和页面说的是明天(25 日)、后天(26 日):27 日不对
+        assertEquals(listOf("10月27日"), unmatched(beijingAnswer.replace("10月25日", "10月27日"), beijingPage + "\n29日 小雨 10月29日"))
+        // 题目、页面里都没有相对说法:一周之内的日期也不由时钟作证
+        val plainPage = "25日 小雨 12℃/9℃ <3级"
+        assertEquals(listOf("10月25日"), unmatched("明天(10月25日)北京小雨,最高气温:12℃\n依据:「小雨 12℃/9℃ <3级」", plainPage, "北京天气"))
+        // 回答说是从页面读到的日期(在引文里、在依据里),时钟不作证
+        assertTrue("10月25日" in unmatched("明天北京「10月25日 小雨」,最高气温:12℃\n依据:「小雨 12℃/9℃ <3级」"))
+        assertEquals(listOf("10月25日"), unmatched("明天(10月25日)北京小雨,最高气温:12℃\n依据:页面写着 10月25日 小雨 12℃/9℃"))
+        // 时刻从不由时钟作证
+        assertEquals(listOf("10:27"), unmatched("今天 10:27 更新,明天小雨,最高气温:12℃\n依据:「小雨 12℃/9℃ <3级」"))
+        // 远处的日期
+        assertEquals(listOf("11月5日"), unmatched(beijingAnswer.replace("10月25日", "11月5日")))
+        // 时钟只给日期作证,不给数作证:编出来的气温照样拦下
+        assertEquals(listOf("31"), unmatched(beijingAnswer.replace("最高气温:12℃", "最高气温:31℃")))
     }
 
     private val riverPages = listOf(
-        "Yangtze!，Pacific water system rivers in China，Finally, it was injected into the East Sea.。All length6363Kilometres [16]（- Say yes.6236Kilometres，- Say it.6380Kilometres，- Say it.6397Kilometres，- Say it. 6403Kilometres，- Say it.6300- What? [66]）。It's China.、The First River of Asia。",
-        "Yellow River，It's the Great River, located in the northern part of China.，And then it ends up in the East Camp, where the land is reclaimed.。The Yellow River is about to grow.5464Kilometres [51]，Area of watersheds approximately79.47Quarters.。",
-        "web_navigate:Website https://baike.example.com/cj,Web Title「Yangtze!（Pacific water system rivers in China）_Encyclopedia」",
-        "web_navigate:Website https://baike.example.com/hh,Web Title「Yellow River（The north of China is a river that flows only to the sea.）_Encyclopedia」",
+        "长江，中国境内太平洋水系河流，最后注入东海。全长6363千米 [16]（一说有6236千米，一说6380千米，一说6397千米，一说 6403千米，一说6300余千米 [66]）。是中国、亚洲第一大河。",
+        "黄河，是位于中国北方地区的大河，最后在东营市垦利区流入渤海。黄河全长约5464千米 [51]，流域面积约79.47万平方千米。",
+        "web_navigate:网址 https://baike.example.com/cj,网页标题「长江（中国境内太平洋水系河流）_百科」",
+        "web_navigate:网址 https://baike.example.com/hh,网页标题「黄河（中国北方独流入渤海水系河流）_百科」",
     )
-    private val riverGoal = "Check the long run of Yangtze and Huang River on the web page.,Tell me which one is longer.、How long is it?"
-    private fun riverAnswer(diff: String) = "The long and long Yangtze and Yellow River have been found in the encyclopedia text.:\n\n" +
-        "- Yangtze!:All length 6363 Kilometres(The words also say something else. 6236、6380、6397、6403、6300 The words are a few miles away.)。\n- Yellow River:The whole thing. 5464 Kilometres。\n\n" +
-        "Comparison Results:Longer.,$diff。\n\n" +
-        "Basis:Pepsi.「Yangtze!(Pacific water system rivers in China)」Word Body「All length6363Kilometres」;「Yellow River(The north of China is a river that flows only to the sea.)」Word Body「The whole thing.5464Kilometres」。"
+    private val riverGoal = "用网页分别查一下长江和黄河的全长,告诉我哪条更长、大约长多少公里"
+    private fun riverAnswer(diff: String) = "长江和黄河的全长都已在百度百科词条正文中查到:\n\n" +
+        "- 长江:全长 6363 千米(词条还注明另有 6236、6380、6397、6403、6300 余千米等说法)。\n- 黄河:全长约 5464 千米。\n\n" +
+        "对比结果:长江更长,$diff。\n\n" +
+        "依据:百度百科「长江(中国境内太平洋水系河流)」词条正文「全长6363千米」;「黄河(中国北方独流入渤海水系河流)」词条正文「全长约5464千米」。"
 
-    // Actual web-rivers-length-compare:Difference 899 = 6363 − 5464,It's not on the screen.。Write the math.、Both operations are in evidence.
+    // 实测 web-rivers-length-compare:差值 899 = 6363 − 5464,屏上自然没有。写明算式、两个操作数都在证据里才算
     @Test fun explicitComputationOfGroundedNumbersIsGrounded() {
-        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363−5464=899 Kilometres"), riverPages).found)
-        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363 Kilometres - 5464 Kilometres = 899 Kilometres"), riverPages).found)
-        // Clearly.(≈、= About)I just press the end. 0 & Rendering
-        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363−5464≈900 Kilometres"), riverPages).found)
-        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363−5464=About900 Kilometres"), riverPages).found)
-        // Percentage:÷ results are rounded to the written decimal places
+        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363−5464=899 公里"), riverPages).found)
+        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363 千米 - 5464 千米 = 899 千米"), riverPages).found)
+        // 明说约数(≈、= 约)才按末尾的 0 取整
+        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363−5464≈900 公里"), riverPages).found)
+        assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363−5464=约900 公里"), riverPages).found)
+        // 百分比:÷ 的结果按写出的小数位取整
         assertEquals(true, Grounding.check(riverGoal, riverAnswer("6363÷5464=116.5%"), riverPages).found)
-        // Price differential
-        val prices = listOf("Cell phone. ¥1999", "Headphones ¥299")
-        assertEquals(true, Grounding.check("Comparative prices", "Cell phone. ¥1999,Headphones ¥299,¥1999 − ¥299 = ¥1700\nBasis:「Cell phone. ¥1999」", prices).found)
-        // Single number of explicit approximates,The exactness of the writing is equal to the number in the evidence.
-        assertEquals(emptyList<String>(), Grounding.check("How much?", "Sale price 2000Dollar\nBasis:「Sale price 1999Dollar」", listOf("Sale price 1999Dollar")).unmatched.map { it.text })
+        // 价格之差
+        val prices = listOf("手机 ¥1999", "耳机 ¥299")
+        assertEquals(true, Grounding.check("比较价格", "手机 ¥1999,耳机 ¥299,¥1999 − ¥299 = ¥1700\n依据:「手机 ¥1999」", prices).found)
+        // 明说约数的单个数,按写出的精度取整等于证据里的数
+        assertEquals(emptyList<String>(), Grounding.check("多少钱", "售价约 2000元\n依据:「售价 1999元」", listOf("售价 1999元")).unmatched.map { it.text })
     }
 
     @Test fun inventedNumberIsStillRejected() {
         fun unmatched(goal: String, answer: String, screens: List<String>) = Grounding.check(goal, answer, screens).unmatched.map { it.text }
-        // No math.:The margin is just...「It's not on the screen.」
-        assertEquals(listOf("899"), unmatched(riverGoal, riverAnswer("Longer than the Yellow River. 899 Kilometres"), riverPages))
-        assertEquals(listOf("1234"), unmatched(riverGoal, riverAnswer("Longer than the Yellow River. 1234 Kilometres"), riverPages))
-        // The math is wrong.
-        assertEquals(listOf("999"), unmatched(riverGoal, riverAnswer("6363−5464=999 Kilometres"), riverPages))
-        // It's not too big to be on a scale.:1000 Off 899 More than 10%
-        assertEquals(listOf("1000"), unmatched(riverGoal, riverAnswer("6363−5464≈1000 Kilometres"), riverPages))
-        // The operation numbers are not in the evidence.
-        assertEquals(listOf("5063", "1300"), unmatched(riverGoal, riverAnswer("6363−5063=1300 Kilometres"), riverPages))
-        // It's the difference between two prices.,But it's not a math.:「Total」「Difference」Words like that don't count as evidence.
-        val prices = listOf("Cell phone. ¥1999", "Headphones ¥299")
-        assertEquals(listOf("1700"), unmatched("Comparative prices", "Cell phone. ¥1999,Headphones ¥299,Total ¥1700\nBasis:「Cell phone. ¥1999」", prices))
-        assertEquals(listOf("1700"), unmatched("Comparative prices", "Cell phone. ¥1999,Headphones ¥299,tablet ¥1700\nBasis:「Cell phone. ¥1999」", prices))
-        // Percentage compiled:96% No, it's not. 100%,Not really. 40%
-        assertTrue("100" in unmatched("How much power?", "Electricity:100%\nBasis:「Electricity 96%」", listOf("Electricity 96%")))
-        assertTrue("40" in unmatched("How much power?", "Electricity 96%,Used 40%\nBasis:「Electricity 96%」", listOf("Electricity 96%")))
-        // I didn't say the target.:1999 Won's not 2000 Dollar
-        assertEquals(listOf("2000"), unmatched("How much?", "Sale price 2000Dollar\nBasis:「Sale price 1999Dollar」", listOf("Sale price 1999Dollar")))
-        // The results of the numbers given in the subject are still to be read on screen.(Calculator Question:Only algorithms on screen,No results.)
-        assertEquals(listOf("3950.6"), unmatched("Calculator 98765 Divide by 25", "98765÷25=3950.6\nBasis:Calculator Screen「98765÷25」", listOf("98765÷25")))
+        // 没写算式:差值只是「不在屏上」
+        assertEquals(listOf("899"), unmatched(riverGoal, riverAnswer("比黄河长约 899 公里"), riverPages))
+        assertEquals(listOf("1234"), unmatched(riverGoal, riverAnswer("比黄河长 1234 公里"), riverPages))
+        // 算式写错了
+        assertEquals(listOf("999"), unmatched(riverGoal, riverAnswer("6363−5464=999 公里"), riverPages))
+        // 约数也不能粗到对上一大片数:1000 离 899 超过一成
+        assertEquals(listOf("1000"), unmatched(riverGoal, riverAnswer("6363−5464≈1000 公里"), riverPages))
+        // 操作数不在证据里
+        assertEquals(listOf("5063", "1300"), unmatched(riverGoal, riverAnswer("6363−5063=1300 公里"), riverPages))
+        // 正好等于两个价格之差,但没写算式:「共」「相差」之类的字不算证据
+        val prices = listOf("手机 ¥1999", "耳机 ¥299")
+        assertEquals(listOf("1700"), unmatched("比较价格", "手机 ¥1999,耳机 ¥299,共 ¥1700\n依据:「手机 ¥1999」", prices))
+        assertEquals(listOf("1700"), unmatched("比较价格", "手机 ¥1999,耳机 ¥299,平板 ¥1700\n依据:「手机 ¥1999」", prices))
+        // 编出来的百分数:96% 不是 100%,也不是 40%
+        assertTrue("100" in unmatched("电量多少", "电量:100%\n依据:「电量 96%」", listOf("电量 96%")))
+        assertTrue("40" in unmatched("电量多少", "电量 96%,已用约 40%\n依据:「电量 96%」", listOf("电量 96%")))
+        // 没说约数:1999 元不是 2000 元
+        assertEquals(listOf("2000"), unmatched("多少钱", "售价 2000元\n依据:「售价 1999元」", listOf("售价 1999元")))
+        // 题目里给的数算出来的结果仍要在屏上读到(计算器题:屏上只有算式,没有结果)
+        assertEquals(listOf("3950.6"), unmatched("用计算器算 98765 除以 25", "98765÷25=3950.6\n依据:计算器屏上「98765÷25」", listOf("98765÷25")))
     }
 
-    // Actual web-rivers-length-compare:The site of a map on the page is in the middle of a web page. 899,Considered as the number on screen
+    // 实测 web-rivers-length-compare:页面上一张图的网址哈希里夹着 899,被当成屏上的数
     @Test fun numbersOnScreenMustBeWholeTokens() {
         val hash = "https://bkimg.cdn.bcebos.com/smart/d50735fae6cd7b899e51bc8a177c55a7d933c895a038-bkimg-process,v_1"
-        val answer = riverAnswer("Longer than the Yellow River. 899 Kilometres")
+        val answer = riverAnswer("比黄河长约 899 公里")
         assertEquals(listOf("899"), Grounding.check(riverGoal, answer, riverPages + hash).unmatched.map { it.text })
-        assertEquals(emptyList<String>(), Grounding.check(riverGoal, answer, riverPages + "The Yangtze is closer than the Yellow River. 899 Kilometres").unmatched.map { it.text })
-        // id Number of places、The lettered version doesn't count.;Unit adhesion(128GB)、The decimals and the thousands.
-        assertEquals(false, Grounding.check("Numbering", "Number is... 899 No.\nBasis:「Orders」", listOf("Orders a3f899c")).found)
-        assertEquals(true, Grounding.check("How much is stored?", "Storage:128GB\nBasis:「Storage 128GB」", listOf("Storage 128GB")).found)
-        assertEquals(true, Grounding.check("Price", "Price:1,299.50Dollar\nBasis:「Price」", listOf("Price ¥1,299.50")).found)
-        // The number in the letter is tied to the word.:G7541 Yeah.,It's a story. G9999 Stop!
-        assertEquals(emptyList<String>(), Grounding.check("Car number", "Car number:G7541\nBasis:「ReservationG7541Secondary」", listOf("ReservationG7541Secondary05:52From Shanghai Rainbow Bridge.")).unmatched.map { it.text })
-        assertEquals(listOf("G9999"), Grounding.check("Car number", "Car number G9999 05:52 Let's go.\nBasis:「ReservationG7541Secondary」", listOf("ReservationG7541Secondary05:52From Shanghai Rainbow Bridge.")).unmatched.map { it.text })
-        // The same dates.:It's on the Web site. 1025 No, it's not. 10Month25Day
-        assertEquals(listOf("10Month25Day"), Grounding.check("When?", "Date is 10Month25Day\nBasis:「Picture」", listOf("Picture https://x.cn/p/img10x25b.jpg")).unmatched.map { it.text })
+        assertEquals(emptyList<String>(), Grounding.check(riverGoal, answer, riverPages + "长江比黄河长约 899 公里").unmatched.map { it.text })
+        // id 里的数、贴着字母的版本号都不算;单位贴着写(128GB)、小数和千分位照样算
+        assertEquals(false, Grounding.check("编号", "编号是 899 号码\n依据:「订单」", listOf("订单 a3f899c")).found)
+        assertEquals(true, Grounding.check("存储多少", "存储:128GB\n依据:「存储 128GB」", listOf("存储 128GB")).found)
+        assertEquals(true, Grounding.check("价格", "价格:1,299.50元\n依据:「价格」", listOf("价格 ¥1,299.50")).found)
+        // 夹在字母里的编号整个按一个词比:G7541 对得上,编出来的 G9999 拦下
+        assertEquals(emptyList<String>(), Grounding.check("车次", "车次:G7541\n依据:「预订G7541次车」", listOf("预订G7541次车05:52从上海虹桥出发")).unmatched.map { it.text })
+        assertEquals(listOf("G9999"), Grounding.check("车次", "车次 G9999 05:52 出发\n依据:「预订G7541次车」", listOf("预订G7541次车05:52从上海虹桥出发")).unmatched.map { it.text })
+        // 日期也一样:网址里的 1025 不是 10月25日
+        assertEquals(listOf("10月25日"), Grounding.check("哪天", "日期是 10月25日\n依据:「图片」", listOf("图片 https://x.cn/p/img10x25b.jpg")).unmatched.map { it.text })
     }
 
-    // Numbers in the title are valued:Title Writing 1000.0,Answer written 1000,Not as if it's worth it on the screen.
+    // 题目里的数按值认:题目写 1000.0,回答写 1000,不当成要在屏上找的值
     @Test fun goalNumbersAreKnownByValue() {
-        assertEquals(true, Grounding.check("Calculator 1000.0 Divide by 8", "1000 Divide by 8 Equals 125.0\nBasis:Calculator Screen「125」", listOf("125")).found)
+        assertEquals(true, Grounding.check("用计算器算 1000.0 除以 8", "1000 除以 8 等于 125.0\n依据:计算器屏上「125」", listOf("125")).found)
     }
 
     private val trainRows = listOf(
-        "ReservationG7541Secondary05:52From Shanghai Rainbow Bridge.，06:51To Hangzhou East,When the day arrives00:59Tickets.",
-        "ReservationG1321Secondary06:07From Shanghai Rainbow Bridge.，06:56To Hangzhou East,When the day arrives00:49Tickets.",
-        "ReservationG7331Secondary06:13From Shanghai Rainbow Bridge.，07:07To Hangzhou East,When the day arrives00:54Tickets.",
+        "预订G7541次车05:52从上海虹桥出发，06:51到杭州东,当日到达历时00:59的车票",
+        "预订G1321次车06:07从上海虹桥出发，06:56到杭州东,当日到达历时00:49的车票",
+        "预订G7331次车06:13从上海虹桥出发，07:07到杭州东,当日到达历时00:54的车票",
     ).joinToString("\n")
-    private val trainAnswer = "Tomorrow.(2026-10-25)Shanghai to Hangzhou:\n\n| G7541 | Shanghai Rainbow Bridge 05:52 | Hangzhou East 06:51 |\n| G1321 | Shanghai Rainbow Bridge 06:07 | Hangzhou East 06:56 |\n\n" +
-        "Basis:12306 List of results of the search on the remaining ticket page of the official network,Page elements by article\"ReservationG7541Secondary05:52From Shanghai Rainbow Bridge.,06:51To Hangzhou East…\"\"ReservationG1321Secondary06:07From Shanghai Rainbow Bridge.,06:56To Hangzhou East…\"Wait for the car information.。"
+    private val trainAnswer = "明天(2026-10-25)上海到杭州的高铁车次:\n\n| G7541 | 上海虹桥 05:52 | 杭州东 06:51 |\n| G1321 | 上海虹桥 06:07 | 杭州东 06:56 |\n\n" +
+        "依据:12306 官网余票页查询结果列表,页面元素逐条显示\"预订G7541次车05:52从上海虹桥出发,06:51到杭州东…\"\"预订G1321次车06:07从上海虹桥出发,06:56到杭州东…\"等车次信息。"
 
-    // Actual web-12306-trains:Answer yourself. … The last sentence of the quotation was omitted,The lines on the screen are complete.,I've been convicted of cutting off the grounds.
+    // 实测 web-12306-trains:回答自己用 … 省略了引文后半句,屏上那几行是完整的,被判成依据截断
     @Test fun agentEllipsisOnCompleteLineIsNotTruncation() {
         assertFalse(Grounding.builtOnTruncated(trainAnswer, listOf(trainRows)))
-        val pass = Verification(Verdict.Pass, listOf(CriterionCheck("List at least three car numbers.", "met", "ReservationG7541Secondary05:52From Shanghai Rainbow Bridge.")), "It's on the screen.")
-        assertEquals(Verdict.Pass, Verifier.backstop(pass, "Yes. 12306 It's a high-level iron in Shanghai to Hangzhou.", trainAnswer, listOf(trainRows), imageSent = false, today).verdict)
+        val pass = Verification(Verdict.Pass, listOf(CriterionCheck("列出至少三个车次号", "met", "预订G7541次车05:52从上海虹桥出发")), "屏上有")
+        assertEquals(Verdict.Pass, Verifier.backstop(pass, "在 12306 上查明天上海到杭州的高铁", trainAnswer, listOf(trainRows), imageSent = false, today).verdict)
     }
 
     @Test fun truncatedScreenLineIsStillTruncation() {
-        // The line on the screen itself was cut off.(Here. … End),The answers are connected to the cut-off.:Only part of it.
-        val cut = "ReservationG7541Secondary05:52From Shanghai Rainbow Bridge.，06:51To Hangzhou East…\nReservationG1321Secondary06:07From Shanghai Rainbow Bridge.，06:56To Hangzhou East…"
+        // 屏上那一行本身被截断(以 … 结尾),回答的引文一直连到截断处:只看到了一部分
+        val cut = "预订G7541次车05:52从上海虹桥出发，06:51到杭州东…\n预订G1321次车06:07从上海虹桥出发，06:56到杭州东…"
         assertTrue(Grounding.builtOnTruncated(trainAnswer, listOf(cut)))
-        // Quoted by … Start、The first half of the line on the screen was intercepted.
-        assertTrue(Grounding.builtOnTruncated("Title:「…To Hangzhou East,That day.」", listOf("…To Hangzhou East,That day.")))
-        assertFalse(Grounding.builtOnTruncated("Title:「…To Hangzhou East,That day.」", listOf(trainRows)))
+        // 引文以 … 开头、屏上那一行前半截被截掉
+        assertTrue(Grounding.builtOnTruncated("标题是「…到杭州东,当日到达」", listOf("…到杭州东,当日到达")))
+        assertFalse(Grounding.builtOnTruncated("标题是「…到杭州东,当日到达」", listOf(trainRows)))
     }
 
-    // ---------- Only for the script:The answer to that question is not to be stopped for writing.(It's a real record. emu-web-smoke-2),The wrong way. ----------
+    // ---------- 只核字面:对的回答不因写法被拦(真机记录 emu-web-smoke-2),错的照样拦 ----------
 
-    private val doubanRows = listOf("1", "Shaw Shenk's salvation. / The Shawshank Redemption", "9.7 3353059People ' s evaluation", "4", "- Yes, I'm sure. / Forrest Gump", "9.5 2465343People ' s evaluation",
-        "5", "Chi-Thou and Chi-Thou. / \"The world is full of hope.\"", "9.4 2577773People ' s evaluation").joinToString("\n")
+    private val doubanRows = listOf("1", "肖申克的救赎 / The Shawshank Redemption", "9.7 3353059人评价", "4", "阿甘正传 / Forrest Gump", "9.5 2465343人评价",
+        "5", "千与千寻 / 千と千尋の神隠し", "9.4 2577773人评价").joinToString("\n")
 
-    // Actual web-douban-top-five:After the list number of the next line is removed,「9.5」And the next line.「Chi-Thou and Chi-Thou.」It's spelled.「9.5thousands」;The date of reading is considered to be the date of approval.
+    // 实测 web-douban-top-five:下一行的列表编号去掉后,「9.5」和下一行的「千与千寻」被拼成「9.5千」;依据里写的读取日期被当成要核的日期
     @Test fun answerLinesAreNotJoinedAndBasisProseIsNotAClaim() {
-        val a = "First five is as follows::\n\n1. Shaw Shenk's salvation. — Rating 9.7\n4. - Yes, I'm sure. — Rating 9.5\n5. Chi-Thou and Chi-Thou. — Rating 9.4\n\n" +
-            "Basis:Web body「1 Shaw Shenk's salvation. … 9.7 3353059People ' s evaluation」「4 - Yes, I'm sure. … 9.5 2465343People ' s evaluation」「5 Chi-Thou and Chi-Thou. … 9.4 2577773People ' s evaluation」(movie.douban.com/top250,2026-10-24 Read)。"
-        val g = Grounding.check("Bean petals. Top250 Top five movie titles and scores.", a, listOf(doubanRows), today)
+        val a = "前五如下:\n\n1. 肖申克的救赎 — 评分 9.7\n4. 阿甘正传 — 评分 9.5\n5. 千与千寻 — 评分 9.4\n\n" +
+            "依据:网页正文「1 肖申克的救赎 … 9.7 3353059人评价」「4 阿甘正传 … 9.5 2465343人评价」「5 千与千寻 … 9.4 2577773人评价」(movie.douban.com/top250,2026-10-24 读取)。"
+        val g = Grounding.check("豆瓣 Top250 前五的电影名和评分", a, listOf(doubanRows), today)
         assertEquals(g.unmatched.toString(), true, g.found)
-        assertFalse(g.claims.toString(), g.claims.any { "thousands" in it.text && it.kind == Grounding.Kind.Number })
-        // The quotes in the base are all confirmed.:Number of people compiled、I'm gonna stop by the wrong title.
-        assertEquals(false, Grounding.check("Top five bean petals.", a.replace("2577773People ' s evaluation", "2577999People ' s evaluation"), listOf(doubanRows), today).found)
-        assertEquals(false, Grounding.check("Top five bean petals.", a.replace("「5 Chi-Thou and Chi-Thou.", "「5 Sky City."), listOf(doubanRows), today).found)
+        assertFalse(g.claims.toString(), g.claims.any { "千" in it.text && it.kind == Grounding.Kind.Number })
+        // 依据里的引文照样核:编出来的人数、引错的片名拦下
+        assertEquals(false, Grounding.check("豆瓣前五", a.replace("2577773人评价", "2577999人评价"), listOf(doubanRows), today).found)
+        assertEquals(false, Grounding.check("豆瓣前五", a.replace("「5 千与千寻", "「5 天空之城"), listOf(doubanRows), today).found)
     }
 
-    // Actual web-rivers-length-compare:「Yellow River:The whole thing. 5464 Kilometres(Word Body「…」)」Consider it「Tab:Value」,The whole paragraph is on the screen.
+    // 实测 web-rivers-length-compare:「黄河:全长约 5464 千米(词条正文「…」)」被当成「标签:值」,整段要求在屏上
     @Test fun unquotedLabelValuesAreNotLiteralClaims() {
-        val a = "- Yellow River:The whole thing. 5464 Kilometres(Word Body「The whole thing.5464Kilometres [51],Area of watersheds approximately79.47Quarters.」)\nBasis:Yellow River Phrase「The whole thing.5464Kilometres [51],Area of watersheds approximately79.47Quarters.」"
+        val a = "- 黄河:全长约 5464 千米(词条正文「全长约5464千米 [51],流域面积约79.47万平方千米」)\n依据:黄河词条「全长约5464千米 [51],流域面积约79.47万平方千米」"
         assertEquals(true, Grounding.check(riverGoal, a, riverPages).found)
-        assertEquals(listOf("5465"), Grounding.check(riverGoal, a.replaceFirst("5464 Kilometres", "5465 Kilometres"), riverPages).unmatched.map { it.text })
+        assertEquals(listOf("5465"), Grounding.check(riverGoal, a.replaceFirst("5464 千米", "5465 千米"), riverPages).unmatched.map { it.text })
     }
 
-    // Actual web-github-trending-top:「Today +N」Use N Instead of answering the number you wrote.,It's not the words on the screen.
+    // 实测 web-github-trending-top:「今日 +N」用 N 代替回答自己写过的数,不是屏上的字
     @Test fun quoteThatNamesTheAnswersOwnWordingIsNotAScreenClaim() {
         val page = listOf("## cloudflare / security-audit-skill", "JavaScript 43,250 2,699 Built by", "2,271 stars today")
-        val a = "1. cloudflare / security-audit-skill — 43,250 A star.(Today +2,271)\nAnnotations:「Today +N」is the new star count for the day。\nBasis:「2,271 stars today」"
-        assertEquals(true, Grounding.check("GitHub Trending First three", a, page).found)
-        // There's no corresponding number in the answer.:The quotes are on the screen.;And the quotes that were made up are blocked.
-        assertEquals(false, Grounding.check("GitHub Trending First three", a.replace("(Today +2,271)", ""), page).found)
-        assertEquals(false, Grounding.check("GitHub Trending First three", a.replace("「Today +N」", "「Top N」"), page).found)
+        val a = "1. cloudflare / security-audit-skill — 43,250 颗星(今日 +2,271)\n说明:「今日 +N」是当天新增星标数。\n依据:「2,271 stars today」"
+        assertEquals(true, Grounding.check("GitHub Trending 前三", a, page).found)
+        // 回答里没有对应的数:引文照样要在屏上;编出来的引文也拦
+        assertEquals(false, Grounding.check("GitHub Trending 前三", a.replace("(今日 +2,271)", ""), page).found)
+        assertEquals(false, Grounding.check("GitHub Trending 前三", a.replace("「今日 +N」", "「Top N」"), page).found)
     }
 
-    // Actual settings-android-version:Split two lines on screen、Numbers in letters in quotations(AQ3A)It's not a separate number.
+    // 实测 settings-android-version:屏上分两行、引文里夹在字母里的数字(AQ3A)不当成单独的数
     @Test fun basisQuoteAcrossTwoLinesOfOneEntryLocates() {
-        val about = listOf("Current App:com.android.settings\nAndroid Version\n15 AQ3A.240829.003")
-        val a = "Andre's version is... Android 15(System version number AQ3A.240829.003)。\nBasis:About the Mobile Page Display「Android Version：15 AQ3A.240829.003」"
-        assertEquals(true, Grounding.check("Andreau", a, about).found)
-        // The quotes are to be found in the same paragraph.:I don't know if I'm in two readings.
-        val split = listOf("Current App:com.android.settings\nAndroid Version\n16", "15 AQ3A.240829.003")
-        assertEquals(false, Grounding.check("Andreau", a, split).found)
+        val about = listOf("当前 App:com.android.settings\nAndroid 版本\n15 AQ3A.240829.003")
+        val a = "安卓版本是 Android 15(系统版本号 AQ3A.240829.003)。\n依据:关于手机页显示「Android 版本：15 AQ3A.240829.003」"
+        assertEquals(true, Grounding.check("安卓版本", a, about).found)
+        // 引文的几段要在同一处:分在两次读里的不算定位到
+        val split = listOf("当前 App:com.android.settings\nAndroid 版本\n16", "15 AQ3A.240829.003")
+        assertEquals(false, Grounding.check("安卓版本", a, split).found)
     }
 }

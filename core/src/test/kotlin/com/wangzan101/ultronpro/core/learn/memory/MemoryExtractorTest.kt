@@ -21,89 +21,89 @@ class MemoryExtractorTest {
     }
 
     private fun storeWith(vararg contents: Pair<MemoryKind, String>) = memStore().apply {
-        contents.forEach { (k, c) -> add(k, c, listOf("Out of the way"), MemorySource("manual", atMs = 0)).getOrThrow() }
+        contents.forEach { (k, c) -> add(k, c, listOf("外卖"), MemorySource("manual", atMs = 0)).getOrThrow() }
     }
 
     @Test fun addsFactFromUserWords() {
-        val (changes, store) = run("""{ops:["op": "add" }kind: "preference" }content: "User point no cilantro", "keywords": ["Examend" ], "quote": "No cilantro" later"}""",
-            listOf("I'll order some food for you. No cigarettes for you"))
+        val (changes, store) = run("""{"ops":[{"op":"add","kind":"preference","content":"用户点外卖不要香菜","keywords":["外卖"],"quote":"以后点外卖都不要香菜"}]}""",
+            listOf("帮我点外卖,以后点外卖都不要香菜"))
         val added = changes.single() as Change.Added
-        assertEquals("The user order no cilantro", added.item.content)
+        assertEquals("用户点外卖不要香菜", added.item.content)
         assertEquals("conv", added.item.source.conversationId)
         val note = MemoryExtractor.notes(changes).single()
         assertEquals(MemoryNote(NoteKind.added, added.item.id, added.undoToken, null), note)
-        assertEquals("Remember: the user order no cilantro", note.text(store.items.value.single()))
-        assertEquals("Remember: a memory that has been deleted", note.text(null))
+        assertEquals("记住了:用户点外卖不要香菜", note.text(store.items.value.single()))
+        assertEquals("记住了:一条已删除的记忆", note.text(null))
         assertEquals(1, store.items.value.size)
     }
 
     @Test fun quoteNotInUtterancesDropped() {
-        val (changes, store) = run(""""ops": ["op": "add", "kind": "fact", "content": "The user's address is 100 Zhang Jiang Road" and "quote": "Tang 100 Zhang Jiang Road"]""", listOf("Check the delivery for me"))
+        val (changes, store) = run("""{"ops":[{"op":"add","kind":"fact","content":"用户的地址是张江路100号","quote":"张江路100号"}]}""", listOf("帮我查下快递"))
         assertTrue(changes.isEmpty()); assertTrue(store.items.value.isEmpty())
     }
 
     @Test fun updateTargetsExistingAndKeepsBefore() {
-        val store = storeWith(MemoryKind.preference to "The user order no cilantro")
-        val (changes, _) = run("""{ops:["op": "update" , "target" }1: "preference", "content" : "content" : "Use point no cuisine and onions" }""",
-            listOf("I'll order some food. Don't put it on the onions"), store)
+        val store = storeWith(MemoryKind.preference to "用户点外卖不要香菜")
+        val (changes, _) = run("""{"ops":[{"op":"update","target":"#1","kind":"preference","content":"用户点外卖不要香菜和葱","quote":"以后外卖也别放葱"}]}""",
+            listOf("点外卖,以后外卖也别放葱"), store)
         val u = changes.single() as Change.Updated
-        assertEquals("The user order no cilantro", u.before.content)
-        assertEquals("The user order no cilantro and no onions", store.items.value.single().content)
-        assertEquals("Update: User order no cuisine and onions (formerly: user order no cuisine)", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
+        assertEquals("用户点外卖不要香菜", u.before.content)
+        assertEquals("用户点外卖不要香菜和葱", store.items.value.single().content)
+        assertEquals("更新了:用户点外卖不要香菜和葱(原来:用户点外卖不要香菜)", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
     }
 
     @Test fun unknownTargetDropped() {
-        val store = storeWith(MemoryKind.preference to "The user order no cilantro")
-        val (changes, _) = run("""{"ops":[{"op":"update","target":"#7","content":"It's hot for the user.","quote":"It's hot for the future."},{"op":"forget","target":"m1","quote":"Forget about the takeout."}]}""",
-            listOf("Take it out. It's hot. Forget about the takeout"), store)
+        val store = storeWith(MemoryKind.preference to "用户点外卖不要香菜")
+        val (changes, _) = run("""{"ops":[{"op":"update","target":"#7","content":"用户点外卖要辣","quote":"以后外卖要辣"},{"op":"forget","target":"m1","quote":"忘掉外卖的事"}]}""",
+            listOf("点外卖,以后外卖要辣,忘掉外卖的事"), store)
         assertTrue(changes.isEmpty())
-        assertEquals("The user order no cilantro", store.items.value.single().content)
+        assertEquals("用户点外卖不要香菜", store.items.value.single().content)
     }
 
     @Test fun forgetRemovesTargetAndIsUndoable() {
-        val store = storeWith(MemoryKind.fact to "- We'll take the delivery to the company")
-        val (changes, _) = run("""♪ "ops": ["op": "forget", "target": "#1", "quote": "Forget about my delivery company"]""", listOf("I'll take the delivery home. Forget about my delivery company"), store)
+        val store = storeWith(MemoryKind.fact to "用户点外卖送到公司")
+        val (changes, _) = run("""{"ops":[{"op":"forget","target":"#1","quote":"忘掉我外卖送公司的事"}]}""", listOf("点外卖送家里,忘掉我外卖送公司的事"), store)
         val f = changes.single() as Change.Forgot
         assertTrue(store.items.value.isEmpty())
-        assertEquals("I forgot a memory", MemoryExtractor.notes(changes).single().text(null))
+        assertEquals("忘掉了一条记忆", MemoryExtractor.notes(changes).single().text(null))
         assertTrue(store.undo(f.undoToken))
         assertEquals(1, store.items.value.size)
     }
 
     @Test fun forgetWithoutForgetWordsIgnored() {
-        val store = storeWith(MemoryKind.fact to "- We'll take the delivery to the company")
-        val (changes, _) = run("""♪ "ops": ["op": "forget", "target": "#1", "quote": "Send home"]""", listOf("I'll order a delivery"), store)
+        val store = storeWith(MemoryKind.fact to "用户点外卖送到公司")
+        val (changes, _) = run("""{"ops":[{"op":"forget","target":"#1","quote":"外卖送家里"}]}""", listOf("点外卖送家里"), store)
         assertTrue(changes.isEmpty()); assertEquals(1, store.items.value.size)
     }
 
     @Test fun oneOffParameterNotSaved() {
-        val store = storeWith(MemoryKind.preference to "The user order no cilantro")
-        val (changes, _) = run("""{ops:["op" :"update" , "target" } {1" }content: "Put extra cuisine" }""", listOf("I'll order some food. I'll put more cuisine on this one"), store)
+        val store = storeWith(MemoryKind.preference to "用户点外卖不要香菜")
+        val (changes, _) = run("""{"ops":[{"op":"update","target":"#1","content":"用户点外卖多放香菜","quote":"这次多放香菜"}]}""", listOf("点外卖,这次多放香菜"), store)
         assertTrue(changes.isEmpty())
-        assertEquals("The user order no cilantro", store.items.value.single().content)
+        assertEquals("用户点外卖不要香菜", store.items.value.single().content)
     }
 
     @Test fun procedureIsRememberedRightAway() {
-        val (changes, store) = run(""""ops": ["op": "add", "kind": "procedure", "content": "content": "Preceive two prices before taking out," "quote": "Preceived after taking out"]""", listOf("We'll have to sell them for the next few days"))
+        val (changes, store) = run("""{"ops":[{"op":"add","kind":"procedure","content":"点外卖前先比较两家价格","quote":"以后点外卖都先比价"}]}""", listOf("以后点外卖都先比价"))
         val a = changes.single() as Change.Added
         assertEquals(MemoryStatus.active, store.items.value.single().status)
         assertEquals(MemoryNote(NoteKind.added, a.item.id, a.undoToken, null), MemoryExtractor.notes(changes).single())
-        assertEquals("Remember: two prices before takeout", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
+        assertEquals("记住了:点外卖前先比较两家价格", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
     }
 
     @Test fun atMostFiveOps() {
-        val ops = listOf("Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple").joinToString(",") { """"op": "add", "kind": "preference", "content": "User likes ${it}", "quote": "I like these"""" }
-        val (changes, _) = run("""{"ops":[$ops]}""", listOf("I like these"))
+        val ops = listOf("红", "橙", "黄", "绿", "青", "蓝", "紫").joinToString(",") { """{"op":"add","kind":"preference","content":"用户喜欢${it}色","quote":"我喜欢这些"}""" }
+        val (changes, _) = run("""{"ops":[$ops]}""", listOf("我喜欢这些"))
         assertEquals(5, changes.size)
     }
 
     @Test fun garbageJsonGivesNoChanges() {
-        assertTrue(run("I don't think there's anything to remember", listOf("No more cilantro for the future")).first.isEmpty())
-        assertTrue(run("""{"ops":"nope"}""", listOf("No more cilantro for the future")).first.isEmpty())
+        assertTrue(run("我觉得没什么要记的", listOf("以后外卖不要香菜")).first.isEmpty())
+        assertTrue(run("""{"ops":"nope"}""", listOf("以后外卖不要香菜")).first.isEmpty())
     }
 
     @Test fun modelErrorGivesNoChanges() {
-        assertTrue(run(ModelError.Auth(), listOf("No more cilantro for the future")).first.isEmpty())
+        assertTrue(run(ModelError.Auth(), listOf("以后外卖不要香菜")).first.isEmpty())
     }
 
     @Test fun noUtterancesNoCall() {
@@ -113,11 +113,11 @@ class MemoryExtractorTest {
     }
 
     @Test fun promptContainsOnlyUserWords() {
-        val store = storeWith(MemoryKind.preference to "The user order no cilantro")
+        val store = storeWith(MemoryKind.preference to "用户点外卖不要香菜")
         val model = FakeModel(reply("""{"ops":[]}"""))
-        run("", listOf("Help me order some takeout", "It's hot"), store, model)
+        run("", listOf("帮我点外卖", "要辣的"), store, model)
         val texts = model.requests.single().flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
-        assertEquals("User: \n1. Give me some of the memories of the hot \n\n: \n#1[preference] user order no cuisine", texts)
+        assertEquals("用户本次说的话:\n1. 帮我点外卖\n2. 要辣的\n\n已有的相关记忆:\n#1 [preference] 用户点外卖不要香菜", texts)
         assertTrue(model.offeredTools.single().isEmpty())
         assertFalse(texts.contains("phone_observe"))
     }

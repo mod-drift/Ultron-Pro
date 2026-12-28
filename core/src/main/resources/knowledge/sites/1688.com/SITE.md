@@ -1,28 +1,28 @@
 ---
 name: 1688.com
 display: 1688
-description: A procurement and wholesale platform offering sourcing, factory sourcing, product search, and supplier information
+description: 采购批发平台,提供找货源、找工厂、商品搜索与供应商信息
 domains: ["1688.com", "detail.1688.com", "m.1688.com"]
-aliases: ["1688", "Alibaba", "Alibaba 1688", "Ali 1688"]
+aliases: ["1688", "阿里巴巴", "阿里巴巴1688", "阿里1688"]
 apps: ["alibaba-1688"]
 open: 1688.com
 mode: desktop
 ---
-## What is it?
-1688 is an e-commerce platform focused on procurement and wholesale, covering consumer goods, industrial goods, and other sources. The page displays product prices and sales volume, as well as procurement information such as minimum order quantity, suppliers, dropshipping, and customization.
+## 是什么
+1688 是面向采购和批发的电商平台,覆盖消费品、工业品等货源。页面既展示商品价格与销量,也展示起订量、供应商、代发和定制等采购信息。
 
-## Pages and URLs
-- Homepage: `https://www.1688.com/`, featuring search, image search for payments, curated product sources, and product recommendations.
-- Product details: `https://detail.1688.com/offer/<Product ID>.html`.
-- Mobile stations: `https://m.1688.com/`.
-- Store: You can use the merchant's `<Store subdomain>.1688.com` address, which is a different page from the product detail page.
+## 页面与网址
+- 首页:`https://www.1688.com/`,有搜索、以图搜款、精选货源及商品推荐。
+- 商品详情:`https://detail.1688.com/offer/<商品id>.html`。
+- 移动站:`https://m.1688.com/`。
+- 店铺:可使用商家的 `<店铺子域>.1688.com` 地址,与商品详情页是不同页面。
 
-## Features
-- **Search**: The search page can switch between types such as finding suppliers, factories, suppliers, industrial products, services, and dropshipping.
-- **Filtering**: Filter criteria such as overall viewing, sales volume, price sorting and minimum order quantity, region, business model, and merchant features; Some searches support dropshipping, free shipping, and customization conditions.
-- **Search for Payment by Image**: Supports uploading images, pasting images, or image links to find similar products.
-- **Product Card**: Displays title, price, sales or transaction amount, minimum order quantity, favorites, supplier name, and a look-alike entry point.
-- **Procurement Services**: Some products are marked with information such as first order discounts, buy now, pay later, return guarantees, or response times.
+## 功能
+- **搜索**:搜索页可在找货源、找工厂、找供应商、工业品、找服务、找代发等类型间切换。
+- **筛选**:可见综合、销量、价格排序及起订量、地区、经营模式、商家特色等筛选条件;部分搜索支持一件代发、包邮和定制等条件。
+- **以图搜款**:支持上传图片、粘贴图片或图片链接查找相似商品。
+- **商品卡片**:可见标题、价格、销量或成交额、起订量、收藏、供应商名称及找相似入口。
+- **采购服务**:部分商品标有首单优惠、先采后付、退货保障或响应时间等信息。
 
-## Known Phenomena
-The same keyword can be used to search for products, factories, or suppliers, with different types of results. Product prices are often related to specifications and procurement quantities; Homepage recommendations and promotional information will change.
+## 已知现象
+同一关键词可以查商品,也可以查工厂或供应商,结果类型不同。商品价格常与规格和采购数量相关;首页推荐及促销信息会变化。

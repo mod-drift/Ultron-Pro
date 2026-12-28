@@ -38,7 +38,7 @@ class AgentLoopActionTargetTest {
     @Test fun emitsActionTargetAfterWriteWhenReplayOn() {
         val t = events(SpeedFlags(replay = true), ActionResult.Ok(changed = true)).filterIsInstance<RunEvent.ActionTarget>().single()
         assertEquals("phone_tap", t.tool); assertEquals(2, t.step); assertTrue(t.effective)
-        assertEquals(Selector("button", "Search", "a:id/s", listOf(0, 0, 999, 100), 0, uniqueAtRecord = true), t.target)
+        assertEquals(Selector("button", "搜索", "a:id/s", listOf(0, 0, 999, 100), 0, uniqueAtRecord = true), t.target)
         assertEquals("com.x", t.before.packageName)
         // Match with the same caller to id
         val all = events(SpeedFlags(replay = true), ActionResult.Ok(changed = true))
@@ -72,7 +72,7 @@ class AgentLoopActionTargetTest {
         val targets = got.filterIsInstance<RunEvent.ActionTarget>().filter { it.source == "batch" }
         assertEquals(listOf("phone_tap", "phone_back"), targets.map { it.tool })
         assertEquals(listOf("b.1", "b.2"), targets.map { it.callId })
-        assertEquals("Search", targets[0].target!!.name)
+        assertEquals("搜索", targets[0].target!!.name)
         assertFalse(targets.any { it.incomplete })
         // The interface has changed the substeps to a single image (wait without screen), and the result is numbered
         val subResults = got.filterIsInstance<RunEvent.ToolResult>().filter { it.source == "batch" }

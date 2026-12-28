@@ -16,114 +16,114 @@ class DeskEventTest {
 
     @Test
     fun idleToRunningIsStarted() {
-        assertEquals(DeskEvent.Started("t1"), classify(TaskState.Idle, running("Open Settings")))
+        assertEquals(DeskEvent.Started("t1"), classify(TaskState.Idle, running("打开设置")))
     }
 
     @Test
     fun firstSeenRunningIsStarted() {
-        assertEquals(DeskEvent.Started("t1"), classify(null, running("Open Settings")))
+        assertEquals(DeskEvent.Started("t1"), classify(null, running("打开设置")))
     }
 
     @Test
     fun queuedToRunningIsStarted() {
-        assertEquals(DeskEvent.Started("t1"), classify(TaskState.Held(GateReason.queued("There's a 1 in front of you")), running(null)))
+        assertEquals(DeskEvent.Started("t1"), classify(TaskState.Held(GateReason.queued("前面还有 1 件")), running(null)))
     }
 
     @Test
     fun seatWaitThenRunningIsNotStartedAgain() {
-        val seat = TaskState.Held(GateReason.waitingSeat("When the \"Buy the food\" is over,", "c2"))
-        assertNull(classify(running("Open Settings"), seat))
-        assertNull(classify(seat, running("Open Settings")))
+        val seat = TaskState.Held(GateReason.waitingSeat("等「买菜」用完手机", "c2"))
+        assertNull(classify(running("打开设置"), seat))
+        assertNull(classify(seat, running("打开设置")))
     }
 
     @Test
     fun seatWaitIsStillRunningPhase() {
-        assertEquals(DeskTaskPhase.Running, deskPhaseOf(TaskState.Held(GateReason.waitingSeat("Wait till another mission runs out of cell phones", null))))
+        assertEquals(DeskTaskPhase.Running, deskPhaseOf(TaskState.Held(GateReason.waitingSeat("等另一个任务用完手机", null))))
     }
 
     @Test
     fun narrationChangeIsCleanedProgress() {
-        val event = classify(running("Open Settings"), running("The line of \"Jan San's birthday party\""))
-        assertEquals(DeskEvent.Progress("t1", "I ordered the \"Birth Party\" line"), event)
+        val event = classify(running("打开设置"), running("点了「张三的生日会」 [120,340] 那一行"))
+        assertEquals(DeskEvent.Progress("t1", "点了「张三的生日会」 那一行"), event)
     }
 
     @Test
     fun progressLineIsNotCut() {
-        val event = classify(running("a"), running("Word".repeat(500))) as DeskEvent.Progress
+        val event = classify(running("a"), running("字".repeat(500))) as DeskEvent.Progress
         assertEquals(500, event.line.length)
     }
 
     @Test
     fun narrationUnchangedAfterCleaningIsNull() {
-        assertNull(classify(running("Click [1,2]"), running("Click [3,4]")))
+        assertNull(classify(running("点击 [1,2]"), running("点击 [3,4]")))
     }
 
     @Test
     fun narrationBlankAfterCleaningIsNull() {
-        assertNull(classify(running("Open Settings"), running("[120, 340]")))
-        assertNull(classify(running("Open Settings"), running(null)))
+        assertNull(classify(running("打开设置"), running("[120, 340]")))
+        assertNull(classify(running("打开设置"), running(null)))
     }
 
     @Test
     fun otherRunningFieldsChangingIsNull() {
-        assertNull(classify(running("Open Settings"), TaskState.Running(step = 2, note = "swipe", narration = "Open Settings")))
+        assertNull(classify(running("打开设置"), TaskState.Running(step = 2, note = "swipe", narration = "打开设置")))
     }
 
     @Test
     fun waitingInputIsNeedsAnswer() {
         assertEquals(
-            DeskEvent.NeedsAnswer("t1", "Which one?", listOf("A", "B")),
-            classify(running("Find a store"), TaskState.WaitingInput("Which one?", listOf("A", "B"))),
+            DeskEvent.NeedsAnswer("t1", "选哪家?", listOf("A", "B")),
+            classify(running("找店"), TaskState.WaitingInput("选哪家?", listOf("A", "B"))),
         )
     }
 
     @Test
     fun waitingConfirmationIsConfirmAction() {
-        val next = TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.send, target = "Zhang San", content = "Here we are", amount = null, app = "chat"))
-        assertEquals(DeskEvent.NeedsAction("t1", ActionKind.Confirm), classify(running("Send Message"), next))
+        val next = TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.send, target = "张三", content = "到了", amount = null, app = "chat"))
+        assertEquals(DeskEvent.NeedsAction("t1", ActionKind.Confirm), classify(running("发消息"), next))
     }
 
     @Test
     fun waitingTakeoverIsTakeoverAction() {
         assertEquals(
             DeskEvent.NeedsAction("t1", ActionKind.Takeover),
-            classify(running("Login"), TaskState.WaitingTakeover("login", "Please log in")),
+            classify(running("登录"), TaskState.WaitingTakeover("login", "请登录")),
         )
     }
 
     @Test
     fun heldNeedingYouIsPrerequisiteAction() {
         val held = TaskState.Held(GateReason("unlock", needsYou = true))
-        assertEquals(DeskEvent.NeedsAction("t1", ActionKind.Prerequisite), classify(running("Open"), held))
+        assertEquals(DeskEvent.NeedsAction("t1", ActionKind.Prerequisite), classify(running("打开"), held))
     }
 
     @Test
     fun heldNotNeedingYouIsNull() {
-        assertNull(classify(running("Open"), TaskState.Held(GateReason("network"))))
+        assertNull(classify(running("打开"), TaskState.Held(GateReason("network"))))
     }
 
     @Test
     fun terminalStatesMapToTerminalEvents() {
-        assertEquals(DeskEvent.Succeeded("t1", "It's set"), classify(running("Order"), TaskState.Succeeded("It's set")))
+        assertEquals(DeskEvent.Succeeded("t1", "订好了"), classify(running("下单"), TaskState.Succeeded("订好了")))
         assertEquals(
-            DeskEvent.Failed("t1", "I didn't find it"),
-            classify(running("Find"), TaskState.Failed("I didn't find it", FailKind.GaveUp)),
+            DeskEvent.Failed("t1", "没找到"),
+            classify(running("找"), TaskState.Failed("没找到", FailKind.GaveUp)),
         )
-        assertEquals(DeskEvent.Cancelled("t1"), classify(running("Find"), TaskState.Cancelled))
+        assertEquals(DeskEvent.Cancelled("t1"), classify(running("找"), TaskState.Cancelled))
     }
 
     @Test
     fun succeededAnswerKeepsTheWholeResult() {
-        val event = classify(running("Read it"), TaskState.Succeeded("x".repeat(20_000))) as DeskEvent.Succeeded
+        val event = classify(running("读"), TaskState.Succeeded("x".repeat(20_000))) as DeskEvent.Succeeded
         assertEquals(20_000, event.answer.length)
     }
 
     @Test
     fun unchangedStateIsNull() {
-        val waiting = TaskState.WaitingInput("Which one?", listOf("A", "B"))
+        val waiting = TaskState.WaitingInput("选哪家?", listOf("A", "B"))
         assertNull(classify(waiting, waiting))
         assertNull(classify(TaskState.Cancelled, TaskState.Cancelled))
-        assertNull(classify(running("Open Settings"), running("Open Settings")))
+        assertNull(classify(running("打开设置"), running("打开设置")))
     }
 
     @Test
@@ -133,6 +133,6 @@ class DeskEventTest {
 
     @Test
     fun stripDetailsRemovesCoordinatesOnly() {
-        assertEquals("Point, Title \"x\"", stripDetails("Point [1, 2]"))
+        assertEquals("点 『标题』 \"x\" 再点", stripDetails("点 [1, 2]（3，4） 『标题』 \"x\" 再点"))
     }
 }

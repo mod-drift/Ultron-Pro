@@ -10,33 +10,33 @@ import org.junit.Test
 
 class DeskBackgroundTest {
     private val asked = mutableListOf<String>()
-    private val background = deskBackground({ emptyList() }) { q -> asked += q; "- Users don't eat spicy" }
+    private val background = deskBackground({ emptyList() }) { q -> asked += q; "- 用户不吃辣" }
 
-    // No background notes for each round of live calls: one opening draw, and the memory of the latest user-retribution of this conversation outside the taskboard
+    // 实时通话没有每轮的背景附注:开场画一次,任务板之外带上按这条会话最近一句用户原话检索的记忆
     @Test fun theOpeningCarriesMemoryForTheLatestUserWords() = runBlocking {
         val prior = listOf(
-            Turn("Get me a dailies", "Okay", DeskTurn.STATUS),
-            Turn("I'll book a restaurant tomorrow", "Okay", DeskTurn.STATUS),
-            Turn("", "It's set", DeskTurn.REPORT_STATUS),
+            Turn("帮我订日料", "好", DeskTurn.STATUS),
+            Turn("明天订个川菜馆", "好", DeskTurn.STATUS),
+            Turn("", "订好了", DeskTurn.REPORT_STATUS),
         )
         val opening = background.opening(prior)!!
-        assertEquals(listOf("I'll book a restaurant tomorrow"), asked)
+        assertEquals(listOf("明天订个川菜馆"), asked)
         assertTrue(opening, opening.contains(DeskBackground.MEMORY_HEADING))
-        assertTrue(opening.contains("- Users don't eat spicy"))
+        assertTrue(opening.contains("- 用户不吃辣"))
     }
 
-    // The front desk needs to know what little applications the user has (E3): otherwise, "Chuck1KT block spent lunch" will only be remembered in the back, "about the account book:..."
+    // 前台得知道用户有哪些小应用(E3):不然「午饭花了 32 块」只会反问记到哪,「关于账本：…」也认不出来
     @Test fun miniAppsComeAfterMemoryUnderTheirOwnHeading() = runBlocking {
         val said = mutableListOf<String>()
-        val withApps = deskBackground({ emptyList() }, { "- Users don't eat spicy" }) { q -> said += q; "• To be used in the collection of expenses" }
-        val text = withApps.render("Lunch spent 32")!!
-        assertEquals(listOf("Lunch spent 32"), said)
+        val withApps = deskBackground({ emptyList() }, { "- 用户不吃辣" }) { q -> said += q; "账本 · 记花销时用" }
+        val text = withApps.render("午饭花了 32 块")!!
+        assertEquals(listOf("午饭花了 32 块"), said)
         val heading = text.indexOf(DeskBackground.miniAppsHeading())
         assertTrue(text, heading > text.indexOf(DeskBackground.MEMORY_HEADING))
-        assertTrue(text, text.endsWith("${DeskBackground.miniAppsHeading()}\nAccount books · For spending"))
+        assertTrue(text, text.endsWith("${DeskBackground.miniAppsHeading()}\n账本 · 记花销时用"))
     }
 
-    // Data sources are only available to users in small application pages (real 27e: front desk assignments are on, and 10 steps after subtasking to system settings): the paragraph on small applications is to be specified and where to go
+    // 数据来源只有用户能在小应用页里打开(真机 27e:前台派子任务去开,子任务折腾十步后叫用户去系统设置):小应用那一段要写明、并说去哪点
     @Test fun miniAppsSectionSaysOnlyTheUserSwitchesDataSourcesOnAndWhere() {
         val heading = DeskBackground.miniAppsHeading()
         assertTrue(heading, "only be switched on by the user" in heading && "menu → Data sources" in heading && "notification access" in heading)
@@ -44,9 +44,9 @@ class DeskBackgroundTest {
 
     @Test fun noMiniAppsNoSection() = runBlocking {
         val none = deskBackground({ emptyList() }, { null }) { null }
-        assertNull(none.render("Hello"))
-        // The original two-parameters are the same: there is no small application in this section
-        assertNull(deskBackground({ emptyList() }) { null }.render("Hello"))
+        assertNull(none.render("你好"))
+        // 原来的两参数写法照旧:没有小应用这一段
+        assertNull(deskBackground({ emptyList() }) { null }.render("你好"))
     }
 
     @Test fun aNewConversationOpensWithoutMemory() = runBlocking {

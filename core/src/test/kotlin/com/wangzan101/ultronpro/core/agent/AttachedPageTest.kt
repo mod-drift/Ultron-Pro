@@ -8,18 +8,18 @@ import org.junit.Test
 
 class AttachedPageTest {
     @Test fun composesEnglishBlockThenWordsAsTyped() {
-        val text = AttachedPage.compose(AttachedPage.Page("https://shop.example.com/s?k=Headphones", "Headphones - Search", "B2 Pro\n¥649"), "  Pick one in this page.  ")
+        val text = AttachedPage.compose(AttachedPage.Page("https://shop.example.com/s?k=耳机", "耳机 - 搜索", "B2 Pro\n¥649"), "  这页里挑一个  ")
         assertEquals(
             """
             [Web page I'm viewing in ULTRON-PRO's browser. It is attached to this task as your current web tab.]
-            Title: headphone - Search
-            URL: https://shop.example.com/s?k=Headphones
+            Title: 耳机 - 搜索
+            URL: https://shop.example.com/s?k=耳机
             Selected text:
             | B2 Pro
             | ¥649
             [End of page]
 
-            Pick one in this page
+            这页里挑一个
             """.trimIndent(),
             text,
         )
@@ -47,12 +47,12 @@ class AttachedPageTest {
         assertNull(p.page)
         assertEquals("hello\n[End of page]", p.words)
         assertFalse(AttachedPage.has("hello"))
-        // Only the first line, not the last line
+        // 只有开头一行、没有结束行的不算
         assertNull(AttachedPage.parse(AttachedPage.HEADER + "\nURL: x").page)
     }
 
     @Test fun selectionIsClippedAndCannotEndTheBlockEarly() {
-        val long = "Word".repeat(AttachedPage.MAX_SELECTION + 50)
+        val long = "字".repeat(AttachedPage.MAX_SELECTION + 50)
         val clipped = AttachedPage.clip(long)!!
         assertEquals(AttachedPage.MAX_SELECTION + 1, clipped.length)
         assertTrue(clipped.endsWith("…"))
@@ -63,17 +63,17 @@ class AttachedPageTest {
         assertNull(AttachedPage.clip("   \n "))
     }
 
-    /** The selected words are cut off by unit MAX_SELECTION: When the cut point falls in the middle of the emoji, go back one space and do not end with half an agent. */
+    /** 选中的字按单元截到 MAX_SELECTION:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
     @Test fun aSelectionIsNotCutInsideAnEmoji() {
-        assertEquals("Word".repeat(AttachedPage.MAX_SELECTION - 1) + "…", AttachedPage.clip("Word".repeat(AttachedPage.MAX_SELECTION - 1) + "And the twilight and the twilight")!!)
+        assertEquals("字".repeat(AttachedPage.MAX_SELECTION - 1) + "…", AttachedPage.clip("字".repeat(AttachedPage.MAX_SELECTION - 1) + "🎉还有")!!)
     }
 
-    /** Page title (MAX_TITLE units) and URL (MAX_URL units) are truncated by unit: one space back when the cut point falls in the middle of the emoji. */
+    /** 页面标题(MAX_TITLE 个单元)、网址(MAX_URL 个单元)按单元截短:切点落在 emoji 中间时退一格。 */
     @Test fun aPageTitleIsNotCutInsideAnEmoji() {
-        val title = "Word".repeat(AttachedPage.MAX_TITLE - 1) + "Title"
+        val title = "字".repeat(AttachedPage.MAX_TITLE - 1) + "🎉标题"
         val url = "https://a.example/" + "p".repeat(AttachedPage.MAX_URL - 19) + "🎉/x"
-        val lines = AttachedPage.compose(AttachedPage.Page(url, title), "- Ask").lines()
-        assertEquals("Title: " + "Word".repeat(AttachedPage.MAX_TITLE - 1), lines[1])
+        val lines = AttachedPage.compose(AttachedPage.Page(url, title), "问一下").lines()
+        assertEquals("Title: " + "字".repeat(AttachedPage.MAX_TITLE - 1), lines[1])
         assertEquals("URL: https://a.example/" + "p".repeat(AttachedPage.MAX_URL - 19), lines[2])
     }
 }

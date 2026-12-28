@@ -1,26 +1,26 @@
 ---
 name: zhihu.com
-display: Zhihu
+display: 知乎
 domains: ["zhihu.com"]
-aliases: ["Zhihu", "Zhihu", "zhihu"]
+aliases: ["知乎", "Zhihu", "zhihu"]
 apps: ["zhihu"]
 open: zhihu.com
 mode: desktop
-description: Chinese Q&A community, providing answers to questions and column articles, including professional explanations and experience debates
+description: 中文问答社区,看问题的回答、专栏文章,含专业解释和经验争论
 ---
-## What is it?
-Chinese Q&A and column community, with multiple answers under one question, each accompanied by the author and the number of likes. The content involves explanations of principles and usage experiences, with some opposing views.
+## 是什么
+中文问答与专栏社区,一个问题下有多个回答,回答附作者和赞同数。内容涉及原理解释、使用经历,也有反对意见。
 
-## Pages and URLs
-- Search: `https://www.zhihu.com/search?type=content&q=<Encode keywords>`.
+## 页面与网址
+- 搜索:`https://www.zhihu.com/search?type=content&q=<编码关键词>`。
 
-## Features
-- **Search**: Results include questions, answers, column titles, real links, and publication dates. For search terms, just write the target and key points; no need to add the station name.
-- **Reading Answers**: Main text, author, number of likes. The question page often only loads the top few top-rated answers first; scrolling down will load more, and if no new answers are added after scrolling, it means the answer is bottom.
-- **Company Discussion**: Search using the company's full name or recognizable core words to find questions, answers, and links and fragments of columns.
-- **Mobile App**: Corresponding instructions are `zhihu`.
+## 功能
+- **搜索**:结果含问题、回答、专栏的标题、真实链接和发布日期。搜索词写对象和要点即可,不用加站名。
+- **阅读回答**:正文、作者、赞同数。问题页常先只加载前几个高赞回答,往下滚还会加载,滚动后没有新增就是已到底。
+- **公司讨论**:用公司全称或有辨识度的核心词搜索,取到问题、回答和专栏的链接与片段。
+- **手机 App**:对应说明见 `zhihu`。
 
-## Known Phenomena
-- When not logged in, a login pop-up appears, leaving only navigation and footer on the page, without the main text.
-- AI-generated answers in search results can only be used as clues to the original text.
-- The column address does not reveal the author's true identity.
+## 已知现象
+- 未登录时会出现登录弹层,页面只剩导航和页脚,没有正文。
+- 搜索结果里有 AI 生成的回答,只能当找原文的线索。
+- 专栏地址不能说明作者的真实身份。

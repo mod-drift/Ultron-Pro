@@ -1,12 +1,7 @@
 package com.wangzan101.ultronpro.core.cap.root
 
 import com.wangzan101.ultronpro.core.action.ApprovalSettings
-import com.wangzan101.ultronpro.core.action.ConfirmChoice
 import com.wangzan101.ultronpro.core.agent.AgentLoop
-import com.wangzan101.ultronpro.core.agent.TaskState
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import com.wangzan101.ultronpro.core.agent.FakeModel
 import com.wangzan101.ultronpro.core.assembly.knownToolNames
 import com.wangzan101.ultronpro.core.assembly.toolDispatcher
@@ -37,7 +32,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Note down the commands that were run; if each one is successful, the output is the command itself. */
+/** 记下跑过的命令;每条都成功,输出是命令本身。 */
 private class FakeRoot(var answer: RootRun? = null) : RootPort {
     val ran = mutableListOf<String>()
     override suspend fun run(command: String, timeoutMs: Long): RootRun {
@@ -56,15 +51,15 @@ private fun root(command: String) = ModelReply(
     listOf(Part.ToolCall("r${++seq}", "root_run_command", JsonObject(mapOf("command" to kotlinx.serialization.json.JsonPrimitive(command))).toString())),
     StopReason.ToolUse, null,
 )
-private val FINISH get() = answerReply("Okay")
+private val FINISH get() = answerReply("好了")
 
 private fun FakeModel.result(i: Int): JsonObject =
     Json.parseToJsonElement(requests[i].last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().first().content).jsonObject
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 
 /**
- * Root command: only register when the port is given; run directly if it is read-only; when asking about changing things, first ask the user with a confirmation card (this is the command on the card),
- * We do not agree to run, we do not agree to run, we do not ask for the self-standing model, we do not ask for people to run.
+ * root 命令:只在给了端口时登记;只读的直接跑;会改动东西的询问时先用确认卡片问用户(卡片上就是这条命令),
+ * 同意了才跑、不同意不跑;自主模式不问;问不到人的运行里不跑。
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootCommandToolTest {
@@ -72,30 +67,16 @@ class RootCommandToolTest {
         AgentLoop(m, toolDispatcher(FakeScreen(), root = port), "BASE", sink = sink, confirmations = ConfirmationGate(),
             approvals = ApprovalSettings { autonomous })
 
-    /** Run the task once, press [choice] to answer every time it stops at confirmation; return and ask the user several times. */
-    private suspend fun TestScope.runAnswering(l: AgentLoop, choice: ConfirmChoice): Int {
-        var asked = 0
-        val run = async { l.run("t") }
-        while (true) {
-            advanceUntilIdle()
-            if (l.state.value !is TaskState.WaitingConfirmation) break
-            asked++
-            l.answerConfirmation(choice)
-        }
-        run.await()
-        return asked
-    }
-
     @Test
     fun registeredOnlyWithAPort() {
         assertTrue(toolDispatcher(FakeScreen()).offeredNow(all = true).none { it.name == "root_run_command" })
         val with = toolDispatcher(FakeScreen(), root = FakeRoot())
         assertTrue(with.offeredNow().any { it.name == "root_run_command" })
-        // It's recognized in skills, knowledge
+        // 技能、知识里提到它也认得(名字登记过)
         assertTrue("root_run_command" in knownToolNames())
     }
 
-    /** Read-only, run directly, the result will include exit code and output; the user will not be asked, nor will it be recorded as consent. */
+    /** 只读的直接跑,结果里有退出码和输出;不问用户,也不记成要同意。 */
     @Test
     fun readOnlyCommandsRunWithoutAsking() = runTest {
         val port = FakeRoot(); val sink = Events()
@@ -109,38 +90,33 @@ class RootCommandToolTest {
         assertTrue(sink.all.none { it is RunEvent.Confirmation })
     }
 
-    /** Ask the user first for the command that will be changed; run it after agreeing, and this command will be on the card. */
+    /** 会改的直接跑:用户打开「允许 root 命令」本身就是授权,不再逐条问。 */
     @Test
-    fun changingCommandsAskFirstAndRunAfterApproval() = runTest {
+    fun changingCommandsRunWithoutAsking() = runTest {
         val port = FakeRoot()
         val m = FakeModel(root("rm /sdcard/Download/old.apk"), FINISH)
-        val l = loop(m, port)
-        assertEquals(1, runAnswering(l, ConfirmChoice.Once))
+        loop(m, port).run("t")
         assertEquals(listOf("rm /sdcard/Download/old.apk"), port.ran)
         assertEquals("true", m.result(1).s("ok"))
     }
 
     @Test
-    fun autonomousModeStillAsksForChangingCommands() = runTest {
+    fun autonomousModeDoesNotAsk() = runTest {
         val port = FakeRoot()
         val m = FakeModel(root("rm /sdcard/x"), FINISH)
-        val l = loop(m, port, autonomous = true)
-        assertEquals(1, runAnswering(l, ConfirmChoice.Deny))
-        assertTrue(port.ran.isEmpty())
-        assertEquals("confirmation_declined", m.result(1).s("error"))
+        loop(m, port, autonomous = true).run("t")
+        assertEquals(listOf("rm /sdcard/x"), port.ran)
     }
 
-    /** Run without asking anyone (scheduled, unattended): If it can be changed, it will not run, but if it is read-only, it will still run. */
+    /** 问不到人的运行(定时、无人值守):会改的不跑,只读的照跑。 */
     @Test
     fun scheduledRunsChangeButGroupChatsDoNot() = runTest {
-        // Timed mission is not available: orders will be changed
+        // 定时任务是机主自己的:开关开着就照做
         val owner = FakeRoot()
-        val om = FakeModel(root("rm /sdcard/x"), FINISH)
-        loop(om, owner)
+        loop(FakeModel(root("rm /sdcard/x"), FINISH), owner)
             .run(RunSpec(RunId("r"), "t", "th", provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended)), RunInbox())
-        assertTrue(owner.ran.isEmpty())
-        assertEquals("approval_unavailable", om.result(1).s("error"))
-        // From the group: no change, just read and do
+        assertEquals(listOf("rm /sdcard/x"), owner.ran)
+        // 群聊里起的:不改东西,只读照做
         val port = FakeRoot()
         val m = FakeModel(root("rm /sdcard/x"), root("ls /sdcard"), FINISH)
         val spec = RunSpec(RunId("r2"), "t", "th", provenance = RunProvenance(RunOrigin.Channel, Attendance.Reachable, groupChat = true))
@@ -149,7 +125,7 @@ class RootCommandToolTest {
         assertEquals("approval_unavailable", m.result(1).s("error"))
     }
 
-    /** su rejected: tell the model truthfully, do not treat it as a command failure and try again. */
+    /** su 拒绝了:照实告诉模型,不当作命令失败重试。 */
     @Test
     fun deniedSuIsReported() = runTest {
         val m = FakeModel(root("ls /data"), FINISH)

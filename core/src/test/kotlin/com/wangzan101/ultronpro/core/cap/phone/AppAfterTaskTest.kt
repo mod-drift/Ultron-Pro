@@ -24,11 +24,11 @@ class AppAfterTaskTest {
     @Test fun marksAreRecordedPerCopyAndTheLastOneWins() = runTest {
         val screen = MarkingScreen()
         val d = toolDispatcher(screen)
-        val first = d.execute(call(""""package": "com.example.music", "action": "keep", "reason": "User wants to continue listening"""")).content
+        val first = d.execute(call("""{"package":"com.example.music","action":"keep","reason":"用户要接着听"}""")).content
         assertEquals("true", first.s("ok"))
         assertNull(first.s("replaces"))
-        d.execute(call(""""package": "com.example.chat", "action": "close", "reason": "user": "10""""))
-        val again = d.execute(call(""""package": "com.example.music", "action": "close", "reason": "User says "Close""""")).content
+        d.execute(call("""{"package":"com.example.chat","action":"close","reason":"临时登录","user":10}"""))
+        val again = d.execute(call("""{"package":"com.example.music","action":"close","reason":"用户说做完就关"}""")).content
         assertEquals("keep", again.s("replaces"))
         assertEquals(listOf("com.example.chat@10", "com.example.music"), screen.afterTask.closeKeys())
         assertEquals(emptyList<String>(), screen.afterTask.keepKeys())

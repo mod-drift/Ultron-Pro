@@ -2,22 +2,22 @@
 name: qq
 display: QQ
 packages: ["com.tencent.mobileqq"]
-aliases: ["QQ", "Mobile QQ", "Tencent QQ"]
+aliases: ["QQ", "手机QQ", "腾讯QQ"]
 open: QQ
-description: Instant messaging, group chats, voice and video calls, and file transfer
+description: 即时消息、群聊、语音视频通话与文件传输
 ---
-## What is it?
-QQ is Tencent's instant messaging app, named `com.tencent.mobileqq` for Android, offering friends and group chats, voice and video calls, files, and updates.
+## 是什么
+QQ 是腾讯的即时通讯 App,安卓包名 `com.tencent.mobileqq`,提供好友和群聊、语音视频通话、文件及动态等内容。
 
-## Interface
-If you are not logged in or your login status is invalid, after launching, the account and password login page will be displayed, showing the recovery password, phone number login, other login methods, and account registration. If the login fails, a security alert may pop up: "Authentication failed, please log in again."
+## 界面
+未登录或登录状态失效时,启动后显示账号密码登录页,可见找回密码、手机号登录、其他登录方式及注册账号。登录失效还可能弹出「身份验证失败,请你重新登录」的安全提醒。
 
-## Features
-- **Messages**: Send text, images, and other messages to friends or group chat members.
-- **Voice & Video**: Supports two-person and group voice and video calls.
-- **Contacts**: Manage friends and group chats; conversations and contacts are different content.
-- **Files**: Supports file transfer, allowing mobile phones to view computer files.
-- **Account**: The login page provides your account password, phone number, and other login methods.
+## 功能
+- **消息**:与好友或群聊成员发送文字、图片等消息。
+- **语音视频**:支持双人及群语音、视频通话。
+- **联系人**:管理好友和群聊,会话与联系人是不同内容。
+- **文件**:支持文件传输,手机可查看电脑文件。
+- **账号**:登录页提供账号密码、手机号及其他登录方式。
 
-## Known Phenomena
-When there are multiple QQ users or alternate accounts on the device, explicit startup may also first display the system application selection box. Account login failure will prevent access to the message interface; This is not the result of the search or chat features themselves.
+## 已知现象
+设备存在多个 QQ 用户或分身时,显式启动也可能先出现系统应用选择框。账号登录失效会阻止进入消息界面;这不是搜索或聊天功能本身的结果。

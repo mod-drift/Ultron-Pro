@@ -5,9 +5,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GuideRecommenderTest {
-    /** The description of each skill in the index is first cut to 199 units: when the cut point falls in the middle of the emoji, one space is returned, and it does not end with half an agent. */
+    /** 索引里每份技能的说明先截到 199 个单元:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
     @Test fun anIndexedDescriptionIsNotCutInsideAnEmoji() {
-        val long = GuideInfo("skill", "s", "S", "d".repeat(198) + "And the twilight and the twilight", emptyList(), emptyList(), emptyList())
+        val long = GuideInfo("skill", "s", "S", "d".repeat(198) + "🎉还有", emptyList(), emptyList(), emptyList())
         assertEquals("- skill:s(S):" + "d".repeat(198) + "…", GuideRecommender.skillLines(listOf(long), budget = 10_000))
     }
 }

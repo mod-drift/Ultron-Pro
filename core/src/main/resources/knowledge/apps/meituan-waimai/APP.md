@@ -1,25 +1,25 @@
 ---
 name: meituan-waimai
-display: Meituan Waimai
+display: 美团外卖
 packages: ["com.sankuai.meituan.takeoutnew"]
-aliases: ["Meituan Waimai", "Meituan Waimai", "Meituan Waimai app"]
+aliases: ["美团外卖", "Meituan Waimai", "美团外卖App"]
 sites: ["meituan.com"]
-open: Meituan Waimai
-description: Takeout search, nearby merchants, discounts, orders, and self-pickup services
+open: 美团外卖
+description: 外卖搜索、附近商家、优惠、订单与自取服务
 ---
-## What is it?
-Meituan Waimai is an independent food delivery app. The Android package name is `com.sankuai.meituan.takeoutnew`, and unlike the delivery channels within the Meituan app, it offers delivery and self-pickup services for dining, supermarkets, pharmaceuticals, and more.
+## 是什么
+美团外卖是独立的外卖 App,安卓包名 `com.sankuai.meituan.takeoutnew`,与美团 App 内的外卖频道不同,提供餐饮、商超、药品等配送及自取服务。
 
-## Interface
-At the top of the homepage, you can switch between Home and Self-Pickup, showing your current location and search box. The category grid includes food, desserts and drinks, supermarket convenience stores, fruits and vegetables, medical consultations and medicine, dinner, grouped meals, flash sales, natural stickers, and errands, among others. The lower section includes promotions, special takeout prices, and a list of nearby merchants; The bottom is usually the homepage, Divine Coupons, Orders, and My pages.
+## 界面
+首页顶部可切换首页和自取,显示当前位置及搜索框。分类网格包含美食、甜点饮品、超市便利、蔬菜水果、看病买药、晚餐、拼好饭、秒杀、天天津贴和跑腿等。下部有优惠活动、特价外卖和附近商家列表;底部通常是首页、神券、订单、我的。
 
-## Features
-- **Search**: Search by merchant, dish, or category; results change based on your current location.
-- **Self-Pickup**: The top "Self-Pickup" switches to self-pickup content, which differs from the homepage delivery merchant list.
-- **Nearby Merchants**: The merchant card can display monthly sales, ratings, distance, estimated time, starting price, delivery fees, delivery methods, and discounts.
-- **Classified Services**: In addition to dining, you can also enter supermarkets, produce and vegetables, medicine shopping, and errands.
-- **Discount Events**: Relevant events are displayed through portals such as Divine Coupons, Pinhaofan, Flash Sales, and Merchant Discounts.
-- **Orders**: The bottom order portal centrally displays takeout orders.
+## 功能
+- **搜索**:按商家、菜品或品类搜索,结果随当前位置变化。
+- **自取**:顶部「自取」切换到自取内容,与首页配送商家列表不同。
+- **附近商家**:商家卡片可显示月售、评分、距离、预计时间、起送价、配送费、配送方式及优惠。
+- **分类服务**:除餐饮外,还可进入超市、蔬果、买药和跑腿等业务。
+- **优惠活动**:神券、拼好饭、秒杀及商家满减等入口分别展示相应活动。
+- **订单**:底部订单入口集中查看外卖订单。
 
-## Known Phenomena
-The homepage defaults to delivery content, with "Pickup" at the top rather than the bottom tab. Whether the merchant is in business, delivery range, starting price, delivery fee, estimated time, and discounts all vary by address and time period; Monthly sales and ratings for the same merchant may also change.
+## 已知现象
+首页默认是配送内容,「自取」在顶部而非底部标签。商家是否营业、配送范围、起送价、配送费、预计时间和优惠均随地址及时段变化;同一商家的月售和评分也可能变化。

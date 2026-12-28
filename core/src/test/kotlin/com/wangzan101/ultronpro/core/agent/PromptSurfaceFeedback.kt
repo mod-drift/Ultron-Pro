@@ -30,13 +30,13 @@ import com.wangzan101.ultronpro.core.tool.Verb
 import com.wangzan101.ultronpro.core.assembly.toolDispatcher
 
 /**
- * Feedback text (prompts, error descriptions, reminders) given to the model by the tool and the main loop: Triggered one by one according to typical situations, and written into the gold sample as it is.
- * Situations are described by behavior, regardless of which file these words are placed in.
+ * 工具与主循环给模型的反馈文字(提示、错误说明、提醒):按典型情形逐条触发,原样写进金样。
+ * 情形按行为描述,不依赖这些字放在哪个文件里。
  */
 internal object PromptSurfaceFeedback {
     private fun call(name: String, args: String = "{}") = Part.ToolCall("c1", name, args)
 
-    /** Each error code is converted into a description after a failed click (whatever code is reported by the port, the model will see the corresponding description). */
+    /** 各错误码经一次失败的点击转成的说明(端口报什么码,模型就看到对应的说明)。 */
     private val FAILURE_CODES = listOf(
         "app_in_use_by_user", "app_in_use_by_other_task", "app_not_found", "no_focus", "not_editable", "no_app_open", "no_history",
         "tab_crashed", "obscured", "offscreen", "key_not_allowed", "no_tab_open", "handed_over", "site_mode_unavailable",
@@ -74,7 +74,7 @@ internal object PromptSurfaceFeedback {
             val s = FakeScreen().apply { result = ActionResult.Failed(code) }
             add("tap failed $code", toolDispatcher(s), "phone_tap", """{"x":1,"y":1}""")
         }
-        add("tap failed with port hint", toolDispatcher(FakeScreen().apply { result = ActionResult.Failed("obscured", "It's covered by a login window") }), "phone_tap", """{"x":1,"y":1}""")
+        add("tap failed with port hint", toolDispatcher(FakeScreen().apply { result = ActionResult.Failed("obscured", "盖住它的是登录弹窗") }), "phone_tap", """{"x":1,"y":1}""")
         add("tap unchanged", toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = false) }), "phone_tap", """{"x":1,"y":1}""")
         add("back unchanged", toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = false) }), "phone_back")
         add("scroll unchanged", toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = false, appSwitched = "com.y") }), "phone_scroll", """{"direction":"down"}""")
@@ -128,15 +128,15 @@ internal object PromptSurfaceFeedback {
             override fun load(): List<MemoryItem> = emptyList()
             override fun save(items: List<MemoryItem>) {}
         }, clock = { 1L }, ids = { "m" })
-        val withMem = toolDispatcher(FakeScreen(), memory = mem, utterances = UserUtterances().apply { add("Check my orders") })
-        add("memory quote not from user", withMem, "memory_save", """"kind": "fact", "content": "x", "quote": "Other words"""")
-        val withSkills = toolDispatcher(FakeScreen(), skills = com.wangzan101.ultronpro.core.learn.knowledge.GuideCatalog.loadBundled(), utterances = UserUtterances().apply { add("Help me build a skill") },
+        val withMem = toolDispatcher(FakeScreen(), memory = mem, utterances = UserUtterances().apply { add("帮我看看订单") })
+        add("memory quote not from user", withMem, "memory_save", """{"kind":"fact","content":"x","quote":"别的话"}""")
+        val withSkills = toolDispatcher(FakeScreen(), skills = com.wangzan101.ultronpro.core.learn.knowledge.GuideCatalog.loadBundled(), utterances = UserUtterances().apply { add("帮我建一个技能") },
             personalSkills = com.wangzan101.ultronpro.core.learn.skills.InMemoryPersonalSkills())
         add("skill save missing section", withSkills, "skill_save",
-            """{"markdown":"---\nname: order-coffee\ndisplay: order coffee\ndescription: use\n---\n## entrance\nOpen App when ordering coffee","quote":"Help me build a skill"}""")
+            """{"markdown":"---\nname: order-coffee\ndisplay: 点咖啡\ndescription: 点咖啡时用\n---\n## 入口\n打开 App","quote":"帮我建一个技能"}""")
 
         val withHistory = toolDispatcher(FakeScreen(), runSpec = com.wangzan101.ultronpro.core.run.RunSpec(com.wangzan101.ultronpro.core.run.RunId("t"), "t", "thread",
-            priorTurns = listOf(Turn("Before", "Okay", "succeeded", runId = "r1"))), runRecords = object : com.wangzan101.ultronpro.core.run.record.RunRecords {
+            priorTurns = listOf(Turn("之前", "好", "succeeded", runId = "r1"))), runRecords = object : com.wangzan101.ultronpro.core.run.record.RunRecords {
                 override suspend fun summary(runId: String): com.wangzan101.ultronpro.core.run.record.RunSummary? = null
                 override suspend fun events(runId: String) = emptyList<com.wangzan101.ultronpro.core.run.record.RunEvent>()
             })
@@ -151,8 +151,8 @@ internal object PromptSurfaceFeedback {
     }
 
     /**
-     * Reminders, descriptions, source tags of the main loop: taken by the names used in the main loop and its strategies (private reflection by name),
-     * Prove that the correct item is used and the correct filling method is used in each place. Those with parameters are adjusted according to typical parameters.
+     * 主循环的提醒、说明、来源标签:经主循环和它的策略里用它们的那些名字取(私有的按名字反射调),
+     * 证明每处用的是对的那条、填法对。带参数的照典型参数调。
      */
     fun loop(): String {
         fun fileCall(cls: String, name: String, vararg args: Any): String {
@@ -161,16 +161,16 @@ internal object PromptSurfaceFeedback {
         }
         val empty = TurnPolicy.afterEmpty(already = false, truncated = false)!!
         val truncated = TurnPolicy.afterEmpty(already = false, truncated = true)!!
-        val unconfirmed = TurnPolicy.unconfirmed(listOf("¥89", "\"Sended\""))
+        val unconfirmed = TurnPolicy.unconfirmed(listOf("¥89", "「已发送」"))
         val language = TurnPolicy.language(ReplyLanguage.Mismatch(ReplyLanguage.CHINESE, ReplyLanguage.Family("Latin script")))
         val leaked = TurnPolicy.leakedToolCall("ask_user")
         val progress = TurnPolicy.beforeStep(TurnSnapshot(11, 20))!!
         val final = TurnPolicy.finalTurn()
         val completed = TurnPolicy.closeout(Closeout.Completed)
-        val noNewData = TurnPolicy.closeout(Closeout.NoNewData, RunProgress.Task("Collected", 12, null, "2026-10-31"))
+        val noNewData = TurnPolicy.closeout(Closeout.NoNewData, RunProgress.Task("已收集", 12, null, "2026-10-31"))
         val stuck = GuardVerdict(GuardCode.NoProgress, Severity.Warn, JsonObject(emptyMap()))
         val giveUp = StuckAdvice.next(StuckState(warnings = 1), StuckInput(listOf(stuck), null, null)).second!!
-        val typedAgain = StuckAdvice.next(StuckState(typed = mapOf("null\u0000 takeout" to 2)), StuckInput(listOf(stuck), "Out of the way", null)).second!!
+        val typedAgain = StuckAdvice.next(StuckState(typed = mapOf("null\u0000外卖" to 2)), StuckInput(listOf(stuck), "外卖", null)).second!!
         val items = listOf(
             "empty_reply" to empty.text,
             "truncated_reply" to truncated.text,
@@ -212,7 +212,7 @@ internal object PromptSurfaceFeedback {
         return PromptSurface.entries(items + loopResults())
     }
 
-    /** The result of the tool written by the main loop: multiple calls are made at one time, the declared App is not the one in front of you, and the level is not confirmed. */
+    /** 主循环自己写的工具结果:一次给了多个调用、申报的 App 不是眼前的、没有确认关卡时申报。 */
     private fun loopResults(): List<Pair<String, String>> = runBlocking {
         fun reply(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
         val done = com.wangzan101.ultronpro.core.testing.answerReply("ok")

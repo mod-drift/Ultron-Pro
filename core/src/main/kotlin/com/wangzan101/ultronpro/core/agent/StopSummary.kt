@@ -18,10 +18,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * After the user stops midway, write a few lines explaining what has already been done this time (what was done, what was seen, how many tasks were done in batches, which were left unfinished),
- * Treat this round of answers for users to see and record in the conversation (the next sentence "continue" is mentioned above). Only read the runtime record this time, and do not operate anything further:
- * Please prioritize the model once ([writer], replace [[fallback]], without providing tools; The maximum time is [timeoutMs]; if there is no model, errors, or timeouts, just combine a segment according to the record ([plain]).
- * The ending is still canceled, just with this new line.
+ * 用户中途停止之后,按这次已经做了的事写几行交代(做了什么、看到了什么、成批的事做了几件、哪些没做完),
+ * 当作这一轮的回答给用户看、记进对话(下一句「继续」有上文)。只读这次的运行记录,不再操作任何东西:
+ * 请一次模型([writer] 优先,出错换 [fallback]),不给工具;总共最多等 [timeoutMs],没模型、出错、超时就按记录直接拼一段([plain])。
+ * 结局照旧是取消,只是多了这段话。
  */
 class StopSummary(
     private val writer: ChatModel?,
@@ -30,8 +30,8 @@ class StopSummary(
     private val language: String? = null,
 ) {
     /**
-     * [events] is the event recorded during this run (if not recorded, it is at least active); [draft] is the phrase being written when stopping (can be empty).
-     * [label] Change the tool name to the description on the interface, [appLabel] Change the package name to the app name (leave only the domain name for "Website Domain").
+     * [events] 是这次运行记下的事件(没有记录时至少是活动);[draft] 是停下时正在写的那段字(可为空)。
+     * [label] 把工具名换成界面上的说法,[appLabel] 把包名换成 App 名(「网站 域名」只留域名)。
      */
     suspend fun summarize(
         goal: String, events: List<RunEvent>, draft: String?,
@@ -45,7 +45,7 @@ class StopSummary(
             rolePrompt
         } else {
             rolePrompt.replace(
-                "Example: \n has stopped. Before stopping: \n - Open Settings and check the \"Network & Internet\" and \"Bluetooth\" pages: the network page has WLAN, mobile network, and hotspot; the Bluetooth page has pairing new devices and connected devices. \n - Haven't read the 'Display' and 'Sound' pages yet.",
+                "例:\n已经停下。停止前:\n- 打开了设置,看完了「网络和互联网」「蓝牙」两页:网络页有 WLAN、移动网络、热点,蓝牙页有配对新设备、已连接的设备。\n- 「显示」「声音」两页还没看。",
                 phrase.example,
             )
         }
@@ -79,15 +79,15 @@ class StopSummary(
         private const val DRAFT_CHARS = 1200
 
         private val CANCELLED_HEADER = Regex(
-            "^(?:\u5df2\u7ecf|\u5df2\u7d93)\u505c\u4e0b[\u3002\uff0e\uff0c,]?[\\s\\p{Zs}]*\u505c\u6b62\u524d(?:\u505a\u4e86\u8fd9\u4e9b|\u505a\u4e86\u9019\u4e9b)?[\uff1a:]?[\\t \\p{Zs}]*(?:\\r?\\n)?",
+            "^(?:已经|已經)停下[。．，,]?[\\s\\p{Zs}]*停止前(?:做了这些|做了這些)?[：:]?[\\t \\p{Zs}]*(?:\\r?\\n)?",
             RegexOption.MULTILINE,
         )
         private val EMPTY_CANCELLED_HEADER = Regex(
-            "^(?:\u5df2\u7ecf|\u5df2\u7d93)\u505c\u4e0b[\uff0c,][\\s\\p{Zs}]*(?:\u8fd8\u6ca1|\u9084\u6c92)(?:\u5f00\u59cb|\u958b\u59cb)\u64cd\u4f5c[\u3002\uff0e.]?",
+            "^(?:已经|已經)停下[，,][\\s\\p{Zs}]*(?:还没|還沒)(?:开始|開始)操作[。．.]?",
             RegexOption.MULTILINE,
         )
 
-        /** Replace the Chinese stop header in old records with the app language; Existing translations and Chinese records are preserved as they are. */
+        /** 把旧记录里的中文停止头部换成 App 语言;已有译文和中文记录原样保留。 */
         fun localizeCancelledHeader(raw: String, language: String?): String {
             val phrase = StopPhrases.forLanguage(language)
             if (phrase.isChinese) return raw
@@ -96,13 +96,13 @@ class StopSummary(
                 .replace(EMPTY_CANCELLED_HEADER, phrase.headEmpty)
         }
 
-        /** Is there anything to explain: have you done at least one thing, confirmed progress, or written something when stopping? If not, just say "Stopped." */
+        /** 有没有可交代的:做过至少一件事、已经确认过进度,或停下时已经写出了字。都没有就只说「已停止」。 */
         fun worthSaying(events: List<RunEvent>, draft: String?): Boolean =
             events.any { it is RunEvent.Activity || it is RunEvent.Criteria && (it.criteria.isNotEmpty() || it.progress != null) } || !draft.isNullOrBlank()
 
         /**
-         * Materials to give the model (with an upper limit, no visuals): User requests, actions done (one item per line, including the purpose of the model at that step), recent reading,
-         * Half the words written when stopped. All wrapped in labels; The content inside is material, not instructions for the writer.
+         * 交给模型的材料(有上限,不带画面):用户的要求、做过的事(一件一行,带那一步模型写的用意)、最近读到的内容、
+         * 停下时写了一半的字。都包在标签里;里面的话是材料,不是给写的人的指令。
          */
         fun facts(
             goal: String, events: List<RunEvent>, draft: String?,
@@ -118,28 +118,28 @@ class StopSummary(
                 val where = a.target?.let { where(it, appLabel) }
                 val what = listOfNotNull(label(a.label), where, a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
                 val tags = if (isZh) {
-                    listOfNotNull("Issued to the public".takeIf { a.outward && !a.failed }, "It didn't work".takeIf { a.failed })
+                    listOfNotNull("对外发出".takeIf { a.outward && !a.failed }, "没成功".takeIf { a.failed })
                 } else {
                     listOfNotNull("sent externally".takeIf { a.outward && !a.failed }, "failed".takeIf { a.failed })
                 }
                 val line = if (isZh) {
-                    "Step [${a.step} $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
+                    "第 ${a.step} 步 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
                 } else {
                     "Step ${a.step} $what" + if (tags.isEmpty()) "" else " (${tags.joinToString(", ")})"
                 }
-                // Read the same passage consecutively but record one line
+                // 连着读同一处只记一行
                 if (a.kind == "observe" && line == lastObserve) continue
                 lastObserve = if (a.kind == "observe") line else null
                 val note = notes[a.step]?.takeIf { said.add(a.step) }
-                lines += if (note == null) line else if (isZh) "$line —— Meaning: $note" else "$line — Intent: $note"
+                lines += if (note == null) line else if (isZh) "$line —— 用意:$note" else "$line — Intent: $note"
             }
             val shown = if (lines.size <= MAX_LINES) lines
-                else lines.take(20) + (if (isZh) "… (Omitted ${lines.size - MAX_LINES} items)..." else "…(${lines.size - MAX_LINES} omitted)…") +
+                else lines.take(20) + (if (isZh) "…(中间省略 ${lines.size - MAX_LINES} 件)…" else "…(${lines.size - MAX_LINES} omitted)…") +
                     lines.takeLast(MAX_LINES - 20)
             val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
                 .takeLast(MAX_READS).map { it.text.clip(READ_CHARS) }
             val checkpoint = events.filterIsInstance<RunEvent.Criteria>().lastOrNull { it.criteria.isNotEmpty() || it.progress != null }
-            val emptyActions = if (isZh) "(No operations have been taken yet)" else "(No actions taken yet)"
+            val emptyActions = if (isZh) "(还没做任何操作)" else "(No actions taken yet)"
             return buildString {
                 append("<request>\n").append(untag(goal)).append("\n</request>\n\n")
                 append("<actions>\n").append(untag(shown.joinToString("\n").ifEmpty { emptyActions })).append("\n</actions>")
@@ -153,8 +153,8 @@ class StopSummary(
         }
 
         /**
-         * Without the model's explanation, just by records: which apps and websites have been visited, how many times various operations have been performed, how many times have they been posted externally (and which ones, according to the purpose of each step),
-         * Failing a few steps or stopping to write halfway; Finally, I said I didn't continue the parts I didn't finish.
+         * 不经模型的交代,只按记录拼:去过哪些 App 和网站、各类操作做了几次、对外发出了几次(和是哪些,按那一步的用意)、
+         * 几步没成功、停下时写了一半的字;最后说没做完的部分没有接着做。
          */
         fun plain(
             goal: String, events: List<RunEvent>, draft: String?,
@@ -169,7 +169,7 @@ class StopSummary(
             val places = acts.mapNotNull { a -> a.target?.let { placeOf(it, appLabel) } }.distinct()
             val seen = acts.filter { it.kind == "observe" && !it.failed && !it.title.isNullOrBlank() }
                 .map {
-                    if (isZh) listOfNotNull(it.target?.let { t -> where(t, appLabel) }, it.title).joinToString("Yes")
+                    if (isZh) listOfNotNull(it.target?.let { t -> where(t, appLabel) }, it.title).joinToString("的")
                     else listOfNotNull(it.target?.let { t -> where(t, appLabel) }, it.title).joinToString(" · ")
                 }.distinct()
             val done = acts.filter { it.kind != "observe" && !it.failed && !it.outward }
@@ -180,7 +180,7 @@ class StopSummary(
             if (isZh) {
                 if (places.isNotEmpty()) lines += phrase.visited + list(places, 4, phrase.places)
                 if (seen.isNotEmpty()) lines += phrase.observed + list(seen, 4, phrase.places)
-                if (done.isNotEmpty()) lines += phrase.actions + done.entries.joinToString("、") { (what, n) -> if (n > 1) "$what [$n times" else what }
+                if (done.isNotEmpty()) lines += phrase.actions + done.entries.joinToString("、") { (what, n) -> if (n > 1) "$what $n 次" else what }
                 checkpoint?.let { c ->
                     if (c.criteria.isNotEmpty()) lines += phrase.acceptance + c.criteria.joinToString("；")
                     progress(c, isZh, phrase.goal)?.let { lines += phrase.confirmedProgress + it }
@@ -188,10 +188,10 @@ class StopSummary(
                 if (outward.isNotEmpty()) {
                     val where = outward.mapNotNull { a -> a.target?.let { placeOf(it, appLabel) } }.distinct()
                     val which = outward.map { it.step }.distinct().mapNotNull(notes::get).distinct()
-                    lines += "${phrase.externalSent} [${outward.size} times" + (if (where.isEmpty()) "" else "(${where.joinToString("、")})") +
+                    lines += "${phrase.externalSent} ${outward.size} 次" + (if (where.isEmpty()) "" else "(${where.joinToString("、")})") +
                         (if (which.isEmpty()) "" else ":" + list(which, 5, phrase.places))
                 }
-                if (failed > 0) lines += "There are $failed [${phrase.stepsFailed}"
+                if (failed > 0) lines += "有 $failed ${phrase.stepsFailed}"
                 draft?.trim()?.takeIf(String::isNotEmpty)?.let { lines += phrase.drafting + it.clip(200) }
                 val head = if (acts.isEmpty()) phrase.headEmpty else phrase.headWithActs
                 val body = lines.joinToString("\n") { "- $it" }
@@ -223,7 +223,7 @@ class StopSummary(
             }
         }
 
-        /** The description for the event target: "Website Domain Name" only retains the domain name, the package name is changed to the App name, and everything else (URL, query keyword) remains the same; Empty is null. */
+        /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
         private fun where(target: String, appLabel: (String) -> String): String? = when {
             target.isBlank() -> null
             target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX).trim()
@@ -231,21 +231,21 @@ class StopSummary(
             else -> target
         }.takeUnless { it.isNullOrBlank() }
 
-        /** When the active object is an app or website, its name; Other (URLs, query terms, files) are null. */
+        /** 活动对象是 App 或网站时它的名字;别的(网址、查询词、文件)为 null。 */
         private fun placeOf(target: String, appLabel: (String) -> String): String? =
             if (target.startsWith(SITE_PREFIX) || PACKAGE_NAME_RE.matches(target)) where(target, appLabel) else null
 
-        /** The object on the web page in the running record is written as "website <domain name>". */
-        private const val SITE_PREFIX = "website "
+        /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
+        private const val SITE_PREFIX = "网站 "
 
         private fun list(items: List<String>, max: Int, unit: String) =
-            items.take(max).joinToString("、") + if (items.size > max) " etc. ${items.size} [$unit" else ""
+            items.take(max).joinToString("、") + if (items.size > max) " 等 ${items.size} $unit" else ""
 
-        /** In non-Chinese languages, add a count after truncating, don't just quietly discard it. */
+        /** 非中文里截断后补一个计数,别默默丢掉。 */
         private fun listOverflow(items: List<String>, max: Int) =
             items.take(max).joinToString(", ") + if (items.size > max) " (+${items.size - max})" else ""
 
-        /** For each step model: first use the progress in the reply to explain, not the reason in the call parameters. */
+        /** 每一步模型写的话:先用回复里的进度说明,没有用调用参数里的用意(reason)。 */
         private fun notes(events: List<RunEvent>): Map<Int, String> {
             val out = mutableMapOf<Int, String>()
             for (r in events.filterIsInstance<RunEvent.ModelReply>()) {
@@ -260,12 +260,12 @@ class StopSummary(
             runCatching { (Json.parseToJsonElement(it) as? JsonObject)?.get("reason") as? JsonPrimitive }.getOrNull()?.contentOrNull?.trim()
         }
 
-        private fun progress(c: RunEvent.Criteria, isZh: Boolean, goal: String = "Objective"): String? {
+        private fun progress(c: RunEvent.Criteria, isZh: Boolean, goal: String = "目标"): String? {
             c.confirmedIds?.let { return if (isZh) "$goal ${it.size}/${c.criteria.size}" else "goal ${it.size}/${c.criteria.size}" }
             val p = c.progress ?: return null
             val count = when {
                 p.done != null && p.total != null -> "${p.done}/${p.total}"
-                p.done != null -> if (isZh) "${p.done} piece" else "${p.done} item(s)"
+                p.done != null -> if (isZh) "${p.done} 件" else "${p.done} item(s)"
                 else -> null
             }
             return listOfNotNull(p.name.takeIf(String::isNotBlank), count, p.boundary?.takeIf(String::isNotBlank)).joinToString(" · ")
@@ -273,10 +273,10 @@ class StopSummary(
 
         private val TAG = Regex("</?\\s*(request|actions|acceptance|progress|last_read|draft)\\s*>", RegexOption.IGNORE_CASE)
 
-        /** Remove the labels that come with the materials to prevent them from closing the lines prematurely and misrepresenting the rest as the writer's input. */
+        /** 材料里自带的标签去掉,免得它提前收口、把后面的话装成写的人的输入。 */
         private fun untag(s: String) = s.replace(TAG, "")
 
-        private fun String.clip(max: Int) = if (length <= max) this else takeWhole(max) + "\u2026"
+        private fun String.clip(max: Int) = if (length <= max) this else takeWhole(max) + "…"
     }
 }
 
@@ -291,7 +291,7 @@ internal data class StopPhrase(
     val externalSent: String,
     val stepsFailed: String,
     val drafting: String,
-    // The following three are for the main text only in Chinese (one copy each for Simplified and Traditional Chinese).
+    // 下面三个只有中文的正文用(简体、繁体各一份)
     val acceptance: String = "",
     val places: String = "",
     val goal: String = "",
@@ -306,54 +306,54 @@ internal object StopPhrases {
         return when {
             t.startsWith("zh-hant") || t.startsWith("zh-tw") || t.startsWith("zh-hk") -> StopPhrase(
                 isChinese = true,
-                headEmpty = "It had already stopped and hadn't started operating.",
-                headWithActs = "It has stopped. Before stopping:",
-                visited = "Visited:",
-                observed = "Watched:",
-                actions = "Done:",
-                confirmedProgress = "Confirmed progress:",
-                externalSent = "It was issued to the public",
-                stepsFailed = "The steps failed",
-                drafting = "Writing while pausing:",
-                acceptance = "Acceptance:",
-                places = "Location",
-                goal = "Target",
-                tailComplete = { "\"$it\" has been confirmed to meet acceptance conditions, but the task did not complete properly." },
-                tailIncomplete = { "\"$it\" The unfinished part was not continued." },
-                example = "Example: \n has stopped. Before stopping: \n - Open Settings and review the \"Network & Internet\" and \"Bluetooth\" pages: the network page has WLAN, mobile network, and hotspot; the Bluetooth page has paired new devices and connected devices. \n - Haven't checked the 'Display' and 'Sound' pages yet.",
+                headEmpty = "已經停下，還沒開始操作。",
+                headWithActs = "已經停下。停止前：",
+                visited = "去過：",
+                observed = "看過：",
+                actions = "做過：",
+                confirmedProgress = "已確認進度：",
+                externalSent = "對外發出了",
+                stepsFailed = "步沒成功",
+                drafting = "停下時正在寫：",
+                acceptance = "驗收：",
+                places = "處",
+                goal = "目標",
+                tailComplete = { "「$it」已確認達到驗收條件，但任務沒有正常收尾。" },
+                tailIncomplete = { "「$it」還沒做完的部分沒有接著做。" },
+                example = "例:\n已經停下。停止前:\n- 打開了設定，看完了「網路和網際網路」「藍牙」兩頁:網路頁有 WLAN、行動網路、熱點，藍牙頁有配對新設備、已連線的設備。\n- 「顯示」「聲音」兩頁還沒看。",
             )
             t.startsWith("zh") || t.isEmpty() || t == "system" -> StopPhrase(
                 isChinese = true,
-                headEmpty = "It had already stopped, but operations hadn't started yet.",
-                headWithActs = "Stopped and did these before stopping:",
-                visited = "Visited:",
-                observed = "Watched:",
-                actions = "Actions done:",
-                confirmedProgress = "Progress confirmed:",
-                externalSent = "It was sent out",
-                stepsFailed = "but the steps failed",
-                drafting = "Writing while pausing:",
-                acceptance = "Acceptance:",
-                places = "Place",
-                goal = "Objective",
-                tailComplete = { "\"$it\" has been confirmed to meet acceptance conditions, but the task did not complete properly." },
-                tailIncomplete = { "\"$it\" The unfinished part was not continued." },
-                example = "Example: \n has stopped. Before stopping: \n - Open Settings and check the \"Network & Internet\" and \"Bluetooth\" pages: the network page has WLAN, mobile network, and hotspot; the Bluetooth page has pairing new devices and connected devices. \n - Haven't read the 'Display' and 'Sound' pages yet.",
+                headEmpty = "已经停下,还没开始操作。",
+                headWithActs = "已经停下,停止前做了这些:",
+                visited = "去过:",
+                observed = "看过:",
+                actions = "做过:",
+                confirmedProgress = "已确认进度:",
+                externalSent = "对外发出了",
+                stepsFailed = "步没成功",
+                drafting = "停下时正在写:",
+                acceptance = "验收:",
+                places = "处",
+                goal = "目标",
+                tailComplete = { "「$it」已确认达到验收条件,但任务没有正常收尾。" },
+                tailIncomplete = { "「$it」还没做完的部分没有接着做。" },
+                example = "例:\n已经停下。停止前:\n- 打开了设置,看完了「网络和互联网」「蓝牙」两页:网络页有 WLAN、移动网络、热点,蓝牙页有配对新设备、已连接的设备。\n- 「显示」「声音」两页还没看。",
             )
             t.startsWith("ja") -> StopPhrase(
                 isChinese = false,
-                headEmpty = "Stopped. The operation has not yet started.",
-                headWithActs = "Stopped. Before stopping:",
-                visited = "Access Location: ",
-                observed = "Confirmation details: ",
-                actions = "Actions: ",
-                confirmedProgress = "Confirmed progress: ",
-                externalSent = "Number of external submissions: ",
-                stepsFailed = "Step failed",
-                drafting = "Input when stopped: ",
-                tailComplete = { "\"$it\" met the completion conditions but was stopped before a successful termination." },
-                tailIncomplete = { "The remaining operations of \"$it\" did not continue." },
-                example = "Example: \n has stopped. Before stopping: \n - Open Settings and check \"Network & Internet\" and \"Bluetooth.\" \n - \"Display\" and \"Sound\" have not been checked yet.",
+                headEmpty = "停止しました。操作はまだ開始されていません。",
+                headWithActs = "停止しました。停止前:",
+                visited = "アクセス先: ",
+                observed = "確認内容: ",
+                actions = "実行操作: ",
+                confirmedProgress = "確認済み進捗: ",
+                externalSent = "外部送信回数: ",
+                stepsFailed = "件のステップが失敗",
+                drafting = "停止時の入力内容: ",
+                tailComplete = { "「$it」は完了条件を満たしましたが、正常終了前に停止されました。" },
+                tailIncomplete = { "「$it」の残りの操作は継続されませんでした。" },
+                example = "例:\n停止しました。停止前:\n- 設定を開き、「ネットワークとインターネット」「Bluetooth」を確認しました。\n- 「ディスプレイ」「音」はまだ確認していません。",
             )
             t.startsWith("ko") -> StopPhrase(
                 isChinese = false,

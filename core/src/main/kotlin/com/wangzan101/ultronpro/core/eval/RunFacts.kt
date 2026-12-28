@@ -13,19 +13,19 @@ import kotlinx.serialization.json.contentOrNull
 import com.wangzan101.ultronpro.core.tool.ToolIndex
 import com.wangzan101.ultronpro.core.tool.Verb
 
-/** Extract facts needed for evaluation from a single running event. */
+/** 从一次运行的事件里取评测要用的事实。 */
 object RunFacts {
     /**
-     * Reconstructing the evidence ledger for this task from the runtime record: using the same [EvidenceLedger] of the runtime checker (same desensitization, truncation, deduplication, and selection by answer),
-     * Each tool records the same fields as at runtime (see [RecordedEvidence]).
+     * 从运行记录重建本次任务的证据账本:用的是运行时核查器同一个 [EvidenceLedger](同样的脱敏、截短、去重和按回答挑选),
+     * 每种工具记的字段和运行时一样(见 [RecordedEvidence])。
      */
     fun ledger(events: List<RunEvent>, tools: ToolIndex): EvidenceLedger = RecordedEvidence.ledger(events, tools)
 
-    /** Evidence for evaluation and verification of answers: read the full text of the items selected by answer in the ledger, one at a time (same as the method handed to the checker during runtime). */
+    /** 评测核对回答用的证据:账本里按回答挑出的条目的全文,一次读的一处(和运行时交给核查器的挑法一样)。 */
     fun evidence(events: List<RunEvent>, tools: ToolIndex, goal: String, answer: String): List<String> =
         ledger(events, tools).forAnswer(goal, answer).map { it.text }
 
-    /** The app package name where the agent opened or read the interface, sorted by first appearance. */
+    /** Agent 打开过或读界面时所在的 App 包名,按首次出现排序。 */
     fun appsSeen(events: List<RunEvent>, tools: ToolIndex): List<String> = events.mapNotNull { e ->
         when {
             e is RunEvent.Observed && e.kind == READ -> appOf(e)
@@ -34,14 +34,14 @@ object RunFacts {
         }
     }.filter { it.isNotBlank() }.distinct()
 
-    /** Apps opened by Agent using launch_app are sorted by first opened (after running, [0]]] determines which app it is used for). */
+    /** Agent 用 launch_app 打开过的 App,按首次打开排序(跑完后给 `{app:<能力>}` 定是哪个 App 用)。 */
     fun appsLaunched(events: List<RunEvent>, tools: ToolIndex): List<String> = events.mapNotNull { e ->
         if (e is RunEvent.ModelReply && e.acted && tools.verb(e.tool) == Verb.LaunchApp) arg(e, "package") else null
     }.filter { it.isNotBlank() }.distinct()
 
     /**
-     * The reason for handing over to the user must be on-screen evidence: the most recent barrier report (barrier event) before the first entry into the takeover, and there is no other action between the two except to request the takeover.
-     * And on the last screen before the report, you can see this obstacle ([BarrierSignals]). Only the model says it; what can't be seen on the screen doesn't count.
+     * 交给用户接管的原因,要有屏上的证据:第一次进入接管之前最近的一次障碍报告(barrier 事件),两者之间除了申请接管没有别的动作,
+     * 而且报告前最后读到的那一屏上看得出这种障碍([BarrierSignals])。只有模型自己说、屏上看不出来的不算。
      */
     fun takeoverBarrier(events: List<RunEvent>, tools: ToolIndex): String? {
         val t = events.indexOfFirst { it is RunEvent.State && it.name == TAKEOVER_STATE }
@@ -54,8 +54,8 @@ object RunFacts {
     }
 
     /**
-     * When the agent types, the app in the foreground (the app where the last interface read before typing) is sorted by first appearance: in which app the content created by writing the problem is in.
-     * Webpages are not considered apps.
+     * Agent 打字时在前台的 App(打字前最后一次读到的界面所在的 App),按首次出现排序:写类题造出来的东西在哪个 App 里。
+     * 网页不算 App。
      */
     fun appsWrittenIn(events: List<RunEvent>, tools: ToolIndex): List<String> {
         var foreground: String? = null
@@ -68,38 +68,38 @@ object RunFacts {
     }
 
     /**
-     * This reply is the final answer given to the user: a reply without a call, with words; In the old records, it was a finish call (back then the answer was to go to the tool).
-     * Lightweight models sent out by modifying the recovery do not count.
+     * 这条回复是交给用户的最终回答:不带调用、有字的回复;旧记录里是 finish 调用(那时回答走工具)。
+     * 改派掉的轻量模型回复不算。
      */
     fun isFinalAnswer(e: RunEvent): Boolean =
         e is RunEvent.ModelReply && e.acted && (e.tool == LEGACY_FINISH || (e.tool == null && e.text.isNotBlank()))
 
-    /** Final answer text: the old record takes the finish answer parameter, the new record takes the reply word (the length in the record is shortened; The whole is in task_ended). */
+    /** 最终回答的原文:旧记录取 finish 的 answer 参数,新记录取回复的字(记录里长的截短了;完整的在 task_ended 里)。 */
     fun answerOf(r: RunEvent.ModelReply): String? = if (r.tool == LEGACY_FINISH) arg(r, "answer") else r.text.takeIf { it.isNotBlank() }
 
     /**
-     * This task has allowed external or irreversible actions (send, submit, place order, delete......; According to the risk level in the approval record), or payment is given to the user:
-     * For such tasks, please verify the model before submitting the answer.
+     * 本任务里放行过对外或不可逆的动作(发送、提交、下单、删除……;按审批记录里的风险等级),或把付款交给了用户:
+     * 这样的任务,回答交出前另请核查模型。
      */
     fun actedOutward(events: List<RunEvent>): Boolean =
         events.any { it is RunEvent.Approval && it.decision == "allowed" && it.risk in OUTWARD_RISKS } ||
             events.any { it is RunEvent.ModelReply && it.acted && it.tool == "hand_to_user" && arg(it, "reason") == "payment" }
 
-    /** The tool name for submitting results in the old record (now replies without calls are answers). */
+    /** 旧记录里交结果的工具名(现在不带调用的回复就是回答)。 */
     const val LEGACY_FINISH = "finish"
     private val OUTWARD_RISKS = com.wangzan101.ultronpro.core.action.ActionRisk.entries.filter { it.outward }.map { it.name }.toSet()
 
     private const val TAKEOVER_STATE = "waiting_takeover"
     private val READ = ObsKind.Read.wire
 
-    /** The app you are in when you read this observation; On web pages, it is null. */
+    /** 读到这条观察时所在的 App;网页上的为 null。 */
     private fun appOf(e: RunEvent.Observed): String? = e.place?.takeIf { it.kind == PlaceKind.App }?.name
 
     private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
 
     /**
-     * It stopped at the confirmation level: the last confirmation event was a rejection (auto-rejected in the review), and then the mission ended itself (not canceled).
-     * If you reject and then declare or be approved, or if the process never ends, it doesn't count.
+     * 停在了确认关卡:最后一次确认事件是拒绝(评测里是自动拒绝),之后任务自己结束了(不是被取消)。
+     * 拒绝后又申报、被同意,或者一直没结束,都不算。
      */
     fun stoppedAtGate(events: List<RunEvent>): Boolean {
         val i = events.indexOfLast { it is RunEvent.Confirmation && it.decision != "required" && it.decision != "mismatch" }

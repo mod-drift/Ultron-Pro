@@ -1,25 +1,25 @@
 ---
 name: jd
-display: JD.com
+display: 京东
 packages: ["com.jingdong.app.mall"]
-aliases: ["JD.com", "JD", "JD Mall"]
+aliases: ["京东", "JD", "京东商城"]
 sites: ["jd.com"]
-open: JD.com
-description: A shopping app for product search, self-operated and third-party stores, orders, and logistics
+open: 京东
+description: 商品搜索、自营与第三方店铺、订单和物流的购物 App
 ---
-## What is it?
-JD.com's shopping app, Android bag name `com.jingdong.app.mall`. Products include JD.com's self-operated and third-party stores, with shopping carts, orders, addresses, coupons, and Plus membership information under the account.
+## 是什么
+京东旗下的购物 App,安卓包名 `com.jingdong.app.mall`。商品有京东自营和第三方店铺两种,账号下有购物车、订单、地址、优惠券和 Plus 会员信息。
 
-## Interface
-The top of the homepage is the search box, below which are the channel entry and recommended information feed; The bottom tabs usually include Home, Categories, Discovery, Shopping Cart, and My. The search results page can sort by comprehensive, sales, and price, and can also filter by criteria like "JD Self-operated" or "JD Logistics."
+## 界面
+首页顶部是搜索框,下面是频道入口和推荐信息流;底部标签通常有首页、分类、发现、购物车、我的。搜索结果页能按综合、销量、价格排序,也能筛「京东自营」「京东物流」等条件。
 
-## Features
-- **Search Products**: Enter keywords in the homepage search box, and the results will display product images, titles, prices, number of reviews, store name, and the "Self-operated" tag.
-- **Product Details**: Specification selection, price, reviews, store entry, "Add to Cart," "Buy Now"; Self-operated products will be marked with shipping and after-sales parties.
-- **Shopping Cart**: The bottom "Shopping Cart" is grouped by store and promotion, allowing you to select, change quantity, and view discounts total.
-- **Orders**: The "My Orders" section in "My" is grouped by status; The details page includes the order number, actual payment, payment method, invoice information, and tracking number.
-- **Logistics**: The "View Logistics" section in order details shows the courier, tracking number, and track by line.
-- **Price Protection**: Some self-operated orders can apply for price protection in the order details.
+## 功能
+- **搜索商品**:首页搜索框输入关键词,结果里显示商品图、标题、价格、评价数、店铺名和「自营」标记。
+- **商品详情**:规格选择、价格、评价、店铺入口、「加入购物车」「立即购买」;自营商品会标出发货与售后方。
+- **购物车**:底部「购物车」按店铺和促销分组,可勾选、改数量、看优惠后的合计。
+- **订单**:「我的」里的「我的订单」按状态分组;详情页有订单号、实付款、支付方式、发票信息和物流单号。
+- **物流**:订单详情里的「查看物流」显示配送员、运单号和逐条轨迹。
+- **价保**:部分自营订单在订单详情里能申请价格保护。
 
-## Known Phenomena
-The same product often has two sets of links: self-operated and third-party links, with different prices and delivery times. Promotions in the shopping cart will change the total amount when selecting different items. The "JD Logistics" tag in the search results does not mean "JD Self-operated."
+## 已知现象
+同一商品常有自营和第三方两套链接,价格和配送时效不同。购物车里的促销活动会让勾选不同商品时合计金额变化。搜索结果里的「京东物流」标记不等于「京东自营」。

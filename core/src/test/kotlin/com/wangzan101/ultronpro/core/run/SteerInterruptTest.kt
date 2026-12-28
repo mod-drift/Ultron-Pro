@@ -12,9 +12,6 @@ import com.wangzan101.ultronpro.core.screen.uistate.DwellInterrupted
 import com.wangzan101.ultronpro.core.cap.web.PageDwell
 import com.wangzan101.ultronpro.core.cap.web.PagePacing
 import com.wangzan101.ultronpro.core.safety.guard.OperationGuards
-import com.wangzan101.ultronpro.core.safety.gate.ConfirmationGate
-import com.wangzan101.ultronpro.core.safety.gate.ConfirmationRequest
-import com.wangzan101.ultronpro.core.safety.gate.IrrevAction
 import com.wangzan101.ultronpro.core.model.Author
 import com.wangzan101.ultronpro.core.model.Capabilities
 import com.wangzan101.ultronpro.core.model.ChatModel
@@ -51,12 +48,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** The interjection is a supplement: cancel the waiting model request, end the pure waiting in advance, and continue to do it if it comes before the end; keep everything you have done, and the rhythm protection is not lost. */
+/** 插话是补充:撤掉等着的模型请求、提前结束纯等待、收尾前到的话接着做;做过的一概保留,节奏保护不丢。 */
 class SteerInterruptTest {
-    private fun spec() = RunSpec(RunId("r1"), "Look at that", "thread-1")
+    private fun spec() = RunSpec(RunId("r1"), "看看", "thread-1")
     private fun call(id: String, name: String, args: String = "{}") = ModelReply(listOf(Part.ToolCall(id, name, args)), StopReason.ToolUse, null)
 
-    /** The nth request (counted from 1) is handed over to [reply]; the received message is saved in another copy. */
+    /** 第 n 次请求(从 1 数)交给 [reply];收到的消息另存一份。 */
     private class Scripted(private val reply: suspend (Int) -> ModelReply) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
         val requests = mutableListOf<List<Message>>()
@@ -77,7 +74,7 @@ class SteerInterruptTest {
         val events = mutableListOf<RunEvent>()
         val model = Scripted { n ->
             if (n == 1) { entered.complete(Unit); awaitCancellation() }
-            else answerReply("Just for today's news")
+            else answerReply("只整理今天的消息")
         }
         val run = spec().copy(provenance = RunProvenance(RunOrigin.Mcp, Attendance.Reachable))
         val agent = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", sink = object : RunSink {
@@ -85,13 +82,13 @@ class SteerInterruptTest {
         })
         val running = async { agent.run(run, inbox) }
         entered.await()
-        assertEquals(InputReceipt.Accepted, inbox.steerCurrent("remote-1", "Just for today"))
+        assertEquals(InputReceipt.Accepted, inbox.steerCurrent("remote-1", "只整理今天"))
         assertTrue(running.await() is TaskState.Succeeded)
         assertEquals(2, model.requests.size)
-        assertTrue(model.requests.last().steerIndex("Just for today") >= 0)
+        assertTrue(model.requests.last().steerIndex("只整理今天") >= 0)
         assertTrue(events.filterIsInstance<RunEvent.State>().any { it.name == "steer_received" && it.detail == "remote-1" })
         assertTrue(inbox.handoffUnconsumed().isEmpty())
-        assertEquals(InputReceipt.Closed, inbox.steerCurrent("late", "Don't start another mission"))
+        assertEquals(InputReceipt.Closed, inbox.steerCurrent("late", "不要另起任务"))
     }
 
     @Test fun steerDuringModelCallCancelsItAndReasksAfterTheUntouchedHistory() = runTest {
@@ -102,26 +99,26 @@ class SteerInterruptTest {
             when (n) {
                 1 -> call("c1", "phone_observe")
                 2 -> { entered.complete(Unit); try { awaitCancellation() } finally { cancelled = true } }
-                else -> answerReply("Completed")
+                else -> answerReply("完成")
             }
         }
         val running = async { AgentLoop(model, toolDispatcher(FakeScreen()), "BASE").run(spec(), inbox) }
         entered.await()
-        // The usual interpolation (not Redirect) also withdrew the waiting request
-        assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("m1", "And check the price")))
+        // 普通插话(不是 Redirect)也撤掉等着的请求
+        assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("m1", "顺便看看价格")))
         val end = running.await()
         assertTrue(cancelled)
         assertTrue("$end", end is TaskState.Succeeded)
         assertEquals(3, model.requests.size)
         val cut = model.requests[1]
         val again = model.requests[2]
-        // The information that was withdrawn from the request remains in its original form (including the first step ' s tool results) and the plug-in is in the back
+        // 撤掉的那次请求发过的消息原样留在前面(包括第一步的工具结果),插话接在后面
         assertEquals(cut, again.take(cut.size))
         assertTrue(cut.results().any { it.callId == "c1" })
-        assertEquals(cut.size, again.steerIndex("And check the price"))
+        assertEquals(cut.size, again.steerIndex("顺便看看价格"))
     }
 
-    /** Backing off must wait for [release] to complete. */
+    /** 后退要等 [release] 才做完。 */
     private class SlowBack : ScreenPort by FakeScreen() {
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
@@ -132,10 +129,10 @@ class SteerInterruptTest {
     @Test fun steerDuringToolExecutionLetsTheToolFinishThenFollowsItsResult() = runTest {
         val inbox = RunInbox()
         val screen = SlowBack()
-        val model = Scripted { n -> if (n == 1) call("c1", "phone_back") else answerReply("Completed") }
+        val model = Scripted { n -> if (n == 1) call("c1", "phone_back") else answerReply("完成") }
         val running = async { AgentLoop(model, toolDispatcher(screen), "BASE").run(spec(), inbox) }
         screen.entered.await()
-        assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("m1", "Back to the front page")))
+        assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("m1", "回到首页")))
         screen.release.complete(Unit)
         running.await()
         assertEquals(1, screen.backs)
@@ -144,7 +141,7 @@ class SteerInterruptTest {
         val resultAt = next.indexOfFirst { m -> m.parts.any { it is Part.ToolResult && it.callId == "c1" } }
         val result = next[resultAt].parts.filterIsInstance<Part.ToolResult>().single { it.callId == "c1" }
         assertFalse(result.content, result.isError)
-        assertTrue(next.steerIndex("Back to the front page") > resultAt)
+        assertTrue(next.steerIndex("回到首页") > resultAt)
     }
 
     @Test fun steerEndsAPureWaitAtOnce() = runTest {
@@ -152,61 +149,58 @@ class SteerInterruptTest {
         var askedAgainAt = -1L
         val model = Scripted { n ->
             when (n) {
-                1 -> { launch { delay(1_000); inbox.send(RunInput.Steer("m1", "Don't wait")) }; call("c1", "wait", """{"seconds":10}""") }
-                else -> { if (askedAgainAt < 0) askedAgainAt = currentTime; answerReply("Completed") }
+                1 -> { launch { delay(1_000); inbox.send(RunInput.Steer("m1", "别等了")) }; call("c1", "wait", """{"seconds":10}""") }
+                else -> { if (askedAgainAt < 0) askedAgainAt = currentTime; answerReply("完成") }
             }
         }
         AgentLoop(model, toolDispatcher(FakeScreen()), "BASE").run(spec(), inbox)
         assertTrue("$askedAgainAt", askedAgainAt in 1_000 until 10_000)
         val result = model.requests[1].results().single { it.callId == "c1" }
         assertEquals(JsonPrimitive(SKIPPED_FOR_NEW_MESSAGE), Json.parseToJsonElement(result.content).jsonObject["error"])
-        assertTrue(model.requests[1].steerIndex("Don't wait") >= 0)
+        assertTrue(model.requests[1].steerIndex("别等了") >= 0)
     }
 
     @Test fun steerWhileTheModelGivesUpKeepsTheRunGoing() = runTest {
         val inbox = RunInbox()
         val sink = object : RunSink {
             override fun event(e: RunEvent) {
-                if (e is RunEvent.ToolResult && e.callId == "c1") runBlocking { inbox.send(RunInput.Steer("m1", "Try something else")) }
+                if (e is RunEvent.ToolResult && e.callId == "c1") runBlocking { inbox.send(RunInput.Steer("m1", "换个办法试试")) }
             }
         }
-        val model = Scripted { n -> if (n == 1) call("c1", "end_not_done", """♪ "message": "No portal found" ♪""") else answerReply("Changed the way. Done") }
+        val model = Scripted { n -> if (n == 1) call("c1", "end_not_done", """{"message":"找不到入口"}""") else answerReply("换了办法,办好了") }
         val end = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", sink = sink).run(spec(), inbox)
-        assertEquals("Changed the way. Done", (end as TaskState.Succeeded).answer)
+        assertEquals("换了办法,办好了", (end as TaskState.Succeeded).answer)
         assertTrue(model.requests[1].results().any { it.callId == "c1" })
-        assertTrue(model.requests[1].steerIndex("Try something else") >= 0)
+        assertTrue(model.requests[1].steerIndex("换个办法试试") >= 0)
     }
 
     @Test fun steerBeforeTheAnswerIsHandedOverContinuesAndOnlyAClosedRunTakesNextTasks() = runTest {
         val inbox = RunInbox()
         var asked = 0
-        // If you have finished writing, you will hand over the answer: no end, take it and do it again
-        val loop = AgentLoop(Scripted { n -> answerReply("${n}") }, toolDispatcher(FakeScreen()), "BASE", beforeAccept = {
-            if (++asked == 1) inbox.send(RunInput.Steer("m1", "One more"))
+        // 回答已经写完、正要交出时到的话:不收尾,带着它接着做
+        val loop = AgentLoop(Scripted { n -> answerReply("第${n}次") }, toolDispatcher(FakeScreen()), "BASE", beforeAccept = {
+            if (++asked == 1) inbox.send(RunInput.Steer("m1", "再加一条"))
             com.wangzan101.ultronpro.core.agent.BeforeAccept.Accept
         })
         val end = loop.run(spec(), inbox)
-        assertEquals("Second", (end as TaskState.Succeeded).answer)
-        assertEquals(InputReceipt.NextTask, inbox.send(RunInput.Steer("m2", "Next")))
+        assertEquals("第2次", (end as TaskState.Succeeded).answer)
+        assertEquals(InputReceipt.NextTask, inbox.send(RunInput.Steer("m2", "下一件")))
     }
 
     @Test fun closeUnlessSteeredLeavesTheInboxOpenWhileWordsWait() = runTest {
         val inbox = RunInbox()
-        inbox.send(RunInput.Steer("m1", "One"))
+        inbox.send(RunInput.Steer("m1", "一"))
         assertFalse(inbox.closeUnlessSteered())
-        assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("m2", "Two")))
-        assertEquals(listOf("One", "Two"), inbox.takeSteers().map { it.text })
+        assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("m2", "二")))
+        assertEquals(listOf("一", "二"), inbox.takeSteers().map { it.text })
         assertTrue(inbox.closeUnlessSteered())
-        assertEquals(InputReceipt.NextTask, inbox.send(RunInput.Steer("m3", "III")))
+        assertEquals(InputReceipt.NextTask, inbox.send(RunInput.Steer("m3", "三")))
     }
 
-    /** One "to communicate immediately" on the screen; several times. */
+    /** 一屏只有一个「立即沟通」;记下点了几次。 */
     private class GreetPage : ScreenPort by FakeScreen() {
         val taps = mutableListOf<String>()
-        private val shown = listOf(
-            UiElement("@e1", "button", "Get in touch now", 900, 130, listOf(800, 100, 999, 160), null, true, false, false),
-            UiElement("@e2", "EditText", "See you tomorrow", 500, 1800, listOf(0, 1700, 999, 1900), null, false, true, false),
-        )
+        private val shown = listOf(UiElement("@e1", "button", "立即沟通", 900, 300, listOf(800, 100, 999, 160), null, true, false, false))
         override suspend fun snapshot() = ScreenSnapshot("s1", "com.jobs", shown, 1080, 2400)
         override suspend fun peek() = snapshot()
         override suspend fun tapRef(ref: String, snapshotId: String) = ActionResult.Ok(changed = true).also { taps += ref }
@@ -218,31 +212,23 @@ class SteerInterruptTest {
         val tools = toolDispatcher(screen)
         tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
         val pacing = OutwardPacing.human(Random(9))
-        val gate = ConfirmationGate()
-        fun approveSend() {
-            gate.declare(ConfirmationRequest(IrrevAction.submit, "Get in touch now", "", null, "com.jobs"), "com.jobs")
-            gate.decide(true, 0)
-        }
-        val executor = ActionExecutor(tools, OperationGuards(), gate, gate = {}, recorder = ActionRecorder(RunSink.NONE, { currentTime }), pacing = pacing)
+        val executor = ActionExecutor(tools, OperationGuards(), null, gate = {}, recorder = ActionRecorder(RunSink.NONE, { currentTime }), autonomous = true, pacing = pacing)
         suspend fun tap(id: String) = withContext(inbox.signal) {
             executor.run(Part.ToolCall(id, "phone_tap", """{"ref":"@e1","snapshotId":"s1"}"""), Origin.Model(1))
         }
-        approveSend()
         tap("c1")
         val gap = pacing.waitBefore("com.jobs", currentTime)
         assertTrue("$gap", gap > 2_000)
         val t0 = currentTime
-        approveSend()
-        val sent = launch { delay(1_000); inbox.send(RunInput.Steer("m1", "Don't send it yet")) }
+        val sent = launch { delay(1_000); inbox.send(RunInput.Steer("m1", "先别发")) }
         val cut = tap("c2") as ActionOutcome.Ran
         sent.join()
         assertEquals(JsonPrimitive(SKIPPED_FOR_NEW_MESSAGE), cut.exec.content["error"])
         assertEquals(1_000L, currentTime - t0)
         assertEquals(listOf("@e1"), screen.taps)
-        // The model is sent after the plugin: the rest of the interval is filled with the rest
+        // 模型读到插话之后还要发:余下的间隔照样补上再做
         inbox.takeSteers()
         assertEquals(gap - 1_000, pacing.waitBefore("com.jobs", currentTime))
-        approveSend()
         tap("c3")
         assertTrue(currentTime - t0 >= gap)
         assertEquals(listOf("@e1", "@e1"), screen.taps)
@@ -255,12 +241,12 @@ class SteerInterruptTest {
         d.seen("https://shop.example.com/list?page=2")
         val owed = PagePacing.human(Random(11)).let { p -> p.noteLoad("https://shop.example.com/", 0); p.noteLoad("https://shop.example.com/list?page=2", 0) }
         assertTrue("$owed", owed > 2_000)
-        launch { delay(1_000); inbox.send(RunInput.Steer("m1", "Change the family")) }
+        launch { delay(1_000); inbox.send(RunInput.Steer("m1", "换一家")) }
         val stopped = runCatching { withContext(inbox.signal) { d.before() } }.exceptionOrNull()
         assertTrue("$stopped", stopped is DwellInterrupted)
         assertEquals(1_000L, currentTime)
         inbox.takeSteers()
-        // The part that's not stopped is not stopped: it's filled by next change of page
+        // 没停够的那部分不算停过:下次换页之前补足
         assertEquals(owed - 1_000, withContext(inbox.signal) { d.before() })
         assertEquals(owed, currentTime)
         assertEquals(0, d.before())

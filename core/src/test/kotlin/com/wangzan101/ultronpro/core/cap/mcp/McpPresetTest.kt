@@ -12,7 +12,7 @@ class McpPresetTest {
 
         assertEquals(1, catalog.formatVersion)
         assertEquals(listOf("http", "stdio"), catalog.presets.map { it.id })
-        assertEquals("Query Team Data", catalog.presets[0].summary.resolve("zh-CN"))
+        assertEquals("查询团队数据", catalog.presets[0].summary.resolve("zh-CN"))
         assertEquals("Query team data", catalog.presets[0].summary.resolve("en"))
 
         val http = McpPresetResolver().resolve(
@@ -27,7 +27,7 @@ class McpPresetTest {
         assertEquals("https://api.example.com/north%20%2F%20blue/mcp", http.url)
         assertEquals(
             mapOf(
-                "X-Client" to "ultronpro",
+                "X-Client" to "mika",
                 "Authorization" to "Bearer bearer-secret",
                 "X-Api-Key" to "header-secret",
                 "X-Region" to "cn",
@@ -98,10 +98,10 @@ class McpPresetTest {
 
     @Test
     fun copyResolvesExactLanguageThenBaseThenDefault() {
-        val copy = McpCopy(mapOf("en" to "Default", "zh" to "Chinese", "zh-CN" to "CREDIT Chinese"))
+        val copy = McpCopy(mapOf("en" to "Default", "zh" to "中文", "zh-CN" to "简体中文"))
 
-        assertEquals("CREDIT Chinese", copy.resolve("zh-CN"))
-        assertEquals("Chinese", copy.resolve("zh-TW"))
+        assertEquals("简体中文", copy.resolve("zh-CN"))
+        assertEquals("中文", copy.resolve("zh-TW"))
         assertEquals("Default", copy.resolve("fr-FR"))
     }
 
@@ -127,10 +127,10 @@ class McpPresetTest {
     private val validHttpPreset = """
         {
           "id": "http", "name": "Acme Data",
-          "summary": { "en": "Query team data", "zh-CN": "Query team data" },
+          "summary": { "en": "Query team data", "zh-CN": "查询团队数据" },
           "category": "data", "transport": "streamable-http", "auth": "fields",
           "endpoint": "https://api.example.com/{{tenant}}/mcp",
-          "headers": { "X-Client": "ultronpro" },
+          "headers": { "X-Client": "mika" },
           "fields": [
             { "id": "tenant", "label": { "en": "Tenant" }, "secret": false, "required": true, "target": "url" },
             { "id": "token", "label": { "en": "Token" }, "secret": true, "required": true, "target": "bearer" },
@@ -144,7 +144,7 @@ class McpPresetTest {
     private val validStdioPreset = """
         {
           "id": "stdio", "name": "Local Files",
-          "summary": { "en": "Read approved files", "zh-CN": "Read approved files" },
+          "summary": { "en": "Read approved files", "zh-CN": "读取授权文件" },
           "category": "local", "transport": "stdio", "auth": "fields",
           "command": ["--workspace", "{{workspace}}", "--readonly"],
           "fields": [

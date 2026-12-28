@@ -23,10 +23,10 @@ import com.wangzan101.ultronpro.core.testing.WEB_TOOLS
 import com.wangzan101.ultronpro.core.testing.SANDBOX_TOOLS
 
 class SystemPromptTest {
-    /** Several paragraphs after the mobile phone group is expanded: L0 identity and general rules + rules handed over to users + a mobile phone paragraph. */
+    /** 手机一组展开后的几段:L0 身份与总规则 + 交给用户的规矩 + 手机一段。 */
     private fun rules() = SystemPrompt.identity() + "\n\n" + SystemPrompt.read("handover") + "\n\n" + SystemPrompt.read("phone")
     private fun flat() = rules().replace(Regex("\\s+"), " ")
-    /** Rules for moving tool description (P3): Read the original text of the template. */
+    /** 挪进工具说明(P3)的规则:读模板原文。 */
     private fun tool(name: String) = com.wangzan101.ultronpro.core.prompt.Prompts.read("tools/$name.md")
 
     @Test fun loadsIdentityAndPhoneRules() {
@@ -50,21 +50,21 @@ class SystemPromptTest {
         assertTrue(p.contains("may describe methods, tools, scripts or channels") && p.contains("Use only the tools you have"))
     }
 
-    // The ending agreement says only once: untraceable answers are final answers; failure to do, asking, users do tools themselves; no more lines of reference
+    // 结局的约定只说一次:不带调用的回复就是最终回答;做不成、要问、要用户亲手做各有工具;不再写依据行
     @Test fun endingContractStatedOnce() {
         val p = flat()
         assertTrue("a reply without any tool call is your final answer and ends the task" in p)
         assertTrue("call end_not_done" in p && "call ask_user" in p && "calling hand_to_user" in p)
         assertTrue("Do not write a separate evidence or sources line" in p)
-        assertFalse("Basis" in p)
+        assertFalse("依据" in p)
         assertFalse(Regex("\\bfinish\\b").containsMatchIn(SystemPrompt.identity()))
     }
 
-    // The common layers (identity, guidelines, universal capabilities) speak by "readable" instead of "screen": screen is just a cell phone, web-based ability
+    // 通用的几层(身份、准则、通用能力)按「读到的」说话,不按屏幕说:屏幕只是手机、网页能力的事
     @Test fun generalLayersAreNotScreenCentric() {
         val general = listOf("system/identity.md", "system/principles.md", "capabilities/general.md")
             .joinToString("\n") { com.wangzan101.ultronpro.core.prompt.Prompts.read(it) }
-        val screenWords = Regex("(?i)\\bscreens?\\b|on-screen|Screen|Read Screen")
+        val screenWords = Regex("(?i)\\bscreens?\\b|on-screen|屏幕|读屏")
         assertEquals(emptyList<String>(), screenWords.findAll(general).map { it.value }.toList())
     }
 
@@ -81,7 +81,7 @@ class SystemPromptTest {
     @Test fun onlyReportValuesActuallyRead() {
         val p = flat()
         assertTrue("Never recall or infer a value you did not read" in p && "a screenshot you were shown" in p)
-        // The calculated answer is written in the form that every input reads; the quote is not to be short with the "..."
+        // 算出来的答案写出算式,每个输入都要是读到的;引用不许用「…」截短
         assertTrue("write out the computation with its inputs" in p && "Every input must be a value you read" in p)
         assertTrue("Never shorten a quote with" in p)
     }
@@ -89,7 +89,7 @@ class SystemPromptTest {
     @Test fun giveUpHonestlyAfterExhaustingObviousPlaces() {
         val p = flat()
         assertTrue("search inside the app" in p && "stop and say what you checked" in p)
-        // Two in-application searches are not possible, first to the system or to the standard portal
+        // 应用内搜索两次不成,先去系统或应用给的标准入口
         assertTrue("fails twice, go to the standard entry point" in p)
     }
 
@@ -106,19 +106,19 @@ class SystemPromptTest {
 
     @Test fun definitiveNoneIsAnAnswerNotAFailure() {
         val p = flat()
-        // Ask "Is there" and return "No" explicitly when "Is there" is the answer, citing the original text read
-        assertTrue("No related user was searched" in p && "is answered: say yes or no and quote what you read" in p)
-        // The result is missing what is needed (functionality, menu, entry, value) and it's not even working; only part of it is only partially done
+        // 问「有没有」时搜索明确返回「没有」是答案,引用读到的原文
+        assertTrue("No relevant user found" in p && "is answered: say yes or no and quote what you read" in p)
+        // 要的结果缺了要用的东西(功能、菜单、条目、值)仍是做不成,哪怕搜索它也没结果;只拿到一部分是只办了一部分
         assertTrue("feature, menu, setting, page or value" in p && "even if searching for it showed no results" in p)
         assertTrue("it is only partly done" in p && "or only part of it, call end_not_done with the confirmed part" in p)
     }
 
     @Test fun lookingForAFeatureDoesNotOverlapWithAskingAboutAThing() {
         val p = flat()
-        // "end_not_done if not found" only uses the functions, menus, settings, pages, and no more entries
+        // 「找不到就 end_not_done」只管要用的功能、菜单、设置、页面,不再包括「条目」
         assertTrue("a feature, menu, setting or page you need to use" in p)
         assertFalse("(a menu, setting, item or page)" in p)
-        // Ask the question "Are there any?" "There is a /." No, it's the result
+        // 问「有没有」的题,答「有 / 没有」就是结果
         assertTrue("yes/no question about whether something exists" in p && "is answered: say yes or no" in p)
     }
 
@@ -134,7 +134,7 @@ class SystemPromptTest {
         val p = flat()
         assertTrue("Handing control back does not mean the step succeeded" in p && "open the page the user has to deal with" in p)
         val t = tool("hand_to_user")
-        // Check, check, check, check, check, check, check, check, check, check, check, check, check, check, check, check, check, check, check
+        // 先核实、核实不了问三选一、零操作也核实、不按时长、跳过/超时不是交回、付款分项、先开页面
         assertTrue("read the screen first and check the result" in t)
         assertTrue("ask_user" in t && "\"Done\" / \"Not done, let me take over again\" / \"Stop\"" in t)
         assertTrue("Check even when inputCount is 0" in t && "Never go by durationMs" in t)
@@ -150,7 +150,7 @@ class SystemPromptTest {
     @Test fun barriersReportedAndClassified() {
         val p = rules()
         assertTrue("use available signed-in, one-tap or autofill options" in p && "read it yourself" in p && "Hand over (handle_obstacle) only for a password" in p)
-        // Login four manifestations of the wall
+        // 登录墙的四种表现
         assertTrue("will not\n  close" in p && "redirect to a sign-in page" in p && "while signed\n  out" in p && "covered by a sign-in prompt" in p)
         assertTrue("do not call a risk-control page" in p && "arbitrary popup a CAPTCHA" in p)
         assertTrue("its own close control" in p)
@@ -162,8 +162,8 @@ class SystemPromptTest {
     }
 
     @Test fun sandboxSectionStatesPreparingAndTools() {
-        // Still preparing: giving instructions and telling the model that it is the first caller meeting to wait
-        val pending = SandboxCapability.section(SandboxStatus.Installing(5, "Unpack"), network = true)
+        // 还在准备:照样给说明,并告诉模型第一次调用会等
+        val pending = SandboxCapability.section(SandboxStatus.Installing(5, "解包"), network = true)
         assertTrue(SandboxCapability.PREPARING in pending && SandboxCapability.NETWORK_ON in pending)
         assertTrue(SandboxCapability.PREPARING in SandboxCapability.section(SandboxStatus.NotInstalled, false))
         val s = SandboxCapability.section(SandboxStatus.Ready(network = false), false)
@@ -188,15 +188,15 @@ class SystemPromptTest {
 }
 
 /**
- * The system prompt words are only spelled in AgentLoop, and each paragraph follows the tool list of this task: which group of tools has which paragraph of description.
- * Each ability combination saves a complete snapshot (test/resources/prompts/golden/), and any changes to the prompt word will be displayed here;
- * For intentional changes, use UPDATE_GOLDEN=1 to rerun this test and write back the snapshot, and then review it together in the submission.
+ * 系统提示词只在 AgentLoop 里拼,各段跟着本任务的工具列表走:有哪组工具才有哪段说明。
+ * 每种能力组合存一份完整快照(test/resources/prompts/golden/),提示词有任何改动都会在这里显出来;
+ * 有意的改动用 UPDATE_GOLDEN=1 重跑本测试写回快照,再在提交里一起审。
  */
 class SystemPromptAssemblyTest {
-    /** [open] When the mobile phone, web page, and sandbox were used in the previous round: all groups are expanded at the beginning (provided by this task); otherwise, they are all closed, with only the entrance. */
+    /** [open] 时上一轮用过手机、网页、沙箱:开局各组都展开(本任务提供了的);否则都收着,只有入口。 */
     private fun run(d: ToolDispatcher, flags: SpeedFlags = SpeedFlags.OFF, open: Boolean = true): FakeModel = runBlocking {
         val m = FakeModel(com.wangzan101.ultronpro.core.testing.answerReply("ok"))
-        AgentLoop(m, d, SystemPrompt.identity(), flags = flags).run("t", if (open) listOf(Turn("Before", "Okay", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
+        AgentLoop(m, d, SystemPrompt.identity(), flags = flags).run("t", if (open) listOf(Turn("之前", "好", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
         m
     }
     private fun promptOf(d: ToolDispatcher, flags: SpeedFlags = SpeedFlags.OFF): String = run(d, flags).system!!
@@ -239,7 +239,7 @@ class SystemPromptAssemblyTest {
                 val first = SystemPrompt.read(section).lineSequence().first()
                 assertEquals("$name: $section", offered.any { it in tools }, first in m.system!!)
             }
-            // All the groups have: the power paragraphs are not available, only the entrance section
+            // 各组都收着:能力的段落都不给,只有入口那一段
             val (d2, flags2) = make()
             val collapsed = run(d2, flags2, open = false).system!!
             for (section in SECTION_TOOLS.keys + "handover") assertFalse("$name collapsed: $section", SystemPrompt.read(section).lineSequence().first() in collapsed)
@@ -247,7 +247,7 @@ class SystemPromptAssemblyTest {
         }
     }
 
-    /** The rules for application access will only enter the system prompt word when the user has disabled the app (or the settings cannot be read); when the list is empty, there will be no more words. */
+    /** 应用访问的规则只在用户禁用了 App(或设置读不出来)时才进系统提示词;名单为空时一个字都不多。 */
     @Test fun appAccessRuleOnlyWhenAppsAreBlocked() {
         val rule = SystemPrompt.read("app-access")
         assertFalse(promptOf(toolDispatcher(FakeScreen())).contains(rule))
@@ -271,6 +271,6 @@ class SystemPromptAssemblyTest {
     }
 }
 
-/** Each paragraph explains which set of tools to follow. */
+/** 每段说明跟着哪组工具走。 */
 private val SECTION_TOOLS: Map<String, Set<String>>
     get() = mapOf("phone" to setOf("phone_launch_app", "phone_list_apps"), "batch" to setOf("do_steps"), "web" to WEB_TOOLS, "sandbox" to SANDBOX_TOOLS)

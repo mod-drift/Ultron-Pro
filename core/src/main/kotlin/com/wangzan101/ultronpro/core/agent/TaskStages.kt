@@ -111,24 +111,24 @@ class TaskStages(private val changed: () -> Unit = {}) {
     }
 }
 
-private val actionLabels = setOf("Check the ticket", "Book tickets", "Refund ticket", "Rebooking", "Address check", "Store selection", "Strategy", "Price comparison", "Search", "Filtering", "Verification",
-    "Organize", "Summary", "Book", "Record", "Planning", "Inquiry", "Contrast", "Tickets", "Book", "Refund", "Find", "Check", "Compare", "Save", "Plan", "Summarize")
+private val actionLabels = setOf("查票", "订票", "退票", "改签", "查址", "选店", "攻略", "比价", "搜索", "筛选", "核对",
+    "整理", "汇总", "预订", "记录", "规划", "查询", "对比", "Tickets", "Book", "Refund", "Find", "Check", "Compare", "Save", "Plan", "Summarize")
 
 private data class App(val pkg: String, val name: String, val label: String, val aliases: List<String> = emptyList())
 private val commonApps = listOf(
-    App("com.autonavi.minimap", "Gaode Map", "Gaode", listOf("Gaode")),
-    App("com.dianping.v1", "Dianping", "Commentary", listOf("Commentary")),
-    App("com.xingin.xhs", "Xiaohongshu", "Xiaohongshu"),
-    App("ctrip.android.view", "Ctrip travel", "Ctrip", listOf("Ctrip")),
-    App("com.MobileTicket", "Railway 12306", "12306", listOf("12306")),
+    App("com.autonavi.minimap", "高德地图", "高德", listOf("高德")),
+    App("com.dianping.v1", "大众点评", "点评", listOf("点评")),
+    App("com.xingin.xhs", "小红书", "小红书"),
+    App("ctrip.android.view", "携程旅行", "携程", listOf("携程")),
+    App("com.MobileTicket", "铁路12306", "12306", listOf("12306")),
 )
-private val ambiguousOrder = Regex("\u6216\u8005|\u6216\u662f|\u8fd8\u662f|\u5982\u679c|\u4efb\u9009\u5176\u4e00|\u4efb\u9009|\u4efb\u610f\u987a\u5e8f|\u4e0d\u7528|\u4e0d\u8981|\u522b\u53bb|\u4e4b\u524d|\u4ee5\u524d|\\bor\\b|\\bbefore\\b|\u6216(?=\u7528|\u53bb|\u5728|\u6253\u5f00)", RegexOption.IGNORE_CASE)
-private val appPrefix = Regex("(?:\u6309|\u4f9d\u6b21|\u987a\u5e8f[\u662f\u4e3a\uff1a:]?|\u5728|\u7528|\u6253\u5f00|\u5230|\u4e0a|\u5207\u5230|\u5207\u6362\u5230|\u8fdb\u5165|\u56de\u5230|\u53bb|\u5148|\u7136\u540e|\u63a5\u7740|\u6700\u540e|\u518d|\\b(?:in|on|open|then|use)\\s+)\\s*$", RegexOption.IGNORE_CASE)
-private val listSeparator = Regex("\\s*(?:\u2192|->|\u3001|\uff0c|,|\u518d|\u7136\u540e|\u63a5\u7740)\\s*")
+private val ambiguousOrder = Regex("或者|或是|还是|如果|任选其一|任选|任意顺序|不用|不要|别去|之前|以前|\\bor\\b|\\bbefore\\b|或(?=用|去|在|打开)", RegexOption.IGNORE_CASE)
+private val appPrefix = Regex("(?:按|依次|顺序[是为：:]?|在|用|打开|到|上|切到|切换到|进入|回到|去|先|然后|接着|最后|再|\\b(?:in|on|open|then|use)\\s+)\\s*$", RegexOption.IGNORE_CASE)
+private val listSeparator = Regex("\\s*(?:→|->|、|，|,|再|然后|接着)\\s*")
 
-// "12306 Check Tickets, Ctrip Hotel View" names each app at the head of its own clause.
-private val clauseBoundary = Regex("""[,\uff0c;\uff1b\u3002!\uff01:\uff1a\u2192]\s*$""")
-private val choiceQuestion = Regex("""^\s*(?:\u91cc|\u4e2d|\u91cc\u9762)?\s*(?:\u54ea\u4e2a|\u54ea\u4e00\u4e2a|\u9009\u4e00\u4e2a|\u4e8c\u9009\u4e00|\u4e09\u9009\u4e00)""")
+// “12306 查票，携程看酒店” names each app at the head of its own clause.
+private val clauseBoundary = Regex("""[,，;；。!！:：→]\s*$""")
+private val choiceQuestion = Regex("""^\s*(?:里|中|里面)?\s*(?:哪个|哪一个|选一个|二选一|三选一)""")
 
 private fun stageAppNames(installed: List<Pair<String, String>>, known: List<KnowledgeEntry>): Map<String, App> {
     val installedNames = installed.toMap()
@@ -159,11 +159,11 @@ private fun orderedApps(words: String, names: Map<String, App>): List<Stage> {
     if (mentions.size < 2 || choiceQuestion.containsMatchIn(words.substring(mentions.last().range.last + 1))) return emptyList()
     val namesOnly = words.trim().split(Regex("""\s+""")).all { it.lowercase() in names }
     val targets = mutableListOf<MatchResult>()
-    // Inspect the actual text before each name. Adjacent words can be a verb ("Amap Search")
-    // or the object of a search ("First Five Notes") even when they also name installed apps.
+    // Inspect the actual text before each name. Adjacent words can be a verb ("高德搜索")
+    // or the object of a search ("前五条笔记") even when they also name installed apps.
     for ((i, match) in mentions.withIndex()) {
         val gap = words.substring(if (i == 0) 0 else mentions[i - 1].range.last + 1, match.range.first)
-        if (i > 0 && gap.trim() == "Or") return emptyList()
+        if (i > 0 && gap.trim() == "或") return emptyList()
         val startsClause = if (listSeparator.matches(gap)) targets.lastOrNull() == mentions.getOrNull(i - 1)
             else clauseBoundary.containsMatchIn(gap)
         if (namesOnly || (i == 0 && gap.isBlank()) || appPrefix.containsMatchIn(gap) || startsClause) targets += match
@@ -174,14 +174,14 @@ private fun orderedApps(words: String, names: Map<String, App>): List<Stage> {
         if (result.lastOrNull()?.pkg == app.pkg) continue
         val clause = words.substring(match.range.last + 1, targets.getOrNull(i + 1)?.range?.first ?: words.length)
         val label = if (app.pkg != "com.MobileTicket") app.label else when {
-            Regex("(\u9000\u7968|\u6539\u7b7e)(\u89c4\u5219|\u653f\u7b56|\u624b\u7eed\u8d39)").containsMatchIn(clause) -> "\u67e5\u8be2"
-            "\u9000\u7968" in clause -> "\u9000\u7968"
-            "\u6539\u7b7e" in clause -> "\u6539\u7b7e"
-            Regex("\u4e70\u7968|\u8ba2\u7968|\u8d2d\u7968").containsMatchIn(clause) -> "\u8ba2\u7968"
-            Regex("\u4f59\u7968|\u67e5\u7968|\u67e5\u8f66\u7968|\u67e5\u706b\u8f66\u7968|\u67e5[^\uff0c,\u3002\uff1b;]{0,16}(?:\u7968|\u8f66\u6b21)").containsMatchIn(clause) -> "\u67e5\u7968"
+            Regex("(退票|改签)(规则|政策|手续费)").containsMatchIn(clause) -> "查询"
+            "退票" in clause -> "退票"
+            "改签" in clause -> "改签"
+            Regex("买票|订票|购票").containsMatchIn(clause) -> "订票"
+            Regex("余票|查票|查车票|查火车票|查[^，,。；;]{0,16}(?:票|车次)").containsMatchIn(clause) -> "查票"
             else -> app.label
         }
-        val detail = if (label != app.label) "${app.name} \u00b7 $label" else app.name
+        val detail = if (label != app.label) "${app.name} · $label" else app.name
         result += Stage(label, detail, app.pkg)
     }
     return result.takeIf { it.size >= 2 }.orEmpty()

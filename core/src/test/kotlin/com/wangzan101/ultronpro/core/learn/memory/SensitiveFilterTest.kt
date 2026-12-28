@@ -8,32 +8,32 @@ import org.junit.Test
 
 class SensitiveFilterTest {
     @Test fun passwordWithDigitsHit() {
-        assertEquals("password", SensitiveFilter.hit("The payment code is 123456"))
-        assertNotNull(SensitiveFilter.hit("Portal ban: 8866"))
-        assertNotNull(SensitiveFilter.hit("123456 is my password"))
-        assertNull(SensitiveFilter.hit("Users will look for a customer's uniform when they forget the password")) // Only keywords without digital letters
+        assertEquals("password", SensitiveFilter.hit("支付密码是123456"))
+        assertNotNull(SensitiveFilter.hit("门禁口令:8866"))
+        assertNotNull(SensitiveFilter.hit("123456是我的密码"))
+        assertNull(SensitiveFilter.hit("用户忘了密码时会找客服")) // 只有关键词,不带数字字母串
     }
 
     @Test fun verificationCodeHit() {
-        assertNotNull(SensitiveFilter.hit("Authentication code 4821"))
-        assertNotNull(SensitiveFilter.hit("Credit card. CVV. It's 1234"))
+        assertNotNull(SensitiveFilter.hit("验证码 4821"))
+        assertNotNull(SensitiveFilter.hit("信用卡 CVV 是 1234"))
         assertNotNull(SensitiveFilter.hit("PIN: 0000"))
     }
 
     @Test fun idNumberHit() {
-        assertEquals("id_number", SensitiveFilter.hit("My ID 110105, 1949 1231002 X"))
-        assertEquals("id_number", SensitiveFilter.hit("ID No. 44308900111239"))
+        assertEquals("id_number", SensitiveFilter.hit("我的身份证 11010519491231002X"))
+        assertEquals("id_number", SensitiveFilter.hit("证件号440308199001011239"))
     }
 
     @Test fun idFormatWithBadDateOrCheckDigitNotId() {
-        assertNotEquals("id_number", SensitiveFilter.hit("Single 440308199001011234")) // Checkpoint is wrong
-        assertNotEquals("id_number", SensitiveFilter.hit("Single 110105194913310021")) // 13 Month
+        assertNotEquals("id_number", SensitiveFilter.hit("单号 440308199001011234")) // 校验位不对
+        assertNotEquals("id_number", SensitiveFilter.hit("单号 110105194913310021")) // 13 月
     }
 
     @Test fun fullWidthAndSpacedDigitsHit() {
-        assertNotNull(SensitiveFilter.hit("Authentication code 1 2 3 4"))
-        assertNotNull(SensitiveFilter.hit("The payment code is 123456"))
-        assertEquals("id_number", SensitiveFilter.hit("ID card 110105, 1949 1231002X"))
+        assertNotNull(SensitiveFilter.hit("验证码 1 2 3 4"))
+        assertNotNull(SensitiveFilter.hit("支付密码是１２３４５６"))
+        assertEquals("id_number", SensitiveFilter.hit("身份证１１０１０５１９４９１２３１００２Ｘ"))
     }
 
     @Test fun pinAndOtpNeedDigits() {
@@ -43,24 +43,24 @@ class SensitiveFilterTest {
     }
 
     @Test fun luhnCardHit() {
-        assertEquals("card_number", SensitiveFilter.hit("Card number 4111111111111111"))
-        assertEquals("card_number", SensitiveFilter.hit("Card number 4111 1111 1111 1111"))
-        assertEquals("card_number", SensitiveFilter.hit("Card No. 62220200112233446")) // 19 bit, passing Luhn
+        assertEquals("card_number", SensitiveFilter.hit("卡号 4111111111111111"))
+        assertEquals("card_number", SensitiveFilter.hit("卡号 4111 1111 1111 1111"))
+        assertEquals("card_number", SensitiveFilter.hit("卡号6222020200112233446")) // 19 位,过 Luhn
     }
 
     @Test fun nonLuhnLongNumberNotHit() {
-        assertNull(SensitiveFilter.hit("Order number 4111111111111112"))
+        assertNull(SensitiveFilter.hit("订单号 4111111111111112"))
     }
 
     @Test fun phoneAndAddressAllowed() {
-        assertNull(SensitiveFilter.hit("My cell number, 13800138000"))
-        assertNull(SensitiveFilter.hit("Send it to the Zhangjiang Road in Pudong"))
-        assertNull(SensitiveFilter.hit("The user's mother wrote in her tweets \"Mom\" for her birthday, 1960-05-01"))
-        assertNull(SensitiveFilter.hit("User has put a top on pinned and planned for the 2024 year")) // pin. Words
+        assertNull(SensitiveFilter.hit("我手机号 13800138000"))
+        assertNull(SensitiveFilter.hit("寄到浦东张江路 100 号"))
+        assertNull(SensitiveFilter.hit("用户的妈妈在微信里备注为『老妈』,生日 1960-05-01"))
+        assertNull(SensitiveFilter.hit("用户把便签置顶 pinned 了 2024 年的计划")) // pin 要整词
     }
 
     @Test fun apiKeyHit() {
-        assertEquals("api_key", SensitiveFilter.hit("key. It's sk-" + "a1B2c3D4e5F6g7H8i9J0k1L2"))
+        assertEquals("api_key", SensitiveFilter.hit("key 是 sk-" + "a1B2c3D4e5F6g7H8i9J0k1L2"))
     }
 
     @Test fun englishVariantsHit() {
@@ -71,53 +71,53 @@ class SensitiveFilterTest {
     }
 
     @Test fun passwordWithSymbolsHit() {
-        assertEquals("password", SensitiveFilter.hit("WiFi password is P@ssw0rd!"))
-        assertNotNull(SensitiveFilter.hit("The password is Abc@1234"))
-        assertNotNull(SensitiveFilter.hit("The password is my_pass123"))
-        assertNotNull(SensitiveFilter.hit("The password is 'qwe!123'"))
-        assertNotNull(SensitiveFilter.hit("P@ssw0rd! My password!"))
+        assertEquals("password", SensitiveFilter.hit("WiFi密码是 P@ssw0rd!"))
+        assertNotNull(SensitiveFilter.hit("密码是 Abc@1234"))
+        assertNotNull(SensitiveFilter.hit("密码是 my_pass123"))
+        assertNotNull(SensitiveFilter.hit("密码是 'qwe!123'"))
+        assertNotNull(SensitiveFilter.hit("P@ssw0rd!是我的密码"))
         assertNotNull(SensitiveFilter.hit("my password is C0rr3ct!Horse"))
     }
 
     @Test fun quotedPasswordHit() {
-        assertNotNull(SensitiveFilter.hit("The email code is... \"abc12345\""))
+        assertNotNull(SensitiveFilter.hit("邮箱密码是 \"abc12345\""))
     }
 
     @Test fun symbolRulesDoNotFlagDescriptions() {
-        assertNull(SensitiveFilter.hit("Password is 12-32 bit")) // Pure digital belt separator: length
+        assertNull(SensitiveFilter.hit("密码为 12-32 位")) // 纯数字带分隔符:说的是长度
         assertNull(SensitiveFilter.hit("password is n/a"))
-        assertNull(SensitiveFilter.hit("Password is \tkökt")) // Variable, not the password itself
-        assertNull(SensitiveFilter.hit("The password is <your-password>"))
-        assertNull(SensitiveFilter.hit("My password can't be reset online")) // The abbreviation is not a symbol in the code
+        assertNull(SensitiveFilter.hit("密码是 \$DB_PASSWORD")) // 变量,不是密码本身
+        assertNull(SensitiveFilter.hit("密码是 <your-password>"))
+        assertNull(SensitiveFilter.hit("My password can't be reset online")) // 缩写里的撇号不算密码里的符号
     }
 
-    // The following three rules are general rules, not individual cases: when changing the width or narrowing of regular rules, any writing method that is broken will be reported.
+    // 以下三条是通用规则,不是个案:改宽、改窄正则时,任何一种写法坏了都会报出来
 
-    /** Any type of quotation marks that the signed password package is in, the keywords in front or in the back, Chinese or English, must be blocked; the type of quotation marks should not determine whether to block or not. */
+    /** 带符号的密码包在哪种引号里、关键词在前在后、中文英文,都要拦;引号种类不该决定拦不拦。 */
     @Test fun symbolPasswordInAnyQuoteHit() {
         val quotes = listOf("\"" to "\"", "'" to "'", "“" to "”", "‘" to "’", "「" to "」", "『" to "』")
-        val secrets = listOf("abc!12345", "UltronPro_2024", "Home-5G#88", "p@ss-123", "zz!9yy8")
+        val secrets = listOf("abc!12345", "Mika_2024", "Home-5G#88", "p@ss-123", "zz!9yy8")
         for ((open, close) in quotes) for (secret in secrets) {
             val q = "$open$secret$close"
-            for (text in listOf("The password is $q", "WiFi password is $q", "Mailbox password: $q", "my password is $q", "password: $q", "${q} is my password")) {
+            for (text in listOf("密码是 $q", "WiFi密码是$q", "邮箱密码:$q", "my password is $q", "password: $q", "${q}是我的密码")) {
                 assertEquals(text, "password", SensitiveFilter.hit(text))
             }
         }
     }
 
-    /** Variable names, template placeholders, and coding only refer to the password, not the password itself: no matter which way it is written, it is not blocked. */
+    /** 变量名、模板占位符、打码只是指代密码,不是密码本身:不论哪种写法都不拦。 */
     @Test fun placeholdersAreNotPasswords() {
         val placeholders = listOf(
             "\$DB_PASSWORD", "\${WIFI_PASS}", "<your-password>", "<hidden>", "%WIFI_PASS%", "{{wifi_password}}", "[REDACTED]", "******",
         )
-        for (p in placeholders) for (text in listOf("The password is $p", "WiFi password is $p", "password: $p", "my password is $p")) {
+        for (p in placeholders) for (text in listOf("密码是 $p", "WiFi密码为$p", "password: $p", "my password is $p")) {
             assertNull(text, SensitiveFilter.hit(text))
         }
     }
 
-    /** A paragraph with only numbers and delimiters talks about length and rules, not passwords. */
+    /** 只有数字和分隔符的一段说的是长度、规则,不是密码。 */
     @Test fun digitOnlyRangesAreDescriptions() {
-        for (text in listOf("Password is 12-32 bit", "Password is 1-2-3 bit", "Password is 8~16 bit", "Password is 6/8 bit", "password is 8-64 characters")) {
+        for (text in listOf("密码为 12-32 位", "密码是 1-2-3 位", "密码是 8~16 位", "密码为 6/8 位", "password is 8-64 characters")) {
             assertNull(text, SensitiveFilter.hit(text))
         }
     }

@@ -40,7 +40,7 @@ class OpenLinkTest {
     private fun call(args: String) = Part.ToolCall("c1", "phone_open_link", args)
     private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
     private val listed = listOf(
-        Link("Activity Page", "https://example.com/a", "com.example.app"), Link("Page", "someapp://page/1"), Link("Orders", "someapp://order/1"),
+        Link("活动页", "https://example.com/a", "com.example.app"), Link("页面", "someapp://page/1"), Link("订单", "someapp://order/1"),
     )
     private fun d(s: ScreenPort) = toolDispatcher(s, deepLinks = true).also { it.allowLinks(listed) }
 
@@ -73,14 +73,14 @@ class OpenLinkTest {
 
     @Test fun webLinkOnTheAppsOwnSiteOpensWithThatApp() = runTest {
         val s = LinkScreen()
-        val e = KnowledgeEntry("yt", "YT", Surface.Android, listOf("com.yt"), emptyList(), emptyList(), null, "", "Text", webDomains = listOf("yt.com"))
+        val e = KnowledgeEntry("yt", "YT", Surface.Android, listOf("com.yt"), emptyList(), emptyList(), null, "", "正文", webDomains = listOf("yt.com"))
         val dd = toolDispatcher(s, deepLinks = true).also { it.allowLinks(e) }
         for (u in listOf("https://yt.com/results?q=cats", "https://www.yt.com/watch?v=1", "http://m.yt.com/")) {
             val r = dd.execute(call("""{"uri":"$u","package":"com.yt"}"""))
             assertTrue(u + r.content, r.content["ok"]!!.jsonPrimitive.boolean)
         }
         assertEquals(3, s.opened.size)
-        // Other packages, other sites, impersonating hosts, user names or ports, non-web protocol: none
+        // 别的包、别的站点、冒充的主机、带用户名或端口、非网页协议:都不放行
         for ((u, p) in listOf(
             "https://yt.com/a" to "com.other", "https://example.com/a" to "com.yt", "https://yt.com.evil.io/a" to "com.yt",
             "https://evilyt.com/a" to "com.yt", "https://a@yt.com/a" to "com.yt", "https://yt.com:8443/a" to "com.yt", "ytapp://yt.com/a" to "com.yt",
@@ -92,7 +92,7 @@ class OpenLinkTest {
 
     @Test fun unresolvedWebLinkReportsSoTheModelFallsBackToTheApp() = runTest {
         val s = LinkScreen(result = ActionResult.Failed("link_unresolved"))
-        val e = KnowledgeEntry("yt", "YT", Surface.Android, listOf("com.yt"), emptyList(), emptyList(), null, "", "Text", webDomains = listOf("yt.com"))
+        val e = KnowledgeEntry("yt", "YT", Surface.Android, listOf("com.yt"), emptyList(), emptyList(), null, "", "正文", webDomains = listOf("yt.com"))
         val r = toolDispatcher(s, deepLinks = true).also { it.allowLinks(e) }.execute(call("""{"uri":"https://yt.com/x","package":"com.yt"}"""))
         assertEquals("link_unresolved", r.content.s("error"))
     }
@@ -114,7 +114,7 @@ class OpenLinkTest {
             val uri = if (a == LinkPolicy.APP_DETAILS) "package:com.x.y" else null
             assertNull(a, LinkPolicy.check(a, uri, null))
         }
-        // Settings pages that are not in the example and settings pages of an App with package: can also be opened.
+        // 不在例子里的设置页、带 package: 的某个 App 的设置页也能开
         assertNull(LinkPolicy.check("android.settings.APP_NOTIFICATION_SETTINGS", null, null))
         assertNull(LinkPolicy.check("android.settings.MANAGE_UNKNOWN_APP_SOURCES", "package:com.x.y", null))
     }
@@ -125,7 +125,7 @@ class OpenLinkTest {
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a","uri":"https://x.com"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a","uri":"package:not a package"}""")).content.s("error"))
-        // Set page only package: data
+        // 设置页只带 package: 数据
         assertEquals("invalid_link", d(s).execute(call("""{"action":"android.settings.WIFI_SETTINGS","uri":"https://x.com"}""")).content.s("error"))
         assertTrue(s.opened.isEmpty())
         val r = d(s).execute(call("""{"action":"$a","uri":"package:com.x.y"}"""))
@@ -164,7 +164,7 @@ class OpenLinkTest {
     }
 
     @Test fun paymentLinksPassPolicy() {
-        for (u in listOf("someapp://pay?order=1", "someapp://cashier/index", "https://m.example.com/checkout?id=1", "someapp://wallet/transfer", "someapp:// payments",
+        for (u in listOf("someapp://pay?order=1", "someapp://cashier/index", "https://m.example.com/checkout?id=1", "someapp://wallet/transfer", "someapp://支付",
             "someapp://wxpay/x", "otherpays://platform/1", "someapp://order/%E6%94%AF%E4%BB%98")) {
             assertNull(u, LinkPolicy.check(null, u, "com.example.app"))
         }
@@ -172,7 +172,7 @@ class OpenLinkTest {
     }
 
     @Test fun landingOnPaymentPageDoesNotRequestTakeover() = runTest {
-        val s = LinkScreen(elements = listOf("Confirmed payments", "¥ 25.00", "Immediate payment"))
+        val s = LinkScreen(elements = listOf("确认付款", "¥ 25.00", "立即支付"))
         val r = d(s).execute(call("""{"uri":"someapp://order/1"}"""))
         assertTrue(r.content["ok"]!!.jsonPrimitive.boolean)
         assertTrue(r.content["paymentPage"]!!.jsonPrimitive.boolean)
@@ -184,13 +184,13 @@ class OpenLinkTest {
         val r = d(s).execute(call("""{"uri":"someapp://other/2"}"""))
         assertEquals("invalid_link", r.content.s("error"))
         assertTrue(r.content.s("message").contains("reference notes"))
-        // The name of the package must match the list
+        // 包名也要和列出的一致
         assertEquals("invalid_link", d(s).execute(call("""{"uri":"https://example.com/a","package":"com.other.app"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"uri":"someapp://page/1","package":"com.other.app"}""")).content.s("error"))
         assertEquals("invalid_link", toolDispatcher(s, deepLinks = true).execute(call("""{"uri":"someapp://page/1"}""")).content.s("error"))
         assertTrue(s.opened.isEmpty())
         assertTrue(d(s).execute(call("""{"uri":"someapp://page/1"}""")).content["ok"]!!.jsonPrimitive.boolean)
-        // Set pages do not need to be listed
+        // 设置页不需要列出
         assertTrue(toolDispatcher(s, deepLinks = true).execute(call("""{"action":"android.settings.SETTINGS"}""")).content["ok"]!!.jsonPrimitive.boolean)
     }
 

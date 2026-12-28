@@ -17,14 +17,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** When the tree is not enough and the text on the screen cannot be read, the screen reading result will say why (ocr), and the prompt will point to the picture to find it. */
+/** 树不够用、屏上文字也读不到时,读屏结果要说为什么(ocr),提示要指向看图找。 */
 class OcrStatusTest {
     private class Screen(
         val ocr: suspend () -> List<VisibleTextLine>?,
         val changing: Boolean = false,
         val unreadableApp: String? = null,
     ) : ScreenPort by FakeScreen() {
-        // An unnamed node: App draws its own interface
+        // 一个没名字的节点:App 自己画界面
         override suspend fun snapshot() = ScreenSnapshot("p1", "com.example", emptyList(), 1080, 2400,
             changedDuringRead = changing, unreadableApp = unreadableApp)
         override suspend fun peek() = snapshot()
@@ -43,7 +43,7 @@ class OcrStatusTest {
         assertEquals("unusable", r.s("treeQuality"))
         assertEquals("empty", r.s("ocr"))
         assertEquals(Feedback.format("tree_poor.no_text.visual", "ocr" to "empty"), r.s("hint"))
-        // You don't have to mention the graphic tool when you don't deserve to see the drawing model
+        // 没配看图模型时不提看图工具
         val plain = observe(Screen({ emptyList() }))
         assertEquals(Feedback.format("tree_poor.no_text", "ocr" to "empty"), plain.s("hint"))
     }
@@ -61,13 +61,13 @@ class OcrStatusTest {
     @Test fun eachReasonForNoTextIsNamed() = runTest {
         assertEquals("unavailable", observe(Screen({ null })).s("ocr"))
         assertEquals("failed", observe(Screen({ throw IllegalStateException("recognizer") })).s("ocr"))
-        assertEquals("illegible", observe(Screen({ listOf(VisibleTextLine("..and I'm not gonna..", listOf(0, 0, 100, 40))) })).s("ocr"))
+        assertEquals("illegible", observe(Screen({ listOf(VisibleTextLine("・・・", listOf(0, 0, 100, 40))) })).s("ocr"))
         assertEquals("timeout", observe(Screen({ delay(60_000); emptyList() })).s("ocr"))
     }
 
     @Test fun textIsReadEvenWhenTheTreeChangedDuringTheRead() = runTest {
-        val r = observe(Screen({ listOf(VisibleTextLine("See you tomorrow", listOf(200, 150, 500, 190))) }, changing = true))
-        assertEquals(listOf("See you tomorrow"), r["visibleText"]!!.jsonArray.map { (it as JsonObject).s("text") })
+        val r = observe(Screen({ listOf(VisibleTextLine("明天见", listOf(200, 150, 500, 190))) }, changing = true))
+        assertEquals(listOf("明天见"), r["visibleText"]!!.jsonArray.map { (it as JsonObject).s("text") })
         assertFalse("ocr" in r)
         assertTrue(r.s("hint")!!.startsWith(Feedback["tree_poor"]))
     }
